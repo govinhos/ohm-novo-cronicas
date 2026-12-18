@@ -1,12 +1,15 @@
 # OHM — Direção narrativa e artística
 
-**Claude, comece pela [orientação 004 sobre imersão e mods](09-DECISOES-APROVADAS/004-IMERSAO-E-MODS.md). NÃO RODE TESTES AUTOMÁTICOS.** Priorize a vegetação da estrada e o céu de Eldhollow. Preserve as correções de diálogo, carruagem e combate da 003. Não abra cliente ou servidor nem gere capturas. Consulte o anexo de mods só pela etapa necessária.
+**Claude, leia primeiro a [orientação 005 para a próxima versão após a 0.5.2](09-DECISOES-APROVADAS/005-PROMPT-PROLOGO.md). NÃO RODE TESTES AUTOMÁTICOS.** Priorize Tess, a queda da carruagem e o Devorador antes de avançar para Q01. Consulte apenas as seções necessárias dos anexos.
 
 O criador decide. Claude planeja e realiza o desenvolvimento completo, incluindo direção de execução, programação, produção dos recursos, integração, testes e continuidade da campanha. GPT estuda a história, propõe direção artística e narrativa, revisa versões e aponta erros. Os documentos históricos fornecem lore e ideias de mecânica. Cronogramas, orquestração, tarefas restritas e autorizações de outro projeto não se transferem para este.
 
 ## Guia de leitura
 
-- [Direção de imersão e sete sugestões visuais para a próxima entrega](09-DECISOES-APROVADAS/004-IMERSAO-E-MODS.md)
+- [Orientação 005 para concluir o prólogo](09-DECISOES-APROVADAS/005-PROMPT-PROLOGO.md)
+- [Parecer aprovado da 0.5.2 com referências ao código](08-REVISOES/PARECER-004-0.5.2.md)
+- [Direção aprovada • A batida que chega antes](03-DIRECAO-ARTISTICA/005-A-BATIDA-QUE-CHEGA-ANTES.md)
+- [Orientação 004 sobre imersão e sete sugestões visuais](09-DECISOES-APROVADAS/004-IMERSAO-E-MODS.md)
 - [Anexo dos 21 mods e sua relação com os poderes de Aevyr](03-DIRECAO-ARTISTICA/MODS-E-PODERES.md)
 - [Orientação 003 para diálogos, cinemática e Devorador](09-DECISOES-APROVADAS/003-PROMPT-0.5.1.md)
 - [Parecer aprovado da 0.5.0](08-REVISOES/PARECER-003-0.5.0.md)
