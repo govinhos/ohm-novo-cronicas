@@ -31,12 +31,18 @@ import java.util.List;
  * O servidor valida e grava; aqui só se pede.
  */
 public class CreationScreen extends Screen {
-    private static final String[] STEPS = {"identidade", "povo", "origem", "antecedente", "predisposicao", "motivacao"};
+    private static final String[] STEPS = {"povo", "identidade", "rosto", "cabelo", "trajes", "origem", "antecedente", "predisposicao", "motivacao"};
     private static final int[][] ROWS = {
-            {OhmProfile.PRESENTATION, OhmProfile.HEIGHT, OhmProfile.BUILD, OhmProfile.SKIN, OhmProfile.EYES, OhmProfile.HAIR,
-                    OhmProfile.HAIR_COLOR, OhmProfile.BEARD, OhmProfile.MARKS, OhmProfile.CLOTH, OhmProfile.ACCENT, OhmProfile.CLOAK},
             {OhmProfile.RACE, OhmProfile.FEATURE},
+            {OhmProfile.PRESENTATION, OhmProfile.HEIGHT, OhmProfile.BUILD},
+            {OhmProfile.SKIN, OhmProfile.EYES, OhmProfile.MARKS},
+            {OhmProfile.HAIR, OhmProfile.HAIR_COLOR, OhmProfile.BEARD},
+            {OhmProfile.CLOTH, OhmProfile.ACCENT, OhmProfile.CLOAK},
             {OhmProfile.ORIGIN}, {OhmProfile.BACKGROUND}, {OhmProfile.PREDISPOSITION}, {OhmProfile.MOTIVATION}};
+    /** Etapa do nome (a primeira de aparência pessoal) e primeira etapa de passado. */
+    private static final int NAME_STEP = 1, LORE_STEP = 5;
+    /** Enquadramento do retrato por etapa: 0 corpo, 1 rosto, 2 perfil, 3 trajes. */
+    private static final int[] FRAMING = {2, 0, 1, 1, 0, 0, 0, 0, 0};
     private static final String[] FIELD = new String[OhmProfile.SIZE];
 
     static {
@@ -48,7 +54,9 @@ public class CreationScreen extends Screen {
     private static final int GOLD = 0xFFC9A55A, INK = 0xFFE8DCC0, MUTED = 0xFF9A8F78, PANEL = 0xD8100C0A;
 
     private int step;
-    private int hoverRow = -1, hoverArrow;
+    private int hoverRow = -1, hoverArrow, selRow;
+    private double scroll;
+    private int listTop, listBottom, contentH, footerY, btnW, valueX;
     private boolean confirming;
     private EditBox nameBox;
     private final Deque<OhmProfile> undo = new ArrayDeque<>();
@@ -78,14 +86,19 @@ public class CreationScreen extends Screen {
 
     @Override
     protected void init() {
-        panelW = Math.min(230, Math.max(180, width * 2 / 5));
+        panelW = Mth.clamp(width * 2 / 5, Math.min(180, width - 40), 260);
+        btnW = (panelW - 36 - 6) / 2;
+        footerY = height - 44;
         nameBox = new EditBox(font, 18, 58, panelW - 36, 16, Component.translatable("ohm.criacao.nome"));
         nameBox.setMaxLength(16);
         nameBox.setValue(p().name());
         nameBox.setResponder(s -> ClientState.preview = p().withName(s));
         nameBox.setTextColor(0xF5E6C3);
-        nameBox.visible = step == 0;
+        nameBox.visible = step == NAME_STEP;
         addRenderableWidget(nameBox);
+        Cinema.framing = FRAMING[step];
+        // O aviso de tutorial do Minecraft ("Anda com W, A, S e D") não cabe na campanha.
+        Minecraft.getInstance().getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
     }
 
     @Override
@@ -104,12 +117,14 @@ public class CreationScreen extends Screen {
     }
 
     private int rowsTop() {
-        return step == 0 ? 84 : 60;
+        return step == NAME_STEP ? 84 : 52;
     }
+
+    private static final int ROW_H = 18;
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
-        nameBox.visible = step == 0 && !confirming;
+        nameBox.visible = step == NAME_STEP && !confirming;
         // Painel lateral (pergaminho escuro com fio dourado).
         g.fill(0, 0, panelW, height, PANEL);
         g.fill(panelW, 0, panelW + 1, height, 0x907D6638);
@@ -118,54 +133,83 @@ public class CreationScreen extends Screen {
         int sx = 18;
         for (int i = 0; i < STEPS.length; i++) {
             int c = i == step ? GOLD : i < step ? 0xFF8C7A55 : 0xFF4E4638;
-            g.fill(sx, 26, sx + (panelW - 36) / 6 - 3, 28, c);
-            sx += (panelW - 36) / 6;
+            g.fill(sx, 26, sx + (panelW - 36) / STEPS.length - 2, 28, c);
+            sx += (panelW - 36) / STEPS.length;
         }
         Component stepName = Component.translatable("ohm.criacao.etapa." + STEPS[step]);
-        g.drawString(font, Component.literal((step + 1) + "/6  ").append(stepName), 18, 34, INK, false);
-        if (step == 0) g.drawString(font, Component.translatable("ohm.criacao.nome"), 18, 48, MUTED, false);
+        g.drawString(font, Component.literal((step + 1) + "/" + STEPS.length + "  ").append(stepName), 18, 34, INK, false);
+        if (step == NAME_STEP) g.drawString(font, Component.translatable("ohm.criacao.nome"), 18, 48, MUTED, false);
 
         hoverRow = -1;
-        int y = rowsTop();
+        listTop = rowsTop();
+        listBottom = footerY - 8;
         int[] rows = ROWS[step];
+        // Conteúdo rolável: linhas de escolha e, nas etapas de passado/povo, a descrição.
+        List<FormattedCharSequence> lines = List.of();
+        if (step == 0 || step >= LORE_STEP) lines = font.split(Component.translatable(descKey(rows[0])), panelW - 36);
+        contentH = rows.length * ROW_H + (lines.isEmpty() ? 0 : 12 + lines.size() * 10) + (step == 0 ? 16 : 0);
+        double maxScroll = Math.max(0, contentH - (listBottom - listTop));
+        scroll = Mth.clamp(scroll, 0, maxScroll);
+        selRow = Mth.clamp(selRow, 0, rows.length - 1);
+        g.enableScissor(0, listTop - 4, panelW, listBottom);
+        // Coluna dos valores logo depois do rótulo mais largo desta etapa (valores longos não cortam).
+        int labelW = 0;
+        for (int idx : rows) labelW = Math.max(labelW, font.width(Component.translatable("ohm.criacao.campo." + FIELD[idx])));
+        valueX = Mth.clamp(18 + labelW + 16, panelW / 3, panelW * 3 / 5);
+        int y = listTop - (int) scroll;
         for (int r = 0; r < rows.length; r++) {
             int idx = rows[r];
-            boolean hov = !confirming && mx >= 12 && mx < panelW - 12 && my >= y - 3 && my < y + 13;
+            boolean vis = y + 13 > listTop - 4 && y - 3 < listBottom;
+            boolean hov = vis && !confirming && my >= listTop - 4 && my < listBottom && mx >= 12 && mx < panelW - 12 && my >= y - 3 && my < y + 13;
             if (hov) {
                 hoverRow = r;
-                hoverArrow = mx < panelW / 2 + 10 ? -1 : 1;
-                g.fill(12, y - 3, panelW - 12, y + 13, 0x30C9A55A);
+                hoverArrow = mx < (valueX + panelW - 22) / 2 ? -1 : 1;
             }
-            g.drawString(font, Component.translatable("ohm.criacao.campo." + FIELD[idx]), 18, y + 1, hov ? INK : MUTED, false);
-            int vx = panelW / 2 + 10;
+            boolean on = hov || r == selRow;
+            if (on) g.fill(12, y - 3, panelW - 12, y + 13, hov ? 0x30C9A55A : 0x1CC9A55A);
+            if (r == selRow) g.fill(12, y - 3, 14, y + 13, GOLD);
+            String label = Component.translatable("ohm.criacao.campo." + FIELD[idx]).getString();
+            if (font.width(label) > valueX - 30) label = font.plainSubstrByWidth(label, valueX - 36) + "…";
+            g.drawString(font, label, 18, y + 1, on ? INK : MUTED, false);
+            int vx = valueX;
             g.drawString(font, "<", vx - 8, y + 1, hov && hoverArrow < 0 ? GOLD : 0xFF6E6450, false);
             g.drawString(font, ">", panelW - 22, y + 1, hov && hoverArrow > 0 ? GOLD : 0xFF6E6450, false);
             drawValue(g, idx, vx + 2, y + 1, panelW - 26 - vx);
-            y += step == 0 ? 16 : 18;
+            y += ROW_H;
         }
-        // Descrição da escolha (etapas 2–6).
-        if (step > 0) {
-            int idx = rows[0];
-            String descKey = descKey(idx);
-            List<FormattedCharSequence> lines = font.split(Component.translatable(descKey), panelW - 36);
+        if (!lines.isEmpty()) {
             y += 8;
             g.fill(18, y - 4, panelW - 18, y - 3, 0x607D6638);
             for (FormattedCharSequence s : lines) {
                 g.drawString(font, s, 18, y, 0xFFCDBFA3, false);
                 y += 10;
             }
-            if (step == 1) {
-                y += 6;
-                g.drawString(font, Component.translatable("ohm.criacao.escala",
-                        Math.round(Catalog.heightScale(p()) * 100), Math.round(Catalog.widthScale(p()) * 100)), 18, y, MUTED, false);
-            }
         }
-        // Rodapé: aleatório, desfazer, voltar, avançar/confirmar.
-        int by = height - 30;
-        button(g, mx, my, 18, by, "ohm.criacao.aleatorio");
-        button(g, mx, my, 18 + 70, by, "ohm.criacao.desfazer");
-        button(g, mx, my, 18, by - 20, "ohm.criacao.voltar");
-        button(g, mx, my, 18 + 70, by - 20, step == STEPS.length - 1 ? "ohm.criacao.confirmar" : "ohm.criacao.avancar");
+        if (step == 0) {
+            y += 6;
+            g.drawString(font, Component.translatable("ohm.criacao.escala",
+                    Math.round(Catalog.heightScale(p()) * 100), Math.round(Catalog.widthScale(p()) * 100)), 18, y, MUTED, false);
+        }
+        g.disableScissor();
+        if (y + (int) scroll + 14 < listBottom && !confirming) {
+            Component hint = Component.translatable("ohm.criacao.dica_curta");
+            g.drawString(font, hint, 18, listBottom - 10, 0xFF6E6450, false);
+        }
+        // Barra de rolagem, quando a lista não cabe.
+        if (maxScroll > 0) {
+            int track = listBottom - listTop;
+            int thumb = Math.max(12, track * track / contentH);
+            int ty = listTop + (int) ((track - thumb) * (scroll / maxScroll));
+            g.fill(panelW - 6, listTop, panelW - 4, listBottom, 0x40FFFFFF);
+            g.fill(panelW - 6, ty, panelW - 4, ty + thumb, GOLD);
+        }
+        // Rodapé fixo (nunca por cima da lista): voltar/avançar, aleatório/desfazer e a dica.
+        g.fill(0, footerY - 6, panelW, height, PANEL);
+        g.fill(12, footerY - 6, panelW - 12, footerY - 5, 0x607D6638);
+        button(g, mx, my, 18, footerY, "ohm.criacao.voltar");
+        button(g, mx, my, 18 + btnW + 6, footerY, step == STEPS.length - 1 ? "ohm.criacao.confirmar" : "ohm.criacao.avancar");
+        button(g, mx, my, 18, footerY + 18, "ohm.criacao.aleatorio");
+        button(g, mx, my, 18 + btnW + 6, footerY + 18, "ohm.criacao.desfazer");
         super.render(g, mx, my, pt);
         // Nome do viajante sob o avatar.
         Component nm = Component.literal(p().name()).withStyle(s -> s.withColor(0xF5E6C3));
@@ -232,7 +276,7 @@ public class CreationScreen extends Screen {
 
     private void button(GuiGraphics g, int mx, int my, int x, int y, String key) {
         Component c = Component.translatable(key);
-        int w = 64;
+        int w = btnW;
         boolean hov = !confirming && mx >= x && mx < x + w && my >= y && my < y + 16;
         g.fill(x, y, x + w, y + 16, hov ? 0xC0352A1C : 0xA0201812);
         g.fill(x, y + 15, x + w, y + 16, hov ? GOLD : 0xFF5A4A30);
@@ -240,7 +284,7 @@ public class CreationScreen extends Screen {
     }
 
     private boolean inButton(double mx, double my, int x, int y) {
-        return mx >= x && mx < x + 64 && my >= y && my < y + 16;
+        return mx >= x && mx < x + btnW && my >= y && my < y + 16;
     }
 
     private void confirmDialog(GuiGraphics g, int mx, int my) {
@@ -287,70 +331,83 @@ public class CreationScreen extends Screen {
             return true;
         }
         if (hoverRow >= 0) {
-            int idx = ROWS[step][hoverRow];
-            int n = Catalog.optionCount(idx, p().race());
-            int dir = button == 1 ? -hoverArrow : hoverArrow;
-            OhmProfile next = p().with(idx, Math.floorMod(p().get(idx) + dir, n));
-            if (idx == OhmProfile.RACE) {
-                next = next.with(OhmProfile.FEATURE, 0).with(OhmProfile.SKIN, 0);
-            }
-            set(next);
-            frameFor(idx);
-            tick(0.9f + 0.05f * dir);
+            selRow = hoverRow;
+            change(hoverRow, button == 1 ? -hoverArrow : hoverArrow);
             return true;
         }
-        int by = height - 30;
-        if (inButton(mx, my, 18, by)) {
+        int x2 = 18 + btnW + 6;
+        if (inButton(mx, my, 18, footerY + 18)) {
             randomize();
             return true;
         }
-        if (inButton(mx, my, 88, by)) {
-            if (!undo.isEmpty()) {
-                ClientState.preview = undo.pop();
-                nameBox.setValue(p().name());
-                tick(0.8f);
-            }
+        if (inButton(mx, my, x2, footerY + 18)) {
+            undo();
             return true;
         }
-        if (inButton(mx, my, 18, by - 20)) {
-            if (step > 0) {
-                step--;
-                Cinema.framing = step == 1 ? 2 : 0;
-                click();
-            }
+        if (inButton(mx, my, 18, footerY)) {
+            go(-1);
             return true;
         }
-        if (inButton(mx, my, 88, by - 20)) {
-            if (step < STEPS.length - 1) {
-                step++;
-                Cinema.framing = step == 1 ? 2 : 0;
-                click();
-            } else {
-                confirming = true;
-                click();
-            }
+        if (inButton(mx, my, x2, footerY)) {
+            go(1);
             return true;
         }
         return super.mouseClicked(mx, my, button);
+    }
+
+    private void change(int row, int dir) {
+        int idx = ROWS[step][row];
+        int n = Catalog.optionCount(idx, p().race());
+        OhmProfile next = p().with(idx, Math.floorMod(p().get(idx) + dir, n));
+        if (idx == OhmProfile.RACE) {
+            next = next.with(OhmProfile.FEATURE, 0).with(OhmProfile.SKIN, 0);
+        }
+        set(next);
+        frameFor(idx);
+        tick(0.9f + 0.05f * dir);
+    }
+
+    private void undo() {
+        if (!undo.isEmpty()) {
+            ClientState.preview = undo.pop();
+            nameBox.setValue(p().name());
+            tick(0.8f);
+        }
+    }
+
+    private void go(int d) {
+        if (d > 0 && step == STEPS.length - 1) {
+            confirming = true;
+            click();
+            return;
+        }
+        int ns = Mth.clamp(step + d, 0, STEPS.length - 1);
+        if (ns != step) {
+            step = ns;
+            selRow = 0;
+            scroll = 0;
+            Cinema.framing = FRAMING[step];
+            click();
+        }
     }
 
     private void frameFor(int idx) {
         Cinema.framing = switch (idx) {
             case OhmProfile.EYES, OhmProfile.HAIR, OhmProfile.HAIR_COLOR, OhmProfile.BEARD, OhmProfile.MARKS, OhmProfile.SKIN -> 1;
             case OhmProfile.FEATURE, OhmProfile.RACE -> 2;
-            case OhmProfile.ACCENT -> 3;
+            case OhmProfile.ACCENT, OhmProfile.CLOTH, OhmProfile.CLOAK -> 0;
             default -> 0;
         };
     }
 
     private void randomize() {
         OhmProfile n = p();
-        Race race = Race.values()[rnd.nextInt(Race.values().length)];
+        Race race = step < LORE_STEP ? Race.values()[rnd.nextInt(Race.values().length)] : p().race();
         n = n.with(OhmProfile.RACE, race.ordinal());
         for (int i = 0; i < OhmProfile.SIZE; i++) {
             if (i == OhmProfile.RACE) continue;
             boolean identity = i != OhmProfile.ORIGIN && i != OhmProfile.BACKGROUND && i != OhmProfile.PREDISPOSITION && i != OhmProfile.MOTIVATION;
-            if (step == 0 ? identity : true) n = n.with(i, rnd.nextInt(Math.max(1, Catalog.optionCount(i, race))));
+            if (step < LORE_STEP ? identity : !identity) n = n.with(i, rnd.nextInt(Math.max(1, Catalog.optionCount(i, race))));
         }
         set(n);
         tick(1.2f);
@@ -382,14 +439,42 @@ public class CreationScreen extends Screen {
             Minecraft.getInstance().setScreen(new PauseScreen(true));
             return true;
         }
+        if (!confirming && !(nameBox.isFocused() && nameBox.visible)) {
+            int rows = ROWS[step].length;
+            switch (key) {
+                case 265 -> { selRow = Math.floorMod(selRow - 1, rows); ensureVisible(); tick(1.1f); return true; } // ↑
+                case 264 -> { selRow = Math.floorMod(selRow + 1, rows); ensureVisible(); tick(1.1f); return true; } // ↓
+                case 263 -> { change(selRow, -1); return true; } // ←
+                case 262 -> { change(selRow, 1); return true; } // →
+                case 257, 335 -> { go(1); return true; } // Enter: avançar
+                case 259 -> { go(-1); return true; } // Backspace: voltar
+                default -> { }
+            }
+        } else if (confirming && (key == 257 || key == 335)) {
+            confirm();
+            return true;
+        }
+        if (nameBox.isFocused() && (key == 257 || key == 335 || key == 258)) {
+            nameBox.setFocused(false);
+            setFocused(null);
+            return true;
+        }
         return super.keyPressed(key, scan, mods);
+    }
+
+    private void ensureVisible() {
+        int top = selRow * ROW_H, bottom = top + ROW_H;
+        int view = listBottom - listTop;
+        if (top < scroll) scroll = top;
+        if (bottom > scroll + view) scroll = bottom - view;
     }
 
     @Override
     public boolean mouseScrolled(double mx, double my, double sx, double sy) {
-        if (hoverRow >= 0) {
-            hoverArrow = sy > 0 ? -1 : 1;
-            return mouseClicked(mx, my, 0);
+        // A roda rola a lista; mudar o valor é com clique ou com as setas do teclado.
+        if (mx < panelW) {
+            scroll -= sy * ROW_H;
+            return true;
         }
         return super.mouseScrolled(mx, my, sx, sy);
     }

@@ -57,6 +57,9 @@ public final class Layout {
     public static final Vec3 HALE = new Vec3(204.5, GROUND, roadZ(204) + 4.5);
     public static final Vec3 BOSS_FISSURE = new Vec3(222.5, GROUND, roadZ(222) + 10.5);
 
+    // Portões de Havenfall (fim do Capítulo Zero nesta versão)
+    public static final int HAVENFALL_X = 252;
+
     private Layout() {}
 
     public static Vec3 road(double x, double y) {

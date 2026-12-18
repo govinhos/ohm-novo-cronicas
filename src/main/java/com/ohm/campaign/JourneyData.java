@@ -19,7 +19,8 @@ public record JourneyData(int stage, int flags, int version) {
     // Marcos
     public static final int F_OPENING_SEEN = 1, F_TALKED_TESSA = 1 << 1, F_GOT_SWORD = 1 << 2, F_CRAWLER_AWAKE = 1 << 3,
             F_CRAWLER_DEFEATED = 1 << 4, F_CRAWLER_EVADED = 1 << 5, F_CLEARING = 1 << 6, F_HALE = 1 << 7,
-            F_BOSS_INTRO = 1 << 8, F_USED_TECHNIQUE = 1 << 9, F_SKIPPED_RIDE = 1 << 10, F_HINT_SNEAK = 1 << 11;
+            F_BOSS_INTRO = 1 << 8, F_USED_TECHNIQUE = 1 << 9, F_SKIPPED_RIDE = 1 << 10, F_HINT_SNEAK = 1 << 11,
+            F_BOSS_FIGHT = 1 << 12, F_BOSS_DEFEATED = 1 << 13, F_HAVENFALL = 1 << 14, F_GATE_WARNED = 1 << 15;
 
     public static final JourneyData EMPTY = new JourneyData(NONE, 0, VERSION);
 
@@ -71,6 +72,12 @@ public record JourneyData(int stage, int flags, int version) {
         if (!has(F_CLEARING)) {
             return "ohm.obj.clareira";
         }
-        return "ohm.obj.hale";
+        if (!has(F_BOSS_INTRO)) {
+            return "ohm.obj.hale";
+        }
+        if (!has(F_BOSS_DEFEATED)) {
+            return "ohm.obj.devorador";
+        }
+        return "ohm.obj.havenfall";
     }
 }

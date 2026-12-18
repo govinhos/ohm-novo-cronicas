@@ -1,15 +1,20 @@
 package com.ohm.entity;
 
 import com.ohm.campaign.Layout;
+import com.ohm.registry.OhmBlocks;
 import com.ohm.registry.OhmSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
@@ -18,80 +23,148 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
+
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
- * Devorador de Ecos — nesta fatia só a entrada cinematográfica: emerge da fenda junto à
- * Agulha, ruge, emite um pulso que empurra sem ferir e fica à espreita. A luta vem depois.
+ * Devorador de Ecos (doc 03/20/25): entrada cinematográfica e depois o confronto.
+ *
+ * <p>Estrutura de chefe do doc 20: apresentação (emerge, ruge, pulso que só empurra),
+ * aprendizagem do padrão (garra, investida e pulso, todos anunciados), complicação legível
+ * (metade da vida: pulsos mais frequentes e investidas mais curtas de anunciar) e resolução
+ * coerente. Regra do doc 03: <b>órgão exposto interrompe a cura</b> — o Devorador se fecha
+ * sozinho enquanto ecoa; acertar o órgão sob o pescoço (exposto depois do pulso ou quando a
+ * investida termina numa pedra) dobra o dano e corta a regeneração por um tempo.
+ * As pedras da Agulha são cobertura contra o pulso.
  */
 public class Devorador extends PathfinderMob {
-    public static final int EMERGE = 90, ROAR_AT = 120, PULSE_AT = 190;
+    // Entrada (sincronizada com a cena do cliente, BOSS_LEN 330).
+    public static final int EMERGE = 90, ROAR_AT = 120, PULSE_AT = 190, INTRO_END = 330;
+    // Estados
+    public static final int INTRO = 0, WAIT = 1, CHASE = 2, WINDUP = 3, ACTIVE = 4, RECOVER = 5, STUNNED = 6;
+    // Ataques
+    public static final int NONE = 0, CLAW = 1, CHARGE = 2, PULSE = 3;
+    /** {anúncio, ativo, recuperação} por ataque; a segunda linha é a fase 2. */
+    private static final int[][] TIMING = {{0, 0, 0}, {16, 6, 22}, {30, 26, 30}, {36, 4, 20}};
+    private static final int[][] TIMING2 = {{0, 0, 0}, {13, 6, 18}, {20, 26, 24}, {28, 4, 16}};
+    public static final float MAX_HP = 220;
+    private static final int STUN = 80, EXPOSE_AFTER_PULSE = 60, HEAL_BLOCK = 240;
+    private static final double PULSE_RADIUS = 10;
+
     private static final EntityDataAccessor<Integer> AGE = SynchedEntityData.defineId(Devorador.class, EntityDataSerializers.INT);
-    private double baseY = Double.NaN;
+    private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(Devorador.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> ATTACK = SynchedEntityData.defineId(Devorador.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> STATE_TICK = SynchedEntityData.defineId(Devorador.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> EXPOSED = SynchedEntityData.defineId(Devorador.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> HEAL_BLOCKED = SynchedEntityData.defineId(Devorador.class, EntityDataSerializers.INT);
+
+    private Vec3 chargeDir = Vec3.ZERO;
+    private final Set<UUID> hitThisAttack = new HashSet<>();
+    private int cooldown = 30, attacksDone, chargeTravel;
+    private boolean phase2, pitSealed;
+    private UUID target;
+    /** Avisos para a jornada (falas de Hale/Tessa), consumidos pelo servidor. */
+    public static Consumer<Devorador> onPhase2 = d -> { }, onFirstOrganHit = d -> { }, onHealing = d -> { };
+    private boolean organHitOnce;
+    private int healingTicks;
 
     public Devorador(EntityType<? extends Devorador> type, Level level) {
         super(type, level);
         setInvulnerable(true);
         noPhysics = true;
         setNoGravity(true);
+        xpReward = 0;
     }
 
     public static AttributeSupplier.Builder createAttributes() {
         return PathfinderMob.createMobAttributes()
-                .add(Attributes.MAX_HEALTH, 420)
-                .add(Attributes.MOVEMENT_SPEED, 0.2)
+                .add(Attributes.MAX_HEALTH, MAX_HP)
+                .add(Attributes.MOVEMENT_SPEED, 0.24)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1.0)
-                .add(Attributes.ARMOR, 12);
+                .add(Attributes.STEP_HEIGHT, 1.1)
+                .add(Attributes.FOLLOW_RANGE, 48);
     }
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
         b.define(AGE, 0);
+        b.define(STATE, INTRO);
+        b.define(ATTACK, NONE);
+        b.define(STATE_TICK, 0);
+        b.define(EXPOSED, 0);
+        b.define(HEAL_BLOCKED, 0);
     }
 
     /** Ticks desde o início da emersão (sincronizado). */
     public int age() { return entityData.get(AGE); }
+    public int state() { return entityData.get(STATE); }
+    public int attack() { return entityData.get(ATTACK); }
+    public int stateTick() { return entityData.get(STATE_TICK); }
+    public boolean exposed() { return entityData.get(EXPOSED) > 0; }
+    public boolean healBlocked() { return entityData.get(HEAL_BLOCKED) > 0; }
+    public boolean fighting() { return state() >= CHASE; }
+    public boolean phase2() { return getHealth() < MAX_HP * 0.5f; }
+
+    private int[] timing(int atk) {
+        return (phase2 ? TIMING2 : TIMING)[atk];
+    }
+
+    private void setState(int s, int atk) {
+        entityData.set(STATE, s);
+        entityData.set(ATTACK, atk);
+        entityData.set(STATE_TICK, 0);
+    }
 
     @Override
     public void tick() {
         super.tick();
         if (level().isClientSide) return;
+        ServerLevel sl = (ServerLevel) level();
         int a = age() + 1;
         entityData.set(AGE, a);
-        if (Double.isNaN(baseY)) baseY = getY();
-        Player near = level().getNearestPlayer(this, 64);
-        if (near != null) {
-            double dx = near.getX() - getX(), dz = near.getZ() - getZ();
-            float yaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90f;
-            setYRot(Mth.approachDegrees(getYRot(), yaw, 3f));
-            yBodyRot = getYRot();
-            yHeadRot = getYRot();
+        if (a <= INTRO_END && state() == INTRO) {
+            intro(sl, a);
+            return;
         }
-        ServerLevel sl = (ServerLevel) level();
+        if (state() == INTRO) {
+            setState(WAIT, NONE);
+            setInvulnerable(false);
+        }
+        entityData.set(STATE_TICK, stateTick() + 1);
+        entityData.set(EXPOSED, Math.max(0, entityData.get(EXPOSED) - 1));
+        entityData.set(HEAL_BLOCKED, Math.max(0, entityData.get(HEAL_BLOCKED) - 1));
+        if (!pitSealed) sealPit(sl);
+        fight(sl);
+    }
+
+    // ------------------------------------------------------------------ entrada
+    private void intro(ServerLevel sl, int a) {
+        Player near = level().getNearestPlayer(this, 64);
+        if (near != null) face(near.position(), 3f);
         if (a <= EMERGE) {
-            // A subida da fenda é só visual (o renderizador afunda o modelo); a entidade já fica no
-            // chão, para a posição não depender da sincronização com o cliente.
+            // A subida é visual (o renderizador afunda o modelo); a entidade já está no chão.
             if (a == 1 && getY() < Layout.GROUND) setPos(getX(), Layout.GROUND, getZ());
             if (a % 3 == 0) {
                 sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DEEPSLATE.defaultBlockState()),
                         getX(), Layout.GROUND + 0.3, getZ(), 25, 1.8, 0.3, 1.8, 0.2);
             }
-            if (a % 20 == 1) {
-                level().playSound(null, blockPosition(), OhmSounds.QUAKE.get(), SoundSource.HOSTILE, 3.0f, 0.6f);
-            }
+            if (a % 20 == 1) sound(OhmSounds.QUAKE.get(), 3.0f, 0.6f);
         }
-        // Fica de pé sobre a boca da fenda (que é um buraco): sem gravidade, ele não cai de volta nela.
-        setNoGravity(true);
-        setDeltaMovement(Vec3.ZERO);
-        if (getY() < Layout.GROUND) setPos(getX(), Layout.GROUND, getZ());
-        if (a == ROAR_AT) {
-            level().playSound(null, blockPosition(), OhmSounds.DEVOURER_ROAR.get(), SoundSource.HOSTILE, 4.0f, 1.0f);
-        }
+        if (a == EMERGE) sealPit(sl);
+        if (a == ROAR_AT) sound(OhmSounds.DEVOURER_ROAR.get(), 4.0f, 1.0f);
         if (a == PULSE_AT) {
-            level().playSound(null, blockPosition(), OhmSounds.DEVOURER_PULSE.get(), SoundSource.HOSTILE, 4.0f, 1.0f);
+            // Pulso da apresentação: só empurra.
+            sound(OhmSounds.DEVOURER_PULSE.get(), 4.0f, 1.0f);
             sl.sendParticles(ParticleTypes.SONIC_BOOM, getX(), getY() + 2.4, getZ(), 1, 0, 0, 0, 0);
             for (Player p : level().players()) {
                 double d = p.distanceTo(this);
@@ -102,28 +175,336 @@ public class Devorador extends PathfinderMob {
                 }
             }
         }
-        if (a > PULSE_AT && a % 90 == 0) {
-            level().playSound(null, blockPosition(), OhmSounds.CRAWLER_RUMBLE.get(), SoundSource.HOSTILE, 2.0f, 0.5f);
+    }
+
+    /** A fenda se fecha debaixo dele: chão de rocha rachada para a luta (e para ele não cair). */
+    private void sealPit(ServerLevel sl) {
+        pitSealed = true;
+        noPhysics = false;
+        setNoGravity(false);
+        BlockPos f = fissure();
+        for (int dx = -4; dx <= 4; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                if (Math.abs(dx) + Math.abs(dz) > 5) continue;
+                for (int dy = -6; dy <= -1; dy++) {
+                    BlockPos p = f.offset(dx, dy, dz);
+                    if (sl.getBlockState(p).isAir()) {
+                        sl.setBlock(p, dy == -1 ? OhmBlocks.FISSURE_ROCK.get().defaultBlockState() : Blocks.DEEPSLATE.defaultBlockState(), 2);
+                    }
+                }
+            }
+        }
+        if (getY() < Layout.GROUND) setPos(getX(), Layout.GROUND, getZ());
+    }
+
+    // ------------------------------------------------------------------ luta
+    private ServerPlayer targetPlayer() {
+        ServerPlayer best = null;
+        double bd = 40 * 40;
+        for (ServerPlayer p : ((ServerLevel) level()).players()) {
+            if (!p.isAlive() || p.isSpectator() || p.isCreative()) continue;
+            double d = p.distanceToSqr(this);
+            if (d < bd) {
+                bd = d;
+                best = p;
+            }
+        }
+        return best;
+    }
+
+    private void fight(ServerLevel sl) {
+        ServerPlayer p = targetPlayer();
+        int st = state(), t = stateTick();
+        if (p == null) {
+            if (st != WAIT) setState(WAIT, NONE);
+            goHomeAndRest();
+            return;
+        }
+        target = p.getUUID();
+        boolean nowPhase2 = phase2();
+        if (nowPhase2 && !phase2) {
+            phase2 = true;
+            sound(OhmSounds.DEVOURER_ROAR.get(), 4.0f, 0.85f);
+            onPhase2.accept(this);
+        }
+        regenerate(sl);
+        switch (st) {
+            case WAIT -> {
+                if (distanceTo(p) < 26) {
+                    setState(CHASE, NONE);
+                    cooldown = 20;
+                } else {
+                    goHomeAndRest();
+                }
+            }
+            case CHASE -> {
+                face(p.position(), 6f);
+                double d = distanceTo(p);
+                if (d > 3.5) getNavigation().moveTo(p, phase2 ? 1.25 : 1.0);
+                else getNavigation().stop();
+                if (--cooldown <= 0) {
+                    int atk = choose(p, d);
+                    if (atk != NONE) {
+                        getNavigation().stop();
+                        hitThisAttack.clear();
+                        setState(WINDUP, atk);
+                        windupCue(sl, atk);
+                    }
+                }
+            }
+            case WINDUP -> {
+                int atk = attack();
+                if (atk != CHARGE || t < timing(atk)[0] - 6) face(p.position(), atk == CHARGE ? 10f : 6f);
+                if (atk == PULSE && t % 4 == 0) {
+                    // O órgão incha e o chão vibra em anel: aviso do pulso.
+                    ring(sl, PULSE_RADIUS * (t / (float) timing(atk)[0]), 18, new DustParticleOptions(new Vector3f(0.78f, 0.53f, 0.62f), 1.4f));
+                }
+                if (atk == CHARGE && t % 3 == 0) {
+                    sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.PODZOL.defaultBlockState()),
+                            getX(), getY() + 0.1, getZ(), 6, 1.2, 0.1, 1.2, 0.1);
+                }
+                if (t >= timing(atk)[0]) {
+                    if (atk == CHARGE) {
+                        Vec3 to = p.position().subtract(position()).multiply(1, 0, 1);
+                        chargeDir = to.lengthSqr() < 0.01 ? getLookAngle().multiply(1, 0, 1).normalize() : to.normalize();
+                        chargeTravel = 0;
+                        sound(OhmSounds.DEVOURER_ROAR.get(), 2.5f, 1.4f);
+                    }
+                    setState(ACTIVE, atk);
+                    if (atk == PULSE) pulse(sl);
+                }
+            }
+            case ACTIVE -> active(sl, p, t);
+            case RECOVER -> {
+                getNavigation().stop();
+                if (t >= timing(attack())[2]) {
+                    setState(CHASE, NONE);
+                    cooldown = phase2 ? 12 : 22;
+                }
+            }
+            case STUNNED -> {
+                getNavigation().stop();
+                setDeltaMovement(getDeltaMovement().multiply(0, 1, 0));
+                if (t % 10 == 0) sl.sendParticles(ParticleTypes.CRIT, getX(), getY() + 3.2, getZ(), 6, 0.6, 0.2, 0.6, 0.05);
+                if (t >= STUN) {
+                    setState(CHASE, NONE);
+                    cooldown = 16;
+                }
+            }
+            default -> { }
         }
     }
 
-    @Override public boolean hurt(DamageSource s, float amount) { return false; }
+    private int choose(ServerPlayer p, double d) {
+        attacksDone++;
+        boolean pulseTurn = phase2 ? attacksDone % 2 == 0 : attacksDone % 3 == 0;
+        if (pulseTurn && d < PULSE_RADIUS + 2) return PULSE;
+        if (d < 5.0) return CLAW;
+        if (d > 7 && d < 22 && hasLineOfSight(p)) return CHARGE;
+        if (d <= 7) return random.nextBoolean() ? CLAW : PULSE;
+        cooldown = 10; // longe demais: aproxima-se mais um pouco
+        attacksDone--;
+        return NONE;
+    }
+
+    private void windupCue(ServerLevel sl, int atk) {
+        switch (atk) {
+            case CLAW -> sound(OhmSounds.CRAWLER_CLICK.get(), 2.0f, 0.5f);
+            case CHARGE -> sound(OhmSounds.CRAWLER_RUMBLE.get(), 3.0f, 0.6f);
+            case PULSE -> sound(OhmSounds.SIGNAL.get(), 2.5f, 0.55f);
+            default -> { }
+        }
+    }
+
+    private void active(ServerLevel sl, ServerPlayer p, int t) {
+        int atk = attack();
+        int[] tm = timing(atk);
+        switch (atk) {
+            case CLAW -> {
+                if (t == 2) {
+                    sound(SoundEvents.PLAYER_ATTACK_SWEEP, 2.0f, 0.5f);
+                    for (ServerPlayer sp : sl.players()) {
+                        Vec3 to = sp.position().subtract(position()).multiply(1, 0, 1);
+                        double dist = to.length();
+                        if (dist < 5.2 && dist > 0.01 && to.normalize().dot(getLookAngle().multiply(1, 0, 1).normalize()) > 0.35) {
+                            strike(sp, 7, 0.9, 0.3);
+                        }
+                    }
+                }
+            }
+            case CHARGE -> {
+                chargeTravel++;
+                double sp = phase2 ? 0.85 : 0.75;
+                setDeltaMovement(chargeDir.x * sp, getDeltaMovement().y, chargeDir.z * sp);
+                setYRot((float) (Mth.atan2(chargeDir.z, chargeDir.x) * Mth.RAD_TO_DEG) - 90f);
+                yBodyRot = yHeadRot = getYRot();
+                if (t % 2 == 0) {
+                    sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.PODZOL.defaultBlockState()),
+                            getX(), getY() + 0.1, getZ(), 10, 1.4, 0.1, 1.4, 0.15);
+                }
+                if (t % 5 == 0) sound(OhmSounds.QUAKE.get(), 1.5f, 1.2f);
+                for (ServerPlayer pl : sl.getEntitiesOfClass(ServerPlayer.class, getBoundingBox().inflate(0.6))) {
+                    strike(pl, 10, 1.6, 0.5);
+                }
+                if (horizontalCollision && chargeTravel > 3) {
+                    // Bateu numa pedra: atordoado, órgão exposto.
+                    sound(OhmSounds.CRAWLER_STUN.get(), 3.0f, 0.5f);
+                    sound(OhmSounds.CRASH.get(), 2.0f, 0.8f);
+                    sl.sendParticles(ParticleTypes.EXPLOSION, getX() + chargeDir.x * 2, getY() + 1.5, getZ() + chargeDir.z * 2, 2, 0.5, 0.5, 0.5, 0);
+                    setDeltaMovement(Vec3.ZERO);
+                    entityData.set(EXPOSED, STUN);
+                    setState(STUNNED, CHARGE);
+                    return;
+                }
+                if (t >= tm[1]) {
+                    setDeltaMovement(Vec3.ZERO);
+                    setState(RECOVER, CHARGE);
+                }
+                return;
+            }
+            case PULSE -> { }
+            default -> { }
+        }
+        if (t >= tm[1]) {
+            setState(RECOVER, atk);
+            if (atk == PULSE) entityData.set(EXPOSED, EXPOSE_AFTER_PULSE);
+        }
+    }
+
+    private void pulse(ServerLevel sl) {
+        sound(OhmSounds.DEVOURER_PULSE.get(), 4.0f, 1.0f);
+        sl.sendParticles(ParticleTypes.SONIC_BOOM, getX(), getY() + 2.4, getZ(), 1, 0, 0, 0, 0);
+        for (int i = 1; i <= 5; i++) {
+            ring(sl, PULSE_RADIUS * i / 5.0, 14 + i * 6, ParticleTypes.POOF);
+        }
+        Vec3 eye = position().add(0, 2.6, 0);
+        for (ServerPlayer p : sl.players()) {
+            double d = p.distanceTo(this);
+            if (d > PULSE_RADIUS || p.isSpectator()) continue;
+            // Cobertura: uma pedra entre o órgão e o viajante absorve a onda.
+            HitResult hr = sl.clip(new ClipContext(eye, p.getEyePosition(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+            if (hr.getType() == HitResult.Type.BLOCK) continue;
+            strike(p, (float) (9 - 3 * d / PULSE_RADIUS), 1.3 * (1 - d / PULSE_RADIUS) + 0.4, 0.45);
+        }
+    }
+
+    private void strike(ServerPlayer p, float dmg, double push, double up) {
+        if (!hitThisAttack.add(p.getUUID())) return;
+        if (p.hurt(damageSources().mobAttack(this), dmg)) {
+            Vec3 k = p.position().subtract(position()).multiply(1, 0, 1);
+            k = k.lengthSqr() < 1e-4 ? getLookAngle() : k.normalize();
+            p.push(k.x * push, up, k.z * push);
+            p.hurtMarked = true;
+        }
+    }
+
+    /** "Ecoa": fecha as feridas sozinho, a menos que o órgão tenha sido atingido há pouco. */
+    private void regenerate(ServerLevel sl) {
+        if (healBlocked() || getHealth() >= getMaxHealth() || !fighting()) {
+            healingTicks = 0;
+            return;
+        }
+        healingTicks++;
+        if (tickCount % 15 == 0) {
+            heal(1.5f);
+            sl.sendParticles(new DustParticleOptions(new Vector3f(0.66f, 0.55f, 0.94f), 1.2f),
+                    getX(), getY() + 2.6, getZ(), 6, 1.0, 0.6, 1.0, 0.01);
+        }
+        if (healingTicks == 200) onHealing.accept(this);
+    }
+
+    private void goHomeAndRest() {
+        BlockPos f = fissure();
+        if (distanceToSqr(f.getX() + 0.5, getY(), f.getZ() + 0.5) > 9) getNavigation().moveTo(f.getX() + 0.5, f.getY(), f.getZ() + 0.5, 0.9);
+        if (tickCount % 10 == 0 && getHealth() < getMaxHealth()) heal(4);
+    }
+
+    /** Volta a luta ao começo (o viajante caiu e voltou ao último ponto seguro). */
+    public void resetFight() {
+        setHealth(getMaxHealth());
+        BlockPos f = fissure();
+        getNavigation().stop();
+        setDeltaMovement(Vec3.ZERO);
+        teleportTo(f.getX() + 0.5, Layout.GROUND, f.getZ() + 0.5);
+        if (state() != INTRO) setState(WAIT, NONE);
+        entityData.set(EXPOSED, 0);
+        entityData.set(HEAL_BLOCKED, 0);
+        phase2 = false;
+        attacksDone = 0;
+        cooldown = 30;
+    }
+
+    private void face(Vec3 pos, float max) {
+        double dx = pos.x - getX(), dz = pos.z - getZ();
+        float yaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90f;
+        setYRot(Mth.approachDegrees(getYRot(), yaw, max));
+        yBodyRot = getYRot();
+        yHeadRot = getYRot();
+    }
+
+    private void ring(ServerLevel sl, double r, int n, net.minecraft.core.particles.ParticleOptions part) {
+        for (int i = 0; i < n; i++) {
+            double ang = i * Mth.TWO_PI / n;
+            sl.sendParticles(part, getX() + Math.cos(ang) * r, getY() + 0.2, getZ() + Math.sin(ang) * r, 1, 0, 0.05, 0, 0);
+        }
+    }
+
+    private void sound(SoundEvent s, float vol, float pitch) {
+        level().playSound(null, blockPosition(), s, SoundSource.HOSTILE, vol, pitch);
+    }
+
+    // ------------------------------------------------------------------ dano
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (level().isClientSide) return false;
+        if (state() == INTRO || state() == WAIT || isInvulnerableTo(source)) return false;
+        boolean organ = exposed();
+        float mult = organ ? 1.6f : 0.35f;
+        boolean ok = super.hurt(source, amount * mult);
+        if (ok && organ) {
+            entityData.set(HEAL_BLOCKED, HEAL_BLOCK);
+            ServerLevel sl = (ServerLevel) level();
+            sl.sendParticles(new DustParticleOptions(new Vector3f(0.78f, 0.53f, 0.62f), 2.0f), getX(), getY() + 2.2, getZ(), 20, 0.8, 0.5, 0.8, 0.05);
+            sound(OhmSounds.CRAWLER_HURT.get(), 3.0f, 0.5f);
+            if (!organHitOnce) {
+                organHitOnce = true;
+                onFirstOrganHit.accept(this);
+            }
+        } else if (ok) {
+            sound(OhmSounds.CRAWLER_CRACK.get(), 2.0f, 0.6f);
+        }
+        return ok;
+    }
+
+    @Override
+    public void knockback(double strength, double x, double z) {
+        // Massa de chefe: não é empurrado.
+    }
+
     @Override public boolean isPushable() { return false; }
     @Override public boolean removeWhenFarAway(double d) { return false; }
     @Override public boolean shouldShowName() { return false; }
+    @Override protected void playHurtSound(DamageSource s) { }
 
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("ohm_age", age());
+        tag.putBoolean("ohm_sealed", pitSealed);
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        entityData.set(AGE, Math.max(tag.getInt("ohm_age"), EMERGE + 1));
-        baseY = getY();
+        entityData.set(AGE, Math.max(tag.getInt("ohm_age"), INTRO_END + 1));
+        pitSealed = tag.getBoolean("ohm_sealed");
+        setState(WAIT, NONE);
+        setInvulnerable(false);
+        noPhysics = false;
+        setNoGravity(false);
     }
 
     public BlockPos fissure() { return BlockPos.containing(Layout.BOSS_FISSURE); }
+
+    public UUID targetId() { return target; }
 }

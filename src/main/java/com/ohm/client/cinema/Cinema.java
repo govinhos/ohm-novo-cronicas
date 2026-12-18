@@ -44,9 +44,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 @EventBusSubscriber(modid = OhmMod.MOD_ID, value = Dist.CLIENT)
 public final class Cinema {
-    public enum Scene { NONE, OPENING, CREATION, RIDE, BOSS }
+    public enum Scene { NONE, OPENING, CREATION, RIDE, BOSS, ARRIVAL }
 
-    public static final int OPENING_LEN = 560, RIDE_LEN = 660, BOSS_LEN = 330;
+    public static final int OPENING_LEN = 560, RIDE_LEN = 660, BOSS_LEN = 330, ARRIVAL_LEN = 300;
     private static final double WAGON_SPEED = 0.12;
     private static final ResourceLocation LOGO = OhmMod.id("textures/gui/logo_ohm.png");
 
@@ -134,6 +134,7 @@ public final class Cinema {
                 Subtitles.say(1, "", "ohm.dica.acordar");
             }
             case "boss" -> start(Scene.BOSS);
+            case "arrival" -> start(Scene.ARRIVAL);
             default -> OhmMod.LOGGER.warn("[OHM] cena desconhecida: {}", name);
         }
     }
@@ -192,6 +193,12 @@ public final class Cinema {
             }
             case RIDE -> rideTick(mc);
             case BOSS -> bossTick(mc);
+            case ARRIVAL -> {
+                if (ticks == 1) ui(OhmSounds.MOTIF_WAGON.get(), 1f, 0.7f);
+                if (ticks == 150) Subtitles.say(0, "ohm.npc.hale", "ohm.fala.hale.fim");
+                if (ticks == 260) Subtitles.say(2, "", "ohm.dica.fim");
+                if (ticks >= ARRIVAL_LEN) stop();
+            }
             default -> { }
         }
     }
@@ -255,6 +262,7 @@ public final class Cinema {
             case CREATION -> creation(mc, t);
             case RIDE -> ride(mc, t);
             case BOSS -> boss(mc, t);
+            case ARRIVAL -> arrival(t);
             default -> new Vec3[] {mc.player.getEyePosition(), mc.player.getEyePosition().add(mc.player.getLookAngle())};
         };
         Vec3 p = pl[0];
@@ -465,6 +473,15 @@ public final class Cinema {
         return options[options.length - 1];
     }
 
+    /** Chegada: a câmera sobe pela estrada até enquadrar a muralha e as torres com as lanternas. */
+    private static Vec3[] arrival(float t) {
+        double gx = Layout.HAVENFALL_X;
+        double k = ease(Math.min(1, t / 220.0));
+        Vec3 p = Layout.road(gx - 26 + 10 * k, Layout.GROUND).add(0, 2.0 + 5 * k, 0);
+        Vec3 look = Layout.road(gx, Layout.GROUND).add(0, 5 + 2 * k, 0);
+        return new Vec3[] {p, look};
+    }
+
     private static Vec3[] boss(Minecraft mc, float t) {
         // Enquadra o Devorador onde ele está de fato (ele avança da fenda na direção do viajante).
         Vec3 f = Layout.BOSS_FISSURE;
@@ -506,7 +523,7 @@ public final class Cinema {
         if (scene == Scene.NONE) return;
         float t = ticks + (float) event.getPartialTick();
         double f = switch (scene) {
-            case CREATION -> framing == 1 ? 38 : framing == 3 ? 44 : 55;
+            case CREATION -> framing == 1 ? 46 : framing == 3 ? 48 : 55;
             case OPENING -> t >= 270 && t < 420 ? 62 : 58;
             case RIDE -> t < 200 ? 56 : 60;
             default -> 60;
@@ -591,6 +608,20 @@ public final class Cinema {
             if (t >= 585 && t < 590) g.fill(0, 0, w, h, Subtitles.alpha(0xF5ECFF, 1 - (t - 585) / 5f));
             if (t >= 588) black = 1;
             if (t > 545 && t < 588) vignette(g, w, h, (t - 545) / 43f);
+        } else if (scene == Scene.ARRIVAL) {
+            if (t >= 60 && t < 280) {
+                float a = Mth.clamp(Math.min((t - 60) / 25f, (280 - t) / 25f), 0, 1);
+                Component n = Component.translatable("ohm.chegada.titulo");
+                Component sub = Component.translatable("ohm.chegada.sub");
+                g.pose().pushPose();
+                g.pose().translate(w / 2f, h * 0.3f, 0);
+                g.pose().scale(2.6f, 2.6f, 1);
+                g.drawString(mc.font, n, -mc.font.width(n) / 2, 0, Subtitles.alpha(0xF5E6C3, a), true);
+                g.pose().popPose();
+                g.fill(w / 2 - 70, (int) (h * 0.3f) + 28, w / 2 + 70, (int) (h * 0.3f) + 29, Subtitles.alpha(0xC9A55A, a * 0.8f));
+                g.drawString(mc.font, sub, w / 2 - mc.font.width(sub) / 2, (int) (h * 0.3f) + 33, Subtitles.alpha(0xA89C84, a), true);
+            }
+            black = Math.max(Mth.clamp(1 - t / 15f, 0, 1), Mth.clamp((t - ARRIVAL_LEN + 15) / 15f, 0, 1));
         } else if (scene == Scene.BOSS) {
             if (t >= 190 && t < 310) {
                 float a = Mth.clamp(Math.min((t - 190) / 20f, (310 - t) / 25f), 0, 1);

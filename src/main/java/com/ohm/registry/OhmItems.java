@@ -20,6 +20,9 @@ public final class OhmItems {
     public static final DeferredItem<Item> FLINT_PLATE = ITEMS.registerSimpleItem("flint_plate");
     public static final DeferredItem<Item> SENSORY_CRYSTAL = ITEMS.registerSimpleItem("sensory_crystal");
     public static final DeferredItem<Item> VIBRATIONAL_MEMBRANE = ITEMS.registerSimpleItem("vibrational_membrane");
+    /** Recompensa do Devorador de Ecos: o órgão que ecoava, ainda morno. */
+    public static final DeferredItem<Item> NUCLEO_ECO = ITEMS.registerSimpleItem("nucleo_eco",
+            new Item.Properties().stacksTo(1).rarity(Rarity.RARE).fireResistant());
     public static final DeferredItem<Item> PAO_DE_VIAGEM = ITEMS.registerSimpleItem("pao_de_viagem",
             new Item.Properties().food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(5).saturationModifier(0.6f).build()));
 

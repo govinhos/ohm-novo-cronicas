@@ -93,7 +93,9 @@ public final class EntityRenderers {
         public Devourer(EntityRendererProvider.Context ctx) {
             super(ctx, new DevoradorModel(ctx.bakeLayer(DevoradorModel.LAYER)), 3.3f);
             addLayer(new Glow<>(this, GLOW, (e, pt) -> 0.45f + 0.35f * Mth.sin((e.tickCount + pt) * 0.2f)
-                    + (Math.abs(e.age() - Devorador.PULSE_AT) < 12 ? 0.5f : 0)));
+                    + (Math.abs(e.age() - Devorador.PULSE_AT) < 12 ? 0.5f : 0)
+                    + (e.exposed() ? 0.6f : 0)
+                    + (e.state() == Devorador.WINDUP && e.attack() == Devorador.PULSE ? 0.5f * Math.min(1, e.stateTick() / 20f) : 0)));
         }
 
         /** Afundado na fenda enquanto emerge: sobe 6 blocos com desaceleração. */

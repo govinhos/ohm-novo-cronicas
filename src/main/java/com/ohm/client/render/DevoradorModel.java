@@ -69,6 +69,7 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
     @Override
     public void setupAnim(Devorador e, float limb, float limbAmt, float ageInTicks, float yawHead, float pitch) {
         root.getAllParts().forEach(ModelPart::resetPose);
+        organ.xScale = organ.yScale = organ.zScale = 1; // a escala não faz parte da pose inicial
         float a = e.age() + (ageInTicks - e.tickCount);
         float breathe = Mth.sin(ageInTicks * 0.06f);
         body.y += breathe * 0.8f;
@@ -91,6 +92,72 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
         if (a > Devorador.PULSE_AT + 15) {
             head.yRot = Mth.sin(ageInTicks * 0.03f) * 0.25f;
             jaw.xRot += 0.15f + Mth.sin(ageInTicks * 0.1f) * 0.1f;
+        }
+        fight(e, limb, limbAmt, ageInTicks);
+    }
+
+    /** Poses da luta: cada ataque tem um anúncio legível antes do golpe (doc 20/33). */
+    private void fight(Devorador e, float limb, float limbAmt, float ageInTicks) {
+        int st = e.state();
+        if (st == Devorador.INTRO) return;
+        float t = e.stateTick() + (ageInTicks - e.tickCount);
+        // Andar: seis patas em dois tripés alternados.
+        for (int i = 0; i < 6; i++) {
+            float ph = (i % 2 == (i < 3 ? 0 : 1)) ? 0 : Mth.PI;
+            legs[i].xRot += Mth.sin(limb * 0.5f + ph) * 0.55f * Math.min(1, limbAmt);
+        }
+        int atk = e.attack();
+        float k;
+        switch (st) {
+            case Devorador.WINDUP -> {
+                k = Mth.clamp(t / 20f, 0, 1);
+                if (atk == Devorador.CLAW) {
+                    // Pata dianteira erguida bem alto.
+                    legs[0].xRot -= 1.5f * k;
+                    legs[0].zRot -= 0.4f * k;
+                    neck.yRot += 0.25f * k;
+                } else if (atk == Devorador.CHARGE) {
+                    // Abaixa-se e cava com as patas da frente.
+                    body.y += 4 * k;
+                    neck.xRot += 0.45f * k;
+                    legs[0].xRot += Mth.sin(t * 1.1f) * 0.6f * k;
+                    legs[3].xRot += Mth.sin(t * 1.1f + Mth.PI) * 0.6f * k;
+                } else if (atk == Devorador.PULSE) {
+                    // Ergue o pescoço e o órgão incha, cada vez mais rápido.
+                    neck.xRot -= 0.7f * k;
+                    jaw.xRot += 0.5f * k;
+                    float sw = 1 + 0.9f * k + 0.15f * Mth.sin(t * (0.4f + k));
+                    organ.xScale = organ.yScale = organ.zScale = sw;
+                    for (ModelPart l : legs) l.zRot *= 1 + 0.3f * k;
+                }
+            }
+            case Devorador.ACTIVE -> {
+                if (atk == Devorador.CLAW) {
+                    legs[0].xRot += 0.9f;
+                    neck.yRot -= 0.2f;
+                } else if (atk == Devorador.CHARGE) {
+                    neck.xRot += 0.55f;
+                    body.y += 2;
+                    for (int i = 0; i < 6; i++) legs[i].xRot += Mth.sin(ageInTicks * 1.4f + i * 1.3f) * 0.8f;
+                } else if (atk == Devorador.PULSE) {
+                    body.y += 3;
+                    organ.xScale = organ.yScale = organ.zScale = 1.9f;
+                }
+            }
+            case Devorador.STUNNED -> {
+                // Cabeça no chão, corpo oscilando: o órgão fica à vista.
+                neck.xRot -= 0.6f;
+                head.xRot += 0.5f;
+                jaw.xRot += 0.6f;
+                body.zRot = Mth.sin(ageInTicks * 0.25f) * 0.08f;
+                body.y += 3;
+            }
+            default -> { }
+        }
+        if (e.exposed() && st != Devorador.WINDUP) {
+            neck.xRot -= 0.45f;
+            float sw = 1.5f + 0.2f * Mth.sin(ageInTicks * 0.5f);
+            organ.xScale = organ.yScale = organ.zScale = sw;
         }
     }
 

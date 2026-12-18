@@ -105,8 +105,11 @@ public final class Subtitles {
             if (age > duration(notice)) notice = null;
             else {
                 float a = fade(age, duration(notice));
-                Component c = Component.translatable(notice.key);
-                g.drawString(font, c, w / 2 - font.width(c) / 2, h / 3, alpha(0xE8DCC0, a), true);
+                int y = h / 3;
+                for (FormattedCharSequence c : font.split(Component.translatable(notice.key), Math.min(w - 40, 300))) {
+                    g.drawString(font, c, w / 2 - font.width(c) / 2, y, alpha(0xE8DCC0, a), true);
+                    y += 10;
+                }
             }
         }
         if (hint != null) {

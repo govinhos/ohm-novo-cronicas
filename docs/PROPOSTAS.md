@@ -17,5 +17,18 @@ Cada item foi sustentado pelos documentos do cânone, mas é interpretação min
 6. **Povos com escala visual.** Altura e traços (orelhas, chifres, marcas) mudam só a aparência;
    a caixa de colisão é a mesma para todos, para não quebrar o combate.
 7. **Marco arquitetônico: arcos e pedras da clareira da fenda** (pedra com glifo), onde o Devorador
-   emerge. A fatia termina na entrada dele, sem luta.
+   emerge.
 8. **Modo Aventura na campanha.** O cenário de Eldhollow não se quebra; noite permanente numa dimensão própria (`ohm:eldhollow`).
+
+## Acrescentadas na 0.2.0
+9. **O Devorador como primeiro chefe.** Tripé de patas, órgão de eco no peito. Três ataques legíveis
+   (garra, investida, pulso) com preparação longa; fase 2 na metade da vida, mais rápida.
+10. **Regra do órgão.** Ele se regenera devagar; o órgão só se abre depois do pulso ou de bater na parede.
+    Acertar o órgão dá dano extra e corta a cura por alguns segundos. O couro normal absorve a maior parte do dano.
+11. **As pedras com glifo como cobertura.** O pulso de eco é bloqueado por blocos entre você e ele:
+    o cenário da clareira vira parte da luta.
+12. **Núcleo de Eco.** O que sobra do Devorador; ainda sem uso, guardado para a próxima fatia.
+13. **Havenfall fechada.** A fatia termina diante do portão (muralha de pedra, torres, lanternas):
+    a cidade é a promessa da próxima parte.
+14. **Criação em 9 etapas.** Aparência separada em rosto, cabelo e trajes; a parte de história
+    (origem, antecedente, predisposição, motivação) segue as listas do cânone.

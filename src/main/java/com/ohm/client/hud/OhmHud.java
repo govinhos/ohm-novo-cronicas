@@ -147,7 +147,47 @@ public final class OhmHud {
         }
     }
 
+    /** Barra do Devorador: vida, estado da cura (o ponto central do confronto) e o órgão exposto. */
+    private static boolean boss(GuiGraphics g, Font font, Minecraft mc, LocalPlayer p, int w) {
+        com.ohm.entity.Devorador dv = null;
+        for (var e : mc.level.getEntitiesOfClass(com.ohm.entity.Devorador.class, p.getBoundingBox().inflate(40))) {
+            if (e.isAlive() && e.fighting()) dv = e;
+        }
+        if (dv == null) return false;
+        // Centralizada; em telas estreitas, à esquerda do painel de objetivo (nunca por cima dele).
+        int bw = Math.min(260, w - 2 * 174), x;
+        if (bw >= 160) {
+            x = w / 2 - bw / 2;
+        } else {
+            bw = Math.min(260, w - 174 - 24);
+            x = 12 + (w - 174 - 24 - bw) / 2;
+        }
+        int y = 12, cx = x + bw / 2;
+        Component name = Component.translatable("entity.ohm.devorador_ecos");
+        g.drawString(font, name, cx - font.width(name) / 2, y, 0xFFE0D2B8, true);
+        float hp = dv.getHealth() / dv.getMaxHealth();
+        g.fill(x - 1, y + 10, x + bw + 1, y + 17, 0xC0000000);
+        bar(g, x, y + 11, bw, 5, hp, 0, VIDA);
+        g.fill(x + bw / 2, y + 10, x + bw / 2 + 1, y + 17, 0x80F5ECD8); // marca da segunda fase
+        Component st;
+        int col;
+        if (dv.exposed()) {
+            st = Component.translatable("ohm.hud.boss.orgao");
+            int a = (int) (200 + 55 * Mth.sin(p.tickCount * 0.6f));
+            col = (a << 24) | 0xC7869E;
+        } else if (dv.healBlocked()) {
+            st = Component.translatable("ohm.hud.boss.bloqueada");
+            col = 0xFFC9A55A;
+        } else {
+            st = Component.translatable("ohm.hud.boss.cura");
+            col = 0xFFA58AF0;
+        }
+        g.drawString(font, st, cx - font.width(st) / 2, y + 20, col, true);
+        return true;
+    }
+
     private static void enemy(GuiGraphics g, Font font, Minecraft mc, LocalPlayer p, int w) {
+        if (boss(g, font, mc, p, w)) return;
         if (mc.crosshairPickEntity instanceof Rastejante r) {
             focus = r;
             focusSeen = p.tickCount;

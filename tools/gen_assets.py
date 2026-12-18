@@ -411,7 +411,12 @@ def write_items():
     bread = ["................", "................", "................", "....aaaaaa......", "...abbbbbba.....",
              "..abcbcbcbba....", "..abbbbbbbba....", "..accccccca.....", "...aaaaaaa......"]
     save(draw(bread, {"a": "#6A4322", "b": "#B7824A", "c": "#8E5E30"}), "item/pao_de_viagem.png")
-    for n in ["flint_plate", "sensory_crystal", "vibrational_membrane", "pao_de_viagem"]:
+    core = ["................", "......aaaa......", "....aabbbbaa....", "...abbccccbba...", "..abccddddccba..",
+            "..abcdeeeedcba..", ".abcdeffffedcba.", ".abcdeffffedcba.", ".abcdeeffeedcba.", "..abcdeeeedcba..",
+            "..abccddddccba..", "...abbccccbba...", "....aabbbbaa....", "......aaaa......"]
+    save(draw(core, {"a": "#2A2233", "b": "#4A4252", "c": "#6E5A8A", "d": "#A58AF0", "e": "#C7869E", "f": "#F5E6FF"}),
+         "item/nucleo_eco.png")
+    for n in ["flint_plate", "sensory_crystal", "vibrational_membrane", "pao_de_viagem", "nucleo_eco"]:
         item(n, {"parent": "minecraft:item/generated", "textures": {"layer0": f"ohm:item/{n}"}})
 
 

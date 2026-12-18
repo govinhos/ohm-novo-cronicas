@@ -35,7 +35,7 @@ import java.util.Random;
  * passagem do Rastejante, clareira e a Agulha Aethari (marco visível acima das copas).
  */
 public final class SceneBuilder {
-    public static final int SCENE_VERSION = 1;
+    public static final int SCENE_VERSION = 2;
     private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
     private final ServerLevel level;
@@ -55,7 +55,11 @@ public final class SceneBuilder {
         }
         long t0 = System.nanoTime();
         SceneBuilder b = new SceneBuilder(level);
-        b.build();
+        if (st.version == 1) {
+            b.havenfall(); // mundo da 0.1.0: só acrescenta o portão de Havenfall
+        } else {
+            b.build();
+        }
         st.version = SCENE_VERSION;
         st.setDirty();
         long ms = (System.nanoTime() - t0) / 1_000_000;
@@ -98,6 +102,7 @@ public final class SceneBuilder {
         interior();
         crash();
         bossFissure();
+        havenfall();
         people();
     }
 
@@ -456,6 +461,83 @@ public final class SceneBuilder {
                         set(fx + dx, Layout.GROUND, fz + dz, OhmBlocks.FISSURE_ROCK.get());
                     }
                 }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ Havenfall
+    /**
+     * Portões de Havenfall no fim da estrada: muralha de pedra escura atravessando a mata,
+     * duas torres com lanternas âmbar e o portão de madeira fechado para a noite.
+     */
+    void havenfall() {
+        int gx = Layout.HAVENFALL_X;
+        int cz = (int) Math.round(Layout.roadZ(gx));
+        int g = Layout.GROUND - 1;
+        for (int cx = (gx - 12) >> 4; cx <= (gx + 8) >> 4; cx++) {
+            for (int c2 = (cz - 24) >> 4; c2 <= (cz + 24) >> 4; c2++) {
+                level.getChunk(cx, c2, ChunkStatus.FULL, true);
+            }
+        }
+        BlockState brick = Blocks.STONE_BRICKS.defaultBlockState(), mossy = Blocks.MOSSY_STONE_BRICKS.defaultBlockState(),
+                cracked = Blocks.CRACKED_STONE_BRICKS.defaultBlockState(), dark = Blocks.DEEPSLATE_BRICKS.defaultBlockState();
+        // Abre espaço (árvores) diante e atrás da muralha.
+        for (int x = gx - 9; x <= gx + 6; x++) {
+            for (int z = cz - 22; z <= cz + 22; z++) {
+                for (int y = g + 1; y <= g + 22; y++) set(x, y, z, Blocks.AIR.defaultBlockState());
+                set(x, g, z, Math.abs(z - Layout.roadZ(x)) <= 3 ? OhmBlocks.WORN_COBBLE.get().defaultBlockState() : topSoil(x, z));
+                for (int y = Layout.GROUND - 8; y < g; y++) set(x, y, z, Blocks.DIRT);
+            }
+        }
+        // Muralha (2 de espessura, 9 de altura, ameias).
+        for (int z = cz - 20; z <= cz + 20; z++) {
+            boolean opening = Math.abs(z - cz) <= 3;
+            for (int x = gx; x <= gx + 1; x++) {
+                for (int y = 1; y <= 9; y++) {
+                    if (opening && y <= 7) continue;
+                    BlockState b = y <= 2 ? dark : (rng.nextInt(7) == 0 ? mossy : rng.nextInt(9) == 0 ? cracked : brick);
+                    set(x, g + y, z, b);
+                }
+                if (z % 2 == 0) set(x, g + 10, z, brick);
+            }
+        }
+        // Torres ao lado do portão (5×5, 14 de altura).
+        for (int side = -1; side <= 1; side += 2) {
+            int tz = cz + side * 6;
+            for (int x = gx - 2; x <= gx + 3; x++) {
+                for (int z = tz - 2; z <= tz + 2; z++) {
+                    boolean edge = x == gx - 2 || x == gx + 3 || Math.abs(z - tz) == 2;
+                    for (int y = 1; y <= 14; y++) {
+                        if (!edge && y < 14) {
+                            set(x, g + y, z, Blocks.AIR.defaultBlockState());
+                            continue;
+                        }
+                        set(x, g + y, z, y <= 2 ? dark : (rng.nextInt(6) == 0 ? mossy : brick));
+                    }
+                    if (edge && (x + z) % 2 == 0) set(x, g + 15, z, brick);
+                }
+            }
+            // Seteiras com luz e lanternas penduradas na frente.
+            set(gx - 2, g + 9, tz, Blocks.AIR.defaultBlockState());
+            set(gx - 3, g + 8, tz, Blocks.DARK_OAK_FENCE);
+            set(gx - 3, g + 7, tz, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+            set(gx - 1, g + 12, tz, Blocks.LANTERN);
+        }
+        // Portão fechado: duas folhas de madeira escura com reforços.
+        for (int z = cz - 3; z <= cz + 3; z++) {
+            for (int y = 1; y <= 7; y++) {
+                boolean arch = y == 7 && Math.abs(z - cz) == 3;
+                set(gx + 1, g + y, z, arch ? brick : (y == 2 || y == 5 ? Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState() : Blocks.DARK_OAK_PLANKS.defaultBlockState()));
+            }
+        }
+        set(gx, g + 8, cz, Blocks.CHISELED_STONE_BRICKS);
+        // Lanternas e postes junto da estrada, na chegada.
+        for (int side = -1; side <= 1; side += 2) {
+            for (int k = 0; k < 2; k++) {
+                int x = gx - 4 - k * 4, z = (int) Math.round(Layout.roadZ(x)) + side * 4;
+                set(x, g + 1, z, Blocks.STONE_BRICK_WALL);
+                set(x, g + 2, z, Blocks.STONE_BRICK_WALL);
+                set(x, g + 3, z, Blocks.LANTERN);
             }
         }
     }

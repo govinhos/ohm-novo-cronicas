@@ -42,6 +42,19 @@ public final class Journey {
 
     private Journey() {}
 
+    static {
+        // Falas do confronto, disparadas pelo próprio Devorador.
+        Devorador.onPhase2 = dv -> near(dv, sp -> say(sp, 0, "ohm.npc.hale", "ohm.fala.boss.fase2"));
+        Devorador.onFirstOrganHit = dv -> near(dv, sp -> say(sp, 1, "", "ohm.dica.boss.orgao"));
+        Devorador.onHealing = dv -> near(dv, sp -> say(sp, 0, "ohm.npc.tessa", "ohm.fala.boss.cura"));
+    }
+
+    private static void near(Entity e, java.util.function.Consumer<ServerPlayer> f) {
+        if (e.level() instanceof ServerLevel lvl) {
+            for (ServerPlayer sp : lvl.getPlayers(p -> p.distanceTo(e) < 64)) f.accept(sp);
+        }
+    }
+
     public static JourneyData data(ServerPlayer sp) {
         return sp.getData(OhmAttachments.JOURNEY);
     }
@@ -113,11 +126,17 @@ public final class Journey {
             return;
         }
         long ms = SceneBuilder.ensure(lvl);
+        campaignRules(sp);
         set(sp, data(sp).stage(JourneyData.CREATION));
         sp.setGameMode(GameType.ADVENTURE);
         seat(sp);
         PacketDistributor.sendToPlayer(sp, new Payloads.Cine(data(sp).has(JourneyData.F_OPENING_SEEN) ? "creation" : "opening"));
         OhmMod.LOGGER.info("[OHM] Jornada iniciada para {} (cenário {} ms)", sp.getGameProfile().getName(), ms);
+    }
+
+    /** Na campanha, cair não custa a espada nem a bolsa: volta-se ao último ponto seguro. */
+    private static void campaignRules(ServerPlayer sp) {
+        sp.server.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_KEEPINVENTORY).set(true, sp.server);
     }
 
     /** Senta o jogador no banco da carroça (interior). */
@@ -181,6 +200,10 @@ public final class Journey {
             case HALE -> {
                 if (d.stage() == JourneyData.END) {
                     say(sp, 0, sp1, "ohm.fala.hale.fim");
+                } else if (d.has(JourneyData.F_BOSS_DEFEATED)) {
+                    say(sp, 0, sp1, "ohm.fala.hale.havenfall");
+                } else if (d.has(JourneyData.F_BOSS_INTRO)) {
+                    say(sp, 0, sp1, "ohm.fala.boss.pedras");
                 } else if (d.has(JourneyData.F_CLEARING)) {
                     say(sp, 0, sp1, "ohm.fala.hale.2");
                 } else {
@@ -231,6 +254,17 @@ public final class Journey {
             say(sp, 0, "ohm.npc.hale", "ohm.fala.hale.1");
             bossTimer.put(sp.getUUID(), BOSS_DELAY);
         }
+        if (x > Layout.HAVENFALL_X - 7) {
+            if (d.has(JourneyData.F_BOSS_DEFEATED) && !d.has(JourneyData.F_HAVENFALL)) {
+                set(sp, d.with(JourneyData.F_HAVENFALL).stage(JourneyData.END));
+                PacketDistributor.sendToPlayer(sp, new Payloads.Cine("arrival"));
+                return;
+            }
+            if (!d.has(JourneyData.F_BOSS_DEFEATED) && d.has(JourneyData.F_CLEARING) && !d.has(JourneyData.F_GATE_WARNED)) {
+                set(sp, d.with(JourneyData.F_GATE_WARNED));
+                say(sp, 0, "ohm.npc.tessa", "ohm.fala.portao.fechado");
+            }
+        }
         Integer t = bossTimer.get(sp.getUUID());
         if (t != null) {
             t -= 5;
@@ -241,8 +275,9 @@ public final class Journey {
                 bossTimer.put(sp.getUUID(), -BOSS_CINE);
             } else if (t <= -BOSS_CINE * 2) {
                 bossTimer.remove(sp.getUUID());
-                set(sp, data(sp).stage(JourneyData.END));
-                say(sp, 2, "", "ohm.dica.fim");
+                set(sp, data(sp).with(JourneyData.F_BOSS_FIGHT));
+                say(sp, 0, "ohm.npc.hale", "ohm.fala.boss.pedras");
+                say(sp, 2, "", "ohm.dica.boss");
             } else {
                 bossTimer.put(sp.getUUID(), t);
             }
@@ -275,6 +310,26 @@ public final class Journey {
     }
 
     @SubscribeEvent
+    public static void bossDeath(LivingDeathEvent event) {
+        if (!(event.getEntity() instanceof Devorador dv) || !(dv.level() instanceof ServerLevel lvl)) {
+            return;
+        }
+        for (ServerPlayer sp : lvl.getPlayers(p -> p.distanceTo(dv) < 64)) {
+            JourneyData d = data(sp);
+            if (d.has(JourneyData.F_BOSS_DEFEATED)) continue;
+            set(sp, d.with(JourneyData.F_BOSS_DEFEATED).with(JourneyData.F_BOSS_FIGHT));
+            net.minecraft.world.item.ItemStack core = new net.minecraft.world.item.ItemStack(OhmItems.NUCLEO_ECO.get());
+            if (!sp.getInventory().add(core)) sp.drop(core, false);
+            sp.heal(sp.getMaxHealth());
+            sp.setRespawnPosition(Layout.ELDHOLLOW, BlockPos.containing(Layout.road(Layout.CLEARING_X + 30, Layout.GROUND)), -90, true, false);
+            say(sp, 1, "", "ohm.dica.boss.vencido");
+            say(sp, 0, "ohm.npc.hale", "ohm.fala.boss.fim.1");
+            say(sp, 0, "ohm.npc.tessa", "ohm.fala.boss.fim.2");
+        }
+        lvl.playSound(null, dv.blockPosition(), com.ohm.registry.OhmSounds.DEVOURER_ROAR.get(), net.minecraft.sounds.SoundSource.HOSTILE, 4f, 0.5f);
+    }
+
+    @SubscribeEvent
     public static void death(LivingDeathEvent event) {
         if (event.getEntity() instanceof Rastejante r && r.level() instanceof ServerLevel lvl) {
             for (ServerPlayer sp : lvl.getPlayers(p -> p.distanceTo(r) < 48)) {
@@ -303,8 +358,18 @@ public final class Journey {
         if (mine.confirmed()) {
             PacketDistributor.sendToAllPlayers(new Payloads.ProfileSync(sp.getUUID(), mine));
         }
-        sync(sp);
         JourneyData d = data(sp);
+        if (d.stage() >= JourneyData.FREE) {
+            campaignRules(sp);
+            ServerLevel lvl = eldhollow(sp);
+            if (lvl != null) SceneBuilder.ensure(lvl); // acrescenta o que versões novas trouxerem ao cenário
+        }
+        // Save da 0.1.0: a fatia acabava na entrada do Devorador; agora a luta continua dali.
+        if (d.stage() == JourneyData.END && !d.has(JourneyData.F_BOSS_DEFEATED)) {
+            d = d.stage(JourneyData.FREE).with(JourneyData.F_BOSS_FIGHT);
+            sp.setData(OhmAttachments.JOURNEY, d);
+        }
+        sync(sp);
         // Reconexão: nunca repetir a cena inteira nem a confirmação.
         if (d.stage() == JourneyData.CREATION) {
             seat(sp);
@@ -329,7 +394,15 @@ public final class Journey {
     public static void respawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer sp && data(sp).stage() >= JourneyData.FREE) {
             sync(sp);
-            say(sp, 1, "", "ohm.dica.checkpoint");
+            JourneyData d = data(sp);
+            if (d.has(JourneyData.F_BOSS_INTRO) && !d.has(JourneyData.F_BOSS_DEFEATED) && sp.level() instanceof ServerLevel lvl) {
+                for (Devorador dv : lvl.getEntitiesOfClass(Devorador.class, new AABB(BlockPos.containing(Layout.BOSS_FISSURE)).inflate(64))) {
+                    dv.resetFight();
+                }
+                say(sp, 1, "", "ohm.dica.boss.recomeco");
+            } else {
+                say(sp, 1, "", "ohm.dica.checkpoint");
+            }
         }
     }
 }

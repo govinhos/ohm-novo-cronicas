@@ -111,6 +111,24 @@ public final class AutoTest {
                 if (Cinema.scene() == Cinema.Scene.CREATION && mc.screen instanceof CreationScreen) next("criação aberta");
             }
             case 2 -> {
+                // Primeiro percorre as nove etapas com a escala de interface grande (caso do 1080p
+                // com escala 4), usando só o teclado, como um jogador faria.
+                if (wait == 10) {
+                    mc.options.guiScale().set(3);
+                    mc.resizeDisplay();
+                }
+                if (wait >= 30 && wait < 30 + 9 * 14 && mc.screen instanceof CreationScreen cs) {
+                    int k = (wait - 30) / 14, w = (wait - 30) % 14;
+                    if (w == 10) shot("06-criacao-etapa-" + (k + 1));
+                    if (w == 12 && k == 1) cs.keyPressed(264, 0, 0); // ↓ na identidade: desce a seleção
+                    if (w == 13 && k < 8) cs.keyPressed(257, 0, 0); // Enter: avança
+                }
+                if (wait == 30 + 9 * 14) {
+                    mc.options.guiScale().set(0);
+                    mc.resizeDisplay();
+                }
+                if (wait < 170) break;
+                int wait = AutoTest.wait - 170;
                 if (wait == 50) shot("06-criacao-corpo");
                 if (wait == 60) {
                     ClientState.preview = new OhmProfile("Arin", List.of(0, 1, 3, 0, 1, 4, 2, 4, 0, 3, 1, 1, 5, 4, 0, 2, 1, 2), false);
@@ -173,11 +191,24 @@ public final class AutoTest {
                     if (t > 170) shot("24-chefe-ruge");
                     if (t > 250) shot("25-chefe-titulo");
                 }
-                if (ClientState.journey().stage() == JourneyData.END && Cinema.scene() == Cinema.Scene.NONE) next("fim da fatia");
+                if (ClientState.journey().has(JourneyData.F_BOSS_FIGHT) && Cinema.scene() == Cinema.Scene.NONE) next("luta começa");
                 if (wait > 2400) next("tempo esgotado na clareira");
             }
-            case 7 -> {
-                if (wait == 40) shot("26-fim");
+            case 7 -> bossFight(mc);
+            case 8 -> {
+                if (wait == 20) server(sp -> sp.teleportTo(Layout.HAVENFALL_X - 18, Layout.GROUND, Layout.roadZ(Layout.HAVENFALL_X - 18)));
+                if (wait == 60) shot("31-estrada-havenfall");
+                if (wait == 80) server(sp -> sp.teleportTo(Layout.HAVENFALL_X - 6, Layout.GROUND, Layout.roadZ(Layout.HAVENFALL_X - 6)));
+                if (Cinema.scene() == Cinema.Scene.ARRIVAL) {
+                    float t = Cinema.time(0);
+                    if (t > 120) shot("32-havenfall-chegada");
+                    if (t > 230) shot("33-havenfall-titulo");
+                }
+                if (ClientState.journey().stage() == JourneyData.END && Cinema.scene() == Cinema.Scene.NONE && wait > 100) next("chegada a Havenfall");
+                if (wait > 1600) next("tempo esgotado na chegada");
+            }
+            case 9 -> {
+                if (wait == 40) shot("34-fim");
                 if (wait == 60) {
                     log("salvar e sair: jornada={}", ClientState.journey());
                     mc.level.disconnect();
@@ -185,7 +216,7 @@ public final class AutoTest {
                     next("saiu");
                 }
             }
-            case 8 -> {
+            case 10 -> {
                 if (mc.screen instanceof OhmTitleScreen && wait > 60) {
                     String last = CampaignFlow.lastCampaign();
                     log("campanha lembrada: {}", last);
@@ -194,7 +225,7 @@ public final class AutoTest {
                     next("continuar");
                 }
             }
-            case 9 -> {
+            case 11 -> {
                 if (mc.player != null && wait > 200) {
                     log("após continuar: jornada={} pos={} perfil={}", ClientState.journey(), mc.player.position(),
                             ClientState.profileOf(mc.player.getUUID()));
@@ -202,7 +233,7 @@ public final class AutoTest {
                     next("verificado");
                 }
             }
-            case 10 -> {
+            case 12 -> {
                 if (wait > 40) {
                     log("FIM fps médio {}", fpsSum / Math.max(1, fpsN));
                     mc.stop();
@@ -210,6 +241,69 @@ public final class AutoTest {
             }
             default -> { }
         }
+    }
+
+    private static int organHits, bossHits;
+    private static final java.util.Set<String> seen = new java.util.HashSet<>();
+
+    /** Luta de verdade contra o Devorador; depois de 60 s, encurta (o ensaio mede o padrão, não a paciência). */
+    private static void bossFight(Minecraft mc) {
+        List<com.ohm.entity.Devorador> ds = mc.level.getEntitiesOfClass(com.ohm.entity.Devorador.class, mc.player.getBoundingBox().inflate(48));
+        if (ClientState.journey().has(JourneyData.F_BOSS_DEFEATED)) {
+            shot("30-devorador-vencido");
+            if (wait > 0 && seen.add("venceu")) log("Devorador vencido: acertos {}, no órgão {}, vida do jogador {}", bossHits, organHits, mc.player.getHealth());
+            if (Cinema.scene() == Cinema.Scene.NONE && mc.player.getInventory().countItem(OhmItems.NUCLEO_ECO.get()) > 0 && seen.add("nucleo")) {
+                log("núcleo de eco no inventário");
+            }
+            if (seen.contains("nucleo")) next("devorador vencido");
+            return;
+        }
+        if (ds.isEmpty()) {
+            if (wait > 400) next("devorador sumiu");
+            return;
+        }
+        com.ohm.entity.Devorador dv = ds.get(0);
+        if (wait == 5) server(sp -> sp.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 20 * 300, 1, false, false)));
+        String tag = switch (dv.state()) {
+            case com.ohm.entity.Devorador.WINDUP -> "anuncio-" + switch (dv.attack()) { case 1 -> "garra"; case 2 -> "investida"; default -> "pulso"; };
+            case com.ohm.entity.Devorador.STUNNED -> "atordoado";
+            default -> dv.exposed() ? "orgao-exposto" : null;
+        };
+        if (tag != null && seen.add(tag)) {
+            log("devorador: {} (vida {} / cura {})", tag, Math.round(dv.getHealth()), dv.healBlocked() ? "bloqueada" : "ativa");
+        }
+        if (tag != null && dv.stateTick() > 12) shot("29-devorador-" + tag);
+        look(mc, dv.position().add(0, 2.2, 0));
+        double d = mc.player.distanceTo(dv);
+        boolean danger = dv.state() == com.ohm.entity.Devorador.WINDUP && dv.attack() == com.ohm.entity.Devorador.PULSE;
+        if (wait > 300 && wait < 560 && !seen.contains("anuncio-investida")) {
+            // Fica a 13 blocos para provocar a investida (e ver se ela termina numa pedra).
+            if (wait % 20 == 0 && Math.abs(d - 13) > 2) {
+                Vec3 dir = mc.player.position().subtract(dv.position()).multiply(1, 0, 1).normalize();
+                Vec3 to = dv.position().add(dir.scale(13));
+                server(sp -> sp.teleportTo(to.x, Layout.GROUND, to.z));
+            }
+            return;
+        }
+        if (d > 4.2 && !danger && wait % 10 == 0) {
+            Vec3 dir = dv.position().subtract(mc.player.position()).multiply(1, 0, 1).normalize();
+            Vec3 to = dv.position().subtract(dir.scale(3.4));
+            server(sp -> sp.teleportTo(to.x, Layout.GROUND, to.z));
+        }
+        if (d < 5.5 && mc.player.getAttackStrengthScale(0) >= 0.95f && wait % 4 == 0) {
+            if (dv.exposed()) organHits++;
+            mc.gameMode.attack(mc.player, dv);
+            mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+            bossHits++;
+        }
+        if (ClientState.resonance() >= 3 && wait % 5 == 0) PacketDistributor.sendToServer(new Payloads.Action("technique", 0));
+        if (wait == 1200) {
+            log("60 s de luta: acertos {}, no órgão {}, vida do Devorador {}", bossHits, organHits, Math.round(dv.getHealth()));
+            server(sp -> {
+                for (var e : sp.serverLevel().getEntitiesOfClass(com.ohm.entity.Devorador.class, sp.getBoundingBox().inflate(48))) e.setHealth(4);
+            });
+        }
+        if (wait > 3000) next("tempo esgotado contra o devorador");
     }
 
     private static void fight(Minecraft mc) {
