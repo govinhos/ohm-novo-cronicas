@@ -105,6 +105,7 @@ public final class Journey {
             }
             case "technique" -> Technique.use(sp);
             case "talk_end" -> Talk.end(sp, arg);
+            case "talk_cancel" -> Talk.cancel(sp, arg);
             case "boss_skip" -> {
                 if (sp.level() instanceof ServerLevel lvl) {
                     for (Devorador dv : lvl.getEntitiesOfClass(Devorador.class, new AABB(BlockPos.containing(Layout.BOSS_FISSURE)).inflate(64))) dv.skipIntro();
@@ -375,8 +376,7 @@ public final class Journey {
                 && sp.distanceToSqr(Layout.TESS_CLEARING) < 16 * 16) {
             set(sp, d.with(JourneyData.F_REUNION));
             OhmMod.LOGGER.info("[OHM] reencontro com Tess começou");
-            Entity tess = lvl.getEntitiesOfClass(Survivor.class, new net.minecraft.world.phys.AABB(Layout.TESS_CLEARING, Layout.TESS_CLEARING).inflate(20),
-                    e -> e.role() == Survivor.Role.TESS).stream().findFirst().orElse(null);
+            Entity tess = tessNear(lvl, sp);
             Talk.abort(sp);
             if (tess != null) Talk.begin(sp, tess, null);
             for (String[] l : REENCONTRO) {
@@ -395,13 +395,14 @@ public final class Journey {
                 say(sp, 3, "ohm.npc.tess", "ohm.fala.portao.fechado");
             }
         }
+        // A tampa de lajes da clareira existe antes de o viajante vê-la (mundos antigos incluídos).
+        if (!d.has(JourneyData.F_BOSS_INTRO) && sp.tickCount % 40 == 0) Devorador.coverPit(lvl);
         // Reencontro interrompido (morte, perda do alvo): depois de 10 s sem conversa, Tess retoma do começo.
         if (d.has(JourneyData.F_REUNION) && !d.has(JourneyData.F_BOSS_INTRO) && !bossTimer.containsKey(sp.getUUID()) && !Talk.busy(sp)) {
             int idle = reunionIdle.merge(sp.getUUID(), 5, Integer::sum);
             if (idle >= 200) {
                 reunionIdle.remove(sp.getUUID());
-                Entity tess = lvl.getEntitiesOfClass(Survivor.class, sp.getBoundingBox().inflate(30), e -> e.role() == Survivor.Role.TESS)
-                        .stream().findFirst().orElse(null);
+                Entity tess = tessNear(lvl, sp);
                 if (tess != null && Talk.begin(sp, tess, null)) {
                     for (String[] l : REENCONTRO) {
                         if (l.length == 1) say(sp, 0, "", l[0]);
@@ -412,20 +413,25 @@ public final class Journey {
         } else {
             reunionIdle.remove(sp.getUUID());
         }
+        // Fala de Tess depois da vitória (com a fala do Núcleo): só sai da lista quando o jogador lê até o fim;
+        // se for cancelada (morte, alvo perdido), volta 10 s depois.
         Integer ep = epilogue.get(sp.getUUID());
-        if (ep != null) {
+        if (ep != null && !Talk.busy(sp)) {
             boolean kept = ep > 0;
             int left = Math.abs(ep) - 5;
             if (left > 0) epilogue.put(sp.getUUID(), kept ? left : -left);
-            else if (!Talk.busy(sp)) {
-                epilogue.remove(sp.getUUID());
-                Entity tess = lvl.getEntitiesOfClass(Survivor.class, sp.getBoundingBox().inflate(40), e -> e.role() == Survivor.Role.TESS)
-                        .stream().findFirst().orElse(null);
-                if (tess != null) Talk.begin(sp, tess, null);
-                say(sp, 0, "ohm.npc.tess", "ohm.fala.boss.fim.1");
-                say(sp, 0, "ohm.npc.tess", "ohm.fala.boss.fim.2");
-                say(sp, 0, "ohm.npc.tess", kept ? "ohm.fala.nucleo.guardar" : "ohm.fala.nucleo.chao");
-                say(sp, 1, "", "ohm.dica.boss.vencido");
+            else {
+                epilogue.put(sp.getUUID(), kept ? 200 : -200); // nova tentativa se não for concluída
+                Entity tess = tessNear(lvl, sp);
+                java.util.UUID id = sp.getUUID();
+                Runnable done = () -> epilogue.remove(id);
+                if (tess == null || Talk.begin(sp, tess, done)) {
+                    say(sp, 0, "ohm.npc.tess", "ohm.fala.boss.fim.1");
+                    say(sp, 0, "ohm.npc.tess", "ohm.fala.boss.fim.2");
+                    say(sp, 0, "ohm.npc.tess", kept ? "ohm.fala.nucleo.guardar" : "ohm.fala.nucleo.chao");
+                    if (tess == null) done.run();
+                    say(sp, 1, "", "ohm.dica.boss.vencido");
+                }
             }
         }
         Integer t = bossTimer.get(sp.getUUID());
@@ -457,6 +463,12 @@ public final class Journey {
         {"ohm.npc.tess", "ohm.fala.reenc.7"},
         {"@pausa:30"}, {"@dialogo_fim"},
     };
+
+    /** Tess ao alcance da conversa (o mesmo alcance em reencontro, retomada e fala do Núcleo). */
+    private static Survivor tessNear(ServerLevel lvl, ServerPlayer sp) {
+        return lvl.getEntitiesOfClass(Survivor.class, sp.getBoundingBox().inflate(Talk.REACH - 2), e -> e.role() == Survivor.Role.TESS)
+                .stream().min(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(sp))).orElse(null);
+    }
 
     private static void spawnTess(ServerLevel lvl) {
         for (Survivor s : lvl.getEntitiesOfClass(Survivor.class, new AABB(BlockPos.containing(Layout.TESS_CLEARING)).inflate(30))) {

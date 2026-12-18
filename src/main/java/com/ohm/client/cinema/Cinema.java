@@ -120,6 +120,33 @@ public final class Cinema {
         }
     }
 
+    /** Tempo da parte externa da viagem (o relógio da queda), ou -1 fora dela. */
+    public static float rideTime(float partial) {
+        return scene == Scene.RIDE && ticks >= INT_LEN ? rt(partial) : -1;
+    }
+
+    /** Tempo da abertura, ou -1 fora dela. */
+    public static float openingTime(float partial) {
+        return scene == Scene.OPENING ? ticks + partial : -1;
+    }
+
+    /** Onde fica a lente rente ao chão do primeiro plano da abertura. */
+    public static Vec3 openingLens() {
+        return Layout.road(Layout.RIDE_START_X + WAGON_SPEED * 72, Layout.GROUND).add(0.3, 0.3, 3.4);
+    }
+
+    /** Centro da onda do sinal (topo da Agulha). */
+    public static Vec3 waveCenter() {
+        return needleTop();
+    }
+
+    /** Planos em que o céu precisa de uma fresta limpa (o risco frio, a queda e a onda). */
+    public static boolean clearSkyShot() {
+        if (scene == Scene.OPENING) return ticks >= 70 && ticks <= 125;
+        if (scene == Scene.RIDE) return ticks >= INT_LEN && rt(0) < 620;
+        return false;
+    }
+
     public static Scene scene() {
         return scene;
     }

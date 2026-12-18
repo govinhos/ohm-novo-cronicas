@@ -113,15 +113,21 @@ public final class Subtitles {
         notice = null;
         hint = null;
         bark = null;
-        if (session != 0) closeSession();
+        if (session != 0) closeSession(false);
     }
 
     private static void closeSession() {
+        closeSession(true);
+    }
+
+    /** Conclusão (o jogador leu até o fim: grava marcos) ou cancelamento (alvo perdido, cena pulada: não grava). */
+    private static void closeSession(boolean completed) {
         int id = session;
         session = 0;
         partner = -1;
         waitRelease = true;
-        if (Minecraft.getInstance().getConnection() != null) PacketDistributor.sendToServer(new Payloads.Action("talk_end", id));
+        if (Minecraft.getInstance().getConnection() != null)
+            PacketDistributor.sendToServer(new Payloads.Action(completed ? "talk_end" : "talk_cancel", id));
         Cinema.talkEnded();
     }
 
@@ -358,9 +364,9 @@ public final class Subtitles {
         // Perda do interlocutor (sumiu, outro mundo, longe demais): encerra sem duplicar nada.
         if (session != 0 && mc.level != null && mc.player != null) {
             net.minecraft.world.entity.Entity e = mc.level.getEntity(partner);
-            if (e == null || !e.isAlive() || e.distanceTo(mc.player) > 22 || !mc.player.isAlive()) {
+            if (e == null || !e.isAlive() || e.distanceTo(mc.player) > com.ohm.campaign.Talk.REACH - 2 || !mc.player.isAlive()) {
                 dialogue.clear();
-                closeSession();
+                closeSession(false);
                 Voices.cut();
             }
         }

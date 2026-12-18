@@ -74,7 +74,7 @@ public class Devorador extends PathfinderMob {
 
     private Vec3 chargeDir = Vec3.ZERO;
     private final Set<UUID> hitThisAttack = new HashSet<>();
-    private int cooldown = 30, attacksDone, chargeTravel, lastAtk = NONE;
+    private int cooldown = 30, attacksDone, chargeTravel, lastAtk = NONE, retreat, retreatTries;
     private boolean phase2, pitSealed;
     private UUID target;
     /** Avisos para a jornada (falas de Hale/Tessa), consumidos pelo servidor. */
@@ -162,6 +162,17 @@ public class Devorador extends PathfinderMob {
 
     static {
         for (int dx = -4; dx <= 4; dx++) for (int dz = -2; dz <= 2; dz++) if (Math.abs(dx) + Math.abs(dz) <= 5) CELLS.add(new int[] {dx, dz});
+    }
+
+    /** Cobre a fenda com lajes intactas, se ainda estiver aberta (só antes da entrada do Devorador). */
+    public static void coverPit(ServerLevel sl) {
+        BlockPos f = BlockPos.containing(Layout.BOSS_FISSURE);
+        if (!sl.isLoaded(f) || !sl.getBlockState(f.below()).isAir()) return;
+        if (!sl.getEntitiesOfClass(Devorador.class, new net.minecraft.world.phys.AABB(f).inflate(40)).isEmpty()) return;
+        for (int[] c : CELLS) {
+            BlockPos p = f.offset(c[0], -1, c[1]);
+            if (sl.getBlockState(p).isAir()) sl.setBlock(p, OhmBlocks.ARENA_SLAB.get().defaultBlockState(), 2);
+        }
     }
 
     private void slab(ServerLevel sl, int dx, int dz, int stage) {
@@ -294,7 +305,8 @@ public class Devorador extends PathfinderMob {
             case CHASE -> {
                 face(p.position(), 6f);
                 double d = distanceTo(p);
-                if (d > 3.5) getNavigation().moveTo(p, phase2 ? 1.1 : 1.0);
+                if (retreat > 0) retreat--; // recuando para ganhar espaço da investida: não reaproxima
+                else if (d > 3.5) getNavigation().moveTo(p, phase2 ? 1.1 : 1.0);
                 else getNavigation().stop();
                 // Enquanto a abertura é ensinada (primeiro ciclo) ou há conversa obrigatória, não arma outro golpe.
                 boolean teaching = exposed() && attacksDone <= 3;
@@ -382,8 +394,11 @@ public class Devorador extends PathfinderMob {
             if (want == CLAW && canClaw || want == CHARGE && canCharge || want == PULSE && canPulse) pick = want;
             else {
                 if (want == CHARGE && d <= 7) {
-                    Vec3 away = position().subtract(p.position()).multiply(1, 0, 1).normalize().scale(6);
-                    getNavigation().moveTo(getX() + away.x, getY(), getZ() + away.z, 1.0);
+                    // Recua até ter espaço (mais de 7 blocos); se uma parede impedir, tenta pelo lado.
+                    Vec3 away = position().subtract(p.position()).multiply(1, 0, 1).normalize();
+                    if (retreatTries++ % 2 == 1) away = new Vec3(-away.z, 0, away.x);
+                    getNavigation().moveTo(getX() + away.x * 7, getY(), getZ() + away.z * 7, 1.0);
+                    retreat = 20;
                 }
                 cooldown = 10;
                 return NONE;

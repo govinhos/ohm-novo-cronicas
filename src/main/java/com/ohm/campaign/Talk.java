@@ -29,6 +29,8 @@ public final class Talk {
     /** Quantas vezes cada jogador já conversou: varia as respostas repetidas. */
     private static final Map<UUID, Integer> count = new HashMap<>();
     private static int next = 1;
+    /** Alcance único da conversa: além disso, a sessão é cancelada (servidor) e o cliente fecha um pouco antes. */
+    public static final int REACH = 24;
 
     private Talk() {}
 
@@ -59,6 +61,12 @@ public final class Talk {
         if (s.onEnd != null) s.onEnd.run();
     }
 
+    /** O cliente cancelou a sessão {@code id} (alvo perdido, cena pulada): encerra sem gravar marcos. */
+    public static void cancel(ServerPlayer sp, int id) {
+        Session s = open.get(sp.getUUID());
+        if (s != null && s.id == id) open.remove(sp.getUUID());
+    }
+
     /** Encerra sem gravar marcos (perda do alvo, morte, troca de mundo). */
     public static void abort(ServerPlayer sp) {
         Session s = open.remove(sp.getUUID());
@@ -71,7 +79,7 @@ public final class Talk {
         Session s = open.get(sp.getUUID());
         if (s == null) return;
         Entity e = sp.level().getEntity(s.npc);
-        if (e == null || !e.isAlive() || e.distanceTo(sp) > 24) abort(sp);
+        if (e == null || !e.isAlive() || e.distanceTo(sp) > REACH) abort(sp);
     }
 
     @SubscribeEvent

@@ -102,6 +102,20 @@ As capturas saem em `game/screenshots/ohm-NN-*.png` e o log mostra cada fase com
 
 ## Histórico de versões
 
+### 0.5.2-claude
+Aplica `GPT/09-DECISOES-APROVADAS/004-IMERSAO-E-MODS.md`. Sem testes automáticos: só compilação.
+- **Vento dirigido** (`client/render/Wind.java`): folha de cobre e grama das margens no relógio do `Cinema`
+  (brisa no sentido da viagem na abertura, quase parada depois da última fala, cada tufo vira para longe da Agulha
+  quando a frente da onda passa; a folha volta empurrada antes da roda). Só nos planos dirigidos e perto da câmera.
+- **Grassier Grass** (`Compat.grassierGrass`, `config/ohm-ceu.txt` grama=): o mod anima a grama/samambaias vanilla da
+  estrada; com ele instalado o OHM só desenha a virada da onda (uma fonte por efeito).
+- **Better Clouds** (`AevyrSky.getCloudHeight/renderClouds`, nuvens=): sem o mod, nenhuma nuvem; com o mod, altura 196
+  e o caminho padrão liberado, exceto em `Cinema.clearSkyShot()` (risco frio, queda, onda), em que o OHM segura.
+  Identificadores de mod presumidos: `grassiergrass`/`grassier_grass` e `betterclouds`/`better_clouds` (a confirmar no log).
+- **Correções**: conversa cancelada (`talk_cancel`) não grava marcos; alcance único `Talk.REACH` (24) e `tessNear`;
+  fala do Núcleo repetida até ser lida; o Devorador recua (e tenta pelo lado) até ter espaço para a investida;
+  lajes da clareira colocadas assim que a jornada começa (`Devorador.coverPit`).
+
 ### 0.5.1-claude
 Aplica `GPT/09-DECISOES-APROVADAS/003-PROMPT-0.5.1.md`. Sem testes automáticos: só compilação e leitura estática.
 - **Conversas** (`campaign/Talk.java`, `client/hud/Subtitles.java`): uma sessão por jogador no servidor (id, interlocutor);

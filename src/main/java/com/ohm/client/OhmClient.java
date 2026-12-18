@@ -183,9 +183,26 @@ public final class OhmClient {
             return true;
         }
 
+        /**
+         * Um só responsável pelas nuvens. Sem mod: nenhuma nuvem (a noite de Eldhollow é limpa). Com o Better Clouds:
+         * o mod desenha numa altura definida, exceto nos planos da história (risco frio, queda, onda), em que a
+         * altura volta a ser indefinida e o OHM segura a renderização, deixando a fresta limpa.
+         */
+        private static boolean modClouds() {
+            if (!com.ohm.compat.Compat.betterClouds()) return false;
+            String pref = com.ohm.compat.Compat.cloudPref();
+            if (pref.equals("nenhuma")) return false;
+            return pref.equals("mod") || !com.ohm.client.cinema.Cinema.clearSkyShot();
+        }
+
+        @Override
+        public float getCloudHeight() {
+            return modClouds() ? 196f : Float.NaN;
+        }
+
         @Override
         public boolean renderClouds(ClientLevel level, int ticks, float partial, PoseStack pose, double x, double y, double z, Matrix4f mv, Matrix4f proj) {
-            return true;
+            return !modClouds(); // true = o OHM tratou (nenhuma nuvem); false = o caminho padrão, onde o Better Clouds atua
         }
     }
 }
