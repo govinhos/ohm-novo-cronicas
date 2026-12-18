@@ -79,7 +79,7 @@ public final class Subtitles {
 
     /** O servidor abriu (id > 0) ou encerrou (entity = -1) uma conversa com um NPC. */
     public static void talk(int id, int entity) {
-        if (entity < 0) {
+        if (entity == -1) {
             if (id == session || id == 0) {
                 session = 0;
                 partner = -1;
@@ -95,7 +95,20 @@ public final class Subtitles {
         sessionAt = now();
         shownLines = 0;
         waitRelease = true;
-        Cinema.talkStarted(entity);
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null) {
+            // O boneco para: sem impulso de corrida ou pulo, e virado para o NPC.
+            mc.player.setDeltaMovement(0, Math.min(0, mc.player.getDeltaMovement().y), 0);
+            mc.player.setSprinting(false);
+            mc.options.keyUp.setDown(false);
+            mc.options.keyDown.setDown(false);
+            mc.options.keyLeft.setDown(false);
+            mc.options.keyRight.setDown(false);
+            mc.options.keyJump.setDown(false);
+            net.minecraft.world.entity.Entity e = mc.level == null ? null : mc.level.getEntity(entity);
+            if (e != null) mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, e.getEyePosition());
+        }
+        if (entity >= 0) Cinema.talkStarted(entity);
     }
 
     public static int partner() {
@@ -362,7 +375,7 @@ public final class Subtitles {
             if (mc.screen == null) advance();
         }
         // Perda do interlocutor (sumiu, outro mundo, longe demais): encerra sem duplicar nada.
-        if (session != 0 && mc.level != null && mc.player != null) {
+        if (session != 0 && partner >= 0 && mc.level != null && mc.player != null) {
             net.minecraft.world.entity.Entity e = mc.level.getEntity(partner);
             if (e == null || !e.isAlive() || e.distanceTo(mc.player) > com.ohm.campaign.Talk.REACH - 2 || !mc.player.isAlive()) {
                 dialogue.clear();

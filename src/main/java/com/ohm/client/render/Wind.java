@@ -127,19 +127,33 @@ public final class Wind {
         vc.addVertex(m, x1, y1, z1 - 0.005f).setColor(r, gg, b, 1f);
     }
 
-    /** A folha de cobre: cruza com a brisa na abertura e volta empurrada pela onda antes da roda. */
+    /**
+     * A folha de cobre: na abertura cruza o sulco com a brisa e se prende na ferragem da roda; viaja com a carroça
+     * e só se solta quando a frente da onda chega (no mesmo instante em que a roda levanta), voando para trás.
+     */
     private static void leaf(Matrix4f m, VertexConsumer vc, Vec3 cam, float open, float ride) {
         Vec3 p;
         float spin;
-        if (open >= 8 && open < 58) {
-            float k = (open - 8) / 50f;
+        float pt = 0;
+        if (open >= 8 && open < 40) {
+            float k = (open - 8) / 32f;
             Vec3 lens = Cinema.openingLens();
-            p = lens.add(-2.4 + 4.8 * k, -0.18 + 0.08 * Mth.sin(open * 0.5f), -1.1 + 0.25 * Mth.sin(open * 0.23f));
+            Vec3 wheel = wheelHub(open);
+            Vec3 start = lens.add(-2.4, -0.18, -1.1);
+            p = start.lerp(wheel, k * k).add(0, 0.08 * Mth.sin(open * 0.5f) * (1 - k), 0);
             spin = open * 0.35f;
-        } else if (ride >= Cinema.WAVE_HIT - 26 && ride < Cinema.WAVE_HIT + 4) {
-            float k = (ride - (Cinema.WAVE_HIT - 26)) / 30f;
+        } else if (open >= 40) {
+            p = wheelHub(open);
+            spin = 0.6f;
+        } else if (ride >= 0 && ride < Cinema.WAVE_HIT - 1) {
+            Vec3 w = Cinema.wagonPos(pt);
+            if (w == null) return;
+            p = w.add(1.3, 0.55, 1.05); // presa na ferragem da roda dianteira
+            spin = 0.6f;
+        } else if (ride >= Cinema.WAVE_HIT - 1 && ride < Cinema.WAVE_HIT + 30) {
+            float k = (ride - (Cinema.WAVE_HIT - 1)) / 31f;
             Vec3 w = Layout.road(Layout.CRASH_X, Layout.GROUND);
-            p = w.add(5.5 - 11 * k * k, 0.25 + 1.8 * k, 2.2 - 0.5 * k);
+            p = w.add(1.3 - 9 * k, 0.55 + 2.2 * k - 1.2 * k * k, 1.05 + 0.6 * k);
             spin = -ride * 0.9f;
         } else {
             return;
@@ -153,9 +167,15 @@ public final class Wind {
             for (int i = 0; i < 4; i++) {
                 int idx = pass == 0 ? i : 3 - i;
                 float u = q[idx][0], v = q[idx][1];
-                // Gira no plano inclinado: ora mostra a face, ora o fio.
                 vc.addVertex(m, x + u * ca, y + v * 0.6f + u * sa * 0.4f, z + u * sa + v * 0.5f).setColor(r, g, b, 1f);
             }
         }
+    }
+
+    /** Cubo da roda dianteira (lado da câmera) na abertura. */
+    private static Vec3 wheelHub(float open) {
+        Vec3 w = Cinema.wagonPos(open - (int) open);
+        if (w == null) return Cinema.openingLens();
+        return w.add(1.3, 0.55, 1.05);
     }
 }

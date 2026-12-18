@@ -102,6 +102,28 @@ As capturas saem em `game/screenshots/ohm-NN-*.png` e o log mostra cada fase com
 
 ## Histórico de versões
 
+### 0.5.3-claude
+Base: `GPT/09-DECISOES-APROVADAS/005-PROMPT-PROLOGO.md`, `GPT/08-REVISOES/PARECER-004-0.5.2.md` e
+`GPT/03-DIRECAO-ARTISTICA/005-A-BATIDA-QUE-CHEGA-ANTES.md`. Só compilada; nada foi visto no jogo.
+- **Conversa parada**: ao abrir uma conversa, o servidor (`Talk.begin`) zera o movimento, tira a corrida e vira o
+  jogador para o NPC; o cliente (`Subtitles.talk`) solta as teclas de andar/pular e `Cinema.lockMove` mantém o
+  jogador parado e olhando para o NPC enquanto `Subtitles.partner() >= 0`.
+- **Balões de interação** (`client/render/TalkHints.java`): balão no mundo acima do sobrevivente ou morador mais
+  próximo (até 5 blocos, olhando para ele) com "Pressione [botão direito] para falar" (tecla lida das opções).
+  Some em cinemáticas, conversas e telas.
+- **Conversas**: alcance real (`Talk.OPEN_REACH` 20) para abrir; locução sem NPC (`Talk.VOICE_OVER`); nenhuma
+  conversa nova durante a transição para o chefe.
+- **Núcleo**: vitória guardada no mundo (`WorldFlags`, SavedData `ohm_campanha`); quem viu a entrada do chefe ganha
+  o Núcleo mesmo longe; conversa do Núcleo só com Tess por perto, senão vira locução no portão (`F_CORE_HEARD`).
+- **Baú**: uma espada por jogador; aberto de novo mostra aviso. **Rastejantes**: vitória com 2 abates do jogador,
+  o segundo só acorda quando o primeiro cai; área vazia sem 2 abates faz os dois voltarem.
+- **Devorador**: fase 2 sincronizada (`PHASE2`), placa do dorso some na fase 2; recuo limitado a 2 tentativas.
+- **Acidente**: animais se agitam só a partir do tick 520 (`Cinema.alarm`), carroça inclina só no impacto; folha de
+  cobre presa ao cubo da roda desde a abertura e solta um tick antes da onda (`Wind.leaf`).
+- **Havenfall**: título só no céu (`@titulo` → a partir do tick 1000, 110 ticks); estrelas voltam dentro dessa janela.
+- **Ferido**: três desfechos (resgatado, roda marcada com botão direito, ignorado) mudam a fala da patrulha.
+- **Adiado**: estrada em S, carroça aberta, fusão de cenas; a placa caída só some (não fica no chão).
+
 ### 0.5.2-claude
 Aplica `GPT/09-DECISOES-APROVADAS/004-IMERSAO-E-MODS.md`. Sem testes automáticos: só compilação.
 - **Vento dirigido** (`client/render/Wind.java`): folha de cobre e grama das margens no relógio do `Cinema`

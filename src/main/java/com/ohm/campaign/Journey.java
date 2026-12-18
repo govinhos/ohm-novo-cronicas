@@ -40,6 +40,14 @@ public final class Journey {
     /** Ticks até a fala de Tess depois da vitória (negativo = o Núcleo caiu no chão). */
     private static final Map<UUID, Integer> epilogue = new HashMap<>();
     private static final Map<UUID, Integer> reunionIdle = new HashMap<>();
+    /** Rastejantes do bloqueio derrotados perto de cada jogador (o encontro exige as duas derrotas). */
+    private static final Map<UUID, Integer> blockerKills = new HashMap<>();
+
+    @SubscribeEvent
+    public static void blockerDeath(LivingDeathEvent event) {
+        if (!(event.getEntity() instanceof Rastejante r) || !r.blocker() || !(r.level() instanceof ServerLevel lvl)) return;
+        for (ServerPlayer sp : lvl.getPlayers(p -> p.distanceTo(r) < 48)) blockerKills.merge(sp.getUUID(), 1, Integer::sum);
+    }
 
     private Journey() {}
 
@@ -220,6 +228,9 @@ public final class Journey {
     // ------------------------------------------------------------------ conversa
     public static void talk(ServerPlayer sp, Survivor who) {
         JourneyData d = data(sp);
+        if (who.distanceTo(sp) > Talk.OPEN_REACH) return;
+        // Entre "Agora bateu primeiro" e a devolução do controle na luta, ninguém abre outra conversa.
+        if (transition(d)) return;
         // Uma conversa por vez: cliques repetidos ou em outro NPC durante a sessão são descartados.
         Runnable onEnd = null;
         String sp1 = "ohm.npc." + who.role().id;
@@ -245,7 +256,10 @@ public final class Journey {
             }
             case FERIDO -> {
                 if (!d.has(JourneyData.F_RESCUED)) {
+                    // Ajudar a levantar o eixo: o resgate só vale ao terminar a conversa.
                     lines.add(new String[] {sp1, "ohm.fala.ferido.1"});
+                    lines.add(new String[] {"%jogador", "ohm.fala.ferido.1b"});
+                    lines.add(new String[] {sp1, "ohm.fala.ferido.1c"});
                     onEnd = () -> {
                         if (!data(sp).has(JourneyData.F_RESCUED)) {
                             set(sp, data(sp).with(JourneyData.F_RESCUED));
@@ -268,16 +282,44 @@ public final class Journey {
         for (String[] l : lines) say(sp, 0, l[0], l[1]);
     }
 
+    /** Reencontro concluído ou em curso, chefe ainda sem luta: a transição está reservada. */
+    public static boolean transition(JourneyData d) {
+        return d.has(JourneyData.F_REUNION) && !d.has(JourneyData.F_BOSS_FIGHT) && !d.has(JourneyData.F_BOSS_DEFEATED);
+    }
+
+    /** Amarrar um pano na roda do destroço (botão direito numa roda perto do ferido): a segunda saída do resgate. */
+    @SubscribeEvent
+    public static void markWheel(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
+        if (!(event.getEntity() instanceof ServerPlayer sp) || event.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND) return;
+        if (!sp.level().getBlockState(event.getPos()).is(com.ohm.registry.OhmBlocks.WAGON_WHEEL.get())) return;
+        if (event.getPos().getCenter().distanceTo(Layout.INJURED) > 14) return;
+        JourneyData d = data(sp);
+        if (d.stage() < JourneyData.FREE || d.has(JourneyData.F_WRECK_MARKED)) return;
+        event.setCanceled(true);
+        set(sp, d.with(JourneyData.F_WRECK_MARKED));
+        sp.level().playSound(null, event.getPos(), net.minecraft.sounds.SoundEvents.WOOL_PLACE, net.minecraft.sounds.SoundSource.PLAYERS, 0.8f, 1f);
+        say(sp, 1, "", "ohm.dica.roda.marcada");
+    }
+
     /** Qualquer viajante precisa alcançar a espada: o baú a devolve a quem ainda não a tem. */
     @SubscribeEvent
     public static void chest(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
         if (!(event.getEntity() instanceof ServerPlayer sp) || !event.getPos().equals(Layout.CHEST)) return;
         JourneyData d = data(sp);
-        if (d.stage() < JourneyData.FREE || d.has(JourneyData.F_GOT_SWORD)) return;
+        if (d.stage() < JourneyData.FREE) return;
+        // O baú entrega uma espada por viajante e não abre a tela (a espada de dentro não duplica).
+        event.setCanceled(true);
+        if (d.has(JourneyData.F_GOT_SWORD)) {
+            say(sp, 1, "", "ohm.dica.bau.vazio");
+            return;
+        }
         net.minecraft.world.item.ItemStack sword = new net.minecraft.world.item.ItemStack(OhmItems.ESPADA_VIAGEM.get());
         if (!sp.getInventory().contains(sword)) {
             if (!sp.getInventory().add(sword)) sp.drop(sword, false);
         }
+        sp.level().playSound(null, Layout.CHEST, net.minecraft.sounds.SoundEvents.CHEST_OPEN, net.minecraft.sounds.SoundSource.BLOCKS, 0.6f, 1f);
+        set(sp, d.with(JourneyData.F_GOT_SWORD));
+        say(sp, 1, "", "ohm.dica.espada");
     }
 
     // ------------------------------------------------------------------ gatilhos
@@ -306,8 +348,12 @@ public final class Journey {
             set(sp, d);
             say(sp, 1, "", "ohm.dica.espada");
         }
+        // 0. Primeiro contato: sem falar com Tessa, ela chama (e as pistas do caminho esperam).
+        if (!d.has(JourneyData.F_TALKED_TESSA)) {
+            if (x > 126 && sp.tickCount % 120 == 0 && !Talk.busy(sp)) say(sp, 3, "ohm.npc.tessa", "ohm.fala.tessa.chama");
+        }
         // 1. Pistas no caminho: pedrinhas pulam contra a ladeira, algo se move sob as raízes.
-        if (!d.has(JourneyData.F_PATH_CLUES) && x > 132) {
+        if (d.has(JourneyData.F_TALKED_TESSA) && !d.has(JourneyData.F_PATH_CLUES) && x > 132) {
             d = d.with(JourneyData.F_PATH_CLUES);
             set(sp, d);
             say(sp, 2, "", "ohm.dica.pistas");
@@ -327,7 +373,7 @@ public final class Journey {
             }
         }
         // 2. Um Rastejante cruza a estrada fugindo — a primeira surpresa: eles fogem de algo.
-        if (!d.has(JourneyData.F_FLEE) && x > 146) {
+        if (d.has(JourneyData.F_PATH_CLUES) && !d.has(JourneyData.F_FLEE) && x > 146) {
             d = d.with(JourneyData.F_FLEE);
             set(sp, d);
             spawnFleer(lvl);
@@ -348,11 +394,16 @@ public final class Journey {
             var blockers = lvl.getEntitiesOfClass(Rastejante.class, box, r -> r.blocker() && r.isAlive());
             Rastejante first = null;
             for (Rastejante r : blockers) if (!r.held()) first = r;
-            // O segundo só desperta quando o primeiro cai (ou está no fim das forças).
+            // O segundo só desperta quando o primeiro morre: um adversário ativo por vez.
             for (Rastejante r : blockers) {
-                if (r.held() && (first == null || first.getHealth() <= first.getMaxHealth() * 0.5f)) r.release();
+                if (r.held() && first == null) { r.release(); break; }
             }
-            if (blockers.isEmpty() && x > Layout.PASS_TRIGGER_X - 10 && x < Layout.PASS_EXIT_X + 40) {
+            int kills = blockerKills.getOrDefault(sp.getUUID(), 0);
+            if (blockers.isEmpty() && kills < 2 && x > Layout.PASS_TRIGGER_X - 10 && x < Layout.PASS_EXIT_X + 40) {
+                // A área ficou vazia sem as duas derrotas (fuga, recomeço): os que faltam voltam à curva.
+                blockerKills.put(sp.getUUID(), 0);
+                spawnBlockers(lvl);
+            } else if (blockers.isEmpty() && kills >= 2 && x > Layout.PASS_TRIGGER_X - 10 && x < Layout.PASS_EXIT_X + 40) {
                 d = d.with(JourneyData.F_BLOCK_DONE).with(JourneyData.F_CRAWLER_DEFEATED);
                 set(sp, d);
                 say(sp, 1, "", "ohm.dica.venceu");
@@ -373,11 +424,10 @@ public final class Journey {
         }
         // 5. Reencontro: o diálogo é ensinado em fila; o Devorador só entra quando o cliente avisa que a última fala acabou.
         if (d.has(JourneyData.F_CLEARING) && !d.has(JourneyData.F_REUNION) && x > Layout.CLEARING_X - 8
-                && sp.distanceToSqr(Layout.TESS_CLEARING) < 16 * 16) {
+                && sp.distanceToSqr(Layout.TESS_CLEARING) < 16 * 16 && !Talk.busy(sp) && tessNear(lvl, sp) != null) {
             set(sp, d.with(JourneyData.F_REUNION));
             OhmMod.LOGGER.info("[OHM] reencontro com Tess começou");
             Entity tess = tessNear(lvl, sp);
-            Talk.abort(sp);
             if (tess != null) Talk.begin(sp, tess, null);
             for (String[] l : REENCONTRO) {
                 if (l.length == 1) say(sp, 0, "", l[0]);
@@ -385,7 +435,9 @@ public final class Journey {
             }
         }
         if (x > Layout.HAVENFALL_X - 7) {
-            if (d.has(JourneyData.F_BOSS_DEFEATED) && !d.has(JourneyData.F_HAVENFALL)) {
+            if (d.has(JourneyData.F_BOSS_DEFEATED) && !d.has(JourneyData.F_HAVENFALL) && !d.has(JourneyData.F_CORE_HEARD)) {
+                if (!Talk.busy(sp)) coreTalk(sp, tessNear(lvl, sp)); // retomada no portão, sem duplicar o item
+            } else if (d.has(JourneyData.F_BOSS_DEFEATED) && !d.has(JourneyData.F_HAVENFALL) && !Talk.busy(sp)) {
                 set(sp, d.with(JourneyData.F_HAVENFALL).stage(JourneyData.END));
                 PacketDistributor.sendToPlayer(sp, new Payloads.Cine("city"));
                 return;
@@ -413,26 +465,18 @@ public final class Journey {
         } else {
             reunionIdle.remove(sp.getUUID());
         }
-        // Fala de Tess depois da vitória (com a fala do Núcleo): só sai da lista quando o jogador lê até o fim;
-        // se for cancelada (morte, alvo perdido), volta 10 s depois.
+        // Vitória do grupo para quem participou e estava longe (ou desconectado) quando o chefe caiu.
+        if (d.has(JourneyData.F_BOSS_INTRO) && !d.has(JourneyData.F_BOSS_DEFEATED) && WorldFlags.get(sp.server).bossDefeated()) {
+            grantVictory(sp);
+            d = data(sp);
+        }
+        // Fala de Tess sobre o Núcleo: pendente até ser lida até o fim. Só abre com Tess ao alcance real;
+        // se ela estiver longe, espera (no portão vira lembrança, sem interlocutor).
         Integer ep = epilogue.get(sp.getUUID());
-        if (ep != null && !Talk.busy(sp)) {
-            boolean kept = ep > 0;
-            int left = Math.abs(ep) - 5;
-            if (left > 0) epilogue.put(sp.getUUID(), kept ? left : -left);
-            else {
-                epilogue.put(sp.getUUID(), kept ? 200 : -200); // nova tentativa se não for concluída
-                Entity tess = tessNear(lvl, sp);
-                java.util.UUID id = sp.getUUID();
-                Runnable done = () -> epilogue.remove(id);
-                if (tess == null || Talk.begin(sp, tess, done)) {
-                    say(sp, 0, "ohm.npc.tess", "ohm.fala.boss.fim.1");
-                    say(sp, 0, "ohm.npc.tess", "ohm.fala.boss.fim.2");
-                    say(sp, 0, "ohm.npc.tess", kept ? "ohm.fala.nucleo.guardar" : "ohm.fala.nucleo.chao");
-                    if (tess == null) done.run();
-                    say(sp, 1, "", "ohm.dica.boss.vencido");
-                }
-            }
+        if (ep != null && ep > 0) epilogue.put(sp.getUUID(), ep - 5);
+        else if (d.has(JourneyData.F_BOSS_DEFEATED) && !d.has(JourneyData.F_CORE_HEARD) && !Talk.busy(sp)) {
+            Survivor tess = tessNear(lvl, sp);
+            if (tess != null) coreTalk(sp, tess);
         }
         Integer t = bossTimer.get(sp.getUUID());
         if (t != null) {
@@ -466,8 +510,31 @@ public final class Journey {
 
     /** Tess ao alcance da conversa (o mesmo alcance em reencontro, retomada e fala do Núcleo). */
     private static Survivor tessNear(ServerLevel lvl, ServerPlayer sp) {
-        return lvl.getEntitiesOfClass(Survivor.class, sp.getBoundingBox().inflate(Talk.REACH - 2), e -> e.role() == Survivor.Role.TESS)
+        return lvl.getEntitiesOfClass(Survivor.class, sp.getBoundingBox().inflate(Talk.OPEN_REACH),
+                        e -> e.role() == Survivor.Role.TESS && e.isAlive() && e.distanceTo(sp) <= Talk.OPEN_REACH)
                 .stream().min(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(sp))).orElse(null);
+    }
+
+    /** Conversa do Núcleo (com Tess, ou como lembrança quando tess == null). Grava F_CORE_HEARD só ao concluir. */
+    private static void coreTalk(ServerPlayer sp, Survivor tess) {
+        boolean kept = sp.getInventory().contains(new net.minecraft.world.item.ItemStack(OhmItems.NUCLEO_ECO.get()));
+        if (!Talk.begin(sp, tess, () -> set(sp, data(sp).with(JourneyData.F_CORE_HEARD)))) return;
+        say(sp, 0, "ohm.npc.tess", "ohm.fala.boss.fim.1");
+        say(sp, 0, "ohm.npc.tess", "ohm.fala.boss.fim.2");
+        say(sp, 0, "ohm.npc.tess", kept ? "ohm.fala.nucleo.guardar" : "ohm.fala.nucleo.chao");
+    }
+
+    /** Vitória e entrega individual do Núcleo: uma vez por jogador, presente ou não. */
+    private static void grantVictory(ServerPlayer sp) {
+        JourneyData d = data(sp);
+        if (d.has(JourneyData.F_BOSS_DEFEATED)) return;
+        set(sp, d.with(JourneyData.F_BOSS_DEFEATED).with(JourneyData.F_BOSS_FIGHT));
+        net.minecraft.world.item.ItemStack core = new net.minecraft.world.item.ItemStack(OhmItems.NUCLEO_ECO.get());
+        if (!sp.getInventory().contains(core) && !sp.getInventory().add(core)) sp.drop(core, false);
+        sp.heal(sp.getMaxHealth());
+        sp.setRespawnPosition(Layout.ELDHOLLOW, BlockPos.containing(Layout.road(Layout.CLEARING_X + 30, Layout.GROUND)), -90, true, false);
+        say(sp, 1, "", "ohm.dica.boss.vencido");
+        epilogue.put(sp.getUUID(), 60); // silêncio antes de Tess falar
     }
 
     private static void spawnTess(ServerLevel lvl) {
@@ -525,17 +592,9 @@ public final class Journey {
         if (!(event.getEntity() instanceof Devorador dv) || !(dv.level() instanceof ServerLevel lvl)) {
             return;
         }
-        for (ServerPlayer sp : lvl.getPlayers(p -> p.distanceTo(dv) < 64)) {
-            JourneyData d = data(sp);
-            if (d.has(JourneyData.F_BOSS_DEFEATED)) continue;
-            set(sp, d.with(JourneyData.F_BOSS_DEFEATED).with(JourneyData.F_BOSS_FIGHT));
-            net.minecraft.world.item.ItemStack core = new net.minecraft.world.item.ItemStack(OhmItems.NUCLEO_ECO.get());
-            boolean kept = sp.getInventory().add(core);
-            if (!kept) sp.drop(core, false);
-            sp.heal(sp.getMaxHealth());
-            sp.setRespawnPosition(Layout.ELDHOLLOW, BlockPos.containing(Layout.road(Layout.CLEARING_X + 30, Layout.GROUND)), -90, true, false);
-            // Silêncio antes de Tess falar (cerca de 3 s); a conversa abre como sessão normal.
-            epilogue.put(sp.getUUID(), kept ? 60 : -60);
+        WorldFlags.get(lvl.getServer()).setBossDefeated();
+        for (ServerPlayer sp : lvl.getPlayers(p -> p.distanceTo(dv) < 64 || data(p).has(JourneyData.F_BOSS_INTRO))) {
+            grantVictory(sp);
         }
         // O último eco falha: um pulso que não se completa, grave e fraco.
         lvl.playSound(null, dv.blockPosition(), com.ohm.registry.OhmSounds.DEVOURER_PULSE.get(), net.minecraft.sounds.SoundSource.HOSTILE, 1.6f, 0.42f);

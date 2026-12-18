@@ -169,7 +169,7 @@ public final class WorldFx {
             if (panic > 0) pose.mulPose(Axis.XP.rotationDegrees(panic * (i == 0 ? 38 : 30)));
             pose.scale(-1, -1, 1);
             pose.translate(0, -1.5f, 0);
-            animateDraft(t + i * 7, moving, panic);
+            animateDraft(t + i * 7, moving, Math.max(panic, Cinema.alarm(pt)));
             draft.render(pose, dv, light, OverlayTexture.NO_OVERLAY);
             pose.popPose();
         }

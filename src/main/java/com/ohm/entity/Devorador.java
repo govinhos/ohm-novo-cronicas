@@ -71,6 +71,8 @@ public class Devorador extends PathfinderMob {
     private static final EntityDataAccessor<Integer> STATE_TICK = SynchedEntityData.defineId(Devorador.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> EXPOSED = SynchedEntityData.defineId(Devorador.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> HEAL_BLOCKED = SynchedEntityData.defineId(Devorador.class, EntityDataSerializers.INT);
+    /** Fase 2 sincronizada: muda uma vez (a placa cai e fica no chão mesmo se ele se curar) até o reinício da luta. */
+    private static final EntityDataAccessor<Boolean> PHASE2 = SynchedEntityData.defineId(Devorador.class, EntityDataSerializers.BOOLEAN);
 
     private Vec3 chargeDir = Vec3.ZERO;
     private final Set<UUID> hitThisAttack = new HashSet<>();
@@ -111,6 +113,7 @@ public class Devorador extends PathfinderMob {
         b.define(STATE_TICK, 0);
         b.define(EXPOSED, 0);
         b.define(HEAL_BLOCKED, 0);
+        b.define(PHASE2, false);
     }
 
     /** Ticks desde o início da emersão (sincronizado). */
@@ -121,7 +124,7 @@ public class Devorador extends PathfinderMob {
     public boolean exposed() { return entityData.get(EXPOSED) > 0; }
     public boolean healBlocked() { return entityData.get(HEAL_BLOCKED) > 0; }
     public boolean fighting() { return state() >= CHASE; }
-    public boolean phase2() { return getHealth() < MAX_HP * 0.5f; }
+    public boolean phase2() { return entityData.get(PHASE2); }
 
     private int[] timing(int atk) {
         return (phase2 ? TIMING2 : TIMING)[atk];
@@ -286,9 +289,10 @@ public class Devorador extends PathfinderMob {
             return;
         }
         target = p.getUUID();
-        boolean nowPhase2 = phase2();
+        boolean nowPhase2 = getHealth() < MAX_HP * 0.5f;
         if (nowPhase2 && !phase2) {
             phase2 = true;
+            entityData.set(PHASE2, true);
             sound(OhmSounds.DEVOURER_ROAR.get(), 4.0f, 0.85f);
             onPhase2.accept(this);
         }
@@ -392,7 +396,15 @@ public class Devorador extends PathfinderMob {
             // Ensina na ordem; se falta distância para o golpe da vez, reposiciona em vez de trocar de golpe.
             int want = new int[] {CLAW, CHARGE, PULSE}[attacksDone];
             if (want == CLAW && canClaw || want == CHARGE && canCharge || want == PULSE && canPulse) pick = want;
-            else {
+            else if (want == CHARGE && d <= 7 && retreatTries >= 2) {
+                // Duas tentativas sem espaço: vai para a faixa livre do centro da arena e ensina o pulso no lugar.
+                BlockPos f = fissure();
+                getNavigation().moveTo(f.getX() + 0.5, getY(), f.getZ() + 0.5, 1.0);
+                retreatTries = 0;
+                attacksDone++; // a investida será ensinada no próximo ciclo
+                cooldown = 12;
+                return NONE;
+            } else {
                 if (want == CHARGE && d <= 7) {
                     // Recua até ter espaço (mais de 7 blocos); se uma parede impedir, tenta pelo lado.
                     Vec3 away = position().subtract(p.position()).multiply(1, 0, 1).normalize();
@@ -544,6 +556,9 @@ public class Devorador extends PathfinderMob {
         entityData.set(EXPOSED, 0);
         entityData.set(HEAL_BLOCKED, 0);
         phase2 = false;
+        entityData.set(PHASE2, false);
+        retreat = 0;
+        retreatTries = 0;
         healedTotal = 0;
         attacksDone = 0;
         lastAtk = NONE;

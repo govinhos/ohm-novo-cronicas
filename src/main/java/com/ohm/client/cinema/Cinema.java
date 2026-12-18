@@ -54,7 +54,7 @@ public final class Cinema {
     /** Tick da abertura em que o risco frio passa entre as copas. */
     private static final int OPEN_HINT = 96;
     /** Onde a parte externa da viagem começa depois da conversa: o céu já perdendo as estrelas. */
-    private static final int EXT_START = 400;
+    private static final int EXT_START = 438; // 1 s de saída pela lona + 7 s até o choque = 8 s da última confirmação
     private static final double WAGON_SPEED = 0.12;
     private static final ResourceLocation LOGO = OhmMod.id("textures/gui/logo_ohm.png");
 
@@ -166,7 +166,7 @@ public final class Cinema {
     }
 
     public static boolean titleShowing() {
-        return scene == Scene.CITY && cityTitleAt >= 0 && ticks - cityTitleAt > 70 && ticks < cityEndAt - 40;
+        return scene == Scene.CITY && cityTitleAt >= 0 && ticks - cityTitleAt > 30 && ticks < cityEndAt - 10;
     }
 
     private static int rtick() {
@@ -219,6 +219,7 @@ public final class Cinema {
         tailAt = -1;
         cityTitleAt = -1;
         cityEndAt = -1;
+        titlePending = false;
         crickets = true;
         queued = false;
         mc.options.setCameraType(CameraType.FIRST_PERSON);
@@ -289,7 +290,7 @@ public final class Cinema {
         if (!ready()) return; // segura o primeiro quadro até o terreno chegar
         prevTicks = ticks;
         // Havenfall: percurso comprimido (4x) e congelado durante a leitura; o céu e o título em ritmo normal.
-        step = scene != Scene.CITY ? 1 : Subtitles.speaking() ? 0 : ticks < 880 ? 4 : cityTitleAt >= 0 ? 1 : 2;
+        step = scene != Scene.CITY ? 1 : Subtitles.speaking() ? 0 : ticks < 880 ? 6 : cityTitleAt >= 0 ? 1 : 2;
         ticks += step;
         shake *= 0.85f;
         fovKick *= 0.86f;
@@ -328,6 +329,7 @@ public final class Cinema {
     private static int intShot, tailAt = -1;
     private static boolean crickets = true, queued;
     private static int cityTitleAt = -1, cityEndAt = -1;
+    private static boolean titlePending;
 
     static {
         Subtitles.markerHandler = Cinema::marker;
@@ -350,7 +352,7 @@ public final class Cinema {
             return;
         }
         if (m.equals("titulo")) {
-            if (scene == Scene.CITY && cityTitleAt < 0) { cityTitleAt = ticks; cityEndAt = ticks + 230; }
+            if (scene == Scene.CITY && cityTitleAt < 0) titlePending = true; // só quando o céu estiver enquadrado
             return;
         }
         if (scene != Scene.RIDE) return;
@@ -385,7 +387,7 @@ public final class Cinema {
                 }
             }
             // A última confirmação é a deixa: batida, grilos calam e, 1,5 s depois, a câmera sai da carroça.
-            if (tailAt >= 0 && ticks >= tailAt + 30) { ticks = INT_LEN; Subtitles.clear(); }
+            if (tailAt >= 0 && ticks >= tailAt + 20) { ticks = INT_LEN; Subtitles.clear(); }
             boolean skipI = ticks > 30 && skipCheck(mc);
             if (skipI && !sentDone) {
                 sentDone = true;
@@ -456,10 +458,14 @@ public final class Cinema {
         }
         boolean rescued = ClientState.journey().has(JourneyData.F_RESCUED);
         if (cross(190)) Subtitles.say(0, "ohm.npc.guarda", "ohm.fala.cidade.guarda");
-        if (cross(400)) Subtitles.say(0, "ohm.npc.patrulheiro", rescued ? "ohm.fala.cidade.patrulha.resgate" : "ohm.fala.cidade.patrulha");
+        boolean marked = ClientState.journey().has(JourneyData.F_WRECK_MARKED);
+        if (cross(400)) Subtitles.say(0, "ohm.npc.patrulheiro", rescued ? "ohm.fala.cidade.patrulha.resgate"
+                : marked ? "ohm.fala.cidade.patrulha.marca" : "ohm.fala.cidade.patrulha");
         if (cross(540)) ui(net.minecraft.sounds.SoundEvents.ANVIL_USE, 1.3f, 0.6f);          // último martelo da forja
         if (cross(660)) ui(net.minecraft.sounds.SoundEvents.CHAIN_PLACE, 0.8f, 0.9f);        // corrente do poço...
-        if (cross(668)) ui(net.minecraft.sounds.SoundEvents.BUCKET_FILL, 0.8f, 1f);          // ...e o balde, no mesmo instante
+        if (cross(668)) ui(net.minecraft.sounds.SoundEvents.BUCKET_FILL, 0.8f, 1f);          // ...o balde toca a água
+        if (cross(700)) ui(net.minecraft.sounds.SoundEvents.BUCKET_FILL, 0.6f, 0.35f);       // ...e só depois o poço devolve o som (eco normal)
+        if (titlePending && ticks >= 1000) { titlePending = false; cityTitleAt = ticks; cityEndAt = ticks + 110; }
         if (cross(800) || cross(830) || cross(860)) ui(net.minecraft.sounds.SoundEvents.BELL_BLOCK, 0.8f, 0.7f);
         if (cross(880)) {
             ui(OhmSounds.STARS_FADE.get(), 0.7f, 0.9f);
@@ -651,7 +657,14 @@ public final class Cinema {
     /** Pânico dos animais e inclinação da carroça no acidente (0..1). */
     public static float panic(float partial) {
         if (scene != Scene.RIDE) return 0;
-        return Mth.clamp((rt(partial) - 530) / (WAVE_HIT - 530f), 0, 1);
+        // A carroça só levanta quando a frente da onda chega à roda: ~0,65 s de giro.
+        return Mth.clamp((rt(partial) - (WAVE_HIT - 1)) / 13f, 0, 1);
+    }
+
+    /** Os animais percebem antes: cabeças erguidas e passo nervoso (sem tombar nada). */
+    public static float alarm(float partial) {
+        if (scene != Scene.RIDE) return 0;
+        return Mth.clamp((rt(partial) - 520) / 40f, 0, 1);
     }
 
     /** Animais e rodas em movimento? */
@@ -662,7 +675,7 @@ public final class Cinema {
     // ------------------------------------------------------------------ eventos celestes
     /** Brilho das estrelas: 1 até a Noite sem Estrelas, 0 depois dela (nesta noite). */
     public static float starLevel(float partial) {
-        if (scene == Scene.RIDE) return 1 - Mth.clamp((rt(partial) - 340) / 90f, 0, 1);
+        if (scene == Scene.RIDE) return 1 - Mth.clamp((rt(partial) - EXT_START - 4) / 40f, 0, 1); // apagam em grupos logo depois da saída
         if (scene == Scene.OPENING || scene == Scene.CREATION) return 1;
         if (scene == Scene.CITY) return Mth.clamp((ticks + partial - 860) / 140f, 0, 1);
         if (starsBack()) return 1;
@@ -792,7 +805,7 @@ public final class Cinema {
             Vec3 tess = Layout.SEAT_HALE;
             if (tailAt >= 0) {
                 // Fim da conversa: a câmera recua pela abertura da lona e sobe para o céu.
-                double k = ease((t - tailAt) / 60.0);
+                double k = ease(Math.min(1, (t - tailAt) / 20.0));
                 Vec3 p = new Vec3(seat.x - 0.9 - 2.3 * k, seat.y + 1.5 + 0.4 * k, seat.z + 2.0);
                 return new Vec3[] {p, p.add(3, 0.1 + 3.6 * k, -0.8 + 0.8 * k)};
             }
@@ -1027,7 +1040,16 @@ public final class Cinema {
 
     @SubscribeEvent
     public static void lockMove(MovementInputUpdateEvent event) {
-        if (scene != Scene.NONE) {
+        int partner = Subtitles.partner();
+        if (scene != Scene.NONE || partner >= 0) {
+            Minecraft mc = Minecraft.getInstance();
+            if (partner >= 0 && mc.player != null && mc.level != null) {
+                // Em conversa: parado, virado para o NPC, sem deslizar.
+                var e = mc.level.getEntity(partner);
+                if (e != null) mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, e.getEyePosition());
+                mc.player.setDeltaMovement(0, Math.min(0, mc.player.getDeltaMovement().y), 0);
+                mc.player.setSprinting(false);
+            }
             var in = event.getInput();
             in.forwardImpulse = 0;
             in.leftImpulse = 0;
@@ -1091,7 +1113,7 @@ public final class Cinema {
         } else if (scene == Scene.RIDE) {
             if (ticks < INT_LEN) {
                 black = Mth.clamp(1 - (ticks + pt) / 40f, 0, 1);
-                if (tailAt >= 0) black = Math.max(black, Mth.clamp((ticks + pt - tailAt - 40) / 20f, 0, 1));
+                if (tailAt >= 0) black = Math.max(black, Mth.clamp((ticks + pt - tailAt - 12) / 8f, 0, 1));
             } else black = Mth.clamp(1 - (ticks - INT_LEN + pt) / 14f, 0, 1);
             // Clarão do impacto na Agulha e do choque da onda na carroça.
             if (t >= FALL_HIT && t < FALL_HIT + 10) g.fill(0, 0, w, h, Subtitles.alpha(0xF5ECFF, (1 - (t - FALL_HIT) / 10f) * comfort() * 0.8f));

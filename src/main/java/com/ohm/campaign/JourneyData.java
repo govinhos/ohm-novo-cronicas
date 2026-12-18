@@ -23,7 +23,9 @@ public record JourneyData(int stage, int flags, int version) {
             F_BOSS_FIGHT = 1 << 12, F_BOSS_DEFEATED = 1 << 13, F_HAVENFALL = 1 << 14, F_GATE_WARNED = 1 << 15,
             // 0.4.0: caminho com pistas, fuga, bloqueio da curva, reencontro e resgate opcional
             F_PATH_CLUES = 1 << 16, F_FLEE = 1 << 17, F_BLOCK = 1 << 18, F_BLOCK_DONE = 1 << 19, F_REUNION = 1 << 20,
-            F_RESCUED = 1 << 21, F_CITY_DONE = 1 << 22, F_WRECK_MARKED = 1 << 23;
+            F_RESCUED = 1 << 21, F_CITY_DONE = 1 << 22, F_WRECK_MARKED = 1 << 23,
+            // 0.5.3: a fala do Núcleo foi lida até o fim
+            F_CORE_HEARD = 1 << 24;
 
     public static final JourneyData EMPTY = new JourneyData(NONE, 0, VERSION);
 

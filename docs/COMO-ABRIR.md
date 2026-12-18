@@ -1,11 +1,11 @@
-# OHM — As Crônicas de Aevyr · versão 0.5.2-claude
+# OHM — As Crônicas de Aevyr · versão 0.5.3-claude
 
 Fatia jogável da Campanha: **menu → Novo jogo → abertura na carroça → criação do viajante → viagem e
 o ataque → despertar e tutorial → Rastejante de Sílex → luta contra o Devorador de Ecos → portão de Havenfall se abre → cidade viva para explorar**.
 
 ## O que você precisa
 - Minecraft Java **1.21.1** com **NeoForge 21.1.265** (a mesma versão do perfil `OHM-Camera-Teste`).
-- Obrigatório só um mod: `ohm-0.5.2-claude.jar` (pasta `dist/` do repositório). Os mods da seção "Mods opcionais" podem ser acrescentados ou retirados a qualquer momento; saves continuam valendo.
+- Obrigatório só um mod: `ohm-0.5.3-claude.jar` (pasta `dist/` do repositório). Os mods da seção "Mods opcionais" podem ser acrescentados ou retirados a qualquer momento; saves continuam valendo.
 - **Não deixe o `ohm-estrada-*.jar` na mesma pasta `mods`**: os dois usam o id `ohm` e o jogo não abre.
 
 ## Abrir pelo TLauncher (sem mexer nos perfis antigos)
@@ -77,7 +77,7 @@ Todos são para Minecraft 1.21.1 com NeoForge 21.1.265 e Java 21.
 | Epic Fight | [arquivo 8175609](https://www.curseforge.com/minecraft/mc-mods/epic-fight-mod/files/8175609) | **Integrado (opcional)**: durante cenas e conversas o OHM põe o jogador no modo comum e devolve o modo de combate ao terminar. A espada de viagem tem um perfil de espada por datapack (não confirmado em jogo). Veja na página do arquivo se ele pede outros mods. |
 | Shoulder Surfing Reloaded | [arquivo 8950385](https://www.curseforge.com/minecraft/mc-mods/shoulder-surfing-reloaded/files/8950385) | **Compatível (opcional, só cliente)**: terceira pessoa de ombro fora das cenas; nas cenas e conversas a câmera é do OHM. |
 | Grassier Grass 1.4.5 | [Modrinth](https://modrinth.com/mod/grassier-grass/version/hWKkBn3u) | **Adaptado (opcional, só cliente)**: a grama e as samambaias da beira da estrada já são as do Minecraft, então o mod as anima. A virada do vento pela onda continua sendo do OHM. Em `config/ohm-ceu.txt`, `grama=auto` (padrão: mod no ambiente, OHM na onda), `ohm` ou `mod`. |
-| Better Clouds 1.13.11 | [arquivo 9005637](https://www.curseforge.com/minecraft/mc-mods/better-clouds/files/9005637) | **Adaptado (opcional, só cliente)**: com o mod, Eldhollow ganha nuvens a 196 blocos; nos planos do risco frio, da queda e da onda o OHM tira as nuvens para a fresta ficar limpa. Em `config/ohm-ceu.txt`, `nuvens=auto` (padrão), `mod` ou `nenhuma`. Sem o mod a noite continua sem nuvens. |
+| Better Clouds 1.13.11 | [arquivo 9005637](https://www.curseforge.com/minecraft/mc-mods/better-clouds/files/9005637) | **Adaptado (opcional, só cliente)**: com o mod, Eldhollow ganha nuvens a 196 blocos; nos planos do risco frio, da queda e da onda o OHM tira as nuvens para a fresta ficar limpa. Em `config/ohm-ceu.txt`, `nuvens=auto` (padrão), `mod` ou `nenhuma`. Sem o mod a noite continua sem nuvens. O Better Clouds exige o mod YetAnotherConfigLib (YACL) instalado junto. |
 | GeckoLib | [arquivo 7707149](https://www.curseforge.com/minecraft/mc-mods/geckolib/files/7707149) | **Ainda não integrado**: o Devorador continua com o modelo próprio articulado. Pode ser instalado (dependência opcional). |
 | Reins & Roads | [arquivo 10169138](https://www.curseforge.com/minecraft/mc-mods/reins-and-roads/files/10169138) | **Não integrado**: a carroça continua sendo a própria do OHM. |
 
@@ -86,8 +86,12 @@ Se algo der errado com um mod, tire-o da pasta `mods`: o OHM funciona sozinho. A
 instalados, me mande essa linha (o identificador interno do mod pode ser diferente do previsto).
 
 ## Limites conhecidos desta versão
-- A 0.5.2 foi só compilada (sem testes automáticos). Conversas, câmera de diálogo, entrada do Devorador,
-  lajes da arena, equilíbrio da luta e as pontes com mods ainda não foram vistos rodando: confira no jogo.
+- A 0.5.3 foi só compilada (sem testes automáticos). Nada dela foi visto rodando: confira no jogo.
+- Novidades para conferir: o boneco para e olha para o NPC ao começar a conversa (mesmo andando ou pulando);
+  balão "Pressione [botão direito] para falar" sobre o NPC mais próximo; baú dá uma espada por jogador;
+  botão direito na roda da carroça perto do ferido deixa a marca; os três desfechos do ferido mudam a fala
+  da patrulha em Havenfall; título só no céu da cidade.
+- Ainda não feitos: estrada em S, carroça aberta, fusão de cenas; a placa do Devorador só some na fase 2.
 - O equilíbrio da luta é um primeiro ajuste: diga se ficou fácil ou difícil demais.
 - O carregamento da abertura pode levar alguns segundos com a tela preta da lanterna.
 - "Jogar com amigos", "Opções" e os demais itens são os do menu preservado; a campanha é para um jogador.

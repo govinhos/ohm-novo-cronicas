@@ -127,7 +127,7 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
             jaw.xRot += 0.15f + Mth.sin(ageInTicks * 0.1f) * 0.1f;
         }
         // Abaixo de meia vida uma placa do dorso se solta (fica no chão como sinal da fase 2).
-        plates[1].visible = e.getHealth() > e.getMaxHealth() / 2;
+        plates[1].visible = !e.phase2();
         fight(e, limb, limbAmt, ageInTicks);
         // Maxilar bipartido: as metades seguem a abertura e se afastam para os lados.
         jawR.xRot = jaw.xRot;

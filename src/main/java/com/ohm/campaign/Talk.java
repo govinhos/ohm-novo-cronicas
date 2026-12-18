@@ -31,6 +31,10 @@ public final class Talk {
     private static int next = 1;
     /** Alcance único da conversa: além disso, a sessão é cancelada (servidor) e o cliente fecha um pouco antes. */
     public static final int REACH = 24;
+    /** Abrir uma conversa exige o interlocutor a no máximo esta distância real; o cliente cancela acima de 22. */
+    public static final double OPEN_REACH = 20;
+    /** Sessão sem interlocutor no mundo (lembrança, voz distante): sem câmera e sem cancelamento por distância. */
+    public static final int VOICE_OVER = -2;
 
     private Talk() {}
 
@@ -41,7 +45,14 @@ public final class Talk {
     /** Abre a conversa ou devolve false se já existe uma (a tentativa é descartada). */
     public static boolean begin(ServerPlayer sp, Entity npc, Runnable onEnd) {
         if (busy(sp)) return false;
-        Session s = new Session(next++, npc.getId(), onEnd);
+        Session s = new Session(next++, npc == null ? VOICE_OVER : npc.getId(), onEnd);
+        if (npc != null) {
+            // Para no lugar (sem deslizar do passo ou do pulo) e vira para quem fala.
+            sp.setDeltaMovement(0, Math.min(0, sp.getDeltaMovement().y), 0);
+            sp.setSprinting(false);
+            sp.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, npc.getEyePosition());
+            sp.hurtMarked = true;
+        }
         open.put(sp.getUUID(), s);
         count.merge(sp.getUUID(), 1, Integer::sum);
         PacketDistributor.sendToPlayer(sp, new Payloads.Talk(s.id, s.npc));
@@ -78,6 +89,7 @@ public final class Talk {
         if (!(event.getEntity() instanceof ServerPlayer sp) || sp.tickCount % 10 != 0) return;
         Session s = open.get(sp.getUUID());
         if (s == null) return;
+        if (s.npc == VOICE_OVER) return;
         Entity e = sp.level().getEntity(s.npc);
         if (e == null || !e.isAlive() || e.distanceTo(sp) > REACH) abort(sp);
     }
