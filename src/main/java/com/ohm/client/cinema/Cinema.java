@@ -46,11 +46,15 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class Cinema {
     public enum Scene { NONE, OPENING, CREATION, RIDE, BOSS, ARRIVAL, CITY }
 
-    public static final int OPENING_LEN = 560, RIDE_LEN = 1800 + 460, BOSS_LEN = 340, ARRIVAL_LEN = 300, CITY_LEN = 1120;
+    public static final int OPENING_LEN = 240, RIDE_LEN = 1800 + 460, BOSS_LEN = 340, ARRIVAL_LEN = 300, CITY_LEN = 1120;
     /** Queda do céu: começa, toca a Agulha; a onda sai dela e alcança a carroça. */
     public static final int FALL_START = 452, FALL_HIT = 500, WAVE_HIT = 578;
     /** Duração máxima do interior da carroça (a cena só sai dele quando o diálogo termina). */
     public static final int INT_LEN = 1800;
+    /** Tick da abertura em que o risco frio passa entre as copas. */
+    private static final int OPEN_HINT = 96;
+    /** Onde a parte externa da viagem começa depois da conversa: o céu já perdendo as estrelas. */
+    private static final int EXT_START = 400;
     private static final double WAGON_SPEED = 0.12;
     private static final ResourceLocation LOGO = OhmMod.id("textures/gui/logo_ohm.png");
 
@@ -122,7 +126,7 @@ public final class Cinema {
     /** Relógio da viagem: o interior fica em 0..199 e o exterior segue a linha antiga (200..660). */
     private static float rt(float partial) {
         float raw = ticks + partial;
-        return raw < INT_LEN ? Math.min(raw, 199.9f) : raw - INT_LEN + 200;
+        return raw < INT_LEN ? Math.min(raw, 199.9f) : raw - INT_LEN + EXT_START;
     }
 
     public static int rawTicks() {
@@ -134,7 +138,7 @@ public final class Cinema {
     }
 
     private static int rtick() {
-        return ticks < INT_LEN ? -1 : ticks - INT_LEN + 200;
+        return ticks < INT_LEN ? -1 : ticks - INT_LEN + EXT_START;
     }
 
     // ------------------------------------------------------------------ entrada do servidor
@@ -320,14 +324,11 @@ public final class Cinema {
 
     private static final String[][] CONVERSA = {
         {"@plano:0"}, {"ohm.npc.tess", "ohm.fala.int.1"},
-        {"@plano:1"}, {"%jogador", "ohm.fala.int.2"},
-        {"@plano:0"}, {"ohm.npc.tess", "ohm.fala.int.3"},
-        {"@pausa:30"}, {"@pedra"}, {"@pausa:22"}, {"@batida"}, {"@pausa:34"},
-        {"@plano:1"}, {"%jogador", "ohm.fala.int.4"},
-        {"@plano:2"}, {"ohm.npc.tess", "ohm.fala.int.5"},
-        {"@plano:3"}, {"%jogador", "ohm.fala.int.6"},
-        {"@grilos"}, {"@plano:2"}, {"ohm.npc.tess", "ohm.fala.int.7"},
-        {"@pausa:50"}, {"@fim"},
+        {"@plano:3"}, {"%jogador", "ohm.fala.int.2"},
+        {"@plano:2"}, {"ohm.npc.tess", "ohm.fala.int.3"},
+        {"@plano:3"}, {"%jogador", "ohm.fala.int.4"},
+        {"@plano:0"}, {"ohm.npc.tess", "ohm.fala.int.5"},
+        {"@pausa:14"}, {"@batida"}, {"@grilos"}, {"@pausa:22"}, {"@fim"},
     };
 
     private static void rideTick(Minecraft mc) {
@@ -337,7 +338,7 @@ public final class Cinema {
             if (ticks % 200 == 20 && crickets) ui(OhmSounds.FOREST_NIGHT.get(), 1f, 0.35f);
             if (ticks % 70 == 12) ui(OhmSounds.HOOVES.get(), 1f, 0.18f);
             // Respira antes da primeira fala.
-            if (ticks == 90 && !queued) {
+            if (ticks == 30 && !queued) {
                 queued = true;
                 for (String[] l : CONVERSA) {
                     if (l.length == 1) Subtitles.say(0, "", l[0]);
@@ -357,7 +358,7 @@ public final class Cinema {
         if (rt < 560 && ticks % 34 == 0) ui(OhmSounds.WAGON_WHEELS.get(), 1f, rt < 220 ? 0.3f : 0.5f);
         if (rt < 540 && ticks % 30 == 12 && (rt < 330 || rt > 450)) ui(OhmSounds.HOOVES.get(), 1f, rt < 220 ? 0.2f : 0.45f);
         switch (rt) {
-            case 336 -> ui(OhmSounds.STARS_FADE.get(), 1f, 1f);
+            case EXT_START + 2 -> ui(OhmSounds.STARS_FADE.get(), 1f, 1f);
             case FALL_START -> ui(OhmSounds.STARS_FADE.get(), 1.6f, 0.9f);
             case FALL_START + 20 -> ui(OhmSounds.SIGNAL.get(), 0.6f, 0.7f);
             case FALL_HIT -> {
@@ -375,7 +376,7 @@ public final class Cinema {
         if (rt > FALL_START + 10 && rt < FALL_HIT) shake = Math.max(shake, (0.1f + (rt - FALL_START) / 160f) * comfort());
         if (rt > 520 && rt < WAVE_HIT) shake = Math.max(shake, (0.3f + (rt - 520) / 50f) * comfort());
         boolean skip = skipCheck(mc);
-        if (!sentDone && (skip || rt >= RIDE_LEN - INT_LEN + 200 - 20)) {
+        if (!sentDone && (skip || rt >= 640)) {
             sentDone = true;
             Subtitles.clear();
             PacketDistributor.sendToServer(new Payloads.Action(skip ? "skip" : "ride_done", 0));
@@ -563,10 +564,22 @@ public final class Cinema {
 
     /** Onde está o que cai do céu (ou null). Vem do alto, do lugar onde as estrelas sumiram, e acelera. */
     public static Vec3 fallPos(float partial) {
+        if (scene == Scene.OPENING) {
+            // A pista: um risco fino e incompleto entre as copas, por menos de um segundo.
+            float u = ticks + partial;
+            if (u < OPEN_HINT || u > OPEN_HINT + 16) return null;
+            return lerp(fallOrigin(), needleTop(), 0.04 + 0.05 * (u - OPEN_HINT) / 16.0);
+        }
         float t = scene == Scene.RIDE ? rt(partial) : ticks + partial;
         if (scene != Scene.RIDE || t < FALL_START || t > FALL_HIT) return null;
         double k = (t - FALL_START) / (double) (FALL_HIT - FALL_START);
         return lerp(fallOrigin(), needleTop(), k * k);
+    }
+
+    /** Quanto o rastro já se desfez em filamentos (0 no alto, 1 sobre a Agulha). */
+    public static float fallFray(float partial) {
+        if (scene != Scene.RIDE) return 0;
+        return Mth.clamp((rt(partial) - FALL_START) / (float) (FALL_HIT - FALL_START), 0, 1);
     }
 
     private static Vec3 fallOrigin() {
@@ -600,30 +613,28 @@ public final class Cinema {
     }
 
     private static Vec3[] opening(float t) {
+        // 12 s: chão e samambaias → a roda passa e a câmera sobe até uma fresta (o risco no céu)
+        // → lateral com o condutor → traseira, a aba da lona atravessa a lente.
         Vec3 w = Layout.road(Layout.RIDE_START_X + WAGON_SPEED * t, Layout.GROUND);
+        Vec3 c = Layout.road(Layout.RIDE_START_X + WAGON_SPEED * 72, Layout.GROUND).add(0.3, 0.3, 3.4);
+        if (t < 60) {
+            return new Vec3[] {c.add(0, 0.03 * Mth.sin(t * 0.08f), 0), w.add(2.0, 0.6, 0)};
+        }
         if (t < 120) {
-            // Rente ao chão, junto à poça: a carroça se aproxima e as rodas passam.
-            Vec3 c = Layout.road(Layout.RIDE_START_X + WAGON_SPEED * 80, Layout.GROUND).add(0.4, 0.35, 5.2);
-            return new Vec3[] {c.add(0, 0.05 * Mth.sin(t * 0.05f), 0), w.add(1.5 + t * 0.012, 0.5, 0)};
+            double k = ease((t - 60) / 60.0);
+            Vec3 p = c.add(0, 0.2 + 7.5 * k, 0.4 * k);
+            Vec3 sky = p.add(fallOrigin().subtract(p).normalize().scale(60));
+            return new Vec3[] {p, lerp(w.add(0, 0.7, 0), sky, k)};
         }
-        if (t < 250) {
-            // Acompanhando de lado, devagar.
-            double k = (t - 120) / 130.0;
-            Vec3 p = w.add(3.5 - 4.0 * k, 1.3, 8.0);
-            return new Vec3[] {p, w.add(1.2, 1.1, 0)};
+        if (t < 180) {
+            double k = (t - 120) / 60.0;
+            return new Vec3[] {w.add(4.5 - 2.5 * k, 1.6, 6.8), w.add(2.6, 1.7, 0)};
         }
-        if (t < 400) {
-            // Sobe até o banco do condutor; a mata passa pela lente.
-            double k = ease((t - 250) / 150.0);
-            Vec3 p = w.add(-1.0 + 3.0 * k, 1.2 + 2.6 * k, 7.5 - 2.5 * k);
-            return new Vec3[] {p, w.add(3.2, 1.8 + 0.4 * k, 0)};
-        }
-        // Passa pela traseira (um galho esconde o corte) e se aproxima sob a lona.
-        double k = ease(Math.min(1, (t - 400) / 130.0));
+        double k = ease(Math.min(1, (t - 180) / 50.0));
         float yaw = wagonYaw(w) * Mth.DEG_TO_RAD;
         Vec3 back = new Vec3(Mth.sin(yaw), 0, -Mth.cos(yaw));
-        Vec3 p = w.add(back.scale(9 - 6.5 * k)).add(0, 2.4 - 0.8 * k, 0);
-        return new Vec3[] {p, w.add(0, 1.6, 0)};
+        Vec3 p = w.add(back.scale(6.5 - 4.6 * k)).add(0, 1.9 - 0.4 * k, 0);
+        return new Vec3[] {p, w.add(0, 1.5, 0)};
     }
 
     private static Vec3[] creation(Minecraft mc, float t) {
@@ -666,7 +677,7 @@ public final class Cinema {
                 default -> new Vec3[] {seat.add(-1.2, 1.6 + bob, 1.9), tess.add(0, 1.3, 0)};
             };
         }
-        t = t - INT_LEN + 200;
+        t = t - INT_LEN + EXT_START;
         Vec3 w = wagonPos(0);
         if (w == null) w = Layout.road(Layout.CRASH_X, Layout.GROUND);
         Vec3 wn = Layout.road(Math.min(Layout.CRASH_X, Layout.CRASH_X - WAGON_SPEED * (575 - Math.min(t, 575))), Layout.GROUND);
@@ -851,8 +862,8 @@ public final class Cinema {
         float t = ticks + (float) event.getPartialTick();
         double f = switch (scene) {
             case CREATION -> framing == 1 ? 46 : framing == 3 ? 48 : 55;
-            case OPENING -> t >= 270 && t < 420 ? 62 : 58;
-            case RIDE -> ticks < INT_LEN ? 56 : (t - INT_LEN + 200) >= FALL_START && (t - INT_LEN + 200) < 482 ? 50 : 60;
+            case OPENING -> t >= 60 && t < 120 ? 64 : 58;
+            case RIDE -> ticks < INT_LEN ? 56 : (t - INT_LEN + EXT_START) >= FALL_START && (t - INT_LEN + EXT_START) < 482 ? 50 : 60;
             case CITY -> t >= 880 ? 64 : 58;
             default -> 60;
         };
@@ -892,6 +903,7 @@ public final class Cinema {
         if (scene != Scene.NONE) {
             event.setCanceled(true);
             event.setSwingHand(false);
+            if (scene != Scene.CREATION) Subtitles.advance();
         }
     }
 
@@ -935,7 +947,7 @@ public final class Cinema {
         }
         float black = 0;
         if (scene == Scene.OPENING) {
-            black = Math.max(1 - t / 40f, Mth.clamp((t - 500) / 40f, 0, 1));
+            black = Math.max(1 - t / 20f, Mth.clamp((t - 222) / 16f, 0, 1));
         } else if (scene == Scene.CREATION) {
             black = Mth.clamp(1 - t / 30f, 0, 1);
         } else if (scene == Scene.RIDE) {

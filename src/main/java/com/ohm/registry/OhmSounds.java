@@ -38,6 +38,16 @@ public final class OhmSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> DEVOURER_PULSE = reg("devourer_pulse");
     public static final DeferredHolder<SoundEvent, SoundEvent> QUAKE = reg("quake");
 
+    /** Vozes sem palavras (gen_sounds.py): uma frase = um grupo de 2 a 4 sílabas. "_q" sobe no fim (pergunta). */
+    public static final String[] VOICES = {"hale", "tess", "tessa", "grave", "media", "aguda"};
+
+    static {
+        for (String v : VOICES) {
+            reg("voz_" + v);
+            reg("voz_" + v + "_q");
+        }
+    }
+
     private static DeferredHolder<SoundEvent, SoundEvent> reg(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(OhmMod.id(name)));
     }

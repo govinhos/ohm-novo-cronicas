@@ -102,6 +102,27 @@ As capturas saem em `game/screenshots/ohm-NN-*.png` e o log mostra cada fase com
 
 ## Histórico de versões
 
+### 0.5.0-claude
+Aplica `GPT/09-DECISOES-APROVADAS/002-*` e a ficha `DEVORADOR-002` (commit 60d9321). Validação só por compilação e
+checagens estáticas, como pede o documento 002.
+- **Abertura de 12 s** (`Cinema.opening`, `OPENING_LEN = 240`): quatro planos de 60 ticks (lente no chão, câmera
+  subindo enquanto a roda passa, plano lateral, aproximação por trás) e um risco fraco no céu nos ticks 96–112.
+- **Conversa curta de Merrow** (`int.1`–`int.5`): o poço seco que continuava batendo. `EXT_START = 400`.
+- **Cometa como filamentos** (`WorldFx.strip`): rastro fino virado para a câmera e 5 fios que se abrem com `fallFray`.
+- **Vozes sintetizadas** (`tools/gen_sounds.py`, `client/hud/Voices.java`): murmúrio por personagem (hale, tess, tessa,
+  grave, média, aguda), entonação de pergunta em falas com "?". Voz do jogador e volume em `config/ohm-voz.txt`
+  (linha 1: grave/media/aguda/muda; linha 2: volume 0–1).
+- **Avançar fala**: clique ou Enter pula a fala atual (`Subtitles.advance`, depois de 0,5 s). Espaço segurado ainda pula a cena.
+- **Tess sentada** na carroça (`SceneBuilder` versão 5, `Survivor.setNoGravity` quando sentada).
+- **HUD**: objetivo some durante falas e perto de inimigos; inscrição só com a espada; ficha sem "vigor";
+  valores largos na criação são reduzidos em vez de cortados ("Manto de…").
+- **Devorador redesenhado** (`DevoradorModel`, textura em `gen_assets.devourer`): tórax de basalto com corcova e placas,
+  pescoço com três placas de garganta que se abrem (`openThroat`) quando exposto, mandíbula partida, discos sensoriais,
+  antebraços pesados com ganchos e lâmina, patas do meio abertas e traseiras dobradas. Membrana com veias âmbar:
+  o brilho âmbar forte significa "órgão exposto, ataque agora".
+- **Luta mais justa** (`Devorador`): garra 3, investida 4, pulso até 5 de dano; atordoamento 3,5 s; primeiro golpe só
+  após 1,6 s; primeiro ciclo fixo garra → investida → pulso; depois nunca o mesmo golpe duas vezes seguidas.
+
 ### 0.4.1-claude
 - Cartão do Devorador só com o nome (sem subtítulo que revele a origem).
 - O aviso de tutorial do Minecraft ("Move with W, A, S and D") é desligado ao entrar na campanha.

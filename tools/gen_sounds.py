@@ -330,6 +330,60 @@ def quake():
     return (lp_fast(noise(d), 90) * 3 + np.sin(2 * np.pi * 33 * tt) * 0.4) * env(len(tt), 0.3, 1.0)
 
 
+# ------------------------------------------------------------------ vozes (balbucio de RPG pixelado, sem palavras)
+VOWELS = [(730, 1090), (530, 1840), (270, 2290), (570, 840), (440, 1020)]
+
+
+def syllable(f0, d, vowel, rough=0.0, air=0.0, glide=0.0):
+    tt = t(d)
+    f = f0 * (1 + glide * tt / d) * (1 + 0.012 * np.sin(2 * np.pi * 5.5 * tt))
+    if rough:
+        f = f * (1 + rough * lp_fast(noise(d), 60) * 0.08)
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    f1, f2 = VOWELS[vowel]
+    x = np.zeros_like(tt)
+    for h in range(1, 28):
+        fh = f0 * h
+        if fh > 5000:
+            break
+        a = np.exp(-((fh - f1) / 160) ** 2) + 0.6 * np.exp(-((fh - f2) / 220) ** 2) + 0.15 / h
+        x += a * np.sin(h * ph)
+    if air:
+        x += air * hp_fast(noise(d), 1800) * 0.6
+    return x * env(len(tt), 0.008, min(0.025, d * 0.5), 1.5)
+
+
+def voice(f0, notes, question=False, rough=0.0, air=0.0, seed=0):
+    r = np.random.default_rng(seed)
+    total = sum(n[0] for n in notes) + 0.012 * len(notes) + 0.05
+    out = np.zeros(int(SR * total))
+    at = 0.0
+    for i, (d, semis) in enumerate(notes):
+        last = i == len(notes) - 1
+        g = 0.18 if (question and last) else (-0.04 if last else 0.0)
+        f = f0 * 2 ** (semis / 12)
+        place(out, syllable(f, d, int(r.integers(0, 5)), rough, air, g) * (0.85 if last else 1.0), at)
+        at += d + 0.012
+    return reverb(out, 0.15, 0.25)
+
+
+VOICES = {  # nome: (f0, aspereza, ar)
+    "hale": (108, 0.9, 0.05), "tess": (158, 0.2, 0.03), "tessa": (236, 0.0, 0.35),
+    "grave": (115, 0.3, 0.05), "media": (172, 0.1, 0.08), "aguda": (252, 0.0, 0.2),
+}
+
+
+def voice_variants(name, question):
+    f0, rough, air = VOICES[name]
+    r = np.random.default_rng(sum(map(ord, name)) + (7 if question else 0))
+    outs = []
+    for k in range(4):
+        n = int(r.integers(2, 5))
+        notes = [(float(r.uniform(0.045, 0.08)), float(r.choice([-2, 0, 0, 2, 3, -1]))) for _ in range(n)]
+        outs.append(voice(f0, notes, question, rough, air, seed=k + 31 * len(name)))
+    return outs
+
+
 SOUNDS = {
     "wagon_wheels": (wagon_wheels, False), "hooves": (hooves, False), "wagon_creak": (wagon_creak, False),
     "forest_night": (forest_night, True), "motif_wagon": (motif_wagon, True), "stars_fade": (stars_fade, False),
@@ -367,5 +421,13 @@ if __name__ == "__main__":
         if stream:
             entry["stream"] = True
         js[name] = {"sounds": [entry], "subtitle": f"ohm.som.{name}"}
+    for v in VOICES:
+        for q in (False, True):
+            ev = f"voz_{v}" + ("_q" if q else "")
+            files = []
+            for k, x in enumerate(voice_variants(v, q)):
+                write(f"{ev}_{k}", x)
+                files.append({"name": f"ohm:{ev}_{k}", "volume": 0.55})
+            js[ev] = {"sounds": files}
     (OUT.parent / "sounds.json").write_text(json.dumps(js, indent=1), encoding="utf-8")
     print("ok", len(js))

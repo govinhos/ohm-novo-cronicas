@@ -21,42 +21,78 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
     private final ModelPart root, body, neck, head, jaw, organ;
     private final ModelPart[] legs = new ModelPart[6], shins = new ModelPart[6];
 
+    private final ModelPart jawR;
+    private final ModelPart[] throat = new ModelPart[3];
+
     public DevoradorModel(ModelPart root) {
         this.root = root;
         body = root.getChild("body");
         neck = body.getChild("neck");
         organ = neck.getChild("organ");
+        for (int i = 0; i < 3; i++) throat[i] = neck.getChild("throat" + i);
         head = neck.getChild("head");
         jaw = head.getChild("jaw");
+        jawR = head.getChild("jaw_r");
         for (int i = 0; i < 6; i++) {
             legs[i] = root.getChild("leg" + i);
             shins[i] = legs[i].getChild("shin");
         }
     }
 
+    /**
+     * Ficha DEVORADOR-002: frente larga e baixa, dorso mais alto atrás dos ombros, abdômen curto;
+     * garganta com três placas sobre a membrana; cabeça em cunha com maxilar bipartido e discos
+     * sensoriais; antebraços pesados com dois ganchos de sílex (o esquerdo mais curto) e lâmina interna.
+     */
     public static LayerDefinition create() {
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition r = mesh.getRoot();
-        PartDefinition body = r.addOrReplaceChild("body", CubeListBuilder.create().texOffs(0, 0).addBox(-14, -10, -18, 28, 20, 36), PartPose.offset(0, -12, 2));
-        float[] pz = {-12, 0, 12};
+        // Peito (frente larga e baixa) como raiz do corpo; dorso e abdômen presos a ele.
+        PartDefinition body = r.addOrReplaceChild("body", CubeListBuilder.create().texOffs(0, 0).addBox(-15, -8, -20, 30, 16, 18), PartPose.offset(0, -11, 2));
+        body.addOrReplaceChild("hump", CubeListBuilder.create().texOffs(0, 34).addBox(-12, -14, 0, 24, 14, 16), PartPose.offsetAndRotation(0, 2, -4, -0.08f, 0, 0));
+        body.addOrReplaceChild("abdomen", CubeListBuilder.create().texOffs(96, 0).addBox(-9, -6, 0, 18, 12, 12), PartPose.offsetAndRotation(0, 1, 11, 0.25f, 0, 0));
+        float[] pz = {-14, -3, 8};
+        float[] py = {-8, -13, -12};
         for (int i = 0; i < 3; i++) {
-            PartDefinition plate = body.addOrReplaceChild("plate" + i, CubeListBuilder.create().texOffs(0, 56).addBox(-12, -4, -5, 24, 4, 10),
-                    PartPose.offsetAndRotation(0, -10, pz[i], -0.18f, 0, 0));
-            plate.addOrReplaceChild("spike_l", CubeListBuilder.create().texOffs(68, 56).addBox(-1, -6, -1, 2, 6, 2), PartPose.offsetAndRotation(-7, -4, 0, 0, 0, -0.3f));
-            plate.addOrReplaceChild("spike_r", CubeListBuilder.create().texOffs(68, 56).addBox(-1, -6, -1, 2, 6, 2), PartPose.offsetAndRotation(7, -4, 0, 0, 0, 0.3f));
-            plate.addOrReplaceChild("spike_c", CubeListBuilder.create().texOffs(68, 56).addBox(-1, -8, -1, 2, 8, 2), PartPose.offsetAndRotation(0, -4, 1, -0.2f, 0, 0));
+            PartDefinition plate = body.addOrReplaceChild("plate" + i, CubeListBuilder.create().texOffs(80, 34).addBox(-11, -4, -5, 22, 4, 10),
+                    PartPose.offsetAndRotation(0, py[i], pz[i], -0.22f + 0.1f * i, 0, 0));
+            plate.addOrReplaceChild("spike_l", CubeListBuilder.create().texOffs(144, 34).addBox(-1, -6, -1, 2, 6, 2), PartPose.offsetAndRotation(-6, -4, 0, 0, 0, -0.35f));
+            plate.addOrReplaceChild("spike_r", CubeListBuilder.create().texOffs(144, 34).addBox(-1, -6, -1, 2, 6, 2), PartPose.offsetAndRotation(6, -4, 0, 0, 0, 0.3f));
         }
-        PartDefinition neck = body.addOrReplaceChild("neck", CubeListBuilder.create().texOffs(128, 0).addBox(-5, -5, -16, 10, 10, 16), PartPose.offsetAndRotation(0, -4, -16, 0.35f, 0, 0));
-        neck.addOrReplaceChild("organ", CubeListBuilder.create().texOffs(128, 26).addBox(-3, -2, -12, 6, 4, 8), PartPose.offset(0, 5, -1));
-        PartDefinition head = neck.addOrReplaceChild("head", CubeListBuilder.create().texOffs(180, 0).addBox(-8, -6, -12, 16, 12, 12), PartPose.offsetAndRotation(0, 0, -15, -0.25f, 0, 0));
-        head.addOrReplaceChild("jaw", CubeListBuilder.create().texOffs(180, 24).addBox(-7, 0, -11, 14, 4, 11), PartPose.offset(0, 5, -1));
-        float[] lz = {-12, 0, 12};
+        // Pescoço arqueado; a garganta embaixo tem três placas que se afastam sobre a membrana.
+        PartDefinition neck = body.addOrReplaceChild("neck", CubeListBuilder.create().texOffs(156, 0).addBox(-5, -5, -14, 10, 10, 14), PartPose.offsetAndRotation(0, -2, -19, 0.3f, 0, 0));
+        neck.addOrReplaceChild("organ", CubeListBuilder.create().texOffs(168, 44).addBox(-3, -2, -10, 6, 4, 8), PartPose.offset(0, 5, -1));
+        for (int i = 0; i < 3; i++) {
+            neck.addOrReplaceChild("throat" + i, CubeListBuilder.create().texOffs(144, 44).addBox(-4, 0, -2, 8, 2, 4), PartPose.offset(0, 6, -10 + i * 3.5f));
+        }
+        // Cabeça em cunha: crânio, focinho estreito, maxilar inferior bipartido e dois discos sensoriais.
+        PartDefinition head = neck.addOrReplaceChild("head", CubeListBuilder.create().texOffs(204, 0).addBox(-7, -5, -10, 14, 10, 10)
+                .texOffs(204, 20).addBox(-5, -3, -18, 10, 6, 8), PartPose.offsetAndRotation(0, 0, -13, -0.2f, 0, 0));
+        head.addOrReplaceChild("jaw", CubeListBuilder.create().texOffs(156, 24).addBox(-6, 0, -12, 6, 3, 12), PartPose.offset(0, 4, -4));
+        head.addOrReplaceChild("jaw_r", CubeListBuilder.create().texOffs(156, 24).mirror().addBox(0, 0, -12, 6, 3, 12), PartPose.offset(0, 4, -4));
+        head.addOrReplaceChild("disc_l", CubeListBuilder.create().texOffs(192, 24).addBox(0, -2.5f, -2.5f, 1, 5, 5), PartPose.offsetAndRotation(7, 0, -3, 0, -0.3f, 0));
+        head.addOrReplaceChild("disc_r", CubeListBuilder.create().texOffs(192, 24).mirror().addBox(-1, -2.5f, -2.5f, 1, 5, 5), PartPose.offsetAndRotation(-7, 0, -3, 0, 0.3f, 0));
+        // Patas: dianteiras pesadas de escavação, centrais abertas em arco, traseiras dobradas como molas.
+        float[] lz = {-14, -1, 10};
         for (int i = 0; i < 6; i++) {
             boolean left = i < 3;
-            PartDefinition leg = r.addOrReplaceChild("leg" + i, CubeListBuilder.create().texOffs(0, 72).addBox(-3, -2, -3, 6, 14, 6),
-                    PartPose.offsetAndRotation(left ? 13 : -13, -6, lz[i % 3] + 2, 0, 0, left ? -0.45f : 0.45f));
-            leg.addOrReplaceChild("shin", CubeListBuilder.create().texOffs(24, 72).addBox(-2.5f, 0, -2.5f, 5, 15, 5),
-                    PartPose.offsetAndRotation(0, 11, 0, 0, 0, left ? 0.55f : -0.55f));
+            int pair = i % 3;
+            float sx = left ? 14 : -14;
+            CubeListBuilder upper = pair == 0
+                    ? CubeListBuilder.create().texOffs(24, 64).addBox(-4, -2, -4, 8, 14, 8)
+                    : CubeListBuilder.create().texOffs(0, 64).addBox(-3, -2, -3, 6, 14, 6);
+            float spread = pair == 1 ? 0.75f : pair == 2 ? 0.35f : 0.45f;
+            PartDefinition leg = r.addOrReplaceChild("leg" + i, upper,
+                    PartPose.offsetAndRotation(sx, pair == 2 ? -8 : -6, lz[pair] + 2, pair == 2 ? 0.5f : 0, 0, left ? -spread : spread));
+            PartDefinition shin = leg.addOrReplaceChild("shin", CubeListBuilder.create().texOffs(56, 64).addBox(-2.5f, 0, -2.5f, 5, 15, 5),
+                    PartPose.offsetAndRotation(0, 11, 0, pair == 2 ? -0.9f : 0, 0, left ? 0.6f : -0.6f));
+            if (pair == 0) {
+                // Dois ganchos de sílex quebrados e uma lâmina interna; a garra esquerda é mais curta.
+                int hook = left ? 5 : 7;
+                shin.addOrReplaceChild("hook_a", CubeListBuilder.create().texOffs(76, 64).addBox(-1, 0, -1, 2, hook, 2), PartPose.offsetAndRotation(-1.5f, 14, -2, -0.5f, 0, 0));
+                shin.addOrReplaceChild("hook_b", CubeListBuilder.create().texOffs(76, 64).addBox(-1, 0, -1, 2, hook - 1, 2), PartPose.offsetAndRotation(1.5f, 14, -2, -0.45f, 0, 0.1f));
+                shin.addOrReplaceChild("blade", CubeListBuilder.create().texOffs(84, 64).addBox(-0.5f, 0, -2, 1, 6, 4), PartPose.offsetAndRotation(left ? 2.5f : -2.5f, 8, 0, 0, 0, left ? 0.25f : -0.25f));
+            }
         }
         return LayerDefinition.create(mesh, 256, 128);
     }
@@ -94,6 +130,10 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
             jaw.xRot += 0.15f + Mth.sin(ageInTicks * 0.1f) * 0.1f;
         }
         fight(e, limb, limbAmt, ageInTicks);
+        // Maxilar bipartido: as metades seguem a abertura e se afastam para os lados.
+        jawR.xRot = jaw.xRot;
+        jaw.yRot = 0.35f * Math.max(0, jaw.xRot - 0.2f);
+        jawR.yRot = -jaw.yRot;
     }
 
     /** Poses da luta: cada ataque tem um anúncio legível antes do golpe (doc 20/33). */
@@ -126,8 +166,11 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
                     // Ergue o pescoço e o órgão incha, cada vez mais rápido.
                     neck.xRot -= 0.7f * k;
                     jaw.xRot += 0.5f * k;
-                    float sw = 1 + 0.9f * k + 0.15f * Mth.sin(t * (0.4f + k));
+                    // Duas inspirações, no ritmo da corrente do poço.
+                    float breath = Math.max(0, Mth.sin(t * 0.32f));
+                    float sw = 1 + 0.5f * k + 0.4f * breath;
                     organ.xScale = organ.yScale = organ.zScale = sw;
+                    openThroat(0.5f * breath);
                     for (ModelPart l : legs) l.zRot *= 1 + 0.3f * k;
                 }
             }
@@ -155,9 +198,20 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
             default -> { }
         }
         if (e.exposed() && st != Devorador.WINDUP) {
-            neck.xRot -= 0.45f;
-            float sw = 1.5f + 0.2f * Mth.sin(ageInTicks * 0.5f);
+            // Guarda aberta: a garganta desce ao alcance da espada e as placas se afastam.
+            neck.xRot += 0.35f;
+            float sw = 1.35f + 0.12f * Mth.sin(ageInTicks * 0.25f);
             organ.xScale = organ.yScale = organ.zScale = sw;
+            openThroat(1f);
+        }
+    }
+
+    /** Afasta as três placas da garganta (0 fechada, 1 totalmente aberta). */
+    private void openThroat(float k) {
+        for (int i = 0; i < 3; i++) {
+            throat[i].xRot = (0.5f + 0.25f * i) * k;
+            throat[i].y += 1.5f * k;
+            throat[i].x += (i - 1) * 1.5f * k;
         }
     }
 

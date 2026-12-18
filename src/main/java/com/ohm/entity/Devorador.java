@@ -57,7 +57,7 @@ public class Devorador extends PathfinderMob {
     private static final int[][] TIMING = {{0, 0, 0}, {16, 6, 22}, {30, 26, 30}, {36, 4, 20}};
     private static final int[][] TIMING2 = {{0, 0, 0}, {13, 6, 18}, {20, 26, 24}, {28, 4, 16}};
     public static final float MAX_HP = 220;
-    private static final int STUN = 80, EXPOSE_AFTER_PULSE = 90, HEAL_BLOCK = 240;
+    private static final int STUN = 70, EXPOSE_AFTER_PULSE = 90, HEAL_BLOCK = 240;
     private static final double PULSE_RADIUS = 10;
 
     private static final EntityDataAccessor<Integer> AGE = SynchedEntityData.defineId(Devorador.class, EntityDataSerializers.INT);
@@ -69,7 +69,7 @@ public class Devorador extends PathfinderMob {
 
     private Vec3 chargeDir = Vec3.ZERO;
     private final Set<UUID> hitThisAttack = new HashSet<>();
-    private int cooldown = 30, attacksDone, chargeTravel;
+    private int cooldown = 30, attacksDone, chargeTravel, lastAtk = NONE;
     private boolean phase2, pitSealed;
     private UUID target;
     /** Avisos para a jornada (falas de Hale/Tessa), consumidos pelo servidor. */
@@ -234,7 +234,7 @@ public class Devorador extends PathfinderMob {
             case WAIT -> {
                 if (distanceTo(p) < 26) {
                     setState(CHASE, NONE);
-                    cooldown = 20;
+                    cooldown = 32; // >= 1,5 s de controle antes do primeiro golpe
                 } else {
                     goHomeAndRest();
                 }
@@ -297,16 +297,30 @@ public class Devorador extends PathfinderMob {
         }
     }
 
+    /** DEVORADOR-002: primeiro ciclo previsível (garra → investida → pulso); depois nunca repete o mesmo golpe seguido. */
     private int choose(ServerPlayer p, double d) {
+        boolean los = hasLineOfSight(p);
+        boolean canClaw = d < 5.0, canCharge = d > 7 && d < 22 && los, canPulse = d < PULSE_RADIUS + 2;
+        int pick = NONE;
+        if (attacksDone < 3) {
+            int want = new int[] {CLAW, CHARGE, PULSE}[attacksDone];
+            if (want == CLAW && canClaw || want == CHARGE && canCharge || want == PULSE && canPulse) pick = want;
+            else if (want == CHARGE && d <= 7 && canPulse) pick = PULSE;
+        }
+        if (pick == NONE) {
+            boolean pulseTurn = phase2 ? attacksDone % 2 == 1 : attacksDone % 3 == 2;
+            if (pulseTurn && canPulse && lastAtk != PULSE) pick = PULSE;
+            else if (canClaw && lastAtk != CLAW) pick = CLAW;
+            else if (canCharge && lastAtk != CHARGE) pick = CHARGE;
+            else if (canPulse && lastAtk != PULSE) pick = PULSE;
+        }
+        if (pick == NONE) {
+            cooldown = 10; // fora de alcance ou evitando repetir: reposiciona
+            return NONE;
+        }
         attacksDone++;
-        boolean pulseTurn = phase2 ? attacksDone % 2 == 0 : attacksDone % 3 == 0;
-        if (pulseTurn && d < PULSE_RADIUS + 2) return PULSE;
-        if (d < 5.0) return CLAW;
-        if (d > 7 && d < 22 && hasLineOfSight(p)) return CHARGE;
-        if (d <= 7) return random.nextBoolean() ? CLAW : PULSE;
-        cooldown = 10; // longe demais: aproxima-se mais um pouco
-        attacksDone--;
-        return NONE;
+        lastAtk = pick;
+        return pick;
     }
 
     private void windupCue(ServerLevel sl, int atk) {
@@ -329,7 +343,7 @@ public class Devorador extends PathfinderMob {
                         Vec3 to = sp.position().subtract(position()).multiply(1, 0, 1);
                         double dist = to.length();
                         if (dist < 5.2 && dist > 0.01 && to.normalize().dot(getLookAngle().multiply(1, 0, 1).normalize()) > 0.35) {
-                            strike(sp, 7, 0.9, 0.3);
+                            strike(sp, 3, 0.9, 0.3);
                         }
                     }
                 }
@@ -346,7 +360,7 @@ public class Devorador extends PathfinderMob {
                 }
                 if (t % 5 == 0) sound(OhmSounds.QUAKE.get(), 1.5f, 1.2f);
                 for (ServerPlayer pl : sl.getEntitiesOfClass(ServerPlayer.class, getBoundingBox().inflate(0.6))) {
-                    strike(pl, 10, 1.6, 0.5);
+                    strike(pl, 4, 1.6, 0.5);
                 }
                 if (horizontalCollision && chargeTravel > 3) {
                     // Bateu numa pedra: atordoado, órgão exposto.
@@ -386,7 +400,7 @@ public class Devorador extends PathfinderMob {
             // Cobertura: uma pedra entre o órgão e o viajante absorve a onda.
             HitResult hr = sl.clip(new ClipContext(eye, p.getEyePosition(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
             if (hr.getType() == HitResult.Type.BLOCK) continue;
-            strike(p, (float) (9 - 3 * d / PULSE_RADIUS), 1.3 * (1 - d / PULSE_RADIUS) + 0.4, 0.45);
+            strike(p, (float) (5 - 2 * d / PULSE_RADIUS), 1.3 * (1 - d / PULSE_RADIUS) + 0.4, 0.45);
         }
     }
 
@@ -435,7 +449,8 @@ public class Devorador extends PathfinderMob {
         phase2 = false;
         healedTotal = 0;
         attacksDone = 0;
-        cooldown = 30;
+        lastAtk = NONE;
+        cooldown = 32;
     }
 
     private void face(Vec3 pos, float max) {

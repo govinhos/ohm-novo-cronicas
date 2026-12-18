@@ -1,4 +1,4 @@
-# OHM — As Crônicas de Aevyr · versão 0.4.1-claude
+# OHM — As Crônicas de Aevyr · versão 0.5.0-claude
 
 Fatia jogável da Campanha: **menu → Novo jogo → abertura na carroça → criação do viajante → viagem e
 o ataque → despertar e tutorial → Rastejante de Sílex → luta contra o Devorador de Ecos → portão de Havenfall se abre → cidade viva para explorar**.
@@ -22,12 +22,16 @@ clonado em `C:\Users\w-jr2\ohm-novo-cronicas`.
 
 ## O que experimentar
 - **Campanha → Novo jogo**: o mundo é criado e a abertura começa sozinha (preto com lanterna enquanto carrega).
-  Segure **Espaço** por 1 s para pular a abertura ou a viagem.
+  Segure **Espaço** por 1 s para pular a abertura ou a viagem. **Clique** (ou Enter) passa para a próxima fala.
+- **Vozes**: cada personagem tem um murmúrio próprio. Em `config/ohm-voz.txt` (pasta do jogo) a 1ª linha escolhe
+  a voz do seu personagem (`grave`, `media`, `aguda` ou `muda`) e a 2ª o volume (0 a 1). O volume geral fica em
+  Opções → Música e sons → Voz.
 - **Criação** (refeita): 6 etapas — povo, aparência (identidade, rosto, cabelo e trajes), origem, antecedente,
   predisposição, motivação. A lista rola (roda do mouse, barra lateral) e os botões ficam fixos embaixo,
   em qualquer escala de interface. Clique em ‹ › (botão direito volta), ou use o teclado:
   ↑↓ escolhe a linha, ←→ muda o valor, Enter avança, Backspace volta. Aleatório muda só a etapa atual.
-- **Viagem**: calma pela mata, sem título. Tess e o viajante conversam (o nome escolhido aparece nas falas); no fim,
+- **Abertura (12 s)**: quatro planos da carroça; repare num risco fraco no céu.
+- **Viagem**: calma pela mata, sem título. Tess conta do poço seco de Merrow; no fim,
   as estrelas se apagam, **algo cai do céu** sobre a Agulha, a onda corre pela mata e a carroça tomba. Só então
   o destroço aparece. F5 não faz nada durante as cenas.
 - **Despertar**: WASD, fale com Tessa (botão direito). O baú está no meio da estrada, com uma luz dourada
@@ -42,7 +46,8 @@ clonado em `C:\Users\w-jr2\ohm-novo-cronicas`.
   despercebido. Em combate ele telegrafa três ataques (mordida, investida, fratura); acerte pelos lados,
   quebre a postura e aproveite a abertura. Três acertos carregam a inscrição: **G** = Corte de Ressonância.
   Investida contra a parede o deixa atordoado.
-- **Clareira — o Devorador de Ecos agora luta.** Depois da cena ele ataca com três golpes telegrafados:
+- **Clareira — o Devorador de Ecos (corpo novo).** O primeiro ciclo é sempre garra → investida → pulso, e ele
+  não repete o mesmo golpe seguido. Quando a garganta se abre e brilha âmbar, é a hora de atacar. Depois da cena ele ataca com três golpes telegrafados:
   **garra** (ergue a pata: saia da frente), **investida** (abaixa e cava: desvie de lado; se ele bater
   numa pedra ou parede fica atordoado) e **pulso de eco** (ergue o pescoço e o órgão incha: esconda-se
   atrás das pedras com glifo). Depois do pulso ou do atordoamento o **órgão fica exposto**: acertá-lo
@@ -58,8 +63,8 @@ clonado em `C:\Users\w-jr2\ohm-novo-cronicas`.
 - **Salvar e sair** pelo Esc; no menu aparece **Continuar**, que volta ao ponto salvo.
 
 ## Limites conhecidos desta versão
-- Testado de ponta a ponta só no contêiner (renderização por software, 7–30 fps). Ainda falta medir
-  na GTX 1650 Ti: anote o fps (F3) na abertura e na clareira.
+- A 0.5.0 foi só compilada (sem ensaio automático). Abertura nova, vozes, cometa e o corpo do Devorador
+  ainda não foram vistos rodando: confira no jogo.
 - O equilíbrio da luta é um primeiro ajuste: diga se ficou fácil ou difícil demais.
 - O carregamento da abertura pode levar alguns segundos com a tela preta da lanterna.
 - "Jogar com amigos", "Opções" e os demais itens são os do menu preservado; a campanha é para um jogador.

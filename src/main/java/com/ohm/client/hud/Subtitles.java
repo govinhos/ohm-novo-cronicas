@@ -43,6 +43,7 @@ public final class Subtitles {
     }
 
     public static void clear() {
+        Voices.cut();
         dialogue.clear();
         notice = null;
         hint = null;
@@ -65,6 +66,15 @@ public final class Subtitles {
     public static java.util.function.Consumer<String> markerHandler = k -> { };
 
     /** Fala já exibida alguma vez e ainda não terminou (inclui pausas). */
+    /** O jogador avança a fala atual (a próxima entra já, sem acelerar a cena). */
+    public static void advance() {
+        Line d = dialogue.peek();
+        if (d != null && !d.key.startsWith("@") && d.start[0] != 0 && now() - d.start[0] > 500) {
+            dialogue.poll();
+            Voices.cut();
+        }
+    }
+
     public static boolean speaking() {
         return !dialogue.isEmpty();
     }
@@ -95,7 +105,10 @@ public final class Subtitles {
         }
         if (d != null && d.key.startsWith("@")) d = null;
         if (d != null) {
-            if (d.start[0] == 0) d.start[0] = t;
+            if (d.start[0] == 0) {
+                d.start[0] = t;
+                Voices.speak(d.speaker, Component.translatable(d.key).getString());
+            }
             long age = t - d.start[0];
             if (age > duration(d)) {
                 dialogue.poll();
@@ -162,6 +175,12 @@ public final class Subtitles {
 
     public static int alpha(int rgb, float a) {
         return ((int) (Mth.clamp(a, 0, 1) * 255) << 24) | (rgb & 0xFFFFFF);
+    }
+
+    /** Enter (fora de telas) ou clique durante as cenas avança a fala atual. */
+    @SubscribeEvent
+    public static void key(net.neoforged.neoforge.client.event.InputEvent.Key event) {
+        if (event.getAction() == 1 && (event.getKey() == 257 || event.getKey() == 335) && Minecraft.getInstance().screen == null) advance();
     }
 
     @SubscribeEvent

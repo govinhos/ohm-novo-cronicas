@@ -61,6 +61,7 @@ public class Survivor extends PathfinderMob {
     public void setup(Role role, boolean sitting) {
         entityData.set(ROLE, (byte) role.ordinal());
         entityData.set(SITTING, sitting);
+        setNoGravity(sitting);
     }
 
     public Role role() {

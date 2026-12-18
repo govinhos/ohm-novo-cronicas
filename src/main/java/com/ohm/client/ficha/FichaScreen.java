@@ -264,7 +264,6 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
 
     private void atributos(GuiGraphics g, int x, int y) {
         y = stat(g, x, y, "vida", String.format("%.0f / %.0f", player.getHealth(), player.getMaxHealth()));
-        y = stat(g, x, y, "vigor", player.getFoodData().getFoodLevel() + " / 20");
         y = stat(g, x, y, "ataque", fmt(Attributes.ATTACK_DAMAGE));
         y = stat(g, x, y, "cadencia", fmt(Attributes.ATTACK_SPEED) + "/s");
         y = stat(g, x, y, "alcance", fmt(Attributes.ENTITY_INTERACTION_RANGE));

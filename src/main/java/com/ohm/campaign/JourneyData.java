@@ -80,7 +80,7 @@ public record JourneyData(int stage, int flags, int version) {
             return "ohm.obj.clareira";
         }
         if (!has(F_BOSS_INTRO)) {
-            return "ohm.obj.tess";
+            return has(F_REUNION) ? "" : "ohm.obj.tess";
         }
         if (!has(F_BOSS_DEFEATED)) {
             return "ohm.obj.devorador";

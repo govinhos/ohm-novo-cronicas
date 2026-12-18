@@ -220,18 +220,21 @@ public final class OhmHud {
             float air = Math.max(0, p.getAirSupply() / (float) p.getMaxAirSupply());
             g.fill(lx - 6, cy + CH - Math.round(CH * air), lx - 4, cy + CH, 0xFF7FC8E8);
         }
-        // Núcleo de energia (direita): antes do despertar mostra a inscrição da espada (doc 19).
-        int rx = x0 + n * s + 8 + 4;
+        boolean holding = p.getMainHandItem().is(OhmItems.ESPADA_VIAGEM.get());
+        // A inscrição só aparece com a espada na mão.
         int res = ClientState.resonance();
         boolean full = res >= Technique.MAX_CHARGES;
+        if (holding) {
+        // Núcleo de energia (direita): antes do despertar mostra a inscrição da espada (doc 19).
+        int rx = x0 + n * s + 8 + 4;
         float rk = res / (float) Technique.MAX_CHARGES;
         core(g, rx, cy, rk, 0, CORE_AETHR, 0xC0F0E8FF, full ? 0.45f + 0.25f * Mth.sin(time * 0.3f) : 0, 0xA58AF0);
         String rTxt = res + "/" + Technique.MAX_CHARGES;
         g.drawString(font, rTxt, rx + CW / 2 - font.width(rTxt) / 2, cy + CH / 2 - 4, full ? 0xFFF5ECFF : 0xFFB8A8D8, true);
         Component ins = Component.translatable("ohm.hud.inscricao");
         g.drawString(font, ins, rx + CW / 2 - font.width(ins) / 2, cy - 11, 0xFFB8A8D8, true);
+        }
         // Quatro técnicas centrais.
-        boolean holding = p.getMainHandItem().is(OhmItems.ESPADA_VIAGEM.get());
         int ty = y - 24, tw = 20, gap = 26, tx0 = w / 2 - (4 * gap - (gap - tw)) / 2;
         for (int i = 0; i < 4; i++) {
             int tx = tx0 + i * gap;
@@ -260,6 +263,11 @@ public final class OhmHud {
     }
 
     private static void objective(GuiGraphics g, Font font, JourneyData j, int w) {
+        // Uma informação por vez: some durante falas e quando há inimigo por perto (a barra dele ocupa o alto).
+        if (Subtitles.speaking()) return;
+        Minecraft mcc = Minecraft.getInstance();
+        if (mcc.player != null && !mcc.level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, mcc.player.getBoundingBox().inflate(22),
+                e -> (e instanceof com.ohm.entity.Devorador) || (e instanceof com.ohm.entity.Rastejante r && r.state() != com.ohm.entity.Rastejante.FLEE)).isEmpty()) return;
         String key = j.objectiveKey();
         if (key == null) return;
         List<FormattedCharSequence> lines = font.split(Component.translatable(key), 150);

@@ -36,7 +36,7 @@ import java.util.Random;
  * passagem do Rastejante, clareira e a Agulha Aethari (marco visível acima das copas).
  */
 public final class SceneBuilder {
-    public static final int SCENE_VERSION = 4;
+    public static final int SCENE_VERSION = 5;
     private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
     private final ServerLevel level;
@@ -60,6 +60,7 @@ public final class SceneBuilder {
         if (st.version >= 1) {
             if (st.version == 1) b.havenfall(); // mundo da 0.1.0: acrescenta o portão de Havenfall
             if (st.version < 4) { st.wreck = true; b.migrate4(); } // destroço antigo já existe
+            else if (st.version < 5) b.reseatTess(); // 0.4.x: Tess parecia de pé sobre o banco
             HavenfallBuilder hb = new HavenfallBuilder(level); // mundos antigos: acrescenta a cidade
             hb.build();
             city = hb.placed;
@@ -696,7 +697,15 @@ public final class SceneBuilder {
     }
 
     private void riderTess() {
-        spawn(Survivor.Role.TESS, true, new Vec3(Layout.SEAT_HALE.x, Layout.INTERIOR.getY() + 0.5, Layout.SEAT_HALE.z), 180);
+        // A bacia assenta na laje: a entidade fica meio bloco abaixo do tampo (a pose sentada sobe o quadril).
+        spawn(Survivor.Role.TESS, true, new Vec3(Layout.SEAT_HALE.x, Layout.INTERIOR.getY() - 0.05, Layout.SEAT_HALE.z), 180);
+    }
+
+    private void reseatTess() {
+        for (Survivor sv : level.getEntitiesOfClass(Survivor.class, new net.minecraft.world.phys.AABB(Layout.INTERIOR).inflate(12))) {
+            if (sv.role() == Survivor.Role.TESS) sv.discard();
+        }
+        riderTess();
     }
 
     // ------------------------------------------------------------------ estado

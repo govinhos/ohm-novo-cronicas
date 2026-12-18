@@ -208,5 +208,245 @@
    }
   ],
   "subtitle": "ohm.som.quake"
+ },
+ "voz_hale": {
+  "sounds": [
+   {
+    "name": "ohm:voz_hale_0",
+    "volume": 0.55
+   },
+   {
+    "name": "ohm:voz_hale_1",
+    "volume": 0.55
+   },
+   {
+    "name": "ohm:voz_hale_2",
+    "volume": 0.55
+   },
+   {
+    "name": "ohm:voz_hale_3",
+    "volume": 0.55
+   }
+  ]
+ },
+ "voz_hale_q": {
+  "sounds": [
+   {
+    "name": "ohm:voz_hale_q_0",
+    "volume": 0.55
+   },
+   {
+    "name": "ohm:voz_hale_q_1",
+    "volume": 0.55
+   },
+   {
+    "name": "ohm:voz_hale_q_2",
+    "volume": 0.55
+   },
+   {
+    "name": "ohm:voz_hale_q_3",
+    "volume": 0.55
+   }
+  ]
+ },
+ "voz_tess": {
+  "sounds": [
+   {
+    "name": "ohm:voz_tess_0",
+    "volume": 0.55
+   },
+   {
+    "name": "ohm:voz_tess_1",
+    "volume": 0.55
+   },
+   {
+    "name": "ohm:voz_tess_2",
+    "volume": 0.55
+   },
+   {
+    "name": "ohm:voz_tess_3",
+    "volume": 0.55
+   }
+  ]
+ },
+ "voz_tess_q": {
+  "sounds": [
+   {
+    "name": "ohm:voz_tess_q_0",
+    "volume": 0.55
+   },
+   {
+    "name": "ohm:voz_tess_q_1",
+    "volume": 0.55
+   },
+   {
+    "name": "ohm:voz_tess_q_2",
+    "volume": 0.55
+   },
+   {
+    "name": "ohm:voz_tess_q_3",
+    "volume": 0.55
+   }
+  ]
+ },
+ "voz_tessa": {
+  "sounds": [
+   {
+    "name": "ohm:voz_tessa_0",
+    "volume": 0.55
+   },
+   {
+    "name": "ohm:voz_tessa_1",
+    "volume": 0.55
+   },
+   {
+    "name": "ohm:voz_tessa_2",
+    "volume": 0.55
+   },
+   {
+    "name": "ohm:voz_tessa_3",
+    "volume": 0.55
+   }
+  ]
+ },
+ "voz_tessa_q": {
+  "sounds": [
+   {
+    "name": "ohm:voz_tessa_q_0",
+    "volume": 0.55
+   },
+   {
+    "name": "ohm:voz_tessa_q_1",
+    "volume": 0.55
+   },
+   {
+    "name": "ohm:voz_tessa_q_2",
+    "volume": 0.55
+   },
+   {
+    "name": "ohm:voz_tessa_q_3",
+    "volume": 0.55
+   }
+  ]
+ },
+ "voz_grave": {
+  "sounds": [
+   {
+    "name": "ohm:voz_grave_0",
+    "volume": 0.55
+   },
+   {
+    "name": "ohm:voz_grave_1",
+    "volume": 0.55
+   },
+   {
+    "name": "ohm:voz_grave_2",
+    "volume": 0.55
+   },
+   {
+    "name": "ohm:voz_grave_3",
+    "volume": 0.55
+   }
+  ]
+ },
+ "voz_grave_q": {
+  "sounds": [
+   {
+    "name": "ohm:voz_grave_q_0",
+    "volume": 0.55
+   },
+   {
+    "name": "ohm:voz_grave_q_1",
+    "volume": 0.55
+   },
+   {
+    "name": "ohm:voz_grave_q_2",
+    "volume": 0.55
+   },
+   {
+    "name": "ohm:voz_grave_q_3",
+    "volume": 0.55
+   }
+  ]
+ },
+ "voz_media": {
+  "sounds": [
+   {
+    "name": "ohm:voz_media_0",
+    "volume": 0.55
+   },
+   {
+    "name": "ohm:voz_media_1",
+    "volume": 0.55
+   },
+   {
+    "name": "ohm:voz_media_2",
+    "volume": 0.55
+   },
+   {
+    "name": "ohm:voz_media_3",
+    "volume": 0.55
+   }
+  ]
+ },
+ "voz_media_q": {
+  "sounds": [
+   {
+    "name": "ohm:voz_media_q_0",
+    "volume": 0.55
+   },
+   {
+    "name": "ohm:voz_media_q_1",
+    "volume": 0.55
+   },
+   {
+    "name": "ohm:voz_media_q_2",
+    "volume": 0.55
+   },
+   {
+    "name": "ohm:voz_media_q_3",
+    "volume": 0.55
+   }
+  ]
+ },
+ "voz_aguda": {
+  "sounds": [
+   {
+    "name": "ohm:voz_aguda_0",
+    "volume": 0.55
+   },
+   {
+    "name": "ohm:voz_aguda_1",
+    "volume": 0.55
+   },
+   {
+    "name": "ohm:voz_aguda_2",
+    "volume": 0.55
+   },
+   {
+    "name": "ohm:voz_aguda_3",
+    "volume": 0.55
+   }
+  ]
+ },
+ "voz_aguda_q": {
+  "sounds": [
+   {
+    "name": "ohm:voz_aguda_q_0",
+    "volume": 0.55
+   },
+   {
+    "name": "ohm:voz_aguda_q_1",
+    "volume": 0.55
+   },
+   {
+    "name": "ohm:voz_aguda_q_2",
+    "volume": 0.55
+   },
+   {
+    "name": "ohm:voz_aguda_q_3",
+    "volume": 0.55
+   }
+  ]
  }
 }

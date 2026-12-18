@@ -220,20 +220,25 @@ public final class WorldFx {
         if (f != null) {
             Vec3 prev = Cinema.fallPos(pt - 1.5f);
             Vec3 dir = prev == null ? new Vec3(0, 1, 0) : prev.subtract(f).normalize();
-            // Tamanho cresce com a distância da câmera: sempre legível, perto ou longe.
-            float scale = (float) Mth.clamp(f.distanceTo(cam) / 60.0, 1.0, 4.0);
-            for (int i = 24; i >= 0; i--) {
-                double back = i * 3.2 * scale;
-                float k = 1 - i / 25f;
-                pose.pushPose();
-                pose.translate(f.x + dir.x * back - cam.x, f.y + dir.y * back - cam.y, f.z + dir.z * back - cam.z);
-                glowCube(pose, vc, (0.5f + 1.8f * k) * scale, 0.72f, 0.6f, 1f, 0.2f * k);
-                pose.popPose();
+            // Não é um objeto: é um risco frio que se desfia em filamentos à medida que desce.
+            float scale = (float) Mth.clamp(f.distanceTo(cam) / 60.0, 1.0, 5.0);
+            float faint = Cinema.scene() == Cinema.Scene.OPENING ? 0.45f : 1f;
+            float fray = Cinema.fallFray(pt);
+            float len = 70 * scale;
+            strip(pose, vc, cam, f, f.add(dir.scale(len)), 0.35f * scale, 0.95f, 0.97f, 1f, 0.9f * faint);
+            strip(pose, vc, cam, f, f.add(dir.scale(len * 0.7)), 1.3f * scale, 0.7f, 0.62f, 1f, 0.28f * faint);
+            Vec3 side = dir.cross(new Vec3(0, 1, 0)).normalize();
+            if (side.lengthSqr() < 1e-4) side = new Vec3(1, 0, 0);
+            Vec3 up2 = dir.cross(side).normalize();
+            for (int i = 0; i < 5; i++) {
+                double a = i * 1.2566;
+                Vec3 off = side.scale(Math.cos(a)).add(up2.scale(Math.sin(a))).scale((2 + 10 * fray) * scale);
+                strip(pose, vc, cam, f, f.add(dir.scale(len * (0.35 + 0.1 * i))).add(off), 0.18f * scale,
+                        0.75f, 0.7f, 1f, (0.25f + 0.4f * fray) * faint);
             }
             pose.pushPose();
             pose.translate(f.x - cam.x, f.y - cam.y, f.z - cam.z);
-            glowCube(pose, vc, 4.5f * scale, 0.65f, 0.54f, 0.94f, 0.22f);
-            glowCube(pose, vc, 1.6f * scale, 1f, 0.98f, 1f, 0.95f);
+            glowCube(pose, vc, 0.5f * scale, 1f, 0.98f, 1f, 0.6f * faint);
             pose.popPose();
         }
         if (imp > 0) {
@@ -250,6 +255,25 @@ public final class WorldFx {
             pose.popPose();
         }
         endNoFog(buf);
+    }
+
+    /** Faixa voltada para a câmera entre dois pontos (rastro fino, sem volume). */
+    private static void strip(PoseStack pose, VertexConsumer vc, Vec3 cam, Vec3 a, Vec3 b, float w, float r, float g, float bl, float al) {
+        Vec3 d = b.subtract(a);
+        Vec3 toCam = cam.subtract(a);
+        Vec3 n = d.cross(toCam).normalize().scale(w / 2);
+        if (!Double.isFinite(n.x)) return;
+        Matrix4f m = pose.last().pose();
+        Vec3 a1 = a.add(n).subtract(cam), a2 = a.subtract(n).subtract(cam), b1 = b.add(n).subtract(cam), b2 = b.subtract(n).subtract(cam);
+        vc.addVertex(m, (float) a1.x, (float) a1.y, (float) a1.z).setColor(r, g, bl, al);
+        vc.addVertex(m, (float) a2.x, (float) a2.y, (float) a2.z).setColor(r, g, bl, al);
+        vc.addVertex(m, (float) b2.x, (float) b2.y, (float) b2.z).setColor(r, g, bl, 0f);
+        vc.addVertex(m, (float) b1.x, (float) b1.y, (float) b1.z).setColor(r, g, bl, 0f);
+        // verso (sem culling garantido)
+        vc.addVertex(m, (float) b1.x, (float) b1.y, (float) b1.z).setColor(r, g, bl, 0f);
+        vc.addVertex(m, (float) b2.x, (float) b2.y, (float) b2.z).setColor(r, g, bl, 0f);
+        vc.addVertex(m, (float) a2.x, (float) a2.y, (float) a2.z).setColor(r, g, bl, al);
+        vc.addVertex(m, (float) a1.x, (float) a1.y, (float) a1.z).setColor(r, g, bl, al);
     }
 
     /** Luz dourada sobre o baú da caravana até o viajante pegar a espada (não dá para perder o baú). */

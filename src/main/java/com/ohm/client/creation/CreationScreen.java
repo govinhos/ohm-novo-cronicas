@@ -249,8 +249,18 @@ public class CreationScreen extends Screen {
             return;
         }
         label = Component.translatable(valueKey(idx, v, p.race()));
-        String s = font.plainSubstrByWidth(label.getString(), w);
-        g.drawString(font, s, x, y, INK, false);
+        String s = label.getString();
+        if (font.width(s) > w) {
+            // Nomes longos ("Manto de viagem") encolhem em vez de cortar.
+            float k = Math.max(0.6f, w / (float) font.width(s));
+            g.pose().pushPose();
+            g.pose().translate(x, y + (1 - k) * 4, 0);
+            g.pose().scale(k, k, 1);
+            g.drawString(font, font.plainSubstrByWidth(s, (int) (w / k)), 0, 0, INK, false);
+            g.pose().popPose();
+        } else {
+            g.drawString(font, s, x, y, INK, false);
+        }
     }
 
     static String valueKey(int idx, int v, Race race) {

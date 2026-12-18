@@ -491,42 +491,87 @@ def crawler():
 
 
 def devourer():
+    """Ficha DEVORADOR-002: basalto em lascas largas, terra e musgo nas juntas, sílex gasto,
+    membrana vinho com nervuras âmbar (o único ponto quente) e reflexo violeta raro."""
     r = random.Random(37)
     img = new(256, 128)
     glow = new(256, 128)
-    hide, hide2 = hexc("#4A4252"), hexc("#5E5468")
-    mineral, organ = hexc("#6E7A86"), hexc("#C56888")
+    b0, b1, edge = hexc("#252535"), hexc("#48465A"), hexc("#8A8698")
+    earth, moss = hexc("#67503C"), hexc("#515B43")
+    flint, ivory = hexc("#A9A398"), hexc("#D9D2C2")
+    mem0, mem1, amber = hexc("#823F50"), hexc("#B0584E"), hexc("#FFB75D")
+    reso = hexc("#ABA0DC")
 
-    def flesh(face, x, y, w, h):
-        k = 1 + (r.random() - 0.5) * 0.25
-        if (x + 2 * y) % 9 == 0:
-            return shade(hexc("#5B4A82"), k)
-        return shade(hide2 if face == "top" else hide, k)
+    def basalt(face, x, y, w, h, chip=5):
+        # Lascas largas: blocos de 5x4 com tom próprio; borda clara nas faces voltadas para cima.
+        cell = (x // chip) * 7 + (y // 4) * 13
+        k = 0.85 + ((cell * 37) % 23) / 60
+        c = mix(b0, b1, 0.55 if face == "top" else 0.3)
+        if face == "top" and (y % 4 == 0 or x % chip == 0) and ((x // chip) * 3 + (y // 4)) % 4 != 0:
+            return shade(mix(edge, b1, 0.55), 0.9 + r.random() * 0.12) if r.random() < 0.7 else shade(b0, 0.8)
+        if face in ("front", "left", "right", "back") and y == 0:
+            return shade(edge, 0.85)
+        if face == "bottom" or (face != "top" and y >= h - 2):
+            return shade(earth if (x + y) % 3 else moss, 0.8 + r.random() * 0.2)
+        if (x % chip == 0 or y % 4 == 0) and r.random() < 0.6:
+            return shade(b0, 0.75)
+        return shade(c, k + (r.random() - 0.5) * 0.06)
 
-    box(img, 0, 0, 28, 20, 36, flesh)
-    box(img, 0, 56, 24, 4, 10, lambda f, x, y, w, h: shade(mineral, (1.15 if f == "top" else 0.95) + (r.random() - 0.5) * 0.25))
-    box(img, 68, 56, 2, 6, 2, lambda f, x, y, w, h: shade(hexc("#B8C8D8"), 1.1 - y * 0.06))
-    box(glow, 68, 56, 2, 6, 2, lambda f, x, y, w, h: shade(hexc("#A58AF0"), 1.2 - y * 0.08))
-    box(img, 128, 0, 10, 10, 16, flesh)
+    box(img, 0, 0, 30, 16, 18, basalt)                       # peito
+    box(img, 0, 34, 24, 14, 16, lambda f, x, y, w, h: basalt(f, x, y, w, h, 6))   # dorso
+    box(img, 96, 0, 18, 12, 12, lambda f, x, y, w, h: shade(basalt(f, x, y, w, h, 4), 0.95 if y % 3 else 0.8))  # abdômen segmentado
 
-    def organ_fn(face, x, y, w, h):
-        return shade(organ, 1 + 0.2 * math.sin(x + y * 2) + (r.random() - 0.5) * 0.15)
+    def plate(face, x, y, w, h):
+        if face == "top":
+            if x in (0, w - 1) or y in (0, h - 1):
+                return shade(edge, 1.05)
+            return shade(b1, 0.95 + r.random() * 0.12)
+        return shade(b0, 0.9 + r.random() * 0.1)
 
-    box(img, 128, 26, 6, 4, 8, organ_fn)
-    box(glow, 128, 26, 6, 4, 8, lambda f, x, y, w, h: shade(organ, 1.1) if (x + y) % 2 == 0 else shade(organ, 0.7))
+    box(img, 80, 34, 22, 4, 10, plate)
+    box(img, 144, 34, 2, 6, 2, lambda f, x, y, w, h: shade(ivory if y < 2 else flint, 1.0 - y * 0.04))
+    # raízes penduradas num ombro (peito, face direita, alto)
+    for k in range(6):
+        x0 = 2 + k * 3
+        for y in range(18, 18 + 3 + (k * 5) % 6):
+            img.putpixel((x0, y), shade(moss, 0.9))
+    box(img, 156, 0, 10, 10, 14, lambda f, x, y, w, h: basalt(f, x, y, w, h, 4))   # pescoço
+    box(img, 144, 44, 8, 2, 4, lambda f, x, y, w, h: shade(edge if f == "top" else b1, 0.9 + r.random() * 0.1))  # placas da garganta
 
-    def head(face, x, y, w, h):
-        if face == "front" and y in (3, 4) and x in (3, 4, 11, 12):
-            return hexc("#E8E0FF")
-        if face == "front" and y >= h - 3:
-            return hexc("#E6DCC4") if x % 2 == 0 else shade(hide, 0.5)
-        return flesh(face, x, y, w, h)
+    def membrane(face, x, y, w, h):
+        vein = x == w // 2 or (abs(x - w // 2) == (y % 4) + 1 and y % 2 == 0)
+        if vein:
+            return shade(amber, 0.85)
+        return shade(mix(mem0, mem1, 0.3 + 0.3 * math.sin(x * 0.8 + y)), 0.95 + r.random() * 0.08)
 
-    box(img, 180, 0, 16, 12, 12, head)
-    box(glow, 180, 0, 16, 12, 12, lambda f, x, y, w, h: hexc("#E8E0FF") if f == "front" and y in (3, 4) and x in (3, 4, 11, 12) else None)
-    box(img, 180, 24, 14, 4, 11, lambda f, x, y, w, h: hexc("#E6DCC4") if f == "top" and x % 2 == 0 else flesh(f, x, y, w, h))
-    box(img, 0, 72, 6, 14, 6, flesh)
-    box(img, 24, 72, 5, 15, 5, lambda f, x, y, w, h: shade(mineral, 0.7) if y > h - 3 else flesh(f, x, y, w, h))
+    box(img, 168, 44, 6, 4, 8, membrane)
+    box(glow, 168, 44, 6, 4, 8, lambda f, x, y, w, h: amber if (x == w // 2 or (abs(x - w // 2) == (y % 4) + 1 and y % 2 == 0)) else shade(mem1, 0.45))
+
+    def skull(face, x, y, w, h):
+        # Fendas discretas no lugar dos olhos brancos; pregas que vibram (linhas escuras).
+        if face == "front" and y == 3 and x in (2, 3, w - 4, w - 3):
+            return reso
+        if face in ("left", "right") and x % 3 == 0 and 2 < y < h - 2:
+            return shade(b0, 0.7)
+        return basalt(face, x, y, w, h, 4)
+
+    box(img, 204, 0, 14, 10, 10, skull)
+    box(glow, 204, 0, 14, 10, 10, lambda f, x, y, w, h: shade(reso, 0.6) if f == "front" and y == 3 and x in (2, 3, w - 4, w - 3) else None)
+
+    def snout(face, x, y, w, h):
+        if face in ("front", "left", "right") and y >= h - 2:
+            # Dentes irregulares voltados para dentro.
+            return ivory if (x * 7 + y) % 3 else shade(b0, 0.6)
+        return basalt(face, x, y, w, h, 3)
+
+    box(img, 204, 20, 10, 6, 8, snout)
+    box(img, 156, 24, 6, 3, 12, lambda f, x, y, w, h: (ivory if (x + y) % 2 == 0 else flint) if f == "top" and x > 2 else basalt(f, x, y, w, h, 3))
+    box(img, 192, 24, 1, 5, 5, lambda f, x, y, w, h: shade(reso, 0.55) if (x - 2) ** 2 + (y - 2) ** 2 <= 2 else shade(b1, 0.9))
+    box(img, 0, 64, 6, 14, 6, lambda f, x, y, w, h: basalt(f, x, y, w, h, 3))   # coxa
+    box(img, 24, 64, 8, 14, 8, lambda f, x, y, w, h: basalt(f, x, y, w, h, 4))  # antebraço dianteiro
+    box(img, 56, 64, 5, 15, 5, lambda f, x, y, w, h: shade(earth, 0.85) if y > h - 4 else basalt(f, x, y, w, h, 3))
+    box(img, 76, 64, 2, 7, 2, lambda f, x, y, w, h: shade(ivory if y > h - 3 else flint, 1.0 - 0.03 * y))   # ganchos
+    box(img, 84, 64, 1, 6, 4, lambda f, x, y, w, h: shade(flint, 1.1 - 0.04 * y))  # lâmina
     save(img, "entity/devorador_ecos.png")
     save(glow, "entity/devorador_ecos_brilho.png")
 
