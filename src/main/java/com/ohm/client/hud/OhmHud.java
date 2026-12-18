@@ -173,12 +173,8 @@ public final class OhmHud {
             g.blit(VIGNETTE, 0, 0, w, h, 0f, 0f, 256, 144, 256, 144);
             g.setColor(1, 1, 1, 1);
         }
-        // Placa do cinto e faixa de vigor.
+        // Placa do cinto (sem barra de fome: na campanha comer é hospitalidade, não obrigação).
         img(g, PLATE, x0 - 8, y - 3, n * s + 16, 26);
-        float vigor = p.getFoodData().getFoodLevel() / 20f;
-        int vw = Math.round((n * s - 8) * vigor);
-        g.fill(w / 2 - vw / 2, h - 3, w / 2 + vw / 2, h - 2, 0xFF000000 | VIGOR);
-        g.fill(w / 2 - vw / 2, h - 2, w / 2 + vw / 2, h - 1, 0x80000000 | (VIGOR & 0x7F7F7F));
         // Cinto.
         int selIdx = p.getInventory().selected;
         if (selIdx != lastSelected) {

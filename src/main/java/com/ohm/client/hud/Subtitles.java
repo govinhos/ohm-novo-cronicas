@@ -35,7 +35,7 @@ public final class Subtitles {
         Line l = new Line(kind, speaker, key, new long[] {0});
         switch (kind) {
             case 0 -> {
-                if (dialogue.size() < 6) dialogue.add(l);
+                if (dialogue.size() < 40) dialogue.add(l);
             }
             case 1 -> { l.start[0] = now(); notice = l; }
             default -> { l.start[0] = now(); hint = l; }
@@ -53,7 +53,7 @@ public final class Subtitles {
     }
 
     private static long duration(Line l) {
-        int len = Component.translatable(l.key).getString().length();
+        int len = l.key.startsWith("@") ? 0 : Component.translatable(l.key).getString().length();
         return switch (l.kind) {
             case 0 -> 2200 + len * 55L;
             case 1 -> 3600;
@@ -61,6 +61,10 @@ public final class Subtitles {
         };
     }
 
+    /** Quem trata os marcadores da fila ("@fim", "@som:x"): recebe o texto depois do "@". */
+    public static java.util.function.Consumer<String> markerHandler = k -> { };
+
+    /** Fala já exibida alguma vez e ainda não terminou (inclui pausas). */
     public static boolean speaking() {
         return !dialogue.isEmpty();
     }
@@ -76,6 +80,20 @@ public final class Subtitles {
         g.pose().pushPose();
         g.pose().translate(0, 0, 500);
         Line d = dialogue.peek();
+        // Marcadores: "@pausa:N" (N ticks de silêncio) e "@x" (avisa quem escuta, sem mostrar nada).
+        while (d != null && d.key.startsWith("@")) {
+            if (d.start[0] == 0) d.start[0] = t;
+            if (d.key.startsWith("@pausa:")) {
+                long ms = Long.parseLong(d.key.substring(7)) * 50L;
+                if (t - d.start[0] < ms) break;
+                dialogue.poll();
+            } else {
+                dialogue.poll();
+                markerHandler.accept(d.key.substring(1));
+            }
+            d = dialogue.peek();
+        }
+        if (d != null && d.key.startsWith("@")) d = null;
         if (d != null) {
             if (d.start[0] == 0) d.start[0] = t;
             long age = t - d.start[0];
@@ -90,7 +108,8 @@ public final class Subtitles {
                 int top = y - (lines.size() - 1) * 10 - (d.speaker.isEmpty() ? 0 : 11);
                 g.fill(w / 2 - boxW / 2 - 8, top - 5, w / 2 + boxW / 2 + 8, y + 13, alpha(0x000000, a * 0.55f));
                 if (!d.speaker.isEmpty()) {
-                    Component sp = Component.translatable(d.speaker);
+                    Component sp = d.speaker.equals("%jogador") ? Component.literal(playerName())
+                            : Component.translatable(d.speaker);
                     g.drawString(font, sp, w / 2 - font.width(sp) / 2, top, alpha(0xC5904B, a), false);
                     top += 11;
                 }
@@ -128,6 +147,13 @@ public final class Subtitles {
             }
         }
         g.pose().popPose();
+    }
+
+    private static String playerName() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return "Viajante";
+        com.ohm.profile.OhmProfile p = com.ohm.client.ClientState.profileOf(mc.player.getUUID());
+        return p == null || p.name().isBlank() ? mc.player.getName().getString() : p.name();
     }
 
     private static float fade(long age, long dur) {

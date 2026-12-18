@@ -19,6 +19,8 @@ import java.util.List;
 public class SurvivorRenderer extends HumanoidMobRenderer<Survivor, PlayerModel<Survivor>> {
     //                                       apr raça alt comp pele olhos cab corC barba marc roupa det ori ant pred mot traço manto
     public static final OhmProfile TESSA = new OhmProfile("Tessa", List.of(1, 0, 3, 0, 4, 3, 4, 0, 0, 1, 0, 0, 0, 5, 3, 0, 0, 1), true);
+    public static final OhmProfile TESS = new OhmProfile("Tess", List.of(0, 0, 2, 1, 2, 2, 3, 2, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0), true);
+    public static final OhmProfile FERIDO = new OhmProfile("Ferido", List.of(1, 0, 1, 2, 1, 1, 2, 1, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0), true);
     public static final OhmProfile HALE = new OhmProfile("Hale", List.of(0, 2, 2, 2, 2, 1, 1, 6, 3, 0, 3, 2, 4, 3, 3, 1, 0, 0), true);
 
     public SurvivorRenderer(EntityRendererProvider.Context ctx) {
@@ -27,7 +29,12 @@ public class SurvivorRenderer extends HumanoidMobRenderer<Survivor, PlayerModel<
     }
 
     public static OhmProfile profile(Survivor s) {
-        return s.role() == Survivor.Role.TESSA ? TESSA : HALE;
+        return switch (s.role()) {
+            case TESSA -> TESSA;
+            case TESS -> TESS;
+            case FERIDO -> FERIDO;
+            default -> HALE;
+        };
     }
 
     @Override

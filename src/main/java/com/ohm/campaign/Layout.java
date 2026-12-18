@@ -44,6 +44,8 @@ public final class Layout {
     public static final double CRASH_X = 118;
     public static final Vec3 WAKE = new Vec3(113.5, GROUND, roadZ(113) - 3.5);
     public static final Vec3 TESSA = new Vec3(124.5, GROUND, roadZ(124) + 3.5);
+    public static final Vec3 HALE_WRECK = new Vec3(128.5, GROUND, roadZ(128) - 2.5);
+    public static final Vec3 INJURED = new Vec3(110.5, GROUND, roadZ(110) + 3.4);
     public static final BlockPos CHEST = BlockPos.containing(121, GROUND, roadZ(121) + 1); // na estrada, à vista
 
     // Passagem do Rastejante (fenda entre rochas)
@@ -54,7 +56,7 @@ public final class Layout {
     // Clareira e marco Aethari
     public static final double CLEARING_X = 196;
     public static final BlockPos NEEDLE = new BlockPos(226, GROUND - 1, (int) Math.round(roadZ(226)) - 4);
-    public static final Vec3 HALE = new Vec3(204.5, GROUND, roadZ(204) + 4.5);
+    public static final Vec3 TESS_CLEARING = new Vec3(204.5, GROUND, roadZ(204) + 4.5);
     public static final Vec3 BOSS_FISSURE = new Vec3(222.5, GROUND, roadZ(222) + 10.5);
 
     // Portões de Havenfall (fim do Capítulo Zero nesta versão)

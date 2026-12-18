@@ -31,18 +31,16 @@ import java.util.List;
  * O servidor valida e grava; aqui só se pede.
  */
 public class CreationScreen extends Screen {
-    private static final String[] STEPS = {"povo", "identidade", "rosto", "cabelo", "trajes", "origem", "antecedente", "predisposicao", "motivacao"};
+    private static final String[] STEPS = {"povo", "aparencia", "origem", "antecedente", "predisposicao", "motivacao"};
     private static final int[][] ROWS = {
             {OhmProfile.RACE, OhmProfile.FEATURE},
-            {OhmProfile.PRESENTATION, OhmProfile.HEIGHT, OhmProfile.BUILD},
-            {OhmProfile.SKIN, OhmProfile.EYES, OhmProfile.MARKS},
-            {OhmProfile.HAIR, OhmProfile.HAIR_COLOR, OhmProfile.BEARD},
-            {OhmProfile.CLOTH, OhmProfile.ACCENT, OhmProfile.CLOAK},
+            {OhmProfile.PRESENTATION, OhmProfile.HEIGHT, OhmProfile.BUILD, OhmProfile.SKIN, OhmProfile.EYES, OhmProfile.MARKS,
+                    OhmProfile.HAIR, OhmProfile.HAIR_COLOR, OhmProfile.BEARD, OhmProfile.CLOTH, OhmProfile.ACCENT, OhmProfile.CLOAK},
             {OhmProfile.ORIGIN}, {OhmProfile.BACKGROUND}, {OhmProfile.PREDISPOSITION}, {OhmProfile.MOTIVATION}};
     /** Etapa do nome (a primeira de aparência pessoal) e primeira etapa de passado. */
-    private static final int NAME_STEP = 1, LORE_STEP = 5;
+    private static final int NAME_STEP = 1, LORE_STEP = 2;
     /** Enquadramento do retrato por etapa: 0 corpo, 1 rosto, 2 perfil, 3 trajes. */
-    private static final int[] FRAMING = {2, 0, 1, 1, 0, 0, 0, 0, 0};
+    private static final int[] FRAMING = {2, 0, 0, 0, 0, 0};
     private static final String[] FIELD = new String[OhmProfile.SIZE];
 
     static {

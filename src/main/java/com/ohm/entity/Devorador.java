@@ -57,7 +57,7 @@ public class Devorador extends PathfinderMob {
     private static final int[][] TIMING = {{0, 0, 0}, {16, 6, 22}, {30, 26, 30}, {36, 4, 20}};
     private static final int[][] TIMING2 = {{0, 0, 0}, {13, 6, 18}, {20, 26, 24}, {28, 4, 16}};
     public static final float MAX_HP = 220;
-    private static final int STUN = 80, EXPOSE_AFTER_PULSE = 60, HEAL_BLOCK = 240;
+    private static final int STUN = 80, EXPOSE_AFTER_PULSE = 90, HEAL_BLOCK = 240;
     private static final double PULSE_RADIUS = 10;
 
     private static final EntityDataAccessor<Integer> AGE = SynchedEntityData.defineId(Devorador.class, EntityDataSerializers.INT);
@@ -76,6 +76,8 @@ public class Devorador extends PathfinderMob {
     public static Consumer<Devorador> onPhase2 = d -> { }, onFirstOrganHit = d -> { }, onHealing = d -> { };
     private boolean organHitOnce;
     private int healingTicks;
+    /** Cura total limitada: quem erra pode se recuperar, mas a luta nunca se arrasta (iniciante com espada simples). */
+    private float healedTotal;
 
     public Devorador(EntityType<? extends Devorador> type, Level level) {
         super(type, level);
@@ -400,13 +402,14 @@ public class Devorador extends PathfinderMob {
 
     /** "Ecoa": fecha as feridas sozinho, a menos que o órgão tenha sido atingido há pouco. */
     private void regenerate(ServerLevel sl) {
-        if (healBlocked() || getHealth() >= getMaxHealth() || !fighting()) {
+        if (healBlocked() || getHealth() >= getMaxHealth() || !fighting() || healedTotal >= 55f) {
             healingTicks = 0;
             return;
         }
         healingTicks++;
         if (tickCount % 15 == 0) {
             heal(1.5f);
+            healedTotal += 1.5f;
             sl.sendParticles(new DustParticleOptions(new Vector3f(0.66f, 0.55f, 0.94f), 1.2f),
                     getX(), getY() + 2.6, getZ(), 6, 1.0, 0.6, 1.0, 0.01);
         }
@@ -430,6 +433,7 @@ public class Devorador extends PathfinderMob {
         entityData.set(EXPOSED, 0);
         entityData.set(HEAL_BLOCKED, 0);
         phase2 = false;
+        healedTotal = 0;
         attacksDone = 0;
         cooldown = 30;
     }

@@ -24,7 +24,8 @@ public final class OhmItems {
     public static final DeferredItem<Item> NUCLEO_ECO = ITEMS.registerSimpleItem("nucleo_eco",
             new Item.Properties().stacksTo(1).rarity(Rarity.RARE).fireResistant());
     public static final DeferredItem<Item> PAO_DE_VIAGEM = ITEMS.registerSimpleItem("pao_de_viagem",
-            new Item.Properties().food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(5).saturationModifier(0.6f).build()));
+            new Item.Properties().food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(2).saturationModifier(0.3f).alwaysEdible()
+                    .effect(() -> new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.HEAL, 1, 0), 1.0f).build()));
 
     static {
         for (var b : OhmBlocks.BLOCKS.getEntries()) {

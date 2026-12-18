@@ -105,7 +105,7 @@ public final class AutoTest {
                     float t = Cinema.time(0);
                     if (t > 90) shot("02-abertura-mata");
                     if (t > 220) shot("03-abertura-rodas");
-                    if (t > 360) shot("04-titulo-ceu");
+                    if (t > 330) shot("04-banco-condutor");
                     if (t > 480) shot("05-cortina");
                 }
                 if (Cinema.scene() == Cinema.Scene.CREATION && mc.screen instanceof CreationScreen) next("criação aberta");
@@ -117,13 +117,13 @@ public final class AutoTest {
                     mc.options.guiScale().set(3);
                     mc.resizeDisplay();
                 }
-                if (wait >= 30 && wait < 30 + 9 * 14 && mc.screen instanceof CreationScreen cs) {
+                if (wait >= 30 && wait < 30 + 6 * 14 && mc.screen instanceof CreationScreen cs) {
                     int k = (wait - 30) / 14, w = (wait - 30) % 14;
+                    if (k == 1 && w == 4) { for (int r = 0; r < 11; r++) cs.keyPressed(264, 0, 0); } // desce até as roupas
                     if (w == 10) shot("06-criacao-etapa-" + (k + 1));
-                    if (w == 12 && k == 1) cs.keyPressed(264, 0, 0); // ↓ na identidade: desce a seleção
-                    if (w == 13 && k < 8) cs.keyPressed(257, 0, 0); // Enter: avança
+                                        if (w == 13 && k < 5) cs.keyPressed(257, 0, 0); // Enter: avança
                 }
-                if (wait == 30 + 9 * 14) {
+                if (wait == 30 + 6 * 14) {
                     mc.options.guiScale().set(0);
                     mc.resizeDisplay();
                 }
@@ -154,7 +154,17 @@ public final class AutoTest {
             case 3 -> {
                 if (Cinema.scene() == Cinema.Scene.RIDE) {
                     float t = Cinema.time(0);
-                    if (t > 60) shot("10-viagem-interior");
+                    int raw = Cinema.rawTicks();
+                    if (raw < Cinema.INT_LEN) {
+                        for (int q = 1; q <= 9; q++) if (raw > 100 + q * 100) shot("10-interior-" + q);
+                        if (raw > 100 && seen.add("int-log")) log("interior: conversa começou");
+                        if (raw > 150 && seen.add("f5")) {
+                            // F5 durante a cena: não pode mudar o enquadramento nem ficar pendente.
+                            net.minecraft.client.KeyMapping.click(mc.options.keyTogglePerspective.getKey());
+                            net.minecraft.client.KeyMapping.click(mc.options.keyTogglePerspective.getKey());
+                        }
+                        if (raw > 170 && seen.add("f5-log")) log("F5 apertado 2x na cena: câmera={}", mc.options.getCameraType());
+                    } else if (seen.add("ext-log")) log("exterior depois da conversa, tick bruto {}", raw);
                     if (t > 270) shot("11-viagem-exterior");
                     if (t > 420) shot("12-noite-sem-estrelas");
                     if (t > 470) shot("13a-queda-ceu");
@@ -168,11 +178,13 @@ public final class AutoTest {
                 if (ClientState.journey().stage() == JourneyData.FREE && Cinema.scene() == Cinema.Scene.NONE) next("despertar");
             }
             case 4 -> {
+                if (wait == 99) log("despertar: câmera={} (esperado terceira pessoa)", mc.options.getCameraType());
                 if (wait == 100) shot("15-despertar");
                 if (wait == 102) look(mc, net.minecraft.world.phys.Vec3.atCenterOf(Layout.CHEST));
                 if (wait == 106) shot("15b-bau-a-vista");
                 if (wait == 110) server(sp -> {
                     sp.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 20 * 600, 2, false, false));
+                    log("hunger no despertar: {}", sp.getFoodData().getFoodLevel());
                     sp.teleportTo(Layout.TESSA.x - 2.5, Layout.GROUND, Layout.TESSA.z - 1.5);
                     for (Survivor s : sp.serverLevel().getEntitiesOfClass(Survivor.class, sp.getBoundingBox().inflate(8))) {
                         if (s.role() == Survivor.Role.TESSA) Journey.talk(sp, s);
@@ -185,21 +197,34 @@ public final class AutoTest {
                 if (wait == 230) shot("17-ficha");
                 if (wait == 240) {
                     mc.setScreen(null);
-                    server(sp -> sp.teleportTo(Layout.PASS_TRIGGER_X + 3, Layout.GROUND, Layout.roadZ(Layout.PASS_TRIGGER_X + 3)));
+                    server(sp -> sp.teleportTo(134, Layout.GROUND, Layout.roadZ(134)));
                 }
                 if (wait == 300) next("passagem");
             }
-            case 5 -> fight(mc);
+            case 5 -> {
+                if (wait == 20) shot("17b-pistas");
+                if (wait == 30) server(sp -> sp.teleportTo(150, Layout.GROUND, Layout.roadZ(150)));
+                if (wait == 60) look(mc, Layout.road(155, Layout.GROUND).add(0, 1, -9));
+                if (wait == 70) shot("18a-fuga");
+                if (wait == 100) server(sp -> sp.teleportTo(160, Layout.GROUND, Layout.roadZ(160)));
+                if (wait > 130) fight(mc);
+            }
             case 6 -> {
-                if (wait == 20) server(sp -> sp.teleportTo(Layout.CLEARING_X - 6, Layout.GROUND, Layout.roadZ(Layout.CLEARING_X - 6)));
+                if (wait == 20) server(sp -> sp.teleportTo(Layout.CLEARING_X + 2, Layout.GROUND, Layout.roadZ(Layout.CLEARING_X + 2)));
+                if (wait == 140) { look(mc, Layout.TESS_CLEARING.add(0, 1.2, 0)); shot("22a-reencontro-tess"); }
+                if (wait == 500) shot("22b-reencontro-batida");
+                if (Cinema.scene() == Cinema.Scene.BOSS && seen.add("boss-log")) {
+                    log("Devorador entra; fala pendente={}; Devorador presente={}", com.ohm.client.hud.Subtitles.speaking(),
+                            !mc.level.getEntitiesOfClass(com.ohm.entity.Devorador.class, mc.player.getBoundingBox().inflate(80)).isEmpty());
+                }
                 if (Cinema.scene() == Cinema.Scene.BOSS) {
                     float t = Cinema.time(0);
                     if (t > 60) shot("23-chefe-emerge");
                     if (t > 170) shot("24-chefe-ruge");
-                    if (t > 250) shot("25-chefe-titulo");
+                    if (t > 262) shot("25-chefe-titulo");
                 }
                 if (ClientState.journey().has(JourneyData.F_BOSS_FIGHT) && Cinema.scene() == Cinema.Scene.NONE) next("luta começa");
-                if (wait > 2400) next("tempo esgotado na clareira");
+                if (wait > 5000) next("tempo esgotado na clareira");
             }
             case 7 -> bossFight(mc);
             case 8 -> {
@@ -208,7 +233,7 @@ public final class AutoTest {
                 if (wait == 80) server(sp -> sp.teleportTo(Layout.HAVENFALL_X - 6, Layout.GROUND, Layout.roadZ(Layout.HAVENFALL_X - 6)));
                 if (Cinema.scene() == Cinema.Scene.CITY) {
                     float t = Cinema.time(0);
-                    if (t > 130) shot("32-portao-titulo");
+                    if (t > 130) shot("32-portao-sem-titulo");
                     if (t > 270) shot("33-rua");
                     if (t > 400) shot("34-telhados");
                     if (t > 500) shot("35-praca");
@@ -216,12 +241,14 @@ public final class AutoTest {
                     if (t > 740) shot("37-guilda");
                     if (t > 850) shot("38-templo");
                     if (t > 960) shot("39-ceu");
-                    if (t > 1060) shot("40-titulo-estrelas");
+                    if (Cinema.titleShowing()) shot("40-titulo-estrelas");
                 }
                 if (ClientState.journey().stage() == JourneyData.END && Cinema.scene() == Cinema.Scene.NONE && wait > 100) next("chegada a Havenfall");
-                if (wait > 2600) next("tempo esgotado na chegada");
+                if (wait > 5000) next("tempo esgotado na chegada");
             }
             case 9 -> {
+                if (wait == 3) log("pós-cena: pos={} yaw={} câmera={} fome={}", mc.player.position(), mc.player.getYRot(), mc.options.getCameraType(), mc.player.getFoodData().getFoodLevel());
+                if (wait == 4) shot("40b-controle-devolvido");
                 if (wait == 10) server(sp -> sp.teleportTo(com.ohm.campaign.HavenfallBuilder.PLAZA_X - 14.5, Layout.GROUND,
                         com.ohm.campaign.HavenfallBuilder.cz() + 0.5));
                 if (wait == 30) look(mc, new net.minecraft.world.phys.Vec3(com.ohm.campaign.HavenfallBuilder.PLAZA_X, Layout.GROUND + 3,
@@ -330,9 +357,9 @@ public final class AutoTest {
     }
 
     private static void fight(Minecraft mc) {
-        List<Rastejante> rs = mc.level.getEntitiesOfClass(Rastejante.class, mc.player.getBoundingBox().inflate(40));
+        List<Rastejante> rs = mc.level.getEntitiesOfClass(Rastejante.class, mc.player.getBoundingBox().inflate(40), r -> r.isAlive() && r.state() != Rastejante.FLEE && r.position().x > 155);
         if (rs.isEmpty()) {
-            if (wait > 60 && ClientState.journey().crawlerResolved()) next("rastejante resolvido (acertos " + hits + ")");
+            if (wait > 200 && ClientState.journey().crawlerResolved()) next("bloqueio resolvido (acertos " + hits + ")");
             if (wait > 600) next("rastejante não apareceu");
             return;
         }
@@ -361,6 +388,6 @@ public final class AutoTest {
             PacketDistributor.sendToServer(new Payloads.Action("technique", 0));
             shot("22-corte-ressonancia");
         }
-        if (wait > 2400) next("tempo esgotado no combate");
+        if (wait > 4000) next("tempo esgotado no combate");
     }
 }

@@ -37,7 +37,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public class Rastejante extends PathfinderMob {
     // estados
-    public static final int IDLE = 0, STALK = 1, PREP = 2, ACTIVE = 3, RECOVER = 4, STUNNED = 5, BROKEN = 6, HOME = 7;
+    public static final int IDLE = 0, STALK = 1, PREP = 2, ACTIVE = 3, RECOVER = 4, STUNNED = 5, BROKEN = 6, HOME = 7, FLEE = 8;
     // golpes
     public static final int NONE = 0, BITE = 1, CHARGE = 2, FRACTURE = 3;
     /** prep, ativo, recuperação, recarga (ticks) — doc 09 arredondado para 20 t/s. */
@@ -57,6 +57,34 @@ public class Rastejante extends PathfinderMob {
     private Vec3 chargeDir = Vec3.ZERO;
     private BlockPos home;
     private LivingEntity prey;
+    /** Bloqueador da curva (luta obrigatória), adormecido até a vez dele, e estilo de ataque (1 só mordida, 2 investida). */
+    private boolean blocker, held;
+    private int style;
+    private Vec3 fleeTo;
+    private int fleeTime;
+
+    public boolean blocker() { return blocker; }
+    public boolean held() { return held; }
+
+    /** Prepara um dos dois da curva: vida curta, um golpe por vez (ver Q00). */
+    public void asBlocker(int style, boolean held, float maxHealth) {
+        this.blocker = true;
+        this.style = style;
+        this.held = held;
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue(maxHealth);
+        setHealth(maxHealth);
+        setPersistenceRequired();
+    }
+
+    public void release() { held = false; }
+
+    /** Cruza a estrada fugindo e some na rocha: ambiente, não conta como combate. */
+    public void flee(Vec3 to) {
+        fleeTo = to;
+        fleeTime = 0;
+        setInvulnerable(true);
+        enter(FLEE, NONE);
+    }
 
     public Rastejante(EntityType<? extends Rastejante> type, Level level) {
         super(type, level);
@@ -113,6 +141,8 @@ public class Rastejante extends PathfinderMob {
     private boolean senses(Player p) {
         if (p.isSpectator() || p.isCreative() || !p.isAlive()) return false;
         double d = distanceTo(p);
+        if (held) return false;
+        if (blocker) return d < 13;
         if (calm) return d < 2.5;
         boolean moving = p.getDeltaMovement().horizontalDistanceSqr() > 0.0009 || !p.onGround();
         if (p.isShiftKeyDown()) return d < 4.0;       // agachado: passos não ecoam
@@ -154,6 +184,7 @@ public class Rastejante extends PathfinderMob {
             case STUNNED -> { if (stateTime >= STUN_TICKS) enter(RECOVER, attack()); }
             case BROKEN -> { if (stateTime >= BREAK_TICKS) { entityData.set(POSTURE, MAX_POSTURE * 0.4f); enter(STALK, NONE); } }
             case HOME -> goingHome();
+            case FLEE -> fleeing();
             default -> enter(IDLE, NONE);
         }
     }
@@ -167,6 +198,17 @@ public class Rastejante extends PathfinderMob {
                 enter(STALK, NONE);
             }
         }
+    }
+
+    private void fleeing() {
+        fleeTime++;
+        if (fleeTo == null || fleeTime > 160 || distanceToSqr(fleeTo) < 6) {
+            if (level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.POOF, getX(), getY() + 0.4, getZ(), 12, 0.6, 0.3, 0.6, 0.02);
+            discard();
+            return;
+        }
+        if (fleeTime % 10 == 1) getNavigation().moveTo(fleeTo.x, fleeTo.y, fleeTo.z, 1.7);
+        if (fleeTime % 14 == 0) playSound(OhmSounds.CRAWLER_STEP.get(), 0.9f, 1.4f);
     }
 
     private void goingHome() {
@@ -194,8 +236,8 @@ public class Rastejante extends PathfinderMob {
         double d = distanceTo(prey);
         boolean sight = hasLineOfSight(prey);
         if (d < 2.6 && cooldown[BITE] == 0) { start(BITE); return; }
-        if (d < 3.4 && cooldown[FRACTURE] == 0 && random.nextFloat() < 0.35f) { start(FRACTURE); return; }
-        if (d > 4.0 && d < 8.5 && sight && cooldown[CHARGE] == 0) { start(CHARGE); return; }
+        if (style != 1 && d < 3.4 && cooldown[FRACTURE] == 0 && random.nextFloat() < 0.35f && style == 0) { start(FRACTURE); return; }
+        if (style != 1 && d > 3.6 && d < 9.5 && sight && cooldown[CHARGE] == 0) { start(CHARGE); return; }
         if (tickCount % 5 == 0) getNavigation().moveTo(prey, d > 8 ? 1.25 : 1.0);
         if (tickCount % 40 == 0 && random.nextBoolean()) playSound(OhmSounds.CRAWLER_CLICK.get(), 0.8f, 0.9f + random.nextFloat() * 0.3f);
     }
@@ -391,6 +433,9 @@ public class Rastejante extends PathfinderMob {
         super.addAdditionalSaveData(tag);
         if (home != null) tag.put("ohm_home", NbtUtils.writeBlockPos(home));
         tag.putBoolean("ohm_calm", calm);
+        tag.putBoolean("ohm_blocker", blocker);
+        tag.putBoolean("ohm_held", held);
+        tag.putInt("ohm_style", style);
     }
 
     @Override
@@ -398,5 +443,9 @@ public class Rastejante extends PathfinderMob {
         super.readAdditionalSaveData(tag);
         home = NbtUtils.readBlockPos(tag, "ohm_home").orElse(null);
         calm = tag.getBoolean("ohm_calm");
+        blocker = tag.getBoolean("ohm_blocker");
+        held = tag.getBoolean("ohm_held");
+        style = tag.getInt("ohm_style");
+        if (state() == FLEE) discard(); // fuga ambiente não sobrevive a recarregar
     }
 }

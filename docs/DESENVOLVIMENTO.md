@@ -59,7 +59,7 @@ O mod usa o id `ohm` e o pacote `com.ohm`. Por isso não pode ficar na mesma pas
 | `render/WorldFx` | Efeitos desenhados no mundo: a carroça em movimento, a queda do céu, o feixe e a onda da Agulha, a luz sobre o baú. |
 | `render/*Model`, `*Renderer` | Modelos do Rastejante e do Devorador, além dos renderizadores de sobreviventes e moradores. |
 | `avatar/*` | Pele gerada por perfil (`SkinPainter`) e traços de cada povo (`RaceFeatures`). |
-| `creation/CreationScreen` | Criação do personagem em 9 etapas, com lista rolável, teclado e retrato que muda de enquadramento. |
+| `creation/CreationScreen` | Criação do personagem em 6 etapas, com lista rolável, teclado e retrato que muda de enquadramento. |
 | `hud/OhmHud` | HUD própria (doc 19), com cinco elementos: núcleo de vida (gema facetada, rastro de dano, clarão, brilho de cura, bordas vermelhas), núcleo de energia (antes do despertar mostra a inscrição), cinto de 9 espaços, 4 técnicas e faixa de vigor. Inclui também a barra do chefe, a barra do inimigo e o painel de objetivo. Esconde as barras do Minecraft dentro da campanha. |
 | `hud/Subtitles` | Falas e avisos com quebra de linha. |
 | `ficha/FichaScreen` | Ficha do viajante (tecla E). Os espaços são os do inventário do jogador, mas reposicionados enquanto a ficha está aberta, e voltam ao lugar ao fechar. |
@@ -101,6 +101,33 @@ real com `-Dohm.autotest=true` num display virtual. O `AutoTest` joga a campanha
 As capturas saem em `game/screenshots/ohm-NN-*.png` e o log mostra cada fase com o tempo gasto.
 
 ## Histórico de versões
+
+### 0.4.0-claude
+Resposta ao feedback do criador após a 0.3.1 (prompt `GPT/09-DECISOES-APROVADAS/001-PROMPT-Q00.md`).
+- **Câmera e controles**: durante qualquer cena F5 (ou a tecla remapeada) é descartado em `Cinema.lockPerspective`
+  (`ClientTickEvent.Pre`), sem deixar troca pendente; a perspectiva escolhida pelo jogador fora das cenas é lembrada
+  (padrão da campanha: terceira pessoa) e restaurada em `Cinema.stop()` (fim, pulo, morte ou desconexão).
+- **Sem fome obrigatória** (`Journey.tick`, só em `ohm:eldhollow`): comida fica em 20, a barra de vigor saiu da HUD e o
+  pão de viagem cura (efeito instantâneo, sempre comestível).
+- **Abertura sem título e sem trilha ominosa**: planos calmos (poça, rodas, acompanhamento, banco do condutor, galho,
+  traseira). O logo só aparece uma vez, no céu estrelado de Havenfall.
+- **Criação em 6 etapas**: povo, aparência (identidade, rosto, cabelo e trajes numa lista rolável de 12 linhas),
+  origem, antecedente, predisposição, motivação.
+- **Viagem com diálogo** (`Cinema.CONVERSA`): fila de falas com marcadores (`@pausa:N`, `@plano:N`, `@pedra`,
+  `@batida`, `@grilos`, `@fim`) tratados por `Subtitles.markerHandler`. O interior só termina quando o último marcador
+  chega; o cometa e a queda continuam na linha antiga (`rt()` mapeia o tempo bruto para o tempo da viagem).
+  O nome do viajante nas legendas vem do perfil (`%jogador`).
+- **Carroça única**: o destroço (`SceneBuilder.wreck`) só é construído em `Journey.wake`, depois do tombamento.
+- **Caminho** (`Journey.tick`): pistas (pedrinhas saltando contra a ladeira) → Rastejante cruzando a estrada em
+  fuga (ambiente, não conta) → dois Rastejantes encurralados na curva (`Rastejante.asBlocker`: vida curta, um golpe
+  de cada vez, o segundo só acorda quando o primeiro cai ou chega à metade) → parede suave até resolver.
+  Resgate opcional do ferido (`F_RESCUED`) reconhecido na chegada a Havenfall.
+- **Reencontro com Tess** (`REENCONTRO`): o Devorador **só entra** quando o cliente envia `dialog_end` (marcador no fim
+  da fila de falas); reserva de 2400 ticks. Cartão do chefe só no fim da emergência, sem legenda.
+- **Devorador**: cura total limitada (55 PV) e órgão exposto por mais tempo após o pulso.
+- **Havenfall**: sem logo no portão; cena dinâmica (guarda, patrulha, martelo, poço) e título único ao fim das
+  falas "Escuta. / O quê? / Os grilos."; `city_done` devolve o controle dentro dos portões, em terceira pessoa.
+- **Conforto**: `config/ohm-conforto.txt` (0 a 1) reduz tremor e clarões.
 
 ### 0.3.1-claude
 - O rodapé do menu agora lê a versão do próprio mod (antes mostrava 0.1.0 fixo); texto de fim atualizado.

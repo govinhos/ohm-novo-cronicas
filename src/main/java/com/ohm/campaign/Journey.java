@@ -37,16 +37,18 @@ import java.util.UUID;
 @EventBusSubscriber(modid = OhmMod.MOD_ID)
 public final class Journey {
     /** Ticks até a entrada do Devorador após o reencontro na clareira. */
-    private static final int BOSS_DELAY = 70, BOSS_CINE = 330;
+    private static final int BOSS_CINE = 330;
     private static final Map<UUID, Integer> bossTimer = new HashMap<>();
+    /** Ticks desde o início do reencontro (reserva para o caso de o fim do diálogo nunca chegar). */
+    private static final Map<UUID, Integer> reunionClock = new HashMap<>();
 
     private Journey() {}
 
     static {
         // Falas do confronto, disparadas pelo próprio Devorador.
-        Devorador.onPhase2 = dv -> near(dv, sp -> say(sp, 0, "ohm.npc.hale", "ohm.fala.boss.fase2"));
+        Devorador.onPhase2 = dv -> near(dv, sp -> say(sp, 0, "ohm.npc.tess", "ohm.fala.boss.fase2"));
         Devorador.onFirstOrganHit = dv -> near(dv, sp -> say(sp, 1, "", "ohm.dica.boss.orgao"));
-        Devorador.onHealing = dv -> near(dv, sp -> say(sp, 0, "ohm.npc.tessa", "ohm.fala.boss.cura"));
+        Devorador.onHealing = dv -> near(dv, sp -> say(sp, 0, "ohm.npc.tess", "ohm.fala.boss.cura"));
     }
 
     private static void near(Entity e, java.util.function.Consumer<ServerPlayer> f) {
@@ -101,6 +103,22 @@ public final class Journey {
                 }
             }
             case "technique" -> Technique.use(sp);
+            case "dialog_end" -> {
+                // O cliente avisa que a última fala do reencontro terminou: só então o Devorador entra.
+                if (d.stage() == JourneyData.FREE && d.has(JourneyData.F_REUNION) && !d.has(JourneyData.F_BOSS_INTRO)
+                        && !bossTimer.containsKey(sp.getUUID())) {
+                    bossTimer.put(sp.getUUID(), 40);
+                }
+            }
+            case "city_done" -> {
+                // Fim da cena de Havenfall: controle devolvido dentro dos portões, voltado para a rua da Guilda.
+                ServerLevel lvl = eldhollow(sp);
+                if (lvl != null && d.has(JourneyData.F_HAVENFALL) && !d.has(JourneyData.F_CITY_DONE)) {
+                    sp.teleportTo(lvl, Layout.HAVENFALL_X + 12.5, Layout.GROUND, HavenfallBuilder.cz() + 0.5, Set.of(), -90, 0);
+                    set(sp, d.with(JourneyData.F_CITY_DONE));
+                    sp.setRespawnPosition(Layout.ELDHOLLOW, BlockPos.containing(Layout.HAVENFALL_X + 12, Layout.GROUND, HavenfallBuilder.cz()), -90, true, false);
+                }
+            }
             case "city_gate" -> {
                 // O portão de Havenfall se abre durante a cena de chegada (só depois da vitória).
                 ServerLevel lvl = eldhollow(sp);
@@ -177,6 +195,7 @@ public final class Journey {
         if (v instanceof Seat) {
             v.discard();
         }
+        SceneBuilder.wreck(lvl); // só agora a carroça tombada existe no mundo
         Vec3 w = Layout.WAKE;
         sp.teleportTo(lvl, w.x, w.y, w.z, Set.of(), -70, 10);
         sp.setRespawnPosition(Layout.ELDHOLLOW, BlockPos.containing(w), -70, true, false);
@@ -196,38 +215,68 @@ public final class Journey {
             case TESSA -> {
                 if (!d.has(JourneyData.F_TALKED_TESSA)) {
                     say(sp, 0, sp1, "ohm.fala.tessa.1");
+                    say(sp, 0, "%jogador", "ohm.fala.tessa.1b");
                     say(sp, 0, sp1, "ohm.fala.tessa.2");
                     set(sp, d.with(JourneyData.F_TALKED_TESSA));
                 } else if (!d.has(JourneyData.F_GOT_SWORD)) {
                     say(sp, 0, sp1, "ohm.fala.tessa.bau");
                 } else if (!d.crawlerResolved()) {
-                    say(sp, 0, sp1, d.has(JourneyData.F_CRAWLER_AWAKE) ? "ohm.fala.tessa.estalos" : "ohm.fala.tessa.luz");
+                    say(sp, 0, sp1, d.has(JourneyData.F_BLOCK) ? "ohm.fala.tessa.estalos" : "ohm.fala.tessa.luz");
                 } else {
-                    say(sp, 0, sp1, d.has(JourneyData.F_CRAWLER_DEFEATED) ? "ohm.fala.tessa.venceu" : "ohm.fala.tessa.evitou");
+                    say(sp, 0, sp1, "ohm.fala.tessa.venceu");
                 }
             }
             case HALE -> {
-                if (d.stage() == JourneyData.END) {
-                    say(sp, 0, sp1, "ohm.fala.hale.fim");
-                } else if (d.has(JourneyData.F_BOSS_DEFEATED)) {
+                if (d.has(JourneyData.F_BOSS_DEFEATED)) {
                     say(sp, 0, sp1, "ohm.fala.hale.havenfall");
-                } else if (d.has(JourneyData.F_BOSS_INTRO)) {
-                    say(sp, 0, sp1, "ohm.fala.boss.pedras");
-                } else if (d.has(JourneyData.F_CLEARING)) {
-                    say(sp, 0, sp1, "ohm.fala.hale.2");
                 } else {
                     say(sp, 0, sp1, "ohm.fala.hale.longe");
                 }
+            }
+            case FERIDO -> {
+                if (!d.has(JourneyData.F_RESCUED)) {
+                    set(sp, d.with(JourneyData.F_RESCUED));
+                    say(sp, 0, sp1, "ohm.fala.ferido.1");
+                    say(sp, 1, "", "ohm.dica.resgate");
+                } else {
+                    say(sp, 0, sp1, "ohm.fala.ferido.2");
+                }
+            }
+            case TESS -> {
+                if (d.has(JourneyData.F_BOSS_DEFEATED)) say(sp, 0, sp1, "ohm.fala.tess.havenfall");
+                else if (d.has(JourneyData.F_BOSS_INTRO)) say(sp, 0, sp1, "ohm.fala.boss.pedras");
+                else say(sp, 0, sp1, "ohm.fala.tess.espera");
             }
             default -> {
             }
         }
     }
 
+    /** Qualquer viajante precisa alcançar a espada: o baú a devolve a quem ainda não a tem. */
+    @SubscribeEvent
+    public static void chest(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
+        if (!(event.getEntity() instanceof ServerPlayer sp) || !event.getPos().equals(Layout.CHEST)) return;
+        JourneyData d = data(sp);
+        if (d.stage() < JourneyData.FREE || d.has(JourneyData.F_GOT_SWORD)) return;
+        net.minecraft.world.item.ItemStack sword = new net.minecraft.world.item.ItemStack(OhmItems.ESPADA_VIAGEM.get());
+        if (!sp.getInventory().contains(sword)) {
+            if (!sp.getInventory().add(sword)) sp.drop(sword, false);
+        }
+    }
+
     // ------------------------------------------------------------------ gatilhos
     @SubscribeEvent
     public static void tick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer sp) || sp.tickCount % 5 != 0 || sp.level().dimension() != Layout.ELDHOLLOW) {
+        if (!(event.getEntity() instanceof ServerPlayer sp) || sp.level().dimension() != Layout.ELDHOLLOW) {
+            return;
+        }
+        // Sem fome obrigatória na campanha: comer é hospitalidade, não gestão. Só vale neste mundo.
+        if (sp.tickCount % 10 == 0) {
+            var food = sp.getFoodData();
+            if (food.getFoodLevel() < 20) food.setFoodLevel(20);
+            if (food.getSaturationLevel() < 4f) food.setSaturation(5f);
+        }
+        if (sp.tickCount % 5 != 0) {
             return;
         }
         JourneyData d = data(sp);
@@ -241,27 +290,85 @@ public final class Journey {
             set(sp, d);
             say(sp, 1, "", "ohm.dica.espada");
         }
-        if (!d.has(JourneyData.F_CRAWLER_AWAKE) && x > Layout.PASS_TRIGGER_X) {
-            d = d.with(JourneyData.F_CRAWLER_AWAKE);
+        // 1. Pistas no caminho: pedrinhas pulam contra a ladeira, algo se move sob as raízes.
+        if (!d.has(JourneyData.F_PATH_CLUES) && x > 132) {
+            d = d.with(JourneyData.F_PATH_CLUES);
             set(sp, d);
-            spawnCrawler(lvl);
-            say(sp, 2, "", "ohm.dica.vibracao");
-            sp.setRespawnPosition(Layout.ELDHOLLOW, BlockPos.containing(Layout.road(Layout.PASS_TRIGGER_X - 10, Layout.GROUND)), -90, true, false);
+            say(sp, 2, "", "ohm.dica.pistas");
+            sp.setRespawnPosition(Layout.ELDHOLLOW, BlockPos.containing(Layout.road(130, Layout.GROUND)), -90, true, false);
         }
-        if (d.has(JourneyData.F_CRAWLER_AWAKE) && !d.crawlerResolved() && x > Layout.PASS_EXIT_X) {
-            d = d.with(JourneyData.F_CRAWLER_EVADED);
-            set(sp, d);
-            for (Rastejante r : lvl.getEntitiesOfClass(Rastejante.class, sp.getBoundingBox().inflate(64))) {
-                r.goHome();
+        if (d.has(JourneyData.F_PATH_CLUES) && !d.has(JourneyData.F_BLOCK) && x > 128 && x < 168 && sp.tickCount % 10 == 0) {
+            for (int k = 0; k < 3; k++) {
+                double px = x + 7 + lvl.random.nextInt(14);
+                Vec3 r = Layout.road(px, Layout.GROUND);
+                double side = (lvl.random.nextBoolean() ? 1 : -1) * (2 + lvl.random.nextInt(5));
+                lvl.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK,
+                        net.minecraft.world.level.block.Blocks.GRAVEL.defaultBlockState()), px, r.y + 0.25, r.z + side, 5, 0.3, 0.05, 0.3, 0.09);
             }
-            say(sp, 1, "", "ohm.dica.evitou");
+            if (sp.tickCount % 60 == 0) {
+                lvl.playSound(null, x + 14, Layout.GROUND, Layout.roadZ(x + 14), com.ohm.registry.OhmSounds.CRAWLER_CLICK.get(),
+                        net.minecraft.sounds.SoundSource.HOSTILE, 0.5f, 0.7f);
+            }
         }
-        if (d.crawlerResolved() && !d.has(JourneyData.F_CLEARING) && x > Layout.CLEARING_X - 8) {
+        // 2. Um Rastejante cruza a estrada fugindo — a primeira surpresa: eles fogem de algo.
+        if (!d.has(JourneyData.F_FLEE) && x > 146) {
+            d = d.with(JourneyData.F_FLEE);
+            set(sp, d);
+            spawnFleer(lvl);
+            say(sp, 0, "ohm.npc.tessa", "ohm.fala.tessa.fuga");
+        }
+        // 3. Dois ficam encurralados na curva: luta obrigatória e curta, um de cada vez.
+        if (d.has(JourneyData.F_FLEE) && !d.has(JourneyData.F_BLOCK) && x > 158) {
+            d = d.with(JourneyData.F_BLOCK);
+            set(sp, d);
+            spawnBlockers(lvl);
+            OhmMod.LOGGER.info("[OHM] bloqueio da curva: dois Rastejantes");
+            say(sp, 0, "ohm.npc.tessa", "ohm.fala.tessa.bloqueio");
+            say(sp, 2, "", "ohm.dica.um_de_cada");
+            sp.setRespawnPosition(Layout.ELDHOLLOW, BlockPos.containing(Layout.road(150, Layout.GROUND)), -90, true, false);
+        }
+        if (d.has(JourneyData.F_BLOCK) && !d.has(JourneyData.F_BLOCK_DONE)) {
+            var box = new AABB(Layout.PASS_TRIGGER_X, Layout.GROUND - 8, Layout.roadZ(165) - 40, Layout.PASS_EXIT_X + 10, Layout.GROUND + 20, Layout.roadZ(165) + 40);
+            var blockers = lvl.getEntitiesOfClass(Rastejante.class, box, r -> r.blocker() && r.isAlive());
+            Rastejante first = null;
+            for (Rastejante r : blockers) if (!r.held()) first = r;
+            // O segundo só desperta quando o primeiro cai (ou está no fim das forças).
+            for (Rastejante r : blockers) {
+                if (r.held() && (first == null || first.getHealth() <= first.getMaxHealth() * 0.5f)) r.release();
+            }
+            if (blockers.isEmpty() && x > Layout.PASS_TRIGGER_X - 10 && x < Layout.PASS_EXIT_X + 40) {
+                d = d.with(JourneyData.F_BLOCK_DONE).with(JourneyData.F_CRAWLER_DEFEATED);
+                set(sp, d);
+                say(sp, 1, "", "ohm.dica.venceu");
+                OhmMod.LOGGER.info("[OHM] bloqueio resolvido");
+            } else if (x > Layout.PASS_EXIT_X) {
+                // A curva está bloqueada: o corpo é empurrado de volta, sem dano, com uma dica.
+                sp.setDeltaMovement(-0.8, 0.25, 0);
+                sp.hurtMarked = true;
+                if (sp.tickCount % 40 == 0) say(sp, 1, "", "ohm.dica.bloqueio");
+            }
+        }
+        // 4. Tess aparece de joelhos na clareira.
+        if (d.crawlerResolved() && !d.has(JourneyData.F_CLEARING) && x > Layout.CLEARING_X - 24) {
             d = d.with(JourneyData.F_CLEARING);
             set(sp, d);
+            spawnTess(lvl);
             sp.setRespawnPosition(Layout.ELDHOLLOW, BlockPos.containing(Layout.road(Layout.CLEARING_X - 12, Layout.GROUND)), -90, true, false);
-            say(sp, 0, "ohm.npc.hale", "ohm.fala.hale.1");
-            bossTimer.put(sp.getUUID(), BOSS_DELAY);
+        }
+        // 5. Reencontro: o diálogo é ensinado em fila; o Devorador só entra quando o cliente avisa que a última fala acabou.
+        if (d.has(JourneyData.F_CLEARING) && !d.has(JourneyData.F_REUNION) && x > Layout.CLEARING_X - 8
+                && sp.distanceToSqr(Layout.TESS_CLEARING) < 16 * 16) {
+            set(sp, d.with(JourneyData.F_REUNION));
+            OhmMod.LOGGER.info("[OHM] reencontro com Tess começou");
+            reunionClock.put(sp.getUUID(), 0);
+            for (String[] l : REENCONTRO) {
+                if (l.length == 1) say(sp, 0, "", l[0]);
+                else say(sp, 0, l[0], l[1]);
+            }
+        }
+        if (d.has(JourneyData.F_REUNION) && !d.has(JourneyData.F_BOSS_INTRO) && !bossTimer.containsKey(sp.getUUID())) {
+            int c = reunionClock.merge(sp.getUUID(), 5, Integer::sum);
+            if (c > 2400) bossTimer.put(sp.getUUID(), 40); // reserva: nunca travar a campanha
         }
         if (x > Layout.HAVENFALL_X - 7) {
             if (d.has(JourneyData.F_BOSS_DEFEATED) && !d.has(JourneyData.F_HAVENFALL)) {
@@ -271,7 +378,7 @@ public final class Journey {
             }
             if (!d.has(JourneyData.F_BOSS_DEFEATED) && d.has(JourneyData.F_CLEARING) && !d.has(JourneyData.F_GATE_WARNED)) {
                 set(sp, d.with(JourneyData.F_GATE_WARNED));
-                say(sp, 0, "ohm.npc.tessa", "ohm.fala.portao.fechado");
+                say(sp, 0, "ohm.npc.tess", "ohm.fala.portao.fechado");
             }
         }
         Integer t = bossTimer.get(sp.getUUID());
@@ -285,7 +392,7 @@ public final class Journey {
             } else if (t <= -BOSS_CINE * 2) {
                 bossTimer.remove(sp.getUUID());
                 set(sp, data(sp).with(JourneyData.F_BOSS_FIGHT));
-                say(sp, 0, "ohm.npc.hale", "ohm.fala.boss.pedras");
+                say(sp, 0, "ohm.npc.tess", "ohm.fala.boss.pedras");
                 say(sp, 2, "", "ohm.dica.boss");
             } else {
                 bossTimer.put(sp.getUUID(), t);
@@ -293,15 +400,51 @@ public final class Journey {
         }
     }
 
-    private static void spawnCrawler(ServerLevel lvl) {
-        if (!lvl.getEntitiesOfClass(Rastejante.class, new AABB(BlockPos.containing(Layout.FISSURE)).inflate(48)).isEmpty()) {
-            return;
+    /** O reencontro com Tess (e a deixa final "@dialogo_fim"). "%jogador" vira o nome escolhido. */
+    private static final String[][] REENCONTRO = {
+        {"%jogador", "ohm.fala.reenc.1"}, {"ohm.npc.tess", "ohm.fala.reenc.2"},
+        {"%jogador", "ohm.fala.reenc.3"}, {"ohm.npc.tess", "ohm.fala.reenc.4"},
+        {"@pausa:30"}, {"@batida"}, {"@pausa:20"},
+        {"%jogador", "ohm.fala.reenc.5"}, {"ohm.npc.tess", "ohm.fala.reenc.6"},
+        {"@pausa:40"}, {"@batida"}, {"@pausa:20"},
+        {"ohm.npc.tess", "ohm.fala.reenc.7"},
+        {"@pausa:30"}, {"@dialogo_fim"},
+    };
+
+    private static void spawnTess(ServerLevel lvl) {
+        for (Survivor s : lvl.getEntitiesOfClass(Survivor.class, new AABB(BlockPos.containing(Layout.TESS_CLEARING)).inflate(30))) {
+            if (s.role() == Survivor.Role.TESS) return;
         }
+        Survivor tess = OhmEntities.SURVIVOR.get().create(lvl);
+        if (tess != null) {
+            tess.setup(Survivor.Role.TESS, true);
+            tess.moveTo(Layout.TESS_CLEARING.x, Layout.TESS_CLEARING.y, Layout.TESS_CLEARING.z, 90, 0);
+            lvl.addFreshEntity(tess);
+        }
+    }
+
+    private static void spawnFleer(ServerLevel lvl) {
         Rastejante r = OhmEntities.RASTEJANTE.get().create(lvl);
         if (r != null) {
-            r.moveTo(Layout.FISSURE.x, Layout.FISSURE.y, Layout.FISSURE.z + 1, 180, 0);
-            r.setHome(BlockPos.containing(Layout.FISSURE));
+            Vec3 from = new Vec3(Layout.FISSURE.x, Layout.GROUND, Layout.FISSURE.z);
+            r.moveTo(from.x, from.y, from.z, 0, 0);
             r.setPersistenceRequired();
+            lvl.addFreshEntity(r);
+            r.flee(Layout.road(Layout.FISSURE.x + 3, Layout.GROUND).add(0, 0, -11));
+        }
+    }
+
+    private static void spawnBlockers(ServerLevel lvl) {
+        var box = new AABB(Layout.PASS_TRIGGER_X, Layout.GROUND - 8, Layout.roadZ(165) - 40, Layout.PASS_EXIT_X + 10, Layout.GROUND + 20, Layout.roadZ(165) + 40);
+        if (!lvl.getEntitiesOfClass(Rastejante.class, box, Rastejante::blocker).isEmpty()) return;
+        double[] xs = {165.5, 169.5};
+        double[] dz = {1.5, -1.5};
+        for (int i = 0; i < 2; i++) {
+            Rastejante r = OhmEntities.RASTEJANTE.get().create(lvl);
+            if (r == null) continue;
+            r.moveTo(xs[i], Layout.GROUND, Layout.roadZ(xs[i]) + dz[i], 90, 0);
+            r.setHome(BlockPos.containing(Layout.FISSURE));
+            r.asBlocker(i + 1, i == 1, i == 0 ? 26 : 30);
             lvl.addFreshEntity(r);
         }
     }
@@ -328,27 +471,16 @@ public final class Journey {
             if (d.has(JourneyData.F_BOSS_DEFEATED)) continue;
             set(sp, d.with(JourneyData.F_BOSS_DEFEATED).with(JourneyData.F_BOSS_FIGHT));
             net.minecraft.world.item.ItemStack core = new net.minecraft.world.item.ItemStack(OhmItems.NUCLEO_ECO.get());
-            if (!sp.getInventory().add(core)) sp.drop(core, false);
+            boolean kept = sp.getInventory().add(core);
+            if (!kept) sp.drop(core, false);
             sp.heal(sp.getMaxHealth());
             sp.setRespawnPosition(Layout.ELDHOLLOW, BlockPos.containing(Layout.road(Layout.CLEARING_X + 30, Layout.GROUND)), -90, true, false);
             say(sp, 1, "", "ohm.dica.boss.vencido");
-            say(sp, 0, "ohm.npc.hale", "ohm.fala.boss.fim.1");
-            say(sp, 0, "ohm.npc.tessa", "ohm.fala.boss.fim.2");
+            say(sp, 0, "ohm.npc.tess", "ohm.fala.boss.fim.1");
+            say(sp, 0, "ohm.npc.tess", "ohm.fala.boss.fim.2");
+            say(sp, 0, "ohm.npc.tess", kept ? "ohm.fala.nucleo.guardar" : "ohm.fala.nucleo.chao");
         }
         lvl.playSound(null, dv.blockPosition(), com.ohm.registry.OhmSounds.DEVOURER_ROAR.get(), net.minecraft.sounds.SoundSource.HOSTILE, 4f, 0.5f);
-    }
-
-    @SubscribeEvent
-    public static void death(LivingDeathEvent event) {
-        if (event.getEntity() instanceof Rastejante r && r.level() instanceof ServerLevel lvl) {
-            for (ServerPlayer sp : lvl.getPlayers(p -> p.distanceTo(r) < 48)) {
-                JourneyData d = data(sp);
-                if (!d.crawlerResolved()) {
-                    set(sp, d.with(JourneyData.F_CRAWLER_DEFEATED));
-                    say(sp, 1, "", "ohm.dica.venceu");
-                }
-            }
-        }
     }
 
     // ------------------------------------------------------------------ conexão
@@ -376,6 +508,11 @@ public final class Journey {
                 if (d.has(JourneyData.F_HAVENFALL)) HavenfallBuilder.openGate(lvl);
             }
         }
+        // Reconexão durante o reencontro: a conversa recomeça do início (ninguém fica sem o Devorador nem o vê duas vezes).
+        if (d.stage() == JourneyData.FREE && d.has(JourneyData.F_REUNION) && !d.has(JourneyData.F_BOSS_INTRO)) {
+            d = d.without(JourneyData.F_REUNION);
+            sp.setData(OhmAttachments.JOURNEY, d);
+        }
         // Save da 0.1.0: a fatia acabava na entrada do Devorador; agora a luta continua dali.
         if (d.stage() == JourneyData.END && !d.has(JourneyData.F_BOSS_DEFEATED)) {
             d = d.stage(JourneyData.FREE).with(JourneyData.F_BOSS_FIGHT);
@@ -395,6 +532,7 @@ public final class Journey {
     public static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer sp) {
             bossTimer.remove(sp.getUUID());
+            reunionClock.remove(sp.getUUID());
             if (sp.getVehicle() instanceof Seat s) {
                 sp.stopRiding();
                 s.discard();

@@ -1,11 +1,11 @@
-# OHM — As Crônicas de Aevyr · versão 0.3.1-claude
+# OHM — As Crônicas de Aevyr · versão 0.4.0-claude
 
 Fatia jogável da Campanha: **menu → Novo jogo → abertura na carroça → criação do viajante → viagem e
 o ataque → despertar e tutorial → Rastejante de Sílex → luta contra o Devorador de Ecos → portão de Havenfall se abre → cidade viva para explorar**.
 
 ## O que você precisa
 - Minecraft Java **1.21.1** com **NeoForge 21.1.265** (a mesma versão do perfil `OHM-Camera-Teste`).
-- Só um mod: `ohm-0.3.1-claude.jar`. Nada de Epic Fight, Curios, KubeJS etc. nesta versão.
+- Só um mod: `ohm-0.4.0-claude.jar`. Nada de Epic Fight, Curios, KubeJS etc. nesta versão.
 - **Não deixe o `ohm-estrada-*.jar` na mesma pasta `mods`**: os dois usam o id `ohm` e o jogo não abre.
 
 ## Abrir pelo TLauncher (sem mexer nos perfis antigos)
@@ -23,19 +23,22 @@ clonado em `C:\Users\w-jr2\ohm-novo-cronicas`.
 ## O que experimentar
 - **Campanha → Novo jogo**: o mundo é criado e a abertura começa sozinha (preto com lanterna enquanto carrega).
   Segure **Espaço** por 1 s para pular a abertura ou a viagem.
-- **Criação** (refeita): 9 etapas — povo, identidade, rosto, cabelo, trajes, origem, antecedente,
+- **Criação** (refeita): 6 etapas — povo, aparência (identidade, rosto, cabelo e trajes), origem, antecedente,
   predisposição, motivação. A lista rola (roda do mouse, barra lateral) e os botões ficam fixos embaixo,
   em qualquer escala de interface. Clique em ‹ › (botão direito volta), ou use o teclado:
   ↑↓ escolhe a linha, ←→ muda o valor, Enter avança, Backspace volta. Aleatório muda só a etapa atual.
-- **Viagem**: Hale e Tessa conversam e as estrelas se apagam (Noite sem Estrelas). **Algo cai do céu**
-  sobre a Agulha Aethari, com vários planos de câmera, clarão e tremor. A onda corre pela mata e vira a carroça.
+- **Viagem**: calma pela mata, sem título. Tess e o viajante conversam (o nome escolhido aparece nas falas); no fim,
+  as estrelas se apagam, **algo cai do céu** sobre a Agulha, a onda corre pela mata e a carroça tomba. Só então
+  o destroço aparece. F5 não faz nada durante as cenas.
 - **Despertar**: WASD, fale com Tessa (botão direito). O baú está no meio da estrada, com uma luz dourada
   até você pegar a espada. **E** abre a ficha nova: Povo / Atributos / Técnicas à esquerda, o viajante
   com o equipamento ao centro, e Bolsa, Cinto e detalhes do item à direita.
 - **HUD própria**: gema de vida à esquerda (pisca no dano, brilha na cura, bordas vermelhas com vida
   baixa), gema de energia à direita (por enquanto mostra a inscrição da espada), cinto de 9 espaços,
   4 técnicas ao centro (G = Corte de Ressonância) e faixa de vigor embaixo.
-- **Passagem de pedra**: o Rastejante de Sílex sente vibração. Agachado (Shift) você quase passa
+- **Caminho**: pedrinhas saltam contra a ladeira, um Rastejante cruza a estrada fugindo e dois ficam presos na curva
+  (luta curta, um de cada vez). Depois Tess espera na clareira. Não há fome obrigatória: o pão de viagem cura.
+- **Rastejante de Sílex (referência)**: o Rastejante de Sílex sente vibração. Agachado (Shift) você quase passa
   despercebido. Em combate ele telegrafa três ataques (mordida, investida, fratura); acerte pelos lados,
   quebre a postura e aproveite a abertura. Três acertos carregam a inscrição: **G** = Corte de Ressonância.
   Investida contra a parede o deixa atordoado.

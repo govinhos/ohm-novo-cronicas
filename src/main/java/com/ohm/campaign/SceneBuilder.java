@@ -2,6 +2,7 @@ package com.ohm.campaign;
 
 import com.ohm.OhmMod;
 import com.ohm.entity.Survivor;
+import net.minecraft.world.phys.Vec3;
 import com.ohm.registry.OhmBlocks;
 import com.ohm.registry.OhmEntities;
 import com.ohm.registry.OhmItems;
@@ -35,7 +36,7 @@ import java.util.Random;
  * passagem do Rastejante, clareira e a Agulha Aethari (marco visível acima das copas).
  */
 public final class SceneBuilder {
-    public static final int SCENE_VERSION = 3;
+    public static final int SCENE_VERSION = 4;
     private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
     private final ServerLevel level;
@@ -58,6 +59,7 @@ public final class SceneBuilder {
         int city = 0;
         if (st.version >= 1) {
             if (st.version == 1) b.havenfall(); // mundo da 0.1.0: acrescenta o portão de Havenfall
+            if (st.version < 4) { st.wreck = true; b.migrate4(); } // destroço antigo já existe
             HavenfallBuilder hb = new HavenfallBuilder(level); // mundos antigos: acrescenta a cidade
             hb.build();
             city = hb.placed;
@@ -108,10 +110,33 @@ public final class SceneBuilder {
         undergrowth();
         waystones();
         interior();
-        crash();
         bossFissure();
         havenfall();
-        people();
+        riderTess(); // o destroço só nasce depois do tombamento (ver wreck)
+    }
+
+    /** Mundos até a 0.3.x: o destroço já existe; troca o passageiro do interior e tira os NPCs antigos. */
+    private void migrate4() {
+        for (Survivor sv : level.getEntitiesOfClass(Survivor.class, new net.minecraft.world.phys.AABB(
+                Layout.MIN_X, 0, Layout.MIN_Z, Layout.MAX_X, 200, Layout.MAX_Z))) {
+            if (sv.role() == Survivor.Role.HALE_RIDE || sv.role() == Survivor.Role.HALE) sv.discard();
+        }
+        riderTess();
+        spawn(Survivor.Role.HALE, false, Layout.HALE_WRECK, 270);
+    }
+
+    /** Constrói o destroço, o baú e os sobreviventes (uma vez), no instante em que a carroça tomba. */
+    public static void wreck(ServerLevel level) {
+        State st = level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(State::new, State::load), "ohm_cena");
+        if (st.wreck) return;
+        st.wreck = true;
+        st.setDirty();
+        SceneBuilder b = new SceneBuilder(level);
+        b.crash();
+        b.spawn(Survivor.Role.TESSA, true, Layout.TESSA, 200);
+        b.spawn(Survivor.Role.HALE, false, Layout.HALE_WRECK, 270);
+        b.spawn(Survivor.Role.FERIDO, true, Layout.INJURED, 90);
+        OhmMod.LOGGER.info("[OHM] Destroço montado após o tombamento ({} blocos)", b.placed);
     }
 
     // ------------------------------------------------------------------ terreno
@@ -661,40 +686,35 @@ public final class SceneBuilder {
         set(x0 - 2, y, (int) Math.round(cz) + 1, Blocks.LANTERN);
     }
 
-    private void people() {
-        Survivor tessa = OhmEntities.SURVIVOR.get().create(level);
-        if (tessa != null) {
-            tessa.setup(Survivor.Role.TESSA, true);
-            tessa.moveTo(Layout.TESSA.x, Layout.TESSA.y, Layout.TESSA.z, 200, 0);
-            level.addFreshEntity(tessa);
+    private void spawn(Survivor.Role role, boolean sitting, Vec3 pos, float yaw) {
+        Survivor sv = OhmEntities.SURVIVOR.get().create(level);
+        if (sv != null) {
+            sv.setup(role, sitting);
+            sv.moveTo(pos.x, pos.y, pos.z, yaw, 0);
+            level.addFreshEntity(sv);
         }
-        Survivor hale = OhmEntities.SURVIVOR.get().create(level);
-        if (hale != null) {
-            hale.setup(Survivor.Role.HALE, false);
-            hale.moveTo(Layout.HALE.x, Layout.HALE.y, Layout.HALE.z, 90, 0);
-            level.addFreshEntity(hale);
-        }
-        Survivor rider = OhmEntities.SURVIVOR.get().create(level);
-        if (rider != null) {
-            rider.setup(Survivor.Role.HALE_RIDE, true);
-            rider.moveTo(Layout.SEAT_HALE.x, Layout.INTERIOR.getY() + 0.5, Layout.SEAT_HALE.z, 180, 0);
-            level.addFreshEntity(rider);
-        }
+    }
+
+    private void riderTess() {
+        spawn(Survivor.Role.TESS, true, new Vec3(Layout.SEAT_HALE.x, Layout.INTERIOR.getY() + 0.5, Layout.SEAT_HALE.z), 180);
     }
 
     // ------------------------------------------------------------------ estado
     public static final class State extends SavedData {
         int version;
+        boolean wreck;
 
         static State load(CompoundTag tag, HolderLookup.Provider p) {
             State s = new State();
             s.version = tag.getInt("version");
+            s.wreck = tag.getBoolean("wreck");
             return s;
         }
 
         @Override
         public CompoundTag save(CompoundTag tag, HolderLookup.Provider p) {
             tag.putInt("version", version);
+            tag.putBoolean("wreck", wreck);
             return tag;
         }
     }

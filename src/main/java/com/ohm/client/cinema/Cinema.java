@@ -46,9 +46,11 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class Cinema {
     public enum Scene { NONE, OPENING, CREATION, RIDE, BOSS, ARRIVAL, CITY }
 
-    public static final int OPENING_LEN = 560, RIDE_LEN = 660, BOSS_LEN = 330, ARRIVAL_LEN = 300, CITY_LEN = 1120;
+    public static final int OPENING_LEN = 560, RIDE_LEN = 1800 + 460, BOSS_LEN = 340, ARRIVAL_LEN = 300, CITY_LEN = 1120;
     /** Queda do céu: começa, toca a Agulha; a onda sai dela e alcança a carroça. */
     public static final int FALL_START = 452, FALL_HIT = 500, WAVE_HIT = 578;
+    /** Duração máxima do interior da carroça (a cena só sai dele quando o diálogo termina). */
+    public static final int INT_LEN = 1800;
     private static final double WAGON_SPEED = 0.12;
     private static final ResourceLocation LOGO = OhmMod.id("textures/gui/logo_ohm.png");
 
@@ -114,7 +116,25 @@ public final class Cinema {
     }
 
     public static float time(float partial) {
-        return ticks + partial;
+        return scene == Scene.RIDE ? rt(partial) : ticks + partial;
+    }
+
+    /** Relógio da viagem: o interior fica em 0..199 e o exterior segue a linha antiga (200..660). */
+    private static float rt(float partial) {
+        float raw = ticks + partial;
+        return raw < INT_LEN ? Math.min(raw, 199.9f) : raw - INT_LEN + 200;
+    }
+
+    public static int rawTicks() {
+        return ticks;
+    }
+
+    public static boolean titleShowing() {
+        return scene == Scene.CITY && cityTitleAt >= 0 && ticks - cityTitleAt > 70 && ticks < cityEndAt - 40;
+    }
+
+    private static int rtick() {
+        return ticks < INT_LEN ? -1 : ticks - INT_LEN + 200;
     }
 
     // ------------------------------------------------------------------ entrada do servidor
@@ -149,13 +169,19 @@ public final class Cinema {
             cam = new Marker(EntityType.MARKER, mc.level);
             cam.setPos(mc.player.getEyePosition());
         }
-        if (scene == Scene.NONE) savedType = mc.options.getCameraType();
+        if (scene == Scene.NONE) savedType = userType(mc);
         scene = s;
         ticks = 0;
         sentDone = false;
         skipHold = 0;
         shake = 0;
         fovKick = 0;
+        intShot = 0;
+        tailAt = -1;
+        cityTitleAt = -1;
+        cityEndAt = -1;
+        crickets = true;
+        queued = false;
         mc.options.setCameraType(CameraType.FIRST_PERSON);
         mc.setCameraEntity(cam);
         if (s == Scene.CREATION) {
@@ -165,12 +191,44 @@ public final class Cinema {
         }
     }
 
+    /** Perspectiva que o jogador escolheu fora das cenas (padrão da campanha: terceira pessoa). */
+    private static CameraType chosenType = CameraType.THIRD_PERSON_BACK, lastSeenType;
+    private static boolean campaignCamSet;
+
+    private static CameraType userType(Minecraft mc) {
+        return chosenType;
+    }
+
+    /** Durante cenas: F5 (ou a tecla remapeada) não faz nada e não deixa troca pendente. */
+    @SubscribeEvent
+    public static void lockPerspective(ClientTickEvent.Pre event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.options == null) return;
+        if (scene != Scene.NONE) {
+            while (mc.options.keyTogglePerspective.consumeClick()) { /* descarta */ }
+            if (mc.options.getCameraType() != CameraType.FIRST_PERSON)
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+        } else if (mc.player != null && ClientState.inCampaign()) {
+            CameraType cur = mc.options.getCameraType();
+            if (!campaignCamSet) {
+                // Ao entrar (ou continuar) a campanha: terceira pessoa, ou o que o jogador escolheu antes.
+                campaignCamSet = true;
+                mc.options.setCameraType(chosenType);
+                cur = chosenType;
+            } else if (lastSeenType != null && cur != lastSeenType) {
+                chosenType = cur; // o jogador apertou F5 (ou a tecla remapeada) fora das cenas
+            }
+            lastSeenType = cur;
+        }
+    }
+
     public static void stop() {
         Minecraft mc = Minecraft.getInstance();
         scene = Scene.NONE;
         if (mc.player != null) mc.setCameraEntity(mc.player);
         if (savedType != null) {
             mc.options.setCameraType(savedType);
+            lastSeenType = savedType;
             savedType = null;
         }
     }
@@ -220,13 +278,82 @@ public final class Cinema {
         }
     }
 
+    // ---- interior da viagem: conversa com Tess, no ritmo da leitura
+    private static int intShot, tailAt = -1;
+    private static boolean crickets = true, queued;
+    private static int cityTitleAt = -1, cityEndAt = -1;
+
+    static {
+        Subtitles.markerHandler = Cinema::marker;
+    }
+
+    private static void marker(String m) {
+        Minecraft mc = Minecraft.getInstance();
+        // Marcadores de qualquer fila de falas (reencontro, cidade).
+        if (m.equals("batida")) {
+            ui(OhmSounds.QUAKE.get(), 0.5f, 0.5f);
+            if (scene != Scene.NONE) shake = Math.max(shake, 0.12f * comfort());
+            if (scene == Scene.NONE && mc.level != null && mc.player != null) {
+                mc.level.playLocalSound(mc.player.getX(), mc.player.getY() - 1, mc.player.getZ(), OhmSounds.QUAKE.get(),
+                        net.minecraft.sounds.SoundSource.AMBIENT, 0.5f, 0.55f, false);
+            }
+            return;
+        }
+        if (m.equals("dialogo_fim")) {
+            PacketDistributor.sendToServer(new Payloads.Action("dialog_end", 0));
+            return;
+        }
+        if (m.equals("titulo")) {
+            if (scene == Scene.CITY && cityTitleAt < 0) { cityTitleAt = ticks; cityEndAt = ticks + 230; }
+            return;
+        }
+        if (scene != Scene.RIDE) return;
+        if (m.startsWith("plano:")) intShot = Integer.parseInt(m.substring(6));
+        else if (m.equals("pedra")) { ui(OhmSounds.WAGON_CREAK.get(), 0.6f, 0.7f); shake = Math.max(shake, 0.25f); }
+        else if (m.equals("batida")) { ui(OhmSounds.QUAKE.get(), 0.5f, 0.45f); shake = Math.max(shake, 0.12f); }
+        else if (m.equals("grilos")) crickets = false;
+        else if (m.equals("fim") && tailAt < 0) tailAt = ticks;
+    }
+
+    private static final String[][] CONVERSA = {
+        {"@plano:0"}, {"ohm.npc.tess", "ohm.fala.int.1"},
+        {"@plano:1"}, {"%jogador", "ohm.fala.int.2"},
+        {"@plano:0"}, {"ohm.npc.tess", "ohm.fala.int.3"},
+        {"@pausa:30"}, {"@pedra"}, {"@pausa:22"}, {"@batida"}, {"@pausa:34"},
+        {"@plano:1"}, {"%jogador", "ohm.fala.int.4"},
+        {"@plano:2"}, {"ohm.npc.tess", "ohm.fala.int.5"},
+        {"@plano:3"}, {"%jogador", "ohm.fala.int.6"},
+        {"@grilos"}, {"@plano:2"}, {"ohm.npc.tess", "ohm.fala.int.7"},
+        {"@pausa:50"}, {"@fim"},
+    };
+
     private static void rideTick(Minecraft mc) {
-        if (ticks < 560 && ticks % 34 == 0) ui(OhmSounds.WAGON_WHEELS.get(), 1f, ticks < 220 ? 0.3f : 0.5f);
-        if (ticks < 540 && ticks % 30 == 12 && (ticks < 330 || ticks > 450)) ui(OhmSounds.HOOVES.get(), 1f, ticks < 220 ? 0.2f : 0.45f);
-        switch (ticks) {
-            case 10 -> Subtitles.say(0, "ohm.npc.hale", "ohm.fala.viagem.1");
-            case 12 -> Subtitles.say(0, "ohm.npc.tessa", "ohm.fala.viagem.2");
-            case 14 -> Subtitles.say(0, "ohm.npc.hale", "ohm.fala.viagem.3");
+        int rt = rtick();
+        if (rt < 0) {
+            if (ticks % 34 == 0) ui(OhmSounds.WAGON_WHEELS.get(), 1f, 0.3f);
+            if (ticks % 200 == 20 && crickets) ui(OhmSounds.FOREST_NIGHT.get(), 1f, 0.35f);
+            if (ticks % 70 == 12) ui(OhmSounds.HOOVES.get(), 1f, 0.18f);
+            // Respira antes da primeira fala.
+            if (ticks == 90 && !queued) {
+                queued = true;
+                for (String[] l : CONVERSA) {
+                    if (l.length == 1) Subtitles.say(0, "", l[0]);
+                    else Subtitles.say(0, l[0], l[1]);
+                }
+            }
+            if (tailAt >= 0 && ticks >= tailAt + 60) { ticks = INT_LEN; Subtitles.clear(); }
+            else if (ticks >= INT_LEN - 2) { ticks = INT_LEN; Subtitles.clear(); } // segurança
+            boolean skipI = ticks > 30 && skipCheck(mc);
+            if (skipI && !sentDone) {
+                sentDone = true;
+                Subtitles.clear();
+                PacketDistributor.sendToServer(new Payloads.Action("skip", 0));
+            }
+            return;
+        }
+        if (rt < 560 && ticks % 34 == 0) ui(OhmSounds.WAGON_WHEELS.get(), 1f, rt < 220 ? 0.3f : 0.5f);
+        if (rt < 540 && ticks % 30 == 12 && (rt < 330 || rt > 450)) ui(OhmSounds.HOOVES.get(), 1f, rt < 220 ? 0.2f : 0.45f);
+        switch (rt) {
             case 336 -> ui(OhmSounds.STARS_FADE.get(), 1f, 1f);
             case FALL_START -> ui(OhmSounds.STARS_FADE.get(), 1.6f, 0.9f);
             case FALL_START + 20 -> ui(OhmSounds.SIGNAL.get(), 0.6f, 0.7f);
@@ -234,23 +361,46 @@ public final class Cinema {
                 ui(OhmSounds.CRASH.get(), 0.6f, 1f);
                 ui(OhmSounds.QUAKE.get(), 0.7f, 1f);
                 ui(OhmSounds.SIGNAL.get(), 1f, 1f);
-                shake = 1.5f;
-                fovKick = 1f;
+                shake = 1.5f * comfort();
+                fovKick = 1f * comfort();
             }
-            case 530 -> { ui(OhmSounds.QUAKE.get(), 0.8f, 1f); shake = 0.6f; }
-            case WAVE_HIT -> { ui(OhmSounds.CRASH.get(), 1f, 1f); ui(OhmSounds.QUAKE.get(), 0.6f, 1f); shake = 2.2f; fovKick = 1.3f; }
+            case 530 -> { ui(OhmSounds.QUAKE.get(), 0.8f, 1f); shake = 0.6f * comfort(); }
+            case WAVE_HIT -> { ui(OhmSounds.CRASH.get(), 1f, 1f); ui(OhmSounds.QUAKE.get(), 0.6f, 1f); shake = 2.2f * comfort(); fovKick = 1.3f * comfort(); }
             case 610 -> ui(OhmSounds.TINNITUS.get(), 1f, 0.7f);
             default -> { }
         }
-        if (ticks > FALL_START + 10 && ticks < FALL_HIT) shake = Math.max(shake, 0.1f + (ticks - FALL_START) / 160f);
-        if (ticks > 520 && ticks < WAVE_HIT) shake = Math.max(shake, 0.3f + (ticks - 520) / 50f);
-        boolean skip = ticks > 30 && skipCheck(mc);
-        if (!sentDone && (skip || ticks >= RIDE_LEN - 20)) {
+        if (rt > FALL_START + 10 && rt < FALL_HIT) shake = Math.max(shake, (0.1f + (rt - FALL_START) / 160f) * comfort());
+        if (rt > 520 && rt < WAVE_HIT) shake = Math.max(shake, (0.3f + (rt - 520) / 50f) * comfort());
+        boolean skip = skipCheck(mc);
+        if (!sentDone && (skip || rt >= RIDE_LEN - INT_LEN + 200 - 20)) {
             sentDone = true;
             Subtitles.clear();
             PacketDistributor.sendToServer(new Payloads.Action(skip ? "skip" : "ride_done", 0));
         }
         if (ticks > RIDE_LEN + 100) stop(); // segurança: nunca prender a câmera
+    }
+
+    /** Fator de conforto (menos tremor e clarão): lê config/ohm-conforto.txt, 0.0 a 1.0. */
+    private static float comfortValue = -1;
+
+    public static float comfort() {
+        if (comfortValue < 0) {
+            comfortValue = 1f;
+            try {
+                java.nio.file.Path f = net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get().resolve("ohm-conforto.txt");
+                if (!java.nio.file.Files.exists(f)) {
+                    java.nio.file.Files.writeString(f, "# Conforto visual: 1.0 = normal, 0.4 = menos tremor e clarão, 0 = sem tremor.\n1.0\n");
+                } else {
+                    for (String l : java.nio.file.Files.readAllLines(f)) {
+                        l = l.trim();
+                        if (!l.isEmpty() && !l.startsWith("#")) { comfortValue = Mth.clamp(Float.parseFloat(l), 0f, 1f); break; }
+                    }
+                }
+            } catch (Exception e) {
+                OhmMod.LOGGER.warn("[OHM] config de conforto ilegível: {}", e.toString());
+            }
+        }
+        return comfortValue;
     }
 
     private static void cityTick(Minecraft mc) {
@@ -259,23 +409,45 @@ public final class Cinema {
             PacketDistributor.sendToServer(new Payloads.Action("city_gate", 0));
             ui(net.minecraft.sounds.SoundEvents.WOODEN_DOOR_OPEN, 0.5f, 1f);
             ui(net.minecraft.sounds.SoundEvents.CHAIN_PLACE, 0.6f, 0.8f);
-            shake = 0.25f;
+            shake = 0.25f * comfort();
         }
-        if (ticks == 200) Subtitles.say(0, "ohm.npc.hale", "ohm.fala.hale.fim");
-        if (ticks == 480) Subtitles.say(0, "ohm.npc.tessa", "ohm.fala.cidade.tessa");
+        boolean rescued = ClientState.journey().has(JourneyData.F_RESCUED);
+        if (ticks == 190) Subtitles.say(0, "ohm.npc.guarda", "ohm.fala.cidade.guarda");
+        if (ticks == 400) Subtitles.say(0, "ohm.npc.patrulheiro", rescued ? "ohm.fala.cidade.patrulha.resgate" : "ohm.fala.cidade.patrulha");
+        if (ticks == 540) ui(net.minecraft.sounds.SoundEvents.ANVIL_USE, 1.3f, 0.6f);          // último martelo da forja
+        if (ticks == 660) ui(net.minecraft.sounds.SoundEvents.CHAIN_PLACE, 0.8f, 0.9f);        // corrente do poço...
+        if (ticks == 668) ui(net.minecraft.sounds.SoundEvents.BUCKET_FILL, 0.8f, 1f);          // ...e o balde, no mesmo instante
         if (ticks == 800 || ticks == 830 || ticks == 860) ui(net.minecraft.sounds.SoundEvents.BELL_BLOCK, 0.8f, 0.7f);
-        if (ticks == 880) ui(OhmSounds.STARS_FADE.get(), 0.7f, 0.9f);
-        if (ticks == 930) Subtitles.say(0, "ohm.npc.hale", "ohm.fala.cidade.estrelas");
+        if (ticks == 880) {
+            ui(OhmSounds.STARS_FADE.get(), 0.7f, 0.9f);
+            // Tess percebe o silêncio; só depois da última fala o título aparece.
+            Subtitles.say(0, "ohm.npc.tess", "ohm.fala.cidade.escuta");
+            Subtitles.say(0, "%jogador", "ohm.fala.cidade.oque");
+            Subtitles.say(0, "ohm.npc.tess", "ohm.fala.cidade.grilos");
+            Subtitles.say(0, "", "@pausa:30");
+            Subtitles.say(0, "", "@titulo");
+        }
+        if (ticks > 900 && cityTitleAt >= 0 && (ticks - cityTitleAt) % 60 == 5 && ticks - cityTitleAt < 150) ui(OhmSounds.FOREST_NIGHT.get(), 1.2f, 0.4f);
         boolean skip = ticks > 30 && skipCheck(mc);
-        if (skip || ticks >= CITY_LEN) {
+        if (skip || (cityEndAt >= 0 && ticks >= cityEndAt) || ticks >= 3000) {
             if (ticks < 60) PacketDistributor.sendToServer(new Payloads.Action("city_gate", 0));
+            PacketDistributor.sendToServer(new Payloads.Action("city_done", 0));
             Subtitles.clear();
             stop();
         }
     }
 
     private static void bossTick(Minecraft mc) {
-        if (ticks == 200) Subtitles.say(0, "ohm.npc.hale", "ohm.fala.hale.devorador");
+        // Silêncio, o chão afunda em círculo, o dorso quebra a terra. Nenhuma fala: só o cartão, no fim.
+        if (ticks > 10 && ticks < 110 && ticks % 3 == 0 && mc.level != null) {
+            Vec3 f = Layout.BOSS_FISSURE;
+            double a = ticks * 0.9, r = 7.0 - (ticks - 10) * 0.05;
+            mc.level.addParticle(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK,
+                    net.minecraft.world.level.block.Blocks.GRAVEL.defaultBlockState()),
+                    f.x + Math.cos(a) * r, f.y + 0.2, f.z + Math.sin(a) * r, 0, 0.05, 0);
+        }
+        if (ticks == 30 || ticks == 78) ui(OhmSounds.QUAKE.get(), 0.6f, 0.5f);
+        if (ticks == 120) ui(OhmSounds.DEVOURER_ROAR.get(), 0.9f, 0.9f);
         if (ticks >= BOSS_LEN) stop();
     }
 
@@ -330,7 +502,7 @@ public final class Cinema {
     // ------------------------------------------------------------------ carroça exterior
     /** Posição da carroça desenhada no exterior (ou null quando não está em cena). */
     public static Vec3 wagonPos(float partial) {
-        float t = ticks + partial;
+        float t = scene == Scene.RIDE ? rt(partial) : ticks + partial;
         if (scene == Scene.OPENING) {
             return Layout.road(Layout.RIDE_START_X + WAGON_SPEED * t, Layout.GROUND);
         }
@@ -349,18 +521,18 @@ public final class Cinema {
     /** Pânico dos animais e inclinação da carroça no acidente (0..1). */
     public static float panic(float partial) {
         if (scene != Scene.RIDE) return 0;
-        return Mth.clamp((ticks + partial - 530) / (WAVE_HIT - 530f), 0, 1);
+        return Mth.clamp((rt(partial) - 530) / (WAVE_HIT - 530f), 0, 1);
     }
 
     /** Animais e rodas em movimento? */
     public static boolean wagonMoving(float partial) {
-        return scene == Scene.OPENING || (scene == Scene.RIDE && ticks + partial < WAVE_HIT + 4);
+        return scene == Scene.OPENING || (scene == Scene.RIDE && rt(partial) < WAVE_HIT + 4);
     }
 
     // ------------------------------------------------------------------ eventos celestes
     /** Brilho das estrelas: 1 até a Noite sem Estrelas, 0 depois dela (nesta noite). */
     public static float starLevel(float partial) {
-        if (scene == Scene.RIDE) return 1 - Mth.clamp((ticks + partial - 340) / 90f, 0, 1);
+        if (scene == Scene.RIDE) return 1 - Mth.clamp((rt(partial) - 340) / 90f, 0, 1);
         if (scene == Scene.OPENING || scene == Scene.CREATION) return 1;
         if (scene == Scene.CITY) return Mth.clamp((ticks + partial - 860) / 140f, 0, 1);
         if (starsBack()) return 1;
@@ -369,7 +541,7 @@ public final class Cinema {
 
     /** Intensidade do sinal na Agulha Aethari (feixe e anel). */
     public static float signal(float partial) {
-        float t = ticks + partial;
+        float t = scene == Scene.RIDE ? rt(partial) : ticks + partial;
         if (scene == Scene.RIDE) {
             if (t < FALL_HIT) return 0;
             return Mth.clamp((t - FALL_HIT) / 4f, 0, 1) * (t > 600 ? Mth.clamp(1 - (t - 600) / 60f, 0.25f, 1) : 1);
@@ -379,7 +551,7 @@ public final class Cinema {
 
     /** Raio da onda do sinal (blocos a partir da Agulha) — o "ataque" que alcança a carroça. */
     public static float waveRadius(float partial) {
-        float t = ticks + partial;
+        float t = scene == Scene.RIDE ? rt(partial) : ticks + partial;
         if (scene != Scene.RIDE || t < FALL_HIT + 2 || t > 600) return -1;
         Vec3 n = needleTop(), c = Layout.road(Layout.CRASH_X, n.y);
         double dist = Math.hypot(n.x - c.x, n.z - c.z);
@@ -388,7 +560,7 @@ public final class Cinema {
 
     /** Onde está o que cai do céu (ou null). Vem do alto, do lugar onde as estrelas sumiram, e acelera. */
     public static Vec3 fallPos(float partial) {
-        float t = ticks + partial;
+        float t = scene == Scene.RIDE ? rt(partial) : ticks + partial;
         if (scene != Scene.RIDE || t < FALL_START || t > FALL_HIT) return null;
         double k = (t - FALL_START) / (double) (FALL_HIT - FALL_START);
         return lerp(fallOrigin(), needleTop(), k * k);
@@ -400,7 +572,7 @@ public final class Cinema {
 
     /** Clarão do impacto na Agulha (0..1, decai). */
     public static float impact(float partial) {
-        float t = ticks + partial;
+        float t = scene == Scene.RIDE ? rt(partial) : ticks + partial;
         if (scene != Scene.RIDE || t < FALL_HIT || t > FALL_HIT + 30) return 0;
         return (t - FALL_HIT) / 30f;
     }
@@ -426,30 +598,28 @@ public final class Cinema {
 
     private static Vec3[] opening(float t) {
         Vec3 w = Layout.road(Layout.RIDE_START_X + WAGON_SPEED * t, Layout.GROUND);
-        if (t < 160) {
-            // Plano geral alto entre troncos gigantes: a carroça pequena sob a mata.
-            double k = ease(t / 160.0);
-            Vec3 p = new Vec3(-38 - 6 * k, 80 - 8 * k, Layout.roadZ(-40) + 17 - 3 * k);
-            return new Vec3[] {p, w.add(0, 1.2, 0)};
+        if (t < 120) {
+            // Rente ao chão, junto à poça: a carroça se aproxima e as rodas passam.
+            Vec3 c = Layout.road(Layout.RIDE_START_X + WAGON_SPEED * 80, Layout.GROUND).add(0.4, 0.35, 5.2);
+            return new Vec3[] {c.add(0, 0.05 * Mth.sin(t * 0.05f), 0), w.add(1.5 + t * 0.012, 0.5, 0)};
         }
-        if (t < 270) {
-            // Junto às rodas, acompanhando.
-            double k = (t - 160) / 110.0;
-            Vec3 p = w.add(1.2 - 2.4 * k, 0.7, 3.4);
-            return new Vec3[] {p, w.add(2.2, 1.0, 0)};
+        if (t < 250) {
+            // Acompanhando de lado, devagar.
+            double k = (t - 120) / 130.0;
+            Vec3 p = w.add(3.5 - 4.0 * k, 1.3, 8.0);
+            return new Vec3[] {p, w.add(1.2, 1.1, 0)};
         }
-        if (t < 420) {
-            // Plano do céu, reservado ao título; estrelas ainda inteiras.
-            double k = ease((t - 270) / 150.0);
-            Vec3 p = Layout.road(-14 + 6 * k, Layout.GROUND).add(0, 44 + 6 * k, 4);
-            Vec3 look = p.add(10, 1.5 + 4.5 * k, -2);
-            return new Vec3[] {p, look};
+        if (t < 400) {
+            // Sobe até o banco do condutor; a mata passa pela lente.
+            double k = ease((t - 250) / 150.0);
+            Vec3 p = w.add(-1.0 + 3.0 * k, 1.2 + 2.6 * k, 7.5 - 2.5 * k);
+            return new Vec3[] {p, w.add(3.2, 1.8 + 0.4 * k, 0)};
         }
-        // Aproxima-se por trás e atravessa a cortina (corte oculto no escuro).
-        double k = ease((t - 420) / 110.0);
+        // Passa pela traseira (um galho esconde o corte) e se aproxima sob a lona.
+        double k = ease(Math.min(1, (t - 400) / 130.0));
         float yaw = wagonYaw(w) * Mth.DEG_TO_RAD;
         Vec3 back = new Vec3(Mth.sin(yaw), 0, -Mth.cos(yaw));
-        Vec3 p = w.add(back.scale(10 - 7.5 * k)).add(0, 2.6 - 0.9 * k, 0);
+        Vec3 p = w.add(back.scale(9 - 6.5 * k)).add(0, 2.4 - 0.8 * k, 0);
         return new Vec3[] {p, w.add(0, 1.6, 0)};
     }
 
@@ -476,12 +646,24 @@ public final class Cinema {
 
     private static Vec3[] ride(Minecraft mc, float t) {
         Vec3 seat = Layout.SEAT_PLAYER;
-        if (t < 200) {
-            // Interior: dois planos entre o viajante e Hale.
+        if (ticks < INT_LEN) {
+            // Interior: planos alternados entre o viajante e Tess, trocados pelas falas.
             float bob = Mth.sin(t * 0.35f) * 0.03f;
-            if (t < 110) return new Vec3[] {seat.add(-1.2, 1.6 + bob, 1.9), Layout.SEAT_HALE.add(0, 1.3, 0)};
-            return new Vec3[] {Layout.SEAT_HALE.add(-1.0, 1.6 + bob, -1.3), seat.add(0, 1.3, 0)};
+            Vec3 tess = Layout.SEAT_HALE;
+            if (tailAt >= 0) {
+                // Fim da conversa: a câmera recua pela abertura da lona e sobe para o céu.
+                double k = ease((t - tailAt) / 60.0);
+                Vec3 p = new Vec3(seat.x - 0.9 - 2.3 * k, seat.y + 1.5 + 0.4 * k, seat.z + 2.0);
+                return new Vec3[] {p, p.add(3, 0.1 + 3.6 * k, -0.8 + 0.8 * k)};
+            }
+            return switch (intShot) {
+                case 1 -> new Vec3[] {tess.add(-1.0, 1.6 + bob, -1.3), seat.add(0, 1.3, 0)};
+                case 2 -> new Vec3[] {seat.add(-0.9, 1.5 + bob, 1.1), tess.add(0, 1.3, 0)};
+                case 3 -> new Vec3[] {tess.add(-0.9, 1.5 + bob, -1.1), seat.add(0, 1.3, 0)};
+                default -> new Vec3[] {seat.add(-1.2, 1.6 + bob, 1.9), tess.add(0, 1.3, 0)};
+            };
         }
+        t = t - INT_LEN + 200;
         Vec3 w = wagonPos(0);
         if (w == null) w = Layout.road(Layout.CRASH_X, Layout.GROUND);
         Vec3 wn = Layout.road(Math.min(Layout.CRASH_X, Layout.CRASH_X - WAGON_SPEED * (575 - Math.min(t, 575))), Layout.GROUND);
@@ -667,7 +849,7 @@ public final class Cinema {
         double f = switch (scene) {
             case CREATION -> framing == 1 ? 46 : framing == 3 ? 48 : 55;
             case OPENING -> t >= 270 && t < 420 ? 62 : 58;
-            case RIDE -> t < 200 ? 56 : t >= FALL_START && t < 482 ? 50 : 60;
+            case RIDE -> ticks < INT_LEN ? 56 : (t - INT_LEN + 200) >= FALL_START && (t - INT_LEN + 200) < 482 ? 50 : 60;
             case CITY -> t >= 880 ? 64 : 58;
             default -> 60;
         };
@@ -718,6 +900,9 @@ public final class Cinema {
         readyLatched = false;
         chunksSince = 0;
         savedType = null;
+        chosenType = CameraType.THIRD_PERSON_BACK;
+        lastSeenType = null;
+        campaignCamSet = false;
     }
 
     @SubscribeEvent(priority = EventPriority.HIGH)
@@ -726,7 +911,7 @@ public final class Cinema {
         GuiGraphics g = event.getGuiGraphics();
         int w = g.guiWidth(), h = g.guiHeight();
         float pt = event.getPartialTick().getGameTimeDeltaPartialTick(false);
-        float t = ticks + pt;
+        float t = scene == Scene.RIDE ? rt(pt) : ticks + pt;
         if (wakeStart >= 0) {
             float s = (System.currentTimeMillis() - wakeStart) / 1000f;
             if (s > 6) wakeStart = -1;
@@ -748,17 +933,16 @@ public final class Cinema {
         float black = 0;
         if (scene == Scene.OPENING) {
             black = Math.max(1 - t / 40f, Mth.clamp((t - 500) / 40f, 0, 1));
-            if (t >= 290 && t < 410) {
-                float a = Mth.clamp(Math.min((t - 290) / 30f, (410 - t) / 30f), 0, 1);
-                title(g, w, h, a);
-            }
         } else if (scene == Scene.CREATION) {
             black = Mth.clamp(1 - t / 30f, 0, 1);
         } else if (scene == Scene.RIDE) {
-            if (t > 195 && t < 205) black = 1 - Math.abs(t - 200) / 5f;
+            if (ticks < INT_LEN) {
+                black = Mth.clamp(1 - (ticks + pt) / 40f, 0, 1);
+                if (tailAt >= 0) black = Math.max(black, Mth.clamp((ticks + pt - tailAt - 40) / 20f, 0, 1));
+            } else black = Mth.clamp(1 - (ticks - INT_LEN + pt) / 14f, 0, 1);
             // Clarão do impacto na Agulha e do choque da onda na carroça.
-            if (t >= FALL_HIT && t < FALL_HIT + 10) g.fill(0, 0, w, h, Subtitles.alpha(0xF5ECFF, 1 - (t - FALL_HIT) / 10f));
-            if (t >= WAVE_HIT && t < WAVE_HIT + 6) g.fill(0, 0, w, h, Subtitles.alpha(0xF5ECFF, 1 - (t - WAVE_HIT) / 6f));
+            if (t >= FALL_HIT && t < FALL_HIT + 10) g.fill(0, 0, w, h, Subtitles.alpha(0xF5ECFF, (1 - (t - FALL_HIT) / 10f) * comfort() * 0.8f));
+            if (t >= WAVE_HIT && t < WAVE_HIT + 6) g.fill(0, 0, w, h, Subtitles.alpha(0xF5ECFF, (1 - (t - WAVE_HIT) / 6f) * comfort() * 0.8f));
             if (t >= WAVE_HIT + 10) black = Mth.clamp((t - WAVE_HIT - 10) / 4f, 0, 1);
             if (t > 520 && t < WAVE_HIT + 12) vignette(g, w, h, (t - 520) / (WAVE_HIT - 520f));
         } else if (scene == Scene.ARRIVAL) {
@@ -777,23 +961,14 @@ public final class Cinema {
             black = Math.max(Mth.clamp(1 - t / 15f, 0, 1), Mth.clamp((t - ARRIVAL_LEN + 15) / 15f, 0, 1));
         } else if (scene == Scene.CITY) {
             // Título logo que o portão se abre, e de novo sobre as estrelas no fim.
-            if (t >= 70 && t < 230) title(g, w, h, Mth.clamp(Math.min((t - 70) / 30f, (230 - t) / 30f), 0, 1));
-            if (t >= 300 && t < 420) {
-                float a = Mth.clamp(Math.min((t - 300) / 20f, (420 - t) / 20f), 0, 1);
-                Component n = Component.translatable("ohm.chegada.titulo");
-                Component sub = Component.translatable("ohm.chegada.sub");
-                g.pose().pushPose();
-                g.pose().translate(w / 2f, h * 0.74f, 0);
-                g.pose().scale(2.2f, 2.2f, 1);
-                g.drawString(mc.font, n, -mc.font.width(n) / 2, 0, Subtitles.alpha(0xF5E6C3, a), true);
-                g.pose().popPose();
-                g.drawString(mc.font, sub, w / 2 - mc.font.width(sub) / 2, (int) (h * 0.74f) + 24, Subtitles.alpha(0xA89C84, a), true);
+            if (cityTitleAt >= 0) {
+                float u = t - cityTitleAt, len = cityEndAt - cityTitleAt - 20;
+                title(g, w, h, Mth.clamp(Math.min(u / 40f, (len - u) / 30f), 0, 1));
             }
-            if (t >= 990 && t < CITY_LEN - 10) title(g, w, h, Mth.clamp(Math.min((t - 990) / 40f, (CITY_LEN - 10 - t) / 30f), 0, 1));
-            black = Math.max(Mth.clamp(1 - t / 20f, 0, 1), Mth.clamp((t - CITY_LEN + 14) / 14f, 0, 1));
+            black = Math.max(Mth.clamp(1 - t / 20f, 0, 1), cityEndAt >= 0 ? Mth.clamp((t - cityEndAt + 14) / 14f, 0, 1) : 0);
         } else if (scene == Scene.BOSS) {
-            if (t >= 190 && t < 310) {
-                float a = Mth.clamp(Math.min((t - 190) / 20f, (310 - t) / 25f), 0, 1);
+            if (t >= 232 && t < 326) {
+                float a = Mth.clamp(Math.min((t - 232) / 20f, (326 - t) / 25f), 0, 1);
                 Component n = Component.translatable("ohm.chefe.devorador");
                 Component sub = Component.translatable("ohm.chefe.devorador.sub");
                 g.pose().pushPose();
