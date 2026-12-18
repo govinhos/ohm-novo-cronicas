@@ -183,6 +183,8 @@ public final class Cinema {
         crickets = true;
         queued = false;
         mc.options.setCameraType(CameraType.FIRST_PERSON);
+        // O aviso de tutorial do Minecraft ("Move with W, A, S and D") não aparece na campanha.
+        mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
         mc.setCameraEntity(cam);
         if (s == Scene.CREATION) {
             framing = 0;
@@ -213,6 +215,7 @@ public final class Cinema {
             if (!campaignCamSet) {
                 // Ao entrar (ou continuar) a campanha: terceira pessoa, ou o que o jogador escolheu antes.
                 campaignCamSet = true;
+                mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
                 mc.options.setCameraType(chosenType);
                 cur = chosenType;
             } else if (lastSeenType != null && cur != lastSeenType) {
@@ -976,7 +979,6 @@ public final class Cinema {
                 g.pose().scale(2.2f, 2.2f, 1);
                 g.drawString(mc.font, n, -mc.font.width(n) / 2, 0, Subtitles.alpha(0xD8C9F5, a), true);
                 g.pose().popPose();
-                g.drawString(mc.font, sub, w / 2 - mc.font.width(sub) / 2, (int) (h * 0.68f) + 24, Subtitles.alpha(0xA89C84, a), true);
                 g.fill(w / 2 - 70, (int) (h * 0.68f) + 20, w / 2 + 70, (int) (h * 0.68f) + 21, Subtitles.alpha(0xA58AF0, a * 0.8f));
             }
             black = Math.max(Mth.clamp(1 - t / 12f, 0, 1), Mth.clamp((t - BOSS_LEN + 12) / 12f, 0, 1) * 0.0f);

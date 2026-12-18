@@ -102,6 +102,10 @@ As capturas saem em `game/screenshots/ohm-NN-*.png` e o log mostra cada fase com
 
 ## Histórico de versões
 
+### 0.4.1-claude
+- Cartão do Devorador só com o nome (sem subtítulo que revele a origem).
+- O aviso de tutorial do Minecraft ("Move with W, A, S and D") é desligado ao entrar na campanha.
+
 ### 0.4.0-claude
 Resposta ao feedback do criador após a 0.3.1 (prompt `GPT/09-DECISOES-APROVADAS/001-PROMPT-Q00.md`).
 - **Câmera e controles**: durante qualquer cena F5 (ou a tecla remapeada) é descartado em `Cinema.lockPerspective`
