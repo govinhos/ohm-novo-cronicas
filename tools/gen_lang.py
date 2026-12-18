@@ -12,7 +12,15 @@ L = {
  "ohm.campanha.nome_mundo": "Crônica de Aevyr", "ohm.campanha.falha": "A viagem não começou",
  "ohm.campanha.falha.sub": "O mundo abriu, mas a abertura não respondeu a tempo.", "ohm.campanha.tentar": "Tentar novamente",
  "ohm.campanha.voltar": "Voltar ao menu",
- "ohm.cena.pular": "Clique: próxima fala · Segure Espaço: pular",
+ "ohm.cena.pular": "Clique ou Enter: próxima fala · Segure Espaço: pular",
+ "ohm.tecla.avancar": "Avançar fala",
+ "ohm.fala.tessa.venceu.2": "Ainda ouço aquele estalo nos dentes. Siga a estrada, eu fico com Hale.",
+ "ohm.fala.hale.longe.2": "A roda não aguenta mais um palmo. Se encontrar os cavalos, não corra atrás deles.",
+ "ohm.fala.hale.longe.3": "Já vi estrada ruim. Nunca vi o chão responder assim.",
+ "ohm.fala.ferido.3": "Ainda dói, mas eu espero. Não volte por minha causa.",
+ "ohm.fala.tess.espera.2": "Escuta. Está mais perto que antes.",
+ "ohm.fala.boss.cobertura": "Ali, as pedras com glifo! Fica atrás delas!",
+ "ohm.dica.boss.guarda": "Guarda aberta: a garganta brilha. Acerte pela frente, sob o pescoço, para o dano maior.",
  # criação
  "ohm.criacao.titulo": "Quem viaja nesta carroça?", "ohm.criacao.nome": "Nome", "ohm.criacao.nome_padrao": "Viajante",
  "ohm.criacao.aleatorio": "Aleatório", "ohm.criacao.desfazer": "Desfazer", "ohm.criacao.voltar": "Voltar",
@@ -197,7 +205,7 @@ L.update({
  "entity.ohm.sobrevivente": "Sobrevivente", "entity.ohm.assento": "Assento",
 })
 blocks = {"aevyr_slate": "Ardósia de Aevyr", "aevyr_slate_mossy": "Ardósia musgosa", "worn_cobble": "Calçamento gasto",
- "fissure_rock": "Rocha de fenda", "silex_vein": "Veio de sílex", "rut_earth": "Terra de sulco", "forest_loam": "Húmus da mata",
+ "fissure_rock": "Rocha de fenda", "arena_slab": "Laje de basalto", "arena_slab_cracked": "Laje de basalto rachada", "silex_vein": "Veio de sílex", "rut_earth": "Terra de sulco", "forest_loam": "Húmus da mata",
  "ancient_bark": "Tronco ancestral", "canopy_leaves": "Folhagem da copa", "lume_bloom": "Flor-lume", "wagon_plank": "Tábua de carroça",
  "wagon_canvas": "Lona carmesim", "wagon_canvas_emblem": "Lona com emblema", "wagon_wheel": "Roda de carroça",
  "aethari_stone": "Pedra aethari", "aethari_carved": "Pedra aethari entalhada", "aethari_core": "Núcleo aethari"}

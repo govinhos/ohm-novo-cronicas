@@ -23,6 +23,7 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
 
     private final ModelPart jawR;
     private final ModelPart[] throat = new ModelPart[3];
+    private final ModelPart[] plates = new ModelPart[3];
 
     public DevoradorModel(ModelPart root) {
         this.root = root;
@@ -30,6 +31,7 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
         neck = body.getChild("neck");
         organ = neck.getChild("organ");
         for (int i = 0; i < 3; i++) throat[i] = neck.getChild("throat" + i);
+        for (int i = 0; i < 3; i++) plates[i] = body.getChild("plate" + i);
         head = neck.getChild("head");
         jaw = head.getChild("jaw");
         jawR = head.getChild("jaw_r");
@@ -111,24 +113,21 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
         body.y += breathe * 0.8f;
         neck.xRot += breathe * 0.04f;
         organ.y += Math.max(0, Mth.sin(ageInTicks * 0.2f)) * 0.6f;
-        if (a < Devorador.EMERGE) {
-            // Escavando para fora: patas dianteiras agarram a borda.
-            float k = a / Devorador.EMERGE;
-            neck.xRot = -0.3f + 0.6f * k;
-            legs[0].xRot = legs[3].xRot = -1.0f + Mth.sin(a * 0.4f) * 0.3f;
-            jaw.xRot = 0.3f;
-        }
-        float roar = bell(a, Devorador.ROAR_AT - 10, Devorador.ROAR_AT + 50);
+        if (e.state() == Devorador.INTRO) intro(a, ageInTicks, limb, limbAmt);
+        float roar = bell(a, Devorador.ROAR_AT - 8, Devorador.ROAR_AT + 30);
         neck.xRot -= 0.75f * roar;
         head.xRot -= 0.4f * roar;
         jaw.xRot += 0.9f * roar + Mth.sin(ageInTicks * 1.3f) * 0.05f * roar;
-        float pulse = bell(a, Devorador.PULSE_AT - 25, Devorador.PULSE_AT + 15);
-        body.y += 3 * pulse;
-        for (ModelPart l : legs) l.zRot *= 1 + 0.4f * pulse;
-        if (a > Devorador.PULSE_AT + 15) {
+        if (roar > 0) {
+            organ.xScale = organ.yScale = organ.zScale = 1 + 0.45f * roar;
+            openThroat(roar);
+        }
+        if (a > Devorador.INTRO_END) {
             head.yRot = Mth.sin(ageInTicks * 0.03f) * 0.25f;
             jaw.xRot += 0.15f + Mth.sin(ageInTicks * 0.1f) * 0.1f;
         }
+        // Abaixo de meia vida uma placa do dorso se solta (fica no chão como sinal da fase 2).
+        plates[1].visible = e.getHealth() > e.getMaxHealth() / 2;
         fight(e, limb, limbAmt, ageInTicks);
         // Maxilar bipartido: as metades seguem a abertura e se afastam para os lados.
         jawR.xRot = jaw.xRot;
@@ -136,16 +135,56 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
         jawR.yRot = -jaw.yRot;
     }
 
+    /**
+     * Emergência articulada (relógio = idade da entidade, o mesmo do servidor, da câmera e da arena):
+     * uma garra rompe a laje e prende a borda, a outra rasga outra junta, o tórax é puxado pelos ganchos,
+     * as patas centrais firmam e as traseiras empurram; a barriga raspa a borda e os apoios cedem e voltam.
+     */
+    private void intro(float a, float ageInTicks, float limb, float limbAmt) {
+        float ca = Mth.clamp((a - 14) / 10f, 0, 1), cb = Mth.clamp((a - 28) / 10f, 0, 1);
+        // Garra esquerda (curta): sobe, crava; a direita repete em outra junta.
+        legs[0].xRot = -2.3f * ca + (a > 24 ? 0.55f * Mth.clamp((a - 24) / 3f, 0, 1) : 0);
+        legs[3].xRot = -2.3f * cb + (a > 38 ? 0.55f * Mth.clamp((a - 38) / 3f, 0, 1) : 0);
+        neck.xRot = -0.45f;
+        jaw.xRot = 0.18f;
+        if (a >= 42) {
+            float k = Mth.clamp((a - 42) / 34f, 0, 1);
+            float grip = 0.12f * Mth.sin(a * 0.55f) * (1 - k); // os ganchos puxam em trancos
+            legs[0].xRot = legs[3].xRot = Mth.lerp(k, -1.75f, -0.15f) + grip;
+            shins[0].xRot = shins[3].xRot = -0.8f * (1 - k);
+            body.xRot = -0.35f * (1 - k);
+            for (int i : new int[] {1, 4}) legs[i].zRot *= 1 + 0.5f * (1 - k);
+            for (int i : new int[] {2, 5}) legs[i].xRot += 0.6f * Mth.sin(k * Mth.PI);
+            neck.xRot = Mth.lerp(k, -0.45f, -0.1f);
+        }
+        if (a >= 76 && a < 102) {
+            // A barriga raspa a borda; os seis apoios cedem e recuperam a altura.
+            float give = bell(a, 76, 102);
+            body.y += 2.5f * give;
+            for (ModelPart l : legs) l.zRot *= 1 + 0.35f * give;
+        }
+        if (a >= 132) {
+            // Baixa a cabeça e vem: passos em tripé.
+            float k = Mth.clamp((a - 132) / 20f, 0, 1);
+            neck.xRot += 0.3f * k;
+            gait(limb, limbAmt);
+        }
+    }
+
+    /** Seis patas em dois tripés alternados: dianteira e traseira de um lado com a central do outro. */
+    private void gait(float limb, float limbAmt) {
+        for (int i = 0; i < 6; i++) {
+            float ph = ((i % 3) % 2 == (i < 3 ? 0 : 1)) ? 0 : Mth.PI;
+            legs[i].xRot += Mth.sin(limb * 0.5f + ph) * 0.55f * Math.min(1, limbAmt);
+        }
+    }
+
     /** Poses da luta: cada ataque tem um anúncio legível antes do golpe (doc 20/33). */
     private void fight(Devorador e, float limb, float limbAmt, float ageInTicks) {
         int st = e.state();
         if (st == Devorador.INTRO) return;
         float t = e.stateTick() + (ageInTicks - e.tickCount);
-        // Andar: seis patas em dois tripés alternados.
-        for (int i = 0; i < 6; i++) {
-            float ph = (i % 2 == (i < 3 ? 0 : 1)) ? 0 : Mth.PI;
-            legs[i].xRot += Mth.sin(limb * 0.5f + ph) * 0.55f * Math.min(1, limbAmt);
-        }
+        gait(limb, limbAmt);
         int atk = e.attack();
         float k;
         switch (st) {

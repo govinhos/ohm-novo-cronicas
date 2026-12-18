@@ -33,5 +33,7 @@ public final class OhmNet {
                 (p, ctx) -> ctx.enqueueWork(() -> com.ohm.client.cinema.Cinema.play(p.name())));
         r.playToClient(Payloads.Say.TYPE, Payloads.Say.CODEC,
                 (p, ctx) -> ctx.enqueueWork(() -> com.ohm.client.hud.Subtitles.say(p.kind(), p.speaker(), p.line())));
+        r.playToClient(Payloads.Talk.TYPE, Payloads.Talk.CODEC,
+                (p, ctx) -> ctx.enqueueWork(() -> com.ohm.client.hud.Subtitles.talk(p.session(), p.entity())));
     }
 }

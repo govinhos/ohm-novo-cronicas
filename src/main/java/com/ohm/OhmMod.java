@@ -33,6 +33,7 @@ public final class OhmMod {
         OhmAttachments.init(modBus);
         OhmNet.init(modBus);
         LOGGER.info("OHM carregado — Capítulo Zero, recomeço Claude.");
+        com.ohm.compat.Compat.logDetected();
     }
 
     public static ResourceLocation id(String path) {

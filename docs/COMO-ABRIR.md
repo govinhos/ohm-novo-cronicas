@@ -1,4 +1,4 @@
-# OHM — As Crônicas de Aevyr · versão 0.5.0-claude
+# OHM — As Crônicas de Aevyr · versão 0.5.1-claude
 
 Fatia jogável da Campanha: **menu → Novo jogo → abertura na carroça → criação do viajante → viagem e
 o ataque → despertar e tutorial → Rastejante de Sílex → luta contra o Devorador de Ecos → portão de Havenfall se abre → cidade viva para explorar**.
@@ -22,7 +22,10 @@ clonado em `C:\Users\w-jr2\ohm-novo-cronicas`.
 
 ## O que experimentar
 - **Campanha → Novo jogo**: o mundo é criado e a abertura começa sozinha (preto com lanterna enquanto carrega).
-  Segure **Espaço** por 1 s para pular a abertura ou a viagem. **Clique** (ou Enter) passa para a próxima fala.
+  Segure **Espaço** por 1 s para pular a abertura, a viagem ou a entrada do Devorador.
+- **Conversas**: o texto aparece aos poucos. **Enter**, **clique** ou a tecla **Avançar fala** (Opções → Controles → OHM)
+  completa a linha; outra pressão passa para a próxima. Nenhuma fala some sozinha. Durante a conversa a câmera
+  enquadra quem fala e o clique não ataca nem abre outro personagem.
 - **Vozes**: cada personagem tem um murmúrio próprio. Em `config/ohm-voz.txt` (pasta do jogo) a 1ª linha escolhe
   a voz do seu personagem (`grave`, `media`, `aguda` ou `muda`) e a 2ª o volume (0 a 1). O volume geral fica em
   Opções → Música e sons → Voz.
@@ -46,6 +49,8 @@ clonado em `C:\Users\w-jr2\ohm-novo-cronicas`.
   despercebido. Em combate ele telegrafa três ataques (mordida, investida, fratura); acerte pelos lados,
   quebre a postura e aproveite a abertura. Três acertos carregam a inscrição: **G** = Corte de Ressonância.
   Investida contra a parede o deixa atordoado.
+- **Entrada do Devorador (8 s)**: as lajes da clareira racham, uma garra e depois a outra rompem o chão, ele se puxa
+  para fora, ruge uma vez e vem. O controle volta antes do primeiro golpe.
 - **Clareira — o Devorador de Ecos (corpo novo).** O primeiro ciclo é sempre garra → investida → pulso, e ele
   não repete o mesmo golpe seguido. Quando a garganta se abre e brilha âmbar, é a hora de atacar. Depois da cena ele ataca com três golpes telegrafados:
   **garra** (ergue a pata: saia da frente), **investida** (abaixa e cava: desvie de lado; se ele bater
@@ -62,9 +67,22 @@ clonado em `C:\Users\w-jr2\ohm-novo-cronicas`.
   o pátio de treino a sudoeste.
 - **Salvar e sair** pelo Esc; no menu aparece **Continuar**, que volta ao ponto salvo.
 
+## Mods opcionais (integração em andamento)
+Nenhum é obrigatório. Baixe só pela página oficial do CurseForge e coloque na pasta `mods` junto com o OHM.
+Todos são para Minecraft 1.21.1 com NeoForge 21.1.265 e Java 21.
+
+| Mod | Página | Situação na 0.5.1 |
+| --- | --- | --- |
+| Epic Fight | [arquivo 8175609](https://www.curseforge.com/minecraft/mc-mods/epic-fight-mod/files/8175609) | **Integrado (opcional)**: durante cenas e conversas o OHM põe o jogador no modo comum e devolve o modo de combate ao terminar. A espada de viagem tem um perfil de espada por datapack (não confirmado em jogo). Veja na página do arquivo se ele pede outros mods. |
+| Shoulder Surfing Reloaded | [arquivo 8950385](https://www.curseforge.com/minecraft/mc-mods/shoulder-surfing-reloaded/files/8950385) | **Compatível (opcional, só cliente)**: terceira pessoa de ombro fora das cenas; nas cenas e conversas a câmera é do OHM. |
+| GeckoLib | [arquivo 7707149](https://www.curseforge.com/minecraft/mc-mods/geckolib/files/7707149) | **Ainda não integrado**: o Devorador continua com o modelo próprio articulado. Pode ser instalado (dependência opcional). |
+| Reins & Roads | [arquivo 10169138](https://www.curseforge.com/minecraft/mc-mods/reins-and-roads/files/10169138) | **Não integrado**: a carroça continua sendo a própria do OHM. |
+
+Se algo der errado com um mod, tire-o da pasta `mods`: o OHM funciona sozinho.
+
 ## Limites conhecidos desta versão
-- A 0.5.0 foi só compilada (sem ensaio automático). Abertura nova, vozes, cometa e o corpo do Devorador
-  ainda não foram vistos rodando: confira no jogo.
+- A 0.5.1 foi só compilada (sem testes automáticos). Conversas, câmera de diálogo, entrada do Devorador,
+  lajes da arena, equilíbrio da luta e as pontes com mods ainda não foram vistos rodando: confira no jogo.
 - O equilíbrio da luta é um primeiro ajuste: diga se ficou fácil ou difícil demais.
 - O carregamento da abertura pode levar alguns segundos com a tela preta da lanterna.
 - "Jogar com amigos", "Opções" e os demais itens são os do menu preservado; a campanha é para um jogador.

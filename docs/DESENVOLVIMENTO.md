@@ -102,6 +102,40 @@ As capturas saem em `game/screenshots/ohm-NN-*.png` e o log mostra cada fase com
 
 ## Histórico de versões
 
+### 0.5.1-claude
+Aplica `GPT/09-DECISOES-APROVADAS/003-PROMPT-0.5.1.md`. Sem testes automáticos: só compilação e leitura estática.
+- **Conversas** (`campaign/Talk.java`, `client/hud/Subtitles.java`): uma sessão por jogador no servidor (id, interlocutor);
+  cliques repetidos ou em outro NPC durante a sessão são descartados. O cliente confirma o fim (`talk_end` com o id);
+  só então marcos como `F_TALKED_TESSA` e o resgate são gravados. Morte, troca de mundo e perda do alvo encerram sem gravar.
+  Texto revelado aos poucos (pausas na pontuação); Enter, clique ou a tecla "Avançar fala" completa a linha e depois
+  avança; falas de conversa nunca expiram; indicador ▼ quando a linha está completa. O clique que abre e o que fecha
+  são consumidos até soltar o botão. Falas de combate viraram "latidos" (tipo 3: curtos, sem clique nem câmera).
+  Respostas repetidas variam (`Talk.variant`). Morador usa a mesma sessão.
+- **Câmera de conversa** (`Cinema.Scene.TALK`, `talkShot`): ombro do viajante, três quartos do NPC e contraplano
+  quando o viajante fala; desliza até o ponto, fica parada na leitura, recua diante de paredes, desce para quem está
+  sentado ou no chão. F5 bloqueado; perspectiva anterior devolvida.
+- **Voz**: grupos curtos encadeados durante a revelação (`Voices.group`, um evento por amostra em `sounds.json`),
+  sem repetir a amostra anterior, calando na pontuação e ao completar a linha.
+- **Viagem**: sem cronômetro no interior (`INT_LEN` virou fronteira); a última confirmação dispara batida e grilos,
+  1,5 s depois a câmera sai (cerca de 6,5 s até o impacto).
+- **Havenfall**: percurso a 4x e congelado durante as falas (~11 s de ação + subida ao céu); o fim espera a leitura.
+- **Reencontro**: sem limite de tempo (`reunionClock` removido); "Agora bateu primeiro" fica até a confirmação. Se a
+  conversa for interrompida, Tess retoma depois de 10 s. Vitória: o último eco falha, 3 s de silêncio, Tess fala.
+- **Devorador — emergência** (`Devorador.intro`, `DevoradorModel.intro`, `EntityRenderers.sink`): relógio = idade
+  da entidade, usado pelo servidor, câmera (`Cinema.boss`), som e arena. Lajes próprias (`arena_slab`,
+  `arena_slab_cracked`) cobrem a fenda e passam a rachadas e rompidas; garra A (0,6–0,9 s), garra B (1,3–1,6 s),
+  puxada do centro para fora, raspão, um único rugido (5,3 s) com o nome, avanço e controle devolvido aos 7,5 s.
+  Sem pulso de apresentação. Espaço segurado salta: estado final aplicado uma vez (`skipIntro`).
+- **Combate**: avisos 1,1/1,6/2,4 s; investida trava a trajetória 0,7 s antes e risca dois sulcos; Tess aponta as
+  pedras no primeiro pulso; sem novo golpe enquanto a primeira abertura está exposta; primeiro ciclo garra → investida
+  → pulso reposicionando quando falta distância; tripés de patas corrigidos; garganta frontal (±80°) vale 1,9x e
+  bloqueia a cura, fora dela "Guarda aberta" (0,9x); placa do dorso cai abaixo de meia vida; fase 2 muda o ritmo sem
+  acelerar tudo. PV 150 (hipótese de 12–18 acertos).
+- **Mods** (`com.ohm.compat`): dependências opcionais no `neoforge.mods.toml`; ponte por reflexão com o Epic Fight
+  (modo comum durante cenas e conversas); Shoulder Surfing fica suspenso nas cenas porque a câmera do OHM usa uma
+  entidade própria. GeckoLib e Reins & Roads não integrados nesta versão (hosts de download bloqueados no ambiente de
+  build; sem os jars não há como compilar contra a API).
+
 ### 0.5.0-claude
 Aplica `GPT/09-DECISOES-APROVADAS/002-*` e a ficha `DEVORADOR-002` (commit 60d9321). Validação só por compilação e
 checagens estáticas, como pede o documento 002.

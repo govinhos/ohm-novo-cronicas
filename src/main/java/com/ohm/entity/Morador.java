@@ -91,12 +91,13 @@ public class Morador extends PathfinderMob {
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
-        if (player instanceof ServerPlayer sp && talkCooldown == 0) {
-            talkCooldown = 30;
+        if (player instanceof ServerPlayer sp && com.ohm.campaign.Talk.begin(sp, this, null)) {
             String j = job().name().toLowerCase();
-            int n = Math.floorMod(seed() + sp.tickCount / 40, 3);
+            int n = Math.floorMod(seed() + com.ohm.campaign.Talk.variant(sp, 3), 3);
             Journey.say(sp, 0, "ohm.morador." + j, "ohm.fala.morador." + j + "." + n);
             getLookControl().setLookAt(sp);
+            getNavigation().stop();
+            talkCooldown = 40;
         }
         return InteractionResult.sidedSuccess(level().isClientSide);
     }

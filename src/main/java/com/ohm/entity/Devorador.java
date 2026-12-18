@@ -48,15 +48,20 @@ import java.util.function.Consumer;
  */
 public class Devorador extends PathfinderMob {
     // Entrada (sincronizada com a cena do cliente, BOSS_LEN 330).
-    public static final int EMERGE = 90, ROAR_AT = 120, PULSE_AT = 190, INTRO_END = 330;
+    /** Relógio da emergência (ticks): garras 14–42, puxada 42–76, raspão 76–102, rugido 102–132, avanço 132–160. */
+    public static final int EMERGE = 102, ROAR_AT = 106, INTRO_END = 160;
     // Estados
     public static final int INTRO = 0, WAIT = 1, CHASE = 2, WINDUP = 3, ACTIVE = 4, RECOVER = 5, STUNNED = 6;
     // Ataques
     public static final int NONE = 0, CLAW = 1, CHARGE = 2, PULSE = 3;
     /** {anúncio, ativo, recuperação} por ataque; a segunda linha é a fase 2. */
-    private static final int[][] TIMING = {{0, 0, 0}, {16, 6, 22}, {30, 26, 30}, {36, 4, 20}};
-    private static final int[][] TIMING2 = {{0, 0, 0}, {13, 6, 18}, {20, 26, 24}, {28, 4, 16}};
-    public static final float MAX_HP = 220;
+    /** {aviso, golpe, recuperação} em ticks. Avisos legíveis: garra 1,1 s, investida 1,6 s, pulso 2,4 s. */
+    private static final int[][] TIMING = {{0, 0, 0}, {22, 6, 22}, {32, 26, 30}, {48, 4, 20}};
+    /** Fase 2: o ritmo muda (garra recupera mais rápido, investida avisa um pouco menos), o pulso fica igual. */
+    private static final int[][] TIMING2 = {{0, 0, 0}, {22, 6, 14}, {28, 26, 26}, {48, 4, 20}};
+    /** Investida: trajetória travada 0,7 s antes da arrancada. */
+    private static final int CHARGE_LOCK = 14;
+    public static final float MAX_HP = 150; // 12–18 acertos bem aproveitados (hipótese; confirmar em partida real)
     private static final int STUN = 70, EXPOSE_AFTER_PULSE = 90, HEAL_BLOCK = 240;
     private static final double PULSE_RADIUS = 10;
 
@@ -73,8 +78,9 @@ public class Devorador extends PathfinderMob {
     private boolean phase2, pitSealed;
     private UUID target;
     /** Avisos para a jornada (falas de Hale/Tessa), consumidos pelo servidor. */
-    public static Consumer<Devorador> onPhase2 = d -> { }, onFirstOrganHit = d -> { }, onHealing = d -> { };
-    private boolean organHitOnce;
+    public static Consumer<Devorador> onPhase2 = d -> { }, onFirstOrganHit = d -> { }, onHealing = d -> { },
+            onFirstPulse = d -> { }, onGuardOpen = d -> { };
+    private boolean organHitOnce, coverShown, guardHintShown;
     private int healingTicks;
     /** Cura total limitada: quem erra pode se recuperar, mas a luta nunca se arrasta (iniciante com espada simples). */
     private float healedTotal;
@@ -150,33 +156,79 @@ public class Devorador extends PathfinderMob {
     }
 
     // ------------------------------------------------------------------ entrada
+    /** Células da tampa de lajes sobre a fenda (dx, dz). */
+    private static final java.util.List<int[]> CELLS = new java.util.ArrayList<>();
+    private static final int[][] CLAW_A = {{-2, -1}, {-1, -1}, {-2, 0}}, CLAW_B = {{2, 1}, {1, 1}, {2, 0}};
+
+    static {
+        for (int dx = -4; dx <= 4; dx++) for (int dz = -2; dz <= 2; dz++) if (Math.abs(dx) + Math.abs(dz) <= 5) CELLS.add(new int[] {dx, dz});
+    }
+
+    private void slab(ServerLevel sl, int dx, int dz, int stage) {
+        BlockPos p = fissure().offset(dx, -1, dz);
+        var st = sl.getBlockState(p);
+        if (stage == 0) {
+            if (st.isAir()) sl.setBlock(p, OhmBlocks.ARENA_SLAB.get().defaultBlockState(), 2);
+        } else if (stage == 1) {
+            if (st.is(OhmBlocks.ARENA_SLAB.get())) sl.setBlock(p, OhmBlocks.ARENA_SLAB_CRACKED.get().defaultBlockState(), 2);
+        } else if (st.is(OhmBlocks.ARENA_SLAB.get()) || st.is(OhmBlocks.ARENA_SLAB_CRACKED.get())) {
+            sl.levelEvent(2001, p, net.minecraft.world.level.block.Block.getId(st)); // poeira e som de quebra, uma vez
+            sl.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+        }
+    }
+
     private void intro(ServerLevel sl, int a) {
-        Player near = level().getNearestPlayer(this, 64);
-        if (near != null) face(near.position(), 3f);
-        if (a <= EMERGE) {
-            // A subida é visual (o renderizador afunda o modelo); a entidade já está no chão.
-            if (a == 1 && getY() < Layout.GROUND) setPos(getX(), Layout.GROUND, getZ());
-            if (a % 3 == 0) {
-                sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DEEPSLATE.defaultBlockState()),
-                        getX(), Layout.GROUND + 0.3, getZ(), 25, 1.8, 0.3, 1.8, 0.2);
+        if (a == 1) {
+            if (getY() < Layout.GROUND) setPos(getX(), Layout.GROUND, getZ());
+            setNoGravity(true);
+            noPhysics = true;
+            for (int[] c : CELLS) slab(sl, c[0], c[1], 0); // a clareira está inteira antes de ele chegar
+        }
+        // 0–0,7 s: silêncio, seixos caem junto às botas de Tess.
+        if (a < 14 && a % 3 == 0) {
+            for (Survivor tess : sl.getEntitiesOfClass(Survivor.class, getBoundingBox().inflate(30), t -> t.role() == Survivor.Role.TESS)) {
+                sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.GRAVEL.defaultBlockState()),
+                        tess.getX(), tess.getY() + 0.1, tess.getZ(), 3, 0.4, 0.05, 0.4, 0.02);
             }
-            if (a % 20 == 1) sound(OhmSounds.QUAKE.get(), 3.0f, 0.6f);
+        }
+        if (a == 3) sound(OhmSounds.QUAKE.get(), 0.6f, 0.35f);
+        // 0,7–2,1 s: uma garra rompe a laje; a outra rasga uma junta diferente.
+        if (a == 12) for (int[] c : CLAW_A) slab(sl, c[0], c[1], 1);
+        if (a == 18) { for (int[] c : CLAW_A) slab(sl, c[0], c[1], 2); sound(OhmSounds.QUAKE.get(), 1.4f, 0.7f); }
+        if (a == 26) for (int[] c : CLAW_B) slab(sl, c[0], c[1], 1);
+        if (a == 32) { for (int[] c : CLAW_B) slab(sl, c[0], c[1], 2); sound(OhmSounds.QUAKE.get(), 1.2f, 0.7f); }
+        // 2,1–3,8 s: a puxada abre a tampa do centro para fora.
+        if (a >= 42 && a <= 76) {
+            float r = (a - 42) / 34f * 5.5f;
+            for (int[] c : CELLS) {
+                int m = Math.abs(c[0]) + Math.abs(c[1]);
+                if (m <= r + 1) slab(sl, c[0], c[1], 1);
+                if (m <= r - 0.5f) slab(sl, c[0], c[1], 2);
+            }
+            if (a % 11 == 0) sound(OhmSounds.QUAKE.get(), 0.8f, 0.55f);
+        }
+        if (a == 77) for (int[] c : CELLS) slab(sl, c[0], c[1], 2);
+        // 3,8–5,1 s: a terra escorre das placas (pouca poeira).
+        if (a > 76 && a < EMERGE && a % 8 == 0) {
+            sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ROOTED_DIRT.defaultBlockState()),
+                    getX(), Layout.GROUND + 1.5, getZ(), 6, 1.4, 0.6, 1.4, 0.05);
         }
         if (a == EMERGE) sealPit(sl);
+        // 5,1–6,6 s: um único rugido.
         if (a == ROAR_AT) sound(OhmSounds.DEVOURER_ROAR.get(), 4.0f, 1.0f);
-        if (a == PULSE_AT) {
-            // Pulso da apresentação: só empurra.
-            sound(OhmSounds.DEVOURER_PULSE.get(), 4.0f, 1.0f);
-            sl.sendParticles(ParticleTypes.SONIC_BOOM, getX(), getY() + 2.4, getZ(), 1, 0, 0, 0, 0);
-            for (Player p : level().players()) {
-                double d = p.distanceTo(this);
-                if (d < 16 && !p.isSpectator()) {
-                    Vec3 k = p.position().subtract(position()).multiply(1, 0, 1).normalize().scale(1.4 * (1 - d / 16) + 0.3);
-                    p.push(k.x, 0.35, k.z);
-                    p.hurtMarked = true;
-                }
-            }
-        }
+        // 6,6–8 s: baixa a cabeça e vem na direção do jogador.
+        Player near = level().getNearestPlayer(this, 64);
+        if (near != null && a >= 102) face(near.position(), a >= 132 ? 6f : 2f);
+        if (near != null && a == 134) getNavigation().moveTo(near, 0.55);
+        if (a == INTRO_END - 2) getNavigation().stop();
+    }
+
+    /** Salto da apresentação: o estado final aplicado uma única vez (arena rompida, fenda selada). */
+    public void skipIntro() {
+        if (state() != INTRO || age() >= INTRO_END || !(level() instanceof ServerLevel sl)) return;
+        for (int[] c : CELLS) slab(sl, c[0], c[1], 2);
+        sealPit(sl);
+        entityData.set(AGE, INTRO_END);
     }
 
     /** A fenda se fecha debaixo dele: chão de rocha rachada para a luta (e para ele não cair). */
@@ -242,8 +294,11 @@ public class Devorador extends PathfinderMob {
             case CHASE -> {
                 face(p.position(), 6f);
                 double d = distanceTo(p);
-                if (d > 3.5) getNavigation().moveTo(p, phase2 ? 1.25 : 1.0);
+                if (d > 3.5) getNavigation().moveTo(p, phase2 ? 1.1 : 1.0);
                 else getNavigation().stop();
+                // Enquanto a abertura é ensinada (primeiro ciclo) ou há conversa obrigatória, não arma outro golpe.
+                boolean teaching = exposed() && attacksDone <= 3;
+                if (teaching || com.ohm.campaign.Talk.busy(p)) cooldown = Math.max(cooldown, 6);
                 if (--cooldown <= 0) {
                     int atk = choose(p, d);
                     if (atk != NONE) {
@@ -256,7 +311,27 @@ public class Devorador extends PathfinderMob {
             }
             case WINDUP -> {
                 int atk = attack();
-                if (atk != CHARGE || t < timing(atk)[0] - 6) face(p.position(), atk == CHARGE ? 10f : 6f);
+                int lockAt = timing(atk)[0] - CHARGE_LOCK;
+                if (atk != CHARGE || t < lockAt) face(p.position(), atk == CHARGE ? 10f : 6f);
+                if (atk == CHARGE && t == lockAt) {
+                    Vec3 to = p.position().subtract(position()).multiply(1, 0, 1);
+                    chargeDir = to.lengthSqr() < 0.01 ? getLookAngle().multiply(1, 0, 1).normalize() : to.normalize();
+                }
+                if (atk == CHARGE && t >= lockAt && t % 4 == 0 && chargeDir != null) {
+                    // Dois sulcos riscam o chão na trajetória real.
+                    Vec3 side = new Vec3(-chargeDir.z, 0, chargeDir.x).scale(1.3);
+                    for (int i = 2; i <= 14; i += 2) {
+                        Vec3 c = position().add(chargeDir.scale(i));
+                        for (Vec3 o : new Vec3[] {side, side.reverse()}) {
+                            sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ROOTED_DIRT.defaultBlockState()),
+                                    c.x + o.x, Layout.GROUND + 0.05, c.z + o.z, 1, 0.1, 0, 0.1, 0);
+                        }
+                    }
+                }
+                if (atk == PULSE && t == 1 && !coverShown) {
+                    coverShown = true;
+                    onFirstPulse.accept(this); // Tess aponta as pedras com glifo
+                }
                 if (atk == PULSE && t % 4 == 0) {
                     // O órgão incha e o chão vibra em anel: aviso do pulso.
                     ring(sl, PULSE_RADIUS * (t / (float) timing(atk)[0]), 18, new DustParticleOptions(new Vector3f(0.78f, 0.53f, 0.62f), 1.4f));
@@ -267,8 +342,7 @@ public class Devorador extends PathfinderMob {
                 }
                 if (t >= timing(atk)[0]) {
                     if (atk == CHARGE) {
-                        Vec3 to = p.position().subtract(position()).multiply(1, 0, 1);
-                        chargeDir = to.lengthSqr() < 0.01 ? getLookAngle().multiply(1, 0, 1).normalize() : to.normalize();
+                        if (chargeDir == null) chargeDir = getLookAngle().multiply(1, 0, 1).normalize();
                         chargeTravel = 0;
                         sound(OhmSounds.DEVOURER_ROAR.get(), 2.5f, 1.4f);
                     }
@@ -303,9 +377,17 @@ public class Devorador extends PathfinderMob {
         boolean canClaw = d < 5.0, canCharge = d > 7 && d < 22 && los, canPulse = d < PULSE_RADIUS + 2;
         int pick = NONE;
         if (attacksDone < 3) {
+            // Ensina na ordem; se falta distância para o golpe da vez, reposiciona em vez de trocar de golpe.
             int want = new int[] {CLAW, CHARGE, PULSE}[attacksDone];
             if (want == CLAW && canClaw || want == CHARGE && canCharge || want == PULSE && canPulse) pick = want;
-            else if (want == CHARGE && d <= 7 && canPulse) pick = PULSE;
+            else {
+                if (want == CHARGE && d <= 7) {
+                    Vec3 away = position().subtract(p.position()).multiply(1, 0, 1).normalize().scale(6);
+                    getNavigation().moveTo(getX() + away.x, getY(), getZ() + away.z, 1.0);
+                }
+                cooldown = 10;
+                return NONE;
+            }
         }
         if (pick == NONE) {
             boolean pulseTurn = phase2 ? attacksDone % 2 == 1 : attacksDone % 3 == 2;
@@ -477,8 +559,20 @@ public class Devorador extends PathfinderMob {
     public boolean hurt(DamageSource source, float amount) {
         if (level().isClientSide) return false;
         if (state() == INTRO || state() == WAIT || isInvulnerableTo(source)) return false;
-        boolean organ = exposed();
-        float mult = organ ? 1.6f : 0.35f;
+        // Garganta: área frontal generosa sob o pescoço (atacante dentro de ~80° da frente dele).
+        boolean frontal = true;
+        net.minecraft.world.entity.Entity src = source.getEntity();
+        if (src != null) {
+            Vec3 to = src.position().subtract(position()).multiply(1, 0, 1);
+            Vec3 fwd = Vec3.directionFromRotation(0, getYRot());
+            frontal = to.lengthSqr() < 1e-4 || to.normalize().dot(fwd) > 0.17;
+        }
+        boolean organ = exposed() && frontal;
+        if (exposed() && !frontal && !guardHintShown) {
+            guardHintShown = true;
+            onGuardOpen.accept(this);
+        }
+        float mult = organ ? 1.9f : exposed() ? 0.9f : 0.4f;
         boolean ok = super.hurt(source, amount * mult);
         if (ok && organ) {
             entityData.set(HEAL_BLOCKED, HEAL_BLOCK);

@@ -105,6 +105,33 @@ def fissure():
     return img
 
 
+def arena_slab(cracked=False):
+    """Laje de basalto da clareira do Devorador: quatro placas assentadas; rachada mostra a fenda roxa."""
+    r = random.Random(41 if not cracked else 43)
+    img = new()
+    b = hexc("#34343F")
+    noise_fill(img, b, 0.12, r)
+    for i in range(16):
+        img.putpixel((i, 7), shade(b, 0.55))
+        img.putpixel((i, 15), shade(b, 0.6))
+        img.putpixel((7 if i < 8 else 11, i), shade(b, 0.55))
+    for i in range(16):
+        img.putpixel((i, 0), shade(b, 1.22))
+        img.putpixel((i, 8), shade(b, 1.18))
+    if cracked:
+        x, y = 2, 1
+        for _ in range(22):
+            if 0 <= x < 16 and 0 <= y < 16:
+                img.putpixel((x, y), hexc("#14121A"))
+                if r.random() < 0.35:
+                    img.putpixel((x, y), hexc("#6A55A8"))
+            x += r.choice((0, 1, 1))
+            y += r.choice((0, 1))
+        for _ in range(5):
+            img.putpixel((r.randrange(16), r.randrange(16)), hexc("#1A1820"))
+    return img
+
+
 def silex():
     r = random.Random(7)
     img = new()
@@ -314,12 +341,12 @@ def write_blocks():
         "ancient_bark": bark(), "ancient_bark_top": bark_top(), "canopy_leaves": leaves(), "lume_bloom": lume(),
         "wagon_plank": planks(), "wagon_canvas": canvas(), "wagon_canvas_emblem": canvas(True), "wagon_wheel": wheel_face(),
         "wagon_wheel_side": wheel_side(), "aethari_stone": aethari("stone"), "aethari_carved": aethari("carved"),
-        "aethari_core": aethari("core"),
+        "aethari_core": aethari("core"), "arena_slab": arena_slab(), "arena_slab_cracked": arena_slab(True),
     }
     for k, v in tex.items():
         save(v, f"block/{k}.png")
     simple = ["aevyr_slate", "aevyr_slate_mossy", "worn_cobble", "fissure_rock", "silex_vein", "rut_earth", "wagon_plank",
-              "wagon_canvas", "aethari_stone", "aethari_carved", "aethari_core"]
+              "wagon_canvas", "aethari_stone", "aethari_carved", "aethari_core", "arena_slab", "arena_slab_cracked"]
     for b in simple:
         model(b, {"parent": "minecraft:block/cube_all", "textures": {"all": f"ohm:block/{b}"}})
         state(b, {"variants": {"": {"model": f"ohm:block/{b}"}}})

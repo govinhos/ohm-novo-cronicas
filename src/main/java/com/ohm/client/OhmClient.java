@@ -50,6 +50,7 @@ public final class OhmClient {
         @SubscribeEvent
         public static void keys(RegisterKeyMappingsEvent event) {
             event.register(TECHNIQUE);
+            event.register(com.ohm.client.hud.Subtitles.ADVANCE);
         }
 
         @SubscribeEvent

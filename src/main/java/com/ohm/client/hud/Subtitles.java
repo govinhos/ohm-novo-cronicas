@@ -1,6 +1,9 @@
 package com.ohm.client.hud;
 
 import com.ohm.OhmMod;
+import com.ohm.client.cinema.Cinema;
+import com.ohm.net.Payloads;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -12,34 +15,96 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
 
 /**
- * Falas e avisos na tela. Tipos: 0 = fala (quem fala + linha, em fila), 1 = aviso curto,
- * 2 = dica de controle (canto, com mais tempo). Textos sempre por chave de tradução.
+ * Falas e avisos na tela. Tipos: 0 = fala de conversa (fila, texto revelado aos poucos, nunca expira:
+ * o jogador completa e avança), 1 = aviso curto (combate, some sozinho, não rouba câmera nem clique),
+ * 2 = dica de controle (canto). Textos sempre por chave de tradução.
+ *
+ * <p>Controle da leitura: Enter, clique ou a tecla "Avançar fala" (configurável). Uma pressão completa a
+ * linha em revelação; com a linha completa, uma pressão avança uma fala. Depois da última, a conversa fecha
+ * e o servidor é avisado ({@code talk_end}). O clique que abriu e o que fechou são consumidos até o botão
+ * ser solto, para não atacar nem abrir outro NPC.
  */
 @EventBusSubscriber(modid = OhmMod.MOD_ID, value = Dist.CLIENT)
 public final class Subtitles {
-    private record Line(int kind, String speaker, String key, long[] start) {}
+    private static final class Line {
+        final int kind;
+        final String speaker, key;
+        long start;
+        String text;
+        int[] times;      // ms em que cada caractere aparece
+        boolean complete;
+        long nextVoice;
+        int voiceAt;      // caractere em que a próxima voz pode entrar
+
+        Line(int kind, String speaker, String key) {
+            this.kind = kind;
+            this.speaker = speaker;
+            this.key = key;
+        }
+    }
+
+    public static final KeyMapping ADVANCE = new KeyMapping("ohm.tecla.avancar", com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_ENTER, "ohm.tecla.categoria");
 
     private static final Deque<Line> dialogue = new ArrayDeque<>();
-    private static Line notice, hint;
+    private static Line notice, hint, bark;
+    /** Conversa aberta pelo servidor (0 = nenhuma) e o interlocutor (id de entidade). */
+    private static int session, partner = -1;
+    private static boolean waitRelease;
+    private static long sessionAt;
 
     private Subtitles() {}
 
     public static void say(int kind, String speaker, String key) {
-        Line l = new Line(kind, speaker, key, new long[] {0});
+        Line l = new Line(kind, speaker, key);
         switch (kind) {
             case 0 -> {
                 if (dialogue.size() < 40) dialogue.add(l);
             }
-            case 1 -> { l.start[0] = now(); notice = l; }
-            default -> { l.start[0] = now(); hint = l; }
+            case 1 -> { l.start = now(); notice = l; }
+            case 3 -> { l.start = now(); bark = l; Voices.speak(speaker, Component.translatable(key).getString()); }
+            default -> { l.start = now(); hint = l; }
         }
+    }
+
+    /** O servidor abriu (id > 0) ou encerrou (entity = -1) uma conversa com um NPC. */
+    public static void talk(int id, int entity) {
+        if (entity < 0) {
+            if (id == session || id == 0) {
+                session = 0;
+                partner = -1;
+                dialogue.clear();
+                Voices.cut();
+                waitRelease = true;
+                Cinema.talkEnded();
+            }
+            return;
+        }
+        session = id;
+        partner = entity;
+        sessionAt = now();
+        shownLines = 0;
+        waitRelease = true;
+        Cinema.talkStarted(entity);
+    }
+
+    public static int partner() {
+        return session != 0 ? partner : -1;
+    }
+
+    /** Há conversa (de NPC ou de cena) esperando o jogador. */
+    public static boolean inConversation() {
+        return session != 0 || !dialogue.isEmpty();
     }
 
     public static void clear() {
@@ -47,6 +112,17 @@ public final class Subtitles {
         dialogue.clear();
         notice = null;
         hint = null;
+        bark = null;
+        if (session != 0) closeSession();
+    }
+
+    private static void closeSession() {
+        int id = session;
+        session = 0;
+        partner = -1;
+        waitRelease = true;
+        if (Minecraft.getInstance().getConnection() != null) PacketDistributor.sendToServer(new Payloads.Action("talk_end", id));
+        Cinema.talkEnded();
     }
 
     private static long now() {
@@ -54,35 +130,98 @@ public final class Subtitles {
     }
 
     private static long duration(Line l) {
-        int len = l.key.startsWith("@") ? 0 : Component.translatable(l.key).getString().length();
-        return switch (l.kind) {
-            case 0 -> 2200 + len * 55L;
-            case 1 -> 3600;
-            default -> 7000;
-        };
+        return l.kind == 1 ? 3200 : 7000;
     }
 
     /** Quem trata os marcadores da fila ("@fim", "@som:x"): recebe o texto depois do "@". */
     public static java.util.function.Consumer<String> markerHandler = k -> { };
 
-    /** Fala já exibida alguma vez e ainda não terminou (inclui pausas). */
-    /** O jogador avança a fala atual (a próxima entra já, sem acelerar a cena). */
+    /** Pressão do jogador: completa a linha em revelação ou avança uma fala. */
     public static void advance() {
         Line d = dialogue.peek();
-        if (d != null && !d.key.startsWith("@") && d.start[0] != 0 && now() - d.start[0] > 500) {
-            dialogue.poll();
-            Voices.cut();
+        if (d == null || d.key.startsWith("@") || d.start == 0 || now() - d.start < 120) return;
+        Voices.cut();
+        if (!d.complete) {
+            d.complete = true;
+            return;
         }
+        dialogue.poll();
+        shownLines++;
+        if (session != 0 && !hasSpeech()) closeSession();
+    }
+
+    private static boolean hasSpeech() {
+        for (Line l : dialogue) if (!l.key.startsWith("@")) return true;
+        return false;
+    }
+
+    private static int shownLines;
+
+    /** Quem fala agora ("" entre falas). */
+    public static String currentSpeaker() {
+        Line d = dialogue.peek();
+        return d == null || d.key.startsWith("@") ? "" : d.speaker;
+    }
+
+    /** Quantas falas já passaram nesta conversa (alterna o enquadramento). */
+    public static int lineIndex() {
+        return shownLines;
     }
 
     public static boolean speaking() {
         return !dialogue.isEmpty();
     }
 
+    // ------------------------------------------------------------------ revelação
+    private static void begin(Line d, long t) {
+        d.start = t;
+        d.text = Component.translatable(d.key).getString();
+        d.times = new int[d.text.length()];
+        int ms = 0;
+        for (int i = 0; i < d.text.length(); i++) {
+            d.times[i] = ms;
+            char c = d.text.charAt(i);
+            ms += switch (c) {
+                case '.', '!', '?', '…' -> 260;
+                case ',', ';', ':', '—' -> 150;
+                case ' ' -> 34;
+                default -> 26;
+            };
+        }
+        d.nextVoice = t;
+        d.voiceAt = 0;
+    }
+
+    private static int revealed(Line d, long t) {
+        if (d.complete) return d.text.length();
+        long age = t - d.start;
+        int n = 0;
+        while (n < d.times.length && d.times[n] <= age) n++;
+        if (n >= d.text.length()) {
+            d.complete = true;
+            Voices.cut();
+        }
+        return n;
+    }
+
+    /** Encadeia grupos de sílabas no ritmo das palavras; cala nas pausas de pontuação. */
+    private static void voice(Line d, int shown, long t) {
+        if (d.complete || t < d.nextVoice || shown < d.voiceAt || shown >= d.text.length()) return;
+        char prev = shown > 0 ? d.text.charAt(shown - 1) : ' ';
+        if (".!?…,;:".indexOf(prev) >= 0) return; // respira na pontuação
+        String rest = d.text.substring(shown);
+        int wordEnd = rest.indexOf(' ');
+        boolean last = d.text.trim().endsWith("?") && (wordEnd < 0 || shown > d.text.length() * 0.7);
+        float pitch = 0.94f + ((shown * 7 + d.key.length()) % 13) / 100f;
+        Voices.group(d.speaker, last, pitch);
+        d.nextVoice = t + 230 + (shown * 37 % 70);
+        d.voiceAt = shown + 2;
+    }
+
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void render(RenderGuiEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.options.hideGui && !com.ohm.client.cinema.Cinema.active()) return;
+        if (mc.options.hideGui && !Cinema.active()) return;
         GuiGraphics g = event.getGuiGraphics();
         Font font = mc.font;
         int w = g.guiWidth(), h = g.guiHeight();
@@ -92,10 +231,10 @@ public final class Subtitles {
         Line d = dialogue.peek();
         // Marcadores: "@pausa:N" (N ticks de silêncio) e "@x" (avisa quem escuta, sem mostrar nada).
         while (d != null && d.key.startsWith("@")) {
-            if (d.start[0] == 0) d.start[0] = t;
+            if (d.start == 0) d.start = t;
             if (d.key.startsWith("@pausa:")) {
                 long ms = Long.parseLong(d.key.substring(7)) * 50L;
-                if (t - d.start[0] < ms) break;
+                if (t - d.start < ms) break;
                 dialogue.poll();
             } else {
                 dialogue.poll();
@@ -104,36 +243,42 @@ public final class Subtitles {
             d = dialogue.peek();
         }
         if (d != null && d.key.startsWith("@")) d = null;
+        if (d == null && session != 0 && dialogue.isEmpty() && t - sessionAt > 600) closeSession();
         if (d != null) {
-            if (d.start[0] == 0) {
-                d.start[0] = t;
-                Voices.speak(d.speaker, Component.translatable(d.key).getString());
+            if (d.start == 0) begin(d, t);
+            int shown = revealed(d, t);
+            voice(d, shown, t);
+            float a = Mth.clamp((t - d.start) / 200f, 0f, 1f);
+            int y = h - (Cinema.active() ? 46 : 78);
+            int wrap = Math.min(320, w - 40);
+            List<FormattedCharSequence> full = font.split(Component.literal(d.text), wrap);
+            List<FormattedCharSequence> lines = font.split(Component.literal(d.text.substring(0, shown)), wrap);
+            int boxW = 0;
+            for (FormattedCharSequence s : full) boxW = Math.max(boxW, font.width(s));
+            int top = y - (full.size() - 1) * 10 - (d.speaker.isEmpty() ? 0 : 11);
+            g.fill(w / 2 - boxW / 2 - 8, top - 5, w / 2 + boxW / 2 + 8, y + 13, alpha(0x000000, a * 0.55f));
+            if (!d.speaker.isEmpty()) {
+                Component sp = d.speaker.equals("%jogador") ? Component.literal(playerName())
+                        : Component.translatable(d.speaker);
+                g.drawString(font, sp, w / 2 - font.width(sp) / 2, top, alpha(0xC5904B, a), false);
+                top += 11;
             }
-            long age = t - d.start[0];
-            if (age > duration(d)) {
-                dialogue.poll();
-            } else {
-                float a = fade(age, duration(d));
-                int y = h - (com.ohm.client.cinema.Cinema.active() ? 46 : 78);
-                List<FormattedCharSequence> lines = font.split(Component.translatable(d.key), Math.min(320, w - 40));
-                int boxW = 0;
-                for (FormattedCharSequence s : lines) boxW = Math.max(boxW, font.width(s));
-                int top = y - (lines.size() - 1) * 10 - (d.speaker.isEmpty() ? 0 : 11);
-                g.fill(w / 2 - boxW / 2 - 8, top - 5, w / 2 + boxW / 2 + 8, y + 13, alpha(0x000000, a * 0.55f));
-                if (!d.speaker.isEmpty()) {
-                    Component sp = d.speaker.equals("%jogador") ? Component.literal(playerName())
-                            : Component.translatable(d.speaker);
-                    g.drawString(font, sp, w / 2 - font.width(sp) / 2, top, alpha(0xC5904B, a), false);
-                    top += 11;
-                }
-                for (FormattedCharSequence s : lines) {
-                    g.drawString(font, s, w / 2 - font.width(s) / 2, top, alpha(0xF5E6C3, a), false);
-                    top += 10;
-                }
+            int left = w / 2 - boxW / 2;
+            for (FormattedCharSequence s : lines) {
+                g.drawString(font, s, left, top, alpha(0xF5E6C3, a), false);
+                top += 10;
+            }
+            if (d.complete) {
+                // Indicador discreto de avanço: um triângulo que respira no canto da caixa.
+                float pulse = 0.45f + 0.35f * Mth.sin((t % 1200) / 1200f * Mth.TWO_PI);
+                int ix = w / 2 + boxW / 2 + 2, iy = y + 7 + (int) (pulse * 2);
+                g.fill(ix - 3, iy, ix + 2, iy + 1, alpha(0xC5904B, pulse));
+                g.fill(ix - 2, iy + 1, ix + 1, iy + 2, alpha(0xC5904B, pulse));
+                g.fill(ix - 1, iy + 2, ix, iy + 3, alpha(0xC5904B, pulse));
             }
         }
         if (notice != null) {
-            long age = t - notice.start[0];
+            long age = t - notice.start;
             if (age > duration(notice)) notice = null;
             else {
                 float a = fade(age, duration(notice));
@@ -144,8 +289,26 @@ public final class Subtitles {
                 }
             }
         }
-        if (hint != null) {
-            long age = t - hint.start[0];
+        if (bark != null) {
+            // Fala curta de combate: some sozinha, não pede clique nem câmera.
+            long dur = 2400 + Component.translatable(bark.key).getString().length() * 45L;
+            long age = t - bark.start;
+            if (age > dur || d != null) bark = d != null ? null : bark;
+            if (bark != null && age <= dur) {
+                float a = fade(age, dur);
+                int y = h / 4;
+                Component sp = bark.speaker.equals("%jogador") ? Component.literal(playerName()) : Component.translatable(bark.speaker);
+                Component line = Component.translatable(bark.key);
+                g.drawString(font, sp, w / 2 - font.width(sp) / 2, y, alpha(0xC5904B, a), true);
+                int yy = y + 11;
+                for (FormattedCharSequence c : font.split(line, Math.min(w - 40, 300))) {
+                    g.drawString(font, c, w / 2 - font.width(c) / 2, yy, alpha(0xF5E6C3, a), true);
+                    yy += 10;
+                }
+            } else bark = null;
+        }
+        if (hint != null && d == null) {
+            long age = t - hint.start;
             if (age > duration(hint)) hint = null;
             else {
                 float a = fade(age, duration(hint));
@@ -158,6 +321,8 @@ public final class Subtitles {
                     y += 10;
                 }
             }
+        } else if (hint != null) {
+            hint.start = t - 300; // a dica espera a conversa terminar
         }
         g.pose().popPose();
     }
@@ -177,15 +342,60 @@ public final class Subtitles {
         return ((int) (Mth.clamp(a, 0, 1) * 255) << 24) | (rgb & 0xFFFFFF);
     }
 
-    /** Enter (fora de telas) ou clique durante as cenas avança a fala atual. */
+    // ------------------------------------------------------------------ entrada
+    /** Tecla "Avançar fala" (Enter por padrão, configurável em Controles). */
     @SubscribeEvent
-    public static void key(net.neoforged.neoforge.client.event.InputEvent.Key event) {
-        if (event.getAction() == 1 && (event.getKey() == 257 || event.getKey() == 335) && Minecraft.getInstance().screen == null) advance();
+    public static void keys(ClientTickEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (waitRelease && mc.getWindow() != null) {
+            long win = mc.getWindow().getWindow();
+            if (GLFW.glfwGetMouseButton(win, GLFW.GLFW_MOUSE_BUTTON_LEFT) != GLFW.GLFW_PRESS
+                    && GLFW.glfwGetMouseButton(win, GLFW.GLFW_MOUSE_BUTTON_RIGHT) != GLFW.GLFW_PRESS) waitRelease = false;
+        }
+        while (ADVANCE.consumeClick()) {
+            if (mc.screen == null) advance();
+        }
+        // Perda do interlocutor (sumiu, outro mundo, longe demais): encerra sem duplicar nada.
+        if (session != 0 && mc.level != null && mc.player != null) {
+            net.minecraft.world.entity.Entity e = mc.level.getEntity(partner);
+            if (e == null || !e.isAlive() || e.distanceTo(mc.player) > 22 || !mc.player.isAlive()) {
+                dialogue.clear();
+                closeSession();
+                Voices.cut();
+            }
+        }
+    }
+
+    /** Clique durante uma cena: avança uma vez por pressão (segurar não repete). */
+    public static void click() {
+        if (!waitRelease) {
+            advance();
+            waitRelease = true;
+        }
+    }
+
+    /** Durante a conversa (ou até soltar o botão que a abriu/fechou) o clique não ataca nem abre outro NPC. */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void clicks(InputEvent.InteractionKeyMappingTriggered event) {
+        if (Cinema.active()) return; // as cenas tratam o clique (Cinema.lockUse)
+        if (session == 0 && dialogue.isEmpty() && !waitRelease) return;
+        event.setCanceled(true);
+        event.setSwingHand(false);
+        if (!waitRelease && !event.isPickBlock()) {
+            advance();
+            waitRelease = true;
+        }
     }
 
     @SubscribeEvent
     public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
-        clear();
+        Voices.cut();
+        dialogue.clear();
+        notice = null;
+        hint = null;
+        bark = null;
+        session = 0;
+        partner = -1;
         com.ohm.client.ClientState.reset();
     }
 }

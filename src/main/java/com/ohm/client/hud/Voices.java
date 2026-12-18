@@ -3,7 +3,6 @@ package com.ohm.client.hud;
 import com.ohm.OhmMod;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 
@@ -12,8 +11,8 @@ import java.nio.file.Path;
 import java.util.List;
 
 /**
- * Vozes curtas no estilo de RPG pixelado: um grupo de sílabas sem palavras quando a legenda entra,
- * uma vez por fala, cortado ao avançar ou pular. Timbres por personagem; o do viajante vem de
+ * Vozes no estilo de RPG pixelado: grupos curtos de sílabas encadeados enquanto o texto se revela,
+ * com pausas na pontuação, cortados ao completar, avançar ou pular. Timbres por personagem; o do viajante vem de
  * config/ohm-voz.txt (grave, media, aguda ou muda) e o volume (0 a 1) da segunda linha.
  */
 public final class Voices {
@@ -52,18 +51,36 @@ public final class Voices {
         };
     }
 
-    public static void speak(String speaker, String text) {
+    private static int lastSample = -1;
+
+    /** A voz de quem fala existe? (null, muda ou volume 0 = silêncio, legendas seguem). */
+    public static boolean voiced(String speaker) {
         load();
         String v = voiceOf(speaker);
-        if (v == null || v.equals("muda") || volume <= 0) return;
-        boolean q = text.trim().endsWith("?");
-        String id = "voz_" + v + (q ? "_q" : "");
-        SoundEvent ev = SoundEvent.createVariableRangeEvent(OhmMod.id(id));
-        Minecraft mc = Minecraft.getInstance();
-        cut();
-        mc.getSoundManager().play(new SimpleSoundInstance(ev.getLocation(), SoundSource.VOICE, volume, 1f,
+        return v != null && !v.equals("muda") && volume > 0;
+    }
+
+    /**
+     * Um grupo curto de sílabas (cerca de 0,25 s). A legenda chama a cada grupo enquanto revela o texto;
+     * nunca repete a amostra anterior. {@code rise} usa a entonação de pergunta; {@code pitch} varia o ritmo.
+     */
+    public static void group(String speaker, boolean rise, float pitch) {
+        if (!voiced(speaker)) return;
+        String v = voiceOf(speaker);
+        int k = Math.floorMod(lastSample + 1 + RNG.nextInt(3), 4);
+        lastSample = k;
+        String id = "voz_" + v + (rise ? "_q" : "") + "_" + k;
+        Minecraft.getInstance().getSoundManager().play(new SimpleSoundInstance(OhmMod.id(id), SoundSource.VOICE, volume, pitch,
                 net.minecraft.util.RandomSource.create(), false, 0, net.minecraft.client.resources.sounds.SoundInstance.Attenuation.NONE,
                 0, 0, 0, true));
+    }
+
+    private static final java.util.Random RNG = new java.util.Random();
+
+    /** Compatibilidade: uma fala inteira de uma vez (avisos fora da conversa). */
+    public static void speak(String speaker, String text) {
+        cut();
+        group(speaker, text.trim().endsWith("?"), 1f);
     }
 
     public static void cut() {

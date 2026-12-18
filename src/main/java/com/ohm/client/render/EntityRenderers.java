@@ -94,17 +94,30 @@ public final class EntityRenderers {
         public Devourer(EntityRendererProvider.Context ctx) {
             super(ctx, new DevoradorModel(ctx.bakeLayer(DevoradorModel.LAYER)), 3.3f);
             addLayer(new Glow<>(this, GLOW, (e, pt) -> 0.12f + 0.06f * Mth.sin((e.tickCount + pt) * 0.2f)
-                    + (Math.abs(e.age() - Devorador.PULSE_AT) < 12 ? 0.5f : 0)
+                    + (Math.abs(e.age() - Devorador.ROAR_AT - 6) < 18 && e.state() == Devorador.INTRO ? 0.45f : 0)
                     + (e.exposed() ? 0.7f + 0.15f * Mth.sin((e.tickCount + pt) * 0.25f) : 0)
                     + (e.state() == Devorador.WINDUP && e.attack() == Devorador.PULSE ? 0.5f * Math.min(1, e.stateTick() / 20f) : 0)));
         }
 
-        /** Afundado na fenda enquanto emerge: sobe 6 blocos com desaceleração. */
+        /**
+         * Altura abaixo do chão durante a emergência (blocos), no relógio compartilhado da entidade:
+         * escondido no silêncio, tórax sob as lajes enquanto as garras rompem, puxões até a borda,
+         * raspão da barriga com um último afundar e a altura recuperada.
+         */
         public static float sink(Devorador e, float pt) {
+            if (e.state() != Devorador.INTRO) return 0;
             float a = e.age() + pt;
-            if (a >= Devorador.EMERGE) return 0;
-            float t = Math.max(0, a) / Devorador.EMERGE;
-            return 6f * (float) Math.pow(1 - t, 3);
+            if (a < 14) return 7f;
+            if (a < 42) return Mth.lerp(Mth.clamp((a - 14) / 10f, 0, 1), 7f, 4.2f);
+            if (a < 76) {
+                float k = (a - 42) / 34f;
+                return Mth.lerp(k * k * (3 - 2 * k), 4.2f, 1.3f) + 0.15f * Mth.sin(a * 0.55f) * (1 - k);
+            }
+            if (a < Devorador.EMERGE) {
+                float k = (a - 76) / (Devorador.EMERGE - 76f);
+                return 1.3f * (1 - k) + 0.3f * Mth.sin(k * Mth.PI);
+            }
+            return 0;
         }
 
         @Override

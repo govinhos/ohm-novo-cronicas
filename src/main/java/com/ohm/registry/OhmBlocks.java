@@ -38,6 +38,9 @@ public final class OhmBlocks {
     public static final DeferredBlock<Block> AEVYR_SLATE_MOSSY = BLOCKS.registerSimpleBlock("aevyr_slate_mossy", stone());
     public static final DeferredBlock<Block> WORN_COBBLE = BLOCKS.registerSimpleBlock("worn_cobble", stone());
     public static final DeferredBlock<Block> FISSURE_ROCK = BLOCKS.registerSimpleBlock("fissure_rock", stone().mapColor(MapColor.COLOR_BLACK));
+    /** Lajes da clareira: intacta → rachada → rompida (vira rocha de fenda). Só estas quebram na emergência. */
+    public static final DeferredBlock<Block> ARENA_SLAB = BLOCKS.registerSimpleBlock("arena_slab", stone().mapColor(MapColor.COLOR_GRAY));
+    public static final DeferredBlock<Block> ARENA_SLAB_CRACKED = BLOCKS.registerSimpleBlock("arena_slab_cracked", stone().mapColor(MapColor.COLOR_GRAY));
     public static final DeferredBlock<Block> SILEX_VEIN = BLOCKS.registerSimpleBlock("silex_vein", stone().lightLevel(s -> 4));
     public static final DeferredBlock<Block> RUT_EARTH = BLOCKS.registerSimpleBlock("rut_earth",
             BlockBehaviour.Properties.of().mapColor(MapColor.DIRT).strength(0.6f).sound(SoundType.ROOTED_DIRT));

@@ -428,6 +428,8 @@ if __name__ == "__main__":
             for k, x in enumerate(voice_variants(v, q)):
                 write(f"{ev}_{k}", x)
                 files.append({"name": f"ohm:{ev}_{k}", "volume": 0.55})
+                # Um evento por amostra: a fala encadeia grupos sem repetir o mesmo em seguida.
+                js[f"{ev}_{k}"] = {"sounds": [{"name": f"ohm:{ev}_{k}", "volume": 0.55}]}
             js[ev] = {"sounds": files}
     (OUT.parent / "sounds.json").write_text(json.dumps(js, indent=1), encoding="utf-8")
     print("ok", len(js))

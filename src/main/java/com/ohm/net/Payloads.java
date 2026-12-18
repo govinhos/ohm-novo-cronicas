@@ -88,4 +88,16 @@ public final class Payloads {
             return TYPE;
         }
     }
+
+    /** Servidor → dono: conversa aberta com um NPC (entity = id da entidade) ou encerrada (entity = -1). */
+    public record Talk(int session, int entity) implements CustomPacketPayload {
+        public static final Type<Talk> TYPE = typeOf("talk");
+        public static final StreamCodec<ByteBuf, Talk> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, Talk::session, ByteBufCodecs.VAR_INT, Talk::entity, Talk::new);
+
+        @Override
+        public Type<Talk> type() {
+            return TYPE;
+        }
+    }
 }

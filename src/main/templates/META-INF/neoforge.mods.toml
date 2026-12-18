@@ -22,3 +22,25 @@ type = "required"
 versionRange = "${minecraft_version_range}"
 ordering = "NONE"
 side = "BOTH"
+
+# Integrações opcionais (nenhuma é obrigatória; o OHM funciona sem elas). Ver docs/COMO-ABRIR.md.
+[[dependencies.${mod_id}]]
+modId = "epicfight"
+type = "optional"
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.${mod_id}]]
+modId = "shouldersurfing"
+type = "optional"
+versionRange = "[0,)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.${mod_id}]]
+modId = "geckolib"
+type = "optional"
+versionRange = "[0,)"
+ordering = "NONE"
+side = "BOTH"
