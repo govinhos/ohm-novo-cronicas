@@ -102,6 +102,9 @@ As capturas saem em `game/screenshots/ohm-NN-*.png` e o log mostra cada fase com
 
 ## Histórico de versões
 
+### 0.3.1-claude
+- O rodapé do menu agora lê a versão do próprio mod (antes mostrava 0.1.0 fixo); texto de fim atualizado.
+
 ### 0.3.0-claude
 - **Queda do céu na viagem**: algo cai do lugar onde as estrelas sumiram e atinge a Agulha. São sete planos:
   câmera baixa seguindo a queda, plano aberto do impacto, clarão, animais em pânico, onda vindo pela mata

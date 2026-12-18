@@ -155,7 +155,8 @@ public class OhmTitleScreen extends Screen {
         }
         Component classic = Component.translatable("ohm.menu.classico");
         g.drawString(font, classic, width - font.width(classic) - 6, height - 12, MUTED, false);
-        Component ver = Component.translatable("ohm.menu.versao");
+        Component ver = Component.translatable("ohm.menu.versao", net.neoforged.fml.ModList.get().getModContainerById(com.ohm.OhmMod.MOD_ID)
+                .map(c -> c.getModInfo().getVersion().toString().replace("-claude", "")).orElse("?"));
         g.drawString(font, ver, 6, height - 12, 0xFF5F5848, false);
     }
 

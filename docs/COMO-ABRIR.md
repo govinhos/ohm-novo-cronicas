@@ -1,11 +1,11 @@
-# OHM — As Crônicas de Aevyr · versão 0.3.0-claude
+# OHM — As Crônicas de Aevyr · versão 0.3.1-claude
 
 Fatia jogável da Campanha: **menu → Novo jogo → abertura na carroça → criação do viajante → viagem e
 o ataque → despertar e tutorial → Rastejante de Sílex → luta contra o Devorador de Ecos → portão de Havenfall se abre → cidade viva para explorar**.
 
 ## O que você precisa
 - Minecraft Java **1.21.1** com **NeoForge 21.1.265** (a mesma versão do perfil `OHM-Camera-Teste`).
-- Só um mod: `ohm-0.3.0-claude.jar`. Nada de Epic Fight, Curios, KubeJS etc. nesta versão.
+- Só um mod: `ohm-0.3.1-claude.jar`. Nada de Epic Fight, Curios, KubeJS etc. nesta versão.
 - **Não deixe o `ohm-estrada-*.jar` na mesma pasta `mods`**: os dois usam o id `ohm` e o jogo não abre.
 
 ## Abrir pelo TLauncher (sem mexer nos perfis antigos)
