@@ -11,6 +11,7 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.util.Mth;
+import com.ohm.client.render.art.Mat;
 
 /**
  * Devorador de Ecos (doc 03/25): organismo alterado de seis membros, placas minerais nas
@@ -21,7 +22,9 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
     private final ModelPart root, body, neck, head, jaw, organ;
     private final ModelPart[] legs = new ModelPart[6], shins = new ModelPart[6];
 
-    private final ModelPart jawR;
+    private final ModelPart jawR, discL, discR;
+    private float phaseAt = -1;
+    private boolean phaseSeen;
     private final ModelPart[] throat = new ModelPart[3];
     private final ModelPart[] plates = new ModelPart[3];
 
@@ -35,6 +38,8 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
         head = neck.getChild("head");
         jaw = head.getChild("jaw");
         jawR = head.getChild("jaw_r");
+        discL = head.getChild("disc_l");
+        discR = head.getChild("disc_r");
         for (int i = 0; i < 6; i++) {
             legs[i] = root.getChild("leg" + i);
             shins[i] = legs[i].getChild("shin");
@@ -42,61 +47,117 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
     }
 
     /**
-     * Ficha DEVORADOR-002: frente larga e baixa, dorso mais alto atrás dos ombros, abdômen curto;
-     * garganta com três placas sobre a membrana; cabeça em cunha com maxilar bipartido e discos
-     * sensoriais; antebraços pesados com dois ganchos de sílex (o esquerdo mais curto) e lâmina interna.
+     * 0.6.0 — modelo novo sobre o atlas de materiais (client/render/art/Mat, devorador_ecos.png 512x256).
+     * Anatomia: tórax largo e baixo, dorso alto em placas minerais irregulares com cristais incrustados,
+     * abdômen em três anéis; pescoço com membrana pulsante sob três placas; cabeça em cunha com crista,
+     * maxilar dividido com dentes voltados para dentro e dois discos sensoriais grandes.
+     * Seis membros: dianteiras assimétricas de escavação (a esquerda menor), centrais em arco, traseiras
+     * dobradas como molas. Terra acumulada nas articulações e argila nas extremidades.
+     * Coordenadas do Minecraft (y para baixo), mesma árvore de nomes que as animações usam.
      */
     public static LayerDefinition create() {
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition r = mesh.getRoot();
-        // Peito (frente larga e baixa) como raiz do corpo; dorso e abdômen presos a ele.
-        PartDefinition body = r.addOrReplaceChild("body", CubeListBuilder.create().texOffs(0, 0).addBox(-15, -8, -20, 30, 16, 18), PartPose.offset(0, -11, 2));
-        body.addOrReplaceChild("hump", CubeListBuilder.create().texOffs(0, 34).addBox(-12, -14, 0, 24, 14, 16), PartPose.offsetAndRotation(0, 2, -4, -0.08f, 0, 0));
-        body.addOrReplaceChild("abdomen", CubeListBuilder.create().texOffs(96, 0).addBox(-9, -6, 0, 18, 12, 12), PartPose.offsetAndRotation(0, 1, 11, 0.25f, 0, 0));
+        Mat m = new Mat("v");
+        // Tórax (raiz do corpo), barriga de anéis e o dorso alto.
+        PartDefinition body = Mat.named(r, "body", Mat.BASALT, 0, -11, 2, 0, 0, 0, -15, -8, -20, 30, 16, 18);
+        m.box(body, Mat.INNER, -12, 7.5f, -18, 24, 1.5f, 14);
+        for (int i = 0; i < 3; i++) m.box(body, Mat.EARTH, -13 + i, 6.5f, -17 + i * 5, 26 - 2 * i, 2, 3);
+        PartDefinition hump = Mat.named(body, "hump", Mat.BASALT, 0, 2, -4, -0.08f, 0, 0, -12, -14, 0, 24, 14, 16);
+        m.box(hump, Mat.EARTH, -12.4f, -2, 1, 24.8f, 2.4f, 14);
+        // Abdômen em três anéis que diminuem, bordas de argila.
+        PartDefinition ab = Mat.named(body, "abdomen", Mat.BASALT, 0, 1, 11, 0.25f, 0, 0, -9, -6, 0, 18, 12, 6);
+        m.box(ab, Mat.BASALT, -7.5f, -5, 5.5f, 15, 10, 5);
+        m.box(ab, Mat.BASALT, -5.5f, -4, 10, 11, 8, 4);
+        m.box(ab, Mat.CLAY, -9.3f, -6.3f, 5.2f, 18.6f, 1.2f, 1);
+        m.box(ab, Mat.CLAY, -7.8f, -5.3f, 9.8f, 15.6f, 1.2f, 1);
+        m.box(ab, Mat.FLINT, -1.5f, -3, 13.5f, 3, 5, 3);
+        // Placas dorsais: três grandes (nomeadas; a do meio cai na fase 2) e quatro menores, irregulares.
         float[] pz = {-14, -3, 8};
         float[] py = {-8, -13, -12};
         for (int i = 0; i < 3; i++) {
-            PartDefinition plate = body.addOrReplaceChild("plate" + i, CubeListBuilder.create().texOffs(80, 34).addBox(-11, -4, -5, 22, 4, 10),
-                    PartPose.offsetAndRotation(0, py[i], pz[i], -0.22f + 0.1f * i, 0, 0));
-            plate.addOrReplaceChild("spike_l", CubeListBuilder.create().texOffs(144, 34).addBox(-1, -6, -1, 2, 6, 2), PartPose.offsetAndRotation(-6, -4, 0, 0, 0, -0.35f));
-            plate.addOrReplaceChild("spike_r", CubeListBuilder.create().texOffs(144, 34).addBox(-1, -6, -1, 2, 6, 2), PartPose.offsetAndRotation(6, -4, 0, 0, 0, 0.3f));
+            PartDefinition plate = Mat.named(body, "plate" + i, Mat.BASALT_PLATE, 0, py[i], pz[i], -0.22f + 0.1f * i, 0, (i - 1) * 0.04f,
+                    -11 + i, -4, -5, 22 - i, 4, 10);
+            m.rot(plate, Mat.BASALT_PLATE, -6, -4, 0, 0.1f, 0, -0.35f, -1.5f, -7, -1.5f, 3, 7, 3);
+            m.rot(plate, Mat.BASALT_PLATE, 6, -4, 0, -0.1f, 0, 0.3f, -1.2f, -5.5f, -1.2f, 2.4f, 5.5f, 2.4f);
+            m.rot(plate, Mat.CRYSTAL, 2 - 3 * i, -4, -2 + i, 0.3f, 0.4f, 0.2f, -0.6f, -3, -0.6f, 1.2f, 3, 1.2f);
+            m.box(plate, Mat.EARTH, -10 + i, -0.5f, 4.6f, 20 - i, 1, 1);
         }
-        // Pescoço arqueado; a garganta embaixo tem três placas que se afastam sobre a membrana.
-        PartDefinition neck = body.addOrReplaceChild("neck", CubeListBuilder.create().texOffs(156, 0).addBox(-5, -5, -14, 10, 10, 14), PartPose.offsetAndRotation(0, -2, -19, 0.3f, 0, 0));
-        neck.addOrReplaceChild("organ", CubeListBuilder.create().texOffs(168, 44).addBox(-3, -2, -10, 6, 4, 8), PartPose.offset(0, 5, -1));
+        float[][] small = {{-13, -6, -9, 0.4f}, {13, -6, -7, -0.4f}, {-11, -12, 2, 0.3f}, {11, -11, 4, -0.35f}};
+        for (float[] sp : small) {
+            m.rot(body, Mat.BASALT_PLATE, sp[0], sp[1], sp[2], -0.15f, 0, sp[3], -4, -2, -4, 8, 2.5f, 8);
+        }
+        // Fragmentos minerais incrustados (sílex e cristal).
+        float[][] frag = {{-14, -3, -12}, {14, -1, -16}, {-9, -9, 6}, {8, -14, 0}, {0, -16, 5}, {12, -4, 10}};
+        for (int i = 0; i < frag.length; i++) {
+            float[] f = frag[i];
+            m.rot(body, i % 2 == 0 ? Mat.FLINT : Mat.CRYSTAL, f[0], f[1], f[2], 0.3f * i, 0.5f * i, 0.4f - 0.2f * i,
+                    -0.8f, -2.5f, -0.8f, 1.6f, 2.5f, 1.6f);
+        }
+        // Pescoço arqueado; membrana de garganta (órgão) com três placas que se afastam.
+        PartDefinition neck = Mat.named(body, "neck", Mat.BASALT, 0, -2, -19, 0.3f, 0, 0, -5, -5, -14, 10, 10, 14);
+        m.box(neck, Mat.BASALT_PLATE, -5.5f, -6, -13, 11, 2, 12);
+        m.box(neck, Mat.EARTH, -5.2f, 3.8f, -1.5f, 10.4f, 1.4f, 2);
+        Mat.named(neck, "organ", Mat.MEMBRANE, 0, 5, -1, 0, 0, 0, -3.5f, -2, -10, 7, 4.5f, 8.5f);
         for (int i = 0; i < 3; i++) {
-            neck.addOrReplaceChild("throat" + i, CubeListBuilder.create().texOffs(144, 44).addBox(-4, 0, -2, 8, 2, 4), PartPose.offset(0, 6, -10 + i * 3.5f));
+            Mat.named(neck, "throat" + i, Mat.BASALT_PLATE, 0, 6, -10 + i * 3.5f, 0, 0, 0, -4, 0, -2, 8, 2, 4);
         }
-        // Cabeça em cunha: crânio, focinho estreito, maxilar inferior bipartido e dois discos sensoriais.
-        PartDefinition head = neck.addOrReplaceChild("head", CubeListBuilder.create().texOffs(204, 0).addBox(-7, -5, -10, 14, 10, 10)
-                .texOffs(204, 20).addBox(-5, -3, -18, 10, 6, 8), PartPose.offsetAndRotation(0, 0, -13, -0.2f, 0, 0));
-        head.addOrReplaceChild("jaw", CubeListBuilder.create().texOffs(156, 24).addBox(-6, 0, -12, 6, 3, 12), PartPose.offset(0, 4, -4));
-        head.addOrReplaceChild("jaw_r", CubeListBuilder.create().texOffs(156, 24).mirror().addBox(0, 0, -12, 6, 3, 12), PartPose.offset(0, 4, -4));
-        head.addOrReplaceChild("disc_l", CubeListBuilder.create().texOffs(192, 24).addBox(0, -2.5f, -2.5f, 1, 5, 5), PartPose.offsetAndRotation(7, 0, -3, 0, -0.3f, 0));
-        head.addOrReplaceChild("disc_r", CubeListBuilder.create().texOffs(192, 24).mirror().addBox(-1, -2.5f, -2.5f, 1, 5, 5), PartPose.offsetAndRotation(-7, 0, -3, 0, 0.3f, 0));
-        // Patas: dianteiras pesadas de escavação, centrais abertas em arco, traseiras dobradas como molas.
+        // Cabeça: crânio, crista, focinho estreito, maxilar bipartido e discos sensoriais.
+        PartDefinition head = Mat.named(neck, "head", Mat.BASALT, 0, 0, -13, -0.2f, 0, 0, -7, -5, -10, 14, 10, 10);
+        m.box(head, Mat.BASALT, -5, -3, -18, 10, 6, 8);
+        m.box(head, Mat.BASALT_PLATE, -6, -6.5f, -11, 12, 2, 9);              // crista
+        m.rot(head, Mat.BASALT_PLATE, 0, -6.5f, -2, -0.5f, 0, 0, -3, -4, -1, 6, 4, 3);
+        m.box(head, Mat.DISC, -4.5f, -1.5f, -18.2f, 2.2f, 1, 0.3f);           // fendas de ressonância
+        m.box(head, Mat.DISC, 2.3f, -1.5f, -18.2f, 2.2f, 1, 0.3f);
+        for (int i = 0; i < 4; i++) m.box(head, Mat.IVORY, -4.4f + i * 2.4f, 2.6f, -17.6f, 1.2f, 1.6f, 1.2f);   // dentes de cima
+        PartDefinition jaw = Mat.named(head, "jaw", Mat.BASALT, 0, 4, -4, 0, 0, 0, -6, 0, -12, 6, 3, 12);
+        PartDefinition jawR = Mat.named(head, "jaw_r", Mat.BASALT, 0, 4, -4, 0, 0, 0, 0, 0, -12, 6, 3, 12);
+        for (PartDefinition jw : new PartDefinition[] {jaw, jawR}) {
+            boolean left = jw == jaw;
+            float x0 = left ? -5 : 1;
+            for (int i = 0; i < 3; i++) m.box(jw, Mat.IVORY, x0 + (left ? 3.4f : 0.6f) - i * (left ? 0 : 0), -1.4f, -11 + i * 3, 1, 1.6f, 1);
+            m.rot(jw, Mat.IVORY, left ? -5.5f : 5.5f, 1, -12, -0.4f, 0, left ? 0.3f : -0.3f, -0.6f, -3, -0.6f, 1.2f, 3.5f, 1.2f);   // presa
+            m.box(jw, Mat.CLAY, x0, 2.6f, -12, 5, 0.6f, 12);
+        }
+        for (int s = -1; s <= 1; s += 2) {
+            PartDefinition disc = Mat.named(head, s < 0 ? "disc_r" : "disc_l", Mat.BASALT_PLATE, s * 7, -0.5f, -3, 0, s * -0.3f, 0,
+                    s < 0 ? -1.2f : 0, -4, -4, 1.2f, 8, 8);
+            m.box(disc, Mat.DISC, s < 0 ? -1.6f : 1.0f, -3, -3, 0.6f, 6, 6);
+        }
+        // Patas.
         float[] lz = {-14, -1, 10};
         for (int i = 0; i < 6; i++) {
             boolean left = i < 3;
             int pair = i % 3;
             float sx = left ? 14 : -14;
-            CubeListBuilder upper = pair == 0
-                    ? CubeListBuilder.create().texOffs(24, 64).addBox(-4, -2, -4, 8, 14, 8)
-                    : CubeListBuilder.create().texOffs(0, 64).addBox(-3, -2, -3, 6, 14, 6);
+            float big = pair == 0 ? (left ? 0.85f : 1.15f) : 1f;      // dianteiras assimétricas
             float spread = pair == 1 ? 0.75f : pair == 2 ? 0.35f : 0.45f;
-            PartDefinition leg = r.addOrReplaceChild("leg" + i, upper,
-                    PartPose.offsetAndRotation(sx, pair == 2 ? -8 : -6, lz[pair] + 2, pair == 2 ? 0.5f : 0, 0, left ? -spread : spread));
-            PartDefinition shin = leg.addOrReplaceChild("shin", CubeListBuilder.create().texOffs(56, 64).addBox(-2.5f, 0, -2.5f, 5, 15, 5),
-                    PartPose.offsetAndRotation(0, 11, 0, pair == 2 ? -0.9f : 0, 0, left ? 0.6f : -0.6f));
+            float uw = pair == 0 ? 8 * big : 6;
+            PartDefinition leg = Mat.named(r, "leg" + i, Mat.BASALT, sx, pair == 2 ? -8 : -6, lz[pair] + 2, pair == 2 ? 0.5f : 0, 0,
+                    left ? -spread : spread, -uw / 2, -2, -uw / 2, uw, 14, uw);
+            m.box(leg, Mat.BASALT_PLATE, -uw / 2 - 0.6f, -3, -uw / 2 - 0.6f, uw + 1.2f, 4, uw + 1.2f);        // ombreira
+            m.box(leg, Mat.EARTH, -uw / 2 + 0.5f, 10.5f, -uw / 2 + 0.5f, uw - 1, 2, uw - 1);                   // terra na junta
+            float sw = pair == 0 ? 5.5f * big : 5;
+            PartDefinition shin = Mat.named(leg, "shin", Mat.BASALT, 0, 11, 0, pair == 2 ? -0.9f : 0, 0, left ? 0.6f : -0.6f,
+                    -sw / 2, 0, -sw / 2, sw, 15 * (pair == 0 ? big : 1), sw);
+            m.box(shin, Mat.CLAY, -sw / 2 - 0.2f, 11 * (pair == 0 ? big : 1), -sw / 2 - 0.2f, sw + 0.4f, 4, sw + 0.4f);
             if (pair == 0) {
-                // Dois ganchos de sílex quebrados e uma lâmina interna; a garra esquerda é mais curta.
-                int hook = left ? 5 : 7;
-                shin.addOrReplaceChild("hook_a", CubeListBuilder.create().texOffs(76, 64).addBox(-1, 0, -1, 2, hook, 2), PartPose.offsetAndRotation(-1.5f, 14, -2, -0.5f, 0, 0));
-                shin.addOrReplaceChild("hook_b", CubeListBuilder.create().texOffs(76, 64).addBox(-1, 0, -1, 2, hook - 1, 2), PartPose.offsetAndRotation(1.5f, 14, -2, -0.45f, 0, 0.1f));
-                shin.addOrReplaceChild("blade", CubeListBuilder.create().texOffs(84, 64).addBox(-0.5f, 0, -2, 1, 6, 4), PartPose.offsetAndRotation(left ? 2.5f : -2.5f, 8, 0, 0, 0, left ? 0.25f : -0.25f));
+                // Garras de escavação: dois ganchos de sílex, uma lâmina interna e uma unha de pá.
+                float hook = (left ? 5 : 8) * big;
+                m.rot(shin, Mat.FLINT, -1.6f, 15 * big - 1, -2, -0.5f, 0, 0, -1.1f, 0, -1.1f, 2.2f, hook, 2.2f);
+                m.rot(shin, Mat.FLINT, 1.6f, 15 * big - 1, -2, -0.45f, 0, 0.1f, -1.1f, 0, -1.1f, 2.2f, hook - 1, 2.2f);
+                m.rot(shin, Mat.IVORY, -1.6f, 15 * big + hook - 2, -2 - hook * 0.45f, -1.1f, 0, 0, -0.7f, 0, -0.7f, 1.4f, 2.4f, 1.4f);
+                m.rot(shin, Mat.IVORY, 1.6f, 15 * big + hook - 3, -2 - hook * 0.4f, -1.1f, 0, 0, -0.7f, 0, -0.7f, 1.4f, 2.2f, 1.4f);
+                m.rot(shin, Mat.FLINT, left ? 2.8f : -2.8f, 8, 0, 0, 0, left ? 0.25f : -0.25f, -0.5f, 0, -2.2f, 1, 6.5f, 4.4f);
+                m.rot(shin, Mat.BASALT_PLATE, 0, 15 * big - 2, 0, 0.6f, 0, 0, -sw / 2, 0, -1, sw, 4, 2.5f);
+            } else {
+                // Pé: três dedos de pedra com terra.
+                for (int t = -1; t <= 1; t++) {
+                    m.rot(shin, Mat.FLINT, t * 1.6f, 14.5f, -0.5f, -0.6f, t * 0.4f, 0, -0.6f, 0, -0.6f, 1.2f, 3.2f, 1.2f);
+                }
             }
         }
-        return LayerDefinition.create(mesh, 256, 128);
+        return LayerDefinition.create(mesh, 512, 256);
     }
 
     @Override
@@ -129,6 +190,9 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
         // Abaixo de meia vida uma placa do dorso se solta (fica no chão como sinal da fase 2).
         plates[1].visible = !e.phase2();
         fight(e, limb, limbAmt, ageInTicks);
+        listen(e, ageInTicks, limbAmt);
+        phaseTransition(e, ageInTicks);
+        death(e, ageInTicks);
         // Maxilar bipartido: as metades seguem a abertura e se afastam para os lados.
         jawR.xRot = jaw.xRot;
         jaw.yRot = 0.35f * Math.max(0, jaw.xRot - 0.2f);
@@ -169,6 +233,75 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
             neck.xRot += 0.3f * k;
             gait(limb, limbAmt);
         }
+    }
+
+    /**
+     * Escuta (0.6.0): parado, ele congela, abre os discos sensoriais e inclina a cabeça para o lado do som;
+     * os discos tremem como membranas. Andando, o corpo pesa: abaixa e balança de um lado para o outro.
+     */
+    private void listen(Devorador e, float t, float limbAmt) {
+        int st = e.state();
+        if (st == Devorador.INTRO || e.isDeadOrDying()) return;
+        float still = Mth.clamp(1 - limbAmt * 3, 0, 1);
+        if (st == Devorador.WAIT || st == Devorador.CHASE || st == Devorador.RECOVER) {
+            float cyc = Mth.sin(t * 0.045f);
+            float listening = still * Mth.clamp((cyc - 0.2f) * 2, 0, 1);
+            head.zRot += 0.28f * listening * Mth.sin(t * 0.011f + 1);
+            neck.xRot -= 0.12f * listening;
+            discL.yRot -= 0.5f * listening;
+            discR.yRot += 0.5f * listening;
+            discL.zRot = discR.zRot = Mth.sin(t * 2.1f) * 0.05f * listening;
+            body.y += 0.6f * listening;
+        }
+        // Caminhada pesada: o peso passa de um tripé para o outro.
+        float walk = Math.min(1, limbAmt * 2);
+        body.zRot += Mth.sin(e.walkAnimation.position() * 0.5f) * 0.06f * walk;
+        body.y += Math.abs(Mth.cos(e.walkAnimation.position() * 0.5f)) * 1.2f * walk;
+        neck.xRot += Mth.sin(e.walkAnimation.position() * 1.0f) * 0.05f * walk;
+    }
+
+    /** Transição de fase: ao perder a placa ele se curva de dor, estremece e volta mais baixo e aberto. */
+    private void phaseTransition(Devorador e, float t) {
+        if (!e.phase2()) {
+            phaseSeen = false;
+            return;
+        }
+        if (!phaseSeen) {
+            phaseSeen = true;
+            phaseAt = t;
+        }
+        float k = t - phaseAt;
+        if (k < 40) {
+            float b = bell(k, 0, 40);
+            body.xRot += 0.25f * b;
+            body.zRot += Mth.sin(k * 1.9f) * 0.05f * b;
+            neck.xRot -= 0.6f * b;
+            jaw.xRot += 0.7f * b;
+            openThroat(b);
+        }
+        // Fase 2: postura mais baixa, patas dianteiras mais abertas.
+        body.y += 1.2f;
+        legs[0].zRot -= 0.12f;
+        legs[3].zRot += 0.12f;
+    }
+
+    /** Morte: as patas cedem uma a uma, o tórax desaba e o pescoço cai de lado; a membrana apaga. */
+    private void death(Devorador e, float t) {
+        if (!e.isDeadOrDying()) return;
+        float d = e.deathTime + (t - e.tickCount);
+        float k = Mth.clamp(d / 18f, 0, 1);
+        for (int i = 0; i < 6; i++) {
+            float ki = Mth.clamp((d - i * 2) / 12f, 0, 1);
+            legs[i].zRot *= 1 + 1.4f * ki;
+            shins[i].xRot += 0.6f * ki;
+        }
+        body.y += 7 * k * k;
+        body.zRot += 0.18f * k;
+        neck.xRot += 0.55f * k;
+        neck.yRot += 0.6f * k;
+        head.zRot += 0.4f * k;
+        jaw.xRot += 0.45f * k;
+        organ.xScale = organ.yScale = organ.zScale = 1 - 0.35f * k;
     }
 
     /** Seis patas em dois tripés alternados: dianteira e traseira de um lado com a central do outro. */

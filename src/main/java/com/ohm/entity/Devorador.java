@@ -293,6 +293,7 @@ public class Devorador extends PathfinderMob {
         if (nowPhase2 && !phase2) {
             phase2 = true;
             entityData.set(PHASE2, true);
+            dropPlate();
             sound(OhmSounds.DEVOURER_ROAR.get(), 4.0f, 0.85f);
             onPhase2.accept(this);
         }
@@ -387,6 +388,25 @@ public class Devorador extends PathfinderMob {
         }
     }
 
+    /**
+     * 0.6.0: a placa do meio do dorso se desprende de verdade: vira um bloco em queda livre que tomba ao lado
+     * do corpo e fica no chão da arena (o modelo esconde a placa no mesmo instante).
+     */
+    private void dropPlate() {
+        if (!(level() instanceof ServerLevel sl)) return;
+        Vec3 side = new Vec3(-Mth.sin(getYRot() * Mth.DEG_TO_RAD + Mth.HALF_PI), 0, Mth.cos(getYRot() * Mth.DEG_TO_RAD + Mth.HALF_PI));
+        BlockPos at = BlockPos.containing(position().add(side.scale(2.5)).add(0, 4.5, 0));
+        for (int i = 0; i < 4 && !sl.getBlockState(at).isAir(); i++) at = at.above();
+        if (!sl.getBlockState(at).isAir()) return;
+        net.minecraft.world.level.block.state.BlockState st = com.ohm.registry.OhmBlocks.DEVOURER_PLATE.get().defaultBlockState()
+                .setValue(com.ohm.registry.OhmBlocks.Facing.FACING, getDirection());
+        net.minecraft.world.entity.item.FallingBlockEntity fb = net.minecraft.world.entity.item.FallingBlockEntity.fall(sl, at, st);
+        fb.setDeltaMovement(side.x * 0.25, 0.15, side.z * 0.25);
+        fb.dropItem = false;
+        sl.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK,
+                com.ohm.registry.OhmBlocks.FISSURE_ROCK.get().defaultBlockState()), at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 30, 0.8, 0.4, 0.8, 0.1);
+    }
+
     /** DEVORADOR-002: primeiro ciclo previsível (garra → investida → pulso); depois nunca repete o mesmo golpe seguido. */
     private int choose(ServerPlayer p, double d) {
         boolean los = hasLineOfSight(p);
@@ -396,12 +416,16 @@ public class Devorador extends PathfinderMob {
             // Ensina na ordem; se falta distância para o golpe da vez, reposiciona em vez de trocar de golpe.
             int want = new int[] {CLAW, CHARGE, PULSE}[attacksDone];
             if (want == CLAW && canClaw || want == CHARGE && canCharge || want == PULSE && canPulse) pick = want;
-            else if (want == CHARGE && d <= 7 && retreatTries >= 2) {
-                // Duas tentativas sem espaço: vai para a faixa livre do centro da arena e ensina o pulso no lugar.
+            else if (want == CHARGE && retreatTries >= 2 && d > 3 && los) {
+                // 0.6.0: sem espaço depois de duas tentativas, a investida curta ainda é ensinada
+                // (antes ela era pulada e o tutorial seguia sem ela).
+                pick = CHARGE;
+                retreatTries = 0;
+            } else if (want == CHARGE && retreatTries >= 2 && retreat <= 0) {
+                // Jogador colado: vai para a faixa livre do centro e tenta de novo de lá.
                 BlockPos f = fissure();
                 getNavigation().moveTo(f.getX() + 0.5, getY(), f.getZ() + 0.5, 1.0);
-                retreatTries = 0;
-                attacksDone++; // a investida será ensinada no próximo ciclo
+                retreat = 30;
                 cooldown = 12;
                 return NONE;
             } else {

@@ -75,6 +75,32 @@ public final class OhmBlocks {
     public static final DeferredBlock<Block> AETHARI_CORE = BLOCKS.registerSimpleBlock("aethari_core",
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(-1f, 3_600_000f).sound(SoundType.AMETHYST).lightLevel(s -> 13));
 
+    // 0.6.0 — Eldhollow: árvore-cobre, estrada e chão da mata (texturas em tools/gen_art.py)
+    public static final DeferredBlock<RotatedPillarBlock> COPPER_BARK = BLOCKS.registerBlock("copper_bark",
+            RotatedPillarBlock::new, wood().mapColor(MapColor.TERRACOTTA_BROWN).strength(3f));
+    public static final DeferredBlock<LeavesBlock> COPPER_LEAVES = BLOCKS.registerBlock("copper_leaves",
+            LeavesBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(0.2f).randomTicks()
+                    .sound(SoundType.AZALEA_LEAVES).noOcclusion().isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false)
+                    .pushReaction(PushReaction.DESTROY));
+    public static final DeferredBlock<Block> PACKED_EARTH = BLOCKS.registerSimpleBlock("packed_earth",
+            BlockBehaviour.Properties.of().mapColor(MapColor.DIRT).strength(0.7f).sound(SoundType.ROOTED_DIRT));
+    public static final DeferredBlock<Block> ROAD_GRAVEL = BLOCKS.registerSimpleBlock("road_gravel",
+            BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(0.7f).sound(SoundType.GRAVEL));
+    public static final DeferredBlock<LumeBloom> ELD_FLOWER = BLOCKS.registerBlock("eld_flower", LumeBloom::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).noCollission().instabreak()
+                    .sound(SoundType.GRASS).offsetType(BlockBehaviour.OffsetType.XZ).pushReaction(PushReaction.DESTROY));
+    public static final DeferredBlock<LumeBloom> MOSS_MUSHROOM = BLOCKS.registerBlock("moss_mushroom", LumeBloom::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GREEN).noCollission().instabreak()
+                    .sound(SoundType.FUNGUS).lightLevel(s -> 3).offsetType(BlockBehaviour.OffsetType.XZ).pushReaction(PushReaction.DESTROY));
+    public static final DeferredBlock<Flat> PUDDLE = BLOCKS.registerBlock("puddle", Flat::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.WATER).noCollission().instabreak().sound(SoundType.MUD).noOcclusion()
+                    .pushReaction(PushReaction.DESTROY));
+    public static final DeferredBlock<Facing> TRADE_SIGN = BLOCKS.registerBlock("trade_sign", Facing::new,
+            wood().noOcclusion());
+    /** Placa dorsal do Devorador: cai do dorso na fase 2 e fica no chão da arena. */
+    public static final DeferredBlock<Facing> DEVOURER_PLATE = BLOCKS.registerBlock("devourer_plate", Facing::new,
+            stone().noOcclusion().strength(-1f, 3_600_000f));
+
     private OhmBlocks() {}
 
     public static void init(IEventBus bus) {
@@ -103,6 +129,51 @@ public final class OhmBlocks {
         @Override
         protected boolean mayPlaceOn(BlockState state, BlockGetter level, BlockPos pos) {
             return state.isSolid();
+        }
+    }
+
+    /** Bloco fino sem colisão (poça). */
+    public static final class Flat extends Block {
+        private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 1, 16);
+
+        public Flat(BlockBehaviour.Properties p) {
+            super(p);
+        }
+
+        @Override
+        protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+            return SHAPE;
+        }
+    }
+
+    /** Bloco decorativo voltado para um lado (placa comercial, placa do Devorador). */
+    public static final class Facing extends net.minecraft.world.level.block.HorizontalDirectionalBlock {
+        public static final MapCodec<Facing> CODEC = simpleCodec(Facing::new);
+        private static final VoxelShape SHAPE = Block.box(1, 0, 1, 15, 10, 15);
+
+        public Facing(BlockBehaviour.Properties p) {
+            super(p);
+            registerDefaultState(stateDefinition.any().setValue(FACING, net.minecraft.core.Direction.NORTH));
+        }
+
+        @Override
+        protected MapCodec<? extends net.minecraft.world.level.block.HorizontalDirectionalBlock> codec() {
+            return CODEC;
+        }
+
+        @Override
+        protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> b) {
+            b.add(FACING);
+        }
+
+        @Override
+        public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext ctx) {
+            return defaultBlockState().setValue(FACING, ctx.getHorizontalDirection().getOpposite());
+        }
+
+        @Override
+        protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+            return SHAPE;
         }
     }
 

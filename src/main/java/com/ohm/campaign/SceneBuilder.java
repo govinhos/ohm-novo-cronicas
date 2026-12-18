@@ -36,7 +36,7 @@ import java.util.Random;
  * passagem do Rastejante, clareira e a Agulha Aethari (marco visível acima das copas).
  */
 public final class SceneBuilder {
-    public static final int SCENE_VERSION = 5;
+    public static final int SCENE_VERSION = 6; // 0.6.0: estrada em S e mata nova (exige campanha nova)
     private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
     private final ServerLevel level;
@@ -57,6 +57,9 @@ public final class SceneBuilder {
         long t0 = System.nanoTime();
         SceneBuilder b = new SceneBuilder(level);
         int city = 0;
+        if (st.version >= 1 && st.version < 6) {
+            OhmMod.LOGGER.warn("[OHM] Este mundo foi criado antes da 0.6.0 (estrada antiga). Comece um Novo Jogo para ver a estrada em S e a mata nova.");
+        }
         if (st.version >= 1) {
             if (st.version == 1) b.havenfall(); // mundo da 0.1.0: acrescenta o portão de Havenfall
             if (st.version < 4) { st.wreck = true; b.migrate4(); } // destroço antigo já existe
@@ -114,6 +117,23 @@ public final class SceneBuilder {
         bossFissure();
         havenfall();
         riderTess(); // o destroço só nasce depois do tombamento (ver wreck)
+        animals();
+    }
+
+    /** Pequenos animais da mata (0.6.0): coelhos e raposas longe da estrada, presos ao cenário. */
+    private void animals() {
+        for (int i = 0; i < 14; i++) {
+            int x = Layout.MIN_X + 30 + rng.nextInt(Layout.MAX_X - Layout.MIN_X - 60);
+            int side = rng.nextBoolean() ? 1 : -1;
+            int z = (int) Math.round(Layout.roadZ(x) + side * (9 + rng.nextInt(20)));
+            int y = surface(x, z) + 1;
+            if (!get(x, y, z).isAir() || !get(x, y + 1, z).isAir()) continue;
+            net.minecraft.world.entity.Mob mob = (i % 4 == 3 ? net.minecraft.world.entity.EntityType.FOX : net.minecraft.world.entity.EntityType.RABBIT).create(level);
+            if (mob == null) continue;
+            mob.moveTo(x + 0.5, y, z + 0.5, rng.nextFloat() * 360, 0);
+            mob.setPersistenceRequired();
+            level.addFreshEntity(mob);
+        }
     }
 
     /** Mundos até a 0.3.x: o destroço já existe; troca o passageiro do interior e tira os NPCs antigos. */
@@ -163,25 +183,75 @@ public final class SceneBuilder {
         return OhmBlocks.FOREST_LOAM.get().defaultBlockState();
     }
 
+    /**
+     * Estrada da caravana (0.6.0): sulcos fundos das rodas, terra compactada com marcas de casco no meio,
+     * cascalho irregular, pedras meio enterradas, poças nos sulcos e capim invadindo as margens.
+     */
     private void road() {
+        BlockState rut = OhmBlocks.RUT_EARTH.get().defaultBlockState();
+        BlockState packed = OhmBlocks.PACKED_EARTH.get().defaultBlockState();
+        BlockState gravel = OhmBlocks.ROAD_GRAVEL.get().defaultBlockState();
         for (int x = Layout.MIN_X + 20; x <= Layout.MAX_X; x++) {
             double cz = Layout.roadZ(x);
-            for (int z = (int) Math.floor(cz - 3); z <= (int) Math.ceil(cz + 3); z++) {
+            for (int z = (int) Math.floor(cz - 4); z <= (int) Math.ceil(cz + 4); z++) {
                 double d = Math.abs(z - cz);
                 int y = Layout.GROUND - 1;
-                if (d <= 2.3) {
-                    // Sulcos das rodas a ±1,3 da linha central; pedra gasta no meio.
-                    boolean rut = Math.abs(d - 1.3) < 0.5;
-                    BlockState s = rut ? OhmBlocks.RUT_EARTH.get().defaultBlockState()
-                            : (rng.nextInt(5) == 0 ? Blocks.COARSE_DIRT.defaultBlockState() : OhmBlocks.WORN_COBBLE.get().defaultBlockState());
+                if (d <= 2.4) {
                     for (int yy = y + 1; yy <= y + 4; yy++) {
                         set(x, yy, z, Blocks.AIR.defaultBlockState());
                     }
+                    boolean inRut = Math.abs(d - 1.3) < 0.5;
+                    double patch = Math.sin(x * 0.21 + z * 0.7) + Math.sin(x * 0.07);
+                    BlockState s;
+                    if (inRut) s = rut;
+                    else if (patch > 1.1) s = gravel;
+                    else if (d < 0.8) s = packed;                       // marcas de casco no meio
+                    else s = rng.nextInt(6) == 0 ? Blocks.COARSE_DIRT.defaultBlockState()
+                            : rng.nextInt(3) == 0 ? gravel : OhmBlocks.WORN_COBBLE.get().defaultBlockState();
                     set(x, y, z, s);
-                } else if (d <= 3.2 && rng.nextInt(3) == 0) {
-                    set(x, y, z, Blocks.COARSE_DIRT.defaultBlockState());
+                    // Poças nos sulcos, nas partes baixas da curva.
+                    if (inRut && rng.nextInt(26) == 0) set(x, y + 1, z, OhmBlocks.PUDDLE.get());
+                } else if (d <= 3.6) {
+                    // Margem: terra solta, pedras meio enterradas e capim tomando a beira.
+                    int top = surface(x, z);
+                    if (top <= y && rng.nextInt(3) == 0) set(x, y, z, Blocks.COARSE_DIRT.defaultBlockState());
+                    if (rng.nextInt(17) == 0 && top <= y) set(x, y, z, OhmBlocks.AEVYR_SLATE_MOSSY.get());
+                    if (rng.nextInt(4) == 0 && get(x, top + 1, z).isAir()) set(x, top + 1, z, rng.nextInt(5) == 0 ? Blocks.FERN : Blocks.SHORT_GRASS);
                 }
             }
+        }
+        fences();
+        tradeSigns();
+    }
+
+    /** Cercas antigas quebradas acompanhando trechos da estrada (com falhas e mourões caídos). */
+    private void fences() {
+        for (int x = -50; x < 130; x++) {
+            if ((x / 22) % 3 == 1 || Math.abs(x - Layout.CRASH_X) < 14) continue;
+            double cz = Layout.roadZ(x) + ((x / 66) % 2 == 0 ? 5.2 : -5.2);
+            int z = (int) Math.round(cz);
+            int y = surface(x, z) + 1;
+            if (!get(x, y, z).isAir() || rng.nextInt(7) == 0) continue;   // falha na cerca
+            if (x % 5 == 0) {
+                set(x, y, z, Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState());   // mourão
+                if (rng.nextInt(3) > 0) set(x, y + 1, z, Blocks.SPRUCE_FENCE);
+            } else if (rng.nextInt(4) > 0) {
+                set(x, y, z, Blocks.SPRUCE_FENCE);
+            } else if (get(x, y - 1, z).isSolid()) {
+                set(x, y, z, Blocks.SPRUCE_TRAPDOOR.defaultBlockState()
+                        .setValue(net.minecraft.world.level.block.TrapDoorBlock.HALF, net.minecraft.world.level.block.state.properties.Half.BOTTOM));   // tábua caída
+            }
+        }
+    }
+
+    /** Placas comerciais da Companhia nas curvas (voltadas para a estrada). */
+    private void tradeSigns() {
+        int[] xs = {-34, 30, 88, 184};
+        for (int x : xs) {
+            double cz = Layout.roadZ(x);
+            int z = (int) Math.round(cz - 4.6);
+            int y = surface(x, z) + 1;
+            set(x, y, z, OhmBlocks.TRADE_SIGN.get().defaultBlockState().setValue(OhmBlocks.Facing.FACING, Direction.SOUTH));
         }
     }
 
@@ -208,6 +278,10 @@ public final class SceneBuilder {
                     continue;
                 }
                 double dRoad = Math.abs(z - Layout.roadZ(x));
+                if (dRoad < 34 && rng.nextInt(100) < 45) {
+                    copperTree(x, surface(x, z) + 1, z);     // a árvore característica de Eldhollow
+                    continue;
+                }
                 boolean giant = dRoad < 18 && rng.nextInt(3) == 0;
                 giantTree(x, surface(x, z) + 1, z, giant);
             }
@@ -251,6 +325,77 @@ public final class SceneBuilder {
                 set(bx, by + s / 3, bz, bark.setValue(RotatedPillarBlock.AXIS, Math.abs(Math.cos(a)) > 0.7 ? Direction.Axis.X : Direction.Axis.Z));
             }
             canopyBlob(cxm + Math.cos(a) * len, by + len / 3.0 + 1, czm + Math.sin(a) * len, r - 2, 2);
+        }
+    }
+
+    /**
+     * Árvore-cobre de Eldhollow (0.6.0): tronco inclinado que afina, raízes expostas, galhos longos que sobem
+     * em degrau e copas achatadas em camadas de folhas cor de cobre. A silhueta é de guarda-chuvas sobrepostos,
+     * reconhecível de longe contra o céu.
+     */
+    private void copperTree(int x, int y, int z) {
+        BlockState bark = OhmBlocks.COPPER_BARK.get().defaultBlockState();
+        int h = 12 + rng.nextInt(10);
+        double leanA = rng.nextDouble() * Math.PI * 2, lean = 0.12 + rng.nextDouble() * 0.18;
+        double tx = x, tz = z;
+        int thick = h > 17 ? 2 : 1;
+        for (int dy = -1; dy < h; dy++) {
+            if (dy > 2) {
+                tx += Math.cos(leanA) * lean;
+                tz += Math.sin(leanA) * lean;
+            }
+            int w = dy < h * 0.55 ? thick : 1;
+            for (int ax = 0; ax < w; ax++) {
+                for (int az = 0; az < w; az++) {
+                    set((int) Math.round(tx) + ax, y + dy, (int) Math.round(tz) + az, bark);
+                }
+            }
+        }
+        // Raízes expostas que arqueiam e mergulham no solo.
+        for (int i = 0; i < 4 + rng.nextInt(2); i++) {
+            double a = i * Math.PI / 2 + rng.nextDouble() * 0.8;
+            int len = 2 + rng.nextInt(3);
+            for (int s = 1; s <= len; s++) {
+                int rx = (int) Math.round(x + Math.cos(a) * s), rz = (int) Math.round(z + Math.sin(a) * s);
+                int ry = y + (s == 1 ? 1 : 0) - (s == len ? 1 : 0);
+                set(rx, ry, rz, bark.setValue(RotatedPillarBlock.AXIS, Math.abs(Math.cos(a)) > 0.7 ? Direction.Axis.X : Direction.Axis.Z));
+                if (s == 2 && rng.nextInt(2) == 0) set(rx, ry + 1, rz, Blocks.MOSS_CARPET);
+            }
+        }
+        int topX = (int) Math.round(tx), topZ = (int) Math.round(tz), topY = y + h;
+        // Copa principal e três ou quatro galhos com camadas.
+        flatCanopy(topX + 0.5, topY, topZ + 0.5, 5 + rng.nextInt(2));
+        int branches = 3 + rng.nextInt(2);
+        for (int i = 0; i < branches; i++) {
+            double a = leanA + Math.PI * 0.4 + i * (Math.PI * 2 / branches) + rng.nextDouble() * 0.6;
+            int by = y + (int) (h * (0.5 + 0.3 * rng.nextDouble()));
+            double fx = x + (tx - x) * (by - y) / (double) h, fz = z + (tz - z) * (by - y) / (double) h;
+            int len = 3 + rng.nextInt(4);
+            double bx = fx, bz = fz;
+            for (int s = 1; s <= len; s++) {
+                bx = fx + Math.cos(a) * s;
+                bz = fz + Math.sin(a) * s;
+                set((int) Math.round(bx), by + s / 2, (int) Math.round(bz),
+                        bark.setValue(RotatedPillarBlock.AXIS, Math.abs(Math.cos(a)) > 0.7 ? Direction.Axis.X : Direction.Axis.Z));
+            }
+            flatCanopy(bx + 0.5, by + len / 2 + 1, bz + 0.5, 3 + rng.nextInt(2));
+        }
+    }
+
+    /** Copa achatada (raio r, uma camada e meia de altura) de folhas de cobre, com fios pendentes. */
+    private void flatCanopy(double cx, double cy, double cz, int r) {
+        BlockState leaves = OhmBlocks.COPPER_LEAVES.get().defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
+        for (int x = (int) (cx - r); x <= cx + r; x++) {
+            for (int z = (int) (cz - r); z <= cz + r; z++) {
+                for (int y = (int) cy - 1; y <= cy + 1; y++) {
+                    double dy = (y - cy) / 1.4;
+                    double d = Mth.square((x - cx) / r) + Mth.square((z - cz) / r) + dy * dy * 1.2 + (y > cy ? 0.35 : 0);
+                    if (d < 1 - rng.nextDouble() * 0.22 && get(x, y, z).isAir()) {
+                        set(x, y, z, leaves);
+                        if (y == (int) cy - 1 && rng.nextInt(14) == 0) vineDown(x, y - 1, z);
+                    }
+                }
+            }
         }
     }
 
@@ -305,11 +450,36 @@ public final class SceneBuilder {
                 } else if (d < 7 && roll < 16 && (x / 6) % 3 != 0) {
                     // Lumes acompanham a beira da estrada: trilha luminosa até a clareira.
                     set(x, y, z, lume);
+                } else if (roll < 18) {
+                    set(x, y, z, OhmBlocks.ELD_FLOWER.get());                       // flor pequena de Eldhollow
+                } else if (roll < 20 && d > 6) {
+                    set(x, y, z, rng.nextInt(3) == 0 ? OhmBlocks.MOSS_MUSHROOM.get()
+                            : rng.nextBoolean() ? Blocks.BROWN_MUSHROOM : Blocks.RED_MUSHROOM);
+                } else if (roll < 24 && d > 5) {
+                    set(x, y, z, Blocks.MOSS_CARPET);
+                } else if (roll == 98 && d > 9 && rng.nextInt(3) == 0) {
+                    fallenLog(x, y, z);
                 } else if (roll == 99 && d > 8) {
                     boulder(x, y - 1, z, 1 + rng.nextInt(2));
                 }
             }
         }
+    }
+
+    /** Tronco caído com musgo por cima e cogumelos nas pontas. */
+    private void fallenLog(int x, int y, int z) {
+        boolean alongX = rng.nextBoolean();
+        int len = 4 + rng.nextInt(4);
+        BlockState bark = (rng.nextBoolean() ? OhmBlocks.COPPER_BARK : OhmBlocks.ANCIENT_BARK).get().defaultBlockState()
+                .setValue(RotatedPillarBlock.AXIS, alongX ? Direction.Axis.X : Direction.Axis.Z);
+        for (int i = 0; i < len; i++) {
+            int lx = alongX ? x + i : x, lz = alongX ? z : z + i;
+            if (Math.abs(lz - Layout.roadZ(lx)) < 4 || !get(lx, y, lz).canBeReplaced()) return;
+            set(lx, y, lz, bark);
+            if (get(lx, y + 1, lz).isAir() && rng.nextInt(3) > 0) set(lx, y + 1, lz, Blocks.MOSS_CARPET);
+        }
+        int ex = alongX ? x + len : x, ez = alongX ? z : z + len;
+        if (get(ex, y, ez).isAir()) set(ex, y, ez, OhmBlocks.MOSS_MUSHROOM.get());
     }
 
     private void boulder(int x, int y, int z, int r) {
@@ -318,6 +488,9 @@ public final class SceneBuilder {
                 for (int dy = 0; dy <= r; dy++) {
                     if (dx * dx + dz * dz + dy * dy * 2 <= r * r + 1) {
                         set(x + dx, y + dy, z + dz, (dy == r || rng.nextBoolean() ? OhmBlocks.AEVYR_SLATE_MOSSY : OhmBlocks.AEVYR_SLATE).get());
+                        if (dy == r && get(x + dx, y + dy + 1, z + dz).isAir() && rng.nextBoolean()) {
+                            set(x + dx, y + dy + 1, z + dz, Blocks.MOSS_CARPET);
+                        }
                     }
                 }
             }

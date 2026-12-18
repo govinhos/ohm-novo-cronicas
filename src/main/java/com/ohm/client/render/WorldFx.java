@@ -7,6 +7,9 @@ import com.ohm.OhmMod;
 import com.ohm.campaign.Layout;
 import com.ohm.client.ClientState;
 import com.ohm.client.cinema.Cinema;
+import com.ohm.client.render.art.CarriageModel;
+import com.ohm.client.render.art.CoachmanModel;
+import com.ohm.client.render.art.DraftHorseModel;
 import com.ohm.registry.OhmBlocks;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -55,6 +58,9 @@ public final class WorldFx {
         @SubscribeEvent
         public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
             event.registerLayerDefinition(DRAFT, WorldFx::draftLayer);
+            event.registerLayerDefinition(CarriageModel.LAYER, CarriageModel::create);
+            event.registerLayerDefinition(DraftHorseModel.LAYER, DraftHorseModel::create);
+            event.registerLayerDefinition(CoachmanModel.LAYER, CoachmanModel::create);
         }
     }
 
@@ -108,87 +114,146 @@ public final class WorldFx {
         }
     }
 
-    // ------------------------------------------------------------------ carroça
+    // ------------------------------------------------------------------ carruagem (0.6.0)
+    private static CarriageModel carriage;
+    private static DraftHorseModel horse;
+    private static CoachmanModel coachman;
+    private static float lastTravel;
+    /** Parelha: centro de cada cavalo no espaço da carruagem (px). */
+    private static final float HORSE_X = 11, HORSE_Z = -88;
+
+    /**
+     * Carruagem da Companhia com condutor e parelha (modelos próprios em client/render/art), rédeas
+     * das mãos de Hale ao freio de cada cavalo e tirantes até o balancim. As lanternas iluminam por conta própria.
+     */
     private static void wagon(Minecraft mc, PoseStack pose, MultiBufferSource buf, Vec3 w, float pt) {
+        if (carriage == null) {
+            carriage = new CarriageModel(mc.getEntityModels().bakeLayer(CarriageModel.LAYER));
+            horse = new DraftHorseModel(mc.getEntityModels().bakeLayer(DraftHorseModel.LAYER));
+            coachman = new CoachmanModel(mc.getEntityModels().bakeLayer(CoachmanModel.LAYER));
+        }
         float t = Cinema.time(pt);
         boolean moving = Cinema.wagonMoving(pt);
         float panic = Cinema.panic(pt);
+        float alarm = Math.max(panic, Cinema.alarm(pt));
+        if (moving) lastTravel = t * 0.12f * 16;
+        float travel = lastTravel;
         int light = LevelRenderer.getLightColor(mc.level, BlockPos.containing(w).above());
         light = Math.max(light & 0xFFFF, 0x50) | (light & 0xFFFF0000);
         pose.mulPose(Axis.YP.rotationDegrees(-Cinema.wagonYaw(w) + 180));
-        float bob = moving ? Mth.sin(t * 0.9f) * 0.03f : 0;
-        pose.translate(0, bob, 0);
-        // Inclinação do acidente: a carroça tomba para o lado direito da estrada.
+        VertexConsumer vc = buf.getBuffer(RenderType.entityCutoutNoCull(CarriageModel.TEX));
+        // Parelha primeiro: não tomba com a caixa, só empina.
+        Vec3[] bits = new Vec3[4];
+        Vec3[] terrets = new Vec3[2];
+        for (int i = 0; i < 2; i++) {
+            float hx = i == 0 ? -HORSE_X : HORSE_X;
+            pose.pushPose();
+            pose.translate(hx / 16f, 0, HORSE_Z / 16f);
+            if (panic > 0) {
+                pose.translate(0, 0, 0.6f);
+                pose.mulPose(Axis.XP.rotationDegrees(panic * (i == 0 ? 34 : 26)));
+                pose.translate(0, 0, -0.6f);
+            }
+            horse.animate(t + i * 9, travel / 28f + i * 0.37f, moving ? 1 : 0, Math.min(1, alarm * (i == 0 ? 1 : 0.85f)));
+            horse.render(pose, vc, light);
+            pose.popPose();
+            Vec3 o = new Vec3(hx, 0, HORSE_Z);
+            bits[i * 2] = horse.bit(-1).add(o);
+            bits[i * 2 + 1] = horse.bit(1).add(o);
+            terrets[i] = horse.terret().add(o);
+        }
+        // Caixa: tomba para o lado direito da estrada no acidente.
         if (panic > 0) {
             pose.translate(0, 0, -1.2f * panic);
             pose.mulPose(Axis.ZP.rotationDegrees(-panic * panic * 62));
             pose.mulPose(Axis.YP.rotationDegrees(panic * 18));
         }
-        BlockRenderDispatcher br = mc.getBlockRenderer();
-        BlockState plank = OhmBlocks.WAGON_PLANK.get().defaultBlockState();
-        BlockState canvas = OhmBlocks.WAGON_CANVAS.get().defaultBlockState();
-        BlockState emblem = OhmBlocks.WAGON_CANVAS_EMBLEM.get().defaultBlockState();
-        BlockState wheel = OhmBlocks.WAGON_WHEEL.get().defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.X);
-        // Caixa: 3 de largura (x -1.5..1.5), 5 de comprimento (z -2.5..2.5), lona em arco.
-        for (int z = 0; z < 5; z++) {
-            for (int x = 0; x < 3; x++) {
-                block(br, pose, buf, plank, x - 1.5f, 0.55f, z - 2.5f, 1, 0.35f, 1, light);
-                boolean wall = x != 1;
-                block(br, pose, buf, z == 2 && wall ? emblem : canvas, x - 1.5f, 0.9f, z - 2.5f, 1, wall ? 1.4f : 0.01f, 1, light);
-            }
-            block(br, pose, buf, canvas, -1.2f, 2.3f, z - 2.5f, 2.4f, 0.45f, 1, light);
-            block(br, pose, buf, canvas, -0.6f, 2.7f, z - 2.5f, 1.2f, 0.25f, 1, light);
-        }
-        // Frente e fundo fechados por lona (a carroça é fechada).
-        block(br, pose, buf, canvas, -1.5f, 0.9f, -2.55f, 3, 1.5f, 0.1f, light);
-        block(br, pose, buf, canvas, -1.5f, 0.9f, 2.45f, 3, 1.5f, 0.1f, light);
-        // Banco do condutor e lanterna.
-        block(br, pose, buf, plank, -1.2f, 1.0f, -3.4f, 2.4f, 0.2f, 0.8f, light);
-        float spin = moving ? t * 0.12f * 57.3f : 0;
-        for (float[] wp : new float[][] {{-1.75f, -1.6f}, {1.55f, -1.6f}, {-1.75f, 1.6f}, {1.55f, 1.6f}}) {
-            pose.pushPose();
-            pose.translate(wp[0] + 0.1f, 0.5f, wp[1]);
-            pose.mulPose(Axis.XP.rotationDegrees(spin));
-            block(br, pose, buf, wheel, -0.1f, -0.5f, -0.5f, 0.2f, 1, 1, light);
-            pose.popPose();
-        }
-        // Lanterna: ponto quente na frente.
+        carriage.animate(travel, t, moving, panic);
+        carriage.render(pose, vc, light);
+        // Hale no banco, sobre a caixa que balança.
         pose.pushPose();
-        pose.translate(1.3f, 1.9f, -3.2f + Mth.sin(t * 0.7f) * 0.03f);
-        VertexConsumer vc = buf.getBuffer(RenderType.lightning());
-        glowCube(pose, vc, 0.18f, 1.0f, 0.78f, 0.4f, 0.95f);
-        glowCube(pose, vc, 0.5f, 1.0f, 0.7f, 0.3f, 0.12f);
+        carriage.body().translateAndRotate(pose);
+        Vec3 seat = CarriageModel.DRIVER_SEAT;
+        pose.translate(seat.x / 16, seat.y / 16, seat.z / 16);
+        coachman.animate(t, carriage.body().y, alarm);
+        coachman.render(pose, vc, light);
         pose.popPose();
-        // Animais de tração à frente, com cabresto.
-        if (draft == null) draft = mc.getEntityModels().bakeLayer(DRAFT);
-        VertexConsumer dv = buf.getBuffer(RenderType.entityCutoutNoCull(DRAFT_TEX));
-        for (int i = 0; i < 2; i++) {
+        float bodyY = carriage.body().y;
+        Vec3 handL = coachman.hand(-1).add(seat).add(0, bodyY, 0), handR = coachman.hand(1).add(seat).add(0, bodyY, 0);
+        // Rédeas (com folga) e tirantes; somem quando a caixa tomba.
+        if (panic < 0.3f) {
+            PoseStack.Pose ps = pose.last();
+            for (int i = 0; i < 2; i++) {
+                rein(ps, vc, handL, terrets[i].add(-2, 0, 0), bits[i * 2], light);
+                rein(ps, vc, handR, terrets[i].add(2, 0, 0), bits[i * 2 + 1], light);
+                float hx = i == 0 ? -HORSE_X : HORSE_X;
+                for (int s = -1; s <= 1; s += 2) {
+                    Vec3 a = new Vec3(hx + s * DraftHorseModel.TRACE.x, DraftHorseModel.TRACE.y, HORSE_Z + DraftHorseModel.TRACE.z);
+                    Vec3 b = new Vec3(hx * 1.3 + s * 2.5, 14, -66);
+                    ribbon(ps, vc, a, b, 1.0f, 0.4f, light);
+                }
+            }
+        }
+        // Halo quente das lanternas (o vidro já sai aceso).
+        VertexConsumer gv = buf.getBuffer(RenderType.lightning());
+        for (int k = 0; k < 2; k++) {
+            Vec3 f = carriage.flame(k);
             pose.pushPose();
-            float side = i == 0 ? -0.75f : 0.75f;
-            pose.translate(side, 0, -5.6f);
-            if (panic > 0) pose.mulPose(Axis.XP.rotationDegrees(panic * (i == 0 ? 38 : 30)));
-            pose.scale(-1, -1, 1);
-            pose.translate(0, -1.5f, 0);
-            animateDraft(t + i * 7, moving, Math.max(panic, Cinema.alarm(pt)));
-            draft.render(pose, dv, light, OverlayTexture.NO_OVERLAY);
+            pose.translate(f.x, f.y, f.z);
+            glowCube(pose, gv, 0.32f, 1.0f, 0.7f, 0.32f, 0.10f);
+            glowCube(pose, gv, 0.75f, 1.0f, 0.62f, 0.25f, 0.045f);
             pose.popPose();
         }
     }
 
-    private static void animateDraft(float t, boolean moving, float panic) {
-        draft.getAllParts().forEach(ModelPart::resetPose);
-        float sw = moving ? Mth.sin(t * 0.55f) * 0.55f : 0;
-        draft.getChild("leg0").xRot = sw;
-        draft.getChild("leg3").xRot = sw;
-        draft.getChild("leg1").xRot = -sw;
-        draft.getChild("leg2").xRot = -sw;
-        ModelPart neck = draft.getChild("neck");
-        neck.xRot += Mth.sin(t * 0.55f) * 0.05f - panic * 0.6f;
-        draft.getChild("tail").xRot += Mth.sin(t * 0.2f) * 0.1f;
-        if (panic > 0) {
-            draft.getChild("leg0").xRot = -1.2f * panic + Mth.sin(t * 1.3f) * 0.4f * panic;
-            draft.getChild("leg1").xRot = -1.0f * panic + Mth.cos(t * 1.3f) * 0.4f * panic;
+    /** Rédea da mão ao passador e dali ao freio, com caimento. */
+    private static void rein(PoseStack.Pose ps, VertexConsumer vc, Vec3 hand, Vec3 terret, Vec3 bit, int light) {
+        ribbon(ps, vc, hand, terret, 0.55f, 2.2f, light);
+        ribbon(ps, vc, terret, bit, 0.55f, 0.6f, light);
+    }
+
+    /**
+     * Correia de couro entre dois pontos (px, espaço da carruagem): seis trechos com caimento parabólico,
+     * desenhada como duas fitas cruzadas para ter volume de qualquer ângulo.
+     */
+    private static void ribbon(PoseStack.Pose ps, VertexConsumer vc, Vec3 a, Vec3 b, float width, float sag, int light) {
+        int n = 6;
+        float u0 = 258 / 512f, u1 = 262 / 512f, v0 = 330 / 512f, v1 = 390 / 512f;
+        Vec3 prev = a;
+        for (int i = 1; i <= n; i++) {
+            double k = i / (double) n;
+            Vec3 p = a.lerp(b, k).add(0, -sag * 4 * k * (1 - k), 0);
+            Vec3 d = p.subtract(prev);
+            Vec3 side = d.cross(new Vec3(0, 1, 0));
+            if (side.lengthSqr() < 1e-6) side = new Vec3(1, 0, 0);
+            side = side.normalize().scale(width / 2);
+            Vec3 up = d.cross(side).normalize().scale(width / 2);
+            for (Vec3 o : new Vec3[] {side, up}) {
+                quad(ps, vc, prev.subtract(o), prev.add(o), p.add(o), p.subtract(o), u0, v0 + (v1 - v0) * (i - 1) / n, u1, v0 + (v1 - v0) * i / n, light);
+            }
+            prev = p;
         }
+    }
+
+    private static void quad(PoseStack.Pose ps, VertexConsumer vc, Vec3 a, Vec3 b, Vec3 c, Vec3 d,
+                             float u0, float v0, float u1, float v1, int light) {
+        vert(ps, vc, a, u0, v0, light);
+        vert(ps, vc, b, u1, v0, light);
+        vert(ps, vc, c, u1, v1, light);
+        vert(ps, vc, d, u0, v1, light);
+    }
+
+    private static void vert(PoseStack.Pose ps, VertexConsumer vc, Vec3 p, float u, float v, int light) {
+        vc.addVertex(ps, (float) p.x / 16f, (float) p.y / 16f, (float) p.z / 16f).setColor(255, 255, 255, 255).setUv(u, v)
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(ps, 0, 1, 0);
+    }
+
+    /** Cubo da roda dianteira do lado +x local (o lado da câmera na abertura), em coordenadas do mundo. */
+    public static Vec3 wheelHub(Vec3 w) {
+        double yaw = Math.toRadians(-Cinema.wagonYaw(w) + 180);
+        double lx = (CarriageModel.WHEEL_X + 3.6) / 16.0, lz = -CarriageModel.AXLE_Z / 16.0;
+        double x = lx * Math.cos(yaw) + lz * Math.sin(yaw), z = -lx * Math.sin(yaw) + lz * Math.cos(yaw);
+        return w.add(x, CarriageModel.R_FRONT / 16.0, z);
     }
 
     private static void block(BlockRenderDispatcher br, PoseStack pose, MultiBufferSource buf, BlockState st,

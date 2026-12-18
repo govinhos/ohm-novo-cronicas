@@ -148,12 +148,13 @@ public final class Wind {
         } else if (ride >= 0 && ride < Cinema.WAVE_HIT - 1) {
             Vec3 w = Cinema.wagonPos(pt);
             if (w == null) return;
-            p = w.add(1.3, 0.55, 1.05); // presa na ferragem da roda dianteira
+            p = WorldFx.wheelHub(w); // presa na ferragem da roda dianteira
             spin = 0.6f;
         } else if (ride >= Cinema.WAVE_HIT - 1 && ride < Cinema.WAVE_HIT + 30) {
             float k = (ride - (Cinema.WAVE_HIT - 1)) / 31f;
             Vec3 w = Layout.road(Layout.CRASH_X, Layout.GROUND);
-            p = w.add(1.3 - 9 * k, 0.55 + 2.2 * k - 1.2 * k * k, 1.05 + 0.6 * k);
+            Vec3 h = WorldFx.wheelHub(w);
+            p = h.add(-9 * k, 2.2 * k - 1.2 * k * k, 0.6 * k);
             spin = -ride * 0.9f;
         } else {
             return;
@@ -176,6 +177,6 @@ public final class Wind {
     private static Vec3 wheelHub(float open) {
         Vec3 w = Cinema.wagonPos(open - (int) open);
         if (w == null) return Cinema.openingLens();
-        return w.add(1.3, 0.55, 1.05);
+        return WorldFx.wheelHub(w);
     }
 }

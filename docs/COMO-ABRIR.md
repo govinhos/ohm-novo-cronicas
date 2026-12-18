@@ -1,11 +1,11 @@
-# OHM — As Crônicas de Aevyr · versão 0.5.3-claude
+# OHM — As Crônicas de Aevyr · versão 0.6.0-claude
 
 Fatia jogável da Campanha: **menu → Novo jogo → abertura na carroça → criação do viajante → viagem e
 o ataque → despertar e tutorial → Rastejante de Sílex → luta contra o Devorador de Ecos → portão de Havenfall se abre → cidade viva para explorar**.
 
 ## O que você precisa
 - Minecraft Java **1.21.1** com **NeoForge 21.1.265** (a mesma versão do perfil `OHM-Camera-Teste`).
-- Obrigatório só um mod: `ohm-0.5.3-claude.jar` (pasta `dist/` do repositório). Os mods da seção "Mods opcionais" podem ser acrescentados ou retirados a qualquer momento; saves continuam valendo.
+- Obrigatório só um mod: `ohm-0.6.0-claude.jar` (pasta `dist/` do repositório). Os mods da seção "Mods opcionais" podem ser acrescentados ou retirados a qualquer momento; saves continuam valendo.
 - **Não deixe o `ohm-estrada-*.jar` na mesma pasta `mods`**: os dois usam o id `ohm` e o jogo não abre.
 
 ## Abrir pelo TLauncher (sem mexer nos perfis antigos)
@@ -19,6 +19,27 @@ clonado em `C:\Users\w-jr2\ohm-novo-cronicas`.
 3. Em `mods` deve haver só **um** jar `ohm-*.jar` (o mais novo).
 4. Memória: 4 GB (`-Xmx4G`) bastam; em 8 GB de RAM não passe de 5 GB.
 5. Mundos antigos continuam: ao entrar, a cidade de Havenfall é construída atrás do portão (alguns segundos na primeira entrada).
+
+## Novidades da 0.6.0 (identidade visual)
+- **Comece um Novo Jogo.** A estrada agora é um S largo; mundos criados antes da 0.6.0 ficam com a estrada
+  antiga e as posições da história desencontradas.
+- **Carruagem nova** na abertura e na viagem: rodas de doze raios com aro de ferro, molas, lona em arco com
+  aberturas laterais, bancos, bagagens, lanternas que balançam, emblema da Companhia, Hale no banco com as
+  rédeas e dois cavalos de tração com andadura em quatro tempos.
+- **Abertura em quatro planos**: chão e folha de cobre; a roda passa, a folha prende e a câmera sobe até o
+  risco no céu; lateral da parelha; a câmera entra pela abertura da lona.
+- **Devorador redesenhado**: carapaça em placas irregulares com cristais, garras dianteiras assimétricas,
+  discos sensoriais, membrana na garganta; escuta parado, passo pesado, lascas caindo na emergência,
+  estremece na troca de fase e desaba ao morrer. Abaixo de 50% a placa do dorso cai e fica no chão da arena.
+  A investida não é mais pulada no tutorial.
+- **Mata de Eldhollow**: árvore-cobre (tronco inclinado, copas achatadas em camadas cor de cobre), estrada com
+  sulcos, terra batida com marcas de casco, cascalho, poças, pedras meio enterradas, cercas quebradas, placas
+  da Companhia, flores, cogumelos, troncos caídos, musgo, coelhos e raposas; vagalumes, névoa baixa e folhas
+  caindo das copas.
+- **Personagens**: Hale de chapéu e cachecol, Tess de capa e bolsa, Tessa de trança e braçadeiras; guardas de
+  elmo e ombreiras, ferreiro de avental, acólito de capuz, passantes com gorro, cachecol ou bolsa.
+- **Qualidade gráfica** em `config/ohm-graficos.txt` (criado na primeira abertura): `qualidade=baixa|media|alta`,
+  `particulas=0.0..1.0`, `decoracao=sim|nao`, `distancia=16..96`. Para a GTX 1650 Ti, comece em `media`.
 
 ## O que experimentar
 - **Campanha → Novo jogo**: o mundo é criado e a abertura começa sozinha (preto com lanterna enquanto carrega).
@@ -72,7 +93,7 @@ clonado em `C:\Users\w-jr2\ohm-novo-cronicas`.
 Nenhum é obrigatório. Baixe só pela página oficial do CurseForge e coloque na pasta `mods` junto com o OHM.
 Todos são para Minecraft 1.21.1 com NeoForge 21.1.265 e Java 21.
 
-| Mod | Página | Situação na 0.5.1 |
+| Mod | Página | Situação na 0.6.0 |
 | --- | --- | --- |
 | Epic Fight | [arquivo 8175609](https://www.curseforge.com/minecraft/mc-mods/epic-fight-mod/files/8175609) | **Integrado (opcional)**: durante cenas e conversas o OHM põe o jogador no modo comum e devolve o modo de combate ao terminar. A espada de viagem tem um perfil de espada por datapack (não confirmado em jogo). Veja na página do arquivo se ele pede outros mods. |
 | Shoulder Surfing Reloaded | [arquivo 8950385](https://www.curseforge.com/minecraft/mc-mods/shoulder-surfing-reloaded/files/8950385) | **Compatível (opcional, só cliente)**: terceira pessoa de ombro fora das cenas; nas cenas e conversas a câmera é do OHM. |
@@ -81,17 +102,29 @@ Todos são para Minecraft 1.21.1 com NeoForge 21.1.265 e Java 21.
 | GeckoLib | [arquivo 7707149](https://www.curseforge.com/minecraft/mc-mods/geckolib/files/7707149) | **Ainda não integrado**: o Devorador continua com o modelo próprio articulado. Pode ser instalado (dependência opcional). |
 | Reins & Roads | [arquivo 10169138](https://www.curseforge.com/minecraft/mc-mods/reins-and-roads/files/10169138) | **Não integrado**: a carroça continua sendo a própria do OHM. |
 
+### Mods de imersão pedidos para a 0.6.0 (em avaliação)
+Daqui eu não consigo baixar esses arquivos, então nenhum foi testado com o OHM. O OHM já detecta alguns e
+anota no log a linha `[OHM] imersão: ...`.
+
+| Mod | O que verifiquei | Situação |
+| --- | --- | --- |
+| LambDynamicLights | Versão [4.8.9+1.21.1](https://modrinth.com/mod/lambdynamiclights/version/4.8.9+1.21.1) lista NeoForge e 1.21.1 | Em avaliação. Detectado pelo OHM; nada específico integrado ainda. |
+| Falling Leaves | Para 1.21.1 só achei versão Fabric ([changelog](https://modrinth.com/mod/fallingleaves/changelog)) | Não serve no NeoForge. O OHM tem folhas de cobre próprias; se um dia o mod estiver instalado, as do OHM se desligam. |
+| Subtle Effects | Há versões 1.21.1 ([Modrinth](https://modrinth.com/mod/subtle-effects/version/1.12.1?dep=1)); a que conferi é Fabric | Em avaliação: falta confirmar o arquivo NeoForge. |
+| Fusion (Connected Textures) | Há arquivos no [CurseForge](https://www.curseforge.com/minecraft/mc-mods/fusion-connected-textures/files/8536618) | Em avaliação: as texturas conectadas pedem modelos próprios que quebram sem o mod; fica para depois. |
+| GeckoLib | Já listado acima | Não usado: a carruagem, os cavalos, o condutor e o Devorador são modelos próprios do OHM, sem dependência. |
+| Supplementaries, Amendments, Particular, Sound Physics Remastered, Visual Workbench, Handcrafted, Particle Rain, Wakes | Não verificados nesta rodada | Em avaliação. |
+
 Se algo der errado com um mod, tire-o da pasta `mods`: o OHM funciona sozinho. Ao abrir o jogo, o log mostra a linha
 `[OHM] integrações: ...` com o que foi detectado; se Grassier Grass ou Better Clouds aparecerem como `false` mesmo
 instalados, me mande essa linha (o identificador interno do mod pode ser diferente do previsto).
 
 ## Limites conhecidos desta versão
-- A 0.5.3 foi só compilada (sem testes automáticos). Nada dela foi visto rodando: confira no jogo.
-- Novidades para conferir: o boneco para e olha para o NPC ao começar a conversa (mesmo andando ou pulando);
-  balão "Pressione [botão direito] para falar" sobre o NPC mais próximo; baú dá uma espada por jogador;
-  botão direito na roda da carroça perto do ferido deixa a marca; os três desfechos do ferido mudam a fala
-  da patrulha em Havenfall; título só no céu da cidade.
-- Ainda não feitos: estrada em S, carroça aberta, fusão de cenas; a placa do Devorador só some na fase 2.
+- A 0.6.0 foi só compilada (sem testes automáticos e sem abrir o jogo). Nada dela foi visto rodando:
+  proporções, cores, câmera e desempenho dependem da sua avaliação e das capturas.
+- Ainda não feitos: arquitetura nova de Havenfall (telhados, vigas, bancas, torres, iluminação pública, Guilda),
+  novas falas sincronizadas com as vozes, passageiros reagindo aos solavancos dentro da carruagem,
+  feixes de luz sob as copas, integração real dos mods de imersão.
 - O equilíbrio da luta é um primeiro ajuste: diga se ficou fácil ou difícil demais.
 - O carregamento da abertura pode levar alguns segundos com a tela preta da lanterna.
 - "Jogar com amigos", "Opções" e os demais itens são os do menu preservado; a campanha é para um jogador.

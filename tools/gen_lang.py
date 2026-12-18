@@ -215,7 +215,10 @@ blocks = {"aevyr_slate": "Ardósia de Aevyr", "aevyr_slate_mossy": "Ardósia mus
  "fissure_rock": "Rocha de fenda", "arena_slab": "Laje de basalto", "arena_slab_cracked": "Laje de basalto rachada", "silex_vein": "Veio de sílex", "rut_earth": "Terra de sulco", "forest_loam": "Húmus da mata",
  "ancient_bark": "Tronco ancestral", "canopy_leaves": "Folhagem da copa", "lume_bloom": "Flor-lume", "wagon_plank": "Tábua de carroça",
  "wagon_canvas": "Lona carmesim", "wagon_canvas_emblem": "Lona com emblema", "wagon_wheel": "Roda de carroça",
- "aethari_stone": "Pedra aethari", "aethari_carved": "Pedra aethari entalhada", "aethari_core": "Núcleo aethari"}
+ "aethari_stone": "Pedra aethari", "aethari_carved": "Pedra aethari entalhada", "aethari_core": "Núcleo aethari",
+ "copper_bark": "Tronco de árvore-cobre", "copper_leaves": "Folhas de cobre", "packed_earth": "Terra batida",
+ "road_gravel": "Cascalho de estrada", "eld_flower": "Flor de Eldhollow", "moss_mushroom": "Cogumelo-musgo", "puddle": "Poça",
+ "trade_sign": "Placa da Companhia", "devourer_plate": "Placa dorsal do Devorador"}
 for k, v in blocks.items(): L["block.ohm." + k] = v
 sons = {"wagon_wheels": "Rodas na estrada", "hooves": "Cascos", "wagon_creak": "Madeira range", "forest_night": "Mata à noite",
  "motif_wagon": "Tema da caravana", "stars_fade": "Estrelas se apagam", "signal": "Sinal ressoa", "crash": "Carroça tomba",

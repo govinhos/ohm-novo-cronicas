@@ -32,6 +32,7 @@ public final class EntityRenderers {
     public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(RastejanteModel.LAYER, RastejanteModel::create);
         event.registerLayerDefinition(DevoradorModel.LAYER, DevoradorModel::create);
+        event.registerLayerDefinition(com.ohm.client.render.art.GearLayer.LAYER, com.ohm.client.render.art.GearLayer::create);
     }
 
     @SubscribeEvent
@@ -126,6 +127,34 @@ public final class EntityRenderers {
             pose.translate(0, -sink(e, pt), 0);
             super.render(e, yaw, pt, pose, buf, light);
             pose.popPose();
+            debris(e);
+        }
+
+        private static int lastDebris = -1;
+
+        /** Na subida, lascas e terra escorrem da carapaça (cliente; uma vez por tick). */
+        private static void debris(Devorador e) {
+            if (e.state() != Devorador.INTRO || e.tickCount == lastDebris) return;
+            lastDebris = e.tickCount;
+            int a = e.age();
+            if (a < 44 || a > 118) return;
+            var lvl = e.level();
+            var rock = new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.FALLING_DUST,
+                    com.ohm.registry.OhmBlocks.FISSURE_ROCK.get().defaultBlockState());
+            var dirt = new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK,
+                    net.minecraft.world.level.block.Blocks.ROOTED_DIRT.defaultBlockState());
+            int n = a > 76 && a < 102 ? 6 : 3;
+            for (int i = 0; i < n * com.ohm.client.Graphics.particleScale(); i++) {
+                double x = e.getX() + (lvl.random.nextDouble() - 0.5) * 4.5, z = e.getZ() + (lvl.random.nextDouble() - 0.5) * 4.5;
+                double y = e.getY() + 1.5 + lvl.random.nextDouble() * 2.5 - sink(e, 0);
+                lvl.addParticle(i % 2 == 0 ? rock : dirt, x, y, z, 0, -0.05, 0);
+            }
+        }
+
+        /** A morte é animada no modelo (patas cedem, tórax desaba): sem o tombo de lado padrão. */
+        @Override
+        protected float getFlipDegrees(Devorador e) {
+            return 0;
         }
 
         @Override

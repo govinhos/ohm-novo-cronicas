@@ -19,9 +19,12 @@ public final class Layout {
 
     public static final int MIN_X = -96, MAX_X = 260, MIN_Z = -72, MAX_Z = 72;
 
-    /** Linha central da estrada. */
+    /**
+     * Linha central da estrada. 0.6.0: percurso em S largo (duas curvas longas entre a partida e o acidente,
+     * com retas curtas para contemplar e se preparar), mais uma ondulação miúda de estrada de terra.
+     */
     public static double roadZ(double x) {
-        return 7 * Math.sin(x / 31.0) + 3 * Math.sin(x / 13.0 + 1.3);
+        return 15 * Math.sin((x + 60) / 50.0) + 2.2 * Math.sin(x / 13.0 + 1.3);
     }
 
     /** Altura do terreno (ondulação suave; a estrada fica nivelada). */

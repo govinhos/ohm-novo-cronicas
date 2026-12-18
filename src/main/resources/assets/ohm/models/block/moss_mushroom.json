@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:block/cross",
+ "textures": {
+  "cross": "ohm:block/moss_mushroom"
+ },
+ "render_type": "minecraft:cutout"
+}

@@ -752,28 +752,40 @@ public final class Cinema {
     }
 
     private static Vec3[] opening(float t) {
-        // 12 s: chão e samambaias → a roda passa e a câmera sobe até uma fresta (o risco no céu)
-        // → lateral com o condutor → traseira, a aba da lona atravessa a lente.
+        // 12 s (prompt 0.6.0): 0–3 s rente ao chão, a folha cruza o quadro e os cascos se aproximam;
+        // 3–6 s a roda passa junto da lente, a folha prende na ferragem, a câmera acompanha a roda e sobe
+        // até a fresta onde o risco cruza o céu; 6–9 s lateral com parelha, condutor, rédeas e lanternas;
+        // 9–12 s a câmera chega à abertura da lona e entra (escurece para a criação).
         Vec3 w = Layout.road(Layout.RIDE_START_X + WAGON_SPEED * t, Layout.GROUND);
         Vec3 c = Layout.road(Layout.RIDE_START_X + WAGON_SPEED * 72, Layout.GROUND).add(0.3, 0.3, 3.4);
+        float yaw = wagonYaw(w) * Mth.DEG_TO_RAD;
+        Vec3 fwd = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));   // frente da carruagem
+        Vec3 back = fwd.scale(-1);
+        Vec3 right = new Vec3(-fwd.z, 0, fwd.x);              // lado da lente (+x local)
         if (t < 60) {
-            return new Vec3[] {c.add(0, 0.03 * Mth.sin(t * 0.08f), 0), w.add(2.0, 0.6, 0)};
+            return new Vec3[] {c.add(0, 0.03 * Mth.sin(t * 0.08f), 0), w.add(fwd.scale(2.4)).add(0, 0.6, 0)};
         }
         if (t < 120) {
-            double k = ease((t - 60) / 60.0);
-            Vec3 p = c.add(0, 0.2 + 7.5 * k, 0.4 * k);
+            Vec3 hub = com.ohm.client.render.WorldFx.wheelHub(w);
+            // Primeiro a lente acompanha a roda, colada ao aro; depois sobe pela lateral até a fresta.
+            double f = ease((t - 60) / 22.0);
+            Vec3 follow = hub.add(right.scale(1.5)).add(back.scale(0.6)).add(0, 0.15, 0);
+            Vec3 p0 = lerp(c, follow, f);
+            double k = ease((t - 80) / 40.0);
+            Vec3 p = p0.add(0, 7.2 * k, 0).add(right.scale(0.8 * k));
             Vec3 sky = p.add(fallOrigin().subtract(p).normalize().scale(60));
-            return new Vec3[] {p, lerp(w.add(0, 0.7, 0), sky, k)};
+            return new Vec3[] {p, lerp(hub.add(0, 0.1, 0), sky, k)};
         }
         if (t < 180) {
             double k = (t - 120) / 60.0;
-            return new Vec3[] {w.add(4.5 - 2.5 * k, 1.6, 6.8), w.add(2.6, 1.7, 0)};
+            // Lateral longa: da parelha até o banco do condutor, à altura das lanternas.
+            Vec3 look = w.add(fwd.scale(3.2 - 1.6 * k)).add(0, 1.7, 0);
+            return new Vec3[] {w.add(right.scale(7.2 - 1.2 * k)).add(fwd.scale(2.8 - 2.6 * k)).add(0, 1.9 + 0.3 * k, 0), look};
         }
-        double k = ease(Math.min(1, (t - 180) / 50.0));
-        float yaw = wagonYaw(w) * Mth.DEG_TO_RAD;
-        Vec3 back = new Vec3(Mth.sin(yaw), 0, -Mth.cos(yaw));
-        Vec3 p = w.add(back.scale(6.5 - 4.6 * k)).add(0, 1.9 - 0.4 * k, 0);
-        return new Vec3[] {p, w.add(0, 1.5, 0)};
+        double k = ease(Math.min(1, (t - 180) / 54.0));
+        // Atrás da carruagem, alinhada à abertura da lona; atravessa as abas e entra no escuro morno.
+        Vec3 p = w.add(back.scale(6.5 - 7.4 * k)).add(0, 2.0 - 0.15 * k, 0);
+        return new Vec3[] {p, w.add(fwd.scale(2)).add(0, 1.85, 0)};
     }
 
     private static Vec3[] creation(Minecraft mc, float t) {

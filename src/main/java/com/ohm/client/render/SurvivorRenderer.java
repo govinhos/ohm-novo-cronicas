@@ -26,6 +26,17 @@ public class SurvivorRenderer extends HumanoidMobRenderer<Survivor, PlayerModel<
     public SurvivorRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new PlayerModel<>(ctx.bakeLayer(ModelLayers.PLAYER), false), 0.5f);
         addLayer(RaceFeatures.layer(this, new RaceFeatures(ctx.bakeLayer(RaceFeatures.LAYER)), SurvivorRenderer::profile));
+        addLayer(new com.ohm.client.render.art.GearLayer<>(this, ctx.bakeLayer(com.ohm.client.render.art.GearLayer.LAYER), SurvivorRenderer::gear));
+    }
+
+    /** Silhuetas (0.6.0): Tess viajante de capa e bolsa, Tessa de trança e braçadeiras, Hale de chapéu e cachecol. */
+    public static java.util.EnumSet<com.ohm.client.render.art.GearLayer.Piece> gear(Survivor s) {
+        return switch (s.role()) {
+            case TESS -> java.util.EnumSet.of(com.ohm.client.render.art.GearLayer.Piece.CAPE, com.ohm.client.render.art.GearLayer.Piece.SATCHEL);
+            case TESSA -> java.util.EnumSet.of(com.ohm.client.render.art.GearLayer.Piece.BRAID, com.ohm.client.render.art.GearLayer.Piece.BRACERS);
+            case FERIDO -> java.util.EnumSet.of(com.ohm.client.render.art.GearLayer.Piece.CAP);
+            default -> java.util.EnumSet.of(com.ohm.client.render.art.GearLayer.Piece.WIDE_HAT, com.ohm.client.render.art.GearLayer.Piece.SCARF);
+        };
     }
 
     public static OhmProfile profile(Survivor s) {

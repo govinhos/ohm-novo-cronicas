@@ -636,7 +636,7 @@ if __name__ == "__main__":
     write_blocks()
     write_items()
     crawler()
-    devourer()
+    # devourer(): desde a 0.6.0 a textura vem de tools/gen_art.py
     draft()
     traits()
     print("ok")

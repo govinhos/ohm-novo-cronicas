@@ -42,6 +42,33 @@ public final class Compat {
         return loaded("geckolib");
     }
 
+    // 0.6.0 — mods de imersão que funcionam sozinhos sobre os blocos e entidades do OHM; o OHM só
+    // evita duplicar o que eles já fazem e registra no log o que achou.
+    /** Falling Leaves: folhas caindo de qualquer LeavesBlock (inclui as copas de cobre do OHM). */
+    public static boolean fallingLeaves() {
+        return loaded("fallingleaves");
+    }
+
+    public static boolean subtleEffects() {
+        return loaded("subtle_effects");
+    }
+
+    public static boolean dynamicLights() {
+        return loaded("lambdynlights") || loaded("ryoamiclights") || loaded("sodiumdynamiclights");
+    }
+
+    public static boolean particleRain() {
+        return loaded("particlerain");
+    }
+
+    public static boolean soundPhysics() {
+        return loaded("sound_physics_remastered");
+    }
+
+    public static boolean fusion() {
+        return loaded("fusion");
+    }
+
     private static String clouds, grass;
 
     /**
@@ -93,5 +120,7 @@ public final class Compat {
     public static void logDetected() {
         OhmMod.LOGGER.info("[OHM] integrações: Epic Fight={}, Shoulder Surfing={}, GeckoLib={}, Grassier Grass={}, Better Clouds={}",
                 epicFight(), shoulderSurfing(), geckolib(), grassierGrass(), betterClouds());
+        OhmMod.LOGGER.info("[OHM] imersão: Falling Leaves={}, Subtle Effects={}, luz dinâmica={}, Particle Rain={}, Sound Physics={}, Fusion={}",
+                fallingLeaves(), subtleEffects(), dynamicLights(), particleRain(), soundPhysics(), fusion());
     }
 }

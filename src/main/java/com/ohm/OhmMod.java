@@ -30,6 +30,7 @@ public final class OhmMod {
         OhmItems.init(modBus);
         OhmEntities.init(modBus);
         OhmSounds.init(modBus);
+        com.ohm.registry.OhmParticles.init(modBus);
         OhmAttachments.init(modBus);
         OhmNet.init(modBus);
         LOGGER.info("OHM carregado — Capítulo Zero, recomeço Claude.");

@@ -26,6 +26,28 @@ public class MoradorRenderer extends HumanoidMobRenderer<Morador, PlayerModel<Mo
     public MoradorRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new PlayerModel<>(ctx.bakeLayer(ModelLayers.PLAYER), false), 0.5f);
         addLayer(RaceFeatures.layer(this, new RaceFeatures(ctx.bakeLayer(RaceFeatures.LAYER)), MoradorRenderer::profile));
+        addLayer(new com.ohm.client.render.art.GearLayer<>(this, ctx.bakeLayer(com.ohm.client.render.art.GearLayer.LAYER), MoradorRenderer::gear));
+    }
+
+    /** Peças por ofício (0.6.0); quem passa ganha gorro, cachecol ou bolsa conforme a semente. */
+    public static java.util.EnumSet<com.ohm.client.render.art.GearLayer.Piece> gear(Morador m) {
+        java.util.EnumSet<com.ohm.client.render.art.GearLayer.Piece> e = java.util.EnumSet.noneOf(com.ohm.client.render.art.GearLayer.Piece.class);
+        int s = Math.abs(m.seed());
+        switch (m.job()) {
+            case GUARDA -> { e.add(com.ohm.client.render.art.GearLayer.Piece.HELMET); e.add(com.ohm.client.render.art.GearLayer.Piece.PAULDRONS); e.add(com.ohm.client.render.art.GearLayer.Piece.BRACERS); }
+            case FERREIRO -> { e.add(com.ohm.client.render.art.GearLayer.Piece.APRON); e.add(com.ohm.client.render.art.GearLayer.Piece.BRACERS); }
+            case SACERDOTE -> e.add(com.ohm.client.render.art.GearLayer.Piece.HOOD);
+            case MERCADOR -> { e.add(s % 2 == 0 ? com.ohm.client.render.art.GearLayer.Piece.WIDE_HAT : com.ohm.client.render.art.GearLayer.Piece.CAP); e.add(com.ohm.client.render.art.GearLayer.Piece.SCARF); }
+            case CRIANCA -> { if (s % 3 == 0) e.add(com.ohm.client.render.art.GearLayer.Piece.CAP); }
+            default -> {
+                if (s % 5 < 2) e.add(com.ohm.client.render.art.GearLayer.Piece.CAP);
+                if (s % 7 < 3) e.add(com.ohm.client.render.art.GearLayer.Piece.SCARF);
+                if (s % 3 == 0) e.add(com.ohm.client.render.art.GearLayer.Piece.SATCHEL);
+                if (s % 11 == 0) e.add(com.ohm.client.render.art.GearLayer.Piece.HOOD);
+            }
+        }
+        if (e.contains(com.ohm.client.render.art.GearLayer.Piece.HOOD)) e.remove(com.ohm.client.render.art.GearLayer.Piece.CAP);
+        return e;
     }
 
     public static OhmProfile profile(Morador m) {

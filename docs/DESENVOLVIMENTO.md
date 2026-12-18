@@ -102,6 +102,31 @@ As capturas saem em `game/screenshots/ohm-NN-*.png` e o log mostra cada fase com
 
 ## Histórico de versões
 
+### 0.6.0-claude — identidade visual
+Base: prompt do criador para a 0.6.0 e os documentos GPT 003, 004, 005 e "A batida que chega antes". Só compilada.
+- **Atlas de materiais** (`client/render/art/Mat.java` + `tools/gen_art.py`): cada material é um retângulo de
+  padrão contínuo (madeira gasta, lona com costuras, ferro rebitado, latão, couro, pelo, basalto em camadas...).
+  Um cubo aponta o texOffs para dentro do retângulo e herda o material; com isso os modelos podem ter centenas
+  de peças sem UV manual. Modelos com `Mat` usam y para cima e pixels (exceto o Devorador e os acessórios,
+  que seguem o modelo do Minecraft).
+- **Carruagem** (`art/CarriageModel`, `art/DraftHorseModel`, `art/CoachmanModel`; desenho em `WorldFx.wagon`):
+  rodas giram pela distância rodada, caixa balança nas molas com buracos da estrada (`CarriageModel.bump`),
+  lanternas pendulares com luz própria, rédeas e tirantes como correias com caimento (`WorldFx.ribbon`).
+  `WorldFx.wheelHub` dá o cubo da roda no mundo (a folha de cobre prende nele).
+- **Abertura** (`Cinema.opening`): quatro planos de 3 s, câmera segue a roda e entra pela abertura traseira.
+- **Devorador** (`DevoradorModel`): geometria nova sobre `devorador_ecos.png` 512x256; animações novas `listen`,
+  `phaseTransition`, `death` (sem o tombo padrão: `getFlipDegrees` = 0); lascas na emergência
+  (`EntityRenderers.Devourer.debris`); `Devorador.dropPlate` solta a placa como bloco em queda
+  (`devourer_plate`). Tutorial: a investida curta é ensinada mesmo sem espaço (antes era pulada).
+- **Eldhollow** (`SceneBuilder`, `SCENE_VERSION` 6, `Layout.roadZ` em S): `copperTree`/`flatCanopy`, estrada com
+  `packed_earth`, `road_gravel`, `puddle`, cercas (`fences`), placas (`tradeSigns`), `fallenLog`, flores
+  (`eld_flower`), cogumelos (`moss_mushroom`), musgo e animais (`animals`).
+- **Ambiente** (`client/fx/ForestAmbience`, `client/fx/AmbientParticles`, `registry/OhmParticles`): vagalume,
+  névoa baixa e folha de cobre; escala por `client/Graphics` (config/ohm-graficos.txt).
+- **Personagens** (`art/GearLayer`): peças 3D por papel e ofício sobre o modelo humanoide.
+- **Mods**: `Compat` detecta Falling Leaves, Subtle Effects, luz dinâmica, Particle Rain, Sound Physics e Fusion.
+- **Adiado**: arquitetura de Havenfall, sincronia fina de vozes, reação dos passageiros aos solavancos.
+
 ### 0.5.3-claude
 Base: `GPT/09-DECISOES-APROVADAS/005-PROMPT-PROLOGO.md`, `GPT/08-REVISOES/PARECER-004-0.5.2.md` e
 `GPT/03-DIRECAO-ARTISTICA/005-A-BATIDA-QUE-CHEGA-ANTES.md`. Só compilada; nada foi visto no jogo.

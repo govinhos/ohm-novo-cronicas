@@ -1,0 +1,22 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "ohm:block/puddle",
+    "y": 0
+   },
+   {
+    "model": "ohm:block/puddle",
+    "y": 90
+   },
+   {
+    "model": "ohm:block/puddle",
+    "y": 180
+   },
+   {
+    "model": "ohm:block/puddle",
+    "y": 270
+   }
+  ]
+ }
+}
