@@ -1,0 +1,21 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "ohm:block/forest_loam"
+   },
+   {
+    "model": "ohm:block/forest_loam",
+    "y": 90
+   },
+   {
+    "model": "ohm:block/forest_loam",
+    "y": 180
+   },
+   {
+    "model": "ohm:block/forest_loam",
+    "y": 270
+   }
+  ]
+ }
+}

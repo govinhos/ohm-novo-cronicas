@@ -1,0 +1,120 @@
+plugins {
+    id 'java-library'
+    id 'idea'
+    id 'net.neoforged.moddev' version '2.0.150'
+}
+
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = mod_id
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+    version = project.neo_version
+
+    parchment {
+        mappingsVersion = project.parchment_mappings_version
+        minecraftVersion = project.parchment_minecraft_version
+    }
+
+    runs {
+        client {
+            client()
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        server {
+            server()
+            programArgument '--nogui'
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        // Executa todos os GameTests do namespace "ohm" e encerra o processo.
+        // Código de saída diferente de zero quando algum teste falha.
+        gameTestServer {
+            type = 'gameTestServer'
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        configureEach {
+            systemProperty 'forge.logging.markers', 'REGISTRIES'
+            logLevel = org.slf4j.event.Level.INFO
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+}
+
+var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    var replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            neo_version            : neo_version,
+            neo_version_range      : neo_version_range,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+            mod_description        : mod_description
+    ]
+    inputs.properties replaceProperties
+    filteringCharset = "UTF-8"
+    expand replaceProperties
+    from 'src/main/templates'
+    into 'build/generated/sources/modMetadata'
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+// Confere o metadado que será distribuído, inclusive a codificação do nome.
+def builtModJar = tasks.named('jar', Jar).flatMap { it.archiveFile }
+def verifyModMetadata = tasks.register('verifyModMetadata') {
+    dependsOn tasks.named('jar')
+    inputs.file builtModJar
+    inputs.property 'testedNeoForgeVersion', neo_version
+
+    doLast {
+        def metadata = zipTree(builtModJar.get().asFile).matching {
+            include 'META-INF/neoforge.mods.toml'
+        }.singleFile.getText('UTF-8')
+        def displayName = 'displayName = "OHM \u2014 As Cr\u00f4nicas de Aevyr"'
+        if (!metadata.readLines().contains(displayName)) {
+            throw new GradleException('O nome do OHM no JAR não corresponde ao texto UTF-8 esperado.')
+        }
+        def neoDependency = metadata =~ /(?m)^modId = "neoforge"\r?\ntype = "required"\r?\nversionRange = "([^"]+)"$/
+        if (!neoDependency.find() || neoDependency.group(1) != "[${neo_version}]".toString()) {
+            throw new GradleException("O JAR deve declarar a versão validada do NeoForge (${neo_version}).")
+        }
+    }
+}
+tasks.named('check') {
+    dependsOn verifyModMetadata
+}

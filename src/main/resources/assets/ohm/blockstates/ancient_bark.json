@@ -1,0 +1,16 @@
+{
+ "variants": {
+  "axis=y": {
+   "model": "ohm:block/ancient_bark"
+  },
+  "axis=z": {
+   "model": "ohm:block/ancient_bark_horizontal",
+   "x": 90
+  },
+  "axis=x": {
+   "model": "ohm:block/ancient_bark_horizontal",
+   "x": 90,
+   "y": 90
+  }
+ }
+}

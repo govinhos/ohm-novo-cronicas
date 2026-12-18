@@ -1,0 +1,190 @@
+package com.ohm.client;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.math.Axis;
+import com.ohm.OhmMod;
+import com.ohm.client.cinema.Cinema;
+import com.ohm.client.ficha.FichaScreen;
+import com.ohm.net.Payloads;
+import com.ohm.registry.OhmSounds;
+import net.minecraft.client.Camera;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.DimensionSpecialEffects;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RegisterDimensionSpecialEffectsEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.joml.Matrix4f;
+import org.lwjgl.glfw.GLFW;
+
+/** Arranque do cliente: teclas, céu de Eldhollow, ambiente sonoro e troca do inventário pela ficha. */
+public final class OhmClient {
+    public static final KeyMapping TECHNIQUE = new KeyMapping("ohm.tecla.tecnica", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, "ohm.tecla.categoria");
+
+    private OhmClient() {}
+
+    @EventBusSubscriber(modid = OhmMod.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
+    public static final class ModBus {
+        private ModBus() {}
+
+        @SubscribeEvent
+        public static void keys(RegisterKeyMappingsEvent event) {
+            event.register(TECHNIQUE);
+        }
+
+        @SubscribeEvent
+        public static void sky(RegisterDimensionSpecialEffectsEvent event) {
+            event.register(OhmMod.id("eldhollow"), new AevyrSky());
+        }
+    }
+
+    @EventBusSubscriber(modid = OhmMod.MOD_ID, value = Dist.CLIENT)
+    public static final class GameBus {
+        private static int ambient;
+
+        private GameBus() {}
+
+        @SubscribeEvent
+        public static void tick(ClientTickEvent.Post event) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player == null || !ClientState.inCampaign()) return;
+            while (TECHNIQUE.consumeClick()) {
+                if (!Cinema.active() && mc.screen == null) PacketDistributor.sendToServer(new Payloads.Action("technique", 0));
+            }
+            if (!Cinema.active() && !mc.isPaused() && mc.player.getY() > 50 && ++ambient % 240 == 1) {
+                mc.getSoundManager().play(SimpleSoundInstance.forUI(OhmSounds.FOREST_NIGHT.get(), 1f, 0.35f));
+            }
+        }
+
+        /** E abre a ficha do viajante na campanha (mesmo contêiner do inventário: o servidor valida). */
+        @SubscribeEvent
+        public static void ficha(ScreenEvent.Opening event) {
+            Minecraft mc = Minecraft.getInstance();
+            if (event.getNewScreen() instanceof InventoryScreen && mc.player != null && ClientState.inCampaign()) {
+                event.setNewScreen(new FichaScreen(mc.player));
+            }
+        }
+    }
+
+    /**
+     * Céu de Eldhollow: noite fixa, sem lua, estrelas próprias (algumas coloridas pelas três
+     * energias). A Noite sem Estrelas apaga-as pelo brilho controlado pela cena.
+     */
+    public static final class AevyrSky extends DimensionSpecialEffects {
+        private static final int STARS = 1400;
+        private static float[] star;
+
+        public AevyrSky() {
+            super(Float.NaN, true, SkyType.NONE, false, false);
+        }
+
+        @Override
+        public Vec3 getBrightnessDependentFogColor(Vec3 color, float brightness) {
+            return new Vec3(0.035, 0.045, 0.085);
+        }
+
+        @Override
+        public boolean isFoggyAt(int x, int z) {
+            return false;
+        }
+
+        private static void build() {
+            RandomSource r = RandomSource.create(0xAE7A_57A5L);
+            star = new float[STARS * 8];
+            for (int i = 0; i < STARS; i++) {
+                double u = r.nextDouble() * 2 - 1, th = r.nextDouble() * Math.PI * 2;
+                double s = Math.sqrt(1 - u * u);
+                float x = (float) (s * Math.cos(th)), y = (float) Math.abs(u) * 0.95f + 0.05f, z = (float) (s * Math.sin(th));
+                float size = 0.12f + r.nextFloat() * r.nextFloat() * 0.4f;
+                int kind = r.nextInt(40);
+                int rgb = kind == 0 ? 0xA58AF0 : kind == 1 ? 0x79B99A : kind == 2 ? 0xC56888 : (r.nextBoolean() ? 0xF5ECD8 : 0xDCE6FF);
+                star[i * 8] = x;
+                star[i * 8 + 1] = y;
+                star[i * 8 + 2] = z;
+                star[i * 8 + 3] = size;
+                star[i * 8 + 4] = rgb;
+                star[i * 8 + 5] = r.nextFloat() * 6.28f;
+                star[i * 8 + 6] = 0.5f + r.nextFloat() * 0.5f;
+                star[i * 8 + 7] = r.nextFloat(); // ordem de apagamento
+            }
+        }
+
+        @Override
+        public boolean renderSky(ClientLevel level, int ticks, float partial, Matrix4f modelView, Camera camera, Matrix4f projection, boolean foggy, Runnable setupFog) {
+            if (star == null) build();
+            float lvl = Cinema.starLevel(partial);
+            PoseStack pose = new PoseStack();
+            pose.mulPose(modelView);
+            RenderSystem.depthMask(false);
+            RenderSystem.disableCull(); // as estrelas são quads soltos: visíveis dos dois lados
+            RenderSystem.enableBlend();
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.setShader(GameRenderer::getPositionColorShader);
+            Tesselator tess = Tesselator.getInstance();
+            BufferBuilder bb = tess.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            Matrix4f m = pose.last().pose();
+            // Céu: gradiente escuro do horizonte para o zênite.
+            float R = 100;
+            for (int i = 0; i < 16; i++) {
+                float a0 = i * Mth.TWO_PI / 16, a1 = (i + 1) * Mth.TWO_PI / 16;
+                float x0 = Mth.cos(a0) * R, z0 = Mth.sin(a0) * R, x1 = Mth.cos(a1) * R, z1 = Mth.sin(a1) * R;
+                bb.addVertex(m, x0, -10, z0).setColor(0.05f, 0.06f, 0.11f, 1f);
+                bb.addVertex(m, x1, -10, z1).setColor(0.05f, 0.06f, 0.11f, 1f);
+                bb.addVertex(m, x1 * 0.2f, R, z1 * 0.2f).setColor(0.01f, 0.012f, 0.03f, 1f);
+                bb.addVertex(m, x0 * 0.2f, R, z0 * 0.2f).setColor(0.01f, 0.012f, 0.03f, 1f);
+            }
+            float t = (ticks + partial) * 0.05f;
+            for (int i = 0; i < STARS; i++) {
+                int o = i * 8;
+                // Apagam em ordem aleatória, não todas juntas.
+                float local = Mth.clamp((lvl - star[o + 7] * 0.7f) / 0.3f, 0, 1);
+                if (local <= 0) continue;
+                float tw = star[o + 6] * (0.75f + 0.25f * Mth.sin(t * 2 + star[o + 5]));
+                float a = local * tw;
+                int rgb = (int) star[o + 4];
+                float cr = ((rgb >> 16) & 255) / 255f, cg = ((rgb >> 8) & 255) / 255f, cb = (rgb & 255) / 255f;
+                pose.pushPose();
+                pose.mulPose(Axis.YP.rotation((float) Math.atan2(star[o], star[o + 2])));
+                pose.mulPose(Axis.XP.rotation((float) -Math.asin(star[o + 1])));
+                Matrix4f sm = pose.last().pose();
+                float s = star[o + 3];
+                bb.addVertex(sm, -s, -s, 90).setColor(cr, cg, cb, a);
+                bb.addVertex(sm, s, -s, 90).setColor(cr, cg, cb, a);
+                bb.addVertex(sm, s, s, 90).setColor(cr, cg, cb, a);
+                bb.addVertex(sm, -s, s, 90).setColor(cr, cg, cb, a);
+                pose.popPose();
+            }
+            MeshData mesh = bb.build();
+            if (mesh != null) BufferUploader.drawWithShader(mesh);
+            RenderSystem.disableBlend();
+            RenderSystem.enableCull();
+            RenderSystem.depthMask(true);
+            return true;
+        }
+
+        @Override
+        public boolean renderClouds(ClientLevel level, int ticks, float partial, PoseStack pose, double x, double y, double z, Matrix4f mv, Matrix4f proj) {
+            return true;
+        }
+    }
+}

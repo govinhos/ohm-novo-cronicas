@@ -1,0 +1,268 @@
+package com.ohm.client.render;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import com.ohm.OhmMod;
+import com.ohm.campaign.Layout;
+import com.ohm.client.ClientState;
+import com.ohm.client.cinema.Cinema;
+import com.ohm.registry.OhmBlocks;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.block.BlockRenderDispatcher;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import org.joml.Matrix4f;
+
+/**
+ * Desenho de cena sem entidades: a carroça fechada e os animais de tração nos planos externos
+ * (feita dos próprios blocos autorais), e o sinal da Agulha Aethari (feixe, anel e a onda que
+ * atravessa a mata até a carroça).
+ */
+@EventBusSubscriber(modid = OhmMod.MOD_ID, value = Dist.CLIENT)
+public final class WorldFx {
+    public static final ModelLayerLocation DRAFT = new ModelLayerLocation(OhmMod.id("animal_tracao"), "main");
+    private static final ResourceLocation DRAFT_TEX = OhmMod.id("textures/entity/animal_tracao.png");
+    private static ModelPart draft;
+
+    private WorldFx() {}
+
+    @EventBusSubscriber(modid = OhmMod.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
+    public static final class Mod {
+        private Mod() {}
+
+        @SubscribeEvent
+        public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+            event.registerLayerDefinition(DRAFT, WorldFx::draftLayer);
+        }
+    }
+
+    /** Animal de tração: corpanzil baixo, pescoço grosso, crina escura (silhueta própria). */
+    public static LayerDefinition draftLayer() {
+        MeshDefinition mesh = new MeshDefinition();
+        PartDefinition r = mesh.getRoot();
+        r.addOrReplaceChild("body", CubeListBuilder.create().texOffs(0, 0).addBox(-5, -5, -11, 10, 10, 22), PartPose.offset(0, 7, 0));
+        PartDefinition neck = r.addOrReplaceChild("neck", CubeListBuilder.create().texOffs(0, 32).addBox(-3, -10, -3, 6, 12, 7), PartPose.offsetAndRotation(0, 4, -10, 0.55f, 0, 0));
+        neck.addOrReplaceChild("mane", CubeListBuilder.create().texOffs(26, 32).addBox(-1, -11, 3, 2, 12, 2), PartPose.ZERO);
+        neck.addOrReplaceChild("head", CubeListBuilder.create().texOffs(36, 32).addBox(-3, -4, -9, 6, 6, 10), PartPose.offsetAndRotation(0, -9, 0, 0.45f, 0, 0));
+        r.addOrReplaceChild("tail", CubeListBuilder.create().texOffs(56, 0).addBox(-1, 0, 0, 2, 10, 2), PartPose.offsetAndRotation(0, 3, 11, 0.4f, 0, 0));
+        float[][] legs = {{-3.5f, -8}, {3.5f, -8}, {-3.5f, 8}, {3.5f, 8}};
+        for (int i = 0; i < 4; i++) {
+            r.addOrReplaceChild("leg" + i, CubeListBuilder.create().texOffs(64, 0).addBox(-1.5f, 0, -1.5f, 3, 12, 3), PartPose.offset(legs[i][0], 12, legs[i][1]));
+        }
+        return LayerDefinition.create(mesh, 96, 64);
+    }
+
+    @SubscribeEvent
+    public static void render(RenderLevelStageEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.level.dimension() != Layout.ELDHOLLOW) return;
+        float pt = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        Vec3 cam = event.getCamera().getPosition();
+        PoseStack pose = event.getPoseStack();
+        MultiBufferSource.BufferSource buf = mc.renderBuffers().bufferSource();
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
+            Vec3 w = Cinema.wagonPos(pt);
+            if (w != null) {
+                pose.pushPose();
+                pose.translate(w.x - cam.x, w.y - cam.y, w.z - cam.z);
+                wagon(mc, pose, buf, w, pt);
+                pose.popPose();
+                buf.endBatch();
+            }
+        }
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
+            float s = Cinema.signal(pt);
+            float wave = Cinema.waveRadius(pt);
+            if (s > 0 || wave > 0) {
+                pose.pushPose();
+                Vec3 top = new Vec3(Layout.NEEDLE.getX() + 0.5, Layout.NEEDLE.getY() + 46, Layout.NEEDLE.getZ() + 0.5);
+                pose.translate(top.x - cam.x, top.y - cam.y, top.z - cam.z);
+                signal(pose, buf, s, wave, Cinema.time(pt) + mc.level.getGameTime() * 0f + mc.player.tickCount + pt);
+                pose.popPose();
+                buf.endBatch(RenderType.lightning());
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ carroça
+    private static void wagon(Minecraft mc, PoseStack pose, MultiBufferSource buf, Vec3 w, float pt) {
+        float t = Cinema.time(pt);
+        boolean moving = Cinema.wagonMoving(pt);
+        float panic = Cinema.panic(pt);
+        int light = LevelRenderer.getLightColor(mc.level, BlockPos.containing(w).above());
+        light = Math.max(light & 0xFFFF, 0x50) | (light & 0xFFFF0000);
+        pose.mulPose(Axis.YP.rotationDegrees(-Cinema.wagonYaw(w) + 180));
+        float bob = moving ? Mth.sin(t * 0.9f) * 0.03f : 0;
+        pose.translate(0, bob, 0);
+        // Inclinação do acidente: a carroça tomba para o lado direito da estrada.
+        if (panic > 0) {
+            pose.translate(0, 0, -1.2f * panic);
+            pose.mulPose(Axis.ZP.rotationDegrees(-panic * panic * 62));
+            pose.mulPose(Axis.YP.rotationDegrees(panic * 18));
+        }
+        BlockRenderDispatcher br = mc.getBlockRenderer();
+        BlockState plank = OhmBlocks.WAGON_PLANK.get().defaultBlockState();
+        BlockState canvas = OhmBlocks.WAGON_CANVAS.get().defaultBlockState();
+        BlockState emblem = OhmBlocks.WAGON_CANVAS_EMBLEM.get().defaultBlockState();
+        BlockState wheel = OhmBlocks.WAGON_WHEEL.get().defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.X);
+        // Caixa: 3 de largura (x -1.5..1.5), 5 de comprimento (z -2.5..2.5), lona em arco.
+        for (int z = 0; z < 5; z++) {
+            for (int x = 0; x < 3; x++) {
+                block(br, pose, buf, plank, x - 1.5f, 0.55f, z - 2.5f, 1, 0.35f, 1, light);
+                boolean wall = x != 1;
+                block(br, pose, buf, z == 2 && wall ? emblem : canvas, x - 1.5f, 0.9f, z - 2.5f, 1, wall ? 1.4f : 0.01f, 1, light);
+            }
+            block(br, pose, buf, canvas, -1.2f, 2.3f, z - 2.5f, 2.4f, 0.45f, 1, light);
+            block(br, pose, buf, canvas, -0.6f, 2.7f, z - 2.5f, 1.2f, 0.25f, 1, light);
+        }
+        // Frente e fundo fechados por lona (a carroça é fechada).
+        block(br, pose, buf, canvas, -1.5f, 0.9f, -2.55f, 3, 1.5f, 0.1f, light);
+        block(br, pose, buf, canvas, -1.5f, 0.9f, 2.45f, 3, 1.5f, 0.1f, light);
+        // Banco do condutor e lanterna.
+        block(br, pose, buf, plank, -1.2f, 1.0f, -3.4f, 2.4f, 0.2f, 0.8f, light);
+        float spin = moving ? t * 0.12f * 57.3f : 0;
+        for (float[] wp : new float[][] {{-1.75f, -1.6f}, {1.55f, -1.6f}, {-1.75f, 1.6f}, {1.55f, 1.6f}}) {
+            pose.pushPose();
+            pose.translate(wp[0] + 0.1f, 0.5f, wp[1]);
+            pose.mulPose(Axis.XP.rotationDegrees(spin));
+            block(br, pose, buf, wheel, -0.1f, -0.5f, -0.5f, 0.2f, 1, 1, light);
+            pose.popPose();
+        }
+        // Lanterna: ponto quente na frente.
+        pose.pushPose();
+        pose.translate(1.3f, 1.9f, -3.2f + Mth.sin(t * 0.7f) * 0.03f);
+        VertexConsumer vc = buf.getBuffer(RenderType.lightning());
+        glowCube(pose, vc, 0.18f, 1.0f, 0.78f, 0.4f, 0.95f);
+        glowCube(pose, vc, 0.5f, 1.0f, 0.7f, 0.3f, 0.12f);
+        pose.popPose();
+        // Animais de tração à frente, com cabresto.
+        if (draft == null) draft = mc.getEntityModels().bakeLayer(DRAFT);
+        VertexConsumer dv = buf.getBuffer(RenderType.entityCutoutNoCull(DRAFT_TEX));
+        for (int i = 0; i < 2; i++) {
+            pose.pushPose();
+            float side = i == 0 ? -0.75f : 0.75f;
+            pose.translate(side, 0, -5.6f);
+            if (panic > 0) pose.mulPose(Axis.XP.rotationDegrees(panic * (i == 0 ? 38 : 30)));
+            pose.scale(-1, -1, 1);
+            pose.translate(0, -1.5f, 0);
+            animateDraft(t + i * 7, moving, panic);
+            draft.render(pose, dv, light, OverlayTexture.NO_OVERLAY);
+            pose.popPose();
+        }
+    }
+
+    private static void animateDraft(float t, boolean moving, float panic) {
+        draft.getAllParts().forEach(ModelPart::resetPose);
+        float sw = moving ? Mth.sin(t * 0.55f) * 0.55f : 0;
+        draft.getChild("leg0").xRot = sw;
+        draft.getChild("leg3").xRot = sw;
+        draft.getChild("leg1").xRot = -sw;
+        draft.getChild("leg2").xRot = -sw;
+        ModelPart neck = draft.getChild("neck");
+        neck.xRot += Mth.sin(t * 0.55f) * 0.05f - panic * 0.6f;
+        draft.getChild("tail").xRot += Mth.sin(t * 0.2f) * 0.1f;
+        if (panic > 0) {
+            draft.getChild("leg0").xRot = -1.2f * panic + Mth.sin(t * 1.3f) * 0.4f * panic;
+            draft.getChild("leg1").xRot = -1.0f * panic + Mth.cos(t * 1.3f) * 0.4f * panic;
+        }
+    }
+
+    private static void block(BlockRenderDispatcher br, PoseStack pose, MultiBufferSource buf, BlockState st,
+                              float x, float y, float z, float sx, float sy, float sz, int light) {
+        pose.pushPose();
+        pose.translate(x, y, z);
+        pose.scale(sx, sy, sz);
+        br.renderSingleBlock(st, pose, buf, light, OverlayTexture.NO_OVERLAY);
+        pose.popPose();
+    }
+
+    // ------------------------------------------------------------------ sinal da Agulha
+    private static void signal(PoseStack pose, MultiBufferSource buf, float s, float wave, float t) {
+        VertexConsumer vc = buf.getBuffer(RenderType.lightning());
+        Matrix4f m = pose.last().pose();
+        if (s > 0) {
+            // Feixe vertical (Aethr), estreito no núcleo e com halo.
+            float flick = 0.85f + 0.15f * Mth.sin(t * 0.9f);
+            column(m, vc, 0.9f, 260, 0.9f, 0.84f, 1.0f, 0.9f * s * flick);
+            column(m, vc, 3.2f, 260, 0.65f, 0.54f, 0.94f, 0.3f * s * flick);
+            column(m, vc, 9f, 200, 0.55f, 0.42f, 0.90f, 0.1f * s);
+            // Anel horizontal que pulsa no ápice.
+            float rr = 6 + (t % 40) * 0.6f;
+            ring(m, vc, rr, 0.2f, 0.75f, 0.62f, 1f, 0.5f * s * (1 - (t % 40) / 40f));
+        }
+        if (wave > 0) {
+            // A onda que corre pela mata até a carroça (o "ataque" do sinal).
+            pose.pushPose();
+            pose.translate(0, -44, 0);
+            Matrix4f mw = pose.last().pose();
+            ring(mw, vc, wave, 9, 0.8f, 0.7f, 1f, 0.35f);
+            ring(mw, vc, wave * 0.93f, 6, 0.6f, 0.5f, 0.95f, 0.18f);
+            pose.popPose();
+        }
+    }
+
+    private static void column(Matrix4f m, VertexConsumer vc, float r, float h, float cr, float cg, float cb, float a) {
+        for (int i = 0; i < 4; i++) {
+            float a0 = i * Mth.HALF_PI, a1 = (i + 1) * Mth.HALF_PI;
+            float x0 = Mth.cos(a0) * r, z0 = Mth.sin(a0) * r, x1 = Mth.cos(a1) * r, z1 = Mth.sin(a1) * r;
+            vc.addVertex(m, x0, 0, z0).setColor(cr, cg, cb, a);
+            vc.addVertex(m, x1, 0, z1).setColor(cr, cg, cb, a);
+            vc.addVertex(m, x1, h, z1).setColor(cr, cg, cb, 0);
+            vc.addVertex(m, x0, h, z0).setColor(cr, cg, cb, 0);
+        }
+    }
+
+    private static void ring(Matrix4f m, VertexConsumer vc, float r, float h, float cr, float cg, float cb, float a) {
+        int seg = 48;
+        for (int i = 0; i < seg; i++) {
+            float a0 = i * Mth.TWO_PI / seg, a1 = (i + 1) * Mth.TWO_PI / seg;
+            float x0 = Mth.cos(a0) * r, z0 = Mth.sin(a0) * r, x1 = Mth.cos(a1) * r, z1 = Mth.sin(a1) * r;
+            vc.addVertex(m, x0, -h / 2, z0).setColor(cr, cg, cb, a);
+            vc.addVertex(m, x1, -h / 2, z1).setColor(cr, cg, cb, a);
+            vc.addVertex(m, x1, h / 2, z1).setColor(cr, cg, cb, 0);
+            vc.addVertex(m, x0, h / 2, z0).setColor(cr, cg, cb, 0);
+            vc.addVertex(m, x0, h / 2, z0).setColor(cr, cg, cb, 0);
+            vc.addVertex(m, x1, h / 2, z1).setColor(cr, cg, cb, 0);
+            vc.addVertex(m, x1, -h / 2, z1).setColor(cr, cg, cb, a);
+            vc.addVertex(m, x0, -h / 2, z0).setColor(cr, cg, cb, a);
+        }
+    }
+
+    private static void glowCube(PoseStack pose, VertexConsumer vc, float r, float cr, float cg, float cb, float a) {
+        Matrix4f m = pose.last().pose();
+        float[][] f = {
+                {-r, -r, -r, r, -r, -r, r, r, -r, -r, r, -r}, {-r, -r, r, -r, r, r, r, r, r, r, -r, r},
+                {-r, -r, -r, -r, r, -r, -r, r, r, -r, -r, r}, {r, -r, -r, r, -r, r, r, r, r, r, r, -r},
+                {-r, r, -r, r, r, -r, r, r, r, -r, r, r}, {-r, -r, -r, -r, -r, r, r, -r, r, r, -r, -r}};
+        for (float[] q : f) {
+            for (int i = 0; i < 4; i++) vc.addVertex(m, q[i * 3], q[i * 3 + 1], q[i * 3 + 2]).setColor(cr, cg, cb, a);
+        }
+    }
+
+    /** Usado pelo HUD: a Agulha ainda pulsa fraca depois do acidente (marco visível na mata). */
+    public static boolean needleVisible() {
+        return ClientState.journey().stage() > 0;
+    }
+}

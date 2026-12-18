@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:block/cube_column",
+ "textures": {
+  "end": "ohm:block/ancient_bark_top",
+  "side": "ohm:block/ancient_bark"
+ }
+}

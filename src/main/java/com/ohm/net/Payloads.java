@@ -1,0 +1,91 @@
+package com.ohm.net;
+
+import com.ohm.OhmMod;
+import com.ohm.campaign.JourneyData;
+import com.ohm.profile.OhmProfile;
+import io.netty.buffer.ByteBuf;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+
+import java.util.UUID;
+
+/** Pacotes pequenos e validados. Cliente envia intenções; servidor decide. */
+public final class Payloads {
+    private Payloads() {}
+
+    private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> typeOf(String n) {
+        return new CustomPacketPayload.Type<>(OhmMod.id(n));
+    }
+
+    /** Cliente → servidor: intenção nomeada ("start", "opening_done", "ride_done", "skip", "technique"...). */
+    public record Action(String action, int arg) implements CustomPacketPayload {
+        public static final Type<Action> TYPE = typeOf("action");
+        public static final StreamCodec<ByteBuf, Action> CODEC = StreamCodec.composite(
+                ByteBufCodecs.stringUtf8(32), Action::action, ByteBufCodecs.VAR_INT, Action::arg, Action::new);
+
+        @Override
+        public Type<Action> type() {
+            return TYPE;
+        }
+    }
+
+    /** Cliente → servidor: salvar e confirmar o perfil criado na carroça. */
+    public record SaveProfile(OhmProfile profile) implements CustomPacketPayload {
+        public static final Type<SaveProfile> TYPE = typeOf("save_profile");
+        public static final StreamCodec<ByteBuf, SaveProfile> CODEC = OhmProfile.STREAM_CODEC.map(SaveProfile::new, SaveProfile::profile);
+
+        @Override
+        public Type<SaveProfile> type() {
+            return TYPE;
+        }
+    }
+
+    /** Servidor → clientes: aparência confirmada de um jogador. */
+    public record ProfileSync(UUID player, OhmProfile profile) implements CustomPacketPayload {
+        public static final Type<ProfileSync> TYPE = typeOf("profile_sync");
+        public static final StreamCodec<ByteBuf, ProfileSync> CODEC = StreamCodec.composite(
+                UUIDUtil.STREAM_CODEC, ProfileSync::player, OhmProfile.STREAM_CODEC, ProfileSync::profile, ProfileSync::new);
+
+        @Override
+        public Type<ProfileSync> type() {
+            return TYPE;
+        }
+    }
+
+    /** Servidor → dono: estado da jornada (objetivos derivam dele). */
+    public record Journey(JourneyData data, int resonance) implements CustomPacketPayload {
+        public static final Type<Journey> TYPE = typeOf("journey");
+        public static final StreamCodec<ByteBuf, Journey> CODEC = StreamCodec.composite(
+                JourneyData.STREAM_CODEC, Journey::data, ByteBufCodecs.VAR_INT, Journey::resonance, Journey::new);
+
+        @Override
+        public Type<Journey> type() {
+            return TYPE;
+        }
+    }
+
+    /** Servidor → dono: tocar uma sequência de câmera. */
+    public record Cine(String name) implements CustomPacketPayload {
+        public static final Type<Cine> TYPE = typeOf("cine");
+        public static final StreamCodec<ByteBuf, Cine> CODEC = ByteBufCodecs.stringUtf8(32).map(Cine::new, Cine::name);
+
+        @Override
+        public Type<Cine> type() {
+            return TYPE;
+        }
+    }
+
+    /** Servidor → dono: fala contextual (legenda) ou dica. kind 0 = fala, 1 = dica, 2 = aviso. */
+    public record Say(int kind, String speaker, String line) implements CustomPacketPayload {
+        public static final Type<Say> TYPE = typeOf("say");
+        public static final StreamCodec<ByteBuf, Say> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, Say::kind, ByteBufCodecs.stringUtf8(64), Say::speaker, ByteBufCodecs.stringUtf8(64), Say::line, Say::new);
+
+        @Override
+        public Type<Say> type() {
+            return TYPE;
+        }
+    }
+}

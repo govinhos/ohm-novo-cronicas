@@ -1,0 +1,45 @@
+package com.ohm.registry;
+
+import com.ohm.OhmMod;
+import com.ohm.entity.Devorador;
+import com.ohm.entity.Rastejante;
+import com.ohm.entity.Seat;
+import com.ohm.entity.Survivor;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+public final class OhmEntities {
+    public static final DeferredRegister<EntityType<?>> TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, OhmMod.MOD_ID);
+
+    /** Doc 09: 2,6 × 1,1 blocos. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Rastejante>> RASTEJANTE = TYPES.register("rastejante_silex",
+            () -> EntityType.Builder.of(Rastejante::new, MobCategory.MONSTER).sized(1.9f, 1.1f).clientTrackingRange(10)
+                    .build("rastejante_silex"));
+    public static final DeferredHolder<EntityType<?>, EntityType<Devorador>> DEVORADOR = TYPES.register("devorador_ecos",
+            () -> EntityType.Builder.of(Devorador::new, MobCategory.MONSTER).sized(3.2f, 3.6f).clientTrackingRange(12)
+                    .fireImmune().build("devorador_ecos"));
+    public static final DeferredHolder<EntityType<?>, EntityType<Survivor>> SURVIVOR = TYPES.register("sobrevivente",
+            () -> EntityType.Builder.of(Survivor::new, MobCategory.MISC).sized(0.6f, 1.8f).clientTrackingRange(10)
+                    .build("sobrevivente"));
+    public static final DeferredHolder<EntityType<?>, EntityType<Seat>> SEAT = TYPES.register("assento",
+            () -> EntityType.Builder.<Seat>of(Seat::new, MobCategory.MISC).sized(0.4f, 0.3f).clientTrackingRange(8)
+                    .noSummon().build("assento"));
+
+    private OhmEntities() {}
+
+    public static void init(IEventBus bus) {
+        TYPES.register(bus);
+        bus.addListener(OhmEntities::attributes);
+    }
+
+    private static void attributes(EntityAttributeCreationEvent event) {
+        event.put(RASTEJANTE.get(), Rastejante.createAttributes().build());
+        event.put(DEVORADOR.get(), Devorador.createAttributes().build());
+        event.put(SURVIVOR.get(), Survivor.createAttributes().build());
+    }
+}

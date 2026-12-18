@@ -1,0 +1,130 @@
+package com.ohm.client.render;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.ohm.OhmMod;
+import com.ohm.entity.Devorador;
+import com.ohm.entity.Rastejante;
+import com.ohm.registry.OhmEntities;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.NoopRenderer;
+import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Mob;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+
+
+/** Registro dos modelos e renderizadores das criaturas e pessoas do prólogo. */
+@EventBusSubscriber(modid = OhmMod.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
+public final class EntityRenderers {
+    private EntityRenderers() {}
+
+    @SubscribeEvent
+    public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(RastejanteModel.LAYER, RastejanteModel::create);
+        event.registerLayerDefinition(DevoradorModel.LAYER, DevoradorModel::create);
+    }
+
+    @SubscribeEvent
+    public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(OhmEntities.RASTEJANTE.get(), Crawler::new);
+        event.registerEntityRenderer(OhmEntities.DEVORADOR.get(), Devourer::new);
+        event.registerEntityRenderer(OhmEntities.SURVIVOR.get(), SurvivorRenderer::new);
+        event.registerEntityRenderer(OhmEntities.SEAT.get(), NoopRenderer::new);
+    }
+
+    /** Camada emissiva: cristais e sensores acendem conforme o estado. */
+    static final class Glow<T extends Mob, M extends EntityModel<T>> extends RenderLayer<T, M> {
+        private final RenderType type;
+        private final java.util.function.BiFunction<T, Float, Float> level;
+
+        Glow(RenderLayerParent<T, M> parent, ResourceLocation tex, java.util.function.BiFunction<T, Float, Float> level) {
+            super(parent);
+            this.type = RenderType.eyes(tex);
+            this.level = level;
+        }
+
+        @Override
+        public void render(PoseStack pose, MultiBufferSource buf, int light, T e, float limb, float amt, float pt, float age, float yaw, float pitch) {
+            float k = Mth.clamp(level.apply(e, pt), 0, 1);
+            if (k <= 0.01f) return;
+            int c = (int) (k * 255);
+            getParentModel().renderToBuffer(pose, buf.getBuffer(type), 0xF000F0, OverlayTexture.NO_OVERLAY, 0xFF000000 | (c << 16) | (c << 8) | c);
+        }
+    }
+
+    public static final class Crawler extends MobRenderer<Rastejante, RastejanteModel> {
+        private static final ResourceLocation TEX = OhmMod.id("textures/entity/rastejante_silex.png");
+        private static final ResourceLocation GLOW = OhmMod.id("textures/entity/rastejante_silex_brilho.png");
+
+        public Crawler(EntityRendererProvider.Context ctx) {
+            super(ctx, new RastejanteModel(ctx.bakeLayer(RastejanteModel.LAYER)), 1.1f);
+            addLayer(new Glow<>(this, GLOW, (e, pt) -> {
+                float base = 0.25f + 0.1f * Mth.sin((e.tickCount + pt) * 0.15f);
+                if (e.state() == Rastejante.PREP && e.attack() == Rastejante.CHARGE) {
+                    return base + e.stateAge(pt) / Rastejante.prepTicks(Rastejante.CHARGE);
+                }
+                if (e.state() == Rastejante.ACTIVE) return 1f;
+                if (e.exposed()) return 0.7f + 0.3f * Mth.sin((e.tickCount + pt) * 0.8f);
+                if (e.state() == Rastejante.PREP) return base + 0.4f;
+                return base;
+            }));
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(Rastejante e) {
+            return TEX;
+        }
+    }
+
+    public static final class Devourer extends MobRenderer<Devorador, DevoradorModel> {
+        private static final ResourceLocation TEX = OhmMod.id("textures/entity/devorador_ecos.png");
+        private static final ResourceLocation GLOW = OhmMod.id("textures/entity/devorador_ecos_brilho.png");
+
+        public Devourer(EntityRendererProvider.Context ctx) {
+            super(ctx, new DevoradorModel(ctx.bakeLayer(DevoradorModel.LAYER)), 3.3f);
+            addLayer(new Glow<>(this, GLOW, (e, pt) -> 0.45f + 0.35f * Mth.sin((e.tickCount + pt) * 0.2f)
+                    + (Math.abs(e.age() - Devorador.PULSE_AT) < 12 ? 0.5f : 0)));
+        }
+
+        /** Afundado na fenda enquanto emerge: sobe 6 blocos com desaceleração. */
+        public static float sink(Devorador e, float pt) {
+            float a = e.age() + pt;
+            if (a >= Devorador.EMERGE) return 0;
+            float t = Math.max(0, a) / Devorador.EMERGE;
+            return 6f * (float) Math.pow(1 - t, 3);
+        }
+
+        @Override
+        public void render(Devorador e, float yaw, float pt, PoseStack pose, MultiBufferSource buf, int light) {
+            pose.pushPose();
+            pose.translate(0, -sink(e, pt), 0);
+            super.render(e, yaw, pt, pose, buf, light);
+            pose.popPose();
+        }
+
+        @Override
+        protected void scale(Devorador e, PoseStack pose, float pt) {
+            pose.scale(1.5f, 1.5f, 1.5f); // presença de chefe; a caixa de colisão segue a do registro
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(Devorador e) {
+            return TEX;
+        }
+
+        @Override
+        public boolean shouldRender(Devorador e, net.minecraft.client.renderer.culling.Frustum f, double x, double y, double z) {
+            return true;
+        }
+    }
+}

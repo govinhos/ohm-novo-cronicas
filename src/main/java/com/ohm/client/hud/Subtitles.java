@@ -1,0 +1,143 @@
+package com.ohm.client.hud;
+
+import com.ohm.OhmMod;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Mth;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
+
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.List;
+
+/**
+ * Falas e avisos na tela. Tipos: 0 = fala (quem fala + linha, em fila), 1 = aviso curto,
+ * 2 = dica de controle (canto, com mais tempo). Textos sempre por chave de tradução.
+ */
+@EventBusSubscriber(modid = OhmMod.MOD_ID, value = Dist.CLIENT)
+public final class Subtitles {
+    private record Line(int kind, String speaker, String key, long[] start) {}
+
+    private static final Deque<Line> dialogue = new ArrayDeque<>();
+    private static Line notice, hint;
+
+    private Subtitles() {}
+
+    public static void say(int kind, String speaker, String key) {
+        Line l = new Line(kind, speaker, key, new long[] {0});
+        switch (kind) {
+            case 0 -> {
+                if (dialogue.size() < 6) dialogue.add(l);
+            }
+            case 1 -> { l.start[0] = now(); notice = l; }
+            default -> { l.start[0] = now(); hint = l; }
+        }
+    }
+
+    public static void clear() {
+        dialogue.clear();
+        notice = null;
+        hint = null;
+    }
+
+    private static long now() {
+        return System.currentTimeMillis();
+    }
+
+    private static long duration(Line l) {
+        int len = Component.translatable(l.key).getString().length();
+        return switch (l.kind) {
+            case 0 -> 2200 + len * 55L;
+            case 1 -> 3600;
+            default -> 7000;
+        };
+    }
+
+    public static boolean speaking() {
+        return !dialogue.isEmpty();
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void render(RenderGuiEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.options.hideGui && !com.ohm.client.cinema.Cinema.active()) return;
+        GuiGraphics g = event.getGuiGraphics();
+        Font font = mc.font;
+        int w = g.guiWidth(), h = g.guiHeight();
+        long t = now();
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 500);
+        Line d = dialogue.peek();
+        if (d != null) {
+            if (d.start[0] == 0) d.start[0] = t;
+            long age = t - d.start[0];
+            if (age > duration(d)) {
+                dialogue.poll();
+            } else {
+                float a = fade(age, duration(d));
+                int y = h - (com.ohm.client.cinema.Cinema.active() ? 46 : 78);
+                List<FormattedCharSequence> lines = font.split(Component.translatable(d.key), Math.min(320, w - 40));
+                int boxW = 0;
+                for (FormattedCharSequence s : lines) boxW = Math.max(boxW, font.width(s));
+                int top = y - (lines.size() - 1) * 10 - (d.speaker.isEmpty() ? 0 : 11);
+                g.fill(w / 2 - boxW / 2 - 8, top - 5, w / 2 + boxW / 2 + 8, y + 13, alpha(0x000000, a * 0.55f));
+                if (!d.speaker.isEmpty()) {
+                    Component sp = Component.translatable(d.speaker);
+                    g.drawString(font, sp, w / 2 - font.width(sp) / 2, top, alpha(0xC5904B, a), false);
+                    top += 11;
+                }
+                for (FormattedCharSequence s : lines) {
+                    g.drawString(font, s, w / 2 - font.width(s) / 2, top, alpha(0xF5E6C3, a), false);
+                    top += 10;
+                }
+            }
+        }
+        if (notice != null) {
+            long age = t - notice.start[0];
+            if (age > duration(notice)) notice = null;
+            else {
+                float a = fade(age, duration(notice));
+                Component c = Component.translatable(notice.key);
+                g.drawString(font, c, w / 2 - font.width(c) / 2, h / 3, alpha(0xE8DCC0, a), true);
+            }
+        }
+        if (hint != null) {
+            long age = t - hint.start[0];
+            if (age > duration(hint)) hint = null;
+            else {
+                float a = fade(age, duration(hint));
+                List<FormattedCharSequence> lines = font.split(Component.translatable(hint.key), 190);
+                int x = 10, y = h / 2 - 20;
+                g.fill(x - 4, y - 5, x + 194, y + lines.size() * 10 + 3, alpha(0x0B0E14, a * 0.7f));
+                g.fill(x - 4, y - 5, x - 2, y + lines.size() * 10 + 3, alpha(0xA58AF0, a));
+                for (FormattedCharSequence s : lines) {
+                    g.drawString(font, s, x + 2, y, alpha(0xE8DCC0, a), false);
+                    y += 10;
+                }
+            }
+        }
+        g.pose().popPose();
+    }
+
+    private static float fade(long age, long dur) {
+        return Mth.clamp(Math.min(age / 250f, (dur - age) / 400f), 0f, 1f);
+    }
+
+    public static int alpha(int rgb, float a) {
+        return ((int) (Mth.clamp(a, 0, 1) * 255) << 24) | (rgb & 0xFFFFFF);
+    }
+
+    @SubscribeEvent
+    public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
+        clear();
+        com.ohm.client.ClientState.reset();
+    }
+}

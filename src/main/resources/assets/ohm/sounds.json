@@ -1,0 +1,212 @@
+{
+ "wagon_wheels": {
+  "sounds": [
+   {
+    "name": "ohm:wagon_wheels"
+   }
+  ],
+  "subtitle": "ohm.som.wagon_wheels"
+ },
+ "hooves": {
+  "sounds": [
+   {
+    "name": "ohm:hooves"
+   }
+  ],
+  "subtitle": "ohm.som.hooves"
+ },
+ "wagon_creak": {
+  "sounds": [
+   {
+    "name": "ohm:wagon_creak"
+   }
+  ],
+  "subtitle": "ohm.som.wagon_creak"
+ },
+ "forest_night": {
+  "sounds": [
+   {
+    "name": "ohm:forest_night",
+    "stream": true
+   }
+  ],
+  "subtitle": "ohm.som.forest_night"
+ },
+ "motif_wagon": {
+  "sounds": [
+   {
+    "name": "ohm:motif_wagon",
+    "stream": true
+   }
+  ],
+  "subtitle": "ohm.som.motif_wagon"
+ },
+ "stars_fade": {
+  "sounds": [
+   {
+    "name": "ohm:stars_fade"
+   }
+  ],
+  "subtitle": "ohm.som.stars_fade"
+ },
+ "signal": {
+  "sounds": [
+   {
+    "name": "ohm:signal"
+   }
+  ],
+  "subtitle": "ohm.som.signal"
+ },
+ "crash": {
+  "sounds": [
+   {
+    "name": "ohm:crash"
+   }
+  ],
+  "subtitle": "ohm.som.crash"
+ },
+ "tinnitus": {
+  "sounds": [
+   {
+    "name": "ohm:tinnitus"
+   }
+  ],
+  "subtitle": "ohm.som.tinnitus"
+ },
+ "ui_tick": {
+  "sounds": [
+   {
+    "name": "ohm:ui_tick"
+   }
+  ],
+  "subtitle": "ohm.som.ui_tick"
+ },
+ "ui_confirm": {
+  "sounds": [
+   {
+    "name": "ohm:ui_confirm"
+   }
+  ],
+  "subtitle": "ohm.som.ui_confirm"
+ },
+ "sword_swing": {
+  "sounds": [
+   {
+    "name": "ohm:sword_swing"
+   }
+  ],
+  "subtitle": "ohm.som.sword_swing"
+ },
+ "sword_hit": {
+  "sounds": [
+   {
+    "name": "ohm:sword_hit"
+   }
+  ],
+  "subtitle": "ohm.som.sword_hit"
+ },
+ "resonance_charge": {
+  "sounds": [
+   {
+    "name": "ohm:resonance_charge"
+   }
+  ],
+  "subtitle": "ohm.som.resonance_charge"
+ },
+ "resonance_cut": {
+  "sounds": [
+   {
+    "name": "ohm:resonance_cut"
+   }
+  ],
+  "subtitle": "ohm.som.resonance_cut"
+ },
+ "posture_break": {
+  "sounds": [
+   {
+    "name": "ohm:posture_break"
+   }
+  ],
+  "subtitle": "ohm.som.posture_break"
+ },
+ "crawler_click": {
+  "sounds": [
+   {
+    "name": "ohm:crawler_click"
+   }
+  ],
+  "subtitle": "ohm.som.crawler_click"
+ },
+ "crawler_rumble": {
+  "sounds": [
+   {
+    "name": "ohm:crawler_rumble"
+   }
+  ],
+  "subtitle": "ohm.som.crawler_rumble"
+ },
+ "crawler_crack": {
+  "sounds": [
+   {
+    "name": "ohm:crawler_crack"
+   }
+  ],
+  "subtitle": "ohm.som.crawler_crack"
+ },
+ "crawler_step": {
+  "sounds": [
+   {
+    "name": "ohm:crawler_step"
+   }
+  ],
+  "subtitle": "ohm.som.crawler_step"
+ },
+ "crawler_hurt": {
+  "sounds": [
+   {
+    "name": "ohm:crawler_hurt"
+   }
+  ],
+  "subtitle": "ohm.som.crawler_hurt"
+ },
+ "crawler_death": {
+  "sounds": [
+   {
+    "name": "ohm:crawler_death"
+   }
+  ],
+  "subtitle": "ohm.som.crawler_death"
+ },
+ "crawler_stun": {
+  "sounds": [
+   {
+    "name": "ohm:crawler_stun"
+   }
+  ],
+  "subtitle": "ohm.som.crawler_stun"
+ },
+ "devourer_roar": {
+  "sounds": [
+   {
+    "name": "ohm:devourer_roar"
+   }
+  ],
+  "subtitle": "ohm.som.devourer_roar"
+ },
+ "devourer_pulse": {
+  "sounds": [
+   {
+    "name": "ohm:devourer_pulse"
+   }
+  ],
+  "subtitle": "ohm.som.devourer_pulse"
+ },
+ "quake": {
+  "sounds": [
+   {
+    "name": "ohm:quake"
+   }
+  ],
+  "subtitle": "ohm.som.quake"
+ }
+}

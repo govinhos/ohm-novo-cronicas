@@ -1,0 +1,65 @@
+package com.ohm.campaign;
+
+import com.ohm.OhmMod;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Percurso do Capítulo Zero na dimensão {@code ohm:eldhollow}. Eixo X é a estrada.
+ * Pontos-chave, curva da estrada e volumes de gatilho ficam aqui para o servidor,
+ * o construtor do cenário e as câmeras usarem a mesma geometria.
+ */
+public final class Layout {
+    public static final ResourceKey<Level> ELDHOLLOW = ResourceKey.create(Registries.DIMENSION, OhmMod.id("eldhollow"));
+    public static final int GROUND = 64; // primeiro bloco de ar sobre o chão plano
+
+    public static final int MIN_X = -96, MAX_X = 260, MIN_Z = -72, MAX_Z = 72;
+
+    /** Linha central da estrada. */
+    public static double roadZ(double x) {
+        return 7 * Math.sin(x / 31.0) + 3 * Math.sin(x / 13.0 + 1.3);
+    }
+
+    /** Altura do terreno (ondulação suave; a estrada fica nivelada). */
+    public static int terrain(int x, int z) {
+        double n = 1.6 * Math.sin(x / 17.0 + z / 23.0) + 1.3 * Math.sin(z / 11.0 - x / 29.0) + 0.9 * Math.sin((x + z) / 7.3);
+        double d = Math.abs(z - roadZ(x));
+        double lift = Mth.clamp((d - 4) / 10.0, 0, 1);
+        return GROUND - 1 + (int) Math.round(Math.max(0, n + 1.2) * lift + lift * (d > 30 ? 2 : 0));
+    }
+
+    // Interior da carroça (cenário estático; criação de personagem)
+    public static final BlockPos INTERIOR = new BlockPos(-10, 30, 40);
+    public static final Vec3 SEAT_PLAYER = new Vec3(-10 + 3.5, 30 + 0.5, 40 + 0.6);
+    public static final Vec3 SEAT_HALE = new Vec3(-10 + 3.5, 30 + 0.5, 40 + 4.4);
+
+    // Viagem externa (só visual no cliente)
+    public static final double RIDE_START_X = -60, RIDE_END_X = 40;
+
+    // Acidente
+    public static final double CRASH_X = 118;
+    public static final Vec3 WAKE = new Vec3(113.5, GROUND, roadZ(113) - 3.5);
+    public static final Vec3 TESSA = new Vec3(124.5, GROUND, roadZ(124) + 3.5);
+    public static final BlockPos CHEST = BlockPos.containing(121, GROUND, roadZ(121) - 4);
+
+    // Passagem do Rastejante (fenda entre rochas)
+    public static final double PASS_X = 150;
+    public static final Vec3 FISSURE = new Vec3(152.5, GROUND, roadZ(152) + 9.5);
+    public static final double PASS_TRIGGER_X = 138, PASS_EXIT_X = 172;
+
+    // Clareira e marco Aethari
+    public static final double CLEARING_X = 196;
+    public static final BlockPos NEEDLE = new BlockPos(226, GROUND - 1, (int) Math.round(roadZ(226)) - 4);
+    public static final Vec3 HALE = new Vec3(204.5, GROUND, roadZ(204) + 4.5);
+    public static final Vec3 BOSS_FISSURE = new Vec3(222.5, GROUND, roadZ(222) + 10.5);
+
+    private Layout() {}
+
+    public static Vec3 road(double x, double y) {
+        return new Vec3(x, y, roadZ(x));
+    }
+}

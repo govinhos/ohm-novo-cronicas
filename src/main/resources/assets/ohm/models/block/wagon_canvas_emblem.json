@@ -1,0 +1,12 @@
+{
+ "parent": "minecraft:block/cube",
+ "textures": {
+  "particle": "ohm:block/wagon_canvas",
+  "north": "ohm:block/wagon_canvas_emblem",
+  "south": "ohm:block/wagon_canvas_emblem",
+  "east": "ohm:block/wagon_canvas_emblem",
+  "west": "ohm:block/wagon_canvas_emblem",
+  "up": "ohm:block/wagon_canvas",
+  "down": "ohm:block/wagon_canvas"
+ }
+}

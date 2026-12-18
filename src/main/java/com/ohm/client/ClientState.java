@@ -1,0 +1,59 @@
+package com.ohm.client;
+
+import com.ohm.campaign.JourneyData;
+import com.ohm.campaign.Layout;
+import com.ohm.profile.OhmProfile;
+import net.minecraft.client.Minecraft;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+/** Espelho no cliente do que o servidor decidiu (perfis confirmados, jornada, ressonância). */
+public final class ClientState {
+    private static final Map<UUID, OhmProfile> profiles = new HashMap<>();
+    private static JourneyData journey = JourneyData.EMPTY;
+    private static int resonance;
+    /** Perfil em edição na carroça (só o jogador local o vê até confirmar). */
+    public static OhmProfile preview;
+
+    private ClientState() {}
+
+    public static void profile(UUID id, OhmProfile p) {
+        profiles.put(id, p);
+    }
+
+    public static OhmProfile profileOf(UUID id) {
+        Minecraft mc = Minecraft.getInstance();
+        if (preview != null && mc.player != null && mc.player.getUUID().equals(id)) {
+            return preview;
+        }
+        return profiles.get(id);
+    }
+
+    public static void journey(JourneyData d, int res) {
+        journey = d;
+        resonance = res;
+    }
+
+    public static JourneyData journey() {
+        return journey;
+    }
+
+    public static int resonance() {
+        return resonance;
+    }
+
+    /** Está na campanha (dimensão de Eldhollow)? */
+    public static boolean inCampaign() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.level != null && mc.level.dimension() == Layout.ELDHOLLOW;
+    }
+
+    public static void reset() {
+        profiles.clear();
+        journey = JourneyData.EMPTY;
+        resonance = 0;
+        preview = null;
+    }
+}

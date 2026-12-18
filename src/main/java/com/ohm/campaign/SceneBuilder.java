@@ -1,0 +1,608 @@
+package com.ohm.campaign;
+
+import com.ohm.OhmMod;
+import com.ohm.entity.Survivor;
+import com.ohm.registry.OhmBlocks;
+import com.ohm.registry.OhmEntities;
+import com.ohm.registry.OhmItems;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.LanternBlock;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.VineBlock;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.saveddata.SavedData;
+
+import java.util.Random;
+
+/**
+ * Monta o percurso do Capítulo Zero na primeira entrada (uma vez por mundo).
+ * Módulos: terreno e estrada, floresta antiga, interior da carroça, destroços do acidente,
+ * passagem do Rastejante, clareira e a Agulha Aethari (marco visível acima das copas).
+ */
+public final class SceneBuilder {
+    public static final int SCENE_VERSION = 1;
+    private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+
+    private final ServerLevel level;
+    private final Random rng = new Random(0xAE7A_2026L);
+    private final BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+    private int placed;
+
+    private SceneBuilder(ServerLevel level) {
+        this.level = level;
+    }
+
+    /** Constrói se ainda não existe. Retorna o tempo gasto em ms (0 se já pronto). */
+    public static long ensure(ServerLevel level) {
+        State st = level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(State::new, State::load), "ohm_cena");
+        if (st.version >= SCENE_VERSION) {
+            return 0;
+        }
+        long t0 = System.nanoTime();
+        SceneBuilder b = new SceneBuilder(level);
+        b.build();
+        st.version = SCENE_VERSION;
+        st.setDirty();
+        long ms = (System.nanoTime() - t0) / 1_000_000;
+        OhmMod.LOGGER.info("[OHM] Cenário de Eldhollow montado: {} blocos em {} ms", b.placed, ms);
+        return ms;
+    }
+
+    // ------------------------------------------------------------------ util
+    private void set(int x, int y, int z, BlockState s) {
+        level.setBlock(m.set(x, y, z), s, FLAGS);
+        placed++;
+    }
+
+    private void set(int x, int y, int z, Block b) {
+        set(x, y, z, b.defaultBlockState());
+    }
+
+    private BlockState get(int x, int y, int z) {
+        return level.getBlockState(m.set(x, y, z));
+    }
+
+    private int surface(int x, int z) {
+        return Layout.terrain(x, z);
+    }
+
+    private void build() {
+        for (int cx = Layout.MIN_X >> 4; cx <= Layout.MAX_X >> 4; cx++) {
+            for (int cz = Layout.MIN_Z >> 4; cz <= Layout.MAX_Z >> 4; cz++) {
+                level.getChunk(cx, cz, ChunkStatus.FULL, true);
+            }
+        }
+        terrain();
+        road();
+        pass();
+        clearing();
+        needle();
+        forest();
+        undergrowth();
+        waystones();
+        interior();
+        crash();
+        bossFissure();
+        people();
+    }
+
+    // ------------------------------------------------------------------ terreno
+    private void terrain() {
+        for (int x = Layout.MIN_X; x <= Layout.MAX_X; x++) {
+            for (int z = Layout.MIN_Z; z <= Layout.MAX_Z; z++) {
+                int h = surface(x, z);
+                for (int y = Layout.GROUND - 1; y <= h; y++) {
+                    set(x, y, z, y == h ? topSoil(x, z) : Blocks.DIRT.defaultBlockState());
+                }
+            }
+        }
+    }
+
+    private BlockState topSoil(int x, int z) {
+        double n = Math.sin(x * 0.37 + z * 0.11) + Math.sin(z * 0.29 - x * 0.07);
+        if (n > 1.25) {
+            return Blocks.PODZOL.defaultBlockState();
+        }
+        if (n < -1.4) {
+            return Blocks.MOSS_BLOCK.defaultBlockState();
+        }
+        return OhmBlocks.FOREST_LOAM.get().defaultBlockState();
+    }
+
+    private void road() {
+        for (int x = Layout.MIN_X + 20; x <= Layout.MAX_X; x++) {
+            double cz = Layout.roadZ(x);
+            for (int z = (int) Math.floor(cz - 3); z <= (int) Math.ceil(cz + 3); z++) {
+                double d = Math.abs(z - cz);
+                int y = Layout.GROUND - 1;
+                if (d <= 2.3) {
+                    // Sulcos das rodas a ±1,3 da linha central; pedra gasta no meio.
+                    boolean rut = Math.abs(d - 1.3) < 0.5;
+                    BlockState s = rut ? OhmBlocks.RUT_EARTH.get().defaultBlockState()
+                            : (rng.nextInt(5) == 0 ? Blocks.COARSE_DIRT.defaultBlockState() : OhmBlocks.WORN_COBBLE.get().defaultBlockState());
+                    for (int yy = y + 1; yy <= y + 4; yy++) {
+                        set(x, yy, z, Blocks.AIR.defaultBlockState());
+                    }
+                    set(x, y, z, s);
+                } else if (d <= 3.2 && rng.nextInt(3) == 0) {
+                    set(x, y, z, Blocks.COARSE_DIRT.defaultBlockState());
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ floresta
+    private boolean reserved(int x, int z) {
+        double rz = Layout.roadZ(x);
+        if (Math.abs(z - rz) < 7) {
+            return true;
+        }
+        if (x > Layout.CLEARING_X - 12 && Mth.square(x - 214) + Mth.square(z - rz) < 30 * 30) {
+            return true;
+        }
+        if (Math.abs(x - Layout.CRASH_X) < 10 && Math.abs(z - rz) < 12) {
+            return true;
+        }
+        return x > 136 && x < 170 && Math.abs(z - rz) < 16; // passagem rochosa
+    }
+
+    private void forest() {
+        for (int gx = Layout.MIN_X + 4; gx < Layout.MAX_X - 4; gx += 9) {
+            for (int gz = Layout.MIN_Z + 4; gz < Layout.MAX_Z - 4; gz += 9) {
+                int x = gx + rng.nextInt(6) - 3, z = gz + rng.nextInt(6) - 3;
+                if (reserved(x, z) || rng.nextInt(10) < 2) {
+                    continue;
+                }
+                double dRoad = Math.abs(z - Layout.roadZ(x));
+                boolean giant = dRoad < 18 && rng.nextInt(3) == 0;
+                giantTree(x, surface(x, z) + 1, z, giant);
+            }
+        }
+    }
+
+    private void giantTree(int x, int y, int z, boolean ancient) {
+        int w = ancient ? 3 : 2;
+        int h = ancient ? 22 + rng.nextInt(7) : 14 + rng.nextInt(7);
+        BlockState bark = OhmBlocks.ANCIENT_BARK.get().defaultBlockState();
+        for (int dy = -1; dy < h; dy++) {
+            for (int dx = 0; dx < w; dx++) {
+                for (int dz = 0; dz < w; dz++) {
+                    set(x + dx, y + dy, z + dz, bark);
+                }
+            }
+        }
+        // Raízes expostas: contrafortes em cada face, descendo em degrau.
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            int len = 2 + rng.nextInt(ancient ? 3 : 2);
+            for (int i = 1; i <= len; i++) {
+                int rx = x + (w - 1) / 2 + d.getStepX() * (i + (d.getStepX() > 0 ? w - 1 - (w - 1) / 2 : (w - 1) / 2));
+                int rz = z + (w - 1) / 2 + d.getStepZ() * (i + (d.getStepZ() > 0 ? w - 1 - (w - 1) / 2 : (w - 1) / 2));
+                int top = len - i;
+                for (int yy = -1; yy <= top; yy++) {
+                    set(rx, y + yy, rz, bark.setValue(RotatedPillarBlock.AXIS, d.getAxis()));
+                }
+            }
+        }
+        // Galhos e copa em camadas.
+        int cy = y + h;
+        double cxm = x + (w - 1) / 2.0, czm = z + (w - 1) / 2.0;
+        int r = ancient ? 7 : 5;
+        canopyBlob(cxm, cy, czm, r, 3);
+        for (int i = 0; i < (ancient ? 4 : 3); i++) {
+            double a = rng.nextDouble() * Math.PI * 2;
+            int len = r - 1;
+            int by = cy - 3 - rng.nextInt(4);
+            for (int s = 1; s <= len; s++) {
+                int bx = (int) Math.round(cxm + Math.cos(a) * s), bz = (int) Math.round(czm + Math.sin(a) * s);
+                set(bx, by + s / 3, bz, bark.setValue(RotatedPillarBlock.AXIS, Math.abs(Math.cos(a)) > 0.7 ? Direction.Axis.X : Direction.Axis.Z));
+            }
+            canopyBlob(cxm + Math.cos(a) * len, by + len / 3.0 + 1, czm + Math.sin(a) * len, r - 2, 2);
+        }
+    }
+
+    private void canopyBlob(double cx, double cy, double cz, int r, int hr) {
+        BlockState leaves = OhmBlocks.CANOPY_LEAVES.get().defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
+        for (int x = (int) (cx - r); x <= cx + r; x++) {
+            for (int z = (int) (cz - r); z <= cz + r; z++) {
+                for (int y = (int) (cy - hr); y <= cy + hr; y++) {
+                    double d = Mth.square((x - cx) / r) + Mth.square((z - cz) / r) + Mth.square((y - cy) / (hr + 0.5));
+                    if (d < 1 - rng.nextDouble() * 0.18 && get(x, y, z).isAir()) {
+                        set(x, y, z, leaves);
+                        if (y == (int) (cy - hr) && rng.nextInt(9) == 0) {
+                            vineDown(x, y - 1, z);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private void vineDown(int x, int y, int z) {
+        int len = 2 + rng.nextInt(6);
+        for (int i = 0; i < len; i++) {
+            if (!get(x, y - i, z).isAir()) {
+                return;
+            }
+            set(x, y - i, z, Blocks.VINE.defaultBlockState().setValue(VineBlock.UP, true));
+        }
+    }
+
+    private void undergrowth() {
+        BlockState lume = OhmBlocks.LUME_BLOOM.get().defaultBlockState();
+        for (int x = Layout.MIN_X; x <= Layout.MAX_X; x++) {
+            for (int z = Layout.MIN_Z; z <= Layout.MAX_Z; z++) {
+                double d = Math.abs(z - Layout.roadZ(x));
+                if (d < 3.5) {
+                    continue;
+                }
+                int y = surface(x, z) + 1;
+                if (!get(x, y, z).isAir() || !get(x, y - 1, z).isSolid()) {
+                    continue;
+                }
+                int roll = rng.nextInt(100);
+                if (roll < 7) {
+                    set(x, y, z, Blocks.FERN);
+                } else if (roll < 9 && get(x, y + 1, z).isAir()) {
+                    set(x, y, z, Blocks.LARGE_FERN.defaultBlockState());
+                    set(x, y + 1, z, Blocks.LARGE_FERN.defaultBlockState().setValue(net.minecraft.world.level.block.DoublePlantBlock.HALF,
+                            net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER));
+                } else if (roll < 13) {
+                    set(x, y, z, Blocks.SHORT_GRASS);
+                } else if (d < 7 && roll < 16 && (x / 6) % 3 != 0) {
+                    // Lumes acompanham a beira da estrada: trilha luminosa até a clareira.
+                    set(x, y, z, lume);
+                } else if (roll == 99 && d > 8) {
+                    boulder(x, y - 1, z, 1 + rng.nextInt(2));
+                }
+            }
+        }
+    }
+
+    private void boulder(int x, int y, int z, int r) {
+        for (int dx = -r; dx <= r; dx++) {
+            for (int dz = -r; dz <= r; dz++) {
+                for (int dy = 0; dy <= r; dy++) {
+                    if (dx * dx + dz * dz + dy * dy * 2 <= r * r + 1) {
+                        set(x + dx, y + dy, z + dz, (dy == r || rng.nextBoolean() ? OhmBlocks.AEVYR_SLATE_MOSSY : OhmBlocks.AEVYR_SLATE).get());
+                    }
+                }
+            }
+        }
+    }
+
+    /** Marcos de estrada: pedras com lanterna a cada 26 blocos (leitura de caminho à noite). */
+    private void waystones() {
+        for (int x = -40; x < 200; x += 26) {
+            if (Math.abs(x - Layout.CRASH_X) < 8 || (x > 136 && x < 170)) {
+                continue;
+            }
+            int z = (int) Math.round(Layout.roadZ(x) + ((x / 26) % 2 == 0 ? 3.6 : -3.6));
+            int y = surface(x, z) + 1;
+            set(x, y, z, OhmBlocks.AEVYR_SLATE_MOSSY.get());
+            set(x, y + 1, z, OhmBlocks.AEVYR_SLATE.get());
+            set(x, y + 2, z, Blocks.SPRUCE_FENCE);
+            set(x, y + 3, z, Blocks.LANTERN);
+        }
+    }
+
+    // ------------------------------------------------------------------ passagem rochosa
+    private void pass() {
+        for (int x = 136; x <= 170; x++) {
+            double cz = Layout.roadZ(x);
+            double narrow = 1 - Math.abs(x - 153) / 17.0; // 1 no centro da passagem
+            double half = 4.2 + (1 - narrow) * 6; // meia-largura livre
+            for (int side = -1; side <= 1; side += 2) {
+                for (int k = 0; k < 9; k++) {
+                    int z = (int) Math.round(cz + side * (half + k));
+                    int base = surface(x, z);
+                    int top = Layout.GROUND + (int) Math.round(narrow * (5 + 3 * Math.sin(x * 0.7 + k))) + (k > 2 ? 1 : 0);
+                    for (int y = base; y <= top; y++) {
+                        boolean face = k == 0;
+                        Block b = face ? (rng.nextInt(5) == 0 ? OhmBlocks.FISSURE_ROCK.get() : OhmBlocks.AEVYR_SLATE.get())
+                                : (y == top ? OhmBlocks.AEVYR_SLATE_MOSSY.get() : OhmBlocks.AEVYR_SLATE.get());
+                        set(x, y, z, b);
+                    }
+                }
+            }
+        }
+        // Fenda: abertura escura com veios de sílex, de onde sai o Rastejante.
+        int fx = (int) Layout.FISSURE.x, fz = (int) Layout.FISSURE.z;
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 3; dz++) {
+                for (int dy = 0; dy <= 2; dy++) {
+                    set(fx + dx, Layout.GROUND + dy, fz + dz, Blocks.AIR.defaultBlockState());
+                }
+                set(fx + dx, Layout.GROUND - 1, fz + dz, OhmBlocks.FISSURE_ROCK.get());
+            }
+        }
+        for (int dz = -2; dz <= 4; dz++) {
+            for (int dy = -1; dy <= 3; dy++) {
+                for (int dx = -3; dx <= 3; dx += 6) {
+                    set(fx + dx, Layout.GROUND + dy, fz + dz, rng.nextInt(3) == 0 ? OhmBlocks.SILEX_VEIN.get() : OhmBlocks.FISSURE_ROCK.get());
+                }
+            }
+            for (int dx = -3; dx <= 3; dx++) {
+                set(fx + dx, Layout.GROUND + 3, fz + dz, OhmBlocks.FISSURE_ROCK.get());
+            }
+        }
+        for (int dx = -3; dx <= 3; dx++) {
+            for (int dy = -1; dy <= 3; dy++) {
+                set(fx + dx, Layout.GROUND + dy, fz + 4, OhmBlocks.SILEX_VEIN.get());
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ clareira e marco
+    private void clearing() {
+        for (int x = 186; x <= 246; x++) {
+            double cz = Layout.roadZ(x);
+            for (int z = (int) cz - 30; z <= cz + 30; z++) {
+                double d = Math.sqrt(Mth.square(x - 214) + Mth.square(z - cz));
+                if (d > 28) {
+                    continue;
+                }
+                int h = Layout.GROUND - 1;
+                for (int y = h + 1; y <= h + 6; y++) {
+                    set(x, y, z, Blocks.AIR.defaultBlockState());
+                }
+                set(x, h, z, d < 9 + rng.nextInt(3) ? OhmBlocks.WORN_COBBLE.get().defaultBlockState() : topSoil(x, z));
+                if (d > 10 && rng.nextInt(14) == 0) {
+                    set(x, h + 1, z, OhmBlocks.LUME_BLOOM.get());
+                } else if (d > 10 && rng.nextInt(9) == 0) {
+                    set(x, h + 1, z, Blocks.SHORT_GRASS);
+                }
+            }
+        }
+    }
+
+    /**
+     * Agulha Aethari: obelisco de pedra clara com faixas entalhadas e núcleo violeta no topo.
+     * ~46 blocos de altura, acima das copas (≈ y 90), para orientar o caminho desde o acidente.
+     */
+    private void needle() {
+        BlockPos c = Layout.NEEDLE;
+        int x0 = c.getX(), y0 = c.getY(), z0 = c.getZ();
+        Block stone = OhmBlocks.AETHARI_STONE.get(), carved = OhmBlocks.AETHARI_CARVED.get();
+        // Plataforma octogonal em dois degraus.
+        for (int dx = -7; dx <= 7; dx++) {
+            for (int dz = -7; dz <= 7; dz++) {
+                int a = Math.abs(dx), b = Math.abs(dz);
+                if (a + b <= 10) {
+                    set(x0 + dx, y0, z0 + dz, stone);
+                }
+                if (a + b <= 7 && a <= 5 && b <= 5) {
+                    set(x0 + dx, y0 + 1, z0 + dz, (a + b) % 4 == 0 ? carved : stone);
+                }
+            }
+        }
+        // Pilares arruinados no círculo externo.
+        for (int i = 0; i < 8; i++) {
+            double a = i * Math.PI / 4 + 0.2;
+            int px = x0 + (int) Math.round(Math.cos(a) * 9), pz = z0 + (int) Math.round(Math.sin(a) * 9);
+            int ph = 2 + (int) Math.abs(Math.round(Math.sin(i * 2.1) * 5)) + (i % 3 == 0 ? 3 : 0);
+            for (int y = 0; y <= ph; y++) {
+                set(px, y0 + y, pz, y == ph - 1 && ph > 4 ? carved : (rng.nextInt(4) == 0 ? OhmBlocks.AEVYR_SLATE_MOSSY.get() : stone));
+            }
+        }
+        // Fuste: 3×3 que afina para 1×1, com faixas entalhadas.
+        int top = 44;
+        for (int y = 2; y <= top; y++) {
+            int r = y < 30 ? 1 : 0;
+            if (y < 6) {
+                r = 2;
+            }
+            for (int dx = -r; dx <= r; dx++) {
+                for (int dz = -r; dz <= r; dz++) {
+                    if (r == 2 && Math.abs(dx) == 2 && Math.abs(dz) == 2) {
+                        continue;
+                    }
+                    boolean band = y % 7 == 0 || (r == 1 && Math.abs(dx) + Math.abs(dz) == 1 && y % 7 == 3);
+                    set(x0 + dx, y0 + y, z0 + dz, band ? carved : stone);
+                }
+            }
+        }
+        // Coroa: quatro lâminas inclinadas em volta do núcleo.
+        int cy = y0 + top + 1;
+        set(x0, cy, z0, OhmBlocks.AETHARI_CORE.get());
+        set(x0, cy + 1, z0, carved);
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            for (int s = 1; s <= 4; s++) {
+                set(x0 + d.getStepX() * (1 + s / 2), cy - 3 + s, z0 + d.getStepZ() * (1 + s / 2), s == 4 ? carved : stone);
+            }
+        }
+        // Fragmentos suspensos (anel quebrado) a meia altura.
+        for (int i = 0; i < 12; i++) {
+            if (i % 4 == 3) {
+                continue; // anel interrompido
+            }
+            double a = i * Math.PI / 6;
+            set(x0 + (int) Math.round(Math.cos(a) * 5), y0 + 32 + (i % 2), z0 + (int) Math.round(Math.sin(a) * 5), i % 3 == 0 ? carved : stone);
+        }
+    }
+
+    private void bossFissure() {
+        int fx = (int) Layout.BOSS_FISSURE.x, fz = (int) Layout.BOSS_FISSURE.z;
+        for (int dx = -4; dx <= 4; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                if (Math.abs(dx) + Math.abs(dz) > 5) {
+                    continue;
+                }
+                for (int dy = -5; dy <= 0; dy++) {
+                    set(fx + dx, Layout.GROUND - 1 + dy, fz + dz, Blocks.AIR.defaultBlockState());
+                }
+                set(fx + dx, Layout.GROUND - 7, fz + dz, OhmBlocks.SILEX_VEIN.get());
+            }
+        }
+        for (int dx = -5; dx <= 5; dx++) {
+            for (int dz = -3; dz <= 3; dz++) {
+                if (Math.abs(dx) + Math.abs(dz) == 6 || Math.abs(dx) + Math.abs(dz) == 7) {
+                    set(fx + dx, Layout.GROUND - 1, fz + dz, rng.nextBoolean() ? OhmBlocks.FISSURE_ROCK.get() : OhmBlocks.SILEX_VEIN.get());
+                    if (rng.nextInt(3) == 0) {
+                        set(fx + dx, Layout.GROUND, fz + dz, OhmBlocks.FISSURE_ROCK.get());
+                    }
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ carroça
+    /** Interior estático, subterrâneo (nunca visto de fora), iluminado por lanternas âmbar. */
+    private void interior() {
+        BlockPos o = Layout.INTERIOR;
+        int x0 = o.getX(), y0 = o.getY(), z0 = o.getZ();
+        // Caixa de pedra em volta para isolar luz e terreno.
+        for (int x = x0 - 3; x <= x0 + 9; x++) {
+            for (int z = z0 - 3; z <= z0 + 7; z++) {
+                for (int y = y0 - 2; y <= y0 + 5; y++) {
+                    set(x, y, z, Blocks.BLACK_CONCRETE);
+                }
+            }
+        }
+        for (int x = x0 - 1; x <= x0 + 7; x++) {
+            for (int z = z0 - 1; z <= z0 + 5; z++) {
+                for (int y = y0; y <= y0 + 3; y++) {
+                    set(x, y, z, Blocks.AIR.defaultBlockState());
+                }
+                set(x, y0 - 1, z, OhmBlocks.WAGON_PLANK.get());
+            }
+        }
+        BlockState canvas = OhmBlocks.WAGON_CANVAS.get().defaultBlockState();
+        for (int x = x0 - 1; x <= x0 + 7; x++) {
+            for (int z = z0 - 1; z <= z0 + 5; z++) {
+                boolean edgeZ = z == z0 - 1 || z == z0 + 5, edgeX = x == x0 - 1 || x == x0 + 7;
+                if (edgeZ || edgeX) {
+                    set(x, y0, z, OhmBlocks.WAGON_PLANK.get());
+                    set(x, y0 + 1, z, edgeX && !edgeZ && x == x0 + 7 && z == z0 + 2 ? Blocks.SPRUCE_TRAPDOOR.defaultBlockState() : canvas);
+                    set(x, y0 + 2, z, canvas);
+                }
+                // Teto arqueado: costelas de madeira a cada 2 blocos.
+                set(x, y0 + 3, z, (x - x0) % 3 == 0 && !edgeX ? OhmBlocks.WAGON_PLANK.get().defaultBlockState()
+                        : (x == x0 + 3 && z == z0 + 2 ? OhmBlocks.WAGON_CANVAS_EMBLEM.get().defaultBlockState() : canvas));
+            }
+        }
+        // Bancos em lajes, frente a frente.
+        BlockState bench = Blocks.SPRUCE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM);
+        for (int x = x0; x <= x0 + 6; x++) {
+            set(x, y0, z0, bench);
+            set(x, y0, z0 + 4, bench);
+        }
+        // Tapete, carga e lanternas.
+        for (int x = x0 + 1; x <= x0 + 5; x++) {
+            for (int z = z0 + 1; z <= z0 + 3; z++) {
+                set(x, y0, z, (x + z) % 2 == 0 ? Blocks.RED_CARPET.defaultBlockState() : Blocks.BROWN_CARPET.defaultBlockState());
+            }
+        }
+        set(x0 + 6, y0, z0 + 1, Blocks.BARREL);
+        set(x0 + 6, y0, z0 + 3, Blocks.BARREL);
+        set(x0 + 6, y0 + 1, z0 + 3, OhmBlocks.WAGON_PLANK.get());
+        set(x0, y0, z0 + 2, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.EAST));
+        BlockState hanging = Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true);
+        set(x0 + 1, y0 + 2, z0 + 2, hanging);
+        set(x0 + 5, y0 + 2, z0 + 2, hanging);
+        set(x0 + 3, y0 + 2, z0 + 1, hanging);
+        // Cortina traseira (pano), fechada.
+        for (int z = z0; z <= z0 + 4; z++) {
+            set(x0 - 1, y0 + 1, z, OhmBlocks.WAGON_CANVAS_EMBLEM.get());
+        }
+    }
+
+    /** Destroços: carroça tombada à beira da estrada, rodas soltas, baú com a espada. */
+    private void crash() {
+        int x0 = (int) Layout.CRASH_X;
+        double cz = Layout.roadZ(x0);
+        int z0 = (int) Math.round(cz) - 3;
+        int y = Layout.GROUND;
+        Block plank = OhmBlocks.WAGON_PLANK.get();
+        BlockState canvas = OhmBlocks.WAGON_CANVAS.get().defaultBlockState();
+        // Leito tombado de lado (parede de tábuas) e lona rasgada caída.
+        for (int x = x0 - 3; x <= x0 + 3; x++) {
+            set(x, y, z0 - 2, plank);
+            set(x, y + 1, z0 - 2, x % 2 == 0 ? plank : Blocks.AIR);
+            for (int z = z0 - 1; z <= z0 + 1; z++) {
+                if ((x + z) % 3 != 0) {
+                    set(x, y, z, x == x0 ? OhmBlocks.WAGON_CANVAS_EMBLEM.get().defaultBlockState() : canvas);
+                }
+            }
+        }
+        for (int x = x0 - 3; x <= x0 + 3; x += 2) {
+            set(x, y + 1, z0 - 1, canvas);
+            set(x, y + 2, z0 - 2, OhmBlocks.WAGON_PLANK.get());
+        }
+        // Rodas: uma presa ao leito, duas soltas na estrada.
+        set(x0 - 3, y + 2, z0 - 2, OhmBlocks.WAGON_WHEEL.get().defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.Z));
+        set(x0 + 5, y, (int) Math.round(cz) + 1, OhmBlocks.WAGON_WHEEL.get().defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.Y));
+        set(x0 - 6, y, (int) Math.round(cz) + 2, OhmBlocks.WAGON_WHEEL.get().defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.X));
+        // Carga espalhada.
+        set(x0 + 2, y, z0 + 3, Blocks.BARREL);
+        set(x0 - 1, y, z0 + 4, OhmBlocks.WAGON_PLANK.get());
+        set(x0 + 6, y, z0 - 1, Blocks.HAY_BLOCK);
+        // Sulcos de derrapagem.
+        for (int x = x0 - 14; x < x0 - 3; x++) {
+            set(x, y - 1, (int) Math.round(Layout.roadZ(x) - (x - (x0 - 14)) * 0.25), OhmBlocks.RUT_EARTH.get());
+        }
+        // Baú com a espada da caravana e mantimentos.
+        BlockPos chest = Layout.CHEST;
+        set(chest.getX(), chest.getY(), chest.getZ(), Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.SOUTH));
+        if (level.getBlockEntity(chest) instanceof ChestBlockEntity be) {
+            be.setItem(11, new ItemStack(OhmItems.ESPADA_VIAGEM.get()));
+            be.setItem(13, new ItemStack(OhmItems.PAO_DE_VIAGEM.get(), 3));
+            be.setItem(15, new ItemStack(Items.TORCH, 4));
+            be.setChanged();
+        }
+        // Lanterna caída ainda acesa, para o despertar não ser no breu.
+        set(x0 - 2, y, (int) Math.round(cz) + 1, Blocks.LANTERN);
+    }
+
+    private void people() {
+        Survivor tessa = OhmEntities.SURVIVOR.get().create(level);
+        if (tessa != null) {
+            tessa.setup(Survivor.Role.TESSA, true);
+            tessa.moveTo(Layout.TESSA.x, Layout.TESSA.y, Layout.TESSA.z, 200, 0);
+            level.addFreshEntity(tessa);
+        }
+        Survivor hale = OhmEntities.SURVIVOR.get().create(level);
+        if (hale != null) {
+            hale.setup(Survivor.Role.HALE, false);
+            hale.moveTo(Layout.HALE.x, Layout.HALE.y, Layout.HALE.z, 90, 0);
+            level.addFreshEntity(hale);
+        }
+        Survivor rider = OhmEntities.SURVIVOR.get().create(level);
+        if (rider != null) {
+            rider.setup(Survivor.Role.HALE_RIDE, true);
+            rider.moveTo(Layout.SEAT_HALE.x, Layout.INTERIOR.getY() + 0.5, Layout.SEAT_HALE.z, 180, 0);
+            level.addFreshEntity(rider);
+        }
+    }
+
+    // ------------------------------------------------------------------ estado
+    public static final class State extends SavedData {
+        int version;
+
+        static State load(CompoundTag tag, HolderLookup.Provider p) {
+            State s = new State();
+            s.version = tag.getInt("version");
+            return s;
+        }
+
+        @Override
+        public CompoundTag save(CompoundTag tag, HolderLookup.Provider p) {
+            tag.putInt("version", version);
+            return tag;
+        }
+    }
+}

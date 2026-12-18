@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:block/cross",
+ "textures": {
+  "cross": "ohm:block/lume_bloom"
+ },
+ "render_type": "minecraft:cutout"
+}

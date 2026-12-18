@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/cube_bottom_top",
+ "textures": {
+  "top": "ohm:block/forest_loam",
+  "side": "ohm:block/forest_loam_side",
+  "bottom": "minecraft:block/dirt"
+ }
+}

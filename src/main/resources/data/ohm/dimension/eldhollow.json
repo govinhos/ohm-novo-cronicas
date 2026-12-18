@@ -1,0 +1,17 @@
+{
+  "type": "ohm:eldhollow",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "ohm:mata_de_eldhollow",
+      "lakes": false,
+      "features": false,
+      "layers": [
+        {"block": "minecraft:bedrock", "height": 1},
+        {"block": "minecraft:stone", "height": 59},
+        {"block": "minecraft:dirt", "height": 3}
+      ],
+      "structure_overrides": []
+    }
+  }
+}

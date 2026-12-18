@@ -1,0 +1,16 @@
+{
+ "variants": {
+  "axis=y": {
+   "model": "ohm:block/wagon_wheel"
+  },
+  "axis=z": {
+   "model": "ohm:block/wagon_wheel_horizontal",
+   "x": 90
+  },
+  "axis=x": {
+   "model": "ohm:block/wagon_wheel_horizontal",
+   "x": 90,
+   "y": 90
+  }
+ }
+}
