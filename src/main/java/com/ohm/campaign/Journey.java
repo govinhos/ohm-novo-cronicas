@@ -101,6 +101,15 @@ public final class Journey {
                 }
             }
             case "technique" -> Technique.use(sp);
+            case "city_gate" -> {
+                // O portão de Havenfall se abre durante a cena de chegada (só depois da vitória).
+                ServerLevel lvl = eldhollow(sp);
+                if (lvl != null && d.has(JourneyData.F_BOSS_DEFEATED) && !HavenfallBuilder.gateOpen(lvl)) {
+                    HavenfallBuilder.openGate(lvl);
+                    lvl.playSound(null, Layout.HAVENFALL_X + 1, Layout.GROUND + 2, HavenfallBuilder.cz(),
+                            net.minecraft.sounds.SoundEvents.WOODEN_DOOR_OPEN, net.minecraft.sounds.SoundSource.BLOCKS, 2f, 0.5f);
+                }
+            }
             default -> OhmMod.LOGGER.debug("[OHM] ação ignorada: {}", action);
         }
     }
@@ -257,7 +266,7 @@ public final class Journey {
         if (x > Layout.HAVENFALL_X - 7) {
             if (d.has(JourneyData.F_BOSS_DEFEATED) && !d.has(JourneyData.F_HAVENFALL)) {
                 set(sp, d.with(JourneyData.F_HAVENFALL).stage(JourneyData.END));
-                PacketDistributor.sendToPlayer(sp, new Payloads.Cine("arrival"));
+                PacketDistributor.sendToPlayer(sp, new Payloads.Cine("city"));
                 return;
             }
             if (!d.has(JourneyData.F_BOSS_DEFEATED) && d.has(JourneyData.F_CLEARING) && !d.has(JourneyData.F_GATE_WARNED)) {
@@ -362,7 +371,10 @@ public final class Journey {
         if (d.stage() >= JourneyData.FREE) {
             campaignRules(sp);
             ServerLevel lvl = eldhollow(sp);
-            if (lvl != null) SceneBuilder.ensure(lvl); // acrescenta o que versões novas trouxerem ao cenário
+            if (lvl != null) {
+                SceneBuilder.ensure(lvl); // acrescenta o que versões novas trouxerem ao cenário
+                if (d.has(JourneyData.F_HAVENFALL)) HavenfallBuilder.openGate(lvl);
+            }
         }
         // Save da 0.1.0: a fatia acabava na entrada do Devorador; agora a luta continua dali.
         if (d.stage() == JourneyData.END && !d.has(JourneyData.F_BOSS_DEFEATED)) {

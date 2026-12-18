@@ -17,34 +17,99 @@ import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.core.Holder;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.ohm.OhmMod;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+
+import java.lang.reflect.Field;
 import java.util.List;
 
 /**
- * Ficha do viajante (tecla E na campanha): equipamento e inventário à direita, sobre o mesmo
- * contêiner do jogador — toda movimentação passa pela validação do servidor — e, à esquerda,
- * as abas Povo, Atributos e Técnicas.
+ * Ficha do viajante (tecla E na campanha), sem o visual do inventário do Minecraft (doc 19):
+ * à esquerda as abas Povo / Atributos / Técnicas; ao centro o viajante sobre um círculo de luz,
+ * com o equipamento ao redor; à direita a Bolsa, o Cinto e os detalhes do item sob o cursor.
+ * Os espaços continuam sendo os do contêiner do jogador (o servidor valida tudo); só a posição
+ * deles na tela muda enquanto a ficha está aberta, e volta ao fechar.
  */
 public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
     private static final String[] TABS = {"povo", "atributos", "tecnicas"};
-    private static final int PANEL = 168, GOLD = 0xFFC9A55A, INK = 0xFFE8DCC0, MUTED = 0xFF9A8F78;
+    private static final int RIGHT = 174, GAP = 6;
+    /** Larguras do painel esquerdo e do centro: encolhem em telas estreitas (720p com escala 3). */
+    private int PANEL = 162, MID = 104;
+    private static final int GOLD = 0xFFC9A55A, INK = 0xFFE8DCC0, MUTED = 0xFF9A8F78;
+    private static final ResourceLocation SLOT = hud("slot"), CORNER = hud("corner"), PEDESTAL = hud("pedestal"), GLOW = hud("glow");
+    private static Field SX, SY;
     private final Player player;
+    private final int[][] original;
     private int tab;
     private float mx, my;
+
+    private static ResourceLocation hud(String n) {
+        return ResourceLocation.fromNamespaceAndPath(OhmMod.MOD_ID, "textures/gui/hud/" + n + ".png");
+    }
 
     public FichaScreen(Player player) {
         super(player.inventoryMenu, player.getInventory(), Component.translatable("ohm.ficha.titulo"));
         this.player = player;
-        this.imageWidth = 176;
-        this.imageHeight = 166;
+        this.imageWidth = PANEL + GAP + MID + GAP + RIGHT;
+        this.imageHeight = 204;
+        this.original = new int[menu.slots.size()][2];
+        for (int i = 0; i < original.length; i++) {
+            original[i][0] = menu.slots.get(i).x;
+            original[i][1] = menu.slots.get(i).y;
+        }
+    }
+
+    private static boolean move(Slot s, int x, int y) {
+        try {
+            if (SX == null) {
+                SX = Slot.class.getDeclaredField("x");
+                SY = Slot.class.getDeclaredField("y");
+                SX.setAccessible(true);
+                SY.setAccessible(true);
+            }
+            SX.setInt(s, x);
+            SY.setInt(s, y);
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            OhmMod.LOGGER.warn("[OHM] ficha: não foi possível reposicionar os espaços ({})", e.toString());
+            return false;
+        }
+    }
+
+    private int rightX() {
+        return PANEL + GAP + MID + GAP;
     }
 
     @Override
     protected void init() {
+        int avail = width - 12;
+        PANEL = Math.max(118, Math.min(162, avail - RIGHT - 2 * GAP - 104));
+        MID = Math.max(84, Math.min(104, avail - RIGHT - 2 * GAP - PANEL));
+        imageWidth = PANEL + GAP + MID + GAP + RIGHT;
         super.init();
-        leftPos = (width - imageWidth + PANEL) / 2;
-        titleLabelX = 98;
-        titleLabelY = 6;
-        inventoryLabelY = 73;
+        titleLabelX = -9999;
+        inventoryLabelX = -9999;
+        int r = rightX() + 6;
+        for (int i = 0; i < menu.slots.size(); i++) {
+            Slot sl = menu.slots.get(i);
+            int x, y;
+            if (i <= 4) { x = -10000; y = -10000; }                       // bancada 2x2: fora da ficha
+            else if (i <= 8) { x = PANEL + GAP + 6; y = 40 + (i - 5) * 24; } // cabeça, peito, pernas, pés
+            else if (i <= 35) { x = r + ((i - 9) % 9) * 18; y = 34 + ((i - 9) / 9) * 18; }
+            else if (i <= 44) { x = r + (i - 36) * 18; y = 34 + 3 * 18 + 18; }
+            else { x = PANEL + GAP + MID - 24; y = 40 + 3 * 24; }        // mão secundária
+            if (!move(sl, x, y)) break;
+        }
+    }
+
+    @Override
+    public void removed() {
+        super.removed();
+        for (int i = 0; i < original.length; i++) move(menu.slots.get(i), original[i][0], original[i][1]);
     }
 
     @Override
@@ -56,42 +121,111 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
     }
 
     @Override
+    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float pt) {
+        // Sem o desfoque do Minecraft: escurece o mundo com um degradê quente.
+        g.fillGradient(0, 0, width, height, 0xB0080605, 0xE0040302);
+        renderBg(g, pt, mouseX, mouseY);
+    }
+
+    @Override
+    protected void renderSlot(GuiGraphics g, Slot slot) {
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        g.blit(SLOT, slot.x - 1, slot.y - 1, 18, 18, 0f, 0f, 80, 80, 80, 80);
+        super.renderSlot(g, slot);
+    }
+
+    @Override
     protected void renderBg(GuiGraphics g, float pt, int mouseX, int mouseY) {
         int x = leftPos, y = topPos;
-        // Painel principal: couro escuro com fio dourado.
-        frame(g, x, y, imageWidth, imageHeight);
-        frame(g, x - PANEL - 4, y, PANEL, imageHeight);
-        for (Slot s : menu.slots) {
-            int sx = x + s.x - 1, sy = y + s.y - 1;
-            g.fill(sx, sy, sx + 18, sy + 18, 0xFF0E0B09);
-            g.fill(sx + 1, sy + 1, sx + 17, sy + 17, 0xFF221B15);
-        }
-        // Retrato do viajante (o próprio avatar por povo).
-        g.fill(x + 26, y + 8, x + 75, y + 78, 0xFF0B0908);
-        InventoryScreen.renderEntityInInventoryFollowsMouse(g, x + 26, y + 8, x + 75, y + 78, 30, 0.0625f, mx, my, player);
+        RenderSystem.enableBlend();
+        frame(g, x, y, PANEL, imageHeight);
+        frame(g, x + PANEL + GAP, y, MID, imageHeight);
+        frame(g, x + rightX(), y, RIGHT, imageHeight);
+        // Título no alto, como um cabeçalho de livro.
+        Component t = Component.translatable("ohm.ficha.titulo");
+        g.drawString(font, t, x + imageWidth / 2 - font.width(t) / 2, y - 14, GOLD, true);
+        // Centro: retrato sobre o círculo de luz.
+        int cx = x + PANEL + GAP, time = player.tickCount;
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        g.setColor(0.9f, 0.75f, 0.45f, 0.18f + 0.05f * net.minecraft.util.Mth.sin(time * 0.08f));
+        g.blit(GLOW, cx + 10, y + 30, MID - 20, 140, 0f, 0f, 136, 160, 136, 160);
+        g.setColor(1, 1, 1, 1);
+        RenderSystem.enableBlend();
+        g.blit(PEDESTAL, cx + 18, y + 150, 68, 20, 0f, 0f, 384, 112, 384, 112);
+        InventoryScreen.renderEntityInInventoryFollowsMouse(g, cx + 26, y + 26, cx + MID - 26, y + 166, 44, 0.0625f, mx, my, player);
+        Component eq = Component.translatable("ohm.ficha.equipamento");
+        g.drawString(font, eq, cx + MID / 2 - font.width(eq) / 2, y + 12, GOLD, false);
+        g.fill(cx + 12, y + 24, cx + MID - 12, y + 25, 0x605A4422);
         // Abas.
-        int tx = x - PANEL - 4 + 6;
+        int tx = x + 6;
         for (int i = 0; i < TABS.length; i++) {
             Component c = Component.translatable("ohm.ficha.aba." + TABS[i]);
             int w = (PANEL - 12) / 3;
             boolean sel = i == tab;
-            g.fill(tx + i * w, y + 6, tx + (i + 1) * w - 2, y + 20, sel ? 0xFF3A2C1C : 0xFF1A1511);
-            if (sel) g.fill(tx + i * w, y + 19, tx + (i + 1) * w - 2, y + 20, GOLD);
-            g.drawString(font, c, tx + i * w + (w - 2 - font.width(c)) / 2, y + 10, sel ? 0xFFFFF0C8 : MUTED, false);
+            g.fill(tx + i * w, y + 8, tx + (i + 1) * w - 2, y + 22, sel ? 0xFF3A2C1C : 0xFF1A1511);
+            if (sel) g.fill(tx + i * w, y + 21, tx + (i + 1) * w - 2, y + 22, GOLD);
+            float sc = Math.min(1f, (w - 6) / (float) font.width(c));
+            g.pose().pushPose();
+            g.pose().translate(tx + i * w + (w - 2) / 2f, y + 11 + (1 - sc) * 4, 0);
+            g.pose().scale(sc, sc, 1);
+            g.drawString(font, c, -font.width(c) / 2, 0, sel ? 0xFFFFF0C8 : MUTED, false);
+            g.pose().popPose();
         }
-        int cy = y + 28;
+        int cy = y + 30;
         switch (tab) {
-            case 0 -> povo(g, tx, cy);
-            case 1 -> atributos(g, tx, cy);
-            default -> tecnicas(g, tx, cy);
+            case 0 -> povo(g, tx + 2, cy);
+            case 1 -> atributos(g, tx + 2, cy);
+            default -> tecnicas(g, tx + 2, cy);
+        }
+        // Direita: rótulos e detalhes do item sob o cursor.
+        int rx = x + rightX() + 6;
+        g.drawString(font, Component.translatable("ohm.ficha.bolsa"), rx, y + 22, GOLD, false);
+        g.drawString(font, Component.translatable("ohm.ficha.cinto"), rx, y + 34 + 3 * 18 + 6, GOLD, false);
+        details(g, rx, y + 34 + 4 * 18 + 26);
+    }
+
+    private void details(GuiGraphics g, int x, int y) {
+        g.fill(x, y - 6, x + RIGHT - 12, y - 5, 0x605A4422);
+        ItemStack st = hoveredSlot != null ? hoveredSlot.getItem() : ItemStack.EMPTY;
+        if (st.isEmpty()) {
+            para(g, Component.translatable("ohm.ficha.detalhes.vazio"), x, y, RIGHT - 12, 0xFF6E6450);
+            return;
+        }
+        List<Component> lines = st.getTooltipLines(Item.TooltipContext.of(player.level()), player, TooltipFlag.NORMAL);
+        int maxY = topPos + imageHeight - 10;
+        for (int i = 0; i < lines.size() && y < maxY; i++) {
+            y = para(g, lines.get(i), x, y, RIGHT - 12, i == 0 ? 0xFFFFF0C8 : 0xFFBDB09A) + (i == 0 ? 3 : 0);
         }
     }
 
+    @Override
+    protected void renderTooltip(GuiGraphics g, int x, int y) {
+        // Os detalhes já aparecem no painel da direita; o balão só aparece com item na mão do cursor.
+        if (!menu.getCarried().isEmpty()) super.renderTooltip(g, x, y);
+    }
+
     private void frame(GuiGraphics g, int x, int y, int w, int h) {
-        g.fill(x - 2, y - 2, x + w + 2, y + h + 2, 0xFF000000);
-        g.fill(x, y, x + w, y + h, 0xF0161210);
-        g.renderOutline(x - 1, y - 1, w + 2, h + 2, 0xFF5A4A30);
-        g.fill(x + 4, y, x + w - 4, y + 1, GOLD);
+        g.fill(x - 2, y - 2, x + w + 2, y + h + 2, 0xE0000000);
+        g.fillGradient(x, y, x + w, y + h, 0xF01C1612, 0xF00E0B09);
+        g.renderOutline(x - 1, y - 1, w + 2, h + 2, 0xFF3A2C18);
+        // Cantos ornamentados (a mesma textura girada em cada canto).
+        int c = 14;
+        corner(g, x - 2, y - 2, c, 0);
+        corner(g, x + w + 2, y - 2, c, 90);
+        corner(g, x + w + 2, y + h + 2, c, 180);
+        corner(g, x - 2, y + h + 2, c, 270);
+    }
+
+    private void corner(GuiGraphics g, int x, int y, int size, int rot) {
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0);
+        g.pose().mulPose(com.mojang.math.Axis.ZP.rotationDegrees(rot));
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        g.blit(CORNER, 0, 0, size, size, 0f, 0f, 96, 96, 96, 96);
+        g.pose().popPose();
     }
 
     private int para(GuiGraphics g, Component c, int x, int y, int w, int color) {
@@ -110,7 +244,7 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
         y += 11;
         g.drawString(font, Component.translatable("ohm.povo." + p.race().id), x, y, INK, false);
         y += 10;
-        y = para(g, Component.translatable("ohm.povo." + p.race().id + ".desc"), x, y, PANEL - 14, 0xFFBDB09A) + 4;
+        y = para(g, Component.translatable("ohm.povo." + p.race().id + ".desc"), x, y, PANEL - 18, 0xFFBDB09A) + 4;
         y = line(g, x, y, "origem", "ohm.origem." + Catalog.ORIGINS[p.get(OhmProfile.ORIGIN)]);
         y = line(g, x, y, "antecedente", "ohm.antecedente." + Catalog.BACKGROUNDS[p.get(OhmProfile.BACKGROUND)]);
         y = line(g, x, y, "predisposicao", "ohm.predisposicao." + Catalog.PREDISPOSITIONS[p.get(OhmProfile.PREDISPOSITION)]);
@@ -119,7 +253,12 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
 
     private int line(GuiGraphics g, int x, int y, String field, String valueKey) {
         g.drawString(font, Component.translatable("ohm.criacao.campo." + field), x, y, MUTED, false);
-        g.drawString(font, Component.translatable(valueKey), x + 70, y, INK, false);
+        Component v = Component.translatable(valueKey);
+        Component l = Component.translatable("ohm.criacao.campo." + field);
+        if (font.width(l) + font.width(v) + 6 > PANEL - 18) {
+            y += 9; // não cabe na mesma linha: valor embaixo, alinhado à direita
+        }
+        g.drawString(font, v, x + PANEL - 18 - font.width(v), y, INK, false);
         return y + 11;
     }
 
@@ -132,7 +271,7 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
         y = stat(g, x, y, "armadura", fmt(Attributes.ARMOR));
         y = stat(g, x, y, "movimento", String.format("%.2f", player.getAttributeValue(Attributes.MOVEMENT_SPEED) * 43.17) + " b/s");
         y += 6;
-        para(g, Component.translatable("ohm.ficha.energia"), x, y, PANEL - 14, 0xFFB8A8D8);
+        para(g, Component.translatable("ohm.ficha.energia"), x, y, PANEL - 18, 0xFFB8A8D8);
     }
 
     private String fmt(Holder<Attribute> a) {
@@ -141,17 +280,17 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
 
     private int stat(GuiGraphics g, int x, int y, String key, String value) {
         g.drawString(font, Component.translatable("ohm.ficha.atributo." + key), x, y, MUTED, false);
-        g.drawString(font, value, x + PANEL - 14 - font.width(value), y, INK, false);
-        g.fill(x, y + 9, x + PANEL - 14, y + 10, 0x303A2C1C);
+        g.drawString(font, value, x + PANEL - 18 - font.width(value), y, INK, false);
+        g.fill(x, y + 9, x + PANEL - 18, y + 10, 0x303A2C1C);
         return y + 12;
     }
 
     private void tecnicas(GuiGraphics g, int x, int y) {
         g.drawString(font, Component.translatable("ohm.tecnica.corte"), x, y, 0xFFD8CCF5, false);
         String key = OhmClient.TECHNIQUE.getTranslatedKeyMessage().getString();
-        g.drawString(font, "[" + key + "]", x + PANEL - 14 - font.width("[" + key + "]"), y, 0xFFA58AF0, false);
+        g.drawString(font, "[" + key + "]", x + PANEL - 18 - font.width("[" + key + "]"), y, 0xFFA58AF0, false);
         y += 11;
-        y = para(g, Component.translatable("ohm.tecnica.corte.desc"), x, y, PANEL - 14, 0xFFBDB09A) + 4;
+        y = para(g, Component.translatable("ohm.tecnica.corte.desc"), x, y, PANEL - 18, 0xFFBDB09A) + 4;
         int res = ClientState.resonance();
         g.drawString(font, Component.translatable("ohm.tecnica.cargas"), x, y, MUTED, false);
         for (int i = 0; i < Technique.MAX_CHARGES; i++) {
@@ -160,29 +299,20 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
         y += 16;
         g.drawString(font, Component.translatable("ohm.tecnica.manifestacao"), x, y, 0xFF6E6878, false);
         y += 10;
-        para(g, Component.translatable("ohm.tecnica.manifestacao.desc"), x, y, PANEL - 14, 0xFF6E6878);
+        para(g, Component.translatable("ohm.tecnica.manifestacao.desc"), x, y, PANEL - 18, 0xFF6E6878);
     }
 
     @Override
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
-        g.drawString(font, Component.translatable("ohm.ficha.equipamento"), 8 + 18 + 2, -10 + 2, GOLD, false);
-        g.drawString(font, Component.translatable("ohm.ficha.bolsa"), 98, 8, MUTED, false);
-        g.drawString(font, Component.translatable("ohm.ficha.inventario"), 8, 73, MUTED, false);
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        int tx = leftPos - PANEL - 4 + 6, w = (PANEL - 12) / 3;
-        if (mouseY >= topPos + 6 && mouseY < topPos + 20 && mouseX >= tx && mouseX < tx + w * 3) {
+        int tx = leftPos + 6, w = (PANEL - 12) / 3;
+        if (mouseY >= topPos + 8 && mouseY < topPos + 22 && mouseX >= tx && mouseX < tx + w * 3) {
             tab = (int) ((mouseX - tx) / w);
             return true;
         }
         return super.mouseClicked(mouseX, mouseY, button);
-    }
-
-    @Override
-    protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top, int button) {
-        boolean inPanel = mouseX >= left - PANEL - 4 && mouseX < left && mouseY >= top && mouseY < top + imageHeight;
-        return !inPanel && super.hasClickedOutside(mouseX, mouseY, left, top, button);
     }
 }

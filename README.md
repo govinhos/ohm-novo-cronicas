@@ -1,53 +1,10 @@
-# OHM — As Crônicas de Aevyr · versão 0.2.0-claude
+# OHM — As Crônicas de Aevyr (recomeço com o Claude)
 
-Fatia jogável da Campanha: **menu → Novo jogo → abertura na carroça → criação do viajante → viagem e
-o ataque → despertar e tutorial → Rastejante de Sílex → luta contra o Devorador de Ecos → chegada ao portão de Havenfall**.
+Mod para Minecraft 1.21.1 / NeoForge 21.1.265 / Java 21. Repositório privado.
 
-## O que você precisa
-- Minecraft Java **1.21.1** com **NeoForge 21.1.265** (a mesma versão do perfil `OHM-Camera-Teste`).
-- Só um mod: `ohm-0.2.0-claude.jar`. Nada de Epic Fight, Curios, KubeJS etc. nesta versão.
-- **Não deixe o `ohm-estrada-*.jar` na mesma pasta `mods`**: os dois usam o id `ohm` e o jogo não abre.
-
-## Abrir pelo TLauncher (sem mexer nos perfis antigos)
-A pasta do jogo já existe fora do OneDrive: `C:\Users\w-jr2\OHM-Claude-Campanha`
-(versions, libraries e assets copiados do OHM-Camera-Teste; o jar fica em `mods`).
-O código e o jar pronto ficam no repositório privado `govinhos/ohm-novo-cronicas` (pasta `dist`),
-clonado em `C:\Users\w-jr2\ohm-novo-cronicas`.
-1. No TLauncher: engrenagem (Configurações) → **Pasta do jogo / Diretório** → `C:\Users\w-jr2\OHM-Claude-Campanha`.
-   (Para voltar ao teste antigo, aponte de novo para `OHM-Camera-Teste`.)
-2. Na lista de versões escolha **NeoForge 21.1.265 (1.21.1)** e clique em Entrar.
-3. Em `mods` deve haver só **um** jar `ohm-*.jar` (o mais novo).
-4. Memória: 4 GB (`-Xmx4G`) bastam; em 8 GB de RAM não passe de 5 GB.
-5. Mundos da 0.1.0 continuam: ao entrar, o portão de Havenfall é construído e a luta fica disponível na clareira.
-
-## O que experimentar
-- **Campanha → Novo jogo**: o mundo é criado e a abertura começa sozinha (preto com lanterna enquanto carrega).
-  Segure **Espaço** por 1 s para pular a abertura ou a viagem.
-- **Criação** (refeita): 9 etapas — povo, identidade, rosto, cabelo, trajes, origem, antecedente,
-  predisposição, motivação. A lista rola (roda do mouse, barra lateral) e os botões ficam fixos embaixo,
-  em qualquer escala de interface. Clique em ‹ › (botão direito volta), ou use o teclado:
-  ↑↓ escolhe a linha, ←→ muda o valor, Enter avança, Backspace volta. Aleatório muda só a etapa atual.
-- **Viagem**: Hale e Tessa conversam, as estrelas se apagam (Noite sem Estrelas), a Agulha acende,
-  a onda vira a carroça.
-- **Despertar**: WASD, fale com Tessa (botão direito), pegue a espada no baú, **E** abre a ficha
-  (equipamento e inventário à direita; Povo / Atributos / Técnicas à esquerda).
-- **Passagem de pedra**: o Rastejante de Sílex sente vibração. Agachado (Shift) você quase passa
-  despercebido. Em combate ele telegrafa três ataques (mordida, investida, fratura); acerte pelos lados,
-  quebre a postura e aproveite a abertura. Três acertos carregam a inscrição: **G** = Corte de Ressonância.
-  Investida contra a parede o deixa atordoado.
-- **Clareira — o Devorador de Ecos agora luta.** Depois da cena ele ataca com três golpes telegrafados:
-  **garra** (ergue a pata: saia da frente), **investida** (abaixa e cava: desvie de lado; se ele bater
-  numa pedra ou parede fica atordoado) e **pulso de eco** (ergue o pescoço e o órgão incha: esconda-se
-  atrás das pedras com glifo). Depois do pulso ou do atordoamento o **órgão fica exposto**: acertá-lo
-  dá muito mais dano e interrompe a cura dele. Na metade da vida ele acelera.
-  Se você cair, volta à clareira com o inventário e a luta recomeça.
-- **Vitória**: você recebe o **Núcleo de Eco**. Siga a estrada para o leste até o **portão de Havenfall**
-  (muralha com duas torres e lanternas) — a cena de chegada encerra a fatia.
-- **Salvar e sair** pelo Esc; no menu aparece **Continuar**, que volta ao ponto salvo.
-
-## Limites conhecidos desta versão
-- Testado de ponta a ponta só no contêiner (renderização por software, 7–30 fps). Ainda falta medir
-  na GTX 1650 Ti: anote o fps (F3) na abertura e na clareira.
-- O equilíbrio da luta é um primeiro ajuste: diga se ficou fácil ou difícil demais.
-- O carregamento da abertura pode levar alguns segundos com a tela preta da lanterna.
-- "Jogar com amigos", "Opções" e os demais itens são os do menu preservado; a campanha é para um jogador.
+- **Para jogar:** [`docs/COMO-ABRIR.md`](docs/COMO-ABRIR.md). O jar pronto fica em [`dist/`](dist/).
+- **Como o código funciona** (arquitetura, sistemas, testes, histórico de versões):
+  [`docs/DESENVOLVIMENTO.md`](docs/DESENVOLVIMENTO.md). Esse é o arquivo para mandar a outro assistente revisar.
+- **Decisões criativas que aguardam aprovação (PROPOSTA):** [`docs/PROPOSTAS.md`](docs/PROPOSTAS.md).
+- **O que mudou em cada versão, linha por linha:** o histórico de commits do GitHub (cada versão é um commit
+  com a descrição do que entrou).

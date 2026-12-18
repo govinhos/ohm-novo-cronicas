@@ -35,7 +35,7 @@ import java.util.Random;
  * passagem do Rastejante, clareira e a Agulha Aethari (marco visível acima das copas).
  */
 public final class SceneBuilder {
-    public static final int SCENE_VERSION = 2;
+    public static final int SCENE_VERSION = 3;
     private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
     private final ServerLevel level;
@@ -55,11 +55,19 @@ public final class SceneBuilder {
         }
         long t0 = System.nanoTime();
         SceneBuilder b = new SceneBuilder(level);
-        if (st.version == 1) {
-            b.havenfall(); // mundo da 0.1.0: só acrescenta o portão de Havenfall
+        int city = 0;
+        if (st.version >= 1) {
+            if (st.version == 1) b.havenfall(); // mundo da 0.1.0: acrescenta o portão de Havenfall
+            HavenfallBuilder hb = new HavenfallBuilder(level); // mundos antigos: acrescenta a cidade
+            hb.build();
+            city = hb.placed;
         } else {
             b.build();
+            HavenfallBuilder hb = new HavenfallBuilder(level);
+            hb.build();
+            city = hb.placed;
         }
+        b.placed += city;
         st.version = SCENE_VERSION;
         st.setDirty();
         long ms = (System.nanoTime() - t0) / 1_000_000;
@@ -646,6 +654,9 @@ public final class SceneBuilder {
             be.setItem(15, new ItemStack(Items.TORCH, 4));
             be.setChanged();
         }
+        set(chest.getX(), chest.getY() + 1, chest.getZ(), Blocks.LIGHT.defaultBlockState().setValue(
+                net.minecraft.world.level.block.state.properties.BlockStateProperties.LEVEL, 12));
+        set(chest.getX() + 1, chest.getY(), chest.getZ() + 1, Blocks.LANTERN);
         // Lanterna caída ainda acesa, para o despertar não ser no breu.
         set(x0 - 2, y, (int) Math.round(cz) + 1, Blocks.LANTERN);
     }

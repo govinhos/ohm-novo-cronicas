@@ -26,6 +26,9 @@ public final class OhmEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<Survivor>> SURVIVOR = TYPES.register("sobrevivente",
             () -> EntityType.Builder.of(Survivor::new, MobCategory.MISC).sized(0.6f, 1.8f).clientTrackingRange(10)
                     .build("sobrevivente"));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.ohm.entity.Morador>> MORADOR = TYPES.register("morador",
+            () -> EntityType.Builder.of(com.ohm.entity.Morador::new, MobCategory.MISC).sized(0.6f, 1.8f).clientTrackingRange(10)
+                    .build("morador"));
     public static final DeferredHolder<EntityType<?>, EntityType<Seat>> SEAT = TYPES.register("assento",
             () -> EntityType.Builder.<Seat>of(Seat::new, MobCategory.MISC).sized(0.4f, 0.3f).clientTrackingRange(8)
                     .noSummon().build("assento"));
@@ -41,5 +44,6 @@ public final class OhmEntities {
         event.put(RASTEJANTE.get(), Rastejante.createAttributes().build());
         event.put(DEVORADOR.get(), Devorador.createAttributes().build());
         event.put(SURVIVOR.get(), Survivor.createAttributes().build());
+        event.put(MORADOR.get(), com.ohm.entity.Morador.createAttributes().build());
     }
 }

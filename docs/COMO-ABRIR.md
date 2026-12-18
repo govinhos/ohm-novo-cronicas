@@ -1,11 +1,11 @@
-# OHM — As Crônicas de Aevyr · versão 0.2.0-claude
+# OHM — As Crônicas de Aevyr · versão 0.3.0-claude
 
 Fatia jogável da Campanha: **menu → Novo jogo → abertura na carroça → criação do viajante → viagem e
-o ataque → despertar e tutorial → Rastejante de Sílex → luta contra o Devorador de Ecos → chegada ao portão de Havenfall**.
+o ataque → despertar e tutorial → Rastejante de Sílex → luta contra o Devorador de Ecos → portão de Havenfall se abre → cidade viva para explorar**.
 
 ## O que você precisa
 - Minecraft Java **1.21.1** com **NeoForge 21.1.265** (a mesma versão do perfil `OHM-Camera-Teste`).
-- Só um mod: `ohm-0.2.0-claude.jar`. Nada de Epic Fight, Curios, KubeJS etc. nesta versão.
+- Só um mod: `ohm-0.3.0-claude.jar`. Nada de Epic Fight, Curios, KubeJS etc. nesta versão.
 - **Não deixe o `ohm-estrada-*.jar` na mesma pasta `mods`**: os dois usam o id `ohm` e o jogo não abre.
 
 ## Abrir pelo TLauncher (sem mexer nos perfis antigos)
@@ -18,7 +18,7 @@ clonado em `C:\Users\w-jr2\ohm-novo-cronicas`.
 2. Na lista de versões escolha **NeoForge 21.1.265 (1.21.1)** e clique em Entrar.
 3. Em `mods` deve haver só **um** jar `ohm-*.jar` (o mais novo).
 4. Memória: 4 GB (`-Xmx4G`) bastam; em 8 GB de RAM não passe de 5 GB.
-5. Mundos da 0.1.0 continuam: ao entrar, o portão de Havenfall é construído e a luta fica disponível na clareira.
+5. Mundos antigos continuam: ao entrar, a cidade de Havenfall é construída atrás do portão (alguns segundos na primeira entrada).
 
 ## O que experimentar
 - **Campanha → Novo jogo**: o mundo é criado e a abertura começa sozinha (preto com lanterna enquanto carrega).
@@ -27,10 +27,14 @@ clonado em `C:\Users\w-jr2\ohm-novo-cronicas`.
   predisposição, motivação. A lista rola (roda do mouse, barra lateral) e os botões ficam fixos embaixo,
   em qualquer escala de interface. Clique em ‹ › (botão direito volta), ou use o teclado:
   ↑↓ escolhe a linha, ←→ muda o valor, Enter avança, Backspace volta. Aleatório muda só a etapa atual.
-- **Viagem**: Hale e Tessa conversam, as estrelas se apagam (Noite sem Estrelas), a Agulha acende,
-  a onda vira a carroça.
-- **Despertar**: WASD, fale com Tessa (botão direito), pegue a espada no baú, **E** abre a ficha
-  (equipamento e inventário à direita; Povo / Atributos / Técnicas à esquerda).
+- **Viagem**: Hale e Tessa conversam e as estrelas se apagam (Noite sem Estrelas). **Algo cai do céu**
+  sobre a Agulha Aethari, com vários planos de câmera, clarão e tremor. A onda corre pela mata e vira a carroça.
+- **Despertar**: WASD, fale com Tessa (botão direito). O baú está no meio da estrada, com uma luz dourada
+  até você pegar a espada. **E** abre a ficha nova: Povo / Atributos / Técnicas à esquerda, o viajante
+  com o equipamento ao centro, e Bolsa, Cinto e detalhes do item à direita.
+- **HUD própria**: gema de vida à esquerda (pisca no dano, brilha na cura, bordas vermelhas com vida
+  baixa), gema de energia à direita (por enquanto mostra a inscrição da espada), cinto de 9 espaços,
+  4 técnicas ao centro (G = Corte de Ressonância) e faixa de vigor embaixo.
 - **Passagem de pedra**: o Rastejante de Sílex sente vibração. Agachado (Shift) você quase passa
   despercebido. Em combate ele telegrafa três ataques (mordida, investida, fratura); acerte pelos lados,
   quebre a postura e aproveite a abertura. Três acertos carregam a inscrição: **G** = Corte de Ressonância.
@@ -41,8 +45,13 @@ clonado em `C:\Users\w-jr2\ohm-novo-cronicas`.
   atrás das pedras com glifo). Depois do pulso ou do atordoamento o **órgão fica exposto**: acertá-lo
   dá muito mais dano e interrompe a cura dele. Na metade da vida ele acelera.
   Se você cair, volta à clareira com o inventário e a luta recomeça.
-- **Vitória**: você recebe o **Núcleo de Eco**. Siga a estrada para o leste até o **portão de Havenfall**
-  (muralha com duas torres e lanternas) — a cena de chegada encerra a fatia.
+- **Vitória**: você recebe o **Núcleo de Eco**. Siga a estrada para o leste até o **portão de Havenfall**.
+  O portão se abre e começa a cinemática da cidade (cerca de 1 minuto, Espaço pula): título do jogo,
+  rua comercial, praça com fonte, forja, Guilda da Lanterna, Templo das Estrelas e, no fim, as
+  estrelas voltam ao céu com o título **OHM — As Crônicas de Aevyr**.
+- **Havenfall**: ande pela cidade. Moradores andam pelas ruas, e guardas, mercadores, o aprendiz da forja,
+  o acólito e as crianças respondem com o botão direito. Há fumaça nas chaminés, vitrais no templo e
+  o pátio de treino a sudoeste.
 - **Salvar e sair** pelo Esc; no menu aparece **Continuar**, que volta ao ponto salvo.
 
 ## Limites conhecidos desta versão

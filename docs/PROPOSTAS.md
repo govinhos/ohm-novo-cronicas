@@ -32,3 +32,17 @@ Cada item foi sustentado pelos documentos do cânone, mas é interpretação min
     a cidade é a promessa da próxima parte.
 14. **Criação em 9 etapas.** Aparência separada em rosto, cabelo e trajes; a parte de história
     (origem, antecedente, predisposição, motivação) segue as listas do cânone.
+
+## Acrescentadas na 0.3.0
+15. **O que cai do céu.** O sinal desce como uma estrela que cai do lugar onde as estrelas sumiram e
+    atinge a Agulha; a Agulha amplifica e solta a onda. Sem nomear Ohm Cósmico (doc 27).
+16. **As estrelas voltam em Havenfall.** O fim do Capítulo Zero desta fatia devolve o céu estrelado,
+    fechando a Noite sem Estrelas.
+17. **Havenfall: traçado.** Portão a oeste, rua comercial, praça com fonte e Lanterna-Estrela, Guilda da
+    Lanterna ao norte, forja ao sul, Templo das Estrelas no fim da rua, pátio de treino a sudoeste.
+    O doc 28 não fixa posições.
+18. **Moradores sem nome.** Guardas, mercadores, aprendiz da forja, acólito e crianças, com falas curtas.
+    Os NPCs nomeados do cânone (Garrick, Serah, Brom, Elowen, Oren, Maelor, Lucien) ficam para Q01–Q02.
+19. **HUD: núcleo de energia antes do despertar** mostra a carga da inscrição da espada, como o doc 19
+    permite ("inativo ou substituído por indicador útil").
+20. **Ficha sem bancada 2x2.** A bancada de bolso sai da ficha. Bancadas do mundo continuam funcionando.

@@ -44,7 +44,7 @@ public final class Layout {
     public static final double CRASH_X = 118;
     public static final Vec3 WAKE = new Vec3(113.5, GROUND, roadZ(113) - 3.5);
     public static final Vec3 TESSA = new Vec3(124.5, GROUND, roadZ(124) + 3.5);
-    public static final BlockPos CHEST = BlockPos.containing(121, GROUND, roadZ(121) - 4);
+    public static final BlockPos CHEST = BlockPos.containing(121, GROUND, roadZ(121) + 1); // na estrada, à vista
 
     // Passagem do Rastejante (fenda entre rochas)
     public static final double PASS_X = 150;

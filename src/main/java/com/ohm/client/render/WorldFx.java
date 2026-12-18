@@ -93,6 +93,8 @@ public final class WorldFx {
             }
         }
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
+            fall(mc, pose, buf, cam, pt);
+            chestBeacon(mc, pose, buf, cam, pt);
             float s = Cinema.signal(pt);
             float wave = Cinema.waveRadius(pt);
             if (s > 0 || wave > 0) {
@@ -101,7 +103,7 @@ public final class WorldFx {
                 pose.translate(top.x - cam.x, top.y - cam.y, top.z - cam.z);
                 signal(pose, buf, s, wave, Cinema.time(pt) + mc.level.getGameTime() * 0f + mc.player.tickCount + pt);
                 pose.popPose();
-                buf.endBatch(RenderType.lightning());
+                endNoFog(buf);
             }
         }
     }
@@ -196,6 +198,77 @@ public final class WorldFx {
         pose.scale(sx, sy, sz);
         br.renderSingleBlock(st, pose, buf, light, OverlayTexture.NO_OVERLAY);
         pose.popPose();
+    }
+
+    /** Desenha o lote "lightning" sem neblina: o que está no céu precisa aparecer de longe. */
+    private static void endNoFog(MultiBufferSource.BufferSource buf) {
+        float fs = com.mojang.blaze3d.systems.RenderSystem.getShaderFogStart(), fe = com.mojang.blaze3d.systems.RenderSystem.getShaderFogEnd();
+        com.mojang.blaze3d.systems.RenderSystem.setShaderFogStart(1e6f);
+        com.mojang.blaze3d.systems.RenderSystem.setShaderFogEnd(2e6f);
+        buf.endBatch(RenderType.lightning());
+        com.mojang.blaze3d.systems.RenderSystem.setShaderFogStart(fs);
+        com.mojang.blaze3d.systems.RenderSystem.setShaderFogEnd(fe);
+    }
+
+    // ------------------------------------------------------------------ queda do céu
+    /** O que cai do céu sobre a Agulha: núcleo branco, halo violeta e rastro; clarão no impacto. */
+    private static void fall(Minecraft mc, PoseStack pose, MultiBufferSource.BufferSource buf, Vec3 cam, float pt) {
+        Vec3 f = Cinema.fallPos(pt);
+        float imp = Cinema.impact(pt);
+        if (f == null && imp <= 0) return;
+        VertexConsumer vc = buf.getBuffer(RenderType.lightning());
+        if (f != null) {
+            Vec3 prev = Cinema.fallPos(pt - 1.5f);
+            Vec3 dir = prev == null ? new Vec3(0, 1, 0) : prev.subtract(f).normalize();
+            // Tamanho cresce com a distância da câmera: sempre legível, perto ou longe.
+            float scale = (float) Mth.clamp(f.distanceTo(cam) / 60.0, 1.0, 4.0);
+            for (int i = 24; i >= 0; i--) {
+                double back = i * 3.2 * scale;
+                float k = 1 - i / 25f;
+                pose.pushPose();
+                pose.translate(f.x + dir.x * back - cam.x, f.y + dir.y * back - cam.y, f.z + dir.z * back - cam.z);
+                glowCube(pose, vc, (0.5f + 1.8f * k) * scale, 0.72f, 0.6f, 1f, 0.2f * k);
+                pose.popPose();
+            }
+            pose.pushPose();
+            pose.translate(f.x - cam.x, f.y - cam.y, f.z - cam.z);
+            glowCube(pose, vc, 4.5f * scale, 0.65f, 0.54f, 0.94f, 0.22f);
+            glowCube(pose, vc, 1.6f * scale, 1f, 0.98f, 1f, 0.95f);
+            pose.popPose();
+        }
+        if (imp > 0) {
+            Vec3 top = new Vec3(Layout.NEEDLE.getX() + 0.5, Layout.NEEDLE.getY() + 46, Layout.NEEDLE.getZ() + 0.5);
+            pose.pushPose();
+            pose.translate(top.x - cam.x, top.y - cam.y, top.z - cam.z);
+            float fade = (1 - imp) * (1 - imp);
+            glowCube(pose, vc, 2.5f + 3 * imp, 1f, 1f, 1f, 0.85f * fade);
+            Matrix4f mt = pose.last().pose();
+            ring(mt, vc, 5 + 80 * imp, 2.5f, 0.85f, 0.78f, 1f, 0.7f * fade);
+            ring(mt, vc, 3 + 50 * imp, 1.2f, 1f, 1f, 1f, 0.6f * fade);
+            pose.translate(0, -20, 0);
+            ring(pose.last().pose(), vc, 4 + 60 * imp, 6f, 0.7f, 0.6f, 1f, 0.35f * fade);
+            pose.popPose();
+        }
+        endNoFog(buf);
+    }
+
+    /** Luz dourada sobre o baú da caravana até o viajante pegar a espada (não dá para perder o baú). */
+    private static void chestBeacon(Minecraft mc, PoseStack pose, MultiBufferSource.BufferSource buf, Vec3 cam, float pt) {
+        var j = ClientState.journey();
+        if (Cinema.active() || j.stage() != com.ohm.campaign.JourneyData.FREE || j.has(com.ohm.campaign.JourneyData.F_GOT_SWORD)) return;
+        Vec3 c = Vec3.atBottomCenterOf(Layout.CHEST);
+        if (c.distanceToSqr(cam) > 60 * 60) return;
+        float t = mc.player.tickCount + pt;
+        float pulse = 0.75f + 0.25f * Mth.sin(t * 0.12f);
+        VertexConsumer vc = buf.getBuffer(RenderType.lightning());
+        pose.pushPose();
+        pose.translate(c.x - cam.x, c.y - cam.y + 0.9, c.z - cam.z);
+        Matrix4f m = pose.last().pose();
+        column(m, vc, 0.18f, 7f, 1f, 0.86f, 0.5f, 0.55f * pulse);
+        column(m, vc, 0.55f, 5f, 0.95f, 0.75f, 0.35f, 0.18f * pulse);
+        ring(m, vc, 1.1f + 0.25f * Mth.sin(t * 0.2f), 0.15f, 1f, 0.85f, 0.5f, 0.5f * pulse);
+        pose.popPose();
+        buf.endBatch(RenderType.lightning());
     }
 
     // ------------------------------------------------------------------ sinal da Agulha

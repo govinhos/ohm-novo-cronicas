@@ -157,13 +157,20 @@ public final class AutoTest {
                     if (t > 60) shot("10-viagem-interior");
                     if (t > 270) shot("11-viagem-exterior");
                     if (t > 420) shot("12-noite-sem-estrelas");
-                    if (t > 520) shot("13-sinal-agulha");
-                    if (t > 570) shot("14-acidente");
+                    if (t > 470) shot("13a-queda-ceu");
+                    if (t > 494) shot("13b-queda-agulha");
+                    if (t > 506) shot("13c-impacto");
+                    if (t > 520) shot("13d-onda-nasce");
+                    if (t > 540) shot("13e-animais");
+                    if (t > 566) shot("14a-onda-chega");
+                    if (t > 581) shot("14b-choque");
                 }
                 if (ClientState.journey().stage() == JourneyData.FREE && Cinema.scene() == Cinema.Scene.NONE) next("despertar");
             }
             case 4 -> {
                 if (wait == 100) shot("15-despertar");
+                if (wait == 102) look(mc, net.minecraft.world.phys.Vec3.atCenterOf(Layout.CHEST));
+                if (wait == 106) shot("15b-bau-a-vista");
                 if (wait == 110) server(sp -> {
                     sp.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 20 * 600, 2, false, false));
                     sp.teleportTo(Layout.TESSA.x - 2.5, Layout.GROUND, Layout.TESSA.z - 1.5);
@@ -199,17 +206,33 @@ public final class AutoTest {
                 if (wait == 20) server(sp -> sp.teleportTo(Layout.HAVENFALL_X - 18, Layout.GROUND, Layout.roadZ(Layout.HAVENFALL_X - 18)));
                 if (wait == 60) shot("31-estrada-havenfall");
                 if (wait == 80) server(sp -> sp.teleportTo(Layout.HAVENFALL_X - 6, Layout.GROUND, Layout.roadZ(Layout.HAVENFALL_X - 6)));
-                if (Cinema.scene() == Cinema.Scene.ARRIVAL) {
+                if (Cinema.scene() == Cinema.Scene.CITY) {
                     float t = Cinema.time(0);
-                    if (t > 120) shot("32-havenfall-chegada");
-                    if (t > 230) shot("33-havenfall-titulo");
+                    if (t > 130) shot("32-portao-titulo");
+                    if (t > 270) shot("33-rua");
+                    if (t > 400) shot("34-telhados");
+                    if (t > 500) shot("35-praca");
+                    if (t > 630) shot("36-forja");
+                    if (t > 740) shot("37-guilda");
+                    if (t > 850) shot("38-templo");
+                    if (t > 960) shot("39-ceu");
+                    if (t > 1060) shot("40-titulo-estrelas");
                 }
                 if (ClientState.journey().stage() == JourneyData.END && Cinema.scene() == Cinema.Scene.NONE && wait > 100) next("chegada a Havenfall");
-                if (wait > 1600) next("tempo esgotado na chegada");
+                if (wait > 2600) next("tempo esgotado na chegada");
             }
             case 9 -> {
-                if (wait == 40) shot("34-fim");
-                if (wait == 60) {
+                if (wait == 10) server(sp -> sp.teleportTo(com.ohm.campaign.HavenfallBuilder.PLAZA_X - 14.5, Layout.GROUND,
+                        com.ohm.campaign.HavenfallBuilder.cz() + 0.5));
+                if (wait == 30) look(mc, new net.minecraft.world.phys.Vec3(com.ohm.campaign.HavenfallBuilder.PLAZA_X, Layout.GROUND + 3,
+                        com.ohm.campaign.HavenfallBuilder.cz() - 4));
+                if (wait == 80) shot("41-cidade-jogador");
+                if (wait == 90) server(sp -> sp.hurt(sp.damageSources().generic(), 9f));
+                if (wait == 94) shot("42-hud-dano");
+                if (wait == 100) mc.setScreen(new FichaScreen(mc.player));
+                if (wait == 130) shot("43-ficha-cidade");
+                if (wait == 140) mc.setScreen(null);
+                if (wait == 160) {
                     log("salvar e sair: jornada={}", ClientState.journey());
                     mc.level.disconnect();
                     mc.disconnect(new OhmTitleScreen());

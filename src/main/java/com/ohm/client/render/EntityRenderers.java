@@ -39,6 +39,7 @@ public final class EntityRenderers {
         event.registerEntityRenderer(OhmEntities.RASTEJANTE.get(), Crawler::new);
         event.registerEntityRenderer(OhmEntities.DEVORADOR.get(), Devourer::new);
         event.registerEntityRenderer(OhmEntities.SURVIVOR.get(), SurvivorRenderer::new);
+        event.registerEntityRenderer(OhmEntities.MORADOR.get(), MoradorRenderer::new);
         event.registerEntityRenderer(OhmEntities.SEAT.get(), NoopRenderer::new);
     }
 

@@ -1,0 +1,133 @@
+# OHM — As Crônicas de Aevyr · guia de desenvolvimento
+
+Este arquivo explica **como o mod é feito**: arquitetura, onde está cada sistema, como compilar e
+testar, e o histórico de cada versão. Foi escrito para quem vai revisar ou continuar o código,
+incluindo outro assistente (GPT, Codex etc.). Para jogar, leia `COMO-ABRIR.md`; as decisões
+criativas que ainda aguardam aprovação estão em `PROPOSTAS.md`.
+
+## Stack
+
+| Item | Versão |
+|---|---|
+| Minecraft | 1.21.1 |
+| NeoForge | 21.1.265 |
+| Java | 21 |
+| Mapeamentos | Mojang (mojmap) + Parchment 2024.11.17 |
+| Dependências de outros mods | nenhuma nesta fase (Epic Fight entra na próxima, ver "Roteiro") |
+
+O mod usa o id `ohm` e o pacote `com.ohm`. Por isso não pode ficar na mesma pasta `mods` do antigo
+`ohm-estrada`, que usa o mesmo id.
+
+## Como compilar
+
+- **Normal (com internet):** `./gradlew build` gera `build/libs/ohm-<versão>.jar`.
+- **Offline (como o Claude compila no contêiner, sem acesso ao Maven do NeoForge):**
+  `LC_ALL=C.UTF-8 bash tools/build-offline.sh`. O script chama o `javac` contra os jars do cliente
+  NeoForge copiados de um perfil já instalado e empacota os recursos.
+- Os recursos gerados por script precisam ser regerados quando mudam:
+  - `python3 tools/gen_lang.py`: todos os textos (pt_br e en_us), escritos em português.
+  - `python3 tools/gen_assets.py`: texturas de blocos, itens e criaturas em pixel art procedural.
+  - `python3 tools/gen_gui.py`: texturas da HUD e da ficha, em 4x com `blur`.
+
+## Mapa do código (`src/main/java/com/ohm`)
+
+| Pacote / arquivo | O que faz |
+|---|---|
+| `OhmMod` | Ponto de entrada do mod: registra os registros e a rede. |
+| **campaign/** | **Lógica da campanha no servidor** |
+| `Layout` | Toda a geometria do Capítulo Zero: curva da estrada, pontos de cena, gatilhos. Cliente e servidor usam esta mesma classe. |
+| `SceneBuilder` | Monta o cenário de Eldhollow uma única vez por mundo: terreno, estrada, mata, carroça, destroços, passagem do Rastejante, clareira, Agulha Aethari e portão. Tem versão (`SCENE_VERSION`): mundos antigos recebem só o que falta. |
+| `HavenfallBuilder` | A cidade atrás do portão: muralhas e torres, rua comercial, praça com fonte, barracas, casas de pedra clara e madeira escura com chaminés acesas, Guilda da Lanterna, forja, Templo das Estrelas, pátio de treino, jardins e moradores. `openGate()` abre o portão depois da vitória. |
+| `Journey` | Máquina de estados da jornada, autoritativa no servidor. Trata ações do cliente (`start`, `ride_done`, `skip`, `technique`, `city_gate`), gatilhos por posição, falas, chegada do chefe, vitória e reconexão. |
+| `JourneyData` | Estado salvo por jogador: estágio (`NONE → CREATION → RIDE → FREE → END`) e flags, e daí o objetivo atual. |
+| **profile/** | **Perfil do viajante** (povo, aparência, origem, antecedente, predisposição, motivação) |
+| `OhmProfile` | Valores do perfil (18 campos); o servidor sempre usa `sanitized()`. |
+| `Catalog`, `Race` | Listas de opções e escalas por povo, conforme o cânone (docs 26 e 27). |
+| **entity/** | **Criaturas e NPCs** |
+| `Rastejante` | Rastejante de Sílex: caça por vibração, postura, três ataques telegrafados e atordoamento na parede (doc 09). |
+| `Devorador` | Devorador de Ecos, o chefe: garra, investida e pulso; órgão exposto e cura interrompida; fase 2 (doc 03). |
+| `Survivor` | Hale e Tessa, os sobreviventes da caravana, com falas por contexto. |
+| `Morador` | Moradores de Havenfall: passante, guarda, mercador, ferreiro, sacerdote e criança. A aparência sai de uma semente; os passantes andam perto de casa. |
+| `Seat` | Assento invisível da carroça. |
+| **combat/** `Technique` | Corte de Ressonância (tecla G): três acertos carregam a inscrição da espada. |
+| **item/** `EspadaViagem` | Espada inscrita da caravana. |
+| **net/** | Pacotes (`Payloads`): jornada, perfil, falas, cenas e ações. |
+| **registry/** | DeferredRegister de blocos, itens, entidades, sons e Data Attachments. |
+| **client/** | **Tudo o que só existe no cliente** |
+| `menu/OhmTitleScreen`, `menu/CampaignFlow` | Menu principal preservado (PR #23, commit 7474850), Novo jogo e Continuar, véu de carregamento. |
+| `cinema/Cinema` | Diretor de câmera. Uma linha do tempo por cena (`OPENING`, `CREATION`, `RIDE`, `BOSS`, `CITY`), com planos por tick, tremor de posição e de rotação, FOV, tarjas, títulos e clarões. A câmera é uma entidade marcador controlada pelo cliente, e o servidor só manda o nome da cena. |
+| `render/WorldFx` | Efeitos desenhados no mundo: a carroça em movimento, a queda do céu, o feixe e a onda da Agulha, a luz sobre o baú. |
+| `render/*Model`, `*Renderer` | Modelos do Rastejante e do Devorador, além dos renderizadores de sobreviventes e moradores. |
+| `avatar/*` | Pele gerada por perfil (`SkinPainter`) e traços de cada povo (`RaceFeatures`). |
+| `creation/CreationScreen` | Criação do personagem em 9 etapas, com lista rolável, teclado e retrato que muda de enquadramento. |
+| `hud/OhmHud` | HUD própria (doc 19), com cinco elementos: núcleo de vida (gema facetada, rastro de dano, clarão, brilho de cura, bordas vermelhas), núcleo de energia (antes do despertar mostra a inscrição), cinto de 9 espaços, 4 técnicas e faixa de vigor. Inclui também a barra do chefe, a barra do inimigo e o painel de objetivo. Esconde as barras do Minecraft dentro da campanha. |
+| `hud/Subtitles` | Falas e avisos com quebra de linha. |
+| `ficha/FichaScreen` | Ficha do viajante (tecla E). Os espaços são os do inventário do jogador, mas reposicionados enquanto a ficha está aberta, e voltam ao lugar ao fechar. |
+| `AutoTest` | Ensaio automático completo (ver abaixo). Só roda com `-Dohm.autotest=true`. |
+
+### Fluxo da campanha
+
+1. Menu → **Novo jogo**: cria o mundo, entra na dimensão `ohm:eldhollow` e o servidor monta o cenário.
+2. `OPENING`: a carroça na mata, o título no céu e a cortina.
+3. `CREATION`: a criação dentro da carroça. Ao confirmar, o servidor valida o perfil e passa para `RIDE`.
+4. `RIDE`: a viagem com diálogos e a Noite sem Estrelas. Depois **algo cai do céu sobre a Agulha Aethari**,
+   vem o clarão, a onda corre pela mata e a carroça tomba (tremor, rotação e clarões).
+5. `FREE`: o despertar, Tessa, o baú com a espada (luz dourada até ser aberto), a passagem do Rastejante,
+   a clareira, a cena do Devorador e a luta.
+6. Vitória: o Núcleo de Eco. Ao chegar ao portão, a cena `CITY` mostra o portão se abrindo, o título,
+   a rua, os telhados, a praça, a forja, a Guilda e o Templo, e sobe ao céu, onde **as estrelas voltam**
+   com o título "OHM — As Crônicas de Aevyr". O estágio passa a `END`, e Havenfall fica livre para explorar.
+
+### Regras que o código segue (do cânone)
+
+- Servidor autoritativo: o cliente só pede ações; estágio, flags, dano e recompensas são decididos no servidor.
+- Reconexão nunca repete cena, confirmação nem recompensa (`Journey.login`).
+- Sem shaders obrigatórios; iluminação vanilla (doc 31, D-066).
+- A HUD não mostra corações, barras ou o cinto com o visual do Minecraft (doc 19).
+
+## Teste automático
+
+`/home/claude/rt/test.sh` (no contêiner do Claude) recompila, copia o jar, limpa os saves e abre o cliente
+real com `-Dohm.autotest=true` num display virtual. O `AutoTest` joga a campanha inteira sozinho:
+
+- menu e Novo jogo;
+- abertura e criação nas 9 etapas, com escala de interface grande;
+- viagem e queda do céu;
+- despertar, ficha e luta com o Rastejante;
+- cena e luta com o Devorador (força investida, pulso e órgão exposto);
+- chegada a Havenfall;
+- passeio na cidade, salvar e sair, Continuar e conferência do estado.
+
+As capturas saem em `game/screenshots/ohm-NN-*.png` e o log mostra cada fase com o tempo gasto.
+
+## Histórico de versões
+
+### 0.3.0-claude
+- **Queda do céu na viagem**: algo cai do lugar onde as estrelas sumiram e atinge a Agulha. São sete planos:
+  câmera baixa seguindo a queda, plano aberto do impacto, clarão, animais em pânico, onda vindo pela mata
+  e choque na carroça. Há tremor de posição e de rotação, FOV que salta no impacto e clarões na tela.
+- **Baú à vista**: no meio da estrada, com lanterna e uma coluna de luz dourada até o viajante pegar a espada.
+- **Havenfall viva** (`HavenfallBuilder`, `Morador`): a cidade inteira atrás do portão, com moradores andando,
+  falas por ofício, fumaça de chaminés, animais, lanternas e vitrais.
+- **Cinemática da cidade e do título** (`Cinema.CITY`, 56 s): o portão abre, o título "OHM" aparece, a câmera
+  percorre a cidade, e o título volta sobre as estrelas, que retornam ao céu.
+- **HUD própria** (`OhmHud` + `tools/gen_gui.py`): núcleos facetados de vida e energia, cinto e técnicas
+  redesenhados, efeitos de dano, cura e vida baixa, balões de item nas cores do OHM.
+- **Ficha nova (E)** sem o layout do inventário do Minecraft: viajante sobre um círculo de luz, equipamento
+  ao redor, bolsa, cinto e painel de detalhes do item.
+
+### 0.2.0-claude
+- Criação em 9 etapas, com lista rolável e botões fixos em qualquer escala de interface.
+- Luta contra o Devorador de Ecos (garra, investida, pulso, órgão exposto, fase 2), Núcleo de Eco.
+- Portão de Havenfall e cena de chegada.
+
+### 0.1.0-claude
+- Menu preservado, abertura, criação, viagem, despertar, Rastejante de Sílex e entrada do Devorador.
+
+## Roteiro proposto
+
+1. **Agora (0.3.0):** cinemáticas, Havenfall viva e interface própria.
+2. **Próximo:** integrar o **Epic Fight** (decisão D-002 do cânone) num adaptador isolado
+   (`com.ohm.compat.epicfight`, doc 07). Trocar a barra de vigor do Epic Fight pela nossa HUD e
+   ajustar o Rastejante e o Devorador ao novo combate (esquiva, guarda, lock-on).
+3. **Depois:** Q01–Q02 em Havenfall: Guilda da Lanterna, Garrick Voss, treino contextual (doc 35).
