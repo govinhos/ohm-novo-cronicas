@@ -1,6 +1,8 @@
 # OHM — Direção narrativa e artística
 
-**Claude, comece pela [orientação 008 para a 0.6.2](09-DECISOES-APROVADAS/008-PROMPT-0.6.2.md). NÃO RODE TESTES AUTOMÁTICOS.** Use as [skills da 007](09-DECISOES-APROVADAS/007-SKILLS-CLAUDE.md) e as referências do artbook por tarefa. Registre quais consultou.
+**Claude, comece pela [orientação 009 após a partida na 0.6.2](09-DECISOES-APROVADAS/009-CORRECOES-E-COMBATE.md). NÃO RODE TESTES AUTOMÁTICOS.** Priorize a desconexão do ferido e a sequência dos Sílex. Use as [skills da 007](09-DECISOES-APROVADAS/007-SKILLS-CLAUDE.md) e as pranchas indicadas por tarefa.
+
+A [orientação 008 da 0.6.2](09-DECISOES-APROVADAS/008-PROMPT-0.6.2.md) continua válida onde a 009 não a altera.
 
 O [parecer aprovado da 0.6.1](08-REVISOES/PARECER-005-0.6.1.md) reúne os nove relatos de partida e a revisão do código. A orientação 008 prevalece sobre a 006 nos pontos alterados.
 
