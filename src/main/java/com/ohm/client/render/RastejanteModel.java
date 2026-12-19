@@ -100,12 +100,12 @@ public class RastejanteModel extends HierarchicalModel<Rastejante> {
         float k;
         switch (st) {
             case Rastejante.PREP -> {
-                k = Mth.clamp(sa / Math.max(1, Rastejante.prepTicks(atk)), 0, 1);
+                k = Mth.clamp(sa / Math.max(1, e.prepOf(atk)), 0, 1);
                 anticipation(atk, k, age);
             }
-            case Rastejante.ACTIVE -> strike(atk, Mth.clamp(sa / Math.max(1, Rastejante.activeTicks(atk)), 0, 1), age);
+            case Rastejante.ACTIVE -> strike(atk, Mth.clamp(sa / Math.max(1, e.activeOf(atk)), 0, 1), age);
             case Rastejante.RECOVER -> {
-                k = 1 - Mth.clamp(sa / Math.max(1, Rastejante.recoverTicks(atk)), 0, 1);
+                k = 1 - Mth.clamp(sa / Math.max(1, e.recoverOf(atk)), 0, 1);
                 strike(atk, 1, age);
                 blend(k);
             }

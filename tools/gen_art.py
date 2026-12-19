@@ -269,6 +269,9 @@ CARRIAGE = {
     "coat_horse": (0, 328, 128, 100), "mane": (128, 328, 64, 64), "hoof": (192, 328, 64, 32), "feather": (192, 360, 64, 32),
     "harness": (256, 328, 64, 64), "brass_dark": (320, 328, 64, 32), "eye": (320, 360, 32, 32), "muzzle": (352, 360, 32, 32),
     "blaze": (384, 328, 64, 64), "boots": (448, 328, 64, 64),
+    # 0.6.1 (prancha caravana): capa azul-petróleo do Hale, casaco vinho da Tess, cachos, capa verde do viajante
+    "cloak_teal": (128, 392, 64, 64), "wine": (192, 392, 64, 64), "curls": (256, 392, 64, 32),
+    "cape_green": (320, 392, 64, 64), "beard": (256, 424, 64, 32),
 }
 
 
@@ -300,6 +303,11 @@ def carriage():
     fill(img, m["scarf"], cloth_fn(121, hexc("#B5652E"), trim=hexc("#E0A050")))
     fill(img, m["hat"], leather_fn(122, hexc("#4A3626")))
     fill(img, m["boots"], leather_fn(123, hexc("#2E2018")))
+    fill(img, m["cloak_teal"], cloth_fn(130, hexc("#2F5560"), trim=hexc("#1E3840")))
+    fill(img, m["wine"], cloth_fn(131, hexc("#6E2430"), trim=hexc("#C9A04A")))
+    fill(img, m["curls"], lambda x, y: shade(hexc("#2A1C16"), 0.75 + 0.35 * (((x // 2) + (y // 2)) % 3 == 0) + 0.1 * ((x * 7 + y * 3) % 5 == 0)))
+    fill(img, m["cape_green"], cloth_fn(132, hexc("#3E5A34"), trim=hexc("#2A3E24")))
+    fill(img, m["beard"], rope_fn(133, hexc("#4A3628")))
     # Cavalo de tração: castanho com malhas, crina escura, cascos e "calçadeiras" claras.
     n = vnoise(124)
     r = random.Random(124)

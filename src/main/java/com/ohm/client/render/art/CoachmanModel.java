@@ -13,9 +13,9 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Hale no banco do condutor (0.6.0): sentado de verdade (coxas na horizontal, joelhos dobrados, botas no
- * apoio), casaco longo com cinto de latão, cachecol âmbar de Havenfall, chapéu de aba larga, luvas e
- * as rédeas nas duas mãos. Respira, acompanha os solavancos e às vezes olha para a mata.
+ * Hale no banco do condutor: sentado de verdade (coxas na horizontal, joelhos dobrados, botas no
+ * apoio), casaco longo com cinto de latão e, desde a 0.6.1 (prancha caravana), capuz e manto azul-petróleo,
+ * barba cheia, luvas de couro e as rédeas nas duas mãos — o mesmo visual do destroço (GearLayer). Respira, acompanha os solavancos e às vezes olha para a mata.
  * Origem no assento (px, y para cima, frente em -z).
  */
 public final class CoachmanModel {
@@ -55,7 +55,6 @@ public final class CoachmanModel {
         m.rot(torso, Mat.SCARF, 1.5f, 9.4f, -2.9f, 0.1f, 0, 0.12f, -1, -5, -0.4f, 2.2f, 5, 0.6f);
         PartDefinition head = Mat.named(torso, "head", Mat.SKIN, 0, 11.2f, 0, 0.1f, 0, 0, -3.5f, 0, -3.5f, 7, 7, 7);
         m.box(head, Mat.HAIR, -3.7f, 1.5f, -0.5f, 7.4f, 5.4f, 4.2f);          // cabelo atrás e dos lados
-        m.box(head, Mat.HAIR, -3.6f, 0.2f, -3.6f, 7.2f, 1.6f, 1);             // barba curta
         m.box(head, Mat.HAIR, -3.6f, 1.6f, -3.6f, 1.4f, 2, 0.4f);
         m.box(head, Mat.HAIR, 2.2f, 1.6f, -3.6f, 1.4f, 2, 0.4f);
         m.box(head, Mat.EYE, -2.4f, 3.6f, -3.62f, 1.4f, 0.9f, 0.2f);
@@ -63,10 +62,19 @@ public final class CoachmanModel {
         m.box(head, Mat.HAIR, -2.6f, 4.7f, -3.62f, 1.8f, 0.5f, 0.2f);         // sobrancelhas
         m.box(head, Mat.HAIR, 0.8f, 4.7f, -3.62f, 1.8f, 0.5f, 0.2f);
         m.box(head, Mat.SKIN, -0.6f, 2.2f, -4.4f, 1.2f, 1.8f, 1);             // nariz
-        m.box(head, Mat.HAT, -6.2f, 6.4f, -6.2f, 12.4f, 0.8f, 12.4f);         // aba
-        m.box(head, Mat.HAT, -3.9f, 7.2f, -3.9f, 7.8f, 3.8f, 7.8f);           // copa
-        m.box(head, Mat.SCARF, -4, 7.2f, -4, 8, 1, 8);                        // fita âmbar
-        m.rot(head, Mat.HAT, 0, 6.8f, -6.2f, -0.2f, 0, 0, -6.2f, -0.4f, -1.6f, 12.4f, 0.8f, 1.6f); // aba caída na frente
+        // Capuz azul-petróleo (prancha caravana), borda caída sobre a testa, ponta nas costas.
+        m.box(head, Mat.CLOAK_TEAL, -4.2f, 7.0f, -4.0f, 8.4f, 1.2f, 8.2f);
+        m.box(head, Mat.CLOAK_TEAL, -4.3f, 0.6f, -3.8f, 0.9f, 7.0f, 8.0f);
+        m.box(head, Mat.CLOAK_TEAL, 3.4f, 0.6f, -3.8f, 0.9f, 7.0f, 8.0f);
+        m.box(head, Mat.CLOAK_TEAL, -4.2f, -0.6f, 3.4f, 8.4f, 8.2f, 0.9f);
+        m.box(head, Mat.CLOAK_TEAL, -4.4f, 6.6f, -4.4f, 8.8f, 1.4f, 0.9f);
+        m.rot(head, Mat.CLOAK_TEAL, 0, 0.4f, 3.9f, -0.4f, 0, 0, -2.4f, -4, -0.5f, 4.8f, 4, 1);
+        m.box(head, Mat.BEARD, -3.7f, -0.4f, -3.9f, 7.4f, 3.0f, 1.2f);       // barba cheia
+        m.box(head, Mat.BEARD, -2.8f, -1.6f, -3.7f, 5.6f, 1.4f, 2.0f);
+        // Manto sobre os ombros e caindo nas costas até o banco.
+        m.box(torso, Mat.CLOAK_TEAL, -4.8f, 7.0f, -2.9f, 9.6f, 4.4f, 5.8f);
+        m.box(torso, Mat.CLOAK_TEAL, -4.8f, -2.6f, 2.4f, 9.6f, 13.6f, 1.0f);
+        m.box(torso, Mat.BRASS, -0.8f, 9.6f, -3.2f, 1.6f, 1.4f, 0.4f);
         // Braços para a frente, rédeas nas mãos.
         for (int s = -1; s <= 1; s += 2) {
             PartDefinition arm = Mat.named(torso, s < 0 ? "arm_l" : "arm_r", Mat.COAT, s * 5.2f, 9.6f, 0, 0.75f, 0, s * 0.08f,

@@ -29,7 +29,9 @@ import java.util.function.Function;
 public final class GearLayer<T extends LivingEntity> extends RenderLayer<T, PlayerModel<T>> {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(OhmMod.id("acessorios"), "main");
 
-    public enum Piece { WIDE_HAT, CAP, HOOD, HELMET, BRAID, SCARF, CAPE, SATCHEL, APRON, BRACERS, PAULDRONS }
+    public enum Piece { WIDE_HAT, CAP, HOOD, HELMET, BRAID, SCARF, CAPE, SATCHEL, APRON, BRACERS, PAULDRONS,
+        /** 0.6.1, prancha caravana: Hale e Tess iguais no banco e no destroço. */
+        TEAL_HOOD, TEAL_CLOAK, BEARD, CURLS, WINE_COAT }
 
     private final ModelPart head, body, armL, armR;
     private final java.util.Map<Piece, ModelPart[]> parts = new java.util.EnumMap<>(Piece.class);
@@ -119,6 +121,45 @@ public final class GearLayer<T extends LivingEntity> extends RenderLayer<T, Play
             m.box(pd, Mat.IRON, arm == armL ? -1.6f : -3.4f, -2.6f, -2.6f, 5, 2.4f, 5.2f);
             m.box(pd, Mat.RED, arm == armL ? -1.5f : -3.3f, -0.4f, -2.5f, 4.8f, 1.6f, 5);
         }
+        // ---- 0.6.1 (prancha caravana) ----
+        // Capuz azul-petróleo do Hale, com a borda caída sobre a testa.
+        PartDefinition th = Mat.group(head, "teal_hood", 0, 0, 0, 0, 0, 0);
+        m.box(th, Mat.CLOAK_TEAL, -4.8f, -9.1f, -4.5f, 9.6f, 1.2f, 9.4f);
+        m.box(th, Mat.CLOAK_TEAL, -4.9f, -8.3f, -4.3f, 0.9f, 8.4f, 9.2f);
+        m.box(th, Mat.CLOAK_TEAL, 4.0f, -8.3f, -4.3f, 0.9f, 8.4f, 9.2f);
+        m.box(th, Mat.CLOAK_TEAL, -4.8f, -8.3f, 4.0f, 9.6f, 9.4f, 0.9f);
+        m.box(th, Mat.CLOAK_TEAL, -5.0f, -9.2f, -4.9f, 10, 1.6f, 0.9f);
+        m.rot(th, Mat.CLOAK_TEAL, 0, 0.6f, 4.4f, 0.35f, 0, 0, -2.5f, 0, -0.5f, 5, 4, 1);   // ponta do capuz nas costas
+        // Manto: ombros cobertos e queda até a dobra do joelho.
+        PartDefinition tc = Mat.group(body, "teal_cloak", 0, 0, 0, 0, 0, 0);
+        m.box(tc, Mat.CLOAK_TEAL, -5.0f, -0.6f, -2.8f, 10, 4.2f, 5.6f);
+        m.rot(tc, Mat.CLOAK_TEAL, 0, 0, 2.3f, 0.06f, 0, 0, -5, 0, 0, 10, 17, 0.9f);
+        m.box(tc, Mat.BRASS, -0.9f, 0.4f, -3.1f, 1.8f, 1.6f, 0.4f);
+        // Barba cheia.
+        PartDefinition bd = Mat.group(head, "beard", 0, 0, 0, 0, 0, 0);
+        m.box(bd, Mat.BEARD, -4.1f, -3.2f, -4.5f, 8.2f, 3.6f, 1.2f);
+        m.box(bd, Mat.BEARD, -3.2f, -0.2f, -4.4f, 6.4f, 1.8f, 2.2f);
+        m.box(bd, Mat.BEARD, -4.2f, -5.2f, -4.4f, 1.2f, 2.4f, 4.4f);
+        m.box(bd, Mat.BEARD, 3.0f, -5.2f, -4.4f, 1.2f, 2.4f, 4.4f);
+        // Cabelo escuro cacheado: volume em cima e nos lados, cachos soltos na testa.
+        PartDefinition cu = Mat.group(head, "curls", 0, 0, 0, 0, 0, 0);
+        m.box(cu, Mat.CURLS, -4.6f, -9.4f, -4.6f, 9.2f, 2.2f, 9.2f);
+        m.box(cu, Mat.CURLS, -4.7f, -7.6f, -1.5f, 1.2f, 4.2f, 6.2f);
+        m.box(cu, Mat.CURLS, 3.5f, -7.6f, -1.5f, 1.2f, 4.2f, 6.2f);
+        m.box(cu, Mat.CURLS, -4.5f, -7.6f, 3.6f, 9, 5.4f, 1.1f);
+        m.box(cu, Mat.CURLS, -3.4f, -7.8f, -4.9f, 2.2f, 1.6f, 0.8f);
+        m.box(cu, Mat.CURLS, 0.4f, -7.9f, -4.9f, 2.6f, 1.4f, 0.8f);
+        // Casaco vinho com debrum dourado e cinto, abaixo do quadril; mangas.
+        PartDefinition wc = Mat.group(body, "wine_coat", 0, 0, 0, 0, 0, 0);
+        m.box(wc, Mat.WINE, -4.35f, -0.3f, -2.35f, 8.7f, 15.2f, 4.7f);
+        m.box(wc, Mat.LEATHER, -4.5f, 7.6f, -2.5f, 9, 1.2f, 5);
+        m.box(wc, Mat.BRASS, -0.8f, 7.4f, -2.75f, 1.6f, 1.6f, 0.4f);
+        m.box(wc, Mat.BRASS, -0.4f, -0.2f, -2.6f, 0.8f, 7.4f, 0.3f);
+        for (PartDefinition arm : new PartDefinition[] {armL, armR}) {
+            PartDefinition sl = Mat.group(arm, "wine_coat", 0, 0, 0, 0, 0, 0);
+            m.box(sl, Mat.WINE, arm == armL ? -1.3f : -3.3f, -2.3f, -2.3f, 4.6f, 9.6f, 4.6f);
+            m.box(sl, Mat.BRASS, arm == armL ? -1.4f : -3.4f, 6.6f, -2.4f, 4.8f, 0.8f, 4.8f);
+        }
         return LayerDefinition.create(mesh, 512, 512);
     }
 
@@ -136,7 +177,7 @@ public final class GearLayer<T extends LivingEntity> extends RenderLayer<T, Play
                 if (ps[i] == null) continue;
                 pose.pushPose();
                 anchors[i].translateAndRotate(pose);
-                if (p == Piece.CAPE) ps[i].xRot = 0.05f + Math.min(0.5f, limbAmt * 0.6f) + Mth.sin(age * 0.07f) * 0.02f;
+                if (p == Piece.CAPE || (p == Piece.TEAL_CLOAK && i == 1)) ps[i].xRot = 0.05f + Math.min(0.5f, limbAmt * 0.6f) + Mth.sin(age * 0.07f) * 0.02f;
                 ps[i].render(pose, vc, light, OverlayTexture.NO_OVERLAY);
                 pose.popPose();
             }

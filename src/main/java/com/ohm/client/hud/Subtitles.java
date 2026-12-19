@@ -60,6 +60,12 @@ public final class Subtitles {
     private static Line notice, hint, bark;
     /** Conversa aberta pelo servidor (0 = nenhuma) e o interlocutor (id de entidade). */
     private static int session, partner = -1;
+    /** Tentativa válida de conversa já enviada ao servidor: o boneco para no mesmo quadro (0.6.1). */
+    private static int pending = -1;
+    private static long pendingAt;
+    /** Depois da conversa, as teclas de andar ainda seguradas precisam ser soltas e pressionadas de novo. */
+    private static boolean holdRelease;
+    private static net.minecraft.client.multiplayer.ClientLevel lockLevel;
     private static boolean waitRelease;
     private static long sessionAt;
 
@@ -86,12 +92,15 @@ public final class Subtitles {
                 dialogue.clear();
                 Voices.cut();
                 waitRelease = true;
+                holdRelease = true;
+                pending = -1;
                 Cinema.talkEnded();
             }
             return;
         }
         session = id;
         partner = entity;
+        pending = -1;
         sessionAt = now();
         shownLines = 0;
         waitRelease = true;
@@ -113,6 +122,40 @@ public final class Subtitles {
 
     public static int partner() {
         return session != 0 ? partner : -1;
+    }
+
+    /** Alvo que prende o movimento: a conversa aberta ou a tentativa ainda sem resposta (até 1,5 s). */
+    public static int lockTarget() {
+        if (session != 0) return partner;
+        if (pending >= 0 && now() - pendingAt < 1500) return pending;
+        pending = -1;
+        return -1;
+    }
+
+    /** Teclas de andar seguradas desde antes do fim da conversa ainda não valem. */
+    public static boolean holdRelease() {
+        if (!holdRelease) return false;
+        Minecraft mc = Minecraft.getInstance();
+        long win = mc.getWindow().getWindow();
+        for (net.minecraft.client.KeyMapping k : new net.minecraft.client.KeyMapping[] {mc.options.keyUp, mc.options.keyDown,
+                mc.options.keyLeft, mc.options.keyRight, mc.options.keyJump, mc.options.keySprint}) {
+            com.mojang.blaze3d.platform.InputConstants.Key key = k.getKey();
+            boolean held = key.getType() == com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM
+                    ? com.mojang.blaze3d.platform.InputConstants.isKeyDown(win, key.getValue())
+                    : key.getType() == com.mojang.blaze3d.platform.InputConstants.Type.MOUSE
+                    && GLFW.glfwGetMouseButton(win, key.getValue()) == GLFW.GLFW_PRESS;
+            if (held) return true;
+        }
+        holdRelease = false;
+        return false;
+    }
+
+    /** Pode ser um interlocutor? (sobrevivente ou morador sob a mira, perto) */
+    private static int talkableUnderCrosshair(Minecraft mc) {
+        if (mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult eh && mc.player != null
+                && (eh.getEntity() instanceof com.ohm.entity.Survivor || eh.getEntity() instanceof com.ohm.entity.Morador)
+                && eh.getEntity().distanceTo(mc.player) < 6) return eh.getEntity().getId();
+        return -1;
     }
 
     /** Há conversa (de NPC ou de cena) esperando o jogador. */
@@ -175,6 +218,12 @@ public final class Subtitles {
     }
 
     private static int shownLines;
+
+    /** Chave da fala atual ("" se não há fala). */
+    public static String currentLineKey() {
+        Line d = dialogue.peek();
+        return d == null ? "" : d.key;
+    }
 
     /** Quem fala agora ("" entre falas). */
     public static String currentSpeaker() {
@@ -275,14 +324,21 @@ public final class Subtitles {
             int boxW = 0;
             for (FormattedCharSequence s : full) boxW = Math.max(boxW, font.width(s));
             int top = y - (full.size() - 1) * 10 - (d.speaker.isEmpty() ? 0 : 11);
-            g.fill(w / 2 - boxW / 2 - 8, top - 5, w / 2 + boxW / 2 + 8, y + 13, alpha(0x000000, a * 0.55f));
+            // Retrato do falante à esquerda do nome e do texto (troca junto com o nome e a voz).
+            net.minecraft.world.entity.LivingEntity who = d.speaker.isEmpty() ? null : Portrait.speaker(d.speaker, partner);
+            int pw = who != null ? Portrait.SIZE + 8 : 0;
+            int boxTop = Math.min(top - 5, y + 13 - Portrait.SIZE - 6);
+            if (pw == 0) boxTop = top - 5;
+            int bx0 = w / 2 - (boxW + pw) / 2 - 8, bx1 = w / 2 + (boxW + pw) / 2 + 8;
+            g.fill(bx0, boxTop, bx1, y + 13, alpha(0x000000, a * 0.55f));
+            if (who != null) Portrait.draw(g, bx0 + 6, boxTop + 3, who, a);
+            int left = w / 2 - (boxW + pw) / 2 + pw;
             if (!d.speaker.isEmpty()) {
                 Component sp = d.speaker.equals("%jogador") ? Component.literal(playerName())
                         : Component.translatable(d.speaker);
-                g.drawString(font, sp, w / 2 - font.width(sp) / 2, top, alpha(0xC5904B, a), false);
+                g.drawString(font, sp, pw > 0 ? left : w / 2 - font.width(sp) / 2, top, alpha(0xC5904B, a), false);
                 top += 11;
             }
-            int left = w / 2 - boxW / 2;
             for (FormattedCharSequence s : lines) {
                 g.drawString(font, s, left, top, alpha(0xF5E6C3, a), false);
                 top += 10;
@@ -290,7 +346,7 @@ public final class Subtitles {
             if (d.complete) {
                 // Indicador discreto de avanço: um triângulo que respira no canto da caixa.
                 float pulse = 0.45f + 0.35f * Mth.sin((t % 1200) / 1200f * Mth.TWO_PI);
-                int ix = w / 2 + boxW / 2 + 2, iy = y + 7 + (int) (pulse * 2);
+                int ix = w / 2 + (boxW + pw) / 2 + 2, iy = y + 7 + (int) (pulse * 2);
                 g.fill(ix - 3, iy, ix + 2, iy + 1, alpha(0xC5904B, pulse));
                 g.fill(ix - 2, iy + 1, ix + 1, iy + 2, alpha(0xC5904B, pulse));
                 g.fill(ix - 1, iy + 2, ix, iy + 3, alpha(0xC5904B, pulse));
@@ -374,6 +430,15 @@ public final class Subtitles {
         while (ADVANCE.consumeClick()) {
             if (mc.screen == null) advance();
         }
+        // Morte ou troca de mundo: solta o bloqueio pendente e encerra a conversa.
+        if ((pending >= 0 || session != 0) && (mc.player == null || !mc.player.isAlive() || (lockLevel != null && mc.level != lockLevel && session == 0))) {
+            pending = -1;
+            if (session != 0) {
+                dialogue.clear();
+                closeSession(false);
+                Voices.cut();
+            }
+        }
         // Perda do interlocutor (sumiu, outro mundo, longe demais): encerra sem duplicar nada.
         if (session != 0 && partner >= 0 && mc.level != null && mc.player != null) {
             net.minecraft.world.entity.Entity e = mc.level.getEntity(partner);
@@ -397,7 +462,29 @@ public final class Subtitles {
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void clicks(InputEvent.InteractionKeyMappingTriggered event) {
         if (Cinema.active()) return; // as cenas tratam o clique (Cinema.lockUse)
-        if (session == 0 && dialogue.isEmpty() && !waitRelease) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (session == 0 && dialogue.isEmpty() && !waitRelease) {
+            if (lockTarget() >= 0) {
+                // Já há uma tentativa a caminho do servidor: ignora repetições, ataques e outros alvos.
+                event.setCanceled(true);
+                event.setSwingHand(false);
+                return;
+            }
+            int t = event.isUseItem() ? talkableUnderCrosshair(mc) : -1;
+            if (t >= 0) {
+                // O clique segue para o servidor; o boneco já para aqui, sem esperar a resposta.
+                pending = t;
+                pendingAt = now();
+                lockLevel = mc.level;
+                waitRelease = true;
+                event.setSwingHand(false);
+                if (mc.player != null) {
+                    if (mc.player.onGround()) mc.player.setDeltaMovement(0, mc.player.getDeltaMovement().y, 0);
+                    mc.player.setSprinting(false);
+                }
+            }
+            return;
+        }
         event.setCanceled(true);
         event.setSwingHand(false);
         if (!waitRelease && !event.isPickBlock()) {

@@ -227,7 +227,16 @@ sons = {"wagon_wheels": "Rodas na estrada", "hooves": "Cascos", "wagon_creak": "
  "posture_break": "Postura quebrada", "crawler_click": "Estalos na rocha", "crawler_rumble": "Vibração grave",
  "crawler_crack": "Solo racha", "crawler_step": "Patas na pedra", "crawler_hurt": "Rastejante ferido",
  "crawler_death": "Rastejante cai", "crawler_stun": "Rastejante atordoado", "devourer_roar": "Rugido",
- "devourer_pulse": "Pulso", "quake": "Tremor"}
+ "devourer_pulse": "Pulso", "quake": "Tremor",
+ "star_whistle": "Assobio no céu", "thunder_far": "Trovão distante", "wave_rumble": "Ronco crescente",
+ "axle_snap": "Suspensão estala", "wood_impact": "Madeira se choca", "canvas_flap": "Lona bate",
+ "axle_creak": "Eixo range", "hoof_l": "Casco", "hoof_r": "Casco",
+ "crawler_scratch": "Algo raspa sob a terra", "crystal_tinkle": "Cristais tilintam", "gravel_burst": "Cascalho salta",
+ "crawler_warn": "Mandíbula estala", "crawler_charge_hit": "Investida",
+ "devourer_step": "Passo pesado", "root_snap": "Raízes partem", "slab_fall": "Laje cai",
+ "devourer_inhale": "Inspiração funda", "claw_whoosh": "Garra corta o ar", "ground_slam": "Golpe no chão",
+ "pillar_hit": "Golpe na pedra", "pulse_muffled": "Pulso abafado", "death_echo": "Eco que falha",
+ "roar_full": "Rugido"}
 for k, v in sons.items(): L["ohm.som." + k] = v
 L.update({
  "entity.ohm.morador": "Morador de Havenfall",

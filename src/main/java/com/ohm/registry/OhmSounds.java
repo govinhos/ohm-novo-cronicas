@@ -37,6 +37,31 @@ public final class OhmSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> DEVOURER_ROAR = reg("devourer_roar");
     public static final DeferredHolder<SoundEvent, SoundEvent> DEVOURER_PULSE = reg("devourer_pulse");
     public static final DeferredHolder<SoundEvent, SoundEvent> QUAKE = reg("quake");
+    // 0.6.1 (doc GPT 006, seção 4)
+    public static final DeferredHolder<SoundEvent, SoundEvent> STAR_WHISTLE = reg("star_whistle");
+    public static final DeferredHolder<SoundEvent, SoundEvent> THUNDER_FAR = reg("thunder_far");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WAVE_RUMBLE = reg("wave_rumble");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AXLE_SNAP = reg("axle_snap");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WOOD_IMPACT = reg("wood_impact");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CANVAS_FLAP = reg("canvas_flap");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AXLE_CREAK = reg("axle_creak");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HOOF_L = reg("hoof_l");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HOOF_R = reg("hoof_r");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CRAWLER_SCRATCH = reg("crawler_scratch");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CRYSTAL_TINKLE = reg("crystal_tinkle");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GRAVEL_BURST = reg("gravel_burst");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CRAWLER_WARN = reg("crawler_warn");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CRAWLER_CHARGE_HIT = reg("crawler_charge_hit");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DEVOURER_STEP = reg("devourer_step");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROOT_SNAP = reg("root_snap");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SLAB_FALL = reg("slab_fall");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DEVOURER_INHALE = reg("devourer_inhale");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CLAW_WHOOSH = reg("claw_whoosh");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GROUND_SLAM = reg("ground_slam");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PILLAR_HIT = reg("pillar_hit");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PULSE_MUFFLED = reg("pulse_muffled");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DEATH_ECHO = reg("death_echo");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROAR_FULL = reg("roar_full");
 
     /** Vozes sem palavras (gen_sounds.py): uma frase = um grupo de 2 a 4 sílabas. "_q" sobe no fim (pergunta). */
     public static final String[] VOICES = {"hale", "tess", "tessa", "grave", "media", "aguda"};

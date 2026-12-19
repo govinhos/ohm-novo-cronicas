@@ -4,6 +4,7 @@ import com.ohm.combat.Technique;
 import com.ohm.registry.OhmItems;
 import com.ohm.registry.OhmSounds;
 import net.minecraft.core.BlockPos;
+import com.ohm.registry.OhmBlocks;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -37,12 +38,21 @@ import net.minecraft.world.phys.Vec3;
  */
 public class Rastejante extends PathfinderMob {
     // estados
-    public static final int IDLE = 0, STALK = 1, PREP = 2, ACTIVE = 3, RECOVER = 4, STUNNED = 5, BROKEN = 6, HOME = 7, FLEE = 8;
+    public static final int IDLE = 0, STALK = 1, PREP = 2, ACTIVE = 3, RECOVER = 4, STUNNED = 5, BROKEN = 6, HOME = 7, FLEE = 8, EMERGE = 9;
+    /** Doc 006: 2–3 s saindo de baixo da estrada (sulco, seixos, cristais, barriga arrastando). */
+    public static final int EMERGE_TICKS = 50;
     // golpes
     public static final int NONE = 0, BITE = 1, CHARGE = 2, FRACTURE = 3;
     /** prep, ativo, recuperação, recarga (ticks) — doc 09 arredondado para 20 t/s. */
     private static final int[][] TIMING = {{0, 0, 0, 0}, {9, 3, 13, 40}, {17, 14, 24, 100}, {22, 4, 30, 140}};
     private static final float[] DAMAGE = {0, 5, 9, 7};
+    /**
+     * Prólogo (os dois da curva, doc 006): mesma vida (26/30), dano menor e aviso mais longo.
+     * Mordida 3 com 0,8 s de aviso; investida 4 com 1,2 s. Depois de errar, uma pausa extra para o contra-ataque.
+     */
+    private static final int[][] TIMING_P = {{0, 0, 0, 0}, {16, 3, 13, 40}, {24, 14, 24, 100}, {22, 4, 30, 140}};
+    private static final float[] DAMAGE_P = {0, 3, 4, 5};
+    private static final int MISS_PAUSE = 14;
     public static final float MAX_POSTURE = 80;
     private static final int STUN_TICKS = 40, BREAK_TICKS = 30;
 
@@ -50,6 +60,7 @@ public class Rastejante extends PathfinderMob {
     private static final EntityDataAccessor<Integer> ATTACK = SynchedEntityData.defineId(Rastejante.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> STATE_TICK = SynchedEntityData.defineId(Rastejante.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> POSTURE = SynchedEntityData.defineId(Rastejante.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Boolean> PROLOGUE = SynchedEntityData.defineId(Rastejante.class, EntityDataSerializers.BOOLEAN);
 
     private final int[] cooldown = new int[4];
     private int stateTime, sinceHit = 999, chargeTravel;
@@ -58,7 +69,7 @@ public class Rastejante extends PathfinderMob {
     private BlockPos home;
     private LivingEntity prey;
     /** Bloqueador da curva (luta obrigatória), adormecido até a vez dele, e estilo de ataque (1 só mordida, 2 investida). */
-    private boolean blocker, held;
+    private boolean blocker, held, missed;
     private int style;
     private Vec3 fleeTo;
     private int fleeTime;
@@ -74,9 +85,61 @@ public class Rastejante extends PathfinderMob {
         getAttribute(Attributes.MAX_HEALTH).setBaseValue(maxHealth);
         setHealth(maxHealth);
         setPersistenceRequired();
+        entityData.set(PROLOGUE, true);
+        // O segundo nem aparece antes de o primeiro cair: fica sob a estrada, invisível e intocável.
+        setInvisible(held);
+        setInvulnerable(true);
+        if (!held) beginEmerge();
     }
 
-    public void release() { held = false; }
+    public void release() {
+        if (!held) return;
+        held = false;
+        setInvisible(false);
+        beginEmerge();
+    }
+
+    private void beginEmerge() {
+        setInvulnerable(true); // inofensivo e intocável até sair por inteiro
+        getNavigation().stop();
+        enter(EMERGE, NONE);
+        playSound(OhmSounds.CRAWLER_SCRATCH.get(), 1.4f, 1.0f);
+    }
+
+    /** Sai de baixo da estrada: sulco → seixos pulando → cristais rompendo → barriga arrastando. */
+    private void emerging() {
+        getNavigation().stop();
+        setDeltaMovement(0, getDeltaMovement().y, 0);
+        if (level() instanceof ServerLevel sl) {
+            BlockState road = level().getBlockState(blockPosition().below());
+            BlockState part = road.isAir() ? Blocks.GRAVEL.defaultBlockState() : road;
+            Vec3 fwd = Vec3.directionFromRotation(0, getYRot());
+            if (stateTime < 22 && stateTime % 2 == 0) {
+                // o sulco avança pela estrada na direção em que ele vai sair
+                double k = stateTime / 22.0;
+                Vec3 c = position().add(fwd.scale(-3 + 3 * k));
+                sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, part), c.x, getY() + 0.05, c.z, 3, 0.15, 0, 0.15, 0.02);
+            }
+            if (stateTime >= 14 && stateTime < 36 && stateTime % 3 == 0) {
+                sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.GRAVEL.defaultBlockState()),
+                        getX(), getY() + 0.1, getZ(), 6, 0.6, 0.05, 0.6, 0.18); // seixos pulam
+            }
+            if (stateTime == 18) playSound(OhmSounds.GRAVEL_BURST.get(), 1.3f, 1.0f);
+            if (stateTime == 26) {
+                playSound(OhmSounds.CRYSTAL_TINKLE.get(), 1.2f, 1.0f);
+                sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, OhmBlocks.SILEX_VEIN.get().defaultBlockState()),
+                        getX(), getY() + 0.4, getZ(), 14, 0.5, 0.3, 0.5, 0.1); // cristais rompem
+            }
+            if (stateTime >= 34 && stateTime % 4 == 0) {
+                sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, part), getX(), getY() + 0.05, getZ(), 4, 0.7, 0, 0.7, 0.02);
+                if (stateTime % 8 == 0) playSound(OhmSounds.CRAWLER_STEP.get(), 0.8f, 0.8f); // barriga arrasta
+            }
+        }
+        if (stateTime >= EMERGE_TICKS) {
+            setInvulnerable(false);
+            enter(IDLE, NONE);
+        }
+    }
 
     /** Cruza a estrada fugindo e some na rocha: ambiente, não conta como combate. */
     public void flee(Vec3 to) {
@@ -105,7 +168,7 @@ public class Rastejante extends PathfinderMob {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
-        b.define(STATE, IDLE).define(ATTACK, NONE).define(STATE_TICK, 0).define(POSTURE, 0f);
+        b.define(STATE, IDLE).define(ATTACK, NONE).define(STATE_TICK, 0).define(POSTURE, 0f).define(PROLOGUE, false);
     }
 
     // ------------------------------------------------------------------ leitura (cliente/HUD)
@@ -118,6 +181,19 @@ public class Rastejante extends PathfinderMob {
     public static int activeTicks(int attack) { return TIMING[attack][1]; }
     public static int recoverTicks(int attack) { return TIMING[attack][2]; }
     public boolean exposed() { int s = state(); return s == STUNNED || s == BROKEN; }
+    public boolean prologue() { return entityData.get(PROLOGUE); }
+    private int[] t(int attack) { return (prologue() ? TIMING_P : TIMING)[attack]; }
+    private float dmg(int attack) { return (prologue() ? DAMAGE_P : DAMAGE)[attack]; }
+    public int prepOf(int attack) { return t(attack)[0]; }
+    public int activeOf(int attack) { return t(attack)[1]; }
+    public int recoverOf(int attack) { return t(attack)[2] + (missed ? MISS_PAUSE : 0); }
+    /** Quanto ainda está sob a estrada (0 inteiro fora, 1 todo enterrado), para o renderizador. */
+    public float buried(float pt) {
+        if (isInvisible()) return 1;
+        if (state() != EMERGE) return 0;
+        float k = Mth.clamp(stateAge(pt) / EMERGE_TICKS, 0, 1);
+        return 1 - k * k * (3 - 2 * k);
+    }
 
     private void enter(int state, int attack) {
         stateTime = 0;
@@ -180,11 +256,12 @@ public class Rastejante extends PathfinderMob {
             case STALK -> stalk();
             case PREP -> prep();
             case ACTIVE -> active();
-            case RECOVER -> { if (stateTime >= TIMING[attack()][2]) enter(STALK, NONE); }
+            case RECOVER -> { if (stateTime >= recoverOf(attack())) { missed = false; enter(STALK, NONE); } }
             case STUNNED -> { if (stateTime >= STUN_TICKS) enter(RECOVER, attack()); }
             case BROKEN -> { if (stateTime >= BREAK_TICKS) { entityData.set(POSTURE, MAX_POSTURE * 0.4f); enter(STALK, NONE); } }
             case HOME -> goingHome();
             case FLEE -> fleeing();
+            case EMERGE -> emerging();
             default -> enter(IDLE, NONE);
         }
     }
@@ -245,10 +322,10 @@ public class Rastejante extends PathfinderMob {
     private void start(int attack) {
         getNavigation().stop();
         enter(PREP, attack);
-        cooldown[attack] = TIMING[attack][3];
+        cooldown[attack] = t(attack)[3];
         if (prey != null) faceTowards(prey.position());
         switch (attack) {
-            case BITE -> playSound(OhmSounds.CRAWLER_CLICK.get(), 1.4f, 1.4f);
+            case BITE -> playSound(OhmSounds.CRAWLER_WARN.get(), 1.4f, 1.0f); // estalo de mandíbula: aviso da mordida
             case CHARGE -> playSound(OhmSounds.CRAWLER_RUMBLE.get(), 1.6f, 1.0f);
             case FRACTURE -> playSound(OhmSounds.CRAWLER_CRACK.get(), 1.6f, 0.7f);
             default -> { }
@@ -265,13 +342,13 @@ public class Rastejante extends PathfinderMob {
     private void prep() {
         int a = attack();
         // durante a preparação acompanha o alvo, exceto no fim da Investida (direção travada)
-        if (prey != null && !(a == CHARGE && stateTime > TIMING[a][0] - 5)) faceTowards(prey.position());
+        if (prey != null && !(a == CHARGE && stateTime > t(a)[0] - 5)) faceTowards(prey.position());
         if (a == FRACTURE && level() instanceof ServerLevel sl && stateTime % 4 == 0) {
             BlockState ground = level().getBlockState(blockPosition().below());
             sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ground.isAir() ? Blocks.STONE.defaultBlockState() : ground),
                     getX(), getY() + 0.1, getZ(), 12, 1.4, 0.05, 1.4, 0.05);
         }
-        if (stateTime >= TIMING[a][0]) {
+        if (stateTime >= t(a)[0]) {
             if (a == CHARGE) {
                 float r = getYRot() * Mth.DEG_TO_RAD;
                 chargeDir = new Vec3(-Mth.sin(r), 0, Mth.cos(r));
@@ -285,7 +362,7 @@ public class Rastejante extends PathfinderMob {
         int a = attack();
         switch (a) {
             case BITE -> {
-                if (!hitThisAttack) hitInFront(2.0, 70, DAMAGE[BITE], 0.4);
+                if (!hitThisAttack) hitInFront(2.0, 70, dmg(BITE), 0.4);
             }
             case FRACTURE -> {
                 if (stateTime == 1) {
@@ -297,7 +374,7 @@ public class Rastejante extends PathfinderMob {
                     }
                     for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(3.0, 1.0, 3.0), e -> e != this && !(e instanceof Rastejante))) {
                         if (e.distanceTo(this) <= 3.6 && e.onGround()) {
-                            strike(e, DAMAGE[FRACTURE], 0.7);
+                            strike(e, dmg(FRACTURE), 0.7);
                         }
                     }
                 }
@@ -307,7 +384,7 @@ public class Rastejante extends PathfinderMob {
                 setDeltaMovement(v.x, getDeltaMovement().y, v.z);
                 chargeTravel++;
                 if (tickCount % 3 == 0) playSound(OhmSounds.CRAWLER_STEP.get(), 1.0f, 1.3f);
-                if (!hitThisAttack) hitInFront(1.6, 80, DAMAGE[CHARGE], 1.1);
+                if (!hitThisAttack && hitInFront(1.6, 80, dmg(CHARGE), 1.1)) playSound(OhmSounds.CRAWLER_CHARGE_HIT.get(), 1.4f, 1.0f);
                 if (horizontalCollision && chargeTravel > 2) {
                     // colisão com parede: atordoado, membrana dorsal exposta
                     setDeltaMovement(Vec3.ZERO);
@@ -321,13 +398,16 @@ public class Rastejante extends PathfinderMob {
             }
             default -> { }
         }
-        if (stateTime >= TIMING[a][1]) {
+        if (stateTime >= t(a)[1]) {
             if (a == CHARGE) setDeltaMovement(getDeltaMovement().multiply(0.2, 1, 0.2));
+            boolean miss = !hitThisAttack && a != FRACTURE;
             enter(RECOVER, a);
+            missed = miss && prologue(); // errou: fica aberto um pouco mais (janela de contra-ataque)
         }
     }
 
-    private void hitInFront(double reach, double coneDeg, float dmg, double push) {
+    private boolean hitInFront(double reach, double coneDeg, float dmg, double push) {
+        boolean any = false;
         Vec3 fwd = Vec3.directionFromRotation(0, getYRot());
         for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(reach), e -> e != this && !(e instanceof Rastejante) && !(e instanceof Survivor))) {
             Vec3 to = e.position().subtract(position());
@@ -337,8 +417,10 @@ public class Rastejante extends PathfinderMob {
             if (Math.toDegrees(Math.acos(Mth.clamp(flat.dot(fwd), -1, 1))) <= coneDeg) {
                 strike(e, dmg, push);
                 hitThisAttack = true;
+                any = true;
             }
         }
+        return any;
     }
 
     private void strike(LivingEntity e, float dmg, double push) {
@@ -401,6 +483,16 @@ public class Rastejante extends PathfinderMob {
     }
 
     @Override
+    public boolean isPickable() {
+        return !isInvisible() && super.isPickable();
+    }
+
+    @Override
+    public boolean isPushable() {
+        return !isInvisible() && super.isPushable();
+    }
+
+    @Override
     public void knockback(double strength, double x, double z) {
         if (state() == ACTIVE && attack() == CHARGE) return; // investida não é interrompida
         super.knockback(strength, x, z);
@@ -436,6 +528,7 @@ public class Rastejante extends PathfinderMob {
         tag.putBoolean("ohm_blocker", blocker);
         tag.putBoolean("ohm_held", held);
         tag.putInt("ohm_style", style);
+        tag.putBoolean("ohm_prologue", prologue());
     }
 
     @Override
@@ -446,6 +539,9 @@ public class Rastejante extends PathfinderMob {
         blocker = tag.getBoolean("ohm_blocker");
         held = tag.getBoolean("ohm_held");
         style = tag.getInt("ohm_style");
+        entityData.set(PROLOGUE, tag.getBoolean("ohm_prologue") || blocker);
+        setInvisible(held);
+        if (blocker) setInvulnerable(held); // recarregado no meio da saída: termina já fora
         if (state() == FLEE) discard(); // fuga ambiente não sobrevive a recarregar
     }
 }

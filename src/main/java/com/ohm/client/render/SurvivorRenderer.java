@@ -24,18 +24,27 @@ public class SurvivorRenderer extends HumanoidMobRenderer<Survivor, PlayerModel<
     public static final OhmProfile HALE = new OhmProfile("Hale", List.of(0, 2, 2, 2, 2, 1, 1, 6, 3, 0, 3, 2, 4, 3, 3, 1, 0, 0), true);
 
     public SurvivorRenderer(EntityRendererProvider.Context ctx) {
-        super(ctx, new PlayerModel<>(ctx.bakeLayer(ModelLayers.PLAYER), false), 0.5f);
+        super(ctx, new PlayerModel<>(ctx.bakeLayer(ModelLayers.PLAYER), false) {
+            @Override
+            public void setupAnim(Survivor s, float limb, float amt, float age, float yaw, float pitch) {
+                super.setupAnim(s, limb, amt, age, yaw, pitch);
+                gesture(this, s, age);
+            }
+        }, 0.5f);
         addLayer(RaceFeatures.layer(this, new RaceFeatures(ctx.bakeLayer(RaceFeatures.LAYER)), SurvivorRenderer::profile));
         addLayer(new com.ohm.client.render.art.GearLayer<>(this, ctx.bakeLayer(com.ohm.client.render.art.GearLayer.LAYER), SurvivorRenderer::gear));
     }
 
-    /** Silhuetas (0.6.0): Tess viajante de capa e bolsa, Tessa de trança e braçadeiras, Hale de chapéu e cachecol. */
+    /** Silhuetas (0.6.1): Tess de casaco vinho e cachos, Tessa de trança e braçadeiras, Hale de capuz azul-petróleo e barba. */
     public static java.util.EnumSet<com.ohm.client.render.art.GearLayer.Piece> gear(Survivor s) {
         return switch (s.role()) {
-            case TESS -> java.util.EnumSet.of(com.ohm.client.render.art.GearLayer.Piece.CAPE, com.ohm.client.render.art.GearLayer.Piece.SATCHEL);
+            case TESS -> java.util.EnumSet.of(com.ohm.client.render.art.GearLayer.Piece.WINE_COAT, com.ohm.client.render.art.GearLayer.Piece.CURLS,
+                    com.ohm.client.render.art.GearLayer.Piece.SATCHEL);
             case TESSA -> java.util.EnumSet.of(com.ohm.client.render.art.GearLayer.Piece.BRAID, com.ohm.client.render.art.GearLayer.Piece.BRACERS);
             case FERIDO -> java.util.EnumSet.of(com.ohm.client.render.art.GearLayer.Piece.CAP);
-            default -> java.util.EnumSet.of(com.ohm.client.render.art.GearLayer.Piece.WIDE_HAT, com.ohm.client.render.art.GearLayer.Piece.SCARF);
+            // Hale: capuz e manto azul-petróleo, barba, luvas (prancha caravana) — o mesmo do banco da carruagem.
+            default -> java.util.EnumSet.of(com.ohm.client.render.art.GearLayer.Piece.TEAL_HOOD, com.ohm.client.render.art.GearLayer.Piece.TEAL_CLOAK,
+                    com.ohm.client.render.art.GearLayer.Piece.BEARD);
         };
     }
 
@@ -56,7 +65,36 @@ public class SurvivorRenderer extends HumanoidMobRenderer<Survivor, PlayerModel<
     @Override
     public void render(Survivor s, float yaw, float pt, PoseStack pose, MultiBufferSource buf, int light) {
         model.riding = s.sitting();
+        // Interior da carroça (doc 006): a luz quente das lanternas alcança os rostos, mesmo no canto.
+        if (inWagonInterior()) light = Math.max(light & 0xFFFF, 0xD0) | (light & 0xFFFF0000);
         super.render(s, yaw, pt, pose, buf, light);
+    }
+
+    static boolean inWagonInterior() {
+        return com.ohm.client.cinema.Cinema.scene() == com.ohm.client.cinema.Cinema.Scene.RIDE
+                && com.ohm.client.cinema.Cinema.time(0) < 200;
+    }
+
+    /**
+     * Tess conta a história com a mão direita enquanto fala no interior; na fala do poço seco
+     * ("O poço estava seco.") a mão para no meio do gesto e fica assim até a conversa acabar.
+     */
+    private static boolean wellSeen;
+
+    static void gesture(PlayerModel<Survivor> m, Survivor s, float age) {
+        if (!inWagonInterior()) { wellSeen = false; return; }
+        if (s.role() != Survivor.Role.TESS) return;
+        boolean talking = "ohm.npc.tess".equals(com.ohm.client.hud.Subtitles.currentSpeaker());
+        if ("ohm.fala.int.5".equals(com.ohm.client.hud.Subtitles.currentLineKey())) wellSeen = true;
+        boolean frozen = wellSeen;
+        if (!talking && !frozen) return;
+        float g = frozen ? 0.55f : net.minecraft.util.Mth.sin(age * 0.21f) * 0.5f + 0.5f;
+        m.rightArm.xRot = -0.9f - g * 0.45f;
+        m.rightArm.zRot = 0.18f;
+        m.rightArm.yRot = -0.25f;
+        m.rightSleeve.copyFrom(m.rightArm);
+        if (!frozen) m.head.yRot += net.minecraft.util.Mth.sin(age * 0.05f) * 0.08f;
+        m.hat.copyFrom(m.head);
     }
 
     @Override

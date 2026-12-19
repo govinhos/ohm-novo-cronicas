@@ -281,3 +281,28 @@ Resposta ao feedback do criador após a 0.3.1 (prompt `GPT/09-DECISOES-APROVADAS
    (`com.ohm.compat.epicfight`, doc 07). Trocar a barra de vigor do Epic Fight pela nossa HUD e
    ajustar o Rastejante e o Devorador ao novo combate (esquiva, guarda, lock-on).
 3. **Depois:** Q01–Q02 em Havenfall: Guilda da Lanterna, Garrick Voss, treino contextual (doc 35).
+
+## 0.6.1-claude — artbook (doc GPT 006)
+Só compilada (sem testes automáticos e sem abrir o jogo, como pedido). Pranchas usadas: `estrada.png`, `caravana.png`.
+
+- **Diálogos** (`client/hud/Subtitles`, `client/hud/Portrait`, `Cinema.lockMove/talkShot`): trava no mesmo quadro do clique válido,
+  inércia de chão zerada (gravidade mantida), teclas precisam ser soltas e apertadas de novo na saída, uma conversa por vez,
+  câmera ¾ na altura dos olhos por falante com contraplano (troca de ombro → aproxima → esconde o corpo que bloqueia),
+  retrato de 36 unidades à esquerda do nome.
+- **Queda da estrela** (`Cinema`): uma trajetória contínua de FALL_START 438 a FALL_HIT 516, câmera interpolada em 4 fases,
+  cauda que some em 1,2 s, clarão da onda na lona. Som numa linha só: `TrackedSound` (assobio que anda com o núcleo),
+  silêncio de 0,6 s no clarão, `thunder_far`, `wave_rumble` posicionado na frente da onda, `axle_snap` + `wood_impact` no contato.
+- **Passageiros** (`art/PassengerModel`, `WorldFx.wagon`): Tess (casaco vinho, cachos) e o viajante (capa verde) nos bancos,
+  quadril na mola, ombros/bolsa com atraso; Hale com capuz e manto azul-petróleo e barba (`CoachmanModel` + `GearLayer`
+  TEAL_HOOD/TEAL_CLOAK/BEARD no destroço). Interior: janelas pintadas com a mata passando (`WorldFx.interiorWindows`),
+  luz quente nos rostos, mão da Tess parada no meio do gesto na fala do poço seco (`SurvivorRenderer.gesture`).
+- **Devorador** (`entity/Devorador`, `DevoradorModel`, `EntityRenderers.Devourer`, `Cinema.boss`): emergência em 8 s
+  (raízes 0–2, ganchos travados 2–4, torção e subida 4–6, assenta + garganta + um rugido 6–8). Pulso: partícula, dano e som
+  abafado usam o mesmo teste de cobertura. Fase 2: exposição 80 ticks e investida longa/curta alternada (a curta para
+  de verdade em 9 ticks, e o risco no chão mostra o alcance). Placa caída sem colisão e removida no `resetFight`.
+  Fase salva no NBT (`ohm_phase2`). Gestos: apoio oposto afunda na garra, garupa baixa na investida, pernas abertas no pulso.
+- **Rastejantes de Sílex** (`entity/Rastejante`): estado EMERGE (2,5 s, inofensivo e intocável), o segundo fica sob a
+  estrada (invisível) até o primeiro cair. Prólogo: mordida 3 com 0,8 s de aviso, investida 4 com 1,2 s, pausa extra após errar.
+- **Estrada** (`Layout.pathLen`): gatilhos de pista medidos pelo caminho real (25 e 30 blocos do destroço).
+- **Sons**: 24 novos em `tools/gen_sounds2.py` (mescla no sounds.json; legendas em gen_lang).
+- **Mods**: `docs/MODS-0.6.1.md` (manifesto), `compat/FusionPack` + `tools/gen_fusion_pack.py`.

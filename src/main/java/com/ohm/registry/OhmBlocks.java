@@ -99,7 +99,7 @@ public final class OhmBlocks {
             wood().noOcclusion());
     /** Placa dorsal do Devorador: cai do dorso na fase 2 e fica no chão da arena. */
     public static final DeferredBlock<Facing> DEVOURER_PLATE = BLOCKS.registerBlock("devourer_plate", Facing::new,
-            stone().noOcclusion().strength(-1f, 3_600_000f));
+            stone().noOcclusion().noCollission().strength(-1f, 3_600_000f)); // 0.6.1: sem colisão (só sinal da fase 2)
 
     private OhmBlocks() {}
 

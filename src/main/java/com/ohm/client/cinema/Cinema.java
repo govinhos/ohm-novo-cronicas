@@ -48,7 +48,7 @@ public final class Cinema {
 
     public static final int OPENING_LEN = 240, RIDE_LEN = 460, BOSS_LEN = 340, ARRIVAL_LEN = 300, CITY_LEN = 1110;
     /** Queda do céu: começa, toca a Agulha; a onda sai dela e alcança a carroça. */
-    public static final int FALL_START = 452, FALL_HIT = 500, WAVE_HIT = 578;
+    public static final int FALL_START = 438, FALL_HIT = 516, WAVE_HIT = 578; // 0.6.1: uma só queda, da saída da lona ao impacto
     /** Fronteira do interior da carroça: a cena só sai dele quando a última fala é confirmada (sem cronômetro). */
     public static final int INT_LEN = 100_000;
     /** Tick da abertura em que o risco frio passa entre as copas. */
@@ -267,6 +267,7 @@ public final class Cinema {
 
     public static void stop() {
         Minecraft mc = Minecraft.getInstance();
+        com.ohm.client.fx.TrackedSound.stopAll(); // nenhum som contínuo sobra depois de pular/terminar
         if (scene != Scene.NONE) com.ohm.compat.EpicFightBridge.resume();
         scene = Scene.NONE;
         if (mc.player != null) mc.setCameraEntity(mc.player);
@@ -372,12 +373,33 @@ public final class Cinema {
         {"@batida"}, {"@grilos"}, {"@fim"},
     };
 
+    /** Cascos alternados (esquerdo/direito, quatro tempos), rangido do eixo e lona de vez em quando. */
+    private static void wagonBeat(Minecraft mc, int t, float vol) {
+        if (mc.level == null) return;
+        float j = mc.level.random.nextFloat() * 0.08f;
+        switch (t % 28) {
+            case 0, 14 -> ui(OhmSounds.HOOF_L.get(), 0.96f + j, vol);
+            case 7, 21 -> ui(OhmSounds.HOOF_R.get(), 0.96f + j, vol * 0.9f);
+            default -> { }
+        }
+        if (t % 97 == 40) ui(OhmSounds.AXLE_CREAK.get(), 0.9f + j * 2, vol * 0.7f);
+        if (t % 151 == 77) ui(OhmSounds.CANVAS_FLAP.get(), 1f + j, vol * 0.5f);
+    }
+
+    /** Frente da onda do sinal, da Agulha até a carruagem, nos 3 s antes do contato. */
+    private static Vec3 waveFront() {
+        if (scene != Scene.RIDE) return null;
+        float k = Mth.clamp((rt(0) - (WAVE_HIT - 60)) / 60f, 0, 1);
+        return needleTop().lerp(wagonPos(0), k);
+    }
+
     private static void rideTick(Minecraft mc) {
         int rt = rtick();
         if (rt < 0) {
-            if (ticks % 34 == 0) ui(OhmSounds.WAGON_WHEELS.get(), 1f, 0.3f);
-            if (ticks % 200 == 20 && crickets) ui(OhmSounds.FOREST_NIGHT.get(), 1f, 0.35f);
-            if (ticks % 70 == 12) ui(OhmSounds.HOOVES.get(), 1f, 0.18f);
+            float duck = Subtitles.speaking() ? 0.55f : 1f; // fundo abaixa enquanto alguém fala
+            if (ticks % 34 == 0) ui(OhmSounds.WAGON_WHEELS.get(), 1f, 0.3f * duck);
+            if (ticks % 200 == 20 && crickets) ui(OhmSounds.FOREST_NIGHT.get(), 1f, 0.35f * duck);
+            wagonBeat(mc, ticks, 0.16f * duck);
             // Respira antes da primeira fala.
             if (ticks == 30 && !queued) {
                 queued = true;
@@ -396,27 +418,48 @@ public final class Cinema {
             }
             return;
         }
-        if (rt < 560 && ticks % 34 == 0) ui(OhmSounds.WAGON_WHEELS.get(), 1f, rt < 220 ? 0.3f : 0.5f);
-        if (rt < 540 && ticks % 30 == 12 && (rt < 330 || rt > 450)) ui(OhmSounds.HOOVES.get(), 1f, rt < 220 ? 0.2f : 0.45f);
+        // Uma linha do tempo só (doc 006): assobio que anda com a estrela → silêncio no clarão →
+        // trovão distante → ronco que cresce com a onda → estalo da suspensão e madeira no contato.
+        boolean hush = rt >= FALL_HIT && rt < FALL_HIT + 12; // o mundo prende a respiração
+        if (rt < WAVE_HIT && !hush && ticks % 34 == 0) ui(OhmSounds.WAGON_WHEELS.get(), 1f, rt < FALL_HIT ? 0.4f : 0.5f);
+        if (rt < WAVE_HIT && !hush) wagonBeat(mc, rt, 0.38f);
         switch (rt) {
-            case EXT_START + 2 -> ui(OhmSounds.STARS_FADE.get(), 1f, 1f);
-            case FALL_START -> ui(OhmSounds.STARS_FADE.get(), 1.6f, 0.9f);
-            case FALL_START + 20 -> ui(OhmSounds.SIGNAL.get(), 0.6f, 0.7f);
+            case EXT_START + 2 -> {
+                ui(OhmSounds.CANVAS_FLAP.get(), 1.1f, 0.7f); // a câmera atravessa a lona
+                ui(OhmSounds.STARS_FADE.get(), 1f, 0.8f);
+                com.ohm.client.fx.TrackedSound.play(OhmSounds.STAR_WHISTLE.get(), () -> fallPos(0),
+                        () -> scene == Scene.RIDE && rtick() < FALL_HIT, 9.0,
+                        () -> 0.35f + 0.65f * fallFray(0), 1f);
+            }
+            case FALL_START + 20 -> ui(OhmSounds.SIGNAL.get(), 0.6f, 0.45f);
             case FALL_HIT -> {
-                ui(OhmSounds.CRASH.get(), 0.6f, 1f);
-                ui(OhmSounds.QUAKE.get(), 0.7f, 1f);
-                ui(OhmSounds.SIGNAL.get(), 1f, 1f);
-                shake = 1.5f * comfort();
+                // Clarão: só um fio do sinal; o resto se cala por ~0,6 s.
+                ui(OhmSounds.SIGNAL.get(), 1f, 0.5f);
+                shake = 1.0f * comfort();
                 fovKick = 1f * comfort();
             }
-            case 530 -> { ui(OhmSounds.QUAKE.get(), 0.8f, 1f); shake = 0.6f * comfort(); }
-            case WAVE_HIT -> { ui(OhmSounds.CRASH.get(), 1f, 1f); ui(OhmSounds.QUAKE.get(), 0.6f, 1f); shake = 2.2f * comfort(); fovKick = 1.3f * comfort(); }
+            case FALL_HIT + 12 -> {
+                ui(OhmSounds.THUNDER_FAR.get(), 1f, 1f);
+                ui(OhmSounds.QUAKE.get(), 0.6f, 0.5f);
+            }
+            case WAVE_HIT - 60 -> com.ohm.client.fx.TrackedSound.play(OhmSounds.WAVE_RUMBLE.get(), Cinema::waveFront,
+                    () -> scene == Scene.RIDE && rtick() < WAVE_HIT + 4, 10.0, () -> 1f, 1f);
+            case WAVE_HIT -> {
+                ui(OhmSounds.AXLE_SNAP.get(), 1f, 1f);
+                ui(OhmSounds.WOOD_IMPACT.get(), 1f, 1f);
+                ui(OhmSounds.CANVAS_FLAP.get(), 0.8f, 1f);
+                ui(OhmSounds.QUAKE.get(), 0.6f, 0.8f);
+                shake = 2.2f * comfort();
+                fovKick = 1.3f * comfort();
+            }
+            case WAVE_HIT + 6 -> ui(OhmSounds.WOOD_IMPACT.get(), 0.8f, 0.7f);
             case 610 -> ui(OhmSounds.TINNITUS.get(), 1f, 0.7f);
             default -> { }
         }
         if (rt > FALL_START + 10 && rt < FALL_HIT) shake = Math.max(shake, (0.1f + (rt - FALL_START) / 160f) * comfort());
-        if (rt > 520 && rt < WAVE_HIT) shake = Math.max(shake, (0.3f + (rt - 520) / 50f) * comfort());
+        if (rt > WAVE_HIT - 60 && rt < WAVE_HIT) shake = Math.max(shake, (0.15f + (rt - (WAVE_HIT - 60)) / 45f) * comfort());
         boolean skip = skipCheck(mc);
+        if (skip) com.ohm.client.fx.TrackedSound.stopAll();
         if (!sentDone && (skip || rt >= 640)) {
             sentDone = true;
             Subtitles.clear();
@@ -586,6 +629,9 @@ public final class Cinema {
 
     public static void talkEnded() {
         talkTarget = -1;
+        shotFor = null;
+        shotWant = null;
+        hideSelf = false;
         if (scene == Scene.TALK) stop();
     }
 
@@ -594,45 +640,72 @@ public final class Cinema {
      * contraplano quando o viajante fala. A câmera desliza até o ponto e fica parada durante a leitura;
      * nunca atravessa parede (recua até o primeiro bloco no caminho).
      */
+    private static String shotFor;
+    private static Vec3 shotWant, shotLook;
+    /** Último recurso do enquadramento: esconde localmente o corpo do viajante que tapa o rosto do NPC. */
+    private static boolean hideSelf;
+
+    public static boolean hideSelfInTalk() {
+        return scene == Scene.TALK && hideSelf;
+    }
+
+    /**
+     * Câmera por falante (0.6.1, documento 006): três quartos à altura dos olhos de quem tem a palavra;
+     * na fala do viajante, o contraplano. O plano só muda quando muda o falante. Se o corpo do jogador
+     * tapar o rosto do NPC, troca de ombro, depois aproxima a lente e, por fim, esconde o corpo localmente.
+     */
     private static Vec3[] talkShot(Minecraft mc, float t) {
         net.minecraft.world.entity.Entity npc = mc.level.getEntity(talkTarget);
         Vec3 me = mc.player.getEyePosition();
         if (npc == null) return new Vec3[] {talkCam == null ? me : talkCam, me.add(mc.player.getLookAngle())};
         Vec3 face = npc.getEyePosition();
-        Vec3 dir = new Vec3(face.x - me.x, 0, face.z - me.z);
-        if (dir.lengthSqr() < 1e-4) dir = new Vec3(0, 0, 1);
-        dir = dir.normalize();
-        Vec3 right = new Vec3(-dir.z, 0, dir.x);
         String sp = Subtitles.currentSpeaker();
         if (!sp.isEmpty()) talkSpeaker = sp;
-        int line = Subtitles.lineIndex();
-        Vec3 want, look;
-        if (talkSpeaker.equals("%jogador")) {
-            // Contraplano: por cima do ombro do NPC, olhando o viajante.
-            want = face.add(dir.scale(0.9)).add(right.scale(-0.75)).add(0, 0.12, 0);
-            look = me.add(0, -0.05, 0);
-        } else if (line % 2 == 0) {
-            // Ombro do viajante (direito), rosto do NPC no terço.
-            want = me.subtract(dir.scale(1.25)).add(right.scale(0.62)).add(0, 0.18, 0);
-            look = face.add(right.scale(-0.25)).add(0, -0.05, 0);
-        } else {
-            // Três quartos do NPC, com o cenário atrás dele.
-            want = face.subtract(dir.scale(1.9)).add(right.scale(1.5)).add(0, 0.05, 0);
-            look = face.add(0, -0.12, 0);
+        if (!talkSpeaker.equals(shotFor) || shotWant == null) {
+            shotFor = talkSpeaker;
+            Vec3 dir = new Vec3(face.x - me.x, 0, face.z - me.z);
+            if (dir.lengthSqr() < 1e-4) dir = new Vec3(0, 0, 1);
+            dir = dir.normalize();
+            Vec3 right = new Vec3(-dir.z, 0, dir.x);
+            hideSelf = false;
+            if (talkSpeaker.equals("%jogador")) {
+                // Contraplano: do lado do NPC, três quartos do rosto do viajante.
+                shotLook = me.add(0, -0.04, 0);
+                shotWant = pickClear(mc, shotLook, new Vec3[] {
+                        me.add(dir.scale(1.7)).add(right.scale(-0.95)), me.add(dir.scale(1.7)).add(right.scale(0.95)),
+                        me.add(dir.scale(1.1)).add(right.scale(-0.6))}, npc);
+            } else {
+                // Quem fala é o NPC: três quartos do rosto, entre os dois, pelo ombro que não tapa.
+                shotLook = face.add(0, -0.06, 0);
+                Vec3[] tries = {face.subtract(dir.scale(1.75)).add(right.scale(0.95)), face.subtract(dir.scale(1.75)).add(right.scale(-0.95)),
+                        face.subtract(dir.scale(1.05)).add(right.scale(0.55))};
+                shotWant = pickClear(mc, shotLook, tries, mc.player);
+                if (blocked(mc.player, shotWant, shotLook)) hideSelf = true;
+            }
+            // Ferido no chão ou sentado: a câmera desce até a altura do rosto.
+            if (face.y < me.y - 0.6 && !talkSpeaker.equals("%jogador")) shotWant = new Vec3(shotWant.x, face.y + 0.05, shotWant.z);
+            net.minecraft.world.phys.BlockHitResult hit = mc.level.clip(new net.minecraft.world.level.ClipContext(shotLook, shotWant,
+                    net.minecraft.world.level.ClipContext.Block.VISUAL, net.minecraft.world.level.ClipContext.Fluid.NONE, mc.player));
+            if (hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS) {
+                shotWant = hit.getLocation().add(shotLook.subtract(shotWant).normalize().scale(0.25));
+            }
         }
-        // Ferido no chão ou sentado: a câmera desce até a altura do rosto.
-        if (face.y < me.y - 0.6) want = new Vec3(want.x, Math.max(face.y + 0.25, want.y - (me.y - face.y) * 0.6), want.z);
-        net.minecraft.world.phys.BlockHitResult hit = mc.level.clip(new net.minecraft.world.level.ClipContext(look, want,
-                net.minecraft.world.level.ClipContext.Block.VISUAL, net.minecraft.world.level.ClipContext.Fluid.NONE, mc.player));
-        if (hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS) {
-            want = hit.getLocation().add(look.subtract(want).normalize().scale(0.25));
-        }
-        if (talkCam == null) talkCam = want;
-        if (talkLook == null) talkLook = look;
-        float k = Mth.clamp((t < 12 ? 0.10f : 0.16f), 0, 1);
-        talkCam = talkCam.lerp(want, k);
-        talkLook = talkLook.lerp(look, k);
+        if (talkCam == null) talkCam = shotWant;
+        if (talkLook == null) talkLook = shotLook;
+        float k = t < 12 ? 0.12f : 0.2f;
+        talkCam = talkCam.lerp(shotWant, k);
+        talkLook = talkLook.lerp(shotLook, k);
         return new Vec3[] {talkCam, talkLook};
+    }
+
+    /** Primeira posição cuja linha até o alvo não atravessa o corpo de quem não fala. */
+    private static Vec3 pickClear(Minecraft mc, Vec3 look, Vec3[] tries, net.minecraft.world.entity.Entity other) {
+        for (Vec3 v : tries) if (!blocked(other, v, look)) return v;
+        return tries[tries.length - 1];
+    }
+
+    private static boolean blocked(net.minecraft.world.entity.Entity e, Vec3 from, Vec3 to) {
+        return e != null && e.getBoundingBox().inflate(0.05).clip(from, to).isPresent();
     }
 
     // ------------------------------------------------------------------ carroça exterior
@@ -711,14 +784,44 @@ public final class Cinema {
         }
         float t = scene == Scene.RIDE ? rt(partial) : ticks + partial;
         if (scene != Scene.RIDE || t < FALL_START || t > FALL_HIT) return null;
+        // A mesma trajetória da abertura: lá o risco chegou a 9 %; aqui reaparece um pouco mais baixo (11 %)
+        // na mesma direção e acelera até a Agulha. Nada pisca nem recomeça.
         double k = (t - FALL_START) / (double) (FALL_HIT - FALL_START);
-        return lerp(fallOrigin(), needleTop(), k * k);
+        return lerp(fallOrigin(), needleTop(), 0.11 + 0.89 * k * k);
+    }
+
+    /** Ponto da queda num instante fracionário da viagem (para a câmera interpolada). */
+    private static Vec3 fallAt(float rtTime) {
+        if (rtTime < FALL_START || rtTime > FALL_HIT) return null;
+        double k = (rtTime - FALL_START) / (double) (FALL_HIT - FALL_START);
+        return lerp(fallOrigin(), needleTop(), 0.11 + 0.89 * k * k);
     }
 
     /** Quanto o rastro já se desfez em filamentos (0 no alto, 1 sobre a Agulha). */
     public static float fallFray(float partial) {
         if (scene != Scene.RIDE) return 0;
         return Mth.clamp((rt(partial) - FALL_START) / (float) (FALL_HIT - FALL_START), 0, 1);
+    }
+
+    /** Direção da cauda (do ponto para trás, ao longo da trajetória reta): tangente constante. */
+    public static Vec3 fallTailDir() {
+        return fallOrigin().subtract(needleTop()).normalize();
+    }
+
+    /** Clarão da onda chegando à carruagem (1 no contato, decai em 6 ticks). */
+    public static float waveFlash(float partial) {
+        if (scene != Scene.RIDE) return 0;
+        float t = rt(partial);
+        if (t < WAVE_HIT || t > WAVE_HIT + 6) return 0;
+        return 1 - (t - WAVE_HIT) / 6f;
+    }
+
+    /** Depois do impacto a cauda não some de uma vez: se desfaz em ~1,2 s (1 → 0). */
+    public static float fallTail(float partial) {
+        if (scene != Scene.RIDE) return 0;
+        float t = rt(partial);
+        if (t < FALL_HIT || t > FALL_HIT + 24) return 0;
+        return 1 - (t - FALL_HIT) / 24f;
     }
 
     private static Vec3 fallOrigin() {
@@ -829,62 +932,42 @@ public final class Cinema {
             };
         }
         t = t - INT_LEN + EXT_START;
-        Vec3 w = wagonPos(0);
-        if (w == null) w = Layout.road(Layout.CRASH_X, Layout.GROUND);
         Vec3 wn = Layout.road(Math.min(Layout.CRASH_X, Layout.CRASH_X - WAGON_SPEED * (575 - Math.min(t, 575))), Layout.GROUND);
-        if (t < 330) {
-            double k = (t - 200) / 130.0;
-            return new Vec3[] {wn.add(-6 + 4 * k, 3.5, -9), wn.add(1, 1.2, 0)};
+        float yaw = wagonYaw(wn) * Mth.DEG_TO_RAD;
+        Vec3 fwd = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw)), right = new Vec3(-fwd.z, 0, fwd.x);
+        Vec3 top = needleTop();
+        Vec3 star = fallAt(t);
+        // 0.6.1 (documento 006): uma linha de tempo para câmera, núcleo, cauda, clarão, onda, som e tombamento.
+        // A câmera é calculada com o tempo fracionário (interpolada entre ticks).
+        Vec3 shotB = wn.subtract(fwd.scale(6.2)).add(right.scale(3.6)).add(0, 2.1, 0);   // traseira a três quartos
+        if (t < 478) {
+            // 1–3 s: saindo pela lona, sobe entre as copas e acompanha o ponto; a borda da lona e um galho dão escala.
+            double k = ease((t - EXT_START) / 40.0);
+            Vec3 p = wn.subtract(fwd.scale(2.4)).add(right.scale(0.9)).add(0, 2.6 + 1.6 * k, 0);
+            Vec3 look = star != null ? star : top;
+            return new Vec3[] {p, lerp(wn.add(0, 6, 0), look, 0.35 + 0.65 * k)};
         }
-        if (t < 450) {
-            // Noite sem Estrelas: olhar para o alto enquanto as estrelas se apagam.
-            double k = ease((t - 330) / 120.0);
-            Vec3 p = wn.add(-6, 40 + 5 * k, 3);
-            // Começa com a borda da copa embaixo do quadro e sobe para o céu vazio.
-            return new Vec3[] {p, p.add(10, -2.5 + 7.5 * k, -1)};
+        if (t < 528) {
+            // 3–5,5 s: arco até a traseira a três quartos; recua devagar com roda e lona em primeiro plano,
+            // estrada e mata no meio e a Agulha ao fundo. A estrela termina de cair neste mesmo plano.
+            double k = ease((t - 478) / 50.0);
+            Vec3 a = wn.subtract(fwd.scale(2.4)).add(right.scale(0.9)).add(0, 4.2, 0);
+            Vec3 p = lerp(a, shotB, k).subtract(fwd.scale(1.2 * k));
+            Vec3 toNeedle = new Vec3(top.x - wn.x, 0, top.z - wn.z).normalize();
+            Vec3 look = wn.add(toNeedle.scale(14)).add(0, 5.5 - 1.5 * k, 0);
+            return new Vec3[] {p, look};
         }
-        if (t < FALL_START) {
-            // Na direção da Agulha, ainda apagada, sobre a copa.
-            Vec3 top = needleTop();
-            double k = ease((t - 450) / (FALL_START - 450.0));
-            Vec3 p = wn.add(-5, 34, 6);
-            return new Vec3[] {p, lerp(top.add(0, -10, 0), top.add(0, 10, 0), k)};
+        if (t < WAVE_HIT - 4) {
+            // 5,5–7,5 s: o sinal se desfaz na Agulha, o clarão corre pela lona, a onda vem pela mata e dobra o capim.
+            double k = ease((t - 528) / (WAVE_HIT - 4 - 528.0));
+            Vec3 p = shotB.subtract(fwd.scale(1.2)).add(right.scale(-0.6 * k)).add(0, -0.7 * k, 0);
+            Vec3 toNeedle = new Vec3(top.x - wn.x, 0, top.z - wn.z).normalize();
+            return new Vec3[] {p, wn.add(toNeedle.scale(12)).add(0, 4 - 2.6 * k, 0)};
         }
-        if (t < 482) {
-            // Algo cai do céu: câmera baixa na estrada, olhando para o alto e seguindo a queda.
-            Vec3 f = fallPos(0);
-            if (f == null) f = needleTop();
-            Vec3 p = wn.add(-3.5, 2.2, 4.5);
-            return new Vec3[] {p, f};
-        }
-        if (t < FALL_HIT + 8) {
-            // Plano aberto: o rastro desce sobre a Agulha; empurra devagar até o impacto.
-            Vec3 top = needleTop();
-            double k = ease((t - 482) / (FALL_HIT + 8 - 482.0));
-            Vec3 p = top.add(-62 + 10 * k, -18 + 4 * k, 34 - 6 * k);
-            Vec3 f = fallPos(0);
-            return new Vec3[] {p, f != null ? lerp(f, top, 0.35) : top.add(0, -6, 0)};
-        }
-        if (t < 530) {
-            // O clarão: a Agulha acende e a onda nasce na base, vista de longe e do alto.
-            Vec3 top = needleTop();
-            double k = ease((t - FALL_HIT - 8) / 22.0);
-            Vec3 p = top.add(-48 - 10 * k, -6 + 6 * k, -30 - 4 * k);
-            return new Vec3[] {p, top.add(0, -30, 0)};
-        }
-        if (t < 552) {
-            // Os animais sentem antes: perto das cabeças, câmera tremendo.
-            double k = ease((t - 530) / 22.0);
-            return new Vec3[] {wn.add(5.5 - k, 1.4, 3.2), wn.add(3.2, 1.3 + 0.2 * k, 0)};
-        }
-        if (t < WAVE_HIT - 6) {
-            // A onda vem pela mata na direção da carroça: câmera atrás, carroça em primeiro plano.
-            double k = ease((t - 552) / (WAVE_HIT - 6 - 552.0));
-            return new Vec3[] {wn.add(-8 + 2 * k, 2.6 - 0.6 * k, 3.5), wn.add(10, 1.6, -1)};
-        }
-        // Impacto: plano lateral baixo e próximo, quase parado.
-        double k = ease((t - (WAVE_HIT - 6)) / 16.0);
-        return new Vec3[] {wn.add(-1 + 1.5 * k, 1.0, 6.5), wn.add(0, 1.2 + 0.5 * k, 0)};
+        // A onda alcança a roda: a folha solta, um lado do eixo sobe e a lona tomba sobre a lente (corte no destroço).
+        double k = ease((t - (WAVE_HIT - 4)) / 18.0);
+        Vec3 p = wn.add(right.scale(3.4 - 1.4 * k)).subtract(fwd.scale(1.0)).add(0, 1.1 - 0.3 * k, 0);
+        return new Vec3[] {p, wn.add(fwd.scale(1.5)).add(0, 1.3 + 0.4 * k, 0)};
     }
 
     /** Primeira posição de câmera com linha de visão livre até o alvo (troncos e copas atrapalham). */
@@ -976,33 +1059,37 @@ public final class Cinema {
         float a = bossAge(mc, pt);
         Vec3 f = Layout.BOSS_FISSURE;
         var d = devourer(mc);
-        if (d != null && a > 110) f = new Vec3(d.getX(), f.y, d.getZ()); // ele já avança: a câmera o segue
+        if (d != null && a > com.ohm.entity.Devorador.ROAR_AT + 6) f = new Vec3(d.getX(), f.y, d.getZ()); // ele já avança: a câmera o segue
         Vec3 pp = mc.player.position();
         Vec3 dir = f.subtract(pp).multiply(1, 0, 1).normalize();
         Vec3 side = new Vec3(-dir.z, 0, dir.x);
         double g = Layout.GROUND;
+        final int ROOTS = com.ohm.entity.Devorador.ROOTS_END, HOOKS = com.ohm.entity.Devorador.HOOKS_END,
+                EMERGE = com.ohm.entity.Devorador.EMERGE, ROAR = com.ohm.entity.Devorador.ROAR_AT;
         if (a < 14) {
             // Silêncio: rente ao chão, seixos tremendo junto às botas.
             Vec3 p = pp.add(side.scale(1.4)).add(dir.scale(-0.6));
             return new Vec3[] {new Vec3(p.x, g + 0.35, p.z), new Vec3(f.x, g + 0.2, f.z)};
         }
-        if (a < 42) {
-            // Câmera baixa: as garras rompem a laje.
-            Vec3 p = f.add(dir.scale(-7.5)).add(side.scale(2.8));
-            return new Vec3[] {new Vec3(p.x, g + 0.55, p.z), new Vec3(f.x, g + 0.6 + (a > 28 ? 0.3 : 0), f.z)};
+        if (a < ROOTS) {
+            // 0–2 s: a fenda levanta raízes: câmera baixa correndo devagar ao longo da junta.
+            double k = (a - 14) / (double) (ROOTS - 14);
+            Vec3 p = f.add(dir.scale(-7.0)).add(side.scale(3.4 - 1.2 * k));
+            return new Vec3[] {new Vec3(p.x, g + 0.5, p.z), new Vec3(f.x, g + 0.3, f.z)};
         }
-        if (a < 76) {
-            // Sobe acompanhando o ombro enquanto ele se puxa para fora.
-            double k = ease((a - 42) / 34.0);
-            Vec3 p = f.add(dir.scale(-7.5 - 2 * k)).add(side.scale(2.8 + 1.2 * k));
-            return new Vec3[] {new Vec3(p.x, g + 0.55 + 2.1 * k, p.z), new Vec3(f.x, g + 0.6 + 2.6 * k, f.z)};
+        if (a < HOOKS) {
+            // 2–4 s: os dois ganchos cravam em lados opostos; enquadramento largo e baixo, parado (lê o travamento).
+            Vec3 p = f.add(dir.scale(-8.5)).add(side.scale(2.2));
+            return new Vec3[] {new Vec3(p.x, g + 0.65, p.z), new Vec3(f.x, g + 0.7, f.z)};
         }
-        if (a < 102) {
-            Vec3 p = f.add(dir.scale(-9.5)).add(side.scale(4)).add(0, 0, 0);
-            return new Vec3[] {new Vec3(p.x, g + 2.65, p.z), new Vec3(f.x, g + 3.0, f.z)};
+        if (a < EMERGE) {
+            // 4–6 s: a câmera sobe enquanto o corpo torce e o dorso rompe a estrada.
+            double k = ease((a - HOOKS) / (double) (EMERGE - HOOKS));
+            Vec3 p = f.add(dir.scale(-8.5 - 1.5 * k)).add(side.scale(2.2 + 2.0 * k));
+            return new Vec3[] {new Vec3(p.x, g + 0.65 + 2.4 * k, p.z), new Vec3(f.x, g + 0.7 + 2.6 * k, f.z)};
         }
-        if (a < 132) {
-            // Contra-plongée: a garganta infla e ele ruge.
+        if (a < ROAR + 8) {
+            // 6–8 s: assenta, a garganta infla, um rugido. Contra-plongée.
             Vec3 look = f.add(0, 3.8, 0);
             Vec3 p = unblocked(mc, look,
                     f.add(dir.scale(-9)).add(side.scale(4)).add(0, 0.8, 0),
@@ -1012,7 +1099,7 @@ public final class Cinema {
             return new Vec3[] {p, look};
         }
         // Recua para trás do ombro do viajante: o controle volta já enquadrado.
-        double k = ease(Mth.clamp((a - 132) / 18.0, 0, 1));
+        double k = ease(Mth.clamp((a - ROAR - 8) / 10.0, 0, 1));
         Vec3 behind = pp.add(dir.scale(-3.2)).add(side.scale(0.9)).add(0, 2.1, 0);
         return new Vec3[] {lerp(f.add(dir.scale(-8)).add(side.scale(3)).add(0, 1.5, 0), behind, k), f.add(0, 2.5 - 0.6 * k, 0)};
     }
@@ -1052,20 +1139,27 @@ public final class Cinema {
 
     @SubscribeEvent
     public static void lockMove(MovementInputUpdateEvent event) {
-        int partner = Subtitles.partner();
+        int partner = Subtitles.lockTarget();
+        var in = event.getInput();
         if (scene != Scene.NONE || partner >= 0) {
             Minecraft mc = Minecraft.getInstance();
             if (partner >= 0 && mc.player != null && mc.level != null) {
-                // Em conversa: parado, virado para o NPC, sem deslizar.
+                // Em conversa (ou tentativa a caminho): parado, virado para o NPC, sem deslizar no chão.
+                // Gravidade e quedas continuam: só a inércia horizontal em solo é cortada.
                 var e = mc.level.getEntity(partner);
                 if (e != null) mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, e.getEyePosition());
-                mc.player.setDeltaMovement(0, Math.min(0, mc.player.getDeltaMovement().y), 0);
+                if (mc.player.onGround()) mc.player.setDeltaMovement(0, mc.player.getDeltaMovement().y, 0);
                 mc.player.setSprinting(false);
             }
-            var in = event.getInput();
             in.forwardImpulse = 0;
             in.leftImpulse = 0;
             in.up = in.down = in.left = in.right = in.jumping = in.shiftKeyDown = false;
+        } else if (Subtitles.holdRelease()) {
+            // Saiu da conversa com a tecla ainda apertada: só volta a andar depois de soltar e apertar de novo.
+            in.forwardImpulse = 0;
+            in.leftImpulse = 0;
+            in.up = in.down = in.left = in.right = in.jumping = false;
+            Minecraft.getInstance().player.setSprinting(false);
         }
     }
 
@@ -1155,9 +1249,9 @@ public final class Cinema {
             black = Math.max(Mth.clamp(1 - t / 20f, 0, 1), cityEndAt >= 0 ? Mth.clamp((t - cityEndAt + 14) / 14f, 0, 1) : 0);
         } else if (scene == Scene.BOSS) {
             float ba = bossAge(mc, pt);
-            if (ba >= com.ohm.entity.Devorador.ROAR_AT && ba < 134) {
+            if (ba >= com.ohm.entity.Devorador.ROAR_AT && ba < com.ohm.entity.Devorador.ROAR_AT + 16) {
                 // Só o nome, durante o rugido; some antes de ele avançar.
-                float a = Mth.clamp(Math.min((ba - com.ohm.entity.Devorador.ROAR_AT) / 8f, (134 - ba) / 8f), 0, 1);
+                float a = Mth.clamp(Math.min((ba - com.ohm.entity.Devorador.ROAR_AT) / 5f, (com.ohm.entity.Devorador.ROAR_AT + 16 - ba) / 5f), 0, 1);
                 Component n = Component.translatable("ohm.chefe.devorador");
                 g.pose().pushPose();
                 g.pose().translate(w / 2f, h * 0.68f, 0);

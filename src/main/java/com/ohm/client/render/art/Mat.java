@@ -23,7 +23,9 @@ public final class Mat {
             SCARF = {384, 264, 64, 64}, HAT = {448, 264, 64, 64},
             COAT_HORSE = {0, 328, 128, 100}, MANE = {128, 328, 64, 64}, HOOF = {192, 328, 64, 32}, FEATHER = {192, 360, 64, 32},
             HARNESS = {256, 328, 64, 64}, BRASS_DARK = {320, 328, 64, 32}, EYE = {320, 360, 32, 32}, MUZZLE = {352, 360, 32, 32},
-            BLAZE = {384, 328, 64, 64}, BOOTS = {448, 328, 64, 64};
+            BLAZE = {384, 328, 64, 64}, BOOTS = {448, 328, 64, 64},
+            CLOAK_TEAL = {128, 392, 64, 64}, WINE = {192, 392, 64, 64}, CURLS = {256, 392, 64, 32},
+            CAPE_GREEN = {320, 392, 64, 64}, BEARD = {256, 424, 64, 32};
 
     // devorador_ecos.png (512x256)
     public static final int[] BASALT = {0, 0, 256, 128}, BASALT_PLATE = {256, 0, 256, 128},

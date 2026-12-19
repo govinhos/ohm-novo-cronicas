@@ -20,6 +20,7 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
@@ -61,6 +62,8 @@ public final class WorldFx {
             event.registerLayerDefinition(CarriageModel.LAYER, CarriageModel::create);
             event.registerLayerDefinition(DraftHorseModel.LAYER, DraftHorseModel::create);
             event.registerLayerDefinition(CoachmanModel.LAYER, CoachmanModel::create);
+            event.registerLayerDefinition(com.ohm.client.render.art.PassengerModel.TESS, com.ohm.client.render.art.PassengerModel::createTess);
+            event.registerLayerDefinition(com.ohm.client.render.art.PassengerModel.TRAVELLER, com.ohm.client.render.art.PassengerModel::createTraveller);
         }
     }
 
@@ -99,6 +102,7 @@ public final class WorldFx {
             }
         }
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
+            interiorWindows(mc, pose, buf, cam, pt);
             fall(mc, pose, buf, cam, pt);
             chestBeacon(mc, pose, buf, cam, pt);
             float s = Cinema.signal(pt);
@@ -114,10 +118,89 @@ public final class WorldFx {
         }
     }
 
+
+    // ------------------------------------------------------------------ janelas do interior (0.6.1)
+    /**
+     * O interior da carroça é um cenário separado (fechado em pedra). Doc 006: a mata precisa deslizar pela
+     * janela. Duas "janelas" pintadas na face de dentro da lona, uma em cada lado: céu noturno, copas e
+     * troncos em duas camadas de paralaxe, correndo para trás (a frente da carroça é +x). Só desenha
+     * durante a criação e a conversa do interior; nada é bloco, nada fica no mundo.
+     */
+    private static void interiorWindows(Minecraft mc, PoseStack pose, MultiBufferSource.BufferSource buf, Vec3 cam, float pt) {
+        Cinema.Scene sc = Cinema.scene();
+        boolean inside = sc == Cinema.Scene.CREATION || (sc == Cinema.Scene.RIDE && Cinema.time(pt) < 200);
+        if (!inside) return;
+        BlockPos o = Layout.INTERIOR;
+        if (cam.distanceToSqr(o.getX() + 3, o.getY() + 1, o.getZ() + 2) > 100) return;
+        float time = (mc.player == null ? 0 : mc.player.tickCount) + pt;
+        pose.pushPose();
+        pose.translate(-cam.x, -cam.y, -cam.z);
+        PoseStack.Pose ps = pose.last();
+        VertexConsumer vc = buf.getBuffer(RenderType.debugQuads());
+        double x0 = o.getX() + 1.6, x1 = o.getX() + 4.9, y0 = o.getY() + 1.2, y1 = o.getY() + 2.15;
+        for (int side = 0; side < 2; side++) {
+            double z = side == 0 ? o.getZ() + 0.004 : o.getZ() + 4.996;
+            // céu: faixa escura em cima, mais clara perto das copas (lua por trás)
+            rect(ps, vc, x0, y0 + 0.45, x1, y1, z, 0x16, 0x22, 0x34, 255);
+            rect(ps, vc, x0, y0, x1, y0 + 0.45, z, 0x22, 0x30, 0x34, 255);
+            // camada de trás: copas e troncos finos, devagar
+            layer(ps, vc, x0, x1, y0, y0 + 0.62, z, time * 0.010, 0.42, 0.05, 0x10, 0x1A, 0x16, 11);
+            // camada da frente: troncos grossos e rápidos, quase pretos
+            layer(ps, vc, x0, x1, y0, y1, z, time * 0.045, 0.9, 0.16, 0x08, 0x0C, 0x0A, 29);
+            // moldura de madeira
+            int wr = 0x4A, wg = 0x34, wb = 0x24;
+            double f = 0.07, e = side == 0 ? 0.002 : -0.002;
+            rect(ps, vc, x0 - f, y1, x1 + f, y1 + f, z + e, wr, wg, wb, 255);
+            rect(ps, vc, x0 - f, y0 - f, x1 + f, y0, z + e, wr, wg, wb, 255);
+            rect(ps, vc, x0 - f, y0, x0, y1, z + e, wr, wg, wb, 255);
+            rect(ps, vc, x1, y0, x1 + f, y1, z + e, wr, wg, wb, 255);
+            rect(ps, vc, (x0 + x1) / 2 - f / 2, y0, (x0 + x1) / 2 + f / 2, y1, z + e, wr, wg, wb, 255);
+        }
+        pose.popPose();
+        buf.endBatch(RenderType.debugQuads());
+    }
+
+    /** Troncos que passam (paralaxe); cada um é recortado nas bordas da janela. */
+    private static void layer(PoseStack.Pose ps, VertexConsumer vc, double x0, double x1, double y0, double y1, double z,
+                              double scroll, double spacing, double width, int r, int g, int b, int seed) {
+        double span = x1 - x0;
+        int n = (int) Math.ceil(span / spacing) + 2;
+        double base = scroll % spacing;
+        long k0 = (long) Math.floor(scroll / spacing);
+        for (int i = -1; i < n; i++) {
+            long id = k0 + i;
+            double jitter = ((id * 7919L + seed) % 97) / 97.0;
+            double cx = x1 - (i * spacing - base) - jitter * spacing * 0.5;   // corre para -x
+            double w = width * (0.7 + 0.6 * ((id * 31L + seed) % 13) / 13.0);
+            double a = Math.max(x0, cx - w / 2), c = Math.min(x1, cx + w / 2);
+            if (c <= a) continue;
+            rect(ps, vc, a, y0, c, y1, z, r, g, b, 255);
+            // copa: um bloco mais largo no alto do tronco da camada de trás
+            if (width < 0.1) {
+                double ca = Math.max(x0, cx - w * 3), cc = Math.min(x1, cx + w * 3);
+                if (cc > ca) rect(ps, vc, ca, y1 - 0.18, cc, y1, z, r, g, b, 255);
+            }
+        }
+    }
+
+    private static void rect(PoseStack.Pose ps, VertexConsumer vc, double a, double y0, double c, double y1, double z, int r, int g, int b, int al) {
+        // os dois sentidos: a janela é vista de qualquer banco
+        vc.addVertex(ps, (float) a, (float) y0, (float) z).setColor(r, g, b, al);
+        vc.addVertex(ps, (float) c, (float) y0, (float) z).setColor(r, g, b, al);
+        vc.addVertex(ps, (float) c, (float) y1, (float) z).setColor(r, g, b, al);
+        vc.addVertex(ps, (float) a, (float) y1, (float) z).setColor(r, g, b, al);
+        vc.addVertex(ps, (float) a, (float) y1, (float) z).setColor(r, g, b, al);
+        vc.addVertex(ps, (float) c, (float) y1, (float) z).setColor(r, g, b, al);
+        vc.addVertex(ps, (float) c, (float) y0, (float) z).setColor(r, g, b, al);
+        vc.addVertex(ps, (float) a, (float) y0, (float) z).setColor(r, g, b, al);
+    }
+
     // ------------------------------------------------------------------ carruagem (0.6.0)
     private static CarriageModel carriage;
     private static DraftHorseModel horse;
     private static CoachmanModel coachman;
+    private static com.ohm.client.render.art.PassengerModel tessModel, travellerModel;
+    private static float laggedJolt;
     private static float lastTravel;
     /** Parelha: centro de cada cavalo no espaço da carruagem (px). */
     private static final float HORSE_X = 11, HORSE_Z = -88;
@@ -131,6 +214,8 @@ public final class WorldFx {
             carriage = new CarriageModel(mc.getEntityModels().bakeLayer(CarriageModel.LAYER));
             horse = new DraftHorseModel(mc.getEntityModels().bakeLayer(DraftHorseModel.LAYER));
             coachman = new CoachmanModel(mc.getEntityModels().bakeLayer(CoachmanModel.LAYER));
+            tessModel = new com.ohm.client.render.art.PassengerModel(mc.getEntityModels().bakeLayer(com.ohm.client.render.art.PassengerModel.TESS));
+            travellerModel = new com.ohm.client.render.art.PassengerModel(mc.getEntityModels().bakeLayer(com.ohm.client.render.art.PassengerModel.TRAVELLER));
         }
         float t = Cinema.time(pt);
         boolean moving = Cinema.wagonMoving(pt);
@@ -140,6 +225,9 @@ public final class WorldFx {
         float travel = lastTravel;
         int light = LevelRenderer.getLightColor(mc.level, BlockPos.containing(w).above());
         light = Math.max(light & 0xFFFF, 0x50) | (light & 0xFFFF0000);
+        // Clarão da Agulha e da onda percorrendo a lona.
+        float flash = Math.max(Cinema.impact(pt) > 0 ? 1 - Cinema.impact(pt) * 2.5f : 0, Cinema.waveFlash(pt));
+        if (flash > 0.25f) light = LightTexture.FULL_BRIGHT;
         pose.mulPose(Axis.YP.rotationDegrees(-Cinema.wagonYaw(w) + 180));
         VertexConsumer vc = buf.getBuffer(RenderType.entityCutoutNoCull(CarriageModel.TEX));
         // Parelha primeiro: não tomba com a caixa, só empina.
@@ -178,6 +266,25 @@ public final class WorldFx {
         coachman.animate(t, carriage.body().y, alarm);
         coachman.render(pose, vc, light);
         pose.popPose();
+        // Passageiros (doc 006): Tess no banco esquerdo, gesticulando; o viajante de frente para ela.
+        // O quadril segue a mola; ombros e bolsa respondem com atraso (média que corre atrás do solavanco).
+        float jolt = carriage.body().y;
+        laggedJolt += (jolt - laggedJolt) * 0.18f;
+        float rtNow = Cinema.time(pt);
+        float gesture = Mth.clamp(1 - (rtNow - Cinema.FALL_START) / 20f, 0, 1); // 0–1 s: o gesto se interrompe
+        int faceLight = Math.max(light & 0xFFFF, 0xD0) | (light & 0xFFFF0000);   // a lanterna de dentro alcança os rostos
+        if (flash > 0.25f) faceLight = LightTexture.FULL_BRIGHT;
+        for (int k = 0; k < 2; k++) {
+            pose.pushPose();
+            carriage.body().translateAndRotate(pose);
+            pose.translate((k == 0 ? -19 : 19) / 16f, 23.4f / 16f, (k == 0 ? 12 : 9) / 16f);
+            pose.mulPose(Axis.YP.rotationDegrees(k == 0 ? -90 : 90));
+            pose.scale(0.92f, 0.92f, 0.92f);
+            com.ohm.client.render.art.PassengerModel pm = k == 0 ? tessModel : travellerModel;
+            pm.animate(t + k * 13, jolt, laggedJolt, k == 0 ? gesture : 0, 0, alarm);
+            pm.render(pose, vc, faceLight);
+            pose.popPose();
+        }
         float bodyY = carriage.body().y;
         Vec3 handL = coachman.hand(-1).add(seat).add(0, bodyY, 0), handR = coachman.hand(1).add(seat).add(0, bodyY, 0);
         // Rédeas (com folga) e tirantes; somem quando a caixa tomba.
@@ -280,11 +387,18 @@ public final class WorldFx {
     private static void fall(Minecraft mc, PoseStack pose, MultiBufferSource.BufferSource buf, Vec3 cam, float pt) {
         Vec3 f = Cinema.fallPos(pt);
         float imp = Cinema.impact(pt);
-        if (f == null && imp <= 0) return;
+        float tail = Cinema.fallTail(pt);
+        if (f == null && imp <= 0 && tail <= 0) return;
         VertexConsumer vc = buf.getBuffer(RenderType.lightning());
+        Vec3 dir = Cinema.fallTailDir();   // tangente da trajetória desde o primeiro quadro
+        if (f == null && tail > 0) {
+            // Depois do impacto a cauda se desfaz aos poucos, presa à Agulha (sem reaparecer em outro lugar).
+            Vec3 top = Cinema.waveCenter();
+            float scale = (float) Mth.clamp(top.distanceTo(cam) / 60.0, 1.0, 5.0);
+            strip(pose, vc, cam, top, top.add(dir.scale(70 * scale * (0.4f + 0.6f * tail))), 0.3f * scale * tail, 0.95f, 0.97f, 1f, 0.7f * tail * tail);
+            strip(pose, vc, cam, top, top.add(dir.scale(45 * scale * tail)), 1.2f * scale, 0.7f, 0.62f, 1f, 0.22f * tail);
+        }
         if (f != null) {
-            Vec3 prev = Cinema.fallPos(pt - 1.5f);
-            Vec3 dir = prev == null ? new Vec3(0, 1, 0) : prev.subtract(f).normalize();
             // Não é um objeto: é um risco frio que se desfia em filamentos à medida que desce.
             float scale = (float) Mth.clamp(f.distanceTo(cam) / 60.0, 1.0, 5.0);
             float faint = Cinema.scene() == Cinema.Scene.OPENING ? 0.45f : 1f;

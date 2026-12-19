@@ -67,6 +67,32 @@ public final class Layout {
 
     private Layout() {}
 
+    /**
+     * Comprimento real do caminho pela estrada em S, do destroço (CRASH_X) até x, em blocos (0.6.1, doc 006).
+     * Tabela de 0,25 bloco calculada uma vez; fora do intervalo, cresce em linha reta.
+     */
+    public static double pathLen(double x) {
+        if (PATH == null) {
+            int n = (int) ((MAX_X - CRASH_X) / 0.25) + 2;
+            double[] t = new double[n];
+            for (int i = 1; i < n; i++) {
+                double a = CRASH_X + (i - 1) * 0.25, b = a + 0.25;
+                t[i] = t[i - 1] + Math.hypot(0.25, roadZ(b) - roadZ(a));
+            }
+            PATH = t;
+        }
+        if (x <= CRASH_X) return x - CRASH_X;
+        double f = (x - CRASH_X) / 0.25;
+        int i = (int) f;
+        if (i >= PATH.length - 1) return PATH[PATH.length - 1] + (x - (CRASH_X + (PATH.length - 1) * 0.25));
+        return PATH[i] + (PATH[i + 1] - PATH[i]) * (f - i);
+    }
+
+    private static double[] PATH;
+
+    /** Distâncias de caminho dos gatilhos do prólogo (medidas a partir do destroço). */
+    public static final double CLUE_PATH = 25, FLEE_PATH = 30;
+
     public static Vec3 road(double x, double y) {
         return new Vec3(x, y, roadZ(x));
     }

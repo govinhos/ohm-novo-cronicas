@@ -109,9 +109,9 @@ anota no log a linha `[OHM] imersão: ...`.
 | Mod | O que verifiquei | Situação |
 | --- | --- | --- |
 | LambDynamicLights | Versão [4.8.9+1.21.1](https://modrinth.com/mod/lambdynamiclights/version/4.8.9+1.21.1) lista NeoForge e 1.21.1 | Em avaliação. Detectado pelo OHM; nada específico integrado ainda. |
-| Falling Leaves | Para 1.21.1 só achei versão Fabric ([changelog](https://modrinth.com/mod/fallingleaves/changelog)) | Não serve no NeoForge. O OHM tem folhas de cobre próprias; se um dia o mod estiver instalado, as do OHM se desligam. |
-| Subtle Effects | Há versões 1.21.1 ([Modrinth](https://modrinth.com/mod/subtle-effects/version/1.12.1?dep=1)); a que conferi é Fabric | Em avaliação: falta confirmar o arquivo NeoForge. |
-| Fusion (Connected Textures) | Há arquivos no [CurseForge](https://www.curseforge.com/minecraft/mc-mods/fusion-connected-textures/files/8536618) | Em avaliação: as texturas conectadas pedem modelos próprios que quebram sem o mod; fica para depois. |
+| Falling Leaves | **Correção (0.6.1):** existe arquivo NeoForge 1.21.1, `fallingleaves-1.21.1-2.6.0.jar` ([arquivo 9225531](https://www.curseforge.com/minecraft/mc-mods/falling-leaves-forge/files/9225531)). Na 0.6.0 eu tinha olhado só o Modrinth e escrevi errado que só havia Fabric. | Integrado na 0.6.1 (ver `docs/MODS-0.6.1.md`): com o mod, as folhas de ambiente do OHM se desligam; a folha narrativa da roda continua do OHM. |
+| Subtle Effects | Arquivo NeoForge 1.21.1: `SubtleEffects-neoforge-1.21.1-1.15.1.jar` ([arquivo 9150589](https://www.curseforge.com/minecraft/mc-mods/subtle-effects/files/9150589)) | Integrado na 0.6.1: poeira dos passos pelo mod (o OHM não tem uma própria). |
+| Fusion (Connected Textures) | Arquivo NeoForge 1.21.1: `fusion-1.3.17-neoforge-mc1.21.1.jar` ([arquivo 10041117](https://www.curseforge.com/minecraft/mc-mods/fusion-connected-textures/files/10041117)) | Integrado na 0.6.1 como pacote opcional embutido (só aparece com o mod; desligado por padrão). |
 | GeckoLib | Já listado acima | Não usado: a carruagem, os cavalos, o condutor e o Devorador são modelos próprios do OHM, sem dependência. |
 | Supplementaries, Amendments, Particular, Sound Physics Remastered, Visual Workbench, Handcrafted, Particle Rain, Wakes | Não verificados nesta rodada | Em avaliação. |
 

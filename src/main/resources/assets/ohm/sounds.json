@@ -832,5 +832,197 @@
     "volume": 0.55
    }
   ]
+ },
+ "star_whistle": {
+  "sounds": [
+   {
+    "name": "ohm:star_whistle"
+   }
+  ],
+  "subtitle": "ohm.som.star_whistle"
+ },
+ "thunder_far": {
+  "sounds": [
+   {
+    "name": "ohm:thunder_far"
+   }
+  ],
+  "subtitle": "ohm.som.thunder_far"
+ },
+ "wave_rumble": {
+  "sounds": [
+   {
+    "name": "ohm:wave_rumble"
+   }
+  ],
+  "subtitle": "ohm.som.wave_rumble"
+ },
+ "axle_snap": {
+  "sounds": [
+   {
+    "name": "ohm:axle_snap"
+   }
+  ],
+  "subtitle": "ohm.som.axle_snap"
+ },
+ "wood_impact": {
+  "sounds": [
+   {
+    "name": "ohm:wood_impact"
+   }
+  ],
+  "subtitle": "ohm.som.wood_impact"
+ },
+ "canvas_flap": {
+  "sounds": [
+   {
+    "name": "ohm:canvas_flap"
+   }
+  ],
+  "subtitle": "ohm.som.canvas_flap"
+ },
+ "axle_creak": {
+  "sounds": [
+   {
+    "name": "ohm:axle_creak"
+   }
+  ],
+  "subtitle": "ohm.som.axle_creak"
+ },
+ "hoof_l": {
+  "sounds": [
+   {
+    "name": "ohm:hoof_l"
+   }
+  ],
+  "subtitle": "ohm.som.hoof_l"
+ },
+ "hoof_r": {
+  "sounds": [
+   {
+    "name": "ohm:hoof_r"
+   }
+  ],
+  "subtitle": "ohm.som.hoof_r"
+ },
+ "crawler_scratch": {
+  "sounds": [
+   {
+    "name": "ohm:crawler_scratch"
+   }
+  ],
+  "subtitle": "ohm.som.crawler_scratch"
+ },
+ "crystal_tinkle": {
+  "sounds": [
+   {
+    "name": "ohm:crystal_tinkle"
+   }
+  ],
+  "subtitle": "ohm.som.crystal_tinkle"
+ },
+ "gravel_burst": {
+  "sounds": [
+   {
+    "name": "ohm:gravel_burst"
+   }
+  ],
+  "subtitle": "ohm.som.gravel_burst"
+ },
+ "crawler_warn": {
+  "sounds": [
+   {
+    "name": "ohm:crawler_warn"
+   }
+  ],
+  "subtitle": "ohm.som.crawler_warn"
+ },
+ "crawler_charge_hit": {
+  "sounds": [
+   {
+    "name": "ohm:crawler_charge_hit"
+   }
+  ],
+  "subtitle": "ohm.som.crawler_charge_hit"
+ },
+ "devourer_step": {
+  "sounds": [
+   {
+    "name": "ohm:devourer_step"
+   }
+  ],
+  "subtitle": "ohm.som.devourer_step"
+ },
+ "root_snap": {
+  "sounds": [
+   {
+    "name": "ohm:root_snap"
+   }
+  ],
+  "subtitle": "ohm.som.root_snap"
+ },
+ "slab_fall": {
+  "sounds": [
+   {
+    "name": "ohm:slab_fall"
+   }
+  ],
+  "subtitle": "ohm.som.slab_fall"
+ },
+ "devourer_inhale": {
+  "sounds": [
+   {
+    "name": "ohm:devourer_inhale"
+   }
+  ],
+  "subtitle": "ohm.som.devourer_inhale"
+ },
+ "claw_whoosh": {
+  "sounds": [
+   {
+    "name": "ohm:claw_whoosh"
+   }
+  ],
+  "subtitle": "ohm.som.claw_whoosh"
+ },
+ "ground_slam": {
+  "sounds": [
+   {
+    "name": "ohm:ground_slam"
+   }
+  ],
+  "subtitle": "ohm.som.ground_slam"
+ },
+ "pillar_hit": {
+  "sounds": [
+   {
+    "name": "ohm:pillar_hit"
+   }
+  ],
+  "subtitle": "ohm.som.pillar_hit"
+ },
+ "pulse_muffled": {
+  "sounds": [
+   {
+    "name": "ohm:pulse_muffled"
+   }
+  ],
+  "subtitle": "ohm.som.pulse_muffled"
+ },
+ "death_echo": {
+  "sounds": [
+   {
+    "name": "ohm:death_echo"
+   }
+  ],
+  "subtitle": "ohm.som.death_echo"
+ },
+ "roar_full": {
+  "sounds": [
+   {
+    "name": "ohm:roar_full"
+   }
+  ],
+  "subtitle": "ohm.som.roar_full"
  }
 }

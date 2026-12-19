@@ -353,7 +353,7 @@ public final class Journey {
             if (x > 126 && sp.tickCount % 120 == 0 && !Talk.busy(sp)) say(sp, 3, "ohm.npc.tessa", "ohm.fala.tessa.chama");
         }
         // 1. Pistas no caminho: pedrinhas pulam contra a ladeira, algo se move sob as raízes.
-        if (d.has(JourneyData.F_TALKED_TESSA) && !d.has(JourneyData.F_PATH_CLUES) && x > 132) {
+        if (d.has(JourneyData.F_TALKED_TESSA) && !d.has(JourneyData.F_PATH_CLUES) && Layout.pathLen(x) > Layout.CLUE_PATH) {
             d = d.with(JourneyData.F_PATH_CLUES);
             set(sp, d);
             say(sp, 2, "", "ohm.dica.pistas");
@@ -373,7 +373,7 @@ public final class Journey {
             }
         }
         // 2. Um Rastejante cruza a estrada fugindo — a primeira surpresa: eles fogem de algo.
-        if (d.has(JourneyData.F_PATH_CLUES) && !d.has(JourneyData.F_FLEE) && x > 146) {
+        if (d.has(JourneyData.F_PATH_CLUES) && !d.has(JourneyData.F_FLEE) && Layout.pathLen(x) > Layout.FLEE_PATH) {
             d = d.with(JourneyData.F_FLEE);
             set(sp, d);
             spawnFleer(lvl);

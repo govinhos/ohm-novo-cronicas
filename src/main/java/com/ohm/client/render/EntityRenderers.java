@@ -73,7 +73,7 @@ public final class EntityRenderers {
             addLayer(new Glow<>(this, GLOW, (e, pt) -> {
                 float base = 0.25f + 0.1f * Mth.sin((e.tickCount + pt) * 0.15f);
                 if (e.state() == Rastejante.PREP && e.attack() == Rastejante.CHARGE) {
-                    return base + e.stateAge(pt) / Rastejante.prepTicks(Rastejante.CHARGE);
+                    return base + e.stateAge(pt) / e.prepOf(Rastejante.CHARGE);
                 }
                 if (e.state() == Rastejante.ACTIVE) return 1f;
                 if (e.exposed()) return 0.7f + 0.3f * Mth.sin((e.tickCount + pt) * 0.8f);
@@ -86,6 +86,17 @@ public final class EntityRenderers {
         public ResourceLocation getTextureLocation(Rastejante e) {
             return TEX;
         }
+
+        /** Saída de baixo da estrada (doc 006): sobe do chão inclinado, a barriga por último. */
+        @Override
+        public void render(Rastejante e, float yaw, float pt, PoseStack pose, MultiBufferSource buf, int light) {
+            float b = e.buried(pt);
+            if (b >= 0.999f) return;
+            pose.pushPose();
+            pose.translate(0, -1.3f * b, 0);
+            super.render(e, yaw, pt, pose, buf, light);
+            pose.popPose();
+        }
     }
 
     public static final class Devourer extends MobRenderer<Devorador, DevoradorModel> {
@@ -95,7 +106,7 @@ public final class EntityRenderers {
         public Devourer(EntityRendererProvider.Context ctx) {
             super(ctx, new DevoradorModel(ctx.bakeLayer(DevoradorModel.LAYER)), 3.3f);
             addLayer(new Glow<>(this, GLOW, (e, pt) -> 0.12f + 0.06f * Mth.sin((e.tickCount + pt) * 0.2f)
-                    + (Math.abs(e.age() - Devorador.ROAR_AT - 6) < 18 && e.state() == Devorador.INTRO ? 0.45f : 0)
+                    + (Math.abs(e.age() - Devorador.ROAR_AT - 4) < 14 && e.state() == Devorador.INTRO ? 0.45f : 0)
                     + (e.exposed() ? 0.7f + 0.15f * Mth.sin((e.tickCount + pt) * 0.25f) : 0)
                     + (e.state() == Devorador.WINDUP && e.attack() == Devorador.PULSE ? 0.5f * Math.min(1, e.stateTick() / 20f) : 0)));
         }
@@ -108,16 +119,19 @@ public final class EntityRenderers {
         public static float sink(Devorador e, float pt) {
             if (e.state() != Devorador.INTRO) return 0;
             float a = e.age() + pt;
-            if (a < 14) return 7f;
-            if (a < 42) return Mth.lerp(Mth.clamp((a - 14) / 10f, 0, 1), 7f, 4.2f);
-            if (a < 76) {
-                float k = (a - 42) / 34f;
-                return Mth.lerp(k * k * (3 - 2 * k), 4.2f, 1.3f) + 0.15f * Mth.sin(a * 0.55f) * (1 - k);
+            // 0–2 s: escondido (as raízes sobem sozinhas). 2–4 s: os ganchos travam e o tórax sobe só um pouco.
+            if (a < Devorador.ROOTS_END) return 7f;
+            if (a < Devorador.HOOKS_END) {
+                float k = (a - Devorador.ROOTS_END) / (float) (Devorador.HOOKS_END - Devorador.ROOTS_END);
+                return Mth.lerp(k, 7f, 4.6f);
             }
+            // 4–6 s: torce e sobe em trancos (puxa nos ganchos, empurra com os outros quatro membros).
             if (a < Devorador.EMERGE) {
-                float k = (a - 76) / (Devorador.EMERGE - 76f);
-                return 1.3f * (1 - k) + 0.3f * Mth.sin(k * Mth.PI);
+                float k = (a - Devorador.HOOKS_END) / (float) (Devorador.EMERGE - Devorador.HOOKS_END);
+                return Mth.lerp(k * k * (3 - 2 * k), 4.6f, 0f) + 0.18f * Mth.sin(a * 0.6f) * (1 - k);
             }
+            // 6–6,6 s: a massa assenta (afunda um pouco e recupera).
+            if (a < Devorador.EMERGE + 12) return 0.35f * Mth.sin((a - Devorador.EMERGE) / 12f * Mth.PI);
             return 0;
         }
 
@@ -137,13 +151,14 @@ public final class EntityRenderers {
             if (e.state() != Devorador.INTRO || e.tickCount == lastDebris) return;
             lastDebris = e.tickCount;
             int a = e.age();
-            if (a < 44 || a > 118) return;
+            if (a < Devorador.HOOK_A || a > Devorador.EMERGE) return;
+            if (com.ohm.client.Graphics.quality() <= 0) return; // qualidade baixa: sem lascas pequenas
             var lvl = e.level();
             var rock = new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.FALLING_DUST,
                     com.ohm.registry.OhmBlocks.FISSURE_ROCK.get().defaultBlockState());
             var dirt = new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK,
                     net.minecraft.world.level.block.Blocks.ROOTED_DIRT.defaultBlockState());
-            int n = a > 76 && a < 102 ? 6 : 3;
+            int n = a > Devorador.HOOKS_END ? 6 : 3;
             for (int i = 0; i < n * com.ohm.client.Graphics.particleScale(); i++) {
                 double x = e.getX() + (lvl.random.nextDouble() - 0.5) * 4.5, z = e.getZ() + (lvl.random.nextDouble() - 0.5) * 4.5;
                 double y = e.getY() + 1.5 + lvl.random.nextDouble() * 2.5 - sink(e, 0);

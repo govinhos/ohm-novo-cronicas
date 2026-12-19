@@ -46,6 +46,11 @@ public final class AvatarHooks {
 
         @SubscribeEvent
         public static void player(RenderPlayerEvent.Pre event) {
+            if (!com.ohm.client.hud.Portrait.drawing && com.ohm.client.cinema.Cinema.hideSelfInTalk()
+                    && event.getEntity() == net.minecraft.client.Minecraft.getInstance().player) {
+                event.setCanceled(true); // o corpo do viajante tapava o rosto de quem fala
+                return;
+            }
             if (inside || renderer == null || !(event.getEntity() instanceof AbstractClientPlayer pl)) return;
             if (ClientState.profileOf(pl.getUUID()) == null) return;
             event.setCanceled(true);

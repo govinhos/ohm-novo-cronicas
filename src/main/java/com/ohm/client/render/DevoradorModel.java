@@ -175,12 +175,12 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
         neck.xRot += breathe * 0.04f;
         organ.y += Math.max(0, Mth.sin(ageInTicks * 0.2f)) * 0.6f;
         if (e.state() == Devorador.INTRO) intro(a, ageInTicks, limb, limbAmt);
-        float roar = bell(a, Devorador.ROAR_AT - 8, Devorador.ROAR_AT + 30);
+        float roar = bell(a, Devorador.ROAR_AT - 4, Devorador.ROAR_AT + 22);
         neck.xRot -= 0.75f * roar;
         head.xRot -= 0.4f * roar;
         jaw.xRot += 0.9f * roar + Mth.sin(ageInTicks * 1.3f) * 0.05f * roar;
         if (roar > 0) {
-            organ.xScale = organ.yScale = organ.zScale = 1 + 0.45f * roar;
+            organ.xScale = organ.yScale = organ.zScale = Math.max(organ.xScale, 1 + 0.45f * roar);
             openThroat(roar);
         }
         if (a > Devorador.INTRO_END) {
@@ -205,31 +205,45 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
      * as patas centrais firmam e as traseiras empurram; a barriga raspa a borda e os apoios cedem e voltam.
      */
     private void intro(float a, float ageInTicks, float limb, float limbAmt) {
-        float ca = Mth.clamp((a - 14) / 10f, 0, 1), cb = Mth.clamp((a - 28) / 10f, 0, 1);
-        // Garra esquerda (curta): sobe, crava; a direita repete em outra junta.
-        legs[0].xRot = -2.3f * ca + (a > 24 ? 0.55f * Mth.clamp((a - 24) / 3f, 0, 1) : 0);
-        legs[3].xRot = -2.3f * cb + (a > 38 ? 0.55f * Mth.clamp((a - 38) / 3f, 0, 1) : 0);
+        // Doc 006. 2–4 s: um gancho de cada lado sobe, crava e TRAVA no ponto de contato (sem tremer).
+        float ca = Mth.clamp((a - Devorador.HOOK_A + 6) / 6f, 0, 1), cb = Mth.clamp((a - Devorador.HOOK_B + 6) / 6f, 0, 1);
+        float lockA = a >= Devorador.HOOK_A ? 0.55f : 0, lockB = a >= Devorador.HOOK_B ? 0.55f : 0;
+        legs[0].xRot = -2.3f * ca + lockA;
+        legs[3].xRot = -2.3f * cb + lockB;
+        shins[0].xRot = a >= Devorador.HOOK_A ? -0.8f : 0;
+        shins[3].xRot = a >= Devorador.HOOK_B ? -0.8f : 0;
         neck.xRot = -0.45f;
         jaw.xRot = 0.18f;
-        if (a >= 42) {
-            float k = Mth.clamp((a - 42) / 34f, 0, 1);
-            float grip = 0.12f * Mth.sin(a * 0.55f) * (1 - k); // os ganchos puxam em trancos
-            legs[0].xRot = legs[3].xRot = Mth.lerp(k, -1.75f, -0.15f) + grip;
+        if (a >= Devorador.HOOKS_END) {
+            // 4–6 s: os ganchos seguram enquanto o corpo torce; os outros quatro membros empurram as lajes.
+            float k = Mth.clamp((a - Devorador.HOOKS_END) / (float) (Devorador.EMERGE - Devorador.HOOKS_END), 0, 1);
+            float twist = Mth.sin(k * Mth.PI);
+            legs[0].xRot = legs[3].xRot = Mth.lerp(k, -1.75f, -0.15f);
             shins[0].xRot = shins[3].xRot = -0.8f * (1 - k);
             body.xRot = -0.35f * (1 - k);
-            for (int i : new int[] {1, 4}) legs[i].zRot *= 1 + 0.5f * (1 - k);
-            for (int i : new int[] {2, 5}) legs[i].xRot += 0.6f * Mth.sin(k * Mth.PI);
+            body.zRot = 0.22f * twist * Mth.sin(a * 0.25f);
+            body.yRot = 0.18f * twist;
+            for (int i : new int[] {1, 2, 4, 5}) {
+                legs[i].xRot += 0.7f * twist * (i % 2 == 0 ? Mth.sin(a * 0.4f) : -Mth.sin(a * 0.4f));
+                legs[i].zRot *= 1 + 0.5f * twist;
+            }
             neck.xRot = Mth.lerp(k, -0.45f, -0.1f);
         }
-        if (a >= 76 && a < 102) {
-            // A barriga raspa a borda; os seis apoios cedem e recuperam a altura.
-            float give = bell(a, 76, 102);
+        if (a >= Devorador.EMERGE && a < Devorador.EMERGE + 14) {
+            // 6 s: o peso assenta nos seis apoios.
+            float give = bell(a, Devorador.EMERGE, Devorador.EMERGE + 14);
             body.y += 2.5f * give;
             for (ModelPart l : legs) l.zRot *= 1 + 0.35f * give;
         }
-        if (a >= 132) {
+        if (a >= Devorador.EMERGE + 8 && a < Devorador.ROAR_AT) {
+            // A garganta infla antes do rugido (o órgão cresce devagar).
+            float k = (a - Devorador.EMERGE - 8) / (float) (Devorador.ROAR_AT - Devorador.EMERGE - 8);
+            organ.xScale = organ.yScale = organ.zScale = 1 + 0.35f * k;
+            neck.xRot -= 0.2f * k;
+        }
+        if (a >= 150) {
             // Baixa a cabeça e vem: passos em tripé.
-            float k = Mth.clamp((a - 132) / 20f, 0, 1);
+            float k = Mth.clamp((a - 150) / 10f, 0, 1);
             neck.xRot += 0.3f * k;
             gait(limb, limbAmt);
         }
@@ -324,13 +338,18 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
             case Devorador.WINDUP -> {
                 k = Mth.clamp(t / 20f, 0, 1);
                 if (atk == Devorador.CLAW) {
-                    // Pata dianteira erguida bem alto.
+                    // Pata dianteira erguida bem alto; o apoio oposto afunda e o gancho se abre (doc 006).
                     legs[0].xRot -= 1.5f * k;
                     legs[0].zRot -= 0.4f * k;
+                    shins[0].xRot += 0.7f * k;
+                    legs[3].zRot *= 1 - 0.45f * k;
+                    body.zRot -= 0.12f * k;
+                    body.y += 1.2f * k;
                     neck.yRot += 0.25f * k;
                 } else if (atk == Devorador.CHARGE) {
-                    // Abaixa-se e cava com as patas da frente.
-                    body.y += 4 * k;
+                    // Garupa baixa (o peso vai para trás) e cava com as patas da frente.
+                    body.y += 2.5f * k;
+                    body.xRot -= 0.2f * k;
                     neck.xRot += 0.45f * k;
                     legs[0].xRot += Mth.sin(t * 1.1f) * 0.6f * k;
                     legs[3].xRot += Mth.sin(t * 1.1f + Mth.PI) * 0.6f * k;
@@ -343,7 +362,7 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
                     float sw = 1 + 0.5f * k + 0.4f * breath;
                     organ.xScale = organ.yScale = organ.zScale = sw;
                     openThroat(0.5f * breath);
-                    for (ModelPart l : legs) l.zRot *= 1 + 0.3f * k;
+                    for (ModelPart l : legs) l.zRot *= 1 + 0.55f * k; // pernas abertas: firma o chão
                 }
             }
             case Devorador.ACTIVE -> {
