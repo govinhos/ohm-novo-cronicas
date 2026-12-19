@@ -1,6 +1,8 @@
 # OHM — Direção narrativa e artística
 
-**Claude, comece pela [orientação 009 após a partida na 0.6.2](09-DECISOES-APROVADAS/009-CORRECOES-E-COMBATE.md). NÃO RODE TESTES AUTOMÁTICOS.** Priorize a desconexão do ferido e a sequência dos Sílex. Use as [skills da 007](09-DECISOES-APROVADAS/007-SKILLS-CLAUDE.md) e as pranchas indicadas por tarefa.
+**Claude, comece pela [orientação 010 após a 0.6.3](09-DECISOES-APROVADAS/010-POS-0.6.3.md). NÃO RODE TESTES AUTOMÁTICOS.** Corrija o conflito de teclas, o controle do jogador e as recompensas. Prossiga com a carruagem, o tutorial na estrada, Tess e o chefe. Consulte as [skills](09-DECISOES-APROVADAS/007-SKILLS-CLAUDE.md) por tarefa.
+
+A [orientação 009](09-DECISOES-APROVADAS/009-CORRECOES-E-COMBATE.md) mantém as decisões de combate e repouso que a 010 não alterou.
 
 A [orientação 008 da 0.6.2](09-DECISOES-APROVADAS/008-PROMPT-0.6.2.md) continua válida onde a 009 não a altera.
 
