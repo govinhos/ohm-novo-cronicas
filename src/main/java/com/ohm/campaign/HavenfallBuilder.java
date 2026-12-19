@@ -34,7 +34,7 @@ import java.util.Random;
  */
 public final class HavenfallBuilder {
     private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
-    public static final int X0 = Layout.HAVENFALL_X, XE = 342, HALF = 34;
+    public static final int X0 = 252, XE = 342, HALF = 34; // traçado 6 (mundos antigos); o 7 usa VillageBuilder
     public static final int PLAZA_X = 300, TEMPLE_X = 322;
 
     private final ServerLevel level;
@@ -50,7 +50,7 @@ public final class HavenfallBuilder {
     }
 
     public static int cz() {
-        return (int) Math.round(Layout.roadZ(Layout.HAVENFALL_X));
+        return (int) Math.round(Layout.roadZ(X0));
     }
 
     // ------------------------------------------------------------------ util
@@ -635,20 +635,11 @@ public final class HavenfallBuilder {
     }
 
     // ------------------------------------------------------------------ portão
-    /** Abre as folhas do portão (vitória sobre o Devorador). Idempotente. */
     public static void openGate(ServerLevel level) {
-        int gx = Layout.HAVENFALL_X, c = cz(), g = Layout.GROUND - 1;
-        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        for (int z = c - 3; z <= c + 3; z++) {
-            for (int y = 1; y <= 7; y++) {
-                if (y == 7 && Math.abs(z - c) == 3) continue;
-                p.set(gx + 1, g + y, z);
-                if (!level.getBlockState(p).isAir()) level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-            }
-        }
+        Havenfall.openGate(level);
     }
 
     public static boolean gateOpen(ServerLevel level) {
-        return level.getBlockState(new BlockPos(Layout.HAVENFALL_X + 1, Layout.GROUND + 1, cz())).isAir();
+        return Havenfall.gateOpen(level);
     }
 }

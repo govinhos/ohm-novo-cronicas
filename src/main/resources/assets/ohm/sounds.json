@@ -1024,5 +1024,13 @@
    }
   ],
   "subtitle": "ohm.som.roar_full"
+ },
+ "cricket": {
+  "sounds": [
+   {
+    "name": "ohm:cricket"
+   }
+  ],
+  "subtitle": "ohm.som.cricket"
  }
 }

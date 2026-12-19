@@ -68,6 +68,25 @@ public class SurvivorRenderer extends HumanoidMobRenderer<Survivor, PlayerModel<
         // Interior da carroça (doc 006): a luz quente das lanternas alcança os rostos, mesmo no canto.
         if (inWagonInterior()) light = Math.max(light & 0xFFFF, 0xD0) | (light & 0xFFFF0000);
         super.render(s, yaw, pt, pose, buf, light);
+        if (s.role() == Survivor.Role.TESS) glint(s, pt, pose, buf);
+    }
+
+    /** Doc 008 §2: um reflexo frio corre pela fivela de Tess quando o risco passa lá fora. */
+    private static void glint(Survivor s, float pt, PoseStack pose, MultiBufferSource buf) {
+        float g = com.ohm.client.cinema.Cinema.buckleGlint(pt);
+        if (g < 0 || !inWagonInterior()) return;
+        float yaw = net.minecraft.util.Mth.rotLerp(pt, s.yBodyRotO, s.yBodyRot) * net.minecraft.util.Mth.DEG_TO_RAD;
+        float fx = -net.minecraft.util.Mth.sin(yaw), fz = net.minecraft.util.Mth.cos(yaw), rx = -fz, rz = fx;
+        float h = 0.9375f * Catalog.heightScale(TESS);
+        float off = (g - 0.5f) * 0.16f, cy = 0.80f * h, cf = 0.215f;
+        float a = net.minecraft.util.Mth.sin(g * net.minecraft.util.Mth.PI) * 0.95f;
+        com.mojang.blaze3d.vertex.VertexConsumer vc = buf.getBuffer(net.minecraft.client.renderer.RenderType.lightning());
+        org.joml.Matrix4f m = pose.last().pose();
+        float cx = fx * cf + rx * off, cz = fz * cf + rz * off, w = 0.018f, t = 0.05f;
+        float[][] q = {{cx - rx * w - rx * 0.02f, cy - t, cz - rz * w - rz * 0.02f}, {cx + rx * w - rx * 0.02f, cy - t, cz + rz * w - rz * 0.02f},
+                {cx + rx * w + rx * 0.02f, cy + t, cz + rz * w + rz * 0.02f}, {cx - rx * w + rx * 0.02f, cy + t, cz - rz * w + rz * 0.02f}};
+        for (int i = 0; i < 4; i++) vc.addVertex(m, q[i][0], q[i][1], q[i][2]).setColor(0.95f, 0.97f, 1f, a);
+        for (int i = 3; i >= 0; i--) vc.addVertex(m, q[i][0], q[i][1], q[i][2]).setColor(0.95f, 0.97f, 1f, a);
     }
 
     static boolean inWagonInterior() {

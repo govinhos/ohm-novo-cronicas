@@ -1,4 +1,4 @@
-# OHM — As Crônicas de Aevyr · versão 0.6.0-claude
+# OHM — As Crônicas de Aevyr · versão 0.6.2-claude
 
 Fatia jogável da Campanha: **menu → Novo jogo → abertura na carroça → criação do viajante → viagem e
 o ataque → despertar e tutorial → Rastejante de Sílex → luta contra o Devorador de Ecos → portão de Havenfall se abre → cidade viva para explorar**.
@@ -19,6 +19,16 @@ clonado em `C:\Users\w-jr2\ohm-novo-cronicas`.
 3. Em `mods` deve haver só **um** jar `ohm-*.jar` (o mais novo).
 4. Memória: 4 GB (`-Xmx4G`) bastam; em 8 GB de RAM não passe de 5 GB.
 5. Mundos antigos continuam: ao entrar, a cidade de Havenfall é construída atrás do portão (alguns segundos na primeira entrada).
+
+## Novidades da 0.6.2 (orientação 008)
+
+- Troque só o jar do OHM por `ohm-0.6.2-claude.jar` (os outros mods continuam).
+- **Novo Jogo** para ver a estrada alongada, a estrela tocando a base da Agulha, a Agulha brotando e a Havenfall murada.
+  Mundos antigos continuam com a estrada e a cidade antigas.
+- Conversas com escolhas: setas ou mouse para escolher, Enter ou clique para confirmar, 1–3 escolhem direto.
+- O ferido sob o eixo agora pergunta o que você vai fazer (levantar, marcar e chamar a patrulha, ou seguir).
+- Durante a luta não há mais cura passiva pela fome; fora de combate a vida volta devagar.
+- Detalhes e o que observar: `docs/DESENVOLVIMENTO.md`, seção 0.6.2.
 
 ## Novidades da 0.6.0 (identidade visual)
 - **Comece um Novo Jogo.** A estrada agora é um S largo; mundos criados antes da 0.6.0 ficam com a estrada

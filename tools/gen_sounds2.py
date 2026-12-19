@@ -283,6 +283,17 @@ def roar_full():
     return x
 
 
+def cricket():
+    # 0.6.2 (doc 008 §4): um grilo só, três trinados curtos (~4,6 kHz) com pausa; o coro vem do forest_night.
+    x = np.zeros(int(SR * 1.1))
+    for k in range(3):
+        d = 0.09
+        tt = t(d)
+        chirp = np.sin(2 * np.pi * 4600 * tt) * (0.6 + 0.4 * np.sin(2 * np.pi * 45 * tt))
+        place(x, chirp * env(len(tt), 0.01, 0.03) * 0.5, 0.05 + k * 0.16)
+    return x
+
+
 NEW = {
     "star_whistle": star_whistle, "thunder_far": thunder_far, "wave_rumble": wave_rumble,
     "axle_snap": axle_snap, "wood_impact": wood_impact, "canvas_flap": canvas_flap,
@@ -292,7 +303,7 @@ NEW = {
     "devourer_step": devourer_step, "root_snap": root_snap, "slab_fall": slab_fall,
     "devourer_inhale": devourer_inhale, "claw_whoosh": claw_whoosh, "ground_slam": ground_slam,
     "pillar_hit": pillar_hit, "pulse_muffled": pulse_muffled, "death_echo": death_echo,
-    "roar_full": roar_full,
+    "roar_full": roar_full, "cricket": cricket,
 }
 
 if __name__ == "__main__":

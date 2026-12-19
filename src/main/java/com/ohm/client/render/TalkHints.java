@@ -42,7 +42,12 @@ public final class TalkHints {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null || mc.options.hideGui) return;
-        boolean blocked = Cinema.active() || Subtitles.inConversation() || mc.screen != null;
+        var j = com.ohm.client.ClientState.journey();
+        // Doc 008: o balão some no último clique de Tess (transição para o Devorador) e durante a chegada à cidade.
+        boolean reserved = j.has(com.ohm.campaign.JourneyData.F_REUNION) && !j.has(com.ohm.campaign.JourneyData.F_BOSS_FIGHT)
+                && !j.has(com.ohm.campaign.JourneyData.F_BOSS_DEFEATED)
+                || j.has(com.ohm.campaign.JourneyData.F_HAVENFALL) && !j.has(com.ohm.campaign.JourneyData.F_CITY_DONE);
+        boolean blocked = Cinema.active() || Subtitles.inConversation() || mc.screen != null || reserved || com.ohm.client.InputGate.locked();
         Vec3 eye = mc.player.getEyePosition();
         Vec3 look = mc.player.getLookAngle();
         Entity best = null;

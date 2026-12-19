@@ -306,3 +306,90 @@ Só compilada (sem testes automáticos e sem abrir o jogo, como pedido). Prancha
 - **Estrada** (`Layout.pathLen`): gatilhos de pista medidos pelo caminho real (25 e 30 blocos do destroço).
 - **Sons**: 24 novos em `tools/gen_sounds2.py` (mescla no sounds.json; legendas em gen_lang).
 - **Mods**: `docs/MODS-0.6.1.md` (manifesto), `compat/FusionPack` + `tools/gen_fusion_pack.py`.
+
+## 0.6.2-claude — orientação GPT 008 (parecer 005 da 0.6.1)
+
+Validação desta versão: **uma** compilação incremental (sem erros) e revisão estática do diff. Nenhum teste automático,
+nenhum cliente ou servidor aberto, nenhuma captura. **Nada aqui foi visto em jogo**: tudo abaixo é código escrito,
+a conferir na partida do criador.
+
+### Skills usadas (`.claude/skills/`)
+ohm-engenharia (bloqueio central, traçado por mundo, persistência), ohm-dialogo (escolhas, falas da carruagem,
+do ferido, de Tessa e Tess), ohm-cena (queda da estrela, chegada de 14 s, câmera do Devorador), ohm-arte (vila murada,
+placas da Agulha), ohm-animacao-3d (saída 3D dos Rastejantes, poses de arraste e eco), ohm-combate (cura, eco atrasado,
+investida de arraste), ohm-campanha (consequências gravadas uma vez, mundos antigos), ohm-mods (Macaw's avaliados só
+em documento), ohm-otimizacao (blocos da Agulha só por ~3 s, vila sem atualizações de vizinho).
+
+### Pranchas do artbook consultadas
+havenfall (muralha, poço no mercado, estandarte azul com lanterna dourada, sacada de cobre, toldos listrados,
+escadaria até o templo no alto), silex (cristais sob a carapaça, patas em gancho), devorador e luta (garganta
+iluminada, pilares de defesa na arena), estrada (risco da estrela atrás das copas). caravana foi consultada na 0.6.1;
+gestos e capa **não** foram abertas nesta rodada.
+
+### Uma decisão concreta por área
+- **Entrada (§1)** — `client/InputGate.java`: um portão único para cena, conversa, escolha, intervalo entre cenas (4 ticks)
+  e espera do servidor. Teclas seguradas na entrada (inclusive remapeadas) só voltam depois de soltas; Espaço seguro não
+  pula nem avança. No chão zera a velocidade voluntária; no ar mantém gravidade.
+- **Retrato** — `hud/Portrait.java`: escala calculada pela altura do perfil (corpo transformado), letra inicial de reserva e
+  estado de render restaurado no `finally`.
+- **Escolhas (§4)** — `hud/ChoiceScreen.java` + `Talk.ask/choice`: teclado (↑↓/W S, 1–n, Enter/Espaço) e mouse, foco visível;
+  a tecla que revela o texto não confirma (a tela só abre depois da fala). O servidor valida sessão e escolha; cancelar ou
+  recarregar não decide nada.
+- **Carruagem** — duas pancadas junto à roda, a ferragem para (`@ferragem`), a terceira vem de baixo (`@pancada_baixo`, grilos
+  calam). Escolha A/B do doc; as duas rotas chegam ao "poço estava seco". Reflexo frio corre pela fivela de Tess (`@reflexo`).
+- **Estrela (§2)** — destino único: base da Agulha (`Cinema.needleBase()`) para trajetória, cauda, clarão, som e onda. O núcleo
+  toca o chão 4 ticks antes do clarão (`CONTACT`). Na abertura o risco entra já em movimento e com brilho crescente
+  (`hintGlow`), sem o liga/desliga de 16 ticks. FOV externo em curva contínua (`rideFov`).
+- **Agulha** — `SceneBuilder.needleShape` é a forma única: no traçado 7 o servidor só a constrói em `activateNeedle` (uma vez
+  por mundo, salva em `ohm_cena.needle`, chamada quando a carroça tomba ou a cena é pulada); o cliente mostra linhas de luz
+  no chão e as placas brotando da base (`WorldFx.needleRise`), com as inscrições aparecendo quando cada placa trava.
+- **Estrada (§3)** — `Layout.use(6|7)`: mundos salvos antes da 0.6.2 continuam no traçado 6; mundos novos usam o 7 (pistas a 25
+  e 50 blocos de caminho real, bloqueio a ~75–86, Tess ~20 depois). Servidor avisa o cliente (`layout:N`).
+- **Rastejantes** — o que foge também sai do chão (`emergeAndFlee`). Saída 3D em `RastejanteModel.emerge`: uma pata tateia,
+  a outra agarra a borda, tórax torce, carapaça empurra, barriga arrasta, traseiras empurram; lado e ritmo alternam por
+  indivíduo; lasca e som em cada apoio.
+- **Devorador** — câmera: bota (0–2 s), travelling lateral (2–4 s), arco baixo com seis patas e pilares (4–6 s), garganta e
+  rugido (6–7 s), deslize da pose real ao ombro (último segundo, ele já avança). O controle só volta em `INTRO_END`
+  (antes parava em 150 com o recuo indo até 159); primeiro golpe ≥ 1,6 s depois.
+- **Cura** — `Journey.tick`: a manutenção de fome mantém comida em 17 e saturação 0 (abaixo da regeneração natural); cura só
+  fora de combate, 1 PV a cada 3 s após 8 s sem dano e sem luta de chefe. Devorador segue com 150 PV.
+- **Fase 2** — "Eco atrasado" (`ECHO`): pata bate, fissuras âmbar em leque param nos pilares (mesmo teste de linha), 1,6 s depois
+  o impacto se repete só nelas (2 PV) e a garganta fica exposta. "Investida de arraste": escolhida de perto (≤ 11 blocos),
+  um gancho raspa, garupa baixa, ombro à frente, sulcos até o alcance real; a longa ergue os dois ganchos.
+  Bater no pilar continua atordoando.
+- **Ferido (§4)** — sem resgate automático: três respostas do doc. Levantar (esforço, pé solto, resgate). Marcar (pano vermelho
+  num mastro junto à roda + a marcação antiga por clique continua). Seguir (`F_INJURED_LEFT`; dá para voltar e socorrer,
+  e o socorro posterior prevalece). Na chegada: o ferido entra apoiado num guarda, ou dois guardas saem pela estrada,
+  ou uma maca vazia espera sob a torre.
+- **Perguntas opcionais** — Tessa (acidente) e Tess (Merrow) como opção separada de "Deixa pra lá"; Tessa chama uma vez por
+  aproximação (não a cada 6 s); fala dos grilos ao acordar; fala de Tess sobre os grilos depois do título.
+- **Havenfall (§5)** — `campaign/VillageBuilder.java` (traçado 7): ~145×115, muralha em elipse irregular que acompanha o
+  terreno (base de pedra, passarela, torres onde o muro vira), portão com duas torres, saída de serviço ao sul, hortas e
+  cercados fora do muro, rua curva até o mercado com poço, desvio para forja/estábulo/pátio, rota norte até a lateral da
+  Guilda, vielas subindo em terraços até botica e templo, 21 casas variadas, estandarte azul com lanterna dourada na fachada
+  e bandeira azul na cumeeira. `campaign/Havenfall.java` é a fachada usada por câmeras e Journey; mundos antigos mantêm
+  a cidade antiga (`HavenfallBuilder`, preso em x 252) e as construções do jogador.
+- **Chegada** — `Cinema.cityTick/city`: 14 s, sem falas agendadas; título uma vez pelo relógio da câmera (tick 214); grilos:
+  um, depois o coro. Até `city_done` nada de conversa, voz ou balão. Pular abre o portão e encerra sem fila pendente.
+
+### Mods candidatos (avaliados, não integrados)
+Macaw's Roofs 2.3.2, Macaw's Fences and Walls 1.1.2 e Macaw's Windows 2.4.2 (links no doc 008). Não baixados e não
+necessários: a vila usa só blocos do jogo. Se o criador aprovar, a ponte natural é trocar escadas/lajes de ardósia por
+telhados Macaw's em `VillageBuilder.roof` quando `ModList.isLoaded("mcwroofs")` — o progresso nunca dependerá deles.
+
+### Pendente
+- Serah Valen ainda não existe em jogo (a Guilda por dentro é da Q01): as falas dela sobre os nomes e o desaparecido
+  ficaram prontas no idioma (`ohm.fala.serah.desaparecido`), sem NPC.
+- Tessa agachada ao falar dos grilos: a fala e as pedras existem; a pose agachada não.
+- A patrulha da chegada não "carrega" a maca; mostra a variante pelo que está no quadro (ferido apoiado, guardas saindo,
+  maca vazia).
+- Precisa de **Novo Jogo** para ver o traçado 7, a Agulha nascendo e a vila nova. Mundos antigos seguem jogáveis.
+
+### Para observar na próxima partida
+1. Espaço segurado ao fim de uma conversa não pula a cena seguinte; andar/pular param de verdade na conversa.
+2. Na carruagem: as três pancadas, a escolha e a fivela brilhando; depois, o risco descendo até tocar o chão antes do clarão.
+3. Placas da Agulha brotando (só em mundo novo) e a onda saindo da base.
+4. Rastejante que foge saindo do chão; os do bloqueio um de cada vez.
+5. Devorador: câmera inteira até o ombro, sem corte em 7,5 s; sem cura passiva durante a luta; eco atrasado e arraste
+   na fase 2.
+6. Havenfall nova: dá para achar a Guilda pelo estandarte vindo do portão? Alguma casa invadindo rua ou muro?

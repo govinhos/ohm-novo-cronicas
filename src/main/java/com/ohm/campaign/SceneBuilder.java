@@ -36,7 +36,7 @@ import java.util.Random;
  * passagem do Rastejante, clareira e a Agulha Aethari (marco visível acima das copas).
  */
 public final class SceneBuilder {
-    public static final int SCENE_VERSION = 6; // 0.6.0: estrada em S e mata nova (exige campanha nova)
+    public static final int SCENE_VERSION = 7; // 0.6.2: traçado 7 (estrada longa, Agulha ativada pela estrela, Havenfall murada)
     private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
     private final ServerLevel level;
@@ -50,7 +50,14 @@ public final class SceneBuilder {
 
     /** Constrói se ainda não existe. Retorna o tempo gasto em ms (0 se já pronto). */
     public static long ensure(ServerLevel level) {
-        State st = level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(State::new, State::load), "ohm_cena");
+        State st = state(level);
+        if (st.version == 0 && !st.layoutSet) { // mundo novo: traçado 7; a Agulha só nasce quando a estrela toca o chão
+            st.layout = 7;
+            st.needle = false;
+            st.layoutSet = true;
+            st.setDirty();
+        }
+        Layout.use(st.layout);
         if (st.version >= SCENE_VERSION) {
             return 0;
         }
@@ -61,24 +68,49 @@ public final class SceneBuilder {
             OhmMod.LOGGER.warn("[OHM] Este mundo foi criado antes da 0.6.0 (estrada antiga). Comece um Novo Jogo para ver a estrada em S e a mata nova.");
         }
         if (st.version >= 1) {
+            // Mundo antigo: mantém o traçado 6, a Agulha e as construções do jogador; só completa o que faltava.
             if (st.version == 1) b.havenfall(); // mundo da 0.1.0: acrescenta o portão de Havenfall
             if (st.version < 4) { st.wreck = true; b.migrate4(); } // destroço antigo já existe
             else if (st.version < 5) b.reseatTess(); // 0.4.x: Tess parecia de pé sobre o banco
-            HavenfallBuilder hb = new HavenfallBuilder(level); // mundos antigos: acrescenta a cidade
-            hb.build();
-            city = hb.placed;
+            if (st.version < 6) {
+                HavenfallBuilder hb = new HavenfallBuilder(level); // mundos antigos: acrescenta a cidade
+                hb.build();
+                city = hb.placed;
+            }
         } else {
             b.build();
-            HavenfallBuilder hb = new HavenfallBuilder(level);
-            hb.build();
-            city = hb.placed;
+            city = Havenfall.build(level);
         }
         b.placed += city;
         st.version = SCENE_VERSION;
         st.setDirty();
         long ms = (System.nanoTime() - t0) / 1_000_000;
-        OhmMod.LOGGER.info("[OHM] Cenário de Eldhollow montado: {} blocos em {} ms", b.placed, ms);
+        OhmMod.LOGGER.info("[OHM] Cenário de Eldhollow montado: {} blocos em {} ms (traçado {})", b.placed, ms, st.layout);
         return ms;
+    }
+
+    static State state(ServerLevel level) {
+        return level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(State::new, State::load), "ohm_cena");
+    }
+
+    /** Traçado salvo do mundo (6 antigo, 7 novo); usado para avisar o cliente. */
+    public static int layout(ServerLevel level) {
+        return state(level).layout;
+    }
+
+    /**
+     * Ativa a Agulha uma vez por mundo (doc 008 §2): o chão da clareira já foi preparado em {@link #clearing()};
+     * a estrutura só passa a existir no instante em que a estrela toca a base. Pular ou recarregar cai aqui
+     * de novo e não duplica nada.
+     */
+    public static void activateNeedle(ServerLevel level) {
+        State st = state(level);
+        if (st.needle) return;
+        st.needle = true;
+        st.setDirty();
+        SceneBuilder b = new SceneBuilder(level);
+        b.needle();
+        OhmMod.LOGGER.info("[OHM] Agulha ativada pela queda da estrela ({} blocos)", b.placed);
     }
 
     // ------------------------------------------------------------------ util
@@ -109,13 +141,13 @@ public final class SceneBuilder {
         road();
         pass();
         clearing();
-        needle();
+        if (Layout.VERSION < 7) needle(); // traçado 7: a Agulha nasce na queda (activateNeedle)
         forest();
         undergrowth();
         waystones();
         interior();
         bossFissure();
-        havenfall();
+        if (Layout.VERSION < 7) havenfall(); // traçado 7: a vila murada tem o próprio portão
         riderTess(); // o destroço só nasce depois do tombamento (ver wreck)
         animals();
     }
@@ -148,7 +180,8 @@ public final class SceneBuilder {
 
     /** Constrói o destroço, o baú e os sobreviventes (uma vez), no instante em que a carroça tomba. */
     public static void wreck(ServerLevel level) {
-        State st = level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(State::new, State::load), "ohm_cena");
+        State st = state(level);
+        activateNeedle(level); // a estrela já tocou o chão quando a carroça tomba
         if (st.wreck) return;
         st.wreck = true;
         st.setDirty();
@@ -246,7 +279,7 @@ public final class SceneBuilder {
 
     /** Placas comerciais da Companhia nas curvas (voltadas para a estrada). */
     private void tradeSigns() {
-        int[] xs = {-34, 30, 88, 184};
+        int[] xs = {-34, 30, 88, Layout.VERSION >= 7 ? 160 : 184};
         for (int x : xs) {
             double cz = Layout.roadZ(x);
             int z = (int) Math.round(cz - 4.6);
@@ -261,13 +294,13 @@ public final class SceneBuilder {
         if (Math.abs(z - rz) < 7) {
             return true;
         }
-        if (x > Layout.CLEARING_X - 12 && Mth.square(x - 214) + Mth.square(z - rz) < 30 * 30) {
+        if (x > Layout.CLEARING_X - 12 && Mth.square(x - Layout.CLEARING_CENTER_X) + Mth.square(z - rz) < 30 * 30) {
             return true;
         }
         if (Math.abs(x - Layout.CRASH_X) < 10 && Math.abs(z - rz) < 12) {
             return true;
         }
-        return x > 136 && x < 170 && Math.abs(z - rz) < 16; // passagem rochosa
+        return x > Layout.PASS_X - 14 && x < Layout.PASS_X + 20 && Math.abs(z - rz) < 16; // passagem rochosa
     }
 
     private void forest() {
@@ -499,8 +532,8 @@ public final class SceneBuilder {
 
     /** Marcos de estrada: pedras com lanterna a cada 26 blocos (leitura de caminho à noite). */
     private void waystones() {
-        for (int x = -40; x < 200; x += 26) {
-            if (Math.abs(x - Layout.CRASH_X) < 8 || (x > 136 && x < 170)) {
+        for (int x = -40; x < Layout.PASS_X + 50; x += 26) {
+            if (Math.abs(x - Layout.CRASH_X) < 8 || (x > Layout.PASS_X - 14 && x < Layout.PASS_X + 20)) {
                 continue;
             }
             int z = (int) Math.round(Layout.roadZ(x) + ((x / 26) % 2 == 0 ? 3.6 : -3.6));
@@ -514,9 +547,10 @@ public final class SceneBuilder {
 
     // ------------------------------------------------------------------ passagem rochosa
     private void pass() {
-        for (int x = 136; x <= 170; x++) {
+        int p0 = (int) Layout.PASS_X - 14, p1 = (int) Layout.PASS_X + 20, pc = (int) Layout.PASS_X + 3;
+        for (int x = p0; x <= p1; x++) {
             double cz = Layout.roadZ(x);
-            double narrow = 1 - Math.abs(x - 153) / 17.0; // 1 no centro da passagem
+            double narrow = 1 - Math.abs(x - pc) / 17.0; // 1 no centro da passagem
             double half = 4.2 + (1 - narrow) * 6; // meia-largura livre
             for (int side = -1; side <= 1; side += 2) {
                 for (int k = 0; k < 9; k++) {
@@ -561,10 +595,11 @@ public final class SceneBuilder {
 
     // ------------------------------------------------------------------ clareira e marco
     private void clearing() {
-        for (int x = 186; x <= 246; x++) {
+        int cc = (int) Layout.CLEARING_CENTER_X;
+        for (int x = cc - 28; x <= cc + 32; x++) {
             double cz = Layout.roadZ(x);
             for (int z = (int) cz - 30; z <= cz + 30; z++) {
-                double d = Math.sqrt(Mth.square(x - 214) + Mth.square(z - cz));
+                double d = Math.sqrt(Mth.square(x - cc) + Mth.square(z - cz));
                 if (d > 28) {
                     continue;
                 }
@@ -587,6 +622,11 @@ public final class SceneBuilder {
      * ~46 blocos de altura, acima das copas (≈ y 90), para orientar o caminho desde o acidente.
      */
     private void needle() {
+        needleShape((p, st) -> set(p.getX(), p.getY(), p.getZ(), st), rng);
+    }
+
+    /** Forma da Agulha (servidor constrói; o cliente usa a mesma para as placas que brotam na queda, 0.6.2). */
+    public static void needleShape(java.util.function.BiConsumer<BlockPos, BlockState> out, Random rng) {
         BlockPos c = Layout.NEEDLE;
         int x0 = c.getX(), y0 = c.getY(), z0 = c.getZ();
         Block stone = OhmBlocks.AETHARI_STONE.get(), carved = OhmBlocks.AETHARI_CARVED.get();
@@ -595,10 +635,10 @@ public final class SceneBuilder {
             for (int dz = -7; dz <= 7; dz++) {
                 int a = Math.abs(dx), b = Math.abs(dz);
                 if (a + b <= 10) {
-                    set(x0 + dx, y0, z0 + dz, stone);
+                    put(out, x0 + dx, y0, z0 + dz, stone);
                 }
                 if (a + b <= 7 && a <= 5 && b <= 5) {
-                    set(x0 + dx, y0 + 1, z0 + dz, (a + b) % 4 == 0 ? carved : stone);
+                    put(out, x0 + dx, y0 + 1, z0 + dz, (a + b) % 4 == 0 ? carved : stone);
                 }
             }
         }
@@ -608,7 +648,7 @@ public final class SceneBuilder {
             int px = x0 + (int) Math.round(Math.cos(a) * 9), pz = z0 + (int) Math.round(Math.sin(a) * 9);
             int ph = 2 + (int) Math.abs(Math.round(Math.sin(i * 2.1) * 5)) + (i % 3 == 0 ? 3 : 0);
             for (int y = 0; y <= ph; y++) {
-                set(px, y0 + y, pz, y == ph - 1 && ph > 4 ? carved : (rng.nextInt(4) == 0 ? OhmBlocks.AEVYR_SLATE_MOSSY.get() : stone));
+                put(out, px, y0 + y, pz, y == ph - 1 && ph > 4 ? carved : (rng.nextInt(4) == 0 ? OhmBlocks.AEVYR_SLATE_MOSSY.get() : stone));
             }
         }
         // Fuste: 3×3 que afina para 1×1, com faixas entalhadas.
@@ -624,17 +664,17 @@ public final class SceneBuilder {
                         continue;
                     }
                     boolean band = y % 7 == 0 || (r == 1 && Math.abs(dx) + Math.abs(dz) == 1 && y % 7 == 3);
-                    set(x0 + dx, y0 + y, z0 + dz, band ? carved : stone);
+                    put(out, x0 + dx, y0 + y, z0 + dz, band ? carved : stone);
                 }
             }
         }
         // Coroa: quatro lâminas inclinadas em volta do núcleo.
         int cy = y0 + top + 1;
-        set(x0, cy, z0, OhmBlocks.AETHARI_CORE.get());
-        set(x0, cy + 1, z0, carved);
+        put(out, x0, cy, z0, OhmBlocks.AETHARI_CORE.get());
+        put(out, x0, cy + 1, z0, carved);
         for (Direction d : Direction.Plane.HORIZONTAL) {
             for (int s = 1; s <= 4; s++) {
-                set(x0 + d.getStepX() * (1 + s / 2), cy - 3 + s, z0 + d.getStepZ() * (1 + s / 2), s == 4 ? carved : stone);
+                put(out, x0 + d.getStepX() * (1 + s / 2), cy - 3 + s, z0 + d.getStepZ() * (1 + s / 2), s == 4 ? carved : stone);
             }
         }
         // Fragmentos suspensos (anel quebrado) a meia altura.
@@ -643,8 +683,12 @@ public final class SceneBuilder {
                 continue; // anel interrompido
             }
             double a = i * Math.PI / 6;
-            set(x0 + (int) Math.round(Math.cos(a) * 5), y0 + 32 + (i % 2), z0 + (int) Math.round(Math.sin(a) * 5), i % 3 == 0 ? carved : stone);
+            put(out, x0 + (int) Math.round(Math.cos(a) * 5), y0 + 32 + (i % 2), z0 + (int) Math.round(Math.sin(a) * 5), i % 3 == 0 ? carved : stone);
         }
+    }
+
+    private static void put(java.util.function.BiConsumer<BlockPos, BlockState> out, int x, int y, int z, Block b) {
+        out.accept(new BlockPos(x, y, z), b.defaultBlockState());
     }
 
     private void bossFissure() {
@@ -885,11 +929,21 @@ public final class SceneBuilder {
     public static final class State extends SavedData {
         int version;
         boolean wreck;
+        /** Traçado do mundo; mundos salvos antes da 0.6.2 continuam no 6. */
+        int layout = 6;
+        boolean layoutSet;
+        /** A Agulha já existe (mundos antigos: sim). */
+        boolean needle = true;
 
         static State load(CompoundTag tag, HolderLookup.Provider p) {
             State s = new State();
             s.version = tag.getInt("version");
             s.wreck = tag.getBoolean("wreck");
+            if (tag.contains("layout")) {
+                s.layout = tag.getInt("layout");
+                s.layoutSet = true;
+            }
+            if (tag.contains("needle")) s.needle = tag.getBoolean("needle");
             return s;
         }
 
@@ -897,6 +951,8 @@ public final class SceneBuilder {
         public CompoundTag save(CompoundTag tag, HolderLookup.Provider p) {
             tag.putInt("version", version);
             tag.putBoolean("wreck", wreck);
+            tag.putInt("layout", layout);
+            tag.putBoolean("needle", needle);
             return tag;
         }
     }

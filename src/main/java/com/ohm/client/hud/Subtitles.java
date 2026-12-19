@@ -76,6 +76,7 @@ public final class Subtitles {
         switch (kind) {
             case 0 -> {
                 if (dialogue.size() < 40) dialogue.add(l);
+                awaitAt = 0; // a resposta da escolha chegou
             }
             case 1 -> { l.start = now(); notice = l; }
             case 3 -> { l.start = now(); bark = l; Voices.speak(speaker, Component.translatable(key).getString()); }
@@ -213,8 +214,40 @@ public final class Subtitles {
     }
 
     private static boolean hasSpeech() {
-        for (Line l : dialogue) if (!l.key.startsWith("@")) return true;
+        for (Line l : dialogue) if (!l.key.startsWith("@") || l.key.startsWith("@escolha:")) return true;
         return false;
+    }
+
+    /** Quando o jogador escolheu e a resposta do servidor ainda não chegou (a sessão não fecha nesse intervalo). */
+    private static long awaitAt;
+
+    /** O jogador escolheu a opção {@code option}: some da fila e vai para o servidor validar. */
+    public static void choose(int choiceId, int option) {
+        Line d = dialogue.peek();
+        if (d == null || !d.key.startsWith("@escolha:" + choiceId + "|")) return;
+        dialogue.poll();
+        if (session == 0) {
+            // Conversa de cena (carruagem): sem consequência gravada, o roteiro local segue pela opção.
+            localChoice.accept(choiceId, option);
+            return;
+        }
+        awaitAt = now();
+        waitRelease = true;
+        PacketDistributor.sendToServer(new Payloads.Action("choice:" + session + ":" + choiceId, option));
+    }
+
+    /** Quem trata escolhas de conversas de cena (sem sessão no servidor). */
+    public static java.util.function.BiConsumer<Integer, Integer> localChoice = (a, b) -> { };
+
+    /** Esc na escolha: encerra a conversa sem decidir (nenhuma consequência é gravada). */
+    public static void cancelChoice() {
+        if (session == 0) {
+            // Em cena não há como sair sem resposta: reabre a escolha (nada é decidido pelo jogador).
+            return;
+        }
+        dialogue.clear();
+        Voices.cut();
+        if (session != 0) closeSession(false);
     }
 
     private static int shownLines;
@@ -300,6 +333,20 @@ public final class Subtitles {
         // Marcadores: "@pausa:N" (N ticks de silêncio) e "@x" (avisa quem escuta, sem mostrar nada).
         while (d != null && d.key.startsWith("@")) {
             if (d.start == 0) d.start = t;
+            if (d.key.startsWith("@escolha:")) {
+                // Escolha: fica no topo da fila até o jogador decidir (ChoiceScreen).
+                Minecraft mc0 = Minecraft.getInstance();
+                if (!(mc0.screen instanceof ChoiceScreen) && mc0.screen == null) {
+                    String[] parts = d.key.substring(9).split("\\|");
+                    try {
+                        String[] opts = java.util.Arrays.copyOfRange(parts, 1, parts.length);
+                        mc0.setScreen(new ChoiceScreen(Integer.parseInt(parts[0]), opts));
+                    } catch (RuntimeException ex) {
+                        dialogue.poll();
+                    }
+                }
+                break;
+            }
             if (d.key.startsWith("@pausa:")) {
                 long ms = Long.parseLong(d.key.substring(7)) * 50L;
                 if (t - d.start < ms) break;
@@ -311,7 +358,7 @@ public final class Subtitles {
             d = dialogue.peek();
         }
         if (d != null && d.key.startsWith("@")) d = null;
-        if (d == null && session != 0 && dialogue.isEmpty() && t - sessionAt > 600) closeSession();
+        if (d == null && session != 0 && dialogue.isEmpty() && t - sessionAt > 600 && (awaitAt == 0 || t - awaitAt > 2500)) closeSession();
         if (d != null) {
             if (d.start == 0) begin(d, t);
             int shown = revealed(d, t);

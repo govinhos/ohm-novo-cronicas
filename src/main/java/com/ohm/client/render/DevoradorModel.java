@@ -346,13 +346,33 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
                     body.zRot -= 0.12f * k;
                     body.y += 1.2f * k;
                     neck.yRot += 0.25f * k;
+                } else if (atk == Devorador.CHARGE && e.drag()) {
+                    // Investida de arraste (doc 008 §3): um gancho raspa o chão, a garupa baixa, o ombro vem à frente.
+                    body.y += 3.2f * k;
+                    body.xRot -= 0.28f * k;
+                    body.zRot += 0.16f * k;
+                    neck.xRot += 0.35f * k;
+                    neck.yRot -= 0.2f * k;
+                    legs[0].xRot += (0.5f + Mth.sin(t * 0.8f) * 0.25f) * k;  // gancho no chão, raspando
+                    shins[0].xRot -= 0.5f * k;
+                    legs[3].xRot -= 0.6f * k;                               // o outro dobrado junto ao peito
                 } else if (atk == Devorador.CHARGE) {
-                    // Garupa baixa (o peso vai para trás) e cava com as patas da frente.
+                    // Investida longa: garupa baixa e os DOIS ganchos erguidos (lê diferente do arraste).
                     body.y += 2.5f * k;
                     body.xRot -= 0.2f * k;
                     neck.xRot += 0.45f * k;
-                    legs[0].xRot += Mth.sin(t * 1.1f) * 0.6f * k;
-                    legs[3].xRot += Mth.sin(t * 1.1f + Mth.PI) * 0.6f * k;
+                    legs[0].xRot -= 1.1f * k;
+                    legs[3].xRot -= 1.1f * k;
+                    shins[0].xRot += 0.5f * k;
+                    shins[3].xRot += 0.5f * k;
+                } else if (atk == Devorador.ECHO) {
+                    // Eco atrasado: a pata dianteira sobe alto e o corpo pende para o outro lado antes da batida.
+                    legs[3].xRot -= 1.7f * k;
+                    legs[3].zRot += 0.3f * k;
+                    shins[3].xRot += 0.9f * k;
+                    body.zRot += 0.1f * k;
+                    body.y += 0.8f * k;
+                    neck.xRot += 0.3f * k;
                 } else if (atk == Devorador.PULSE) {
                     // Ergue o pescoço e o órgão incha, cada vez mais rápido.
                     neck.xRot -= 0.7f * k;
@@ -371,8 +391,15 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
                     neck.yRot -= 0.2f;
                 } else if (atk == Devorador.CHARGE) {
                     neck.xRot += 0.55f;
-                    body.y += 2;
+                    body.y += e.drag() ? 3 : 2;
+                    if (e.drag()) body.zRot += 0.14f; // ombro primeiro
                     for (int i = 0; i < 6; i++) legs[i].xRot += Mth.sin(ageInTicks * 1.4f + i * 1.3f) * 0.8f;
+                    if (e.drag()) legs[0].xRot = 0.6f; else { legs[0].xRot -= 0.9f; legs[3].xRot -= 0.9f; }
+                } else if (atk == Devorador.ECHO) {
+                    // Pata cravada depois da batida; o corpo espera a repetição.
+                    legs[3].xRot += 0.7f * Mth.clamp(1 - t / 6f, 0, 1);
+                    body.y += 1.2f;
+                    neck.xRot += 0.25f;
                 } else if (atk == Devorador.PULSE) {
                     body.y += 3;
                     organ.xScale = organ.yScale = organ.zScale = 1.9f;

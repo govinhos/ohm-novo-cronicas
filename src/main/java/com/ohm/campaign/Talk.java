@@ -23,7 +23,19 @@ import java.util.UUID;
  */
 @EventBusSubscriber(modid = OhmMod.MOD_ID)
 public final class Talk {
-    private record Session(int id, int npc, Runnable onEnd) {}
+    private static final class Session {
+        final int id, npc;
+        Runnable onEnd;
+        /** Escolhas abertas nesta sessão (id → quem trata). Cada uma vale uma vez. */
+        final Map<Integer, java.util.function.IntConsumer> choices = new HashMap<>();
+        final Map<Integer, Integer> optionCount = new HashMap<>();
+
+        Session(int id, int npc, Runnable onEnd) {
+            this.id = id;
+            this.npc = npc;
+            this.onEnd = onEnd;
+        }
+    }
 
     private static final Map<UUID, Session> open = new HashMap<>();
     /** Quantas vezes cada jogador já conversou: varia as respostas repetidas. */
@@ -59,6 +71,35 @@ public final class Talk {
         return true;
     }
 
+    /**
+     * Abre uma escolha na conversa atual (0.6.2, doc 008 §4). O cliente mostra as opções depois das falas já
+     * enfileiradas; a opção volta como {@code choice:<sessão>:<escolha>} e é validada aqui contra a sessão aberta.
+     * Nada é decidido por cancelamento ou recarga: sem resposta válida, a consequência não acontece.
+     */
+    public static void ask(ServerPlayer sp, int choiceId, java.util.function.IntConsumer onPick, String... optionKeys) {
+        Session s = open.get(sp.getUUID());
+        if (s == null) return;
+        s.choices.put(choiceId, onPick);
+        s.optionCount.put(choiceId, optionKeys.length);
+        PacketDistributor.sendToPlayer(sp, new Payloads.Say(0, "", "@escolha:" + choiceId + "|" + String.join("|", optionKeys)));
+    }
+
+    /** Troca o que acontece ao fim da sessão (a escolha pode mudar a consequência gravada no talk_end). */
+    public static void onEnd(ServerPlayer sp, Runnable r) {
+        Session s = open.get(sp.getUUID());
+        if (s != null) s.onEnd = r;
+    }
+
+    /** Resposta do cliente; pacotes de outra sessão, repetidos ou fora do intervalo são ignorados. */
+    public static void choice(ServerPlayer sp, int sessionId, int choiceId, int option) {
+        Session s = open.get(sp.getUUID());
+        if (s == null || s.id != sessionId) return;
+        java.util.function.IntConsumer c = s.choices.remove(choiceId);
+        Integer n = s.optionCount.remove(choiceId);
+        if (c == null || n == null || option < 0 || option >= n) return;
+        c.accept(option);
+    }
+
     /** Variação estável para falas repetidas (0..n-1), diferente da última vez. */
     public static int variant(ServerPlayer sp, int n) {
         return Math.floorMod(count.getOrDefault(sp.getUUID(), 0), n);
@@ -68,6 +109,7 @@ public final class Talk {
     public static void end(ServerPlayer sp, int id) {
         Session s = open.get(sp.getUUID());
         if (s == null || s.id != id) return;
+        if (!s.choices.isEmpty()) return; // escolha ainda aberta: o fim só vale depois dela
         open.remove(sp.getUUID());
         if (s.onEnd != null) s.onEnd.run();
     }

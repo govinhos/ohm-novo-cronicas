@@ -119,6 +119,7 @@ public class RastejanteModel extends HierarchicalModel<Rastejante> {
                 jawR.yRot = 0.7f;
                 for (int i = 0; i < 6; i++) shins[i].zRot += Mth.sin(age * 1.7f + i) * 0.25f;
             }
+            case Rastejante.EMERGE -> emerge(e, Mth.clamp(sa / Rastejante.EMERGE_TICKS, 0, 1), age);
             case Rastejante.BROKEN -> {
                 body.y += 3.5f;
                 head.xRot = 0.45f;
@@ -128,6 +129,36 @@ public class RastejanteModel extends HierarchicalModel<Rastejante> {
             }
             default -> { }
         }
+    }
+
+    /**
+     * Saída de baixo da estrada em 3D (doc 008 §3, skill ohm-animacao-3d): cristais rompem a crosta, uma pata
+     * dianteira tateia apoio enquanto a outra agarra a borda (contato fixo: a pata gira para baixo à medida que o
+     * corpo sobe), o tórax torce, a carapaça empurra a pedra, a barriga arrasta e as traseiras empurram.
+     * O lado que tateia e o ritmo alternam entre indivíduos.
+     */
+    private void emerge(Rastejante e, float k, float age) {
+        int side = e.emergeSide();
+        float rate = 0.55f + (e.getId() % 3) * 0.1f;
+        int probe = side > 0 ? 0 : 3, grip = side > 0 ? 3 : 0, rearP = side > 0 ? 2 : 5, rearG = side > 0 ? 5 : 2;
+        float a1 = Mth.clamp(k / 0.35f, 0, 1), a2 = Mth.clamp((k - 0.3f) / 0.4f, 0, 1), a3 = Mth.clamp((k - 0.65f) / 0.35f, 0, 1);
+        float sp = probe < 3 ? 1 : -1, sg = grip < 3 ? 1 : -1;
+        membrane.y -= 1.6f * (1 - a2);                       // cristais primeiro
+        body.xRot = -0.5f * (1 - a3);                         // a frente sai antes
+        head.xRot = 0.3f * (1 - a2);
+        legs[probe].xRot = -0.9f * a1 * (1 - a3) + Mth.sin(age * rate) * 0.45f * (1 - a2);
+        legs[probe].zRot = sp * (0.95f - 0.6f * a2);
+        shins[probe].zRot = -sp * (0.2f + 0.3f * Mth.sin(age * rate + 1) * (1 - a2));
+        legs[grip].xRot = -0.35f * (1 - k);
+        legs[grip].zRot = sg * (1.2f - 0.8f * k);             // gancho preso na borda
+        shins[grip].zRot = -sg * (1.05f - 0.65f * k);
+        body.yRot = side * 0.38f * Mth.sin(a2 * Mth.PI);      // tórax torce
+        carapace.zRot = side * 0.42f * Mth.sin(a2 * Mth.PI);  // a carapaça empurra a pedra
+        abdomen.xRot += 0.35f * a2 * (1 - a3);                // a barriga arrasta a terra
+        legs[rearP].xRot = 0.85f * Mth.sin(a3 * Mth.PI);      // as traseiras empurram, uma depois da outra
+        legs[rearG].xRot = 0.85f * Mth.sin(Mth.clamp(a3 * 1.4f - 0.4f, 0, 1) * Mth.PI);
+        legs[1].zRot *= 0.4f + 0.6f * a2;                     // as do meio vêm dobradas
+        legs[4].zRot *= 0.4f + 0.6f * a2;
     }
 
     private void anticipation(int atk, float k, float age) {

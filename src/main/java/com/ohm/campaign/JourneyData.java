@@ -25,7 +25,10 @@ public record JourneyData(int stage, int flags, int version) {
             F_PATH_CLUES = 1 << 16, F_FLEE = 1 << 17, F_BLOCK = 1 << 18, F_BLOCK_DONE = 1 << 19, F_REUNION = 1 << 20,
             F_RESCUED = 1 << 21, F_CITY_DONE = 1 << 22, F_WRECK_MARKED = 1 << 23,
             // 0.5.3: a fala do Núcleo foi lida até o fim
-            F_CORE_HEARD = 1 << 24;
+            F_CORE_HEARD = 1 << 24,
+            // 0.6.2 (doc 008 §4): ferido deixado para trás, chamada de Tessa, perguntas opcionais, grilos de volta
+            F_INJURED_LEFT = 1 << 25, F_TESSA_CALLED = 1 << 26, F_ASKED_TESSA = 1 << 27, F_ASKED_TESS = 1 << 28,
+            F_TESS_CRICKETS = 1 << 29;
 
     public static final JourneyData EMPTY = new JourneyData(NONE, 0, VERSION);
 

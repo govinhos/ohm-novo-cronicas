@@ -17,7 +17,9 @@ public final class Layout {
     public static final ResourceKey<Level> ELDHOLLOW = ResourceKey.create(Registries.DIMENSION, OhmMod.id("eldhollow"));
     public static final int GROUND = 64; // primeiro bloco de ar sobre o chão plano
 
-    public static final int MIN_X = -96, MAX_X = 260, MIN_Z = -72, MAX_Z = 72;
+    public static final int MIN_X = -96, MIN_Z = -72, MAX_Z = 72;
+    /** Fim do cenário de Eldhollow (cresce no traçado 7 para caber a estrada longa e a Havenfall nova). */
+    public static int MAX_X = 260;
 
     /**
      * Linha central da estrada. 0.6.0: percurso em S largo (duas curvas longas entre a partida e o acidente,
@@ -51,19 +53,60 @@ public final class Layout {
     public static final Vec3 INJURED = new Vec3(110.5, GROUND, roadZ(110) + 3.4);
     public static final BlockPos CHEST = BlockPos.containing(121, GROUND, roadZ(121) + 1); // na estrada, à vista
 
+    // ---------------------------------------------------------------- traçado (0.6.2, doc 008 §3)
+    /**
+     * Versão da geometria do mundo. 6 = estrada em S da 0.6.0 (bloqueio a ~41 blocos do destroço);
+     * 7 = estrada alongada (pistas a 25 e 50, bloqueio a 75–90, Tess 15–22 depois) e Havenfall nova.
+     * O servidor decide pelo dado salvo do mundo (SceneBuilder) e avisa o cliente ("layout:N").
+     */
+    public static int VERSION = 7;
+    /** Deslocamento da passagem e de tudo depois dela, por traçado. */
+    private static double DP, DC;
+
     // Passagem do Rastejante (fenda entre rochas)
-    public static final double PASS_X = 150;
-    public static final Vec3 FISSURE = new Vec3(152.5, GROUND, roadZ(152) + 9.5);
-    public static final double PASS_TRIGGER_X = 138, PASS_EXIT_X = 172;
+    public static double PASS_X, PASS_TRIGGER_X, PASS_EXIT_X;
+    public static Vec3 FISSURE;
+    /** Bloqueio: os dois da curva e o ponto de retorno depois de cair. */
+    public static double BLOCK_X, BLOCKER_A_X, BLOCKER_B_X, BLOCK_RESPAWN_X;
 
     // Clareira e marco Aethari
-    public static final double CLEARING_X = 196;
-    public static final BlockPos NEEDLE = new BlockPos(226, GROUND - 1, (int) Math.round(roadZ(226)) - 4);
-    public static final Vec3 TESS_CLEARING = new Vec3(204.5, GROUND, roadZ(204) + 4.5);
-    public static final Vec3 BOSS_FISSURE = new Vec3(222.5, GROUND, roadZ(222) + 10.5);
+    public static double CLEARING_X, CLEARING_CENTER_X;
+    public static BlockPos NEEDLE;
+    public static Vec3 TESS_CLEARING, BOSS_FISSURE;
 
     // Portões de Havenfall (fim do Capítulo Zero nesta versão)
-    public static final int HAVENFALL_X = 252;
+    public static int HAVENFALL_X;
+
+    static {
+        use(7);
+    }
+
+    /** Aplica o traçado do mundo (6 antigo, 7 novo). Idempotente. */
+    public static void use(int version) {
+        VERSION = version >= 7 ? 7 : 6;
+        DP = VERSION >= 7 ? 34 : 0;
+        DC = VERSION >= 7 ? 17 : 0;
+        PASS_X = 150 + DP;
+        FISSURE = new Vec3(152.5 + DP, GROUND, roadZ(152 + DP) + 9.5);
+        PASS_TRIGGER_X = 138 + DP;
+        PASS_EXIT_X = 172 + DP;
+        BLOCK_X = 158 + DP;
+        BLOCKER_A_X = 165.5 + DP;
+        BLOCKER_B_X = 169.5 + DP;
+        BLOCK_RESPAWN_X = 150 + DP;
+        CLEARING_X = 196 + DC;
+        CLEARING_CENTER_X = 214 + DC;
+        NEEDLE = new BlockPos((int) (226 + DC), GROUND - 1, (int) Math.round(roadZ(226 + DC)) - 4);
+        TESS_CLEARING = new Vec3(204.5 + DC, GROUND, roadZ(204 + DC) + 4.5);
+        BOSS_FISSURE = new Vec3(222.5 + DC, GROUND, roadZ(222 + DC) + 10.5);
+        HAVENFALL_X = (int) (252 + DC);
+        MAX_X = VERSION >= 7 ? HAVENFALL_X + 8 : 260;
+        PATH = null;
+    }
+
+    /** Distâncias de caminho dos gatilhos do prólogo, medidas pelo centro da pista a partir do destroço. */
+    public static double cluePath() { return 25; }
+    public static double fleePath() { return VERSION >= 7 ? 50 : 30; }
 
     private Layout() {}
 
@@ -90,8 +133,6 @@ public final class Layout {
 
     private static double[] PATH;
 
-    /** Distâncias de caminho dos gatilhos do prólogo (medidas a partir do destroço). */
-    public static final double CLUE_PATH = 25, FLEE_PATH = 30;
 
     public static Vec3 road(double x, double y) {
         return new Vec3(x, y, roadZ(x));

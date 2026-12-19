@@ -104,12 +104,13 @@ public final class WorldFx {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
             interiorWindows(mc, pose, buf, cam, pt);
             fall(mc, pose, buf, cam, pt);
+            needleRise(mc, pose, buf, cam, pt);
             chestBeacon(mc, pose, buf, cam, pt);
             float s = Cinema.signal(pt);
             float wave = Cinema.waveRadius(pt);
             if (s > 0 || wave > 0) {
                 pose.pushPose();
-                Vec3 top = new Vec3(Layout.NEEDLE.getX() + 0.5, Layout.NEEDLE.getY() + 46, Layout.NEEDLE.getZ() + 0.5);
+                Vec3 top = Cinema.waveCenter(); // 0.6.2: tudo nasce na base, onde o núcleo tocou o chão
                 pose.translate(top.x - cam.x, top.y - cam.y, top.z - cam.z);
                 signal(pose, buf, s, wave, Cinema.time(pt) + mc.level.getGameTime() * 0f + mc.player.tickCount + pt);
                 pose.popPose();
@@ -401,7 +402,7 @@ public final class WorldFx {
         if (f != null) {
             // Não é um objeto: é um risco frio que se desfia em filamentos à medida que desce.
             float scale = (float) Mth.clamp(f.distanceTo(cam) / 60.0, 1.0, 5.0);
-            float faint = Cinema.scene() == Cinema.Scene.OPENING ? 0.45f : 1f;
+            float faint = Cinema.scene() == Cinema.Scene.OPENING ? 0.45f * Cinema.hintGlow(pt) : 1f;
             float fray = Cinema.fallFray(pt);
             float len = 70 * scale;
             strip(pose, vc, cam, f, f.add(dir.scale(len)), 0.35f * scale, 0.95f, 0.97f, 1f, 0.9f * faint);
@@ -421,7 +422,7 @@ public final class WorldFx {
             pose.popPose();
         }
         if (imp > 0) {
-            Vec3 top = new Vec3(Layout.NEEDLE.getX() + 0.5, Layout.NEEDLE.getY() + 46, Layout.NEEDLE.getZ() + 0.5);
+            Vec3 top = Cinema.waveCenter();
             pose.pushPose();
             pose.translate(top.x - cam.x, top.y - cam.y, top.z - cam.z);
             float fade = (1 - imp) * (1 - imp);
@@ -429,11 +430,61 @@ public final class WorldFx {
             Matrix4f mt = pose.last().pose();
             ring(mt, vc, 5 + 80 * imp, 2.5f, 0.85f, 0.78f, 1f, 0.7f * fade);
             ring(mt, vc, 3 + 50 * imp, 1.2f, 1f, 1f, 1f, 0.6f * fade);
-            pose.translate(0, -20, 0);
-            ring(pose.last().pose(), vc, 4 + 60 * imp, 6f, 0.7f, 0.6f, 1f, 0.35f * fade);
+            ring(mt, vc, 4 + 60 * imp, 6f, 0.7f, 0.6f, 1f, 0.35f * fade);
             pose.popPose();
         }
         endNoFog(buf);
+    }
+
+    // ------------------------------------------------------------------ a Agulha brota (0.6.2)
+    private static java.util.List<Object[]> needleShape;
+
+    /**
+     * Doc 008 §2: no contato, linhas de luz abrem no chão; depois placas de pedra clara sobem da base e se
+     * encaixam, revelando as inscrições. Só visual, no traçado 7 e enquanto a Agulha ainda não existe no mundo
+     * (o servidor a ativa uma vez, quando a carroça tomba). Mesma forma do SceneBuilder.
+     */
+    private static void needleRise(Minecraft mc, PoseStack pose, MultiBufferSource.BufferSource buf, Vec3 cam, float pt) {
+        float lines = Cinema.groundLines(pt), rise = Cinema.needleRise(pt);
+        if (lines <= 0 && rise < 0) return;
+        Vec3 b = Cinema.waveCenter();
+        if (lines > 0) {
+            VertexConsumer vc = buf.getBuffer(RenderType.lightning());
+            for (int i = 0; i < 9; i++) {
+                double a = i * 0.698 + 0.3 * Math.sin(i * 2.3);
+                double len = (6 + 9 * ((i * 37) % 5) / 4.0) * lines;
+                Vec3 d = new Vec3(Math.cos(a), 0, Math.sin(a));
+                strip(pose, vc, cam, b.add(d.scale(1.2)), b.add(d.scale(1.2 + len)).add(0, 0.05, 0), 0.35f, 0.85f, 0.8f, 1f, 0.85f * lines);
+            }
+            endNoFog(buf);
+        }
+        if (rise < 0 || mc.level.getBlockState(Layout.NEEDLE.above(8)).isSolid()) return;
+        if (needleShape == null) {
+            java.util.List<Object[]> l = new java.util.ArrayList<>();
+            com.ohm.campaign.SceneBuilder.needleShape((p, st) -> l.add(new Object[] {p, st}), new java.util.Random(7));
+            needleShape = l;
+        }
+        BlockRenderDispatcher br = mc.getBlockRenderer();
+        BlockState stone = com.ohm.registry.OhmBlocks.AETHARI_STONE.get().defaultBlockState();
+        BlockPos c = Layout.NEEDLE;
+        for (Object[] o : needleShape) {
+            BlockPos p = (BlockPos) o[0];
+            BlockState st = (BlockState) o[1];
+            int dy = p.getY() - c.getY();
+            double r = Math.hypot(p.getX() - c.getX(), p.getZ() - c.getZ());
+            float delay = (float) (r * 0.03 + dy * 0.011);
+            float k = Mth.clamp((rise - delay) / 0.3f, 0, 1);
+            if (k <= 0) continue;
+            float e = k * k * (3 - 2 * k);
+            double off = -(1 - e) * (2.5 + dy * 0.6);
+            // As inscrições só aparecem quando a placa trava no lugar.
+            BlockState show = k < 1 && !st.is(stone.getBlock()) ? stone : st;
+            pose.pushPose();
+            pose.translate(p.getX() - cam.x, p.getY() + off - cam.y, p.getZ() - cam.z);
+            br.renderSingleBlock(show, pose, buf, 0xF000F0, OverlayTexture.NO_OVERLAY);
+            pose.popPose();
+        }
+        buf.endBatch();
     }
 
     /** Faixa voltada para a câmera entre dois pontos (rastro fino, sem volume). */
@@ -491,7 +542,6 @@ public final class WorldFx {
         if (wave > 0) {
             // A onda que corre pela mata até a carroça (o "ataque" do sinal).
             pose.pushPose();
-            pose.translate(0, -44, 0);
             Matrix4f mw = pose.last().pose();
             ring(mw, vc, wave, 9, 0.8f, 0.7f, 1f, 0.35f);
             ring(mw, vc, wave * 0.93f, 6, 0.6f, 0.5f, 0.95f, 0.18f);

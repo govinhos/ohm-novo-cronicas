@@ -62,6 +62,7 @@ public final class OhmSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> PULSE_MUFFLED = reg("pulse_muffled");
     public static final DeferredHolder<SoundEvent, SoundEvent> DEATH_ECHO = reg("death_echo");
     public static final DeferredHolder<SoundEvent, SoundEvent> ROAR_FULL = reg("roar_full");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CRICKET = reg("cricket");
 
     /** Vozes sem palavras (gen_sounds.py): uma frase = um grupo de 2 a 4 sílabas. "_q" sobe no fim (pergunta). */
     public static final String[] VOICES = {"hale", "tess", "tessa", "grave", "media", "aguda"};

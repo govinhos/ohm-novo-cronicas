@@ -54,12 +54,14 @@ public class Devorador extends PathfinderMob {
     // Estados
     public static final int INTRO = 0, WAIT = 1, CHASE = 2, WINDUP = 3, ACTIVE = 4, RECOVER = 5, STUNNED = 6;
     // Ataques
-    public static final int NONE = 0, CLAW = 1, CHARGE = 2, PULSE = 3;
+    public static final int NONE = 0, CLAW = 1, CHARGE = 2, PULSE = 3, ECHO = 4; // ECHO: eco atrasado (fase 2, doc 008 §3)
     /** {anúncio, ativo, recuperação} por ataque; a segunda linha é a fase 2. */
     /** {aviso, golpe, recuperação} em ticks. Avisos legíveis: garra 1,1 s, investida 1,6 s, pulso 2,4 s. */
-    private static final int[][] TIMING = {{0, 0, 0}, {22, 6, 22}, {32, 26, 30}, {48, 4, 20}};
+    private static final int[][] TIMING = {{0, 0, 0}, {22, 6, 22}, {32, 26, 30}, {48, 4, 20}, {20, 40, 24}};
     /** Fase 2: o ritmo muda (garra recupera mais rápido, investida avisa um pouco menos), o pulso fica igual. */
-    private static final int[][] TIMING2 = {{0, 0, 0}, {22, 6, 14}, {28, 26, 26}, {48, 4, 20}};
+    private static final int[][] TIMING2 = {{0, 0, 0}, {22, 6, 14}, {28, 26, 26}, {48, 4, 20}, {20, 40, 24}};
+    /** Eco atrasado: o impacto se repete 1,6 s depois do golpe, só na área marcada. */
+    private static final int ECHO_REPEAT = 32;
     /** Investida: trajetória travada 0,7 s antes da arrancada. */
     private static final int CHARGE_LOCK = 14;
     public static final float MAX_HP = 150; // 12–18 acertos bem aproveitados (hipótese; confirmar em partida real)
@@ -76,6 +78,8 @@ public class Devorador extends PathfinderMob {
     private static final EntityDataAccessor<Integer> HEAL_BLOCKED = SynchedEntityData.defineId(Devorador.class, EntityDataSerializers.INT);
     /** Fase 2 sincronizada: muda uma vez (a placa cai e fica no chão mesmo se ele se curar) até o reinício da luta. */
     private static final EntityDataAccessor<Boolean> PHASE2 = SynchedEntityData.defineId(Devorador.class, EntityDataSerializers.BOOLEAN);
+    /** Investida de arraste (curta): um gancho raspa o chão e a garupa baixa; a longa ergue os dois ganchos. */
+    private static final EntityDataAccessor<Boolean> DRAG = SynchedEntityData.defineId(Devorador.class, EntityDataSerializers.BOOLEAN);
 
     private Vec3 chargeDir = Vec3.ZERO;
     private final Set<UUID> hitThisAttack = new HashSet<>();
@@ -118,6 +122,7 @@ public class Devorador extends PathfinderMob {
         b.define(EXPOSED, 0);
         b.define(HEAL_BLOCKED, 0);
         b.define(PHASE2, false);
+        b.define(DRAG, false);
     }
 
     /** Ticks desde o início da emersão (sincronizado). */
@@ -129,12 +134,15 @@ public class Devorador extends PathfinderMob {
     public boolean healBlocked() { return entityData.get(HEAL_BLOCKED) > 0; }
     public boolean fighting() { return state() >= CHASE; }
     public boolean phase2() { return entityData.get(PHASE2); }
+    public boolean drag() { return entityData.get(DRAG); }
+    private final java.util.List<Vec3> echoMarks = new java.util.ArrayList<>();
 
     private int[] timing(int atk) {
         return (phase2 ? TIMING2 : TIMING)[atk];
     }
 
     private void setState(int s, int atk) {
+        if (s != WINDUP && s != ACTIVE) entityData.set(DRAG, false);
         entityData.set(STATE, s);
         entityData.set(ATTACK, atk);
         entityData.set(STATE_TICK, 0);
@@ -256,7 +264,7 @@ public class Devorador extends PathfinderMob {
         if (a == EMERGE) { sealPit(sl); sound(OhmSounds.DEVOURER_STEP.get(), 3.5f, 0.65f); }
         Player near = level().getNearestPlayer(this, 64);
         if (near != null && a >= EMERGE) face(near.position(), a >= 150 ? 6f : 2f);
-        if (near != null && a == 152) getNavigation().moveTo(near, 0.55);
+        if (near != null && a == ROAR_AT + 4) getNavigation().moveTo(near, 0.55); // já avança durante o deslize da câmera
         if (a == INTRO_END - 2) getNavigation().stop();
     }
 
@@ -344,6 +352,7 @@ public class Devorador extends PathfinderMob {
                     if (atk != NONE) {
                         getNavigation().stop();
                         hitThisAttack.clear();
+                        entityData.set(DRAG, atk == CHARGE && shortCharge);
                         setState(WINDUP, atk);
                         windupCue(sl, atk);
                     }
@@ -368,6 +377,15 @@ public class Devorador extends PathfinderMob {
                         }
                     }
                 }
+                if (atk == ECHO && t % 3 == 0) {
+                    // A pata dianteira sobe; poeira cai do gancho.
+                    Vec3 f = position().add(getLookAngle().multiply(1, 0, 1).normalize().scale(2.6));
+                    sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ROOTED_DIRT.defaultBlockState()), f.x, getY() + 2.5, f.z, 3, 0.3, 0.2, 0.3, 0);
+                }
+                if (atk == CHARGE && shortCharge && t % 3 == 1) {
+                    // Arraste: um gancho raspa o chão enquanto a garupa baixa.
+                    sound(OhmSounds.CRAWLER_SCRATCH.get(), 1.6f, 0.55f);
+                }
                 if (atk == PULSE && t == 1 && !coverShown) {
                     coverShown = true;
                     onFirstPulse.accept(this); // Tess aponta as pedras com glifo
@@ -391,6 +409,7 @@ public class Devorador extends PathfinderMob {
                     }
                     setState(ACTIVE, atk);
                     if (atk == PULSE) pulse(sl);
+                    if (atk == ECHO) echoSlam(sl);
                 }
             }
             case ACTIVE -> active(sl, p, t);
@@ -436,7 +455,7 @@ public class Devorador extends PathfinderMob {
     /** DEVORADOR-002: primeiro ciclo previsível (garra → investida → pulso); depois nunca repete o mesmo golpe seguido. */
     private int choose(ServerPlayer p, double d) {
         boolean los = hasLineOfSight(p);
-        boolean canClaw = d < 5.0, canCharge = d > 7 && d < 22 && los, canPulse = d < PULSE_RADIUS + 2;
+        boolean canClaw = d < 5.0, canCharge = (phase2 ? d > 4.5 : d > 7) && d < 22 && los, canPulse = d < PULSE_RADIUS + 2;
         int pick = NONE;
         if (attacksDone < 3) {
             // Ensina na ordem; se falta distância para o golpe da vez, reposiciona em vez de trocar de golpe.
@@ -469,7 +488,9 @@ public class Devorador extends PathfinderMob {
         }
         if (pick == NONE) {
             boolean pulseTurn = phase2 ? attacksDone % 2 == 1 : attacksDone % 3 == 2;
-            if (pulseTurn && canPulse && lastAtk != PULSE) pick = PULSE;
+            boolean echoTurn = phase2 && attacksDone % 4 == 0 && d < 9;
+            if (echoTurn && lastAtk != ECHO) pick = ECHO;
+            else if (pulseTurn && canPulse && lastAtk != PULSE) pick = PULSE;
             else if (canClaw && lastAtk != CLAW) pick = CLAW;
             else if (canCharge && lastAtk != CHARGE) pick = CHARGE;
             else if (canPulse && lastAtk != PULSE) pick = PULSE;
@@ -478,7 +499,7 @@ public class Devorador extends PathfinderMob {
             cooldown = 10; // fora de alcance ou evitando repetir: reposiciona
             return NONE;
         }
-        if (pick == CHARGE && attacksDone >= 3) shortCharge = phase2 && (chargesP2++ % 2 == 1); // fase 2: longa, curta, longa…
+        if (pick == CHARGE && attacksDone >= 3) shortCharge = phase2 && d <= 11; // fase 2: arraste curto de perto, longa de longe
         else if (pick == CHARGE && retreatTries != 0) shortCharge = false;
         attacksDone++;
         lastAtk = pick;
@@ -543,11 +564,67 @@ public class Devorador extends PathfinderMob {
                 return;
             }
             case PULSE -> { }
+            case ECHO -> echoTick(sl, t);
             default -> { }
         }
         if (t >= tm[1]) {
             setState(RECOVER, atk);
             if (atk == PULSE) entityData.set(EXPOSED, phase2 ? EXPOSE_AFTER_PULSE_P2 : EXPOSE_AFTER_PULSE);
+            if (atk == ECHO) entityData.set(EXPOSED, 50); // depois da repetição, a garganta fica ao alcance
+        }
+    }
+
+    /**
+     * Eco atrasado (doc 008 §3): a pata bate, fissuras acendem em leque e param nos pilares (mesmo teste de
+     * cobertura); 1,6 s depois o impacto se repete só na área marcada, 2 PV.
+     */
+    private void echoSlam(ServerLevel sl) {
+        echoMarks.clear();
+        Vec3 look = getLookAngle().multiply(1, 0, 1).normalize();
+        Vec3 o = position().add(look.scale(2.8));
+        sound(OhmSounds.GROUND_SLAM.get(), 3.0f, 0.9f);
+        sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ROOTED_DIRT.defaultBlockState()), o.x, Layout.GROUND + 0.2, o.z, 24, 0.6, 0.1, 0.6, 0.15);
+        double base = Math.atan2(look.z, look.x);
+        for (int i = -3; i <= 3; i++) {
+            double a = base + Math.toRadians(i * 11);
+            Vec3 dir = new Vec3(Math.cos(a), 0, Math.sin(a));
+            for (double r = 1; r <= 9; r += 0.8) {
+                Vec3 pnt = o.add(dir.scale(r));
+                Vec3 from = new Vec3(o.x, Layout.GROUND + 0.5, o.z), to = new Vec3(pnt.x, Layout.GROUND + 0.5, pnt.z);
+                var hit = sl.clip(new net.minecraft.world.level.ClipContext(from, to, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                        net.minecraft.world.level.ClipContext.Fluid.NONE, this));
+                if (hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS) break; // o pilar corta a fissura
+                echoMarks.add(new Vec3(pnt.x, Layout.GROUND, pnt.z));
+            }
+        }
+    }
+
+    private void echoTick(ServerLevel sl, int t) {
+        if (t < ECHO_REPEAT && t % 3 == 0) {
+            // Fissuras acesas (âmbar = área do eco), mais fortes perto da repetição.
+            float k = t / (float) ECHO_REPEAT;
+            for (Vec3 m : echoMarks) {
+                if (random.nextFloat() > 0.35f + 0.5f * k) continue;
+                sl.sendParticles(new DustParticleOptions(new Vector3f(0.95f, 0.66f, 0.30f), 1.1f), m.x, m.y + 0.1, m.z, 1, 0.25, 0, 0.25, 0);
+            }
+            if (t == 15) sound(OhmSounds.QUAKE.get(), 1.5f, 1.6f);
+        }
+        if (t == ECHO_REPEAT) {
+            sound(OhmSounds.GROUND_SLAM.get(), 3.0f, 0.7f);
+            for (Vec3 m : echoMarks) {
+                if (random.nextInt(3) == 0) sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ROOTED_DIRT.defaultBlockState()),
+                        m.x, m.y + 0.2, m.z, 3, 0.3, 0.2, 0.3, 0.1);
+            }
+            for (ServerPlayer pl : sl.players()) {
+                if (!pl.onGround()) continue;
+                for (Vec3 m : echoMarks) {
+                    if (Math.hypot(pl.getX() - m.x, pl.getZ() - m.z) < 0.95) {
+                        strike(pl, 2, 0.4, 0.25);
+                        break;
+                    }
+                }
+            }
+            echoMarks.clear();
         }
     }
 

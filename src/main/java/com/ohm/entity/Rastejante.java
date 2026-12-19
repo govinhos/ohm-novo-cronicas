@@ -135,10 +135,46 @@ public class Rastejante extends PathfinderMob {
                 if (stateTime % 8 == 0) playSound(OhmSounds.CRAWLER_STEP.get(), 0.8f, 0.8f); // barriga arrasta
             }
         }
+        // Cada apoio das patas lasca a borda e soa (lados alternados; o ritmo varia por indivíduo).
+        if (level() instanceof ServerLevel sl2) {
+            int rate = 5 + getId() % 3;
+            if (stateTime > 4 && stateTime < EMERGE_TICKS - 4 && stateTime % rate == 0) {
+                int s2 = emergeSide() * ((stateTime / rate) % 2 == 0 ? 1 : -1);
+                float yr = getYRot() * Mth.DEG_TO_RAD;
+                Vec3 right = new Vec3(Mth.cos(yr), 0, Mth.sin(yr)).scale(0.9 * s2);
+                Vec3 fwd = Vec3.directionFromRotation(0, getYRot()).scale(stateTime < 25 ? 0.8 : -0.4);
+                Vec3 c = position().add(right).add(fwd);
+                sl2.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.COBBLESTONE.defaultBlockState()), c.x, getY() + 0.1, c.z, 4, 0.12, 0.05, 0.12, 0.08);
+                playSound(OhmSounds.CRAWLER_STEP.get(), 0.6f, 1.05f + 0.1f * (stateTime % 3));
+            }
+        }
         if (stateTime >= EMERGE_TICKS) {
+            if (fleeAfter != null) {
+                Vec3 to = fleeAfter;
+                fleeAfter = null;
+                flee(to);
+                return;
+            }
             setInvulnerable(false);
             enter(IDLE, NONE);
         }
+    }
+
+    private Vec3 fleeAfter;
+
+    /** Doc 008 §3: o que foge também sai de baixo da estrada (EMERGE → FLEE), já virado para onde vai correr. */
+    public void emergeAndFlee(Vec3 to) {
+        fleeAfter = to;
+        Vec3 d = to.subtract(position());
+        setYRot((float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90f);
+        yBodyRot = yHeadRot = getYRot();
+        entityData.set(PROLOGUE, true);
+        beginEmerge();
+    }
+
+    /** Lado que tateia na saída (o outro agarra a borda); alterna entre indivíduos. */
+    public int emergeSide() {
+        return (getId() & 1) == 0 ? 1 : -1;
     }
 
     /** Cruza a estrada fugindo e some na rocha: ambiente, não conta como combate. */

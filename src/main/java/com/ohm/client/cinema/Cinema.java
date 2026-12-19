@@ -46,7 +46,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class Cinema {
     public enum Scene { NONE, OPENING, CREATION, RIDE, BOSS, ARRIVAL, CITY, TALK }
 
-    public static final int OPENING_LEN = 240, RIDE_LEN = 460, BOSS_LEN = 340, ARRIVAL_LEN = 300, CITY_LEN = 1110;
+    public static final int OPENING_LEN = 240, RIDE_LEN = 460, BOSS_LEN = 340, ARRIVAL_LEN = 300;
     /** Queda do céu: começa, toca a Agulha; a onda sai dela e alcança a carroça. */
     public static final int FALL_START = 438, FALL_HIT = 516, WAVE_HIT = 578; // 0.6.1: uma só queda, da saída da lona ao impacto
     /** Fronteira do interior da carroça: a cena só sai dele quando a última fala é confirmada (sem cronômetro). */
@@ -135,9 +135,40 @@ public final class Cinema {
         return Layout.road(Layout.RIDE_START_X + WAGON_SPEED * 72, Layout.GROUND).add(0.3, 0.3, 3.4);
     }
 
-    /** Centro da onda do sinal (topo da Agulha). */
+    /** Centro da onda do sinal: a base da Agulha, onde o núcleo toca o chão (doc 008 §2). */
     public static Vec3 waveCenter() {
-        return needleTop();
+        return needleBase();
+    }
+
+    /** Base da Agulha no chão (destino único de trajetória, cauda, clarão, som e onda). */
+    public static Vec3 needleBase() {
+        return new Vec3(Layout.NEEDLE.getX() + 0.5, Layout.GROUND + 0.6, Layout.NEEDLE.getZ() + 0.5);
+    }
+
+    /** O núcleo toca o chão alguns quadros antes do clarão (contato visível). */
+    public static final int CONTACT = FALL_HIT - 4;
+
+    /** Placas de pedra clara brotando da base depois do contato (0..1); só no traçado 7, antes de a Agulha existir. */
+    public static float needleRise(float partial) {
+        if (scene != Scene.RIDE || Layout.VERSION < 7) return -1;
+        float t = rt(partial);
+        if (t < FALL_HIT) return -1;
+        return Mth.clamp((t - FALL_HIT - 8) / 44f, 0, 1);
+    }
+
+    /** Linhas de luz abrindo no chão a partir da base (0..1), antes das placas. */
+    public static float groundLines(float partial) {
+        if (scene != Scene.RIDE) return 0;
+        float t = rt(partial);
+        if (t < CONTACT) return 0;
+        return Mth.clamp((t - CONTACT) / 14f, 0, 1) * Mth.clamp(1 - (t - FALL_HIT - 50) / 20f, 0, 1);
+    }
+
+    /** Brilho do risco na abertura: entra já em movimento atrás de um galho e cresce; nada pisca. */
+    public static float hintGlow(float partial) {
+        if (scene != Scene.OPENING) return 1;
+        float u = ticks + partial;
+        return Mth.clamp((u - (OPEN_HINT - 12)) / 18f, 0, 1) * Mth.clamp((OPEN_HINT + 34 - u) / 10f, 0, 1);
     }
 
     /** Planos em que o céu precisa de uma fresta limpa (o risco frio, a queda e a onda). */
@@ -222,6 +253,8 @@ public final class Cinema {
         titlePending = false;
         crickets = true;
         queued = false;
+        ironStill = false;
+        glintAt = -1;
         mc.options.setCameraType(CameraType.FIRST_PERSON);
         // O aviso de tutorial do Minecraft ("Move with W, A, S and D") não aparece na campanha.
         mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
@@ -268,6 +301,7 @@ public final class Cinema {
     public static void stop() {
         Minecraft mc = Minecraft.getInstance();
         com.ohm.client.fx.TrackedSound.stopAll(); // nenhum som contínuo sobra depois de pular/terminar
+        if (scene != Scene.NONE) com.ohm.client.InputGate.sceneEnded();
         if (scene != Scene.NONE) com.ohm.compat.EpicFightBridge.resume();
         scene = Scene.NONE;
         if (mc.player != null) mc.setCameraEntity(mc.player);
@@ -291,7 +325,7 @@ public final class Cinema {
         if (!ready()) return; // segura o primeiro quadro até o terreno chegar
         prevTicks = ticks;
         // Havenfall: percurso comprimido (4x) e congelado durante a leitura; o céu e o título em ritmo normal.
-        step = scene != Scene.CITY ? 1 : Subtitles.speaking() ? 0 : ticks < 880 ? 6 : cityTitleAt >= 0 ? 1 : 2;
+        step = 1; // 0.6.2: a chegada tem relógio próprio de 14 s, sem falas que o congelem
         ticks += step;
         shake *= 0.85f;
         fovKick *= 0.86f;
@@ -328,7 +362,15 @@ public final class Cinema {
 
     // ---- interior da viagem: conversa com Tess, no ritmo da leitura
     private static int intShot, tailAt = -1;
-    private static boolean crickets = true, queued;
+    private static boolean crickets = true, queued, ironStill;
+    private static int glintAt = -1;
+
+    /** Reflexo correndo pela fivela de Tess (0..1) ou -1. */
+    public static float buckleGlint(float partial) {
+        if (scene != Scene.RIDE || glintAt < 0 || ticks >= INT_LEN) return -1;
+        float u = (ticks + partial - glintAt) / 16f;
+        return u < 0 || u > 1 ? -1 : u;
+    }
     private static int cityTitleAt = -1, cityEndAt = -1;
     private static boolean titlePending;
 
@@ -353,7 +395,17 @@ public final class Cinema {
             return;
         }
         if (m.equals("titulo")) {
-            if (scene == Scene.CITY && cityTitleAt < 0) titlePending = true; // só quando o céu estiver enquadrado
+            // 0.6.2: o título da cidade não depende mais da fila de falas (sai do relógio da câmera).
+            return;
+        }
+        if ((m.equals("pedras") || m.equals("esforco")) && mc.level != null && mc.player != null) {
+            // Pedras se mexem sob a estrada / o eixo range enquanto o viajante levanta.
+            boolean lift = m.equals("esforco");
+            mc.level.playLocalSound(mc.player.getX(), mc.player.getY() - (lift ? 0 : 1), mc.player.getZ(),
+                    lift ? OhmSounds.AXLE_CREAK.get() : OhmSounds.GRAVEL_BURST.get(), net.minecraft.sounds.SoundSource.AMBIENT,
+                    lift ? 0.9f : 0.45f, lift ? 0.8f : 1.2f, false);
+            if (lift) mc.level.playLocalSound(mc.player.getX(), mc.player.getY(), mc.player.getZ(), OhmSounds.WOOD_IMPACT.get(),
+                    net.minecraft.sounds.SoundSource.AMBIENT, 0.6f, 1.1f, false);
             return;
         }
         if (scene != Scene.RIDE) return;
@@ -361,17 +413,55 @@ public final class Cinema {
         else if (m.equals("pedra")) { ui(OhmSounds.WAGON_CREAK.get(), 0.6f, 0.7f); shake = Math.max(shake, 0.25f); }
         else if (m.equals("batida")) { ui(OhmSounds.QUAKE.get(), 0.5f, 0.45f); shake = Math.max(shake, 0.12f); }
         else if (m.equals("grilos")) crickets = false;
+        else if (m.equals("pancada")) { ui(OhmSounds.WOOD_IMPACT.get(), 1.5f, 0.35f); shake = Math.max(shake, 0.05f); }
+        else if (m.equals("pancada_baixo")) {
+            // O chão vibra: os grilos calam de uma vez (doc 008 §4).
+            ui(OhmSounds.DEVOURER_STEP.get(), 1.3f, 0.5f);
+            shake = Math.max(shake, 0.14f);
+            crickets = false;
+            mc.getSoundManager().stop(OhmSounds.FOREST_NIGHT.get().getLocation(), null);
+            mc.getSoundManager().stop(OhmSounds.CRICKET.get().getLocation(), null);
+        }
+        else if (m.equals("ferragem")) ironStill = true; // a ferragem para de vibrar entre a 2ª e a 3ª pancada
+        else if (m.equals("reflexo")) glintAt = ticks;
         else if (m.equals("fim") && tailAt < 0) tailAt = ticks;
     }
 
+    /**
+     * Conversa da carruagem (doc 008 §4): duas pancadas junto à roda, a ferragem cala, a terceira vem de baixo da
+     * estrada. Tess liga o som ao poço de Merrow e o viajante escolhe como perguntar; as duas rotas chegam ao
+     * "poço estava seco". O mistério de Merrow continua para a Q03.
+     */
     private static final String[][] CONVERSA = {
-        {"@plano:0"}, {"ohm.npc.tess", "ohm.fala.int.1"},
-        {"@plano:3"}, {"%jogador", "ohm.fala.int.2"},
-        {"@plano:2"}, {"ohm.npc.tess", "ohm.fala.int.3"},
+        {"@plano:0"}, {"@pancada"}, {"@pausa:9"}, {"@pancada"}, {"@ferragem"}, {"@pausa:16"}, {"@pancada_baixo"}, {"@pausa:10"},
+        {"ohm.npc.tess", "ohm.fala.int.1"},
+        {"@escolha:1|ohm.fala.int.opA|ohm.fala.int.opB"},
+    };
+    private static final String[][] ROTA_A = {
+        {"@plano:3"}, {"%jogador", "ohm.fala.int.opA"},
+        {"@plano:0"}, {"ohm.npc.tess", "ohm.fala.int.3a"},
+    };
+    private static final String[][] ROTA_B = {
+        {"@plano:3"}, {"%jogador", "ohm.fala.int.opB"},
+        {"@plano:0"}, {"ohm.npc.tess", "ohm.fala.int.3b"},
+    };
+    private static final String[][] FECHO = {
         {"@plano:3"}, {"%jogador", "ohm.fala.int.4"},
         {"@plano:0"}, {"ohm.npc.tess", "ohm.fala.int.5"},
-        {"@batida"}, {"@grilos"}, {"@fim"},
+        {"@reflexo"}, {"@pausa:14"}, {"@batida"}, {"@fim"},
     };
+
+    static {
+        Subtitles.localChoice = (id, opt) -> {
+            if (id != 1 || scene != Scene.RIDE) return;
+            for (String[][] part : new String[][][] {opt == 0 ? ROTA_A : ROTA_B, FECHO}) {
+                for (String[] l : part) {
+                    if (l.length == 1) Subtitles.say(0, "", l[0]);
+                    else Subtitles.say(0, l[0], l[1]);
+                }
+            }
+        };
+    }
 
     /** Cascos alternados (esquerdo/direito, quatro tempos), rangido do eixo e lona de vez em quando. */
     private static void wagonBeat(Minecraft mc, int t, float vol) {
@@ -390,7 +480,7 @@ public final class Cinema {
     private static Vec3 waveFront() {
         if (scene != Scene.RIDE) return null;
         float k = Mth.clamp((rt(0) - (WAVE_HIT - 60)) / 60f, 0, 1);
-        return needleTop().lerp(wagonPos(0), k);
+        return needleBase().lerp(wagonPos(0), k);
     }
 
     private static void rideTick(Minecraft mc) {
@@ -399,7 +489,8 @@ public final class Cinema {
             float duck = Subtitles.speaking() ? 0.55f : 1f; // fundo abaixa enquanto alguém fala
             if (ticks % 34 == 0) ui(OhmSounds.WAGON_WHEELS.get(), 1f, 0.3f * duck);
             if (ticks % 200 == 20 && crickets) ui(OhmSounds.FOREST_NIGHT.get(), 1f, 0.35f * duck);
-            wagonBeat(mc, ticks, 0.16f * duck);
+            if (ticks % 47 == 11 && crickets) ui(OhmSounds.CRICKET.get(), 0.9f + (ticks % 3) * 0.08f, 0.25f * duck); // grilos encobrem as rodas
+            wagonBeat(mc, ticks, (ironStill ? 0.04f : 0.16f) * duck);
             // Respira antes da primeira fala.
             if (ticks == 30 && !queued) {
                 queued = true;
@@ -491,38 +582,32 @@ public final class Cinema {
         return comfortValue;
     }
 
+    /**
+     * Chegada a Havenfall em 14 s (doc 008 §5), sem falas agendadas: campos e perímetro aceso (0–3 s),
+     * sob a torre do portão com a patrulha (3–6 s), mercado, martelo da forja e estandarte da Guilda (6–10 s),
+     * subida sobre os telhados, um grilo, depois o coro, céu e título (10–14 s). O título sai uma vez, do relógio.
+     */
+    public static final int CITY_LEN = 280, CITY_TITLE = 214;
+
     private static void cityTick(Minecraft mc) {
         if (cross(1)) ui(OhmSounds.MOTIF_WAGON.get(), 0.9f, 0.8f);
-        if (cross(40)) {
+        if (cross(44)) {
             PacketDistributor.sendToServer(new Payloads.Action("city_gate", 0));
             ui(net.minecraft.sounds.SoundEvents.WOODEN_DOOR_OPEN, 0.5f, 1f);
             ui(net.minecraft.sounds.SoundEvents.CHAIN_PLACE, 0.6f, 0.8f);
-            shake = 0.25f * comfort();
+            shake = 0.2f * comfort();
         }
-        boolean rescued = ClientState.journey().has(JourneyData.F_RESCUED);
-        if (cross(190)) Subtitles.say(0, "ohm.npc.guarda", "ohm.fala.cidade.guarda");
-        boolean marked = ClientState.journey().has(JourneyData.F_WRECK_MARKED);
-        if (cross(400)) Subtitles.say(0, "ohm.npc.patrulheiro", rescued ? "ohm.fala.cidade.patrulha.resgate"
-                : marked ? "ohm.fala.cidade.patrulha.marca" : "ohm.fala.cidade.patrulha");
-        if (cross(540)) ui(net.minecraft.sounds.SoundEvents.ANVIL_USE, 1.3f, 0.6f);          // último martelo da forja
-        if (cross(660)) ui(net.minecraft.sounds.SoundEvents.CHAIN_PLACE, 0.8f, 0.9f);        // corrente do poço...
-        if (cross(668)) ui(net.minecraft.sounds.SoundEvents.BUCKET_FILL, 0.8f, 1f);          // ...o balde toca a água
-        if (cross(700)) ui(net.minecraft.sounds.SoundEvents.BUCKET_FILL, 0.6f, 0.35f);       // ...e só depois o poço devolve o som (eco normal)
-        if (titlePending && ticks >= 1000) { titlePending = false; cityTitleAt = ticks; cityEndAt = ticks + 110; }
-        if (cross(800) || cross(830) || cross(860)) ui(net.minecraft.sounds.SoundEvents.BELL_BLOCK, 0.8f, 0.7f);
-        if (cross(880)) {
-            ui(OhmSounds.STARS_FADE.get(), 0.7f, 0.9f);
-            // Tess percebe o silêncio; só depois da última fala o título aparece.
-            Subtitles.say(0, "ohm.npc.tess", "ohm.fala.cidade.escuta");
-            Subtitles.say(0, "%jogador", "ohm.fala.cidade.oque");
-            Subtitles.say(0, "ohm.npc.tess", "ohm.fala.cidade.grilos");
-            Subtitles.say(0, "", "@pausa:30");
-            Subtitles.say(0, "", "@titulo");
-        }
-        if (ticks > 900 && cityTitleAt >= 0 && (ticks - cityTitleAt) % 60 == 5 && ticks - cityTitleAt < 150) ui(OhmSounds.FOREST_NIGHT.get(), 1.2f, 0.4f);
-        boolean skip = ticks > 30 && skipCheck(mc);
-        if (skip || (cityEndAt >= 0 && ticks >= cityEndAt && !Subtitles.speaking())) {
-            if (ticks < 40) PacketDistributor.sendToServer(new Payloads.Action("city_gate", 0));
+        if (cross(78)) ui(net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_CHAIN.value(), 0.9f, 0.5f); // a patrulha se vira para a carroça
+        if (cross(132) || cross(146) || cross(160)) ui(net.minecraft.sounds.SoundEvents.ANVIL_USE, 1.25f, 0.45f); // martelo da forja
+        if (cross(176)) ui(net.minecraft.sounds.SoundEvents.WOOL_PLACE, 0.7f, 0.5f); // o estandarte bate no vento
+        if (cross(200)) ui(OhmSounds.CRICKET.get(), 1.0f, 0.45f);  // um grilo volta primeiro...
+        if (cross(214)) ui(OhmSounds.CRICKET.get(), 1.08f, 0.35f);
+        if (cross(226)) ui(OhmSounds.FOREST_NIGHT.get(), 1.2f, 0.55f); // ...depois o coro
+        if (cross(204)) ui(OhmSounds.STARS_FADE.get(), 0.7f, 0.9f);
+        if (cross(CITY_TITLE)) { cityTitleAt = CITY_TITLE; cityEndAt = CITY_LEN; }
+        boolean skip = ticks > 20 && skipCheck(mc);
+        if (skip || ticks >= CITY_LEN) {
+            if (ticks < 44) PacketDistributor.sendToServer(new Payloads.Action("city_gate", 0));
             PacketDistributor.sendToServer(new Payloads.Action("city_done", 0));
             Subtitles.clear();
             stop();
@@ -551,14 +636,15 @@ public final class Cinema {
 
     private static void bossTick(Minecraft mc) {
         // Som e quebra vêm do servidor no mesmo relógio; aqui só a câmera e o salto deliberado.
-        if (ticks == 1) bossSkipSent = false;
+        if (ticks == 1) { bossSkipSent = false; bossLast = null; bossSlideFrom = null; }
         if (!bossSkipSent && ticks > 10 && skipCheck(mc)) {
             bossSkipSent = true;
             PacketDistributor.sendToServer(new Payloads.Action("boss_skip", 0));
         }
         float a = bossAge(mc, 0);
         // Controle devolvido antes de ele armar o golpe; segurança de 15 s se a entidade sumir.
-        if (a >= com.ohm.entity.Devorador.INTRO_END - 10 || ticks >= 300) stop();
+        // 0.6.2: o controle só volta depois do deslize até o ombro (antes parava em 150, no meio do recuo).
+        if (a >= com.ohm.entity.Devorador.INTRO_END || ticks >= 300) stop();
     }
 
     /** Segurar Espaço por 1 s pula (a cena atual vai direto ao ponto seguro seguinte). */
@@ -750,7 +836,7 @@ public final class Cinema {
     public static float starLevel(float partial) {
         if (scene == Scene.RIDE) return 1 - Mth.clamp((rt(partial) - EXT_START - 4) / 40f, 0, 1); // apagam em grupos logo depois da saída
         if (scene == Scene.OPENING || scene == Scene.CREATION) return 1;
-        if (scene == Scene.CITY) return Mth.clamp((ticks + partial - 860) / 140f, 0, 1);
+        if (scene == Scene.CITY) return Mth.clamp((ticks + partial - 196) / 50f, 0, 1);
         if (starsBack()) return 1;
         return ClientState.journey().stage() >= JourneyData.FREE ? 0 : 1;
     }
@@ -769,7 +855,7 @@ public final class Cinema {
     public static float waveRadius(float partial) {
         float t = scene == Scene.RIDE ? rt(partial) : ticks + partial;
         if (scene != Scene.RIDE || t < FALL_HIT + 2 || t > 600) return -1;
-        Vec3 n = needleTop(), c = Layout.road(Layout.CRASH_X, n.y);
+        Vec3 n = needleBase(), c = Layout.road(Layout.CRASH_X, n.y);
         double dist = Math.hypot(n.x - c.x, n.z - c.z);
         return (float) ((t - FALL_HIT - 2) * dist / (WAVE_HIT - FALL_HIT - 2));
     }
@@ -779,33 +865,33 @@ public final class Cinema {
         if (scene == Scene.OPENING) {
             // A pista: um risco fino e incompleto entre as copas, por menos de um segundo.
             float u = ticks + partial;
-            if (u < OPEN_HINT || u > OPEN_HINT + 16) return null;
-            return lerp(fallOrigin(), needleTop(), 0.04 + 0.05 * (u - OPEN_HINT) / 16.0);
+            if (u < OPEN_HINT - 12 || u > OPEN_HINT + 34) return null;
+            return lerp(fallOrigin(), needleBase(), 0.03 + 0.06 * (u - (OPEN_HINT - 12)) / 46.0);
         }
         float t = scene == Scene.RIDE ? rt(partial) : ticks + partial;
         if (scene != Scene.RIDE || t < FALL_START || t > FALL_HIT) return null;
-        // A mesma trajetória da abertura: lá o risco chegou a 9 %; aqui reaparece um pouco mais baixo (11 %)
-        // na mesma direção e acelera até a Agulha. Nada pisca nem recomeça.
-        double k = (t - FALL_START) / (double) (FALL_HIT - FALL_START);
-        return lerp(fallOrigin(), needleTop(), 0.11 + 0.89 * k * k);
+        // A mesma trajetória da abertura: lá o risco chegou a 9 %; aqui é retomado logo abaixo (11 %), na mesma
+        // direção, e acelera até tocar o chão na base da Agulha; fica ali alguns quadros antes do clarão.
+        double k = Mth.clamp((t - FALL_START) / (double) (CONTACT - FALL_START), 0, 1);
+        return lerp(fallOrigin(), needleBase(), 0.11 + 0.89 * k * k);
     }
 
     /** Ponto da queda num instante fracionário da viagem (para a câmera interpolada). */
     private static Vec3 fallAt(float rtTime) {
         if (rtTime < FALL_START || rtTime > FALL_HIT) return null;
-        double k = (rtTime - FALL_START) / (double) (FALL_HIT - FALL_START);
-        return lerp(fallOrigin(), needleTop(), 0.11 + 0.89 * k * k);
+        double k = Mth.clamp((rtTime - FALL_START) / (double) (CONTACT - FALL_START), 0, 1);
+        return lerp(fallOrigin(), needleBase(), 0.11 + 0.89 * k * k);
     }
 
     /** Quanto o rastro já se desfez em filamentos (0 no alto, 1 sobre a Agulha). */
     public static float fallFray(float partial) {
         if (scene != Scene.RIDE) return 0;
-        return Mth.clamp((rt(partial) - FALL_START) / (float) (FALL_HIT - FALL_START), 0, 1);
+        return Mth.clamp((rt(partial) - FALL_START) / (float) (CONTACT - FALL_START), 0, 1);
     }
 
     /** Direção da cauda (do ponto para trás, ao longo da trajetória reta): tangente constante. */
     public static Vec3 fallTailDir() {
-        return fallOrigin().subtract(needleTop()).normalize();
+        return fallOrigin().subtract(needleBase()).normalize();
     }
 
     /** Clarão da onda chegando à carruagem (1 no contato, decai em 6 ticks). */
@@ -825,7 +911,7 @@ public final class Cinema {
     }
 
     private static Vec3 fallOrigin() {
-        return needleTop().add(-70, 170, 55);
+        return needleBase().add(-70, 216, 55);
     }
 
     /** Clarão do impacto na Agulha (0..1, decai). */
@@ -1006,48 +1092,38 @@ public final class Cinema {
      * para o céu, onde as estrelas voltam.
      */
     private static Vec3[] city(float t) {
-        double gx = Layout.HAVENFALL_X, cz = com.ohm.campaign.HavenfallBuilder.cz(), g = Layout.GROUND;
-        double px = com.ohm.campaign.HavenfallBuilder.PLAZA_X + 0.5, tx = com.ohm.campaign.HavenfallBuilder.TEMPLE_X;
-        if (t < 150) {
-            double k = ease(t / 150.0);
-            return new Vec3[] {new Vec3(gx - 17 + 7 * k, g + 1.8 + 0.6 * k, cz + 0.5), new Vec3(gx + 6, g + 3.2, cz + 0.5)};
+        double gx = com.ohm.campaign.Havenfall.gateX(), cz = com.ohm.campaign.Havenfall.cz(), g = Layout.GROUND;
+        Vec3 plaza = com.ohm.campaign.Havenfall.plaza(), forge = com.ohm.campaign.Havenfall.forge(), banner = com.ohm.campaign.Havenfall.guildBanner();
+        if (t < 60) {
+            // Campos na altura da estrada; a câmera gira devagar até o perímetro aceso.
+            double k = ease(t / 60.0);
+            Vec3 p = new Vec3(gx - 20 + 4 * k, g + 1.2 + 0.8 * k, cz + 14 - 10 * k);
+            Vec3 look = lerp(new Vec3(gx - 10, g + 0.5, cz + 26), new Vec3(gx, g + 6, cz - 2), k);
+            return new Vec3[] {p, look};
         }
-        if (t < 300) {
-            double k = ease((t - 150) / 150.0);
-            return new Vec3[] {new Vec3(gx - 8 + 34 * k, g + 2.6 + 1.6 * k, cz + 0.5 - 1.2 * k), new Vec3(gx + 30 + 20 * k, g + 3, cz + 0.5)};
+        if (t < 120) {
+            // Sob a torre do portão: a patrulha junto à entrada.
+            double k = ease((t - 60) / 60.0);
+            return new Vec3[] {new Vec3(gx - 2 + 6 * k, g + 1.6, cz + 4.6 - 1.2 * k), new Vec3(gx + 10 + 6 * k, g + 2.4 - 0.6 * k, cz - 1.5)};
         }
-        if (t < 420) {
-            double k = ease((t - 300) / 120.0);
-            return new Vec3[] {new Vec3(268 + 14 * k, g + 20 + 3 * k, cz - 15 + 2 * k), new Vec3(288 + 4 * k, g + 1, cz + 2)};
+        if (t < 200) {
+            // Mercado (poço), forja à direita, estandarte da Guilda no alto.
+            double k = (t - 120) / 80.0;
+            double a = Math.toRadians(220 + 70 * ease(k));
+            Vec3 p = new Vec3(plaza.x + Math.cos(a) * 12, g + 3.6 + k, plaza.z + Math.sin(a) * 12);
+            Vec3 look = k < 0.45 ? lerp(forge, plaza.add(0, 2, 0), ease(k / 0.45)) : lerp(plaza.add(0, 2, 0), banner, ease((k - 0.45) / 0.55));
+            return new Vec3[] {p, look};
         }
-        if (t < 560) {
-            double k = (t - 420) / 140.0;
-            double a = Math.toRadians(200 + 110 * ease(k));
-            return new Vec3[] {new Vec3(px + Math.cos(a) * 13, g + 5.5 - k, cz + 0.5 + Math.sin(a) * 13), new Vec3(px, g + 2.5, cz + 0.5)};
-        }
-        if (t < 660) {
-            double k = ease((t - 560) / 100.0);
-            return new Vec3[] {new Vec3(px - 5 + 3 * k, g + 3.2, cz + 9.5 + 2 * k), new Vec3(px, g + 1.8, cz + 20)};
-        }
-        if (t < 770) {
-            double k = ease((t - 660) / 110.0);
-            return new Vec3[] {new Vec3(px + 5 - 3 * k, g + 8.5, cz + 7 - k), new Vec3(px, g + 8 + 2 * k, cz - 14)};
-        }
-        if (t < 880) {
-            double k = ease((t - 770) / 110.0);
-            return new Vec3[] {new Vec3(tx - 30 + 10 * k, g + 3 + 2 * k, cz + 3.5 - 2 * k), new Vec3(tx + 4, g + 8 + 3 * k, cz + 0.5)};
-        }
-        // Sobe sobre a cidade e inclina para o céu: as estrelas voltam.
-        double k = ease((t - 880) / 200.0);
-        Vec3 p = new Vec3(px - 6 - 14 * k, g + 22 + 34 * k, cz + 30 + 10 * k);
-        Vec3 city = new Vec3(px + 4, g, cz);
+        // Sobe sobre os telhados e inclina para o céu: estrelas e título.
+        double k = ease((t - 200) / 80.0);
+        Vec3 p = new Vec3(plaza.x - 10 - 8 * k, g + 9 + 30 * k, plaza.z + 18 + 6 * k);
         Vec3 sky = p.add(40, 70, -60);
-        return new Vec3[] {p, lerp(city, sky, ease((t - 900) / 140.0))};
+        return new Vec3[] {p, lerp(banner, sky, ease((t - 214) / 60.0))};
     }
 
     /** Chegada: a câmera sobe pela estrada até enquadrar a muralha e as torres com as lanternas. */
     private static Vec3[] arrival(float t) {
-        double gx = Layout.HAVENFALL_X;
+        double gx = com.ohm.campaign.Havenfall.gateX();
         double k = ease(Math.min(1, t / 220.0));
         Vec3 p = Layout.road(gx - 26 + 10 * k, Layout.GROUND).add(0, 2.0 + 5 * k, 0);
         Vec3 look = Layout.road(gx, Layout.GROUND).add(0, 5 + 2 * k, 0);
@@ -1066,42 +1142,51 @@ public final class Cinema {
         double g = Layout.GROUND;
         final int ROOTS = com.ohm.entity.Devorador.ROOTS_END, HOOKS = com.ohm.entity.Devorador.HOOKS_END,
                 EMERGE = com.ohm.entity.Devorador.EMERGE, ROAR = com.ohm.entity.Devorador.ROAR_AT;
-        if (a < 14) {
-            // Silêncio: rente ao chão, seixos tremendo junto às botas.
-            Vec3 p = pp.add(side.scale(1.4)).add(dir.scale(-0.6));
-            return new Vec3[] {new Vec3(p.x, g + 0.35, p.z), new Vec3(f.x, g + 0.2, f.z)};
-        }
+        Vec3[] shot;
         if (a < ROOTS) {
-            // 0–2 s: a fenda levanta raízes: câmera baixa correndo devagar ao longo da junta.
-            double k = (a - 14) / (double) (ROOTS - 14);
-            Vec3 p = f.add(dir.scale(-7.0)).add(side.scale(3.4 - 1.2 * k));
-            return new Vec3[] {new Vec3(p.x, g + 0.5, p.z), new Vec3(f.x, g + 0.3, f.z)};
-        }
-        if (a < HOOKS) {
-            // 2–4 s: os dois ganchos cravam em lados opostos; enquadramento largo e baixo, parado (lê o travamento).
-            Vec3 p = f.add(dir.scale(-8.5)).add(side.scale(2.2));
-            return new Vec3[] {new Vec3(p.x, g + 0.65, p.z), new Vec3(f.x, g + 0.7, f.z)};
-        }
-        if (a < EMERGE) {
-            // 4–6 s: a câmera sobe enquanto o corpo torce e o dorso rompe a estrada.
+            // 0–2 s (doc 008 §3): a terra sobe junto à bota do viajante; a lente rente ao chão corre até a junta.
+            double k = ease(a / (double) ROOTS);
+            Vec3 boot = pp.add(dir.scale(0.7)).add(side.scale(0.35));
+            Vec3 p = pp.add(side.scale(1.1)).add(dir.scale(-0.5 + 0.4 * k));
+            shot = new Vec3[] {new Vec3(p.x, g + 0.3, p.z), lerp(new Vec3(boot.x, g + 0.05, boot.z), new Vec3(f.x, g + 0.4, f.z), 0.25 + 0.5 * k)};
+        } else if (a < HOOKS) {
+            // 2–4 s: travelling lateral enquanto os ganchos partem as lajes.
+            double k = ease((a - ROOTS) / (double) (HOOKS - ROOTS));
+            Vec3 p = f.add(dir.scale(-7.5)).add(side.scale(5.0 - 8.0 * k));
+            shot = new Vec3[] {new Vec3(p.x, g + 0.9, p.z), new Vec3(f.x, g + 0.8, f.z)};
+        } else if (a < EMERGE) {
+            // 4–6 s: arco baixo recuando: seis patas, escala e os pilares de defesa no quadro.
             double k = ease((a - HOOKS) / (double) (EMERGE - HOOKS));
-            Vec3 p = f.add(dir.scale(-8.5 - 1.5 * k)).add(side.scale(2.2 + 2.0 * k));
-            return new Vec3[] {new Vec3(p.x, g + 0.65 + 2.4 * k, p.z), new Vec3(f.x, g + 0.7 + 2.6 * k, f.z)};
-        }
-        if (a < ROAR + 8) {
-            // 6–8 s: assenta, a garganta infla, um rugido. Contra-plongée.
+            double ang = -0.6 + 1.3 * k, r = 9 + 6 * k;
+            Vec3 around = dir.scale(-Math.cos(ang)).add(side.scale(Math.sin(ang)));
+            Vec3 p = f.add(around.scale(r));
+            shot = new Vec3[] {new Vec3(p.x, g + 0.6 + 2.0 * k, p.z), new Vec3(f.x, g + 1.4 + 1.2 * k, f.z)};
+        } else if (a < ROAR) {
+            // 6–7 s: a garganta incha, depois o rugido. Contra-plongée.
             Vec3 look = f.add(0, 3.8, 0);
             Vec3 p = unblocked(mc, look,
                     f.add(dir.scale(-9)).add(side.scale(4)).add(0, 0.8, 0),
                     f.add(dir.scale(-8)).add(side.scale(-3)).add(0, 0.6, 0),
                     f.add(dir.scale(-7)).add(0, 0.8, 0),
                     f.add(dir.scale(-5)).add(0, 1.6, 0));
-            return new Vec3[] {p, look};
+            shot = new Vec3[] {p, look};
+        } else {
+            // Último segundo: desliza da pose em que estava até o ombro, com ele já avançando.
+            if (bossSlideFrom == null) bossSlideFrom = bossLast != null ? bossLast : new Vec3[] {f.add(dir.scale(-8)).add(0, 1.5, 0), f.add(0, 3, 0)};
+            double k = ease(Mth.clamp((a - ROAR) / (double) (com.ohm.entity.Devorador.INTRO_END - ROAR), 0, 1));
+            Vec3 behind = pp.add(dir.scale(-3.0)).add(side.scale(0.9)).add(0, 2.0, 0);
+            shot = new Vec3[] {lerp(bossSlideFrom[0], behind, k), lerp(bossSlideFrom[1], f.add(0, 2.2, 0), k)};
         }
-        // Recua para trás do ombro do viajante: o controle volta já enquadrado.
-        double k = ease(Mth.clamp((a - ROAR - 8) / 10.0, 0, 1));
-        Vec3 behind = pp.add(dir.scale(-3.2)).add(side.scale(0.9)).add(0, 2.1, 0);
-        return new Vec3[] {lerp(f.add(dir.scale(-8)).add(side.scale(3)).add(0, 1.5, 0), behind, k), f.add(0, 2.5 - 0.6 * k, 0)};
+        if (a < ROAR) { bossLast = shot; bossSlideFrom = null; }
+        return shot;
+    }
+
+    private static Vec3[] bossLast, bossSlideFrom;
+
+    /** Lente da parte externa: a mesma curva de posição e alvo (sem degrau de FOV entre planos). */
+    private static double rideFov(float r) {
+        double a = ease((r - EXT_START) / 40.0), b = ease((r - 470) / 40.0);
+        return 56 + (50 - 56) * a + (60 - 50) * b;
     }
 
     // ------------------------------------------------------------------ apresentação
@@ -1112,8 +1197,8 @@ public final class Cinema {
         double f = switch (scene) {
             case CREATION -> framing == 1 ? 46 : framing == 3 ? 48 : 55;
             case OPENING -> t >= 60 && t < 120 ? 64 : 58;
-            case RIDE -> ticks < INT_LEN ? 56 : (t - INT_LEN + EXT_START) >= FALL_START && (t - INT_LEN + EXT_START) < 482 ? 50 : 60;
-            case CITY -> t >= 880 ? 64 : 58;
+            case RIDE -> ticks < INT_LEN ? 56 : rideFov(t - INT_LEN + EXT_START);
+            case CITY -> 58 + 6 * ease((t - 200) / 60.0);
             default -> 60;
         };
         event.setFOV(f + fovKick * 14);
@@ -1139,27 +1224,12 @@ public final class Cinema {
 
     @SubscribeEvent
     public static void lockMove(MovementInputUpdateEvent event) {
+        // 0.6.2: o corte de comandos é do InputGate; aqui só o olhar para o interlocutor.
         int partner = Subtitles.lockTarget();
-        var in = event.getInput();
-        if (scene != Scene.NONE || partner >= 0) {
-            Minecraft mc = Minecraft.getInstance();
-            if (partner >= 0 && mc.player != null && mc.level != null) {
-                // Em conversa (ou tentativa a caminho): parado, virado para o NPC, sem deslizar no chão.
-                // Gravidade e quedas continuam: só a inércia horizontal em solo é cortada.
-                var e = mc.level.getEntity(partner);
-                if (e != null) mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, e.getEyePosition());
-                if (mc.player.onGround()) mc.player.setDeltaMovement(0, mc.player.getDeltaMovement().y, 0);
-                mc.player.setSprinting(false);
-            }
-            in.forwardImpulse = 0;
-            in.leftImpulse = 0;
-            in.up = in.down = in.left = in.right = in.jumping = in.shiftKeyDown = false;
-        } else if (Subtitles.holdRelease()) {
-            // Saiu da conversa com a tecla ainda apertada: só volta a andar depois de soltar e apertar de novo.
-            in.forwardImpulse = 0;
-            in.leftImpulse = 0;
-            in.up = in.down = in.left = in.right = in.jumping = false;
-            Minecraft.getInstance().player.setSprinting(false);
+        Minecraft mc = Minecraft.getInstance();
+        if (partner >= 0 && mc.player != null && mc.level != null) {
+            var e = mc.level.getEntity(partner);
+            if (e != null) mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, e.getEyePosition());
         }
     }
 
@@ -1243,8 +1313,8 @@ public final class Cinema {
         } else if (scene == Scene.CITY) {
             // Título logo que o portão se abre, e de novo sobre as estrelas no fim.
             if (cityTitleAt >= 0) {
-                float u = t - cityTitleAt, len = cityEndAt - cityTitleAt - 20;
-                title(g, w, h, Mth.clamp(Math.min(u / 40f, (len - u) / 30f), 0, 1));
+                float u = t - cityTitleAt, len = cityEndAt - cityTitleAt - 6;
+                title(g, w, h, Mth.clamp(Math.min(u / 16f, (len - u) / 14f), 0, 1));
             }
             black = Math.max(Mth.clamp(1 - t / 20f, 0, 1), cityEndAt >= 0 ? Mth.clamp((t - cityEndAt + 14) / 14f, 0, 1) : 0);
         } else if (scene == Scene.BOSS) {
