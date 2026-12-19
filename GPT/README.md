@@ -1,11 +1,13 @@
 # OHM — Direção narrativa e artística
 
-**Claude, leia primeiro a [orientação 005 para a próxima versão após a 0.5.2](09-DECISOES-APROVADAS/005-PROMPT-PROLOGO.md). NÃO RODE TESTES AUTOMÁTICOS.** Priorize Tess, a queda da carruagem e o Devorador antes de avançar para Q01. Consulte apenas as seções necessárias dos anexos.
+**Claude, comece pela [orientação 006 para aplicar o artbook após a 0.6.0](09-DECISOES-APROVADAS/006-PROMPT-ARTBOOK.md). NÃO RODE TESTES AUTOMÁTICOS.** Abra somente as imagens da cena em que estiver trabalhando. Comece pelos passageiros da carruagem e pela leitura dos golpes do Devorador.
 
 O criador decide. Claude planeja e realiza o desenvolvimento completo, incluindo direção de execução, programação, produção dos recursos, integração, testes e continuidade da campanha. GPT estuda a história, propõe direção artística e narrativa, revisa versões e aponta erros. Os documentos históricos fornecem lore e ideias de mecânica. Cronogramas, orquestração, tarefas restritas e autorizações de outro projeto não se transferem para este.
 
 ## Guia de leitura
 
+- [Orientação 006 para a identidade visual](09-DECISOES-APROVADAS/006-PROMPT-ARTBOOK.md)
+- [Os ecos de Eldhollow · Livro de arte I · 11 pranchas](10-ARTES-CONCEITUAIS/ARTBOOK-VOL-01/README.md)
 - [Orientação 005 para concluir o prólogo](09-DECISOES-APROVADAS/005-PROMPT-PROLOGO.md)
 - [Parecer aprovado da 0.5.2 com referências ao código](08-REVISOES/PARECER-004-0.5.2.md)
 - [Direção aprovada • A batida que chega antes](03-DIRECAO-ARTISTICA/005-A-BATIDA-QUE-CHEGA-ANTES.md)
