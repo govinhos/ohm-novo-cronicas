@@ -89,6 +89,30 @@ public final class Payloads {
         }
     }
 
+    /**
+     * Servidor → dono: menu de escolha da conversa (0.6.3, doc 009 P0). Antes ia dentro de {@link Say} e passava
+     * do limite de 64 caracteres (desconexão com o ferido). Agora cada chave tem limite próprio e a lista é curta.
+     */
+    public record Choice(int session, int choice, java.util.List<String> keys) implements CustomPacketPayload {
+        public static final int MAX_KEYS = 4, MAX_KEY = 64;
+        public static final Type<Choice> TYPE = typeOf("choice");
+        public static final StreamCodec<ByteBuf, Choice> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, Choice::session, ByteBufCodecs.VAR_INT, Choice::choice,
+                ByteBufCodecs.stringUtf8(MAX_KEY).apply(ByteBufCodecs.list(MAX_KEYS)), Choice::keys, Choice::new);
+
+        /** Cabe no codec? (o servidor confere antes de enviar; nada é truncado). */
+        public boolean fits() {
+            if (keys.isEmpty() || keys.size() > MAX_KEYS) return false;
+            for (String k : keys) if (k == null || k.isEmpty() || k.length() > MAX_KEY) return false;
+            return true;
+        }
+
+        @Override
+        public Type<Choice> type() {
+            return TYPE;
+        }
+    }
+
     /** Servidor → dono: conversa aberta com um NPC (entity = id da entidade) ou encerrada (entity = -1). */
     public record Talk(int session, int entity) implements CustomPacketPayload {
         public static final Type<Talk> TYPE = typeOf("talk");

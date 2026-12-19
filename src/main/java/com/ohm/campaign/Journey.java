@@ -41,15 +41,6 @@ public final class Journey {
     /** Ticks até a fala de Tess depois da vitória (negativo = o Núcleo caiu no chão). */
     private static final Map<UUID, Integer> epilogue = new HashMap<>();
     private static final Map<UUID, Integer> reunionIdle = new HashMap<>();
-    /** Rastejantes do bloqueio derrotados perto de cada jogador (o encontro exige as duas derrotas). */
-    private static final Map<UUID, Integer> blockerKills = new HashMap<>();
-
-    @SubscribeEvent
-    public static void blockerDeath(LivingDeathEvent event) {
-        if (!(event.getEntity() instanceof Rastejante r) || !r.blocker() || !(r.level() instanceof ServerLevel lvl)) return;
-        for (ServerPlayer sp : lvl.getPlayers(p -> p.distanceTo(r) < 48)) blockerKills.merge(sp.getUUID(), 1, Integer::sum);
-    }
-
     private Journey() {}
 
     static {
@@ -533,27 +524,15 @@ public final class Journey {
         if (d.has(JourneyData.F_FLEE) && !d.has(JourneyData.F_BLOCK) && x > Layout.BLOCK_X) {
             d = d.with(JourneyData.F_BLOCK);
             set(sp, d);
-            spawnBlockers(lvl);
-            OhmMod.LOGGER.info("[OHM] bloqueio da curva: dois Rastejantes");
+            Blockade.start(lvl);
+            OhmMod.LOGGER.info("[OHM] bloqueio da curva: primeiro Rastejante");
             say(sp, 3, "ohm.npc.tessa", "ohm.fala.tessa.bloqueio");
             say(sp, 2, "", "ohm.dica.um_de_cada");
             sp.setRespawnPosition(Layout.ELDHOLLOW, BlockPos.containing(Layout.road(Layout.BLOCK_RESPAWN_X, Layout.GROUND)), -90, true, false);
         }
         if (d.has(JourneyData.F_BLOCK) && !d.has(JourneyData.F_BLOCK_DONE)) {
-            var box = new AABB(Layout.PASS_TRIGGER_X, Layout.GROUND - 8, Layout.roadZ(Layout.BLOCKER_A_X) - 40, Layout.PASS_EXIT_X + 10, Layout.GROUND + 20, Layout.roadZ(Layout.BLOCKER_A_X) + 40);
-            var blockers = lvl.getEntitiesOfClass(Rastejante.class, box, r -> r.blocker() && r.isAlive());
-            Rastejante first = null;
-            for (Rastejante r : blockers) if (!r.held()) first = r;
-            // O segundo só desperta quando o primeiro morre: um adversário ativo por vez.
-            for (Rastejante r : blockers) {
-                if (r.held() && first == null) { r.release(); break; }
-            }
-            int kills = blockerKills.getOrDefault(sp.getUUID(), 0);
-            if (blockers.isEmpty() && kills < 2 && x > Layout.PASS_TRIGGER_X - 10 && x < Layout.PASS_EXIT_X + 40) {
-                // A área ficou vazia sem as duas derrotas (fuga, recomeço): os que faltam voltam à curva.
-                blockerKills.put(sp.getUUID(), 0);
-                spawnBlockers(lvl);
-            } else if (blockers.isEmpty() && kills >= 2 && x > Layout.PASS_TRIGGER_X - 10 && x < Layout.PASS_EXIT_X + 40) {
+            Blockade.tick(lvl, sp);
+            if (Blockade.done(lvl) && x > Layout.PASS_TRIGGER_X - 10 && x < Layout.PASS_EXIT_X + 40) {
                 d = d.with(JourneyData.F_BLOCK_DONE).with(JourneyData.F_CRAWLER_DEFEATED);
                 set(sp, d);
                 say(sp, 1, "", "ohm.dica.venceu");
@@ -707,21 +686,6 @@ public final class Journey {
             r.setPersistenceRequired();
             lvl.addFreshEntity(r);
             r.emergeAndFlee(Layout.road(Layout.FISSURE.x + 3, Layout.GROUND).add(0, 0, -11));
-        }
-    }
-
-    private static void spawnBlockers(ServerLevel lvl) {
-        var box = new AABB(Layout.PASS_TRIGGER_X, Layout.GROUND - 8, Layout.roadZ(Layout.BLOCKER_A_X) - 40, Layout.PASS_EXIT_X + 10, Layout.GROUND + 20, Layout.roadZ(Layout.BLOCKER_A_X) + 40);
-        if (!lvl.getEntitiesOfClass(Rastejante.class, box, Rastejante::blocker).isEmpty()) return;
-        double[] xs = {Layout.BLOCKER_A_X, Layout.BLOCKER_B_X};
-        double[] dz = {1.5, -1.5};
-        for (int i = 0; i < 2; i++) {
-            Rastejante r = OhmEntities.RASTEJANTE.get().create(lvl);
-            if (r == null) continue;
-            r.moveTo(xs[i], Layout.GROUND, Layout.roadZ(xs[i]) + dz[i], 90, 0);
-            r.setHome(BlockPos.containing(Layout.FISSURE));
-            r.asBlocker(i + 1, i == 1, i == 0 ? 26 : 30);
-            lvl.addFreshEntity(r);
         }
     }
 

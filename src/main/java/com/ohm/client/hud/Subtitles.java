@@ -222,6 +222,12 @@ public final class Subtitles {
     private static long awaitAt;
 
     /** O jogador escolheu a opção {@code option}: some da fila e vai para o servidor validar. */
+    /** Menu de escolha vindo do servidor (pacote próprio): entra na fila depois das falas já recebidas. */
+    public static void menu(int sessionId, int choiceId, java.util.List<String> keys) {
+        if (sessionId != session || keys.isEmpty()) return; // sessão antiga ou cancelada: ignora
+        say(0, "", "@escolha:" + choiceId + "|" + String.join("|", keys));
+    }
+
     public static void choose(int choiceId, int option) {
         Line d = dialogue.peek();
         if (d == null || !d.key.startsWith("@escolha:" + choiceId + "|")) return;

@@ -77,19 +77,21 @@ public class Rastejante extends PathfinderMob {
     public boolean blocker() { return blocker; }
     public boolean held() { return held; }
 
-    /** Prepara um dos dois da curva: vida curta, um golpe por vez (ver Q00). */
-    public void asBlocker(int style, boolean held, float maxHealth) {
+    /**
+     * Prepara um dos dois da curva (0.6.3): nunca existe "em espera". {@code emerge} toca a saída do chão uma vez;
+     * restaurar um que não morreu entra já fora do chão.
+     */
+    public void asBlocker(int style, float maxHealth, boolean emerge) {
         this.blocker = true;
         this.style = style;
-        this.held = held;
+        this.held = false;
         getAttribute(Attributes.MAX_HEALTH).setBaseValue(maxHealth);
         setHealth(maxHealth);
         setPersistenceRequired();
         entityData.set(PROLOGUE, true);
-        // O segundo nem aparece antes de o primeiro cair: fica sob a estrada, invisível e intocável.
-        setInvisible(held);
-        setInvulnerable(true);
-        if (!held) beginEmerge();
+        setInvisible(false);
+        if (emerge) beginEmerge();
+        else setInvulnerable(false);
     }
 
     public void release() {

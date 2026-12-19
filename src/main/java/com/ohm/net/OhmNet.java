@@ -14,7 +14,7 @@ public final class OhmNet {
     }
 
     private static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar r = event.registrar("1");
+        PayloadRegistrar r = event.registrar("2"); // 2 = 0.6.3: pacote de escolhas próprio (cliente e servidor precisam da mesma versão)
         r.playToServer(Payloads.Action.TYPE, Payloads.Action.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer sp) {
                 Journey.onAction(sp, p.action(), p.arg());
@@ -33,6 +33,8 @@ public final class OhmNet {
                 (p, ctx) -> ctx.enqueueWork(() -> com.ohm.client.cinema.Cinema.play(p.name())));
         r.playToClient(Payloads.Say.TYPE, Payloads.Say.CODEC,
                 (p, ctx) -> ctx.enqueueWork(() -> com.ohm.client.hud.Subtitles.say(p.kind(), p.speaker(), p.line())));
+        r.playToClient(Payloads.Choice.TYPE, Payloads.Choice.CODEC,
+                (p, ctx) -> ctx.enqueueWork(() -> com.ohm.client.hud.Subtitles.menu(p.session(), p.choice(), p.keys())));
         r.playToClient(Payloads.Talk.TYPE, Payloads.Talk.CODEC,
                 (p, ctx) -> ctx.enqueueWork(() -> com.ohm.client.hud.Subtitles.talk(p.session(), p.entity())));
     }

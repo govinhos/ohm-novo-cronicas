@@ -79,9 +79,18 @@ public final class Talk {
     public static void ask(ServerPlayer sp, int choiceId, java.util.function.IntConsumer onPick, String... optionKeys) {
         Session s = open.get(sp.getUUID());
         if (s == null) return;
+        Payloads.Choice pkt = new Payloads.Choice(s.id, choiceId, java.util.List.of(optionKeys));
+        if (!pkt.fits()) {
+            // Nunca envia um pacote que não cabe no codec (desconectaria). Desfaz a sessão e registra só tipo e tamanho.
+            int longest = 0;
+            for (String k : optionKeys) longest = Math.max(longest, k == null ? 0 : k.length());
+            OhmMod.LOGGER.error("[OHM] escolha {} recusada: {} opções, maior chave {} caracteres", choiceId, optionKeys.length, longest);
+            abort(sp);
+            return;
+        }
         s.choices.put(choiceId, onPick);
         s.optionCount.put(choiceId, optionKeys.length);
-        PacketDistributor.sendToPlayer(sp, new Payloads.Say(0, "", "@escolha:" + choiceId + "|" + String.join("|", optionKeys)));
+        PacketDistributor.sendToPlayer(sp, pkt);
     }
 
     /** Troca o que acontece ao fim da sessão (a escolha pode mudar a consequência gravada no talk_end). */
@@ -94,9 +103,12 @@ public final class Talk {
     public static void choice(ServerPlayer sp, int sessionId, int choiceId, int option) {
         Session s = open.get(sp.getUUID());
         if (s == null || s.id != sessionId) return;
-        java.util.function.IntConsumer c = s.choices.remove(choiceId);
-        Integer n = s.optionCount.remove(choiceId);
+        // Valida tudo antes de consumir: pacote fora da faixa não fecha a escolha nem decide nada.
+        Integer n = s.optionCount.get(choiceId);
+        java.util.function.IntConsumer c = s.choices.get(choiceId);
         if (c == null || n == null || option < 0 || option >= n) return;
+        s.choices.remove(choiceId);
+        s.optionCount.remove(choiceId);
         c.accept(option);
     }
 
