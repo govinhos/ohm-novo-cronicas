@@ -1,0 +1,11 @@
+---
+name: ohm-arte
+description: Traduzir o artbook de Aevyr em silhuetas, paletas, blocos, arquitetura e texturas de OHM.
+---
+
+Consulte GPT/03-DIRECAO-ARTISTICA/IDENTIDADE.md e a prancha necessária em GPT/10-ARTES-CONCEITUAIS/ARTBOOK-VOL-01/pranchas. Escolha três características que precisam sobreviver à tradução para o jogo. Em Havenfall, telhados escalonados de ardósia, arcos claros e estandarte azul com lanterna dourada orientam a chegada à Guilda.
+
+- À distância, resolva o contorno e a hierarquia de luz. Na escala da rua, diferencie materiais pela forma das juntas, pelo desgaste e pelo uso. Reserve inscrições e costuras para perto. Preserve volumes voxel e leitura sem shaders.
+- Para viajantes, acompanhe a aparência escolhida do editor ao assento, à caminhada e à luta. Use Sylvari, Miri e Tauren para raciocinar sobre proporções extremas e encaixes.
+- Procure materiais existentes em client/render/art/Mat e a origem das texturas em tools. Quando houver gerador, mantenha fonte e recurso final coerentes. Evite gravar a iluminação de um único plano em uma textura reutilizada.
+- O âmbar da lanterna reaparece nas janelas. Em combate, a abertura física das placas distingue a vulnerabilidade da luz ambiente.

@@ -1,0 +1,11 @@
+---
+name: ohm-dialogo
+description: Implementar conversas, retratos, voz pixelada e bloqueio de entrada em OHM.
+---
+
+Siga a interação do clique até Talk.begin, Subtitles.talk e Cinema.talkShot. Consulte Voices se mudar o ritmo. Diferencie o parceiro da sessão de quem fala em cada linha.
+
+- Ao andar e interagir juntos, suspenda o avanço na tentativa válida, inclusive enquanto aguarda confirmação. Preserve gravidade. Libere a entrada se o servidor recusar ou não responder. Durante a sessão ignore outro alvo e a repetição da tecla.
+- Vincule câmera, retrato, nome e voz à mesma identidade. Na resposta do jogador use sua aparência. Troque o ombro quando o corpo encobrir o rosto. Bipes acompanham a digitação.
+- Primeiro toque revela a linha, o próximo avança. Só entregue a próxima cena após a confirmação final e a retirada do balão. Fechamento, morte ou troca de mundo limpam a sessão. Uma tecla mantida não reinicia a caminhada.
+- Para outro NPC, troque dados da conversa e enquadramento. Centralize correções de entrada para que todos se beneficiem.
