@@ -10,7 +10,19 @@ então o SHA-256 fica para conferir aí, depois de baixar (`certutil -hashfile <
 | Subtle Effects 1.15.1 | `SubtleEffects-neoforge-1.21.1-1.15.1.jar` | [arquivo 9150589](https://www.curseforge.com/minecraft/mc-mods/subtle-effects/files/9150589) | 3,3 MB | `subtle_effects` | nenhuma listada |
 | Fusion 1.3.17 | `fusion-1.3.17-neoforge-mc1.21.1.jar` | [arquivo 10041117](https://www.curseforge.com/minecraft/mc-mods/fusion-connected-textures/files/10041117) | 927,6 KB | `fusion` | nenhuma listada |
 
-SHA-256 conferido no PC: _(preencher depois do download)_
+SHA-256 conferido no PC (19/12/2026), arquivos baixados das páginas oficiais:
+
+| Arquivo | SHA-256 |
+| --- | --- |
+| `fallingleaves-1.21.1-2.6.0.jar` | `BD61DEA7ABFBE756C9DAB53EC8BCD236E3F5DF2767AEAA57653E4B8E48FA8CE4` |
+| `fusion-1.3.17-neoforge-mc1.21.1.jar` | `8038EC768A3695873D0FC1C1CF9CA008DBC5D9581A8D77B3A1CD708C767DC89A` |
+| `SubtleEffects-neoforge-1.21.1-1.15.1.jar` | `C4FAF74FA63848B8CA3C48109499008B50E8519C63CDA3D0DFF4D1FCA176202D` |
+| `fzzy_config-0.7.7+fix1+1.21+neoforge.jar` ([arquivo 9326327](https://www.curseforge.com/minecraft/mc-mods/fzzy-config/files/9326327)) | `414782ABA00502349DA192C1AFFCD4CBAF653119EC26605453F1B0690B3F8CC5` |
+| `kotlinforforge-5.13.0-all.jar` ([arquivo 9641139](https://www.curseforge.com/minecraft/mc-mods/kotlin-for-forge/files/9641139)) | `1AA52C3E992D8EE4D1B9E9BDB0C62BF7AD03845195136D63F312ADE6F30809DE` |
+
+**Dependência escondida:** o Subtle Effects exige o **Fzzy Config ≥ 0.7.7** (não aparece na página do CurseForge),
+e o Fzzy Config exige o **Kotlin for Forge ≥ 5.3.0**. Sem os dois, o NeoForge para na tela de carregamento.
+Se o jogo travar ao carregar, tire esses três arquivos: o resto continua funcionando.
 
 ## Três níveis, separados
 1. **Detecção** — ao abrir o jogo, o log mostra `[OHM] imersão: ...` com `true/false` para cada mod.
