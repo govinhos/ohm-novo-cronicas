@@ -22,6 +22,18 @@ public final class OhmAttachments {
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> RESONANCE = TYPES.register("resonance",
             () -> AttachmentType.builder(() -> 0).serialize(Codec.INT).copyOnDeath().build());
 
+    /** Estojo de poções (0..3), doc 009. Sobrevive à morte sem duplicar (a recarga só vem do repouso). */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> POTIONS = TYPES.register("potions",
+            () -> AttachmentType.builder(() -> 3).serialize(Codec.INT).copyOnDeath().build());
+    /** Retorno escolhido pelo jogador: posição (BlockPos.asLong) e tipo (0 nenhum, 1 fogueira, 2 cama). */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Long>> ANCHOR = TYPES.register("anchor",
+            () -> AttachmentType.builder(() -> Long.MIN_VALUE).serialize(Codec.LONG).copyOnDeath().build());
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> ANCHOR_KIND = TYPES.register("anchor_kind",
+            () -> AttachmentType.builder(() -> 0).serialize(Codec.INT).copyOnDeath().build());
+    /** Último marco seguro da jornada (reserva quando o retorno escolhido sumiu). */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Long>> LAST_SAFE = TYPES.register("last_safe",
+            () -> AttachmentType.builder(() -> Long.MIN_VALUE).serialize(Codec.LONG).copyOnDeath().build());
+
     private OhmAttachments() {}
 
     public static void init(IEventBus bus) {

@@ -31,9 +31,16 @@ public final class ClientState {
         return profiles.get(id);
     }
 
-    public static void journey(JourneyData d, int res) {
+    private static int potions = 3;
+
+    public static void journey(JourneyData d, int res, int pots) {
         journey = d;
         resonance = res;
+        potions = pots;
+    }
+
+    public static int potions() {
+        return potions;
     }
 
     public static JourneyData journey() {

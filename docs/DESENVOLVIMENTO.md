@@ -393,3 +393,50 @@ telhados Macaw's em `VillageBuilder.roof` quando `ModList.isLoaded("mcwroofs")` 
 5. Devorador: câmera inteira até o ombro, sem corte em 7,5 s; sem cura passiva durante a luta; eco atrasado e arraste
    na fase 2.
 6. Havenfall nova: dá para achar a Guilda pelo estandarte vindo do portão? Alguma casa invadindo rua ou muro?
+
+## 0.6.3-claude — orientação GPT 009 (correções e combate)
+
+Commits: `25bf31b` (só as correções P0, separadas do resto, como pede a 009) e o commit final da 0.6.3.
+Skills usadas: ohm-dialogo e ohm-engenharia (pacote de escolha), ohm-campanha (bloqueio, poções, fogueiras),
+ohm-combate e ohm-animacao-3d (Devorador), ohm-cena e ohm-arte (abertura e queda), ohm-mods (Epic Fight).
+Pranchas vistas: caravana, capa, gestos (novas nesta versão); devorador, luta, estrada e silex (vistas na 0.6.2 e reabertas para o Devorador).
+
+### P0
+- Desconexão no ferido: `Payloads.Say` limita o texto a 64 caracteres e a escolha passava 90. Agora há o pacote
+  `Payloads.Choice` (sessão, id, até 4 chaves de até 64). `Talk.ask` confere o tamanho antes de enviar; se não couber,
+  desfaz a sessão e registra só tipo e tamanho. `Talk.choice` valida sessão, opção e faixa antes de consumir.
+  Recusar, Esc e reconectar soltam o controle sem confirmar o resgate.
+- **Protocolo "2"**: cliente e servidor precisam da mesma versão.
+- Segundo Sílex: `campaign/Blockade` (SavedData `ohm_bloqueio`) guarda estágio (nenhum, primeiro, sulco, segundo,
+  fim) e o UUID do indivíduo. Só a morte confirmada avança; sair da área ou descarregar o chunk não. Ao voltar,
+  só o indivíduo que falta é recriado, sem emergir de novo. Bloqueadores presos de mundos antigos são removidos na entrada.
+
+### P1
+- Poções e fogueiras: `campaign/Rest`, anexos POTIONS/ANCHOR/ANCHOR_KIND/LAST_SAFE (sobrevivem à morte), HUD com
+  três frascos, tecla R. Marcos da jornada não sobrescrevem o retorno escolhido (cama ou fogueira, vale o último).
+  Renascer na fogueira conta como descanso; na cama, as doses ficam como estavam. Retorno inválido cai no último ponto seguro.
+  Fogueiras entram em mundos antigos via SCENE_VERSION 8.
+- Cura passiva corrigida: o "último golpe" usava a idade da entidade; agora usa o relógio do servidor, e não há cura
+  com Sílex hostil, Devorador ou luta de chefe por perto.
+- Devorador: garra com 0,9 s de aviso (ombro oposto cede, gancho arranha); se erra, a garra prende e expõe o flanco.
+  Pulso com duas respirações puxando poeira. O primeiro eco da fase 2 é garantido e tem som próprio; a repetição vem de baixo.
+  Vida e dano não mudaram.
+- Queda: 12 s depois da última fala (reação 2, seguir a estrela 3, recuar 3, contato 1, Agulha/onda/eixo 3). Câmera,
+  som, chão, luz e o fim da cena leem as mesmas constantes (`PULL_START`, `CONTACT = FALL_HIT − 20`, `WAVE_HIT`).
+- Abertura: 16 s até o editor, sem corte no meio; dentro da lona, 2 s parados em Tess por cima do ombro do viajante
+  (em silhueta até a escolha), e o olhar desce até a fivela antes de escurecer.
+- Epic Fight: ver `docs/MODS-0.6.3.md`.
+
+### Pendente
+- Passageiros com a aparência real de Tess e o perfil do viajante sentado depois do editor (hoje o modelo de passageiro
+  continua o da 0.6.1; só a silhueta antes do editor foi feita).
+- Planos de chegada com mais respiro; combo da espada e jian (precisam dos jars).
+
+### O que observar (sem testes automáticos; avaliação manual)
+1. Ferido: escolher cada opção, e também Esc; não deve desconectar.
+2. Bloqueio: primeiro Sílex emerge; ao morrer, sulco e o segundo emerge uma vez só; sair e voltar não duplica.
+3. Abertura: chega ao editor em ~16 s sem corte seco; Tess fica 2 s em quadro.
+4. Queda: depois da última fala, ~12 s; a estrela toca o chão 1 s antes do clarão.
+5. Devorador: aviso da garra, garra presa, poeira do pulso, o eco aparece na fase 2.
+6. Rolamento (com Epic Fight): dica depois de Tessa; sem esquiva dupla.
+7. Três doses: beber com R, recarregar na fogueira e na botica; cama/fogueira, vale o último.

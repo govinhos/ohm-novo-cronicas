@@ -290,6 +290,17 @@ L.update({
  "ohm.fala.morador.crianca.0": "Você viu a luz cair do céu? Eu vi da janela!",
  "ohm.fala.morador.crianca.1": "Minha mãe disse que era uma estrela caindo.",
  "ohm.fala.morador.crianca.2": "Aposto que você não pega a gente!",
+ "ohm.tecla.pocao": "Beber poção",
+ "ohm.dica.pocao.vazio": "O estojo está vazio. Descanse numa fogueira da estrada ou procure a botica de Havenfall.",
+ "ohm.dica.pocao.cheio": "Você não está ferido o bastante para gastar uma dose.",
+ "ohm.dica.pocao.botica": "A boticária completa as três doses do seu estojo.",
+ "ohm.dica.pocao.estojo": "Tessa deixou com você o estojo da caravana: três doses. Beba com [R] fora do perigo; cada gole leva um instante.",
+ "ohm.fogueira.descansar": "Descansar junto à brasa",
+ "ohm.fogueira.retorno": "Fixar retorno aqui",
+ "ohm.dica.fogueira.perigo": "Não dá para descansar com algo à espreita.",
+ "ohm.dica.fogueira.descanso": "Você descansa. O estojo volta a ter três doses.",
+ "ohm.dica.fogueira.retorno": "Esta fogueira passa a ser seu ponto de retorno.",
+ "ohm.dica.rolar": "Para rolar, use a esquiva do Epic Fight (tecla configurável). Ela gasta fôlego e não pode ser repetida no ar.",
 })
 
 d = ROOT / "src/main/resources/assets/ohm/lang"

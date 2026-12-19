@@ -57,9 +57,9 @@ public class Devorador extends PathfinderMob {
     public static final int NONE = 0, CLAW = 1, CHARGE = 2, PULSE = 3, ECHO = 4; // ECHO: eco atrasado (fase 2, doc 008 §3)
     /** {anúncio, ativo, recuperação} por ataque; a segunda linha é a fase 2. */
     /** {aviso, golpe, recuperação} em ticks. Avisos legíveis: garra 1,1 s, investida 1,6 s, pulso 2,4 s. */
-    private static final int[][] TIMING = {{0, 0, 0}, {22, 6, 22}, {32, 26, 30}, {48, 4, 20}, {20, 40, 24}};
+    private static final int[][] TIMING = {{0, 0, 0}, {18, 6, 22}, {32, 26, 30}, {48, 4, 20}, {20, 40, 24}};
     /** Fase 2: o ritmo muda (garra recupera mais rápido, investida avisa um pouco menos), o pulso fica igual. */
-    private static final int[][] TIMING2 = {{0, 0, 0}, {22, 6, 14}, {28, 26, 26}, {48, 4, 20}, {20, 40, 24}};
+    private static final int[][] TIMING2 = {{0, 0, 0}, {18, 6, 14}, {28, 26, 26}, {48, 4, 20}, {20, 40, 24}};
     /** Eco atrasado: o impacto se repete 1,6 s depois do golpe, só na área marcada. */
     private static final int ECHO_REPEAT = 32;
     /** Investida: trajetória travada 0,7 s antes da arrancada. */
@@ -136,6 +136,10 @@ public class Devorador extends PathfinderMob {
     public boolean phase2() { return entityData.get(PHASE2); }
     public boolean drag() { return entityData.get(DRAG); }
     private final java.util.List<Vec3> echoMarks = new java.util.ArrayList<>();
+    /** O eco já foi apresentado (doc 009: a primeira oportunidade válida da fase 2 é dele). */
+    private boolean echoShown;
+    /** Garra errou e ficou presa no chão (flanco exposto). */
+    private boolean clawStuck;
 
     private int[] timing(int atk) {
         return (phase2 ? TIMING2 : TIMING)[atk];
@@ -390,6 +394,14 @@ public class Devorador extends PathfinderMob {
                     coverShown = true;
                     onFirstPulse.accept(this); // Tess aponta as pedras com glifo
                 }
+                if (atk == PULSE && t % 2 == 0) {
+                    // A poeira é puxada para dentro da garganta antes da onda.
+                    for (int i = 0; i < 4; i++) {
+                        double a = random.nextDouble() * Math.PI * 2, r = 4 + random.nextDouble() * 5;
+                        double px = getX() + Math.cos(a) * r, pz = getZ() + Math.sin(a) * r;
+                        sl.sendParticles(ParticleTypes.POOF, px, Layout.GROUND + 0.3, pz, 0, (getX() - px) * 0.08, 0.06, (getZ() - pz) * 0.08, 1);
+                    }
+                }
                 if (atk == PULSE && t % 4 == 0) {
                     // O órgão incha e o chão vibra em anel: aviso do pulso.
                     // violeta = perigo; o anel também para na pedra (mesmo teste do dano)
@@ -415,7 +427,8 @@ public class Devorador extends PathfinderMob {
             case ACTIVE -> active(sl, p, t);
             case RECOVER -> {
                 getNavigation().stop();
-                if (t >= timing(attack())[2]) {
+                if (t >= timing(attack())[2] + (clawStuck ? 18 : 0)) {
+                    clawStuck = false;
                     setState(CHASE, NONE);
                     cooldown = phase2 ? 12 : 22;
                 }
@@ -488,7 +501,7 @@ public class Devorador extends PathfinderMob {
         }
         if (pick == NONE) {
             boolean pulseTurn = phase2 ? attacksDone % 2 == 1 : attacksDone % 3 == 2;
-            boolean echoTurn = phase2 && attacksDone % 4 == 0 && d < 9;
+            boolean echoTurn = phase2 && d < 9 && (!echoShown || attacksDone % 4 == 0);
             if (echoTurn && lastAtk != ECHO) pick = ECHO;
             else if (pulseTurn && canPulse && lastAtk != PULSE) pick = PULSE;
             else if (canClaw && lastAtk != CLAW) pick = CLAW;
@@ -501,6 +514,7 @@ public class Devorador extends PathfinderMob {
         }
         if (pick == CHARGE && attacksDone >= 3) shortCharge = phase2 && d <= 11; // fase 2: arraste curto de perto, longa de longe
         else if (pick == CHARGE && retreatTries != 0) shortCharge = false;
+        if (pick == ECHO) echoShown = true;
         attacksDone++;
         lastAtk = pick;
         return pick;
@@ -508,7 +522,14 @@ public class Devorador extends PathfinderMob {
 
     private void windupCue(ServerLevel sl, int atk) {
         switch (atk) {
-            case CLAW -> sound(OhmSounds.CRAWLER_CLICK.get(), 2.0f, 0.5f);
+            case CLAW -> {
+                sound(OhmSounds.CRAWLER_CLICK.get(), 2.0f, 0.5f);
+                sound(OhmSounds.CRAWLER_SCRATCH.get(), 1.8f, 0.6f); // o gancho abre e raspa o cascalho
+            }
+            case ECHO -> {
+                sound(OhmSounds.ROOT_SNAP.get(), 2.2f, 0.7f);       // aviso próprio do eco: raízes estalando sob a pata
+                sound(OhmSounds.DEVOURER_STEP.get(), 2.5f, 0.6f);
+            }
             case CHARGE -> sound(OhmSounds.CRAWLER_RUMBLE.get(), 3.0f, 0.6f);
             case PULSE -> sound(OhmSounds.SIGNAL.get(), 2.5f, 0.55f);
             default -> { }
@@ -520,7 +541,14 @@ public class Devorador extends PathfinderMob {
         int[] tm = timing(atk);
         switch (atk) {
             case CLAW -> {
-                if (t == 4 && hitThisAttack.isEmpty()) sound(OhmSounds.GROUND_SLAM.get(), 2.5f, 1.0f); // errou: a garra bate no chão
+                if (t == 4 && hitThisAttack.isEmpty()) {
+                    // Errou: a garra crava no chão e fica presa por um instante, expondo o flanco (doc 009).
+                    sound(OhmSounds.GROUND_SLAM.get(), 2.5f, 1.0f);
+                    clawStuck = true;
+                    entityData.set(EXPOSED, 26);
+                    Vec3 f = position().add(getLookAngle().multiply(1, 0, 1).normalize().scale(3));
+                    sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ROOTED_DIRT.defaultBlockState()), f.x, Layout.GROUND + 0.2, f.z, 14, 0.4, 0.1, 0.4, 0.1);
+                }
                 if (t == 2) {
                     sound(OhmSounds.CLAW_WHOOSH.get(), 2.0f, 0.8f);
                     for (ServerPlayer sp : sl.players()) {
@@ -610,7 +638,9 @@ public class Devorador extends PathfinderMob {
             if (t == 15) sound(OhmSounds.QUAKE.get(), 1.5f, 1.6f);
         }
         if (t == ECHO_REPEAT) {
-            sound(OhmSounds.GROUND_SLAM.get(), 3.0f, 0.7f);
+            // O segundo baque vem de baixo: grave, abafado, depois a terra.
+            sound(OhmSounds.QUAKE.get(), 3.0f, 0.55f);
+            sound(OhmSounds.GROUND_SLAM.get(), 2.4f, 0.6f);
             for (Vec3 m : echoMarks) {
                 if (random.nextInt(3) == 0) sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ROOTED_DIRT.defaultBlockState()),
                         m.x, m.y + 0.2, m.z, 3, 0.3, 0.2, 0.3, 0.1);

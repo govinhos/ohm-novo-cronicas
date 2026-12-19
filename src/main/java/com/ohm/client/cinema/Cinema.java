@@ -46,9 +46,11 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class Cinema {
     public enum Scene { NONE, OPENING, CREATION, RIDE, BOSS, ARRIVAL, CITY, TALK }
 
-    public static final int OPENING_LEN = 240, RIDE_LEN = 460, BOSS_LEN = 340, ARRIVAL_LEN = 300;
+    public static final int OPENING_LEN = 320, RIDE_LEN = 460, BOSS_LEN = 340, ARRIVAL_LEN = 300;
     /** Queda do céu: começa, toca a Agulha; a onda sai dela e alcança a carroça. */
-    public static final int FALL_START = 438, FALL_HIT = 516, WAVE_HIT = 578; // 0.6.1: uma só queda, da saída da lona ao impacto
+    // 0.6.3 (doc 009): ~12 s depois da última fala: reação 2 s, seguir a estrela 3 s, recuar à carruagem 3 s,
+    // contato visível 1 s, Agulha + onda até a roda + eixo 3 s. Câmera, som, chão, luz e salto leem estas constantes.
+    public static final int FALL_START = 438, PULL_START = 538, FALL_HIT = 618, WAVE_HIT = 678;
     /** Fronteira do interior da carroça: a cena só sai dele quando a última fala é confirmada (sem cronômetro). */
     public static final int INT_LEN = 100_000;
     /** Tick da abertura em que o risco frio passa entre as copas. */
@@ -146,7 +148,7 @@ public final class Cinema {
     }
 
     /** O núcleo toca o chão alguns quadros antes do clarão (contato visível). */
-    public static final int CONTACT = FALL_HIT - 4;
+    public static final int CONTACT = FALL_HIT - 20; // 1 s de contato legível antes do clarão
 
     /** Placas de pedra clara brotando da base depois do contato (0..1); só no traçado 7, antes de a Agulha existir. */
     public static float needleRise(float partial) {
@@ -174,7 +176,7 @@ public final class Cinema {
     /** Planos em que o céu precisa de uma fresta limpa (o risco frio, a queda e a onda). */
     public static boolean clearSkyShot() {
         if (scene == Scene.OPENING) return ticks >= 70 && ticks <= 125;
-        if (scene == Scene.RIDE) return ticks >= INT_LEN && rt(0) < 620;
+        if (scene == Scene.RIDE) return ticks >= INT_LEN && rt(0) < WAVE_HIT + 42;
         return false;
     }
 
@@ -533,7 +535,7 @@ public final class Cinema {
                 ui(OhmSounds.THUNDER_FAR.get(), 1f, 1f);
                 ui(OhmSounds.QUAKE.get(), 0.6f, 0.5f);
             }
-            case WAVE_HIT - 60 -> com.ohm.client.fx.TrackedSound.play(OhmSounds.WAVE_RUMBLE.get(), Cinema::waveFront,
+            case WAVE_HIT - 50 -> com.ohm.client.fx.TrackedSound.play(OhmSounds.WAVE_RUMBLE.get(), Cinema::waveFront,
                     () -> scene == Scene.RIDE && rtick() < WAVE_HIT + 4, 10.0, () -> 1f, 1f);
             case WAVE_HIT -> {
                 ui(OhmSounds.AXLE_SNAP.get(), 1f, 1f);
@@ -544,19 +546,19 @@ public final class Cinema {
                 fovKick = 1.3f * comfort();
             }
             case WAVE_HIT + 6 -> ui(OhmSounds.WOOD_IMPACT.get(), 0.8f, 0.7f);
-            case 610 -> ui(OhmSounds.TINNITUS.get(), 1f, 0.7f);
+            case WAVE_HIT + 32 -> ui(OhmSounds.TINNITUS.get(), 1f, 0.7f);
             default -> { }
         }
         if (rt > FALL_START + 10 && rt < FALL_HIT) shake = Math.max(shake, (0.1f + (rt - FALL_START) / 160f) * comfort());
         if (rt > WAVE_HIT - 60 && rt < WAVE_HIT) shake = Math.max(shake, (0.15f + (rt - (WAVE_HIT - 60)) / 45f) * comfort());
         boolean skip = skipCheck(mc);
         if (skip) com.ohm.client.fx.TrackedSound.stopAll();
-        if (!sentDone && (skip || rt >= 640)) {
+        if (!sentDone && (skip || rt >= WAVE_HIT + 62)) {
             sentDone = true;
             Subtitles.clear();
             PacketDistributor.sendToServer(new Payloads.Action(skip ? "skip" : "ride_done", 0));
         }
-        if (rt > RIDE_LEN + 300) stop(); // segurança: nunca prender a câmera
+        if (rt > WAVE_HIT + 160) stop(); // segurança: nunca prender a câmera
     }
 
     /** Fator de conforto (menos tremor e clarão): lê config/ohm-conforto.txt, 0.0 a 1.0. */
@@ -801,8 +803,8 @@ public final class Cinema {
         if (scene == Scene.OPENING) {
             return Layout.road(Layout.RIDE_START_X + WAGON_SPEED * t, Layout.GROUND);
         }
-        if (scene == Scene.RIDE && t >= 200 && t < 600) {
-            double x = Math.min(Layout.CRASH_X, Layout.CRASH_X - WAGON_SPEED * (575 - Math.min(t, 575)));
+        if (scene == Scene.RIDE && t >= 200 && t < WAVE_HIT + 22) {
+            double x = Math.min(Layout.CRASH_X, Layout.CRASH_X - WAGON_SPEED * ((WAVE_HIT - 3) - Math.min(t, WAVE_HIT - 3)));
             return Layout.road(x, Layout.GROUND);
         }
         return null;
@@ -823,7 +825,7 @@ public final class Cinema {
     /** Os animais percebem antes: cabeças erguidas e passo nervoso (sem tombar nada). */
     public static float alarm(float partial) {
         if (scene != Scene.RIDE) return 0;
-        return Mth.clamp((rt(partial) - 520) / 40f, 0, 1);
+        return Mth.clamp((rt(partial) - (CONTACT - 40)) / 40f, 0, 1);
     }
 
     /** Animais e rodas em movimento? */
@@ -846,7 +848,7 @@ public final class Cinema {
         float t = scene == Scene.RIDE ? rt(partial) : ticks + partial;
         if (scene == Scene.RIDE) {
             if (t < FALL_HIT) return 0;
-            return Mth.clamp((t - FALL_HIT) / 4f, 0, 1) * (t > 600 ? Mth.clamp(1 - (t - 600) / 60f, 0.25f, 1) : 1);
+            return Mth.clamp((t - FALL_HIT) / 4f, 0, 1) * (t > WAVE_HIT + 22 ? Mth.clamp(1 - (t - WAVE_HIT - 22) / 60f, 0.25f, 1) : 1);
         }
         return ClientState.journey().stage() >= JourneyData.FREE ? 0.25f : 0;
     }
@@ -854,7 +856,7 @@ public final class Cinema {
     /** Raio da onda do sinal (blocos a partir da Agulha) — o "ataque" que alcança a carroça. */
     public static float waveRadius(float partial) {
         float t = scene == Scene.RIDE ? rt(partial) : ticks + partial;
-        if (scene != Scene.RIDE || t < FALL_HIT + 2 || t > 600) return -1;
+        if (scene != Scene.RIDE || t < FALL_HIT + 2 || t > WAVE_HIT + 22) return -1;
         Vec3 n = needleBase(), c = Layout.road(Layout.CRASH_X, n.y);
         double dist = Math.hypot(n.x - c.x, n.z - c.z);
         return (float) ((t - FALL_HIT - 2) * dist / (WAVE_HIT - FALL_HIT - 2));
@@ -944,7 +946,7 @@ public final class Cinema {
         // 12 s (prompt 0.6.0): 0–3 s rente ao chão, a folha cruza o quadro e os cascos se aproximam;
         // 3–6 s a roda passa junto da lente, a folha prende na ferragem, a câmera acompanha a roda e sobe
         // até a fresta onde o risco cruza o céu; 6–9 s lateral com parelha, condutor, rédeas e lanternas;
-        // 9–12 s a câmera chega à abertura da lona e entra (escurece para a criação).
+        // 9–12 s a câmera chega à abertura da lona e entra; 0.6.3: 12–14 s Tess, 14–16 s a fivela (escurece para a criação).
         Vec3 w = Layout.road(Layout.RIDE_START_X + WAGON_SPEED * t, Layout.GROUND);
         Vec3 c = Layout.road(Layout.RIDE_START_X + WAGON_SPEED * 72, Layout.GROUND).add(0.3, 0.3, 3.4);
         float yaw = wagonYaw(w) * Mth.DEG_TO_RAD;
@@ -974,7 +976,18 @@ public final class Cinema {
         double k = ease(Math.min(1, (t - 180) / 54.0));
         // Atrás da carruagem, alinhada à abertura da lona; atravessa as abas e entra no escuro morno.
         Vec3 p = w.add(back.scale(6.5 - 7.4 * k)).add(0, 2.0 - 0.15 * k, 0);
-        return new Vec3[] {p, w.add(fwd.scale(2)).add(0, 1.85, 0)};
+        Vec3 aisle = w.add(fwd.scale(2)).add(0, 1.85, 0);
+        if (t < 234) return new Vec3[] {p, aisle};
+        // 0.6.3 (doc 009, prancha caravana): dentro da lona, por cima do ombro do viajante (só costas e mão,
+        // em silhueta), 2 s parados em Tess; depois o olhar desce até a mão na fivela e escurece para o editor.
+        Vec3 shoulder = w.add(fwd.scale(0.55)).add(right.scale(0.62)).add(0, 2.3, 0);
+        Vec3 tessFace = w.add(fwd.scale(0.75)).add(right.scale(-1.1)).add(0, 2.25, 0);
+        Vec3 buckle = w.add(fwd.scale(0.56)).add(right.scale(1.0)).add(0, 1.75, 0);
+        double turn = ease(Math.min(1, (t - 234) / 12.0));
+        Vec3 cam = lerp(p, shoulder, turn);
+        if (t < 284) return new Vec3[] {cam, lerp(aisle, tessFace, turn)};
+        double down = ease(Math.min(1, (t - 284) / 24.0));
+        return new Vec3[] {cam.add(0, -0.15 * down, 0), lerp(tessFace, buckle, down)};
     }
 
     private static Vec3[] creation(Minecraft mc, float t) {
@@ -1018,7 +1031,7 @@ public final class Cinema {
             };
         }
         t = t - INT_LEN + EXT_START;
-        Vec3 wn = Layout.road(Math.min(Layout.CRASH_X, Layout.CRASH_X - WAGON_SPEED * (575 - Math.min(t, 575))), Layout.GROUND);
+        Vec3 wn = Layout.road(Math.min(Layout.CRASH_X, Layout.CRASH_X - WAGON_SPEED * ((WAVE_HIT - 3) - Math.min(t, WAVE_HIT - 3))), Layout.GROUND);
         float yaw = wagonYaw(wn) * Mth.DEG_TO_RAD;
         Vec3 fwd = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw)), right = new Vec3(-fwd.z, 0, fwd.x);
         Vec3 top = needleTop();
@@ -1033,22 +1046,27 @@ public final class Cinema {
             Vec3 look = star != null ? star : top;
             return new Vec3[] {p, lerp(wn.add(0, 6, 0), look, 0.35 + 0.65 * k)};
         }
-        if (t < 528) {
-            // 3–5,5 s: arco até a traseira a três quartos; recua devagar com roda e lona em primeiro plano,
-            // estrada e mata no meio e a Agulha ao fundo. A estrela termina de cair neste mesmo plano.
-            double k = ease((t - 478) / 50.0);
+        if (t < PULL_START) {
+            // 2–5 s: segue a estrela; a câmera fica onde a reação terminou e só o olhar acompanha a descida.
+            Vec3 p = wn.subtract(fwd.scale(2.4)).add(right.scale(0.9)).add(0, 4.2, 0);
+            return new Vec3[] {p, star != null ? star : top};
+        }
+        Vec3 toNeedle = new Vec3(top.x - wn.x, 0, top.z - wn.z).normalize();
+        if (t < CONTACT) {
+            // 5–8 s: recua em arco até a traseira a três quartos; roda e lona em primeiro plano, Agulha ao fundo.
+            // O olhar sai da estrela para o eixo da Agulha sem corte (meio segundo de mistura).
+            double k = ease((t - PULL_START) / (double) (CONTACT - PULL_START));
             Vec3 a = wn.subtract(fwd.scale(2.4)).add(right.scale(0.9)).add(0, 4.2, 0);
             Vec3 p = lerp(a, shotB, k).subtract(fwd.scale(1.2 * k));
-            Vec3 toNeedle = new Vec3(top.x - wn.x, 0, top.z - wn.z).normalize();
-            Vec3 look = wn.add(toNeedle.scale(14)).add(0, 5.5 - 1.5 * k, 0);
-            return new Vec3[] {p, look};
+            Vec3 aim = wn.add(toNeedle.scale(14)).add(0, 5.5 - 1.5 * k, 0);
+            double m = ease(Math.min(1, (t - PULL_START) / 20.0));
+            return new Vec3[] {p, lerp(star != null ? star : top, aim, m)};
         }
         if (t < WAVE_HIT - 4) {
-            // 5,5–7,5 s: o sinal se desfaz na Agulha, o clarão corre pela lona, a onda vem pela mata e dobra o capim.
-            double k = ease((t - 528) / (WAVE_HIT - 4 - 528.0));
+            // 8–12 s: 1 s de contato no chão, clarão, Agulha brotando, a onda vem pela mata e dobra o capim.
+            double k = ease((t - CONTACT) / (double) (WAVE_HIT - 4 - CONTACT));
             Vec3 p = shotB.subtract(fwd.scale(1.2)).add(right.scale(-0.6 * k)).add(0, -0.7 * k, 0);
-            Vec3 toNeedle = new Vec3(top.x - wn.x, 0, top.z - wn.z).normalize();
-            return new Vec3[] {p, wn.add(toNeedle.scale(12)).add(0, 4 - 2.6 * k, 0)};
+            return new Vec3[] {p, wn.add(toNeedle.scale(14 - 2 * k)).add(0, 4 - 2.6 * k, 0)};
         }
         // A onda alcança a roda: a folha solta, um lado do eixo sobe e a lona tomba sobre a lente (corte no destroço).
         double k = ease((t - (WAVE_HIT - 4)) / 18.0);
@@ -1185,7 +1203,7 @@ public final class Cinema {
 
     /** Lente da parte externa: a mesma curva de posição e alvo (sem degrau de FOV entre planos). */
     private static double rideFov(float r) {
-        double a = ease((r - EXT_START) / 40.0), b = ease((r - 470) / 40.0);
+        double a = ease((r - EXT_START) / 40.0), b = ease((r - (PULL_START - 8)) / 40.0);
         return 56 + (50 - 56) * a + (60 - 50) * b;
     }
 
@@ -1283,7 +1301,7 @@ public final class Cinema {
         }
         float black = 0;
         if (scene == Scene.OPENING) {
-            black = Math.max(1 - t / 20f, Mth.clamp((t - 222) / 16f, 0, 1));
+            black = Math.max(1 - t / 20f, Mth.clamp((t - 302) / 16f, 0, 1)); // 0.6.3: sem corte no meio; escurece sobre a fivela
         } else if (scene == Scene.CREATION) {
             black = Mth.clamp(1 - t / 30f, 0, 1);
         } else if (scene == Scene.RIDE) {
@@ -1295,7 +1313,7 @@ public final class Cinema {
             if (t >= FALL_HIT && t < FALL_HIT + 10) g.fill(0, 0, w, h, Subtitles.alpha(0xF5ECFF, (1 - (t - FALL_HIT) / 10f) * comfort() * 0.8f));
             if (t >= WAVE_HIT && t < WAVE_HIT + 6) g.fill(0, 0, w, h, Subtitles.alpha(0xF5ECFF, (1 - (t - WAVE_HIT) / 6f) * comfort() * 0.8f));
             if (t >= WAVE_HIT + 10) black = Mth.clamp((t - WAVE_HIT - 10) / 4f, 0, 1);
-            if (t > 520 && t < WAVE_HIT + 12) vignette(g, w, h, (t - 520) / (WAVE_HIT - 520f));
+            if (t > WAVE_HIT - 58 && t < WAVE_HIT + 12) vignette(g, w, h, (t - (WAVE_HIT - 58)) / 58f);
         } else if (scene == Scene.ARRIVAL) {
             if (t >= 60 && t < 280) {
                 float a = Mth.clamp(Math.min((t - 60) / 25f, (280 - t) / 25f), 0, 1);

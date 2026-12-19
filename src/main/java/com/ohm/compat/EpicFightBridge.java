@@ -43,6 +43,15 @@ public final class EpicFightBridge {
         return null;
     }
 
+    /**
+     * 0.6.3 (doc 009): chamado a cada tick do cliente. Enquanto o editor, um balão, uma conversa ou uma cena
+     * seguram a entrada, o Epic Fight fica no modo comum; quando soltam, volta ao modo anterior do jogador.
+     */
+    public static void hold(boolean locked) {
+        if (locked) suspend();
+        else if (suspended) resume();
+    }
+
     /** Cena ou conversa começou: modo comum. */
     public static void suspend() {
         if (failed || suspended || !Compat.epicFight()) return;

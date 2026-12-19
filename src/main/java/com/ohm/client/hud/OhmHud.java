@@ -175,6 +175,18 @@ public final class OhmHud {
         }
         // Placa do cinto (sem barra de fome: na campanha comer é hospitalidade, não obrigação).
         img(g, PLATE, x0 - 8, y - 3, n * s + 16, 26);
+        // Estojo da caravana: três frascos à esquerda do cinto (doc 009).
+        int pots = com.ohm.client.ClientState.potions();
+        for (int i = 0; i < 3; i++) {
+            int fx = x0 - 46 + i * 12, fy = y + 2;
+            boolean full = i < pots;
+            g.fill(fx + 2, fy, fx + 6, fy + 3, 0xFF6B4A2B);                       // rolha
+            g.fill(fx, fy + 3, fx + 8, fy + 15, 0xCC1A1410);                      // vidro
+            if (full) g.fill(fx + 1, fy + 6, fx + 7, fy + 14, 0xFFB8323A);        // dose
+            g.fill(fx + 1, fy + 4, fx + 2, fy + 9, full ? 0x88FFFFFF : 0x44FFFFFF); // reflexo
+        }
+        String drinkKey = com.ohm.client.OhmClient.DRINK.getTranslatedKeyMessage().getString();
+        g.drawString(font, drinkKey, x0 - 46 + 18 - font.width(drinkKey) / 2, y + 18, 0xAA9C8A6E, true);
         // Cinto.
         int selIdx = p.getInventory().selected;
         if (selIdx != lastSelected) {

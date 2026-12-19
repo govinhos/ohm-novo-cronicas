@@ -283,7 +283,8 @@ public final class WorldFx {
             pose.scale(0.92f, 0.92f, 0.92f);
             com.ohm.client.render.art.PassengerModel pm = k == 0 ? tessModel : travellerModel;
             pm.animate(t + k * 13, jolt, laggedJolt, k == 0 ? gesture : 0, 0, alarm);
-            pm.render(pose, vc, faceLight);
+            // 0.6.3: antes do editor o viajante é só silhueta (costas e mão); depois da escolha, perfil iluminado.
+            pm.render(pose, vc, k == 1 && Cinema.scene() == Cinema.Scene.OPENING ? (light & 0xFFFF0000) : faceLight);
             pose.popPose();
         }
         float bodyY = carriage.body().y;

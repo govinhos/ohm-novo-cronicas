@@ -341,6 +341,8 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
                     // Pata dianteira erguida bem alto; o apoio oposto afunda e o gancho se abre (doc 006).
                     legs[0].xRot -= 1.5f * k;
                     legs[0].zRot -= 0.4f * k;
+                    legs[3].xRot += 0.25f * k;            // o ombro oposto cede
+                    body.y += 0.6f * k;
                     shins[0].xRot += 0.7f * k;
                     legs[3].zRot *= 1 - 0.45f * k;
                     body.zRot -= 0.12f * k;
@@ -403,6 +405,15 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
                 } else if (atk == Devorador.PULSE) {
                     body.y += 3;
                     organ.xScale = organ.yScale = organ.zScale = 1.9f;
+                }
+            }
+            case Devorador.RECOVER -> {
+                if (atk == Devorador.CLAW && e.exposed()) {
+                    // Garra presa: a pata fica cravada à frente, o corpo puxa para trás e o flanco aparece.
+                    legs[0].xRot += 0.9f;
+                    shins[0].xRot -= 0.4f;
+                    body.yRot += 0.18f + Mth.sin(ageInTicks * 0.9f) * 0.04f;
+                    body.zRot -= 0.1f;
                 }
             }
             case Devorador.STUNNED -> {

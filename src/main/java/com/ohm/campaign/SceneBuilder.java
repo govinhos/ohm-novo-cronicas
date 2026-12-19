@@ -36,7 +36,8 @@ import java.util.Random;
  * passagem do Rastejante, clareira e a Agulha Aethari (marco visível acima das copas).
  */
 public final class SceneBuilder {
-    public static final int SCENE_VERSION = 7; // 0.6.2: traçado 7 (estrada longa, Agulha ativada pela estrela, Havenfall murada)
+    public static final int SCENE_VERSION = 8; // 0.6.3: fogueiras de retorno (acrescentadas também em mundos antigos)
+    // 7 // 0.6.2: traçado 7 (estrada longa, Agulha ativada pela estrela, Havenfall murada)
     private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
     private final ServerLevel level;
@@ -81,6 +82,7 @@ public final class SceneBuilder {
             b.build();
             city = Havenfall.build(level);
         }
+        Rest.placeFires(level);
         b.placed += city;
         st.version = SCENE_VERSION;
         st.setDirty();

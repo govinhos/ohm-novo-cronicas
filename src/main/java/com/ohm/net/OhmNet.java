@@ -28,7 +28,7 @@ public final class OhmNet {
         r.playToClient(Payloads.ProfileSync.TYPE, Payloads.ProfileSync.CODEC,
                 (p, ctx) -> ctx.enqueueWork(() -> com.ohm.client.ClientState.profile(p.player(), p.profile())));
         r.playToClient(Payloads.Journey.TYPE, Payloads.Journey.CODEC,
-                (p, ctx) -> ctx.enqueueWork(() -> com.ohm.client.ClientState.journey(p.data(), p.resonance())));
+                (p, ctx) -> ctx.enqueueWork(() -> com.ohm.client.ClientState.journey(p.data(), p.resonance(), p.potions())));
         r.playToClient(Payloads.Cine.TYPE, Payloads.Cine.CODEC,
                 (p, ctx) -> ctx.enqueueWork(() -> com.ohm.client.cinema.Cinema.play(p.name())));
         r.playToClient(Payloads.Say.TYPE, Payloads.Say.CODEC,

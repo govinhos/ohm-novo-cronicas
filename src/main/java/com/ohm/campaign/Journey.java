@@ -68,7 +68,7 @@ public final class Journey {
     }
 
     public static void sync(ServerPlayer sp) {
-        PacketDistributor.sendToPlayer(sp, new Payloads.Journey(data(sp), sp.getData(OhmAttachments.RESONANCE)));
+        PacketDistributor.sendToPlayer(sp, new Payloads.Journey(data(sp), sp.getData(OhmAttachments.RESONANCE), sp.getData(OhmAttachments.POTIONS)));
     }
 
     public static void say(ServerPlayer sp, int kind, String speaker, String line) {
@@ -114,6 +114,7 @@ public final class Journey {
                 }
             }
             case "technique" -> Technique.use(sp);
+            case "drink" -> Rest.drink(sp);
             case "talk_end" -> Talk.end(sp, arg);
             case "talk_cancel" -> Talk.cancel(sp, arg);
             case "boss_skip" -> {
@@ -137,7 +138,7 @@ public final class Journey {
                     Vec3 in = Havenfall.inside();
                     sp.teleportTo(lvl, in.x, in.y, in.z, Set.of(), -90, 0);
                     set(sp, d.with(JourneyData.F_CITY_DONE));
-                    sp.setRespawnPosition(Layout.ELDHOLLOW, BlockPos.containing(Havenfall.inside()), -90, true, false);
+                    Rest.chapterReturn(sp, BlockPos.containing(Havenfall.inside()), -90);
                 }
             }
             case "city_gate" -> {
@@ -226,7 +227,7 @@ public final class Journey {
         SceneBuilder.wreck(lvl); // só agora a carroça tombada existe no mundo
         Vec3 w = Layout.WAKE;
         sp.teleportTo(lvl, w.x, w.y, w.z, Set.of(), -70, 10);
-        sp.setRespawnPosition(Layout.ELDHOLLOW, BlockPos.containing(w), -70, true, false);
+        Rest.milestone(sp, BlockPos.containing(w), -70);
         JourneyData d = data(sp).stage(JourneyData.FREE);
         if (skipped) {
             d = d.with(JourneyData.F_SKIPPED_RIDE);
@@ -257,7 +258,12 @@ public final class Journey {
                     lines.add(new String[] {sp1, "ohm.fala.tessa.1"});
                     lines.add(new String[] {"%jogador", "ohm.fala.tessa.1b"});
                     lines.add(new String[] {sp1, "ohm.fala.tessa.2"});
-                    onEnd = () -> set(sp, data(sp).with(JourneyData.F_TALKED_TESSA));
+                    onEnd = () -> {
+                        set(sp, data(sp).with(JourneyData.F_TALKED_TESSA));
+                        say(sp, 1, "", "ohm.dica.pocao.estojo"); // o estojo da caravana: três doses
+                        // 0.6.3: rolamento ensinado antes da primeira luta (só com Epic Fight presente).
+                        if (com.ohm.compat.EpicFightServer.teachRoll(sp)) say(sp, 1, "", "ohm.dica.rolar");
+                    };
                 } else if (!d.has(JourneyData.F_GOT_SWORD)) {
                     lines.add(new String[] {sp1, "ohm.fala.tessa.bau"});
                 } else if (!d.crawlerResolved()) {
@@ -441,16 +447,6 @@ public final class Journey {
         say(sp, 1, "", "ohm.dica.espada");
     }
 
-    /** Último tick em que cada participante levou dano (cura fora de combate). */
-    private static final java.util.Map<java.util.UUID, Integer> lastHit = new java.util.HashMap<>();
-
-    @SubscribeEvent
-    public static void hurt(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post event) {
-        if (event.getEntity() instanceof ServerPlayer sp && sp.level().dimension() == Layout.ELDHOLLOW && event.getNewDamage() > 0) {
-            lastHit.put(sp.getUUID(), sp.tickCount);
-        }
-    }
-
     // ------------------------------------------------------------------ gatilhos
     @SubscribeEvent
     public static void tick(PlayerTickEvent.Post event) {
@@ -465,10 +461,9 @@ public final class Journey {
             var food = sp.getFoodData();
             if (food.getFoodLevel() != 17) food.setFoodLevel(17);
             if (food.getSaturationLevel() > 0f) food.setSaturation(0f);
-            JourneyData dd = data(sp);
-            boolean bossFight = dd.has(JourneyData.F_BOSS_FIGHT) && !dd.has(JourneyData.F_BOSS_DEFEATED);
-            int safe = sp.tickCount - lastHit.getOrDefault(sp.getUUID(), -10_000);
-            if (!bossFight && safe >= 160 && sp.tickCount % 60 == 0 && sp.getHealth() < sp.getMaxHealth() && sp.isAlive()) sp.heal(1);
+            // 0.6.3 (doc 009): combate real = Sílex hostil ou Devorador por perto, luta de chefe, ou dano há menos de 8 s
+            // (relógio do servidor, limpo no renascimento).
+            if (sp.tickCount % 60 == 0 && sp.isAlive() && sp.getHealth() < sp.getMaxHealth() && !Rest.inCombat(sp)) sp.heal(1);
         }
         if (sp.tickCount % 5 != 0) {
             return;
@@ -498,7 +493,7 @@ public final class Journey {
             d = d.with(JourneyData.F_PATH_CLUES);
             set(sp, d);
             say(sp, 2, "", "ohm.dica.pistas");
-            sp.setRespawnPosition(Layout.ELDHOLLOW, BlockPos.containing(Layout.road(130, Layout.GROUND)), -90, true, false);
+            Rest.milestone(sp, BlockPos.containing(Layout.road(130, Layout.GROUND)), -90);
         }
         if (d.has(JourneyData.F_PATH_CLUES) && !d.has(JourneyData.F_BLOCK) && x > 128 && x < Layout.BLOCK_X + 10 && sp.tickCount % 10 == 0) {
             for (int k = 0; k < 3; k++) {
@@ -528,7 +523,7 @@ public final class Journey {
             OhmMod.LOGGER.info("[OHM] bloqueio da curva: primeiro Rastejante");
             say(sp, 3, "ohm.npc.tessa", "ohm.fala.tessa.bloqueio");
             say(sp, 2, "", "ohm.dica.um_de_cada");
-            sp.setRespawnPosition(Layout.ELDHOLLOW, BlockPos.containing(Layout.road(Layout.BLOCK_RESPAWN_X, Layout.GROUND)), -90, true, false);
+            Rest.milestone(sp, BlockPos.containing(Layout.road(Layout.BLOCK_RESPAWN_X, Layout.GROUND)), -90);
         }
         if (d.has(JourneyData.F_BLOCK) && !d.has(JourneyData.F_BLOCK_DONE)) {
             Blockade.tick(lvl, sp);
@@ -549,7 +544,7 @@ public final class Journey {
             d = d.with(JourneyData.F_CLEARING);
             set(sp, d);
             spawnTess(lvl);
-            sp.setRespawnPosition(Layout.ELDHOLLOW, BlockPos.containing(Layout.road(Layout.CLEARING_X - 12, Layout.GROUND)), -90, true, false);
+            Rest.milestone(sp, BlockPos.containing(Layout.road(Layout.CLEARING_X - 12, Layout.GROUND)), -90);
         }
         // 5. Reencontro: o diálogo é ensinado em fila; o Devorador só entra quando o cliente avisa que a última fala acabou.
         if (d.has(JourneyData.F_CLEARING) && !d.has(JourneyData.F_REUNION) && x > Layout.CLEARING_X - 8
@@ -661,7 +656,7 @@ public final class Journey {
         net.minecraft.world.item.ItemStack core = new net.minecraft.world.item.ItemStack(OhmItems.NUCLEO_ECO.get());
         if (!sp.getInventory().contains(core) && !sp.getInventory().add(core)) sp.drop(core, false);
         sp.heal(sp.getMaxHealth());
-        sp.setRespawnPosition(Layout.ELDHOLLOW, BlockPos.containing(Layout.road(Layout.CLEARING_X + 30, Layout.GROUND)), -90, true, false);
+        Rest.milestone(sp, BlockPos.containing(Layout.road(Layout.CLEARING_X + 30, Layout.GROUND)), -90);
         say(sp, 1, "", "ohm.dica.boss.vencido");
         epilogue.put(sp.getUUID(), 60); // silêncio antes de Tess falar
     }

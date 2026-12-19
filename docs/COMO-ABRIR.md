@@ -1,11 +1,11 @@
-# OHM — As Crônicas de Aevyr · versão 0.6.2-claude
+# OHM — As Crônicas de Aevyr · versão 0.6.3-claude
 
 Fatia jogável da Campanha: **menu → Novo jogo → abertura na carroça → criação do viajante → viagem e
 o ataque → despertar e tutorial → Rastejante de Sílex → luta contra o Devorador de Ecos → portão de Havenfall se abre → cidade viva para explorar**.
 
 ## O que você precisa
 - Minecraft Java **1.21.1** com **NeoForge 21.1.265** (a mesma versão do perfil `OHM-Camera-Teste`).
-- Obrigatório só um mod: `ohm-0.6.0-claude.jar` (pasta `dist/` do repositório). Os mods da seção "Mods opcionais" podem ser acrescentados ou retirados a qualquer momento; saves continuam valendo.
+- Obrigatório só um mod: `ohm-0.6.3-claude.jar` (pasta `dist/` do repositório). Os mods da seção "Mods opcionais" podem ser acrescentados ou retirados a qualquer momento; saves continuam valendo.
 - **Não deixe o `ohm-estrada-*.jar` na mesma pasta `mods`**: os dois usam o id `ohm` e o jogo não abre.
 
 ## Abrir pelo TLauncher (sem mexer nos perfis antigos)
@@ -19,6 +19,19 @@ clonado em `C:\Users\w-jr2\ohm-novo-cronicas`.
 3. Em `mods` deve haver só **um** jar `ohm-*.jar` (o mais novo).
 4. Memória: 4 GB (`-Xmx4G`) bastam; em 8 GB de RAM não passe de 5 GB.
 5. Mundos antigos continuam: ao entrar, a cidade de Havenfall é construída atrás do portão (alguns segundos na primeira entrada).
+
+## Novidades da 0.6.3 (orientação 009)
+
+- Troque só o jar do OHM por `ohm-0.6.3-claude.jar`. **Não precisa de Novo Jogo**: mundos antigos ganham as
+  fogueiras na primeira entrada e o bloqueio do Sílex é migrado sozinho.
+- **Protocolo de rede "2"**: cliente e servidor precisam do mesmo jar 0.6.3 (num jogo solo isso é automático;
+  num servidor dedicado, atualize os dois juntos, ou a conexão é recusada na entrada).
+- Poções: três doses no cinto (frascos ao lado da placa da vida). Tecla **R** (Controles → OHM → "Beber poção"),
+  0,8 s para beber, cura 25% da vida. Reabasteça descansando numa fogueira da estrada ou no suporte de poções da botica.
+- Fogueiras: antes do bloqueio e antes da clareira do Devorador. Clique com o botão direito: "Descansar junto à brasa"
+  (recarrega, não funciona com inimigo por perto) ou "Fixar retorno aqui". Vale o último entre cama e fogueira.
+- Epic Fight é opcional: veja `docs/MODS-0.6.3.md` (versão, dependência e o que falta).
+- Detalhes e o que observar: `docs/DESENVOLVIMENTO.md`, seção 0.6.3.
 
 ## Novidades da 0.6.2 (orientação 008)
 
