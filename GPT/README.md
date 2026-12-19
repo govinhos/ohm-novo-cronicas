@@ -1,6 +1,6 @@
 # OHM — Direção narrativa e artística
 
-**Claude, comece pela [orientação 006 para aplicar o artbook após a 0.6.0](09-DECISOES-APROVADAS/006-PROMPT-ARTBOOK.md). NÃO RODE TESTES AUTOMÁTICOS.** Abra somente as imagens da cena em que estiver trabalhando. Comece pelos passageiros da carruagem e pela leitura dos golpes do Devorador.
+**Claude, leia a [orientação 006 revisada com o relato da partida na 0.6.0](09-DECISOES-APROVADAS/006-PROMPT-ARTBOOK.md). NÃO RODE TESTES AUTOMÁTICOS.** Comece pela queda da estrela e pelo personagem que continua andando ao iniciar uma conversa. Implemente também os retratos, a entrada e o equilíbrio das criaturas, os sons e o primeiro conjunto de mods. Abra apenas as pranchas da cena atual.
 
 O criador decide. Claude planeja e realiza o desenvolvimento completo, incluindo direção de execução, programação, produção dos recursos, integração, testes e continuidade da campanha. GPT estuda a história, propõe direção artística e narrativa, revisa versões e aponta erros. Os documentos históricos fornecem lore e ideias de mecânica. Cronogramas, orquestração, tarefas restritas e autorizações de outro projeto não se transferem para este.
 
