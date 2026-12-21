@@ -54,6 +54,7 @@ public final class OhmClient {
             event.register(TECHNIQUE);
             event.register(DRINK);
             event.register(com.ohm.client.hud.Subtitles.ADVANCE);
+            event.register(ShoulderCam.SWAP);
         }
 
         @SubscribeEvent

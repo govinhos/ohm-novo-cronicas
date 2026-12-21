@@ -13,6 +13,7 @@ import java.lang.reflect.Method;
  * {@code SkillContainer.getSkill()}. Nada de getSkillCapability. O estado distingue mod ausente, API indisponível,
  * perfil carregando, espaço vazio, Roll equipado e outra esquiva. Uma escolha existente nunca é trocada.
  */
+@net.neoforged.fml.common.EventBusSubscriber(modid = OhmMod.MOD_ID)
 public final class EpicFightServer {
     public enum Dodge { NO_MOD, NO_API, LOADING, EMPTY, ROLL, OTHER }
 
@@ -164,5 +165,36 @@ public final class EpicFightServer {
         } catch (Throwable t) {
             return false;
         }
+    }
+
+    /**
+     * 0.6.7 (doc 014 §1): o jogador está no modo de combate do Epic Fight no servidor? null quando não dá para saber
+     * (mod ausente, API diferente ou perfil carregando): nesse caso nada é bloqueado.
+     */
+    public static Boolean battleMode(ServerPlayer sp) {
+        if (!Compat.epicFight()) return null;
+        try {
+            Object patch = playerPatch(sp);
+            if (patch == null) return null;
+            for (String n : new String[] {"isEpicFightMode", "isBattleMode"}) {
+                try {
+                    Method m = patch.getClass().getMethod(n);
+                    return Boolean.TRUE.equals(m.invoke(patch));
+                } catch (NoSuchMethodException ignored) { }
+            }
+        } catch (Throwable ignored) { }
+        return null;
+    }
+
+    /**
+     * 0.6.7: validação da origem no servidor. O ataque vanilla de um jogador (pacote de ataque → AttackEntityEvent)
+     * contra uma criatura, na campanha e fora do modo de combate do Epic Fight, é cancelado: sem dano nem empurrão.
+     * Os golpes do Epic Fight não passam por este evento (vêm das animações do mod), e nenhum outro dano é tocado.
+     */
+    @net.neoforged.bus.api.SubscribeEvent
+    public static void vanillaAttack(net.neoforged.neoforge.event.entity.player.AttackEntityEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer sp) || !(event.getTarget() instanceof net.minecraft.world.entity.LivingEntity)) return;
+        if (sp.level().dimension() != com.ohm.campaign.Layout.ELDHOLLOW) return;
+        if (Boolean.FALSE.equals(battleMode(sp))) event.setCanceled(true);
     }
 }

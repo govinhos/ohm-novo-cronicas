@@ -97,7 +97,8 @@ public final class EpicFightBridge {
             // (o aprendizado fica no servidor, bit SWORD_MODE). Só é marcado depois de o modo confirmar.
             // Se o jogador sair do modo depois, o OHM respeita (não volta a forçar).
             boolean learned = (com.ohm.client.ClientState.tutorial() & com.ohm.campaign.Tutorial.SWORD_MODE) != 0;
-            if (!locked && holdingTravelSword && !learned) {
+            // 0.6.7: na prontidão o primeiro ataque com arma já entra em combate (CombatIntent); nada é forçado aqui.
+            if (!locked && holdingTravelSword && !learned && !com.ohm.client.Controls.readiness()) {
                 Object p = patch();
                 if (p != null) {
                     Boolean c = combat(p);
@@ -143,6 +144,26 @@ public final class EpicFightBridge {
             return -1;
         } catch (Throwable t) {
             return -1;
+        }
+    }
+
+    /** 0.6.7 (doc 014 §1): prontidão pede o modo de combate (uma vez; a confirmação vem pelo {@link #isCombat}). */
+    public static boolean enterCombat() {
+        if (failed() || !Compat.epicFight() || held) return false;
+        try {
+            return set(true);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** 0.6.7: volta ao repouso (exploração). Nunca durante um bloqueio de entrada: lá quem decide é {@link #update}. */
+    public static boolean leaveCombat() {
+        if (failed() || !Compat.epicFight() || held) return false;
+        try {
+            return set(false);
+        } catch (Throwable t) {
+            return false;
         }
     }
 

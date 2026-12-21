@@ -118,6 +118,8 @@ public final class Subtitles {
 
     public static void say(int kind, String speaker, String key) {
         if (key.equals("ohm.tut.equipar") && com.ohm.compat.EpicFightBridge.isCombat()) return; // já em combate: pula
+        // 0.6.7 (doc 014 §1): na prontidão não existe troca manual; a dica ensina o ataque com a arma.
+        if (key.equals("ohm.tut.equipar") && com.ohm.client.Controls.readiness()) key = "ohm.tut.equipar.prontidao";
         Line l = new Line(kind, speaker, key);
         switch (kind) {
             case 0 -> {

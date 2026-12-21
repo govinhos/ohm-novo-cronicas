@@ -365,6 +365,24 @@ L.update({
  "ohm.fala.reenc2.6": "Aqui ele está vindo atrás da gente. Pra trás da pedra, depressa!",
  "ohm.hud.tecla.rolar": "Rolar", "ohm.hud.tecla.esquivar": "Esquivar",
  "ohm.hud.tecla.combate": "Combate", "ohm.hud.tecla.explorar": "Explorar",
+
+# 0.6.7 (doc 014): controles, câmera de ombro, ficha com foco
+"ohm.tut.equipar.prontidao": "Equipe a espada de viagem e ataque com {ataque}: o combate começa no golpe. Sem ameaça por perto, ela volta à bainha.",
+"ohm.tecla.ombro": "Trocar ombro",
+"ohm.ficha.tecla.ombro.desc": "Passa a câmera para o outro ombro. A mira continua no mesmo ponto; a escolha fica salva.",
+"ohm.ficha.tecla.ataque.prontidao": "Com uma arma na mão, o ataque já entra em combate. Sem inimigos por perto, o viajante volta a explorar sozinho.",
+"ohm.ficha.combate.prontidao": "Combate: prontidão", "ohm.ficha.combate.manual": "Combate: manual",
+"ohm.ficha.combate.desc": "Prontidão: atacar com arma entra em combate e a exploração volta sozinha. Manual: a tecla de modo do Epic Fight alterna. Nas duas, explorar nunca dá soco.",
+"ohm.ficha.foco.vazio": "Passe o cursor ou use as setas para ver os detalhes.",
+"ohm.ficha.nome": "Nome", "ohm.ficha.povo": "Povo",
+"ohm.ficha.atributo.energia": "Energia", "ohm.ficha.atributo.adormecida": "adormecida",
+"ohm.ficha.atributo.vida.desc": "Quanto dano o viajante aguenta. Poções e fogueiras recuperam.",
+"ohm.ficha.atributo.ataque.desc": "Dano base de cada golpe com a arma na mão.",
+"ohm.ficha.atributo.cadencia.desc": "Golpes por segundo com a arma atual.",
+"ohm.ficha.atributo.alcance.desc": "Distância máxima para tocar criaturas e objetos, em blocos.",
+"ohm.ficha.atributo.armadura.desc": "Reduz o dano recebido. Vem das peças vestidas.",
+"ohm.ficha.atributo.movimento.desc": "Velocidade de caminhada, em blocos por segundo.",
+"ohm.ficha.comparar": "Em uso: %s", "ohm.ficha.comparar.dano": "Dano %s", "ohm.ficha.comparar.armadura": "Armadura %s",
 })
 
 d = ROOT / "src/main/resources/assets/ohm/lang"
