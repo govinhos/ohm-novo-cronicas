@@ -14,3 +14,8 @@ Em Cinema e WorldFx procure o trecho da cena e seu gatilho em Journey. Abra apen
 ## Lição 0.6.7 (parecer 014): validar plano, não linha
 - Sintoma: oclusões na abertura mesmo com o clearShot. Causa: uma linha só, últimos 3 blocos ignorados, lado alternativo sem validar, mistura por quadro.
 - Regra: use `ShotGuard` (lente, pontos do sujeito no quadro com 8% e faixa de legenda, linha livre de blocos e da caixa móvel, ponto proibido fora). Valide início/meio/fim; escolha o lado uma vez por plano; sem variante válida, corte para o plano reserva. Nunca corrija a câmera por quadro.
+
+## Lição 0.7.0 (doc 015 §5): planos reprovados nunca entram
+- `ShotGuard.choose` negativo = nenhuma variante passou; não use a "melhor reprovada". Vá para planos seguros **também validados** e, por último, uma lente colada ao sujeito. Registre o motivo uma vez por plano (`ShotGuard.logOnce`).
+- Valide com a mesma pose que vai à tela (olhar fixo no plano geral); tremor curto e depois do contato, nunca escondendo a ação principal.
+- Linha de visão longa em mata: prepare um corredor no build de mundo novo (`SceneBuilder.fallCorridor`), nunca apagando árvores de saves.

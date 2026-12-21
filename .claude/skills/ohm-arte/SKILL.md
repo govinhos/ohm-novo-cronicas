@@ -12,3 +12,6 @@ Consulte GPT/03-DIRECAO-ARTISTICA/IDENTIDADE.md e a prancha necessária em GPT/1
 
 ## Lição 0.6.7 (parecer 014): barras coladas
 - Causa: a barra do chefe era empurrada para a direita da vida e só descia abaixo de 120 de largura. Regra: meça as caixas inteiras (jogador e inimigo), centralize o inimigo na tela com 20 de folga; sem espaço, desça o conjunto inteiro 12 abaixo do jogador (`OhmHud.band`). Nunca comprima contra a borda.
+
+## Lição 0.7.0 (doc 015 §4): paleta de interface
+- Carvão azulado no fundo, marfim no texto principal, cinza claro no secundário, ouro só para foco, jade/coral sempre com símbolo (▲/▼) para variação, violeta para inscrições. HUD nos cantos de baixo, chefe pequeno no alto, centro livre para sinais do inimigo.

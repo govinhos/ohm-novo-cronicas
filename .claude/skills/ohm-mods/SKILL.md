@@ -10,3 +10,9 @@ Escolha um responsável por efeito. Exemplo de Q00, a folha narrativa continua s
 Registre versão, instalação reproduzível, configuração e efeito esperado em docs/COMO-ABRIR.md. Distinga mod detectado, recurso configurado e resultado observado em partida. Não redistribua JARs sem licença apropriada.
 
 Lição da 0.6.5.1 (Epic Fight). Sintoma: a espada da viagem atacava como soco. Causa: `data/ohm/capabilities/weapons/espada_viagem.json` usava campos de tipo de arma (`category`, `combos`) e não tinha `"type"`, então o item ficava sem capacidade e caía no punho. Regra: arquivo de item = `"type": "epicfight:<preset>"` + `attributes` (`common` ou `one_hand`/`two_hand`) e, se quiser, `collider`. Combos próprios exigem um tipo de arma separado; antes de criar, confira o formato no jar instalado.
+
+## Lição 0.7.0: Epic Fight 21.17.3.1 conferido no jar
+- Teclas `key.epicfight.*`: switch_mode R, lock_on G, dodge Alt esq., guard botão direito, attack/weapon_innate_skill botão esquerdo. EF não usa Z.
+- PlayerPatch: isEpicFightMode/toEpicFightMode(boolean)/getPlayerMode, getStamina/getMaxStamina/setStamina(float)/setStaminaRegenAwaitTicks(int). `isBattleMode` NÃO existe.
+- Câmera: `EpicFightCameraAPI.getInstance()` com isTPSMode/isLockingOnTarget. Camadas de HUD do EF têm namespace `epicfight`: ocultar só com a HUD do OHM visível e registrar o nome uma vez.
+- Ainda não conferidos: formato `combos` de tipo de arma e API para tocar animação no servidor.

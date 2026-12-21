@@ -725,3 +725,96 @@ Só compilada (uma compilação, sem testes, sem abrir o jogo). Nada abaixo foi 
 3. Chefe e jogador têm espaço entre as barras.
 4. Teclas longas e nomes cabem na ficha (ou quebram/abrem balão).
 5. Do primeiro risco até o impacto, nada encobre a ação.
+
+## 0.7.0-claude — A Arte do Combate (orientação GPT 015)
+
+**Validação:** revisão estática e compilação offline sem testes. Nada foi rodado no jogo: tudo abaixo está
+**compilado, aguardando a avaliação manual do criador**. A primeira compilação parou num erro de sintaxe
+(`case BLOCKED -> continue;` em Rastejante); corrigido, a segunda gerou o jar. Nenhum teste, cliente, servidor ou captura.
+
+### Implementado
+**§1 Um controle por ação**
+- `compat/EpicFightBridge`: com Epic Fight na campanha o modo de combate fica sempre ligado (fora de menus, falas,
+  cenas e morte). Seletor da ficha, saída de 6 s e repetição artificial de clique removidos. A preferência externa é
+  lida uma vez e devolvida ao sair da campanha (o perfil global não é editado). Falha da ponte: aviso na tela,
+  log e nova tentativa em 10 s.
+- `client/OhmClient.early` (prioridade máxima) engole a tecla de troca de modo do EF, mesmo remapeada, e avisa uma vez.
+- `EpicFightServer.vanillaAttack`: em Eldhollow com EF, todo golpe fora do modo EF é cancelado no servidor
+  (inclusive com leitura nula, avisada uma vez no log): o primeiro clique nunca vira soco vanilla.
+- Conflitos G/Z: no primeiro login de cada sessão, mapeamentos de outros mods que ainda estejam no padrão e colidam
+  com G (técnica) ou Z (ombro) vão para a primeira tecla livre entre X, C, B, N, K, J (o travar-alvo do EF, que é G
+  por padrão, vai para X). Mapeamento mudado pelo jogador não é tocado: só aviso de conflito.
+- Câmera: Z só no jogo livre (não consome em falas e cenas); fora da 3ª pessoa volta para trás e aplica o lado.
+  `Cinema.lockPerspective` diferencia F5 real (tecla apertada há ≤3 ticks) de trocas feitas por outro mod.
+
+**§2 Devorador e vigor**
+- `combat/Vigor` (novo): saldo único do EF no servidor, escala 100. Cortes 9/11/14 cobrados no início confirmado da
+  animação de ataque (acerte ou erre, uma vez), esquiva 18 completando o que o EF já cobrou, guarda 22 por impacto,
+  recuperação após 0,65 s e pela metade defendendo, quebra de guarda com 0,6 s de vulnerabilidade sem travar.
+- `client/CombatIntent`: sem saldo para o corte, o clique é negado antes da animação (barra de vigor pisca).
+- `combat/Strikes` (novo): resolução única por golpe e por jogador (esquiva → vermelho → guarda → azul/aparo →
+  bloqueio/quebra), dano `ohm:golpe_rompe` (tag `bypasses_shield`) para o que já foi resolvido, e dicas com a tecla
+  efetiva na primeira vez de cada cor (guardado no jogador).
+- `entity/Devorador`: novo **Gancho de eco** (azul): dois arcos azuis se fecham sobre a garra com toque metálico que
+  sobe; novo toque de guarda até 4 ticks antes do contato (8 no primeiro) apara, abre o órgão 1,2 s e devolve 8 de
+  vigor; guarda mantida: meio dano e −35 de vigor. **Investida** (vermelha): fissura em V no chão, passo grave,
+  direção travada 0,35 s antes; ignora guarda e aparo; esquiva perfeita abre janela curta. Garra sem cor: guarda
+  custa vigor, esquiva lateral deixa a garra presa. Ordem de ensino: garra, gancho, pulso, investida (primeiro azul e
+  primeiro vermelho separados). Poses 3D próprias do gancho em `DevoradorModel` (pata oposta sobe por cima da cabeça,
+  golpe de cima para baixo).
+- `entity/Rastejante`: mordida azul e investida vermelha com os mesmos sinais: os Sílex ensinam antes do chefe.
+- HUD: sinal no centro livre durante o aviso (losango azul crescente / V vermelho).
+
+**§3 Energia e Corte de Ressonância**
+- Anexo `ohm:energy` (60, saves antigos começam cheios), sincronizado na jornada (protocolo de rede **4**:
+  cliente e servidor precisam ser 0.7.0). Volta inteira nos pontos de descanso já existentes e 1 a cada 2 s fora de
+  combate. Não é usada em diálogo.
+- `combat/Technique`: um gesto = uma ação, uma carga, um impacto. Toque em G = corte básico; segurar 7 ticks canaliza
+  20 de Energia (postura ×2 no Sílex, órgão do Devorador aberto 1,1 s). Sem Energia: corte básico com aviso.
+  Linha do tempo no servidor: 6 ticks de preparação (runas acendendo do punho à ponta), corte no tick 6 com arco
+  violeta ascendente e lâmina de 4,5 blocos interrompida pelo terreno, pós-imagem em pó mineral. Som: corda
+  tensionada → estalo → cauda curta. O `swing` genérico foi removido.
+
+**§4 HUD e ficha**
+- `OhmHud`: chefe no centro do alto (margem 4% da altura, 32% da largura, nome abaixo, estado em corpo menor);
+  vida rubi, vigor jade e Energia azul embaixo à esquerda com um frasco único e o número; técnica embaixo à direita
+  com três entalhes no ícone e a faixa de canalização; cinto compacto que se recolhe com inimigo por perto. Camadas
+  `epicfight:*` são ocultadas só enquanto a HUD do OHM aparece, cada uma registrada uma vez no log
+  (`[OHM] HUD: camada do Epic Fight ocultada: ...`). Ficha aberta suspende o HUD do mundo.
+- `FichaScreen`: paleta carvão azulado/marfim/cinza claro, ouro só no foco, violeta nas inscrições; Equipamentos
+  mostra só o item focado (nome, efeito principal, comparação ▲/▼); Teclas na área inteira, agrupada (Combate,
+  Sobrevivência, Câmera, Conversa), sem personagem nem bolsa; título dentro da margem; botão de prontidão removido.
+
+**§5 Queda do cometa**
+- 0–2 s: rodas mais baixas, reflexo frio no rosto de Tess, olhar para a direita e corte. 2–5 s: plano geral estável
+  acima das copas (olhar fixo, horizonte e chão no quadro). 5–9 s: recuo com a carruagem à esquerda e a queda à
+  direita, contato no chão 0,5 s antes da ruptura. 9–12 s: tremor curto e plano médio lateral que mostra o tombamento.
+- `ShotGuard`: variante reprovada nunca é usada; contingência em dois planos seguros também validados (céu da
+  estrada, depois a carruagem) e só então a lente junto à roda. Motivo registrado uma vez por plano.
+- `SceneBuilder.fallCorridor`: corredor sem troncos entre a estrada do recuo e a base da Agulha, só no build de
+  mundo novo.
+
+### Skills, pranchas e referências
+- Skills: ohm-combate, ohm-animacao-3d, ohm-mods, ohm-cena, ohm-arte, ohm-engenharia, ohm-otimizacao.
+- Pranchas: GPT/10-ARTES-CONCEITUAIS/HUD/combate-01.png; gestos/devorador/luta (poses); estrada/caravana (queda).
+- Referências: GPT/09-DECISOES-APROVADAS/015-OHM-0.7.0.md; cânone GPT/01-CANONE/BASE.md (Energia ≠ vigor ≠ carga);
+  inspeção somente leitura do jar Epic Fight 21.17.3.1 no PC (ids `key.epicfight.*`, métodos do PlayerPatch e da
+  câmera); Phantom Blade Zero e Souls como ritmo (leitura clara, punição justa), sem copiar nada.
+- Mods: nenhuma dependência nova. Animação própria do Corte via EF ficou pendente (ver abaixo).
+
+### Migração de saves
+- Energia nasce em 60; marcas `ohm_cue_blue`/`ohm_cue_red` no jogador; nada apagado. Corredor só em mundos novos.
+
+### Pendências
+- Combo 5/5/7 ticks e esquiva enfileirada nos 3 últimos ticks: exigem tipo de arma EF próprio (`combos`), formato não
+  confirmado. Mantido o conjunto de espada do EF.
+- Animação corporal do Corte (quadril, ombros) pelo EF: não há API de tocar animação conferida; o gesto é feito com
+  partículas e som.
+- Se a guarda do EF respeita a tag `bypasses_shield` nos golpes já resolvidos: a conferir no jogo.
+- Esquiva perfeita usa o início da esquiva do EF (≤5–6 ticks), não os quadros de invencibilidade exatos.
+
+### O que observar na próxima partida
+- Depois da personalização: o contato no chão (0,5 s) e a volta ao ombro.
+- Na estrada: Z, G com alvo livre, G segurado (Energia), R (deve avisar e não sair do combate); a espada fica no EF.
+- Guarda segurada × aparo no azul; esquivar o vermelho. Um custo por corte; tentar uma 4ª poção; descansar.
+- Abrir Teclas na mesma escala de GUI. Linha `[OHM] HUD: camada do Epic Fight ocultada` no log (o que sumiu).

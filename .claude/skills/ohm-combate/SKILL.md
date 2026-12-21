@@ -13,3 +13,8 @@ Consulte Journey para o encontro e a entidade para dano e estado. Use Rastejante
 
 ## Lição 0.6.7 (parecer 014): golpe vanilla ao explorar
 - Sintoma: alternar o modo do Epic Fight mudava a interface, mas o modo exploração ainda socava. Regra: barrar nas duas pontas (cliente cancela o clique contra criatura fora do combate; servidor cancela `AttackEntityEvent` fora do modo de combate), sem tocar outros danos. A prontidão entrega o clique ao Epic Fight uma única vez e descarta intenção velha.
+
+## Lição 0.7.0 (orientação 015): leitura e custo dos golpes
+- Um saldo só (vigor do EF, escala 100), decidido no servidor: cobrar no **início confirmado** da animação, uma vez por ação; esquiva completa o que o EF já cobrou (sem cobrança dupla); negar o clique no cliente antes da animação quando não há saldo.
+- Resolva cada golpe inimigo uma vez por jogador em `combat/Strikes` (esquiva → vermelho → guarda → azul → bloqueio/quebra) e só depois aplique dano; o dano já resolvido usa `ohm:golpe_rompe` (bypasses_shield) para a guarda não absorver de novo.
+- Azul = novo toque de guarda nos últimos ticks antes do contato (guarda segurada é punida); vermelho = só esquiva/saída lateral. Ensine cada cor primeiro num inimigo menor (Sílex) com a tecla efetiva.

@@ -1,11 +1,11 @@
-# OHM — As Crônicas de Aevyr · versão 0.6.5-claude
+# OHM — As Crônicas de Aevyr · versão 0.7.0-claude
 
 Fatia jogável da Campanha: **menu → Novo jogo → abertura na carroça → criação do viajante → viagem e
 o ataque → despertar e tutorial → Rastejante de Sílex → luta contra o Devorador de Ecos → portão de Havenfall se abre → cidade viva para explorar**.
 
 ## O que você precisa
 - Minecraft Java **1.21.1** com **NeoForge 21.1.265** (a mesma versão do perfil `OHM-Camera-Teste`).
-- Obrigatório só um mod: `ohm-0.6.7-claude.jar` (pasta `dist/` do repositório). Os mods da seção "Mods opcionais" podem ser acrescentados ou retirados a qualquer momento; saves continuam valendo.
+- Obrigatório só um mod: `ohm-0.7.0-claude.jar` (pasta `dist/` do repositório). Os mods da seção "Mods opcionais" podem ser acrescentados ou retirados a qualquer momento; saves continuam valendo.
 - **Não deixe o `ohm-estrada-*.jar` na mesma pasta `mods`**: os dois usam o id `ohm` e o jogo não abre.
 
 ## Abrir pelo TLauncher (sem mexer nos perfis antigos)
@@ -19,6 +19,30 @@ clonado em `C:\Users\w-jr2\ohm-novo-cronicas`.
 3. Em `mods` deve haver só **um** jar `ohm-*.jar` (o mais novo).
 4. Memória: 4 GB (`-Xmx4G`) bastam; em 8 GB de RAM não passe de 5 GB.
 5. Mundos antigos continuam: ao entrar, a cidade de Havenfall é construída atrás do portão (alguns segundos na primeira entrada).
+
+## Novidades da 0.7.0 — A Arte do Combate (orientação 015)
+Não precisa de Novo Jogo para jogar; o **corredor de visão da queda** só aparece em mundos novos (saves antigos não perdem árvores e usam o plano alternativo validado).
+
+**Teclas efetivas na campanha**
+| Ação | Tecla | Observação |
+|---|---|---|
+| Corte de Ressonância | **G** (toque) | 3 cargas da inscrição |
+| Corte canalizado | **G segurado 0,35 s** | gasta 20 de Energia; amplia a quebra de postura |
+| Travar alvo (Epic Fight) | **X** | migrado de G se ainda estava no padrão; aviso na tela |
+| Trocar ombro | **Z** | só no jogo livre; fora da 3ª pessoa volta para trás e aplica o lado |
+| Poção | **V** | um frasco com o número restante; em 0 escurece e não anima |
+| Guarda / aparo | botão direito (guarda do EF) | toque no instante do golpe azul = aparo |
+| Esquiva | Alt esquerdo (EF) | |
+| R (troca de modo do EF) | desligada na campanha | o combate fica sempre ativo; aviso uma vez |
+
+**O que mudou**
+- Combate sempre no Epic Fight durante a campanha (sem seletor, sem saída de 6 s, sem clique repetido). A preferência de fora é guardada e devolvida ao sair.
+- Vigor único do Epic Fight (escala 100): cortes 9/11/14, esquiva 18, guarda 22 por impacto, recuperação só 0,65 s depois do último gasto e pela metade defendendo. Sem saldo, o golpe é negado antes da animação (a barra pisca).
+- Golpes **azuis** (gancho de eco do Devorador, mordida do Sílex) se aparam com um novo toque de guarda; segurar desde antes custa caro. Golpes **vermelhos** (investida) atravessam a guarda: esquive no contato ou saia pela lateral. Os Sílex ensinam antes do chefe.
+- Energia (mana) 60, separada do vigor e das cargas; volta no descanso e devagar fora de combate.
+- HUD: chefe pequeno no centro do alto; vida, vigor e Energia embaixo à esquerda com o frasco; técnica embaixo à direita; centro livre para os sinais do inimigo.
+- Ficha com carvão azulado; Equipamentos só detalha o item focado (▲ jade / ▼ coral); Teclas ocupa a área inteira, agrupada por função.
+- Queda do cometa: reflexo no rosto de Tess (0–2 s), plano geral sobre as copas (2–5 s), recuo com 0,5 s de contato no chão (5–9 s), onda e tombamento à vista (9–12 s). Planos reprovados nunca são usados.
 
 ## Novidades da 0.6.7 (orientação 014)
 
