@@ -1,6 +1,8 @@
 # OHM — Direção narrativa e artística
 
-**Claude, comece pela [orientação 011 para a 0.6.5](09-DECISOES-APROVADAS/011-PROMPT-0.6.5.md). NÃO RODE TESTES AUTOMÁTICOS.** Priorize Epic Fight, rolamento e animações do Devorador. Use as [skills da 007](09-DECISOES-APROVADAS/007-SKILLS-CLAUDE.md) e reabra as pranchas indicadas.
+**Claude, comece pela [orientação 012 para a 0.6.5.1](09-DECISOES-APROVADAS/012-PROMPT-0.6.5.1.md). NÃO RODE TESTES AUTOMÁTICOS.** Corrija primeiro o crash de Novo Jogo ao desenhar as rédeas. O [parecer da 0.6.5](08-REVISOES/PARECER-007-0.6.5.md) traz a pilha da falha.
+
+A [orientação 011](09-DECISOES-APROVADAS/011-PROMPT-0.6.5.md) continua como referência para as decisões de combate e animação.
 
 O [parecer aprovado da 0.6.4](08-REVISOES/PARECER-006-0.6.4.md) identifica os pontos do código a revisar. A [orientação 010](09-DECISOES-APROVADAS/010-POS-0.6.3.md) permanece válida onde a 011 não a altera.
 
