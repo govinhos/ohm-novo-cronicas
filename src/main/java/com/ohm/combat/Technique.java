@@ -59,12 +59,20 @@ public final class Technique {
     }
 
     /** Golpes em andamento: um gesto = uma ação, uma carga, um impacto (doc 015 §3). */
-    private record Cut(long start, boolean channeled) {}
+    private record Cut(long start, boolean channeled, int charges, int energy,
+                       net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dim, boolean body) {}
     private static final Map<UUID, Cut> pending = new HashMap<>();
     /** Preparação: quadril e ombros recolhem, a lâmina recua e as runas acendem do punho à ponta. */
     private static final int WINDUP = 6, CHANNEL_POSTURE = 40, CHANNEL_EXPOSE = 22;
     private static final DustParticleOptions RUNE = new DustParticleOptions(new Vector3f(0.78f, 0.62f, 1f), 0.8f);
     private static final DustParticleOptions MINERAL = new DustParticleOptions(new Vector3f(0.62f, 0.58f, 0.66f), 1.1f);
+
+    private static UUID striking;
+
+    /** O dano em curso é o do Corte (não é corte comum de espada, não passa pela cobrança de vigor). */
+    public static boolean striking(ServerPlayer sp) {
+        return sp.getUUID().equals(striking);
+    }
 
     public static void use(ServerPlayer sp, boolean channel) {
         if (!sp.isAlive() || !sp.getMainHandItem().is(OhmItems.ESPADA_VIAGEM.get())) return;
@@ -79,9 +87,13 @@ public final class Technique {
         boolean amp = channel && Energy.spend(sp, Energy.CHANNEL);
         if (channel && !amp) Journey.say(sp, 1, "", "ohm.dica.sem_energia"); // segue como corte básico, avisado
         lastUse.put(sp.getUUID(), now);
-        sp.setData(OhmAttachments.RESONANCE, 0); // a carga sai no gesto confirmado, uma vez
+        int had = charges(sp);
+        sp.setData(OhmAttachments.RESONANCE, 0); // a carga sai no gesto confirmado, uma vez (devolvida se cancelar)
         Journey.sync(sp);
-        pending.put(sp.getUUID(), new Cut(now, amp));
+        // 0.7.1 (doc 016 P1·4): corpo inteiro pelo Epic Fight (quadril, ombros, passo, punho e lâmina). A golpe
+        // ascendente da espada do EF é a base; o impacto do OHM continua no 6º tick, sincronizado com som e trilha.
+        boolean body = com.ohm.compat.EpicFightServer.playAnimation(sp, 0.0f, "SWEEPING_EDGE", "SWORD_DASH", "SWORD_AUTO3");
+        pending.put(sp.getUUID(), new Cut(now, amp, had, amp ? Energy.CHANNEL : 0, sp.level().dimension(), body));
         // corda tensionada
         sp.level().playSound(null, sp.blockPosition(), OhmSounds.RESONANCE_CHARGE.get(), SoundSource.PLAYERS, 0.9f, amp ? 0.55f : 0.7f);
     }
@@ -92,9 +104,24 @@ public final class Technique {
         Cut c = pending.get(sp.getUUID());
         if (c == null) return;
         long t = sp.level().getGameTime() - c.start();
-        if (!sp.isAlive() || t > WINDUP + 12) {
+        if (t > WINDUP + 12) {
             pending.remove(sp.getUUID());
             return;
+        }
+        // Revalida antes do impacto: arma, mundo, vida e diálogo. Cancelado antes do 6º tick = carga e Energia de volta.
+        if (t <= WINDUP && (!sp.isAlive() || !sp.getMainHandItem().is(OhmItems.ESPADA_VIAGEM.get())
+                || sp.level().dimension() != c.dim() || com.ohm.campaign.Talk.busy(sp))) {
+            pending.remove(sp.getUUID());
+            sp.setData(OhmAttachments.RESONANCE, Math.max(charges(sp), c.charges()));
+            if (c.energy() > 0) sp.setData(OhmAttachments.ENERGY, Math.min(Energy.MAX, Energy.get(sp) + c.energy()));
+            lastUse.remove(sp.getUUID());
+            Journey.sync(sp);
+            return;
+        }
+        if (t == 3) {
+            // Passo curto para dentro do corte (deslocamento do corpo), só no chão.
+            Vec3 f = sp.getLookAngle().multiply(1, 0, 1).normalize().scale(0.35);
+            if (sp.onGround()) { sp.push(f.x, 0, f.z); sp.hurtMarked = true; }
         }
         ServerLevel lvl = sp.serverLevel();
         Vec3 look = sp.getLookAngle();
@@ -107,6 +134,15 @@ public final class Technique {
             for (double d = 0.15; d <= reach; d += 0.18) {
                 Vec3 p = hand.add(flat.scale(-d * 0.6)).add(0, -d * 0.45, 0);
                 lvl.sendParticles(c.channeled() ? AETHR : RUNE, p.x, p.y, p.z, 1, 0.02, 0.02, 0.02, 0);
+            }
+            if (t >= WINDUP - 2) {
+                // A trilha nasce com a lâmina: os dois ticks antes do impacto desenham a parte baixa do arco.
+                Vec3 eye = sp.getEyePosition();
+                double a0 = (t - (WINDUP - 2)) * 0.3, a1 = a0 + 0.3;
+                for (double a = a0; a <= a1; a += 0.06) {
+                    Vec3 q = arc(eye, flat, right, a, 1.4);
+                    lvl.sendParticles(AETHR, q.x, q.y, q.z, 1, 0.03, 0.03, 0.03, 0);
+                }
             }
             return;
         }
@@ -139,7 +175,7 @@ public final class Technique {
         lvl.playSound(null, sp.blockPosition(), OhmSounds.RESONANCE_CUT.get(), SoundSource.PLAYERS, 1.2f, amp ? 0.85f : 1.0f);
         lvl.playSound(null, sp.blockPosition(), net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.6f, 1.3f);
         // arco violeta ascendente junto do corpo, depois a lâmina de vibração percorre o alcance
-        for (int i = 0; i <= 14; i++) {
+        for (int i = 8; i <= 14; i++) { // metade alta do arco junto com o impacto (a baixa veio nos ticks anteriores)
             Vec3 p = arc(eye, flatH, right, i / 14.0, 1.4);
             lvl.sendParticles(AETHR, p.x, p.y, p.z, 2, 0.04, 0.04, 0.04, 0);
         }
@@ -154,7 +190,12 @@ public final class Technique {
             if (t < 0 || t > len + e.getBbWidth() / 2) continue;
             double off = c.subtract(eye.add(flat.scale(t))).length();
             if (off > 1.1 + e.getBbWidth() / 2) continue;
-            e.hurt(sp.damageSources().playerAttack(sp), DAMAGE);
+            striking = sp.getUUID();
+            try {
+                e.hurt(sp.damageSources().playerAttack(sp), DAMAGE);
+            } finally {
+                striking = null;
+            }
             if (e instanceof Rastejante r) r.addPosture(amp ? CHANNEL_POSTURE : POSTURE);
             if (amp && e instanceof com.ohm.entity.Devorador d) d.breakPosture(CHANNEL_EXPOSE);
         }

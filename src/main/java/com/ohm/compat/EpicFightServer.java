@@ -279,4 +279,54 @@ public final class EpicFightServer {
         if (dodgeAnimType != null && dodgeAnimType.isInstance(anim)) return false;
         return attackAnimType != null ? attackAnimType.isInstance(anim) : anim.getClass().getSimpleName().contains("Attack");
     }
+
+    // ---- 0.7.1 (doc 016 P1·4): animação corporal do Epic Fight tocada pelo servidor (sincronizada com o cliente)
+    private static Object[] animCache;
+    private static boolean animBroken;
+
+    /**
+     * Toca no jogador a primeira animação instalada da lista (campos estáticos de
+     * {@code yesman.epicfight.gameasset.Animations}), por {@code playAnimationSynchronized}. Tudo por reflexão: se o
+     * nome ou a assinatura não existirem nesta versão do EF, registra uma vez e devolve false (o golpe segue sem
+     * animação corporal, avisado no log).
+     */
+    public static boolean playAnimation(ServerPlayer sp, float transition, String... names) {
+        if (animBroken || !Compat.epicFight()) return false;
+        try {
+            Object patch = playerPatch(sp);
+            Class<?> anims = Class.forName("yesman.epicfight.gameasset.Animations");
+            Object anim = null;
+            String used = null;
+            for (String n : names) {
+                try {
+                    anim = anims.getField(n).get(null);
+                    used = n;
+                    if (anim != null) break;
+                } catch (NoSuchFieldException ignored) { }
+            }
+            if (anim == null) throw new NoSuchFieldException(String.join("/", names));
+            Method play = null;
+            for (Class<?> c = patch.getClass(); c != null && play == null; c = c.getSuperclass()) {
+                for (Method m : c.getDeclaredMethods()) {
+                    Class<?>[] ps = m.getParameterTypes();
+                    if (m.getName().equals("playAnimationSynchronized") && ps.length == 2 && ps[1] == float.class && ps[0].isInstance(anim)) {
+                        play = m;
+                        break;
+                    }
+                }
+            }
+            if (play == null) throw new NoSuchMethodException("playAnimationSynchronized(" + anim.getClass().getSimpleName() + ", float)");
+            play.setAccessible(true);
+            play.invoke(patch, anim, transition);
+            if (animCache == null) {
+                animCache = new Object[] {used};
+                com.ohm.OhmMod.LOGGER.info("[OHM] Corte de Ressonância: animação do Epic Fight {} ligada", used);
+            }
+            return true;
+        } catch (Throwable t) {
+            animBroken = true;
+            com.ohm.OhmMod.LOGGER.warn("[OHM] animação corporal do Epic Fight indisponível ({}); o Corte segue só com lâmina e partículas", t.toString());
+            return false;
+        }
+    }
 }
