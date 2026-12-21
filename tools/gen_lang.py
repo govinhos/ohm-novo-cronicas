@@ -363,6 +363,8 @@ L.update({
  "ohm.fala.reenc2.4": "Como no poço de Merrow?",
  "ohm.fala.reenc2.5": "Lá o som voltava do fundo.",
  "ohm.fala.reenc2.6": "Aqui ele está vindo atrás da gente. Pra trás da pedra, depressa!",
+ "ohm.hud.tecla.rolar": "Rolar", "ohm.hud.tecla.esquivar": "Esquivar",
+ "ohm.hud.tecla.combate": "Combate", "ohm.hud.tecla.explorar": "Explorar",
 })
 
 d = ROOT / "src/main/resources/assets/ohm/lang"

@@ -597,3 +597,80 @@ ohm-engenharia (correção no ponto que detém a regra; servidor manda no progre
 - Confirmar o crash em jogo.
 - Pedir o log `[OHM]` para conferir os ids do Epic Fight.
 - Ascended Arts / jian de Garrick, gesto da pedra.
+
+## 0.6.6-claude — orientação GPT 013 (pós-0.6.5.1)
+
+Commits separados: combate `267fb32`, campanha `c94d229`, apresentação + jar no commit da publicação. **Tudo abaixo foi revisado só por leitura e compilado uma vez.** Nada foi visto em jogo.
+
+### 1 · Combate (ohm-mods, ohm-combate, ohm-animacao-3d, ohm-engenharia)
+- **Soco no lugar da espada.** Causa encontrada no arquivo `data/ohm/capabilities/weapons/espada_viagem.json`: estava sem `"type"` e com campos de tipo de arma (`category`, `combos`). Pela documentação do Epic Fight (Guides/Weapons), o arquivo de item precisa de `"type": "epicfight:sword"` + `attributes`. Sem isso o item fica sem capacidade e cai no punho. Agora: `type epicfight:sword`, `attributes.common` (impacto 0,6 → 0,5 para não manter o inimigo atordoado) e `collider`.
+  - `AvatarHooks` cancela `RenderPlayerEvent.Pre` e desenha o `OhmPlayerRenderer`, que dispara `RenderLivingEvent`, onde o Epic Fight entra. Não mexi.
+  - Pendente: confirmar em jogo se a pose do Epic Fight aparece no avatar com a textura do editor e a escala de altura.
+- **Ritmo.** Em `EspadaViagem.attributes()`: velocidade −2,57 → −2,2 (1,43 → 1,8 golpes/s) e dano 5 → 4,2. Dano por segundo +9%. O Epic Fight toca o golpe inteiro mais rápido: pose, contato e recuperação juntos.
+  - A tabela de três cortes do doc 013 (contato 4/3/5, cancelamento 6/5/9) **não foi feita como pedida**. Ela exige um tipo de arma próprio, e o formato desse arquivo não foi conferido no jar. Os três ataques automáticos do preset de espada fazem esse papel por enquanto.
+  - Prioridade de esquiva sobre ataque pendente e buffer de entrada: deixados ao Epic Fight.
+- **Esquiva que voltava ao início.** Removido o `setDeltaMovement(−0,8; 0,25; 0)` da curva em `Journey`. `Talk.hold` não corrige a posição durante a esquiva; a âncora renasce no fim dela. A vitória do bloqueio vale em qualquer ponto depois da entrada da passagem.
+
+### 2 · Sílex e tutorial (ohm-campanha, ohm-combate; prancha silex.png consultada)
+- **Barreira:** `Blockade.barrier` põe troncos de abeto rachados com galhos na saída da curva, além da área da luta, e os tira no último abate, com estalo e lascas. Só ocupa ar e só remove os próprios blocos. Mundos com bloqueio em andamento recebem os troncos ao voltar.
+  - Pendente: na saída da passagem as paredes de rocha são baixas e dá para contornar os troncos. O objetivo continua valendo.
+- **Jovens persistentes:** cada lição salva no jogador o id do jovem e a etapa (`ohm_tut_young`/`ohm_tut_lesson`), e o jovem carrega dono e etapa.
+  - Só a morte confirmada (`Tutorial.youngDied`) fecha a etapa.
+  - Sumiço, trecho descarregado, afastamento ou reconexão trazem de volta só o pendente, perto do jogador, depois de 2 s.
+  - Uma cópia antiga que reapareça é recusada na entrada.
+  - Saves anteriores sem jovem salvo têm a etapa aberta dada por concluída uma vez.
+- **Dicas por evento:** a dica entra com a criatura saindo do chão. O jovem segura os botes por 3 s, para dar tempo de ler.
+  - O elogio só sai com a ação vista no contato (`Rastejante.hitInFront` → `Tutorial.contact`): esquiva em curso, ou guarda levantada. A guarda levantada prova o bloqueio, não o aparo.
+  - `HINT_GAP` vale só para "Rever tutorial".
+  - A lição de guarda não tem mais o teto de posição 160.
+  - Poção depois da luta, só se houver ferida e dose.
+- O fugitivo se enfia numa fresta, com lascas e som, antes de sumir.
+
+### 3 · Abertura e viagem (ohm-cena, ohm-arte, ohm-animacao-3d, ohm-otimizacao; pranchas estrada e caravana)
+- `CarriageModel.SCALE = 1,25` para o conjunto inteiro (caixa, rodas, arcos, bancos, lona).
+  - Hale, Tess e o viajante são desenhados sem escala: `WorldFx` desfaz a escala, com pés no tampo do banco.
+  - A parelha recua com o balancim. Rédeas e tirantes usam pontos escalados, e o lote das rédeas continua separado (correção 012 preservada).
+  - Câmeras da cabine via `Cinema.cabLocal`: x/z × escala, y + `BENCH_RISE`.
+  - Pendente: medir o vão contra o maior avatar do editor (cabelo, capa, giro).
+- **Lona fechada por fora:**
+  - cortinas novas nas aberturas laterais e aba inteira na traseira (`curtain_l/r`, `rear_curtain`);
+  - a aba enrola para cima quando a câmera chega à traseira e fica aberta com a câmera dentro;
+  - as laterais abrem por dentro, mostrando a floresta real, e fecham quando a câmera sai.
+- **Luz:** `LANTERN_IN` saiu do eixo dos rostos para (−12, 43, −14), acima do ombro de Tess e à frente das câmeras, com metade do balanço.
+- **Queda:** `Cinema.clearShot` testa a linha câmera → cometa (ou → base da Agulha) contra copas e terreno. Se estiver bloqueada, desliza suavemente para um plano lateral alto (direita; esquerda se a direita também estiver tapada). Nenhuma árvore é apagada.
+  - Pendente: corredor visual na mata (só em mundos novos) e conferir margens do núcleo no quadro.
+
+### 4 · Reencontro de Tess (ohm-dialogo, ohm-campanha)
+- Tess de pé na borda da estrada, na saída da última curva. `tessSpot` testa candidatos dos dois lados da pista contra quatro pontos de vista da aproximação. Ela ganha uma rocha baixa ao lado e olha para a curva.
+  - Aceno, balão e gatilho usam a posição real dela. A conversa abre a 7 blocos.
+  - Pendente: braço erguido fixo; hoje o aceno é o `swing`.
+- Texto integral do doc 013 com a escolha das duas perguntas, a fivela (`@fivela`), a pancada funda (`@batida`) e a pancada sob os pés (`@batida_pes`).
+- A parte confirmada fica salva (`ohm_reunion_step`): depois da escolha, retomar não repete a abertura.
+- `dialog_end` = `talk_end`, validado pelo id da sessão. Um sinal só: grava F_REUNION, Tess corre para trás da pedra e o chefe entra 2,5 s depois. Reconexão depois do reencontro não repete a conversa.
+- **Duplo início visto no log (18 s):** o registro "começou" era escrito antes de `Talk.begin` dar certo. A reconexão também apagava F_REUNION e recomeçava a conversa do zero. As duas coisas foram corrigidas.
+
+### 5 · HUD (ohm-arte, ohm-otimizacao; prancha HUD/combate-01.png aberta)
+- **Superior esquerdo:** medalhão em losango com estrela de oito pontas, vida rubi com coração e vigor verde com pena.
+  - O vigor é o real do Epic Fight (`EpicFightBridge.stamina`). Sem leitura, a barra não aparece.
+  - Armadura, cargas de Aethr (só com a espada) e fôlego ficam numa linha secundária.
+- **Superior central:** nome do Devorador maior, barra violeta com losangos e espaço para o aviso de vulnerabilidade. Desce uma linha se encostar na vida. A barra do Rastejante segue a mesma regra.
+- **Inferior esquerdo:** painel próprio de três frascos, `n/3` e a tecla real (em conflito: `!` vermelho). O núcleo de vida antigo saiu.
+- **Inferior central:** nove casas com seleção dourada e a mão secundária ao lado.
+- **Inferior direito:** teclas reais do Epic Fight, "Rolar" (Roll equipado) ou "Esquivar" (outra esquiva), mais o modo. Sem esquiva conhecida, essa dica some.
+- Técnicas acima do cinto, só com a espada.
+- **Tela estreita:** larguras calculadas pelo texto. As poções sobem para uma linha própria e as dicas de tecla se recolhem antes de qualquer ícone encolher.
+- A HUD de combate some durante cenas.
+
+### Saves antigos
+- Espada, ritmo, esquiva, HUD, carruagem, câmera e reencontro valem sem Novo Jogo.
+- Os troncos entram só onde o bloqueio ainda não acabou.
+- A Tess nova só aparece onde ela ainda não surgiu. Em saves que já passaram da clareira, Tess continua no lugar antigo, ajoelhada.
+
+### Rota de teste manual
+1. Novo Jogo: carroça fechada por fora, aba subindo na entrada, cortinas abrindo dentro, Hale e passageiros no tamanho certo, rédeas ligadas à parelha.
+2. Queda com o cometa visível o tempo todo.
+3. Estrada: ataque, esquiva (elogio só se a investida passar), guarda, poção.
+4. Bloqueio: troncos visíveis, nenhum empurrão ao rolar.
+5. Espada no modo combate: cortes, não soco.
+6. Reencontro: escolha, fivela, pancadas, Tess correndo, chefe uma vez.
+7. HUD no chefe com GUI 2 e 4.

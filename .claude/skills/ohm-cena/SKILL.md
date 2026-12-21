@@ -9,3 +9,4 @@ Em Cinema e WorldFx procure o trecho da cena e seu gatilho em Journey. Abra apen
 - Conserve primeiro plano, horizonte e silhueta legíveis na distância curta. Proteja o plano de F5. Em OhmSounds, dispare cada som uma vez pelo evento físico, com distância e atraso coerentes.
 - Em conclusão, salto e retomada, restaure câmera e entrada e descarte efeitos pendentes. O estado final precisa coincidir com a cena jogável.
 - Para outra cena, varie alvos, trajetórias e eventos. Reutilize a transição já estável antes de criar outra linha de tempo.
+- Carruagem em escala (0.6.6). Os pontos de câmera da cabine passam por `Cinema.cabLocal`, que aplica `CarriageModel.SCALE` em x/z e `BENCH_RISE` em y. Os ocupantes são desenhados sem escala. Plano bloqueado por copas: use `clearShot` (desvio lateral suave), nunca apague árvores.

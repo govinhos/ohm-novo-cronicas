@@ -119,6 +119,33 @@ public final class EpicFightBridge {
         }
     }
 
+    private static Method staminaM, maxStaminaM;
+    private static boolean staminaMissing;
+
+    /**
+     * 0.6.6 (doc 013 §5): vigor real do Epic Fight (getStamina/getMaxStamina do PlayerPatch do cliente), ou −1 se o
+     * mod ou o método não existir. Nunca inventa valor: sem leitura, a HUD não desenha a barra de vigor.
+     */
+    public static float stamina() {
+        if (staminaMissing || failed() || !Compat.epicFight()) return -1;
+        try {
+            Object p = patch();
+            if (p == null) return -1;
+            if (staminaM == null) {
+                staminaM = p.getClass().getMethod("getStamina");
+                maxStaminaM = p.getClass().getMethod("getMaxStamina");
+            }
+            float cur = ((Number) staminaM.invoke(p)).floatValue(), max = ((Number) maxStaminaM.invoke(p)).floatValue();
+            return max <= 0 ? -1 : Math.max(0, Math.min(1, cur / max));
+        } catch (NoSuchMethodException e) {
+            staminaMissing = true;
+            OhmMod.LOGGER.warn("[OHM] Epic Fight sem getStamina/getMaxStamina no PlayerPatch: HUD sem barra de vigor");
+            return -1;
+        } catch (Throwable t) {
+            return -1;
+        }
+    }
+
     /** O jogador local está no modo de combate do Epic Fight agora? */
     public static boolean isCombat() {
         if (failed() || !Compat.epicFight()) return false;

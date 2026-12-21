@@ -30,9 +30,18 @@ public final class CarriageModel {
     public static final float R_FRONT = 8, R_REAR = 10, WHEEL_X = 27, AXLE_Z = 24;
     /** Assento do condutor, mãos e ganchos das lanternas (px, no espaço da caixa). */
     public static final Vec3 DRIVER_SEAT = new Vec3(-7, 30, -47);
-    public static final Vec3 LANTERN_L = new Vec3(-23, 41, -45), LANTERN_R = new Vec3(23, 41, -45), LANTERN_IN = new Vec3(0, 46, 6);
+    // 0.6.6 (doc 013 §3.4): a lanterna de dentro saiu do eixo dos rostos; presa acima do ombro esquerdo, à frente.
+    public static final Vec3 LANTERN_L = new Vec3(-23, 41, -45), LANTERN_R = new Vec3(23, 41, -45), LANTERN_IN = new Vec3(-12, 43, -14);
+    /**
+     * 0.6.6 (doc 013 §3.3): a carruagem inteira (caixa, rodas, arcos, bancos, lona) cresce junto, 25 %: largura,
+     * pé-direito e vão entre bancos. Os ocupantes (Hale, Tess, o viajante) e a parelha NÃO crescem: WorldFx desfaz
+     * a escala para eles e Cinema.cabLocal converte os pontos de câmera com o mesmo fator.
+     */
+    public static final float SCALE = 1.25f;
+    /** Quanto o tampo do banco subiu com a escala (px reais): os olhos de quem senta sobem o mesmo tanto. */
+    public static final float BENCH_TOP = 23.4f, BENCH_RISE = BENCH_TOP * (SCALE - 1);
 
-    private final ModelPart root, body, lanternL, lanternR, lanternIn, flapL, flapR;
+    private final ModelPart root, body, lanternL, lanternR, lanternIn, flapL, flapR, curtainL, curtainR, rear;
     private final ModelPart[] wheels = new ModelPart[4];
 
     public CarriageModel(ModelPart root) {
@@ -43,6 +52,9 @@ public final class CarriageModel {
         lanternIn = body.getChild("lantern_in");
         flapL = body.getChild("flap_l");
         flapR = body.getChild("flap_r");
+        curtainL = body.getChild("curtain_l");
+        curtainR = body.getChild("curtain_r");
+        rear = body.getChild("rear_curtain");
         for (int i = 0; i < 4; i++) wheels[i] = root.getChild("wheel" + i);
     }
 
@@ -201,6 +213,24 @@ public final class CarriageModel {
         new Mat("fl").rot(fl, Mat.CANVAS, 0, 0, 0, 0, 0, 0.12f, -2, -18, -0.4f, 7, 18, 0.7f);
         PartDefinition fr = Mat.group(b, "flap_r", 21, cy + 14, 42.8f, 0, 0, 0);
         new Mat("fr").rot(fr, Mat.CANVAS, 0, 0, 0, 0, 0, -0.12f, -5, -18, -0.4f, 7, 18, 0.7f);
+        // 0.6.6 (doc 013 §3.1–3.2): por fora a carroça passa fechada. Cortinas nas aberturas laterais e uma aba
+        // inteira na traseira, presas pelo alto: enrolam para cima (escala vertical) quando a câmera chega.
+        for (int s = -1; s <= 1; s += 2) {
+            PartDefinition cg = Mat.group(b, s < 0 ? "curtain_l" : "curtain_r", s * 22.6f, 38.6f, 0, 0, 0, 0);
+            Mat cm = new Mat(s < 0 ? "cl" : "cr");
+            cm.box(cg, Mat.CANVAS, -0.35f, -14.2f, -13.6f, 0.7f, 14.2f, 27.2f);
+            cm.box(cg, Mat.ROPE, -0.6f, -1.2f, -13.8f, 1.2f, 1.2f, 27.6f);   // varão de corda no alto
+        }
+        float rearTop = cy + rad * 0.72f;
+        PartDefinition rg = Mat.group(b, "rear_curtain", 0, rearTop, 43.0f, 0, 0, 0);
+        Mat rm = new Mat("rc");
+        for (float y = 21.4f; y < rearTop; y += 2.4f) {
+            float yy = Math.max(y, cy);
+            float half = y < cy ? 23 : Mth.sqrt(Math.max(0, rad * rad - (yy - cy) * (yy - cy)));
+            float hgt = Math.min(2.6f, rearTop - y);
+            rm.box(rg, Mat.CANVAS, -half, y - rearTop, -0.4f + ((int) y % 2) * 0.25f, half * 2, hgt, 0.8f);
+        }
+        rm.box(rg, Mat.ROPE, -2, 21.4f - rearTop + 1, 0.3f, 4, 2, 1);          // laço amarrado embaixo
 
         // Banco do condutor: caixa sob o assento, encosto, apoio de pés inclinado e alça de freio.
         m.box(b, Mat.WOOD_DARK, -22, 16, -54, 44, 2, 12);
@@ -267,6 +297,25 @@ public final class CarriageModel {
         flapL.zRot = Mth.sin(t * 0.13f) * 0.05f + (moving ? 0.06f : 0);
         flapR.zRot = -Mth.sin(t * 0.11f + 1) * 0.05f - (moving ? 0.06f : 0);
         flapL.xRot = flapR.xRot = moving ? 0.12f + Mth.sin(t * 0.3f) * 0.04f : 0.02f;
+        // Lanterna de dentro: balanço limitado (luz macia, sem varrer a lente).
+        lanternIn.xRot *= 0.5f;
+        lanternIn.zRot *= 0.5f;
+        setCurtains(0, 0, t);
+    }
+
+    /**
+     * 0.6.6: aberturas da lona. rearOpen 0 = aba da traseira fechada, 1 = enrolada no alto; sideOpen o mesmo para as
+     * cortinas laterais (abertas por dentro, mostram a floresta real). Chamar depois de {@link #animate}.
+     */
+    public void setCurtains(float rearOpen, float sideOpen, float t) {
+        float r = Mth.clamp(rearOpen, 0, 1), sd = Mth.clamp(sideOpen, 0, 1);
+        rear.yScale = 1 - 0.92f * r;
+        rear.visible = r < 0.99f;
+        rear.xRot = (1 - r) * Mth.sin(t * 0.21f) * 0.015f; // a aba fechada respira com o vento da estrada
+        for (ModelPart c : new ModelPart[] {curtainL, curtainR}) {
+            c.yScale = 1 - 0.9f * sd;
+            c.visible = sd < 0.99f;
+        }
     }
 
     /** Buracos e pedras da estrada: soma de ondas curtas, com solavanco ocasional. */

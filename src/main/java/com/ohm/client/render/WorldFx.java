@@ -161,7 +161,9 @@ public final class WorldFx {
     private static float laggedJolt;
     private static float lastTravel;
     /** Parelha: centro de cada cavalo no espaço da carruagem (px). */
-    private static final float HORSE_X = 11, HORSE_Z = -88;
+    // 0.6.6: a parelha não cresce com a carruagem; recua com o balancim (−66 px × escala) para os tirantes fecharem.
+    private static final float HORSE_X = 11, HORSE_Z = -88 - 66 * (CarriageModel.SCALE - 1);
+    private static float sideOpen, rearOpen;
 
     /**
      * Carruagem da Companhia com condutor e parelha (modelos próprios em client/render/art), rédeas
@@ -255,13 +257,26 @@ public final class WorldFx {
             pose.mulPose(Axis.ZP.rotationDegrees(-panic * panic * 62));
             pose.mulPose(Axis.YP.rotationDegrees(panic * 18));
         }
+        // 0.6.6 (doc 013 §3.3): caixa, rodas e lona em escala; quem viaja nela fica no tamanho real.
+        final float S = CarriageModel.SCALE;
+        pose.pushPose();
+        pose.scale(S, S, S);
         carriage.animate(travel, t, moving, panic);
+        // Aba traseira: sobe quando a câmera chega à traseira e fica enrolada com ela dentro; as laterais abrem
+        // por dentro (floresta real pelas aberturas) e fecham quando a câmera volta para fora.
+        Vec3 camPos = mc.gameRenderer.getMainCamera().getPosition();
+        double toRear = camPos.distanceTo(Cinema.cabLocal(w, 0, 30, 44));
+        float rearWant = Cinema.inCabin() ? 1 : Mth.clamp((float) (5.5 - toRear) / 3.5f, 0, 1);
+        rearOpen += (rearWant - rearOpen) * 0.12f;
+        sideOpen += ((Cinema.inCabin() ? 1 : 0) - sideOpen) * 0.05f;
+        carriage.setCurtains(rearOpen, sideOpen, t);
         carriage.render(pose, vc, light);
-        // Hale no banco, sobre a caixa que balança.
+        // Hale no banco, sobre a caixa que balança (no tamanho dele).
         pose.pushPose();
         carriage.body().translateAndRotate(pose);
         Vec3 seat = CarriageModel.DRIVER_SEAT;
         pose.translate(seat.x / 16, seat.y / 16, seat.z / 16);
+        pose.scale(1 / S, 1 / S, 1 / S);
         coachman.animate(t, carriage.body().y, alarm);
         coachman.render(pose, vc, light);
         pose.popPose();
@@ -283,7 +298,10 @@ public final class WorldFx {
             pose.pushPose();
             try {
                 carriage.body().translateAndRotate(pose);
-                pose.translate((k == 0 ? -19 : 19) / 16f, (23.4f - 9.6f) / 16f, (k == 0 ? 12 : 9) / 16f);
+                // Tampo do banco na escala da carruagem; corpo no tamanho real, pés apoiados (9,6 px de perna).
+                pose.translate((k == 0 ? -19 : 19) / 16f, CarriageModel.BENCH_TOP / 16f, (k == 0 ? 12 : 9) / 16f);
+                pose.scale(1 / S, 1 / S, 1 / S);
+                pose.translate(0, -9.6f / 16f, 0);
                 pose.mulPose(Axis.YP.rotationDegrees(k == 0 ? 90 : -90)); // um de frente para o outro
                 seated(mc, who, pose, buf, faceLight, pt);
             } finally {
@@ -295,7 +313,9 @@ public final class WorldFx {
         // rédeas e tirantes pedem um consumidor novo do mesmo tipo.
         vc = null;
         float bodyY = carriage.body().y;
-        Vec3 handL = coachman.hand(-1).add(seat).add(0, bodyY, 0), handR = coachman.hand(1).add(seat).add(0, bodyY, 0);
+        pose.popPose(); // fim da escala: rédeas, tirantes e halos em px reais
+        Vec3 seatS = seat.scale(S);
+        Vec3 handL = coachman.hand(-1).add(seatS).add(0, bodyY * S, 0), handR = coachman.hand(1).add(seatS).add(0, bodyY * S, 0);
         // Rédeas (com folga) e tirantes; somem quando a caixa tomba.
         if (panic < 0.3f) {
             PoseStack.Pose ps = pose.last();
@@ -306,7 +326,7 @@ public final class WorldFx {
                 float hx = i == 0 ? -HORSE_X : HORSE_X;
                 for (int s = -1; s <= 1; s += 2) {
                     Vec3 a = new Vec3(hx + s * DraftHorseModel.TRACE.x, DraftHorseModel.TRACE.y, HORSE_Z + DraftHorseModel.TRACE.z);
-                    Vec3 b = new Vec3(hx * 1.3 + s * 2.5, 14, -66);
+                    Vec3 b = new Vec3((hx * 1.3 + s * 2.5) * S, 14 * S, -66 * S);
                     ribbon(ps, reinVc, a, b, 1.0f, 0.4f, light);
                 }
             }
@@ -314,7 +334,7 @@ public final class WorldFx {
         // Halo quente das lanternas (o vidro já sai aceso).
         VertexConsumer gv = buf.getBuffer(RenderType.lightning());
         for (int k = 0; k < 2; k++) {
-            Vec3 f = carriage.flame(k);
+            Vec3 f = carriage.flame(k).scale(S);
             pose.pushPose();
             pose.translate(f.x, f.y, f.z);
             glowCube(pose, gv, 0.32f, 1.0f, 0.7f, 0.32f, 0.10f);
@@ -368,9 +388,10 @@ public final class WorldFx {
     /** Cubo da roda dianteira do lado +x local (o lado da câmera na abertura), em coordenadas do mundo. */
     public static Vec3 wheelHub(Vec3 w) {
         double yaw = Math.toRadians(-Cinema.wagonYaw(w) + 180);
-        double lx = (CarriageModel.WHEEL_X + 3.6) / 16.0, lz = -CarriageModel.AXLE_Z / 16.0;
+        double S = CarriageModel.SCALE; // 0.6.6: a roda cresceu com a carruagem
+        double lx = (CarriageModel.WHEEL_X + 3.6) * S / 16.0, lz = -CarriageModel.AXLE_Z * S / 16.0;
         double x = lx * Math.cos(yaw) + lz * Math.sin(yaw), z = -lx * Math.sin(yaw) + lz * Math.cos(yaw);
-        return w.add(x, CarriageModel.R_FRONT / 16.0, z);
+        return w.add(x, CarriageModel.R_FRONT * S / 16.0, z);
     }
 
     private static void block(BlockRenderDispatcher br, PoseStack pose, MultiBufferSource buf, BlockState st,

@@ -147,6 +147,12 @@ public final class Cinema {
 
     /** Converte um ponto do modelo da carruagem (px; -z é a frente) para o mundo, com a mesma rotação de WorldFx. */
     public static Vec3 cabLocal(Vec3 w, double lx, double ly, double lz) {
+        // 0.6.6 (doc 013 §3.3): os pontos são do desenho original (sem escala). Largura e comprimento crescem com a
+        // carruagem; a altura sobe só o que o banco subiu, porque os olhos de quem senta não crescem.
+        double S = com.ohm.client.render.art.CarriageModel.SCALE;
+        lx *= S;
+        lz *= S;
+        ly += com.ohm.client.render.art.CarriageModel.BENCH_RISE;
         double th = Math.toRadians(180 - wagonYaw(w));
         double c = Math.cos(th), sn = Math.sin(th);
         return w.add((lx * c + lz * sn) / 16, ly / 16, (-lx * sn + lz * c) / 16);
@@ -1129,6 +1135,39 @@ public final class Cinema {
         // 0.6.1 (documento 006): uma linha de tempo para câmera, núcleo, cauda, clarão, onda, som e tombamento.
         // A câmera é calculada com o tempo fracionário (interpolada entre ticks).
         Vec3 shotB = wn.subtract(fwd.scale(6.2)).add(right.scale(3.6)).add(0, 2.1, 0);   // traseira a três quartos
+        if (t < EXT_START + 1) altBlend = 0;
+        Vec3 target = star != null ? star : needleBase();
+        if (t < WAVE_HIT - 4) return clearShot(mc, rideExt(t, wn, fwd, right, top, star, shotB), target, wn, right);
+        // A onda alcança a roda: a folha solta, um lado do eixo sobe e a lona tomba sobre a lente (corte no destroço).
+        double k = ease((t - (WAVE_HIT - 4)) / 18.0);
+        Vec3 p = wn.add(right.scale(3.4 - 1.4 * k)).subtract(fwd.scale(1.0)).add(0, 1.1 - 0.3 * k, 0);
+        return new Vec3[] {p, wn.add(fwd.scale(1.5)).add(0, 1.3 + 0.4 * k, 0)};
+    }
+
+    private static float altBlend;
+
+    /**
+     * 0.6.6 (doc 013 §3.5): a prioridade é enxergar a ação. O segmento câmera → cometa (ou → base da Agulha) é testado
+     * contra copas e terreno; obstruído, a câmera desliza para um plano lateral alto (direita, ou esquerda se a
+     * direita também estiver tapada) e volta quando o caminho abre. Nenhuma árvore é apagada.
+     */
+    private static Vec3[] clearShot(Minecraft mc, Vec3[] shot, Vec3 target, Vec3 wn, Vec3 right) {
+        if (mc.level == null) return shot;
+        boolean blocked = sightBlocked(mc, shot[0], target);
+        Vec3 alt = wn.add(right.scale(7)).add(0, 7, 0);
+        if (blocked && sightBlocked(mc, alt, target)) alt = wn.add(right.scale(-7)).add(0, 8, 0);
+        altBlend += ((blocked ? 1 : 0) - altBlend) * 0.06f;
+        if (altBlend < 0.01f) return shot;
+        return new Vec3[] {lerp(shot[0], alt, ease(altBlend)), shot[1]};
+    }
+
+    private static boolean sightBlocked(Minecraft mc, Vec3 from, Vec3 to) {
+        var hit = mc.level.clip(new net.minecraft.world.level.ClipContext(from, to, net.minecraft.world.level.ClipContext.Block.VISUAL,
+                net.minecraft.world.level.ClipContext.Fluid.NONE, net.minecraft.world.phys.shapes.CollisionContext.empty()));
+        return hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS && hit.getLocation().distanceTo(to) > 3;
+    }
+
+    private static Vec3[] rideExt(float t, Vec3 wn, Vec3 fwd, Vec3 right, Vec3 top, Vec3 star, Vec3 shotB) {
         if (t < 478) {
             // 1–3 s: saindo pela lona, sobe entre as copas e acompanha o ponto; a borda da lona e um galho dão escala.
             double k = ease((t - EXT_START) / 40.0);
@@ -1152,16 +1191,10 @@ public final class Cinema {
             double m = ease(Math.min(1, (t - PULL_START) / 20.0));
             return new Vec3[] {p, lerp(star != null ? star : top, aim, m)};
         }
-        if (t < WAVE_HIT - 4) {
-            // 8–12 s: 1 s de contato no chão, clarão, Agulha brotando, a onda vem pela mata e dobra o capim.
-            double k = ease((t - CONTACT) / (double) (WAVE_HIT - 4 - CONTACT));
-            Vec3 p = shotB.subtract(fwd.scale(1.2)).add(right.scale(-0.6 * k)).add(0, -0.7 * k, 0);
-            return new Vec3[] {p, wn.add(toNeedle.scale(14 - 2 * k)).add(0, 4 - 2.6 * k, 0)};
-        }
-        // A onda alcança a roda: a folha solta, um lado do eixo sobe e a lona tomba sobre a lente (corte no destroço).
-        double k = ease((t - (WAVE_HIT - 4)) / 18.0);
-        Vec3 p = wn.add(right.scale(3.4 - 1.4 * k)).subtract(fwd.scale(1.0)).add(0, 1.1 - 0.3 * k, 0);
-        return new Vec3[] {p, wn.add(fwd.scale(1.5)).add(0, 1.3 + 0.4 * k, 0)};
+        // 8–12 s: 1 s de contato no chão, clarão, Agulha brotando, a onda vem pela mata e dobra o capim.
+        double k = ease((t - CONTACT) / (double) (WAVE_HIT - 4 - CONTACT));
+        Vec3 p = shotB.subtract(fwd.scale(1.2)).add(right.scale(-0.6 * k)).add(0, -0.7 * k, 0);
+        return new Vec3[] {p, wn.add(toNeedle.scale(14 - 2 * k)).add(0, 4 - 2.6 * k, 0)};
     }
 
     /** Primeira posição de câmera com linha de visão livre até o alvo (troncos e copas atrapalham). */
