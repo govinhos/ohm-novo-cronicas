@@ -239,13 +239,35 @@ public final class Journey {
     }
 
     // ------------------------------------------------------------------ conversa
-    public static void talk(ServerPlayer sp, Survivor who) {
+    /**
+     * 0.7.1 (doc 016 P0·1): pedido de conversa vindo de um clique (um por clique, pela mão principal). O servidor
+     * valida alvo, distância, visibilidade, etapa e sessão e SEMPRE responde: a recusa solta o jogador na hora e uma
+     * resposta antiga nunca fecha uma sessão posterior (o cliente compara o identificador).
+     */
+    public static void talkRequest(ServerPlayer sp, int req, int entityId) {
+        net.minecraft.world.entity.Entity e = sp.serverLevel().getEntity(entityId);
+        String why = null;
+        boolean ok = false;
+        if (!sp.isAlive()) why = "jogador morto";
+        else if (e == null || !e.isAlive()) why = "alvo ausente";
+        else if (e.distanceTo(sp) > Talk.OPEN_REACH) why = "longe";
+        else if (!sp.hasLineOfSight(e)) why = "sem visão";
+        else if (Talk.busy(sp)) why = "sessão aberta";
+        else if (e instanceof Survivor s) ok = talk(sp, s);
+        else if (e instanceof com.ohm.entity.Morador m) ok = m.talkFrom(sp);
+        else why = "não conversa";
+        if (!ok && why == null) why = "etapa";
+        if (!ok && Boolean.getBoolean("ohm.debug")) OhmMod.LOGGER.info("[OHM] conversa recusada (pedido {}): {}", req, why);
+        PacketDistributor.sendToPlayer(sp, new Payloads.TalkAns(req, ok));
+    }
+
+    public static boolean talk(ServerPlayer sp, Survivor who) {
         JourneyData d = data(sp);
-        if (who.distanceTo(sp) > Talk.OPEN_REACH) return;
+        if (who.distanceTo(sp) > Talk.OPEN_REACH) return false;
         // Entre "Agora bateu primeiro" e a devolução do controle na luta, ninguém abre outra conversa.
-        if (transition(d)) return;
+        if (transition(d)) return false;
         // Chegada a Havenfall: até o fim da cena, nenhuma conversa, voz ou balão (doc 008 §5).
-        if (d.has(JourneyData.F_HAVENFALL) && !d.has(JourneyData.F_CITY_DONE)) return;
+        if (d.has(JourneyData.F_HAVENFALL) && !d.has(JourneyData.F_CITY_DONE)) return false;
         // Uma conversa por vez: cliques repetidos ou em outro NPC durante a sessão são descartados.
         Runnable onEnd = null;
         Runnable ask = null; // escolha aberta depois das falas (perguntas opcionais, decisão, sair)
@@ -317,9 +339,10 @@ public final class Journey {
             default -> {
             }
         }
-        if (lines.isEmpty() || !Talk.begin(sp, who, onEnd)) return;
+        if (lines.isEmpty() || !Talk.begin(sp, who, onEnd)) return false;
         for (String[] l : lines) say(sp, 0, l[0], l[1]);
         if (ask != null) ask.run();
+        return true;
     }
 
     /**

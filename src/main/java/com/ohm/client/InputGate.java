@@ -48,7 +48,17 @@ public final class InputGate {
     public static boolean locked() {
         Minecraft mc = Minecraft.getInstance();
         return Cinema.scene() != Cinema.Scene.NONE || Subtitles.lockTarget() >= 0 || Subtitles.inConversation()
-                || mc.screen instanceof com.ohm.client.hud.ChoiceScreen || grace > 0 || pending > 0;
+                || mc.screen instanceof com.ohm.client.hud.ChoiceScreen || grace > 0;
+    }
+
+    /**
+     * 0.7.1 (doc 016 P0·1): trava que decide o modo do Epic Fight. Não inclui a espera de um pedido de conversa:
+     * o modo só muda quando a conversa abre de fato, nunca pela mera espera.
+     */
+    public static boolean lockedForMode() {
+        Minecraft mc = Minecraft.getInstance();
+        return Cinema.scene() != Cinema.Scene.NONE || Subtitles.inConversation()
+                || mc.screen instanceof com.ohm.client.hud.ChoiceScreen || grace > 0;
     }
 
     /** Uma cena terminou: segura a entrada alguns ticks (a próxima cena pode chegar do servidor logo depois). */
@@ -78,24 +88,12 @@ public final class InputGate {
         }
     }
 
-    /** 0.6.4: o clique num NPC já prende a entrada antes da resposta do servidor (recusa solta em 1 s). */
-    private static int pending;
-
-    public static void interactPending() {
-        pending = 20;
-    }
-
-    @SubscribeEvent
-    public static void interact(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract event) {
-        if (event.getLevel().isClientSide() && event.getTarget() instanceof com.ohm.entity.Survivor && !locked()) interactPending();
-    }
+    // 0.7.1: a segunda espera (20 ticks no clique do NPC) saiu; a única espera é a do pedido em Subtitles.
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void tick(ClientTickEvent.Pre event) {
         Minecraft mc = Minecraft.getInstance();
-        if (pending > 0) pending--;
         if (mc.player == null) {
-            pending = 0;
             mustRelease.clear();
             wasLocked = false;
             grace = 0;

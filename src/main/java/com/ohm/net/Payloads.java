@@ -19,6 +19,30 @@ public final class Payloads {
         return new CustomPacketPayload.Type<>(OhmMod.id(n));
     }
 
+    /** 0.7.1 (doc 016 P0·1): cliente → servidor: um pedido de conversa por clique, com identificador próprio. */
+    public record TalkReq(int req, int entity) implements CustomPacketPayload {
+        public static final Type<TalkReq> TYPE = typeOf("talk_req");
+        public static final StreamCodec<ByteBuf, TalkReq> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, TalkReq::req, ByteBufCodecs.VAR_INT, TalkReq::entity, TalkReq::new);
+
+        @Override
+        public Type<TalkReq> type() {
+            return TYPE;
+        }
+    }
+
+    /** 0.7.1: servidor → cliente: resposta ao pedido (aceito ou recusado); recusa solta o jogador na hora. */
+    public record TalkAns(int req, boolean ok) implements CustomPacketPayload {
+        public static final Type<TalkAns> TYPE = typeOf("talk_ans");
+        public static final StreamCodec<ByteBuf, TalkAns> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, TalkAns::req, ByteBufCodecs.BOOL, TalkAns::ok, TalkAns::new);
+
+        @Override
+        public Type<TalkAns> type() {
+            return TYPE;
+        }
+    }
+
     /** Cliente → servidor: intenção nomeada ("start", "opening_done", "ride_done", "skip", "technique"...). */
     public record Action(String action, int arg) implements CustomPacketPayload {
         public static final Type<Action> TYPE = typeOf("action");

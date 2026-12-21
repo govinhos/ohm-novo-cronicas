@@ -14,7 +14,12 @@ public final class OhmNet {
     }
 
     private static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar r = event.registrar("4"); // 4 = 0.7.0: jornada leva a Energia (cliente e servidor precisam da mesma versão)
+        PayloadRegistrar r = event.registrar("5"); // 5 = 0.7.1: pedido/resposta de conversa (cliente e servidor precisam da mesma versão)
+        r.playToServer(Payloads.TalkReq.TYPE, Payloads.TalkReq.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof ServerPlayer sp) Journey.talkRequest(sp, p.req(), p.entity());
+        }));
+        r.playToClient(Payloads.TalkAns.TYPE, Payloads.TalkAns.CODEC,
+                (p, ctx) -> ctx.enqueueWork(() -> com.ohm.client.hud.Subtitles.talkAnswer(p.req(), p.ok())));
         r.playToServer(Payloads.Action.TYPE, Payloads.Action.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer sp) {
                 Journey.onAction(sp, p.action(), p.arg());

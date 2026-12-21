@@ -66,6 +66,10 @@ public final class Subtitles {
     /** Tentativa válida de conversa já enviada ao servidor: o boneco para no mesmo quadro (0.6.1). */
     private static int pending = -1;
     private static long pendingAt;
+    /** 0.7.1 (doc 016 P0·1): identificador do pedido em curso; resposta de outro pedido é ignorada. */
+    private static int reqSeq, pendingReq;
+    /** O botão que abriu o pedido ainda está seguro: a guarda do Epic Fight não pode disparar até ele ser solto. */
+    private static boolean guardHold;
     /** Depois da conversa, as teclas de andar ainda seguradas precisam ser soltas e pressionadas de novo. */
     private static boolean holdRelease;
     private static net.minecraft.client.multiplayer.ClientLevel lockLevel;
@@ -180,10 +184,10 @@ public final class Subtitles {
         return session != 0 ? partner : -1;
     }
 
-    /** Alvo que prende o movimento: a conversa aberta ou a tentativa ainda sem resposta (até 1,5 s). */
+    /** Alvo que prende o movimento: a conversa aberta ou o pedido ainda sem resposta (até 1 s, espera única). */
     public static int lockTarget() {
         if (session != 0) return partner;
-        if (pending >= 0 && now() - pendingAt < 1500) return pending;
+        if (pending >= 0 && now() - pendingAt < 1000) return pending;
         pending = -1;
         return -1;
     }
@@ -206,12 +210,84 @@ public final class Subtitles {
         return false;
     }
 
-    /** Pode ser um interlocutor? (sobrevivente ou morador sob a mira, perto) */
+    /**
+     * Pode ser um interlocutor? Sobrevivente ou morador sob a mira, vivo, perto, visível e com o balão de conversa
+     * (0.7.1: fora disso o botão direito continua sendo a guarda).
+     */
     private static int talkableUnderCrosshair(Minecraft mc) {
         if (mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult eh && mc.player != null
                 && (eh.getEntity() instanceof com.ohm.entity.Survivor || eh.getEntity() instanceof com.ohm.entity.Morador)
-                && eh.getEntity().distanceTo(mc.player) < 6) return eh.getEntity().getId();
+                && eh.getEntity().isAlive() && eh.getEntity().distanceTo(mc.player) < 6 && mc.player.hasLineOfSight(eh.getEntity()))
+            return eh.getEntity().getId();
         return -1;
+    }
+
+    /** Pode pedir conversa agora (sem cena, menu, conversa ou pedido em curso)? */
+    private static boolean canAsk(Minecraft mc) {
+        return mc.player != null && mc.screen == null && !Cinema.active() && session == 0 && dialogue.isEmpty() && !waitRelease
+                && lockTarget() < 0 && com.ohm.client.ClientState.inCampaign();
+    }
+
+    /** Um clique = um pedido: prende o boneco, segura a guarda até soltar o botão e manda só o nosso pacote. */
+    private static void ask(Minecraft mc, int target) {
+        pending = target;
+        pendingReq = ++reqSeq;
+        pendingAt = now();
+        lockLevel = mc.level;
+        waitRelease = true;
+        guardHold = true;
+        if (mc.player.onGround()) mc.player.setDeltaMovement(0, mc.player.getDeltaMovement().y, 0);
+        mc.player.setSprinting(false);
+        net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.ohm.net.Payloads.TalkReq(pendingReq, target));
+    }
+
+    /** Resposta do servidor: recusa solta o movimento na hora (o botão ainda precisa ser solto para a guarda voltar). */
+    public static void talkAnswer(int req, boolean ok) {
+        if (req != pendingReq) return; // resposta de um pedido antigo
+        if (!ok) pending = -1;
+        if (Boolean.getBoolean("ohm.debug")) com.ohm.OhmMod.LOGGER.info("[OHM] conversa: pedido {} {}", req, ok ? "aceito" : "recusado");
+    }
+
+    /**
+     * 0.7.1: o botão direito chega aqui antes de virar guarda do Epic Fight ou uso vanilla. Com interlocutor elegível
+     * sob a mira, o clique inteiro é do NPC (o evento é cancelado, nada de guarda nem chamada vanilla duplicada).
+     */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void mouse(InputEvent.MouseButton.Pre event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (event.getAction() != GLFW.GLFW_PRESS || mc.player == null || !com.ohm.client.ClientState.inCampaign()) return;
+        com.mojang.blaze3d.platform.InputConstants.Key use = mc.options.keyUse.getKey();
+        if (use.getType() != com.mojang.blaze3d.platform.InputConstants.Type.MOUSE || use.getValue() != event.getButton()) return;
+        if (lockTarget() >= 0 && session == 0) { // pedido já a caminho: repetição não vira guarda
+            event.setCanceled(true);
+            return;
+        }
+        if (!canAsk(mc)) return;
+        int t = talkableUnderCrosshair(mc);
+        if (t < 0) return; // sem NPC elegível: o botão segue para a guarda
+        event.setCanceled(true);
+        ask(mc, t);
+    }
+
+    /** Guarda presa enquanto o botão do pedido não for solto (vale também para tecla de teclado no uso). */
+    private static void holdGuard(Minecraft mc) {
+        if (!guardHold) return;
+        com.mojang.blaze3d.platform.InputConstants.Key use = mc.options.keyUse.getKey();
+        long win = mc.getWindow().getWindow();
+        boolean down = use.getType() == com.mojang.blaze3d.platform.InputConstants.Type.MOUSE
+                ? GLFW.glfwGetMouseButton(win, use.getValue()) == GLFW.GLFW_PRESS
+                : use.getType() == com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM && com.mojang.blaze3d.platform.InputConstants.isKeyDown(win, use.getValue());
+        if (!down) {
+            guardHold = false;
+            return;
+        }
+        net.minecraft.client.KeyMapping g = efMapping("guard");
+        if (g != null) {
+            g.setDown(false);
+            while (g.consumeClick()) { /* descarta */ }
+        }
+        mc.options.keyUse.setDown(false);
+        while (mc.options.keyUse.consumeClick()) { /* descarta */ }
     }
 
     /** Há conversa (de NPC ou de cena) esperando o jogador. */
@@ -538,6 +614,12 @@ public final class Subtitles {
         while (ADVANCE.consumeClick()) {
             if (mc.screen == null) advance();
         }
+        holdGuard(mc);
+        // 0.7.1: pedido sem conversa perde o alvo (sumiu ou longe): solta na hora.
+        if (pending >= 0 && session == 0 && mc.level != null && mc.player != null) {
+            net.minecraft.world.entity.Entity pe = mc.level.getEntity(pending);
+            if (pe == null || !pe.isAlive() || pe.distanceTo(mc.player) > 7) pending = -1;
+        }
         // Morte ou troca de mundo: solta o bloqueio pendente e encerra a conversa.
         if ((pending >= 0 || session != 0) && (mc.player == null || !mc.player.isAlive() || (lockLevel != null && mc.level != lockLevel && session == 0))) {
             pending = -1;
@@ -573,23 +655,17 @@ public final class Subtitles {
         Minecraft mc = Minecraft.getInstance();
         if (session == 0 && dialogue.isEmpty() && !waitRelease) {
             if (lockTarget() >= 0) {
-                // Já há uma tentativa a caminho do servidor: ignora repetições, ataques e outros alvos.
+                // Já há um pedido a caminho do servidor: ignora repetições, ataques e outros alvos.
                 event.setCanceled(true);
                 event.setSwingHand(false);
                 return;
             }
             int t = event.isUseItem() ? talkableUnderCrosshair(mc) : -1;
             if (t >= 0) {
-                // O clique segue para o servidor; o boneco já para aqui, sem esperar a resposta.
-                pending = t;
-                pendingAt = now();
-                lockLevel = mc.level;
-                waitRelease = true;
+                // 0.7.1: só o nosso pedido vai ao servidor (a chamada vanilla é cancelada, sem duplicar).
+                event.setCanceled(true);
                 event.setSwingHand(false);
-                if (mc.player != null) {
-                    if (mc.player.onGround()) mc.player.setDeltaMovement(0, mc.player.getDeltaMovement().y, 0);
-                    mc.player.setSprinting(false);
-                }
+                ask(mc, t);
             }
             return;
         }

@@ -91,15 +91,20 @@ public class Morador extends PathfinderMob {
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
-        if (player instanceof ServerPlayer sp && com.ohm.campaign.Talk.begin(sp, this, null)) {
-            String j = job().name().toLowerCase();
-            int n = Math.floorMod(seed() + com.ohm.campaign.Talk.variant(sp, 3), 3);
-            Journey.say(sp, 0, "ohm.morador." + j, "ohm.fala.morador." + j + "." + n);
-            getLookControl().setLookAt(sp);
-            getNavigation().stop();
-            talkCooldown = 40;
-        }
+        if (player instanceof ServerPlayer sp) talkFrom(sp);
         return InteractionResult.sidedSuccess(level().isClientSide);
+    }
+
+    /** 0.7.1: abre a fala curta; usado pelo clique vanilla e pelo pedido de conversa com identificador. */
+    public boolean talkFrom(ServerPlayer sp) {
+        if (!com.ohm.campaign.Talk.begin(sp, this, null)) return false;
+        String j = job().name().toLowerCase();
+        int n = Math.floorMod(seed() + com.ohm.campaign.Talk.variant(sp, 3), 3);
+        Journey.say(sp, 0, "ohm.morador." + j, "ohm.fala.morador." + j + "." + n);
+        getLookControl().setLookAt(sp);
+        getNavigation().stop();
+        talkCooldown = 40;
+        return true;
     }
 
     @Override
