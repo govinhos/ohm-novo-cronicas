@@ -40,7 +40,9 @@ public final class Journey {
     private static final Map<UUID, Integer> bossTimer = new HashMap<>();
     /** Ticks até a fala de Tess depois da vitória (negativo = o Núcleo caiu no chão). */
     private static final Map<UUID, Integer> epilogue = new HashMap<>();
-    private static final Map<UUID, Integer> reunionIdle = new HashMap<>();
+    private static final Map<UUID, Integer> reunionIdle = new HashMap<>(), reunionTry = new HashMap<>();
+    /** Reencontro em curso nesta conexão (a conversa abriu e ainda não chegou à última fala). */
+    private static final java.util.Set<UUID> reunionOpen = new java.util.HashSet<>();
     private Journey() {}
 
     static {
@@ -68,7 +70,7 @@ public final class Journey {
     }
 
     public static void sync(ServerPlayer sp) {
-        PacketDistributor.sendToPlayer(sp, new Payloads.Journey(data(sp), sp.getData(OhmAttachments.RESONANCE), sp.getData(OhmAttachments.POTIONS)));
+        PacketDistributor.sendToPlayer(sp, new Payloads.Journey(data(sp), sp.getData(OhmAttachments.RESONANCE), sp.getData(OhmAttachments.POTIONS), sp.getData(OhmAttachments.TUTORIAL)));
     }
 
     public static void say(ServerPlayer sp, int kind, String speaker, String line) {
@@ -116,6 +118,7 @@ public final class Journey {
             case "technique" -> Technique.use(sp);
             case "drink" -> Rest.drink(sp);
             case "tutorial" -> Tutorial.replay(sp);
+            case "sword_mode" -> Tutorial.swordMode(sp);
             case "talk_end" -> Talk.end(sp, arg);
             case "talk_cancel" -> Talk.cancel(sp, arg);
             case "boss_skip" -> {
@@ -127,6 +130,14 @@ public final class Journey {
             }
             case "dialog_end" -> {
                 // O cliente avisa que a última fala do reencontro terminou: só então o Devorador entra.
+                boolean live = reunionOpen.remove(sp.getUUID());
+                if (live && !d.has(JourneyData.F_REUNION)) {
+                    set(sp, d = d.with(JourneyData.F_REUNION)); // concluído só agora
+                    if (sp.level() instanceof ServerLevel sl) {
+                        Survivor t = tessNear(sl, sp);
+                        if (t != null) t.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+                    }
+                }
                 if (d.stage() == JourneyData.FREE && d.has(JourneyData.F_REUNION) && !d.has(JourneyData.F_BOSS_INTRO)
                         && !bossTimer.containsKey(sp.getUUID())) {
                     bossTimer.put(sp.getUUID(), 40);
@@ -468,6 +479,7 @@ public final class Journey {
             return;
         }
         JourneyData d = data(sp);
+        deliverRewards(sp);
         if (d.stage() != JourneyData.FREE) {
             return;
         }
@@ -560,15 +572,21 @@ public final class Journey {
             }
         }
         // 5. Reencontro: o diálogo é ensinado em fila; o Devorador só entra quando o cliente avisa que a última fala acabou.
-        if (d.has(JourneyData.F_CLEARING) && !d.has(JourneyData.F_REUNION) && x > Layout.CLEARING_X - 8
-                && sp.distanceToSqr(Layout.TESS_CLEARING) < 16 * 16 && !Talk.busy(sp) && tessNear(lvl, sp) != null) {
-            set(sp, d.with(JourneyData.F_REUNION));
+        // 0.6.5 (doc 011 §3): "em curso" (sessão) separado de "concluído" (F_REUNION só na última fala válida).
+        // Cancelar, morrer ou desconectar libera a retomada depois de 10 s, sem sobrepor falas nem chamar o chefe.
+        Survivor tessHere = d.has(JourneyData.F_CLEARING) && !d.has(JourneyData.F_REUNION) ? tessNear(lvl, sp) : null;
+        Integer lastTry = reunionTry.get(sp.getUUID());
+        if (tessHere != null && x > Layout.CLEARING_X - 8 && sp.distanceToSqr(tessHere) < 16 * 16 && !Talk.busy(sp)
+                && (lastTry == null || sp.server.getTickCount() - lastTry > 200)) {
+            reunionTry.put(sp.getUUID(), sp.server.getTickCount());
             OhmMod.LOGGER.info("[OHM] reencontro com Tess começou");
-            Entity tess = tessNear(lvl, sp);
-            if (tess != null) Talk.begin(sp, tess, null);
-            for (String[] l : REENCONTRO) {
-                if (l.length == 1) say(sp, 0, "", l[0]);
-                else say(sp, 0, l[0], l[1]);
+            if (Talk.begin(sp, tessHere, null)) {
+                reunionOpen.add(sp.getUUID());
+                tessHere.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COBBLESTONE));
+                for (String[] l : REENCONTRO) {
+                    if (l.length == 1) say(sp, 0, "", l[0]);
+                    else say(sp, 0, l[0], l[1]);
+                }
             }
         }
         if (x > Layout.HAVENFALL_X - 7) {
@@ -666,12 +684,32 @@ public final class Journey {
         JourneyData d = data(sp);
         if (d.has(JourneyData.F_BOSS_DEFEATED)) return;
         set(sp, d.with(JourneyData.F_BOSS_DEFEATED).with(JourneyData.F_BOSS_FIGHT));
-        net.minecraft.world.item.ItemStack core = new net.minecraft.world.item.ItemStack(OhmItems.NUCLEO_ECO.get());
-        if (!sp.getInventory().contains(core)) RpgLoot.give(sp, core);
+        // 0.6.5 (doc 011 §3): vitória e entrega separadas. O Núcleo fica pendente até chegar de fato.
+        sp.setData(OhmAttachments.REWARDS, sp.getData(OhmAttachments.REWARDS) | CORE_PENDING);
+        deliverRewards(sp);
         sp.heal(sp.getMaxHealth());
         Rest.milestone(sp, BlockPos.containing(Layout.road(Layout.CLEARING_X + 30, Layout.GROUND)), -90);
         say(sp, 1, "", "ohm.dica.boss.vencido");
         epilogue.put(sp.getUUID(), 60); // silêncio antes de Tess falar
+    }
+
+    static final int CORE_PENDING = 1, CORE_DONE = 2;
+
+    /**
+     * Entrega pendente do Núcleo, uma por jogador: mochila ou, cheia, aos pés já marcado (dono e sem prazo). Só marca
+     * como entregue quando o item existe; reconectar ou revisitar não duplica. Saves anteriores à 0.6.5 que já venceram
+     * não recebem de novo (a ausência do item não prova que ele nunca foi entregue).
+     */
+    static void deliverRewards(ServerPlayer sp) {
+        int r = sp.getData(OhmAttachments.REWARDS);
+        if (r == 0 && data(sp).has(JourneyData.F_BOSS_DEFEATED)) { sp.setData(OhmAttachments.REWARDS, CORE_DONE); return; }
+        if ((r & CORE_PENDING) == 0 || (r & CORE_DONE) != 0) return;
+        net.minecraft.world.item.ItemStack core = new net.minecraft.world.item.ItemStack(OhmItems.NUCLEO_ECO.get());
+        if (sp.getInventory().contains(core) || RpgLoot.give(sp, core)) {
+            sp.setData(OhmAttachments.REWARDS, r | CORE_DONE);
+        } else if (sp.tickCount % 200 == 0) {
+            OhmMod.LOGGER.warn("[OHM] Núcleo pendente: entrega falhou, nova tentativa em seguida");
+        }
     }
 
     private static void spawnTess(ServerLevel lvl) {
@@ -681,9 +719,32 @@ public final class Journey {
         Survivor tess = OhmEntities.SURVIVOR.get().create(lvl);
         if (tess != null) {
             tess.setup(Survivor.Role.TESS, true);
-            tess.moveTo(Layout.TESS_CLEARING.x, Layout.TESS_CLEARING.y, Layout.TESS_CLEARING.z, 90, 0);
+            Vec3 at = tessSpot(lvl);
+            tess.moveTo(at.x, at.y, at.z, 90, 0);
             lvl.addFreshEntity(tess);
         }
+    }
+
+    /**
+     * 0.6.5 (doc 011 §3): chão firme, cabeça livre e linha de visão a partir da última curva (CLEARING_X − 24), perto
+     * da posição planejada. Nada é demolido; se nenhum ponto servir, fica a posição planejada.
+     */
+    private static Vec3 tessSpot(ServerLevel lvl) {
+        Vec3 eye = Layout.road(Layout.CLEARING_X - 24, Layout.GROUND + 1.6);
+        Vec3 base = Layout.TESS_CLEARING;
+        double[][] offs = {{0, 0}, {0, -1.5}, {0, -3}, {2, -2}, {-2, -2}, {3, 0}, {-3, 0}, {0, 1.5}, {4, -3}, {-4, -3}};
+        for (double[] o : offs) {
+            BlockPos feet = BlockPos.containing(base.x + o[0], base.y, base.z + o[1]);
+            for (int dy = 2; dy >= -2; dy--) {
+                BlockPos f = feet.above(dy);
+                if (!lvl.getBlockState(f.below()).isSolid() || !lvl.getBlockState(f).isAir() || !lvl.getBlockState(f.above()).isAir()) continue;
+                Vec3 head = new Vec3(f.getX() + 0.5, f.getY() + 1.2, f.getZ() + 0.5);
+                var hit = lvl.clip(new net.minecraft.world.level.ClipContext(eye, head, net.minecraft.world.level.ClipContext.Block.VISUAL,
+                        net.minecraft.world.level.ClipContext.Fluid.NONE, net.minecraft.world.phys.shapes.CollisionContext.empty()));
+                if (hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS) return new Vec3(head.x, f.getY(), head.z);
+            }
+        }
+        return base;
     }
 
     private static void spawnFleer(ServerLevel lvl, double px) {
@@ -730,6 +791,7 @@ public final class Journey {
         if (!(event.getEntity() instanceof ServerPlayer sp)) {
             return;
         }
+        Tutorial.forget(sp); // o que era da conexão anterior não vale mais
         for (ServerPlayer other : sp.server.getPlayerList().getPlayers()) {
             OhmProfile op = other.getData(OhmAttachments.PROFILE);
             if (op.confirmed()) {

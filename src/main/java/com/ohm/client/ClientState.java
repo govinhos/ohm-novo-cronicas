@@ -31,12 +31,18 @@ public final class ClientState {
         return profiles.get(id);
     }
 
-    private static int potions = 3;
+    private static int potions = 3, tutorial;
 
-    public static void journey(JourneyData d, int res, int pots) {
+    public static void journey(JourneyData d, int res, int pots, int tut) {
         journey = d;
         resonance = res;
         potions = pots;
+        tutorial = tut;
+    }
+
+    /** Etapas do tutorial do personagem (campaign/Tutorial), guardadas no servidor. */
+    public static int tutorial() {
+        return tutorial;
     }
 
     public static int potions() {

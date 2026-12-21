@@ -106,9 +106,11 @@ public final class OhmClient {
                 if (k != DRINK && !k.isUnbound() && k.same(DRINK)) { other = k; break; }
             }
             if (other == null) return false;
-            if (!clashFixed && DRINK.getKey().getValue() == GLFW.GLFW_KEY_R) {
+            // 0.6.5 (doc 011 §1): só migra do padrão antigo R para uma tecla conferida livre (V primeiro).
+            int free = clashFixed || DRINK.getKey().getValue() != GLFW.GLFW_KEY_R ? -1 : freeKey(mc, GLFW.GLFW_KEY_V, GLFW.GLFW_KEY_B, GLFW.GLFW_KEY_H, GLFW.GLFW_KEY_J);
+            if (free >= 0) {
                 clashFixed = true;
-                DRINK.setKey(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_V));
+                DRINK.setKey(InputConstants.Type.KEYSYM.getOrCreate(free));
                 KeyMapping.resetMapping();
                 mc.options.save();
                 com.ohm.client.hud.Subtitles.say(1, "", "ohm.dica.pocao.remapeada");
@@ -119,6 +121,18 @@ public final class OhmClient {
                 com.ohm.client.hud.Subtitles.say(1, "", "ohm.dica.pocao.conflito");
             }
             return true;
+        }
+
+        /** Primeira tecla da lista que nenhum outro comando usa (ou -1). */
+        private static int freeKey(Minecraft mc, int... keys) {
+            outer:
+            for (int key : keys) {
+                for (KeyMapping k : mc.options.keyMappings) {
+                    if (k != DRINK && !k.isUnbound() && k.getKey().getType() == InputConstants.Type.KEYSYM && k.getKey().getValue() == key) continue outer;
+                }
+                return key;
+            }
+            return -1;
         }
 
         /** E abre a ficha do viajante na campanha (mesmo contêiner do inventário: o servidor valida). */

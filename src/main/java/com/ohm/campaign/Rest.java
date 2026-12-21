@@ -104,7 +104,7 @@ public final class Rest {
         if (Journey.data(sp).stage() < JourneyData.FREE) return;
         if (potions(sp) <= 0) { Journey.say(sp, 1, "", "ohm.dica.pocao.vazio"); return; }
         if (sp.getHealth() >= sp.getMaxHealth()) { Journey.say(sp, 1, "", "ohm.dica.pocao.cheio"); return; }
-        if (Talk.busy(sp) || Journey.transition(Journey.data(sp))) return;
+        if (Talk.busy(sp) || Journey.transition(Journey.data(sp)) || com.ohm.compat.EpicFightServer.dodging(sp)) return; // não bebe rolando
         drinking.put(sp.getUUID(), now(sp) + DRINK_TICKS);
         sp.setSprinting(false);
         sp.level().playSound(null, sp.blockPosition(), SoundEvents.GENERIC_DRINK, SoundSource.PLAYERS, 0.8f, 1.1f);
@@ -116,8 +116,9 @@ public final class Rest {
         Integer end = drinking.get(sp.getUUID());
         if (end == null) return;
         Integer hit = lastHit.get(sp.getUUID());
+        // 0.6.5 (doc 011 §1): a esquiva começada (animação real do Epic Fight no servidor) interrompe o gole.
         boolean interrupted = !sp.isAlive() || sp.level().dimension() != Layout.ELDHOLLOW || Talk.busy(sp)
-                || hit != null && hit > end - DRINK_TICKS;
+                || hit != null && hit > end - DRINK_TICKS || com.ohm.compat.EpicFightServer.dodging(sp);
         if (interrupted) {
             drinking.remove(sp.getUUID()); // nada consumido
             return;
@@ -127,7 +128,7 @@ public final class Rest {
             drinking.remove(sp.getUUID());
             // 0.6.4: confere de novo no fim do gole (vida, doses, cena, esquiva, conversa); não gasta à toa.
             if (potions(sp) <= 0 || sp.getHealth() >= sp.getMaxHealth() || Talk.busy(sp)
-                    || Journey.data(sp).stage() != JourneyData.FREE || sp.isFallFlying()) return;
+                    || Journey.data(sp).stage() != JourneyData.FREE) return;
             setPotions(sp, potions(sp) - 1);
             sp.heal(sp.getMaxHealth() * 0.25f);
             sp.level().playSound(null, sp.blockPosition(), SoundEvents.HONEY_DRINK, SoundSource.PLAYERS, 0.7f, 1.2f);

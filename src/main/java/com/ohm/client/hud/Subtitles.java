@@ -91,18 +91,26 @@ public final class Subtitles {
         return "[" + k.getTranslatedKeyMessage().getString() + "]";
     }
 
-    /** Tecla do Epic Fight cujo nome contém o trecho (ex.: dodge, switch). */
+    /**
+     * Tecla do Epic Fight pelo identificador exato (0.6.5, doc 011 §1: nada de busca parcial por "switch").
+     * Os nomes da 21.17.3.1 são conferidos em ordem; se nenhum existir, a dica cita o padrão do mod.
+     */
     public static net.minecraft.client.KeyMapping efMapping(String part) {
-        for (net.minecraft.client.KeyMapping k : net.minecraft.client.Minecraft.getInstance().options.keyMappings) {
-            String n = k.getName().toLowerCase(java.util.Locale.ROOT);
-            if (n.contains("epicfight") && n.contains(part)) return k;
+        String[] ids = part.equals("dodge") ? new String[] {"key.epicfight.dodge"}
+                : new String[] {"key.epicfight.switch_mode", "key.epicfight.toggle_mode", "key.epicfight.mode"};
+        for (String id : ids) {
+            for (net.minecraft.client.KeyMapping k : net.minecraft.client.Minecraft.getInstance().options.keyMappings) {
+                if (k.getName().equals(id)) return k;
+            }
         }
         return null;
     }
 
     private static String efKey(String part, String fallback) {
         net.minecraft.client.KeyMapping k = efMapping(part);
-        return k == null ? Component.translatable(fallback).getString() : name(k);
+        if (k != null) return name(k);
+        if (com.ohm.compat.Compat.epicFight()) return part.equals("dodge") ? "[Alt esquerdo]" : "[R]"; // padrão do mod
+        return Component.translatable(fallback).getString();
     }
 
     public static void say(int kind, String speaker, String key) {

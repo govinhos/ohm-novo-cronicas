@@ -169,6 +169,7 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
     public void setupAnim(Devorador e, float limb, float limbAmt, float ageInTicks, float yawHead, float pitch) {
         root.getAllParts().forEach(ModelPart::resetPose);
         organ.xScale = organ.yScale = organ.zScale = 1; // a escala não faz parte da pose inicial
+        discL.xScale = discL.yScale = discL.zScale = discR.xScale = discR.yScale = discR.zScale = 1;
         float a = e.age() + (ageInTicks - e.tickCount);
         float breathe = Mth.sin(ageInTicks * 0.06f);
         body.y += breathe * 0.8f;
@@ -285,7 +286,13 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
             phaseAt = t;
         }
         float k = t - phaseAt;
-        if (k < 40) {
+        // 0.6.5: os discos se abrem ANTES do rugido e ficam abertos (marca da fase 2).
+        float discs = Mth.clamp(k / 10f, 0, 1);
+        discL.zRot -= 0.5f * discs;
+        discR.zRot += 0.5f * discs;
+        discL.xScale = discR.xScale = discL.yScale = discR.yScale = 1 + 0.25f * discs;
+        k -= 10;
+        if (k >= 0 && k < 40) {
             float b = bell(k, 0, 40);
             body.xRot += 0.25f * b;
             body.zRot += Mth.sin(k * 1.9f) * 0.05f * b;
@@ -334,95 +341,170 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
         gait(limb, limbAmt);
         int atk = e.attack();
         float k;
+        boolean p2 = e.phase2();
         switch (st) {
             case Devorador.WINDUP -> {
-                k = Mth.clamp(t / 20f, 0, 1);
+                // 0.6.5 (doc 011 §2, pranchas gestos/devorador/luta): o aviso dura o mesmo que no servidor.
+                // Antecipação (o peso vai para trás), carga e um tremor de esforço no fim: lê-se pela silhueta.
+                float len = Math.max(1, Devorador.prepOf(atk, p2));
+                float u = Mth.clamp(t / len, 0, 1);
+                k = ease(u);
+                float strain = u > 0.75f ? Mth.sin(ageInTicks * 2.4f) * (u - 0.75f) * 0.25f : 0; // músculos no limite
                 if (atk == Devorador.CLAW) {
-                    // Pata dianteira erguida bem alto; o apoio oposto afunda e o gancho se abre (doc 006).
-                    legs[0].xRot -= 1.5f * k;
-                    legs[0].zRot -= 0.4f * k;
-                    legs[3].xRot += 0.25f * k;            // o ombro oposto cede
-                    body.y += 0.6f * k;
-                    shins[0].xRot += 0.7f * k;
-                    legs[3].zRot *= 1 - 0.45f * k;
-                    body.zRot -= 0.12f * k;
-                    body.y += 1.2f * k;
-                    neck.yRot += 0.25f * k;
+                    // 0,9 s: o peso passa para o lado oposto, o gancho abre bem alto e o tórax torce.
+                    legs[0].xRot -= 1.7f * k;
+                    legs[0].zRot -= 0.45f * k;
+                    shins[0].xRot += 0.9f * k;                 // gancho aberto
+                    legs[3].xRot += 0.35f * k;                 // o ombro oposto cede e recebe a carga
+                    legs[3].zRot *= 1 - 0.5f * k;
+                    legs[4].xRot += 0.2f * k;
+                    body.zRot -= 0.18f * k;                    // inclina para o lado de apoio
+                    body.yRot += 0.22f * k;                    // torção do tórax: a ponta vai descrever o arco do dano
+                    body.y += 1.6f * k;
+                    neck.yRot += 0.3f * k;
+                    neck.xRot += 0.15f * k;
+                    legs[0].xRot += strain;
                 } else if (atk == Devorador.CHARGE && e.drag()) {
-                    // Investida de arraste (doc 008 §3): um gancho raspa o chão, a garupa baixa, o ombro vem à frente.
-                    body.y += 3.2f * k;
-                    body.xRot -= 0.28f * k;
-                    body.zRot += 0.16f * k;
+                    // Arraste: UM gancho cravado, corpo inclinado, passada assimétrica (só o lado livre pisa).
+                    body.y += 3.4f * k;
+                    body.xRot -= 0.3f * k;
+                    body.zRot += 0.22f * k;
                     neck.xRot += 0.35f * k;
-                    neck.yRot -= 0.2f * k;
-                    legs[0].xRot += (0.5f + Mth.sin(t * 0.8f) * 0.25f) * k;  // gancho no chão, raspando
-                    shins[0].xRot -= 0.5f * k;
-                    legs[3].xRot -= 0.6f * k;                               // o outro dobrado junto ao peito
+                    neck.yRot -= 0.22f * k;
+                    legs[0].xRot = 0.75f * k;                  // cravado à frente, fixo
+                    shins[0].xRot = -0.6f * k;
+                    legs[3].xRot -= 0.7f * k;                  // o outro dobrado junto ao peito
+                    legs[1].xRot += Mth.sin(t * 0.7f) * 0.35f * k; // o lado livre pisa, inquieto
+                    legs[4].xRot += Mth.sin(t * 0.7f + 2) * 0.35f * k;
                 } else if (atk == Devorador.CHARGE) {
-                    // Investida longa: garupa baixa e os DOIS ganchos erguidos (lê diferente do arraste).
-                    body.y += 2.5f * k;
-                    body.xRot -= 0.2f * k;
-                    neck.xRot += 0.45f * k;
-                    legs[0].xRot -= 1.1f * k;
-                    legs[3].xRot -= 1.1f * k;
-                    shins[0].xRot += 0.5f * k;
-                    shins[3].xRot += 0.5f * k;
+                    // Investida longa: dois ganchos no alto, garupa baixa, cabeça alinhada; duas passadas no lugar
+                    // que ganham velocidade (a rota já está fixada).
+                    body.y += 2.8f * k;
+                    body.xRot -= 0.24f * k;
+                    neck.xRot += 0.5f * k;
+                    head.xRot -= 0.2f * k;
+                    legs[0].xRot -= 1.25f * k;
+                    legs[3].xRot -= 1.25f * k;
+                    shins[0].xRot += 0.6f * k;
+                    shins[3].xRot += 0.6f * k;
+                    float stride = Mth.sin(t * (0.35f + 0.5f * u)) * 0.45f * k; // acelera
+                    legs[2].xRot += stride;
+                    legs[5].xRot -= stride;
+                    legs[1].xRot -= stride * 0.6f;
+                    legs[4].xRot += stride * 0.6f;
                 } else if (atk == Devorador.ECHO) {
-                    // Eco atrasado: a pata dianteira sobe alto e o corpo pende para o outro lado antes da batida.
-                    legs[3].xRot -= 1.7f * k;
-                    legs[3].zRot += 0.3f * k;
-                    shins[3].xRot += 0.9f * k;
-                    body.zRot += 0.1f * k;
-                    body.y += 0.8f * k;
+                    // Eco: as patas sobem uma depois da outra; a primeira batida (fim do aviso) marca o leque.
+                    float a1 = ease(Mth.clamp(u * 2, 0, 1)), a2 = ease(Mth.clamp(u * 2 - 1, 0, 1));
+                    legs[0].xRot -= 1.3f * a1 * (1 - a2);
+                    legs[0].xRot += 0.5f * a2;                 // a primeira já desceu quando a segunda sobe
+                    legs[3].xRot -= 1.8f * a2;
+                    shins[3].xRot += 0.9f * a2;
+                    body.zRot += 0.12f * (a2 - a1 * 0.5f);
+                    body.y += 1.0f * k;
                     neck.xRot += 0.3f * k;
                 } else if (atk == Devorador.PULSE) {
-                    // Ergue o pescoço e o órgão incha, cada vez mais rápido.
-                    neck.xRot -= 0.7f * k;
-                    jaw.xRot += 0.5f * k;
-                    // Duas inspirações, no ritmo da corrente do poço.
-                    float breath = Math.max(0, Mth.sin(t * 0.32f));
-                    float sw = 1 + 0.5f * k + 0.4f * breath;
+                    // Duas inspirações em sequência: a garganta expande, as patas se afastam, o peito comprime.
+                    float in1 = bell(u, 0.05f, 0.45f), in2 = bell(u, 0.5f, 0.95f);
+                    float breath = Math.max(in1, in2 * 1.25f);
+                    neck.xRot -= 0.75f * k;
+                    head.xRot -= 0.15f * k;
+                    jaw.xRot += 0.35f * k + 0.3f * breath;
+                    float sw = 1 + 0.35f * k + 0.45f * breath;
                     organ.xScale = organ.yScale = organ.zScale = sw;
-                    openThroat(0.5f * breath);
-                    for (ModelPart l : legs) l.zRot *= 1 + 0.55f * k; // pernas abertas: firma o chão
+                    openThroat(0.35f + 0.65f * breath);
+                    body.y -= 0.8f * breath;                   // o tórax sobe ao puxar o ar
+                    for (ModelPart l : legs) l.zRot *= 1 + 0.6f * k; // patas abertas: firma o chão
+                    body.xRot += strain * 0.5f;
                 }
             }
             case Devorador.ACTIVE -> {
+                float len = Math.max(1, Devorador.activeOf(atk, p2));
+                float u = Mth.clamp(t / len, 0, 1);
                 if (atk == Devorador.CLAW) {
-                    legs[0].xRot += 0.9f;
-                    neck.yRot -= 0.2f;
+                    // Contato: o gancho desce no mesmo arco do dano em ~3 ticks, com o tórax indo junto e um tranco.
+                    float hit = ease(Mth.clamp(t / 3f, 0, 1));
+                    legs[0].xRot += -1.7f + 2.7f * hit;
+                    shins[0].xRot += 0.9f - 1.3f * hit;
+                    body.yRot += 0.22f - 0.45f * hit;          // destorce: a ponta varre o arco
+                    body.zRot += -0.18f + 0.1f * hit;
+                    body.y += 1.6f - 2.4f * hit + bounce(t - 3) * 0.6f; // o peso cai no apoio
+                    neck.yRot -= 0.25f * hit;
                 } else if (atk == Devorador.CHARGE) {
-                    neck.xRot += 0.55f;
-                    body.y += e.drag() ? 3 : 2;
-                    if (e.drag()) body.zRot += 0.14f; // ombro primeiro
-                    for (int i = 0; i < 6; i++) legs[i].xRot += Mth.sin(ageInTicks * 1.4f + i * 1.3f) * 0.8f;
-                    if (e.drag()) legs[0].xRot = 0.6f; else { legs[0].xRot -= 0.9f; legs[3].xRot -= 0.9f; }
+                    neck.xRot += 0.6f;
+                    head.xRot -= 0.15f;
+                    body.y += e.drag() ? 3.2f : 2.2f;
+                    float cad = e.drag() ? 1.1f : 1.6f;        // a longa corre mais
+                    for (int i = 0; i < 6; i++) {
+                        if (e.drag() && (i == 0 || i == 3)) continue;
+                        legs[i].xRot += Mth.sin(ageInTicks * cad + i * 1.3f) * 0.85f;
+                    }
+                    body.y += Math.abs(Mth.sin(ageInTicks * cad)) * 0.9f; // cada passada pesa
+                    if (e.drag()) {
+                        body.zRot += 0.2f;                     // ombro primeiro
+                        legs[0].xRot = 0.75f;                  // o gancho continua cravado: risca o sulco
+                        shins[0].xRot = -0.6f;
+                        legs[3].xRot -= 0.7f;
+                    } else {
+                        legs[0].xRot -= 1.0f;
+                        legs[3].xRot -= 1.0f;
+                    }
+                    if (u > 0.85f) {                           // freada com as traseiras
+                        float b = (u - 0.85f) / 0.15f;
+                        body.xRot += 0.2f * b;
+                        legs[2].xRot -= 0.6f * b;
+                        legs[5].xRot -= 0.6f * b;
+                    }
                 } else if (atk == Devorador.ECHO) {
-                    // Pata cravada depois da batida; o corpo espera a repetição.
-                    legs[3].xRot += 0.7f * Mth.clamp(1 - t / 6f, 0, 1);
-                    body.y += 1.2f;
-                    neck.xRot += 0.25f;
+                    // A segunda pata crava; o corpo espera a resposta do chão, tenso.
+                    float slam = Mth.clamp(1 - t / 5f, 0, 1);
+                    legs[3].xRot += 0.8f * slam;
+                    body.y += 1.4f - 0.8f * slam + bounce(t) * 0.5f;
+                    neck.xRot += 0.3f;
+                    jaw.xRot += 0.2f;
                 } else if (atk == Devorador.PULSE) {
-                    body.y += 3;
-                    organ.xScale = organ.yScale = organ.zScale = 1.9f;
+                    // A onda parte no contato: o peito comprime de uma vez e o corpo afunda.
+                    float c = ease(Mth.clamp(t / 2f, 0, 1));
+                    body.y += 3.2f * c;
+                    float sw = 1.9f - 1.0f * c;
+                    organ.xScale = organ.yScale = organ.zScale = sw;
+                    openThroat(1 - 0.5f * c);
+                    jaw.xRot += 0.7f;
+                    for (ModelPart l : legs) l.zRot *= 1.6f;
                 }
             }
             case Devorador.RECOVER -> {
+                float u = Mth.clamp(t / 20f, 0, 1);
                 if (atk == Devorador.CLAW && e.exposed()) {
-                    // Garra presa: a pata fica cravada à frente, o corpo puxa para trás e o flanco aparece.
-                    legs[0].xRot += 0.9f;
+                    // Garra presa: o gancho fica cravado; o ombro puxa DUAS vezes antes de soltar. Flanco livre.
+                    legs[0].xRot += 1.0f;
                     shins[0].xRot -= 0.4f;
-                    body.yRot += 0.18f + Mth.sin(ageInTicks * 0.9f) * 0.04f;
-                    body.zRot -= 0.1f;
+                    float tug = bell(t, 4, 12) + bell(t, 16, 24);
+                    body.z += 2.2f * tug;                      // o corpo é puxado para trás
+                    body.yRot += 0.2f + 0.08f * tug;
+                    body.zRot -= 0.12f;
+                    neck.xRot -= 0.2f * tug;
+                    jaw.xRot += 0.4f * tug;
+                } else if (atk == Devorador.PULSE) {
+                    // A garganta desce depois do esforço.
+                    neck.xRot += 0.35f * (1 - u);
+                    head.xRot += 0.25f * (1 - u);
+                    openThroat(0.6f * (1 - u));
+                    body.y += 1.5f * (1 - u);
+                } else if (atk == Devorador.CHARGE) {
+                    // Freada: as traseiras firmam, a frente assenta; lado exposto para punir.
+                    body.xRot += 0.15f * (1 - u);
+                    body.y += 1.2f * (1 - u) + bounce(t) * 0.4f;
                 }
             }
             case Devorador.STUNNED -> {
-                // Cabeça no chão, corpo oscilando: o órgão fica à vista.
+                // Bateu no pilar: as placas abrem por inércia, a cabeça cede, o corpo oscila.
                 neck.xRot -= 0.6f;
                 head.xRot += 0.5f;
                 jaw.xRot += 0.6f;
                 body.zRot = Mth.sin(ageInTicks * 0.25f) * 0.08f;
                 body.y += 3;
+                float open = Mth.clamp(t / 6f, 0, 1);
+                for (int i = 0; i < plates.length; i++) plates[i].xRot -= (0.25f + 0.1f * i) * open;
             }
             default -> { }
         }
@@ -442,6 +524,17 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
             throat[i].y += 1.5f * k;
             throat[i].x += (i - 1) * 1.5f * k;
         }
+    }
+
+    private static float ease(float x) {
+        x = Mth.clamp(x, 0, 1);
+        return x * x * (3 - 2 * x);
+    }
+
+    /** Assentamento amortecido depois de um impacto (0 antes de t = 0). */
+    private static float bounce(float t) {
+        if (t < 0 || t > 14) return 0;
+        return -Mth.sin(t * 0.9f) * (float) Math.exp(-t * 0.3f);
     }
 
     private static float bell(float t, float a, float b) {

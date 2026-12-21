@@ -1,11 +1,11 @@
-# OHM — As Crônicas de Aevyr · versão 0.6.4-claude
+# OHM — As Crônicas de Aevyr · versão 0.6.5-claude
 
 Fatia jogável da Campanha: **menu → Novo jogo → abertura na carroça → criação do viajante → viagem e
 o ataque → despertar e tutorial → Rastejante de Sílex → luta contra o Devorador de Ecos → portão de Havenfall se abre → cidade viva para explorar**.
 
 ## O que você precisa
 - Minecraft Java **1.21.1** com **NeoForge 21.1.265** (a mesma versão do perfil `OHM-Camera-Teste`).
-- Obrigatório só um mod: `ohm-0.6.4-claude.jar` (pasta `dist/` do repositório). Os mods da seção "Mods opcionais" podem ser acrescentados ou retirados a qualquer momento; saves continuam valendo.
+- Obrigatório só um mod: `ohm-0.6.5-claude.jar` (pasta `dist/` do repositório). Os mods da seção "Mods opcionais" podem ser acrescentados ou retirados a qualquer momento; saves continuam valendo.
 - **Não deixe o `ohm-estrada-*.jar` na mesma pasta `mods`**: os dois usam o id `ohm` e o jogo não abre.
 
 ## Abrir pelo TLauncher (sem mexer nos perfis antigos)
@@ -19,6 +19,15 @@ clonado em `C:\Users\w-jr2\ohm-novo-cronicas`.
 3. Em `mods` deve haver só **um** jar `ohm-*.jar` (o mais novo).
 4. Memória: 4 GB (`-Xmx4G`) bastam; em 8 GB de RAM não passe de 5 GB.
 5. Mundos antigos continuam: ao entrar, a cidade de Havenfall é construída atrás do portão (alguns segundos na primeira entrada).
+
+## Novidades da 0.6.5 (orientação 011)
+
+- Troque só o jar do OHM por `ohm-0.6.5-claude.jar`. **Protocolo de rede "3"**: cliente e servidor precisam da 0.6.5
+  (no jogo solo é automático). Não precisa de Novo Jogo (a estrada longa da 0.6.4 continua exigindo).
+- Teclas: **V** poção, **R** troca de modo do Epic Fight, **Alt esquerdo** esquiva. Se R ainda estiver na poção e
+  colidir, o jogo só migra para uma tecla conferida livre (V, B, H ou J). Ficha → aba **Teclas** mostra todas e abre Controles.
+- Ficha (tecla do inventário): abas laterais Povo, Atributos, Técnicas, **Jornada** (objetivo, estojo, "Rever tutorial")
+  e **Teclas**. A HUD mostra o estojo com três frascos, a contagem e a tecla de beber.
 
 ## Novidades da 0.6.4 (orientação 010)
 

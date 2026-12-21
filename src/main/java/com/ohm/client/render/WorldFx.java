@@ -62,8 +62,6 @@ public final class WorldFx {
             event.registerLayerDefinition(CarriageModel.LAYER, CarriageModel::create);
             event.registerLayerDefinition(DraftHorseModel.LAYER, DraftHorseModel::create);
             event.registerLayerDefinition(CoachmanModel.LAYER, CoachmanModel::create);
-            event.registerLayerDefinition(com.ohm.client.render.art.PassengerModel.TESS, com.ohm.client.render.art.PassengerModel::createTess);
-            event.registerLayerDefinition(com.ohm.client.render.art.PassengerModel.TRAVELLER, com.ohm.client.render.art.PassengerModel::createTraveller);
         }
     }
 
@@ -157,7 +155,6 @@ public final class WorldFx {
     private static CarriageModel carriage;
     private static DraftHorseModel horse;
     private static CoachmanModel coachman;
-    private static com.ohm.client.render.art.PassengerModel tessModel, travellerModel;
     private static float laggedJolt;
     private static float lastTravel;
     /** Parelha: centro de cada cavalo no espaço da carruagem (px). */
@@ -167,10 +164,23 @@ public final class WorldFx {
      * Carruagem da Companhia com condutor e parelha (modelos próprios em client/render/art), rédeas
      * das mãos de Hale ao freio de cada cavalo e tirantes até o balancim. As lanternas iluminam por conta própria.
      */
+    /** 0.6.5 (doc 011 §3): referência estável ao NPC Tess sentado; busca só quando a referência se perde (1x/s). */
+    private static int tessId = -1;
+    private static long tessScanAt;
+
     /** O NPC Tess real (no cenário de bastidores enquanto a viagem dura), ou null. */
-    private static com.ohm.entity.Survivor cabinTess(Minecraft mc) {
+    public static com.ohm.entity.Survivor cabinTess(Minecraft mc) {
+        if (mc.level == null) return null;
+        if (tessId >= 0 && mc.level.getEntity(tessId) instanceof com.ohm.entity.Survivor sv && sv.isAlive() && sv.sitting()) return sv;
+        long now = mc.level.getGameTime();
+        if (now - tessScanAt < 20 && now >= tessScanAt) return null;
+        tessScanAt = now;
+        tessId = -1;
         for (net.minecraft.world.entity.Entity e : mc.level.entitiesForRendering()) {
-            if (e instanceof com.ohm.entity.Survivor sv && sv.role() == com.ohm.entity.Survivor.Role.TESS && sv.sitting()) return sv;
+            if (e instanceof com.ohm.entity.Survivor sv && sv.role() == com.ohm.entity.Survivor.Role.TESS && sv.sitting()) {
+                tessId = sv.getId();
+                return sv;
+            }
         }
         return null;
     }
@@ -201,8 +211,6 @@ public final class WorldFx {
             carriage = new CarriageModel(mc.getEntityModels().bakeLayer(CarriageModel.LAYER));
             horse = new DraftHorseModel(mc.getEntityModels().bakeLayer(DraftHorseModel.LAYER));
             coachman = new CoachmanModel(mc.getEntityModels().bakeLayer(CoachmanModel.LAYER));
-            tessModel = new com.ohm.client.render.art.PassengerModel(mc.getEntityModels().bakeLayer(com.ohm.client.render.art.PassengerModel.TESS));
-            travellerModel = new com.ohm.client.render.art.PassengerModel(mc.getEntityModels().bakeLayer(com.ohm.client.render.art.PassengerModel.TRAVELLER));
         }
         float t = Cinema.time(pt);
         boolean moving = Cinema.wagonMoving(pt);
@@ -409,6 +417,7 @@ public final class WorldFx {
             pose.translate(f.x - cam.x, f.y - cam.y, f.z - cam.z);
             glowCube(pose, vc, 0.5f * scale, 1f, 0.98f, 1f, 0.6f * faint);
             pose.popPose();
+            if (Cinema.scene() == Cinema.Scene.RIDE) burning(pose, vc, cam, f, dir, side, up2, scale, len, fray, Cinema.time(pt));
         }
         if (imp > 0) {
             Vec3 top = Cinema.waveCenter();
@@ -423,6 +432,52 @@ public final class WorldFx {
             pose.popPose();
         }
         endNoFog(buf);
+    }
+
+    /**
+     * 0.6.5 (pedido do criador): na queda, o atrito com o ar incendeia o núcleo. Camadas quentes que tremulam atrás
+     * da cabeça, línguas de fogo que se torcem, faíscas que se soltam, esfriam e somem; a cabeça cresce conforme
+     * desce, para parecer que vem na nossa direção. Tudo procedural pelo relógio da cena (nada de partículas do
+     * jogo: a essa distância elas não apareceriam).
+     */
+    private static void burning(PoseStack pose, VertexConsumer vc, Vec3 cam, Vec3 f, Vec3 dir, Vec3 side, Vec3 up2,
+                                float scale, float len, float fray, float time) {
+        float grow = 1 + 1.4f * fray;                       // aproxima-se
+        float flick = 0.85f + 0.15f * Mth.sin(time * 2.3f) * Mth.sin(time * 0.71f + 1.7f);
+        // Envoltório de plasma: laranja largo, amarelo mais curto, núcleo branco.
+        strip(pose, vc, cam, f, f.add(dir.scale(len * 0.62)), 2.4f * scale * grow, 1f, 0.42f, 0.12f, 0.32f * flick);
+        strip(pose, vc, cam, f, f.add(dir.scale(len * 0.38)), 1.3f * scale * grow, 1f, 0.72f, 0.3f, 0.5f * flick);
+        strip(pose, vc, cam, f, f.add(dir.scale(len * 0.18)), 0.6f * scale * grow, 1f, 0.95f, 0.8f, 0.8f);
+        // Línguas de fogo: torcem e pulsam em tempos diferentes (orgânico, nunca em sincronia).
+        for (int i = 0; i < 7; i++) {
+            double a = i * 0.8976 + time * (0.18 + 0.03 * i);
+            double r = (0.9 + 0.5 * Mth.sin(time * (0.9f + 0.13f * i) + i)) * scale * grow;
+            Vec3 off = side.scale(Math.cos(a) * r).add(up2.scale(Math.sin(a) * r));
+            double l = len * (0.22 + 0.14 * (0.5 + 0.5 * Mth.sin(time * (0.6f + 0.07f * i) + i * 2.1f)));
+            Vec3 mid = f.add(dir.scale(l * 0.5)).add(off);
+            float warm = 0.25f + 0.35f * (i % 3) / 2f;
+            strip(pose, vc, cam, f, mid, 0.55f * scale * grow, 1f, warm, 0.08f, 0.3f * flick);
+            strip(pose, vc, cam, mid, mid.add(dir.scale(l * 0.5)).add(off.scale(0.6)), 0.3f * scale * grow, 1f, warm * 0.8f, 0.05f, 0.18f);
+        }
+        // Faíscas: cada uma nasce na cabeça, é deixada para trás, abre para fora, esfria (amarelo → vermelho) e some.
+        for (int i = 0; i < 34; i++) {
+            float seed = i * 12.9898f;
+            float age = (time * (0.045f + 0.012f * ((i * 7) % 5)) + (Mth.sin(seed) * 0.5f + 0.5f)) % 1f;
+            double a = seed * 3.1;
+            Vec3 out = side.scale(Math.cos(a)).add(up2.scale(Math.sin(a)));
+            Vec3 at = f.add(dir.scale(len * 0.55 * age)).add(out.scale((1.5 + 9 * age) * scale)).add(0, -3 * age * age * scale, 0);
+            float sz = 0.22f * scale * (1 - age * 0.6f);
+            pose.pushPose();
+            pose.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
+            glowCube(pose, vc, sz, 1f, 0.9f - 0.6f * age, 0.45f - 0.4f * age, 0.9f * (1 - age));
+            pose.popPose();
+        }
+        // Cabeça incandescente e halo quente.
+        pose.pushPose();
+        pose.translate(f.x - cam.x, f.y - cam.y, f.z - cam.z);
+        glowCube(pose, vc, 1.4f * scale * grow, 1f, 0.55f, 0.18f, 0.28f * flick);
+        glowCube(pose, vc, 0.8f * scale * grow, 1f, 0.85f, 0.55f, 0.6f);
+        pose.popPose();
     }
 
     // ------------------------------------------------------------------ a Agulha brota (0.6.2)

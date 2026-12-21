@@ -488,3 +488,64 @@ Devorador. Estrada longa e os Sílex jovens só em Novo Jogo (traçado 8).
 5. Novo Jogo: as quatro lições da estrada, uma de cada vez, com as teclas certas.
 6. Devorador fase 2: arraste e depois eco logo nas primeiras chances.
 7. Cama/fogueira continuam valendo depois de Havenfall.
+
+## 0.6.5-claude — orientação GPT 011 (parecer 006)
+
+Skills usadas: ohm-mods, ohm-engenharia, ohm-combate (§1); ohm-animacao-3d, ohm-arte, ohm-combate, ohm-cena,
+ohm-otimizacao (§2); ohm-engenharia, ohm-campanha, ohm-dialogo, ohm-cena (§3). Pranchas reabertas nesta rodada:
+**devorador** (decisão: o tórax e os discos são a leitura principal; a garganta acesa só abre sob esforço, por isso o
+pulso agora sobe o tórax ao inspirar e comprime no contato), **luta** (decisão: o pulso se lê de longe pela postura
+baixa e larga; as patas abertas firmam antes da onda), **gestos** (vista na 0.6.4 e usada para separar as três
+silhuetas: garra erguida e torcida, investida com garupa baixa, pulso de peito aberto; não foi reaberta como imagem
+nesta rodada por economia). **caravana**: vista na 0.6.4; nesta rodada só se removeram os bonecos e o plano do banco vazio.
+Uma compilação sem testes; jogo não aberto. Nada abaixo foi visto em partida.
+
+### O que mudou, por arquivo
+- `compat/EpicFightServer` (reescrito): `PlayerPatch.getSkill(SkillSlot)` escolhido pelo tipo do parâmetro +
+  `SkillContainer.getSkill()`; estados NO_MOD, NO_API (aviso único), LOADING, EMPTY, ROLL, OTHER; `equipRoll` só com
+  espaço vazio; `dodging` lê a animação de esquiva em curso no servidor.
+- `campaign/Tutorial`: o Roll é equipado e confirmado antes do treino; outra esquiva é respeitada; saves que receberam a
+  dica errada refazem a lição uma vez; um balão por vez (intervalo de 7 s); revisão em sequência sem recriar nada;
+  aprendizado "espada em combate" (SWORD_MODE) guardado no personagem; estado de sessão limpo no login.
+- `compat/EpicFightBridge`: falha temporária tenta de novo em 10 s (não desliga para sempre); estado de sessão limpo ao
+  trocar jogador/mundo/renascer; a espada da viagem pede o modo uma vez e só marca depois de confirmado.
+- `client/OhmClient`: migração R→tecla livre conferida (V, B, H, J); `Subtitles.efMapping` usa ids exatos.
+- `campaign/Rest`: não começa nem termina o gole durante a esquiva; esquiva começada interrompe sem gastar dose.
+- `data/ohm/capabilities/weapons/espada_viagem.json`: combo próprio isolado na espada do OHM (sword_auto1 diagonal,
+  sword_auto2 retorno lateral, mais dash/aéreo exigidos pelo formato). O aviso de `minecraft:wooden_sword` não vem de
+  arquivo do OHM (não há nenhum para ele no jar).
+- `client/render/DevoradorModel` + `entity/Devorador`: poses cronometradas pelo mesmo aviso/ativo do servidor
+  (`prepOf`/`activeOf`), antecipação e tremor de esforço; garra com arco no contato, tranco e assentamento, presa com dois
+  puxões; investida longa com passadas que aceleram e freada nas traseiras; arraste com gancho cravado e passada
+  assimétrica; pulso com duas inspirações e compressão do peito; eco com batidas em sequência; pilar abre as placas.
+  Fase 2: discos abrem antes do rugido (rugido em dois tempos); até 3 reposicionamentos, depois um golpe seguro;
+  marcadores reiniciam com a tentativa.
+- `campaign/RpgLoot`: saque por origem (só materiais do Rastejante, só dele), blocos não soltam nada.
+- `campaign/Journey`: Núcleo pendente por jogador até chegar; F_REUNION só na última fala; retomada após 10 s; Tess
+  em chão firme e visível da última curva (`tessSpot`), segura uma pedra durante a conversa.
+- Carruagem: `PassengerModel` apagado; referência estável ao NPC Tess (busca 1x/s só quando perde); sem Tess
+  carregada, a abertura nunca enquadra banco vazio.
+- Cometa (`WorldFx.burning`): plasma quente em camadas, línguas de fogo que se torcem, 34 faíscas que esfriam e caem,
+  cabeça que cresce conforme se aproxima.
+- HUD (`OhmHud.flask` + módulo do estojo) e ficha com abas laterais Jornada e Teclas, botão "Rever tutorial" e
+  atalho para Controles.
+
+### Compatibilidade com saves antigos
+Tudo vale em mundos antigos, exceto a estrada longa e os Sílex jovens (traçado 8, só Novo Jogo). Saves que já
+venceram o Devorador antes da 0.6.5 não recebem outro Núcleo.
+
+### Pendente
+- Ids de tecla do Epic Fight e o formato do JSON de combo foram escritos pela documentação conhecida, não lidos do
+  jar: se a dica mostrar "[R]"/"[Alt esquerdo]" fixos ou a espada usar o combo padrão, mandar o log.
+- `dodging` depende do nome da classe de animação ("Dodge"); se o gole não for interrompido ao rolar, ajustar.
+- Ascended Arts e a jian de Garrick (arquivo ausente). Gesto completo de Tess erguendo a pedra (hoje ela segura a pedra).
+
+### O que observar
+1. Modo do Epic Fight volta certo depois de conversa, editor e cena; espada da viagem entra em combate uma vez.
+2. Rolamento equipado e ensinado (ou passo lateral se faltar), sem repetir dica.
+3. Beber e rolar: o gole é interrompido e a dose não some.
+4. Os cinco ataques do Devorador distinguíveis pela silhueta; discos antes do rugido na fase 2.
+5. Tess visível da curva; cancelar a conversa e voltar retoma sem chamar o chefe.
+6. Núcleo com a mochila cheia (cai aos pés, uma vez só).
+7. Ficha → Jornada → Rever tutorial; HUD do estojo com a tecla.
+8. Abertura e conversa sem bonecos; cometa com fogo e faíscas.

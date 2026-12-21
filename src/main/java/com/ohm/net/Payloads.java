@@ -55,10 +55,11 @@ public final class Payloads {
     }
 
     /** Servidor → dono: estado da jornada (objetivos derivam dele). */
-    public record Journey(JourneyData data, int resonance, int potions) implements CustomPacketPayload {
+    public record Journey(JourneyData data, int resonance, int potions, int tutorial) implements CustomPacketPayload {
         public static final Type<Journey> TYPE = typeOf("journey");
         public static final StreamCodec<ByteBuf, Journey> CODEC = StreamCodec.composite(
-                JourneyData.STREAM_CODEC, Journey::data, ByteBufCodecs.VAR_INT, Journey::resonance, ByteBufCodecs.VAR_INT, Journey::potions, Journey::new);
+                JourneyData.STREAM_CODEC, Journey::data, ByteBufCodecs.VAR_INT, Journey::resonance, ByteBufCodecs.VAR_INT, Journey::potions,
+                ByteBufCodecs.VAR_INT, Journey::tutorial, Journey::new);
 
         @Override
         public Type<Journey> type() {

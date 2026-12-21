@@ -15,7 +15,10 @@ import java.lang.reflect.Method;
  * o OHM só age nas bordas (prender, soltar, primeira espada).
  */
 public final class EpicFightBridge {
-    private static boolean failed, held, wasCombat, pendingRestore, swordTaught;
+    private static boolean held, wasCombat, pendingRestore, swordAsked, swordTried;
+    /** 0.6.5: falha temporária não desliga a ponte para sempre; tenta de novo depois de alguns segundos. */
+    private static int retryIn, failures;
+    private static boolean failed() { return retryIn > 0; }
     private static Object owner; // jogador local do estado atual
 
     private EpicFightBridge() {}
@@ -68,11 +71,12 @@ public final class EpicFightBridge {
      * @param holdingTravelSword  a espada da viagem está na mão principal
      */
     public static void update(Object player, boolean locked, boolean holdingTravelSword) {
-        if (failed || !Compat.epicFight()) return;
-        if (player != owner) { // outro mundo ou outro jogador: nada herdado
+        if (!Compat.epicFight()) return;
+        if (player != owner) { // outro mundo, outro jogador ou renascimento: nada herdado da sessão anterior
             owner = player;
-            held = wasCombat = pendingRestore = false;
+            held = wasCombat = pendingRestore = swordAsked = swordTried = false;
         }
+        if (retryIn > 0) { retryIn--; return; }
         if (player == null) return;
         try {
             if (locked && !held) {
@@ -89,24 +93,35 @@ public final class EpicFightBridge {
             } else if (!locked && pendingRestore) {
                 if (set(true)) pendingRestore = false;
             }
-            // Primeira vez com a espada da viagem na mão, fora de cena: entra em combate uma vez.
+            // Primeira vez com a espada da viagem na mão, fora de cena: entra em combate uma vez por personagem
+            // (o aprendizado fica no servidor, bit SWORD_MODE). Só é marcado depois de o modo confirmar.
             // Se o jogador sair do modo depois, o OHM respeita (não volta a forçar).
-            if (!locked && holdingTravelSword && !swordTaught) {
+            boolean learned = (com.ohm.client.ClientState.tutorial() & com.ohm.campaign.Tutorial.SWORD_MODE) != 0;
+            if (!locked && holdingTravelSword && !learned) {
                 Object p = patch();
                 if (p != null) {
-                    swordTaught = true;
-                    if (Boolean.FALSE.equals(combat(p))) set(true);
+                    Boolean c = combat(p);
+                    if (Boolean.TRUE.equals(c)) {
+                        if (!swordAsked) {
+                            swordAsked = true;
+                            net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.ohm.net.Payloads.Action("sword_mode", 0));
+                        }
+                    } else if (Boolean.FALSE.equals(c) && !swordTried) {
+                        swordTried = true; // uma tentativa por sessão; a confirmação vem no próximo tick
+                        set(true);
+                    }
                 }
             }
+            failures = 0;
         } catch (Throwable t) {
-            failed = true;
-            OhmMod.LOGGER.warn("[OHM] ponte com Epic Fight indisponível ({}); seguindo sem ela", t.toString());
+            retryIn = 200;
+            if (failures++ == 0) OhmMod.LOGGER.warn("[OHM] ponte com Epic Fight falhou ({}); nova tentativa em 10 s", t.toString());
         }
     }
 
     /** O jogador local está no modo de combate do Epic Fight agora? */
     public static boolean isCombat() {
-        if (failed || !Compat.epicFight()) return false;
+        if (failed() || !Compat.epicFight()) return false;
         try {
             Object p = patch();
             return p != null && Boolean.TRUE.equals(combat(p));
@@ -115,8 +130,5 @@ public final class EpicFightBridge {
         }
     }
 
-    /** Já ensinou o combate com a espada (o servidor guarda o dado; o cliente só evita repetir na sessão). */
-    public static void markSwordTaught(boolean v) {
-        swordTaught = v;
-    }
+
 }

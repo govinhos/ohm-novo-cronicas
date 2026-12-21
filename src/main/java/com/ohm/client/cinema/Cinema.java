@@ -1026,6 +1026,10 @@ public final class Cinema {
         Vec3 buckle = cabLocal(cw, -17, 28, 12);
         double turn = ease(Math.min(1, (t - 234) / 12.0));
         Vec3 cam = lerp(p, eye, turn);
+        if (com.ohm.client.render.WorldFx.cabinTess(Minecraft.getInstance()) == null) {
+            // 0.6.5: sem o NPC carregado, nunca enquadrar um banco vazio: o olhar segue pelo corredor até a lanterna.
+            return new Vec3[] {cam, lerp(aisle, cabLocal(cw, 0, 44, -30), turn)};
+        }
         if (t < 284) return new Vec3[] {cam, lerp(aisle, tessFace, turn)};
         double down = ease(Math.min(1, (t - 284) / 24.0));
         return new Vec3[] {cam, lerp(tessFace, buckle, down)};

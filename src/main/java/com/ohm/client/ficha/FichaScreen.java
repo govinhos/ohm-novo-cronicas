@@ -35,8 +35,9 @@ import java.util.List;
  * deles na tela muda enquanto a ficha está aberta, e volta ao fechar.
  */
 public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
-    private static final String[] TABS = {"povo", "atributos", "tecnicas"};
-    private static final int RIGHT = 174, GAP = 6;
+    private static final String[] TABS = {"povo", "atributos", "tecnicas", "jornada", "teclas"}; // 0.6.5: marcadores laterais
+    private static final int RIGHT = 174, GAP = 6, TAB_W = 58, TAB_H = 18;
+    private net.minecraft.client.gui.components.Button replay, controls;
     /** Larguras do painel esquerdo e do centro: encolhem em telas estreitas (720p com escala 3). */
     private int PANEL = 162, MID = 104;
     private static final int GOLD = 0xFFC9A55A, INK = 0xFFE8DCC0, MUTED = 0xFF9A8F78;
@@ -86,12 +87,20 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
 
     @Override
     protected void init() {
-        int avail = width - 12;
+        int avail = width - 12 - TAB_W;
         PANEL = Math.max(118, Math.min(162, avail - RIGHT - 2 * GAP - 104));
         MID = Math.max(84, Math.min(104, avail - RIGHT - 2 * GAP - PANEL));
         imageWidth = PANEL + GAP + MID + GAP + RIGHT;
         super.init();
+        leftPos += TAB_W / 2; // os marcadores ficam à esquerda do livro
         titleLabelX = -9999;
+        replay = addRenderableWidget(net.minecraft.client.gui.components.Button.builder(Component.translatable("ohm.ficha.rever"),
+                b -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.ohm.net.Payloads.Action("tutorial", 0)))
+                .bounds(leftPos + 8, topPos + imageHeight - 26, PANEL - 16, 18).build());
+        controls = addRenderableWidget(net.minecraft.client.gui.components.Button.builder(Component.translatable("ohm.ficha.controles"),
+                b -> minecraft.setScreen(new net.minecraft.client.gui.screens.options.controls.KeyBindsScreen(this, minecraft.options)))
+                .bounds(leftPos + 8, topPos + imageHeight - 26, PANEL - 16, 18).build());
+        replay.visible = controls.visible = false;
         inventoryLabelX = -9999;
         int r = rightX() + 6;
         for (int i = 0; i < menu.slots.size(); i++) {
@@ -158,26 +167,35 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
         Component eq = Component.translatable("ohm.ficha.equipamento");
         g.drawString(font, eq, cx + MID / 2 - font.width(eq) / 2, y + 12, GOLD, false);
         g.fill(cx + 12, y + 24, cx + MID - 12, y + 25, 0x605A4422);
-        // Abas.
+        // 0.6.5: abas como marcadores de livro presos à borda esquerda (cabem cinco sem encolher o texto).
         int tx = x + 6;
         for (int i = 0; i < TABS.length; i++) {
             Component c = Component.translatable("ohm.ficha.aba." + TABS[i]);
-            int w = (PANEL - 12) / 3;
             boolean sel = i == tab;
-            g.fill(tx + i * w, y + 8, tx + (i + 1) * w - 2, y + 22, sel ? 0xFF3A2C1C : 0xFF1A1511);
-            if (sel) g.fill(tx + i * w, y + 21, tx + (i + 1) * w - 2, y + 22, GOLD);
-            float sc = Math.min(1f, (w - 6) / (float) font.width(c));
+            int bx = x - TAB_W - (sel ? 4 : 0), by = y + 8 + i * (TAB_H + 3);
+            g.fill(bx, by, x - 1, by + TAB_H, sel ? 0xF03A2C1C : 0xE01A1511);
+            g.fill(bx, by, bx + 2, by + TAB_H, sel ? GOLD : 0xFF4A3B28);
+            g.fill(bx, by, x - 1, by + 1, 0x805A4422);
+            g.fill(bx, by + TAB_H - 1, x - 1, by + TAB_H, 0x805A4422);
+            float sc = Math.min(1f, (TAB_W - 8) / (float) font.width(c));
             g.pose().pushPose();
-            g.pose().translate(tx + i * w + (w - 2) / 2f, y + 11 + (1 - sc) * 4, 0);
+            g.pose().translate(bx + 5, by + (TAB_H - 8 * sc) / 2f, 0);
             g.pose().scale(sc, sc, 1);
-            g.drawString(font, c, -font.width(c) / 2, 0, sel ? 0xFFFFF0C8 : MUTED, false);
+            g.drawString(font, c, 0, 0, sel ? 0xFFFFF0C8 : MUTED, false);
             g.pose().popPose();
         }
+        Component head = Component.translatable("ohm.ficha.aba." + TABS[tab]);
+        g.drawString(font, head, tx + 2, y + 10, GOLD, false);
+        g.fill(tx, y + 21, x + PANEL - 6, y + 22, 0x605A4422);
         int cy = y + 30;
+        replay.visible = tab == 3;
+        controls.visible = tab == 4;
         switch (tab) {
             case 0 -> povo(g, tx + 2, cy);
             case 1 -> atributos(g, tx + 2, cy);
-            default -> tecnicas(g, tx + 2, cy);
+            case 2 -> tecnicas(g, tx + 2, cy);
+            case 3 -> jornada(g, tx + 2, cy);
+            default -> teclas(g, tx + 2, cy);
         }
         // Direita: rótulos e detalhes do item sob o cursor.
         int rx = x + rightX() + 6;
@@ -305,12 +323,55 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
     }
 
+    /** Jornada: objetivo atual, estojo de poções com a tecla e a revisão do tutorial. */
+    private void jornada(GuiGraphics g, int x, int y) {
+        var j = ClientState.journey();
+        String obj = j == null ? null : j.objectiveKey();
+        g.drawString(font, Component.translatable("ohm.ficha.objetivo"), x, y, MUTED, false);
+        y += 10;
+        y = para(g, Component.translatable(obj == null ? "ohm.ficha.objetivo.livre" : obj), x, y, PANEL - 18, INK) + 8;
+        g.drawString(font, Component.translatable("ohm.ficha.estojo"), x, y, MUTED, false);
+        String k = "[" + OhmClient.DRINK.getTranslatedKeyMessage().getString() + "]";
+        g.drawString(font, k, x + PANEL - 18 - font.width(k), y, 0xFFE8A0A0, false);
+        y += 12;
+        int pots = ClientState.potions();
+        for (int i = 0; i < 3; i++) com.ohm.client.hud.OhmHud.flask(g, x + i * 16, y, i < pots, player.tickCount + i * 7);
+        y += 24;
+        para(g, Component.translatable("ohm.ficha.estojo.desc"), x, y, PANEL - 18, 0xFFBDB09A);
+    }
+
+    /** Teclas: as que a campanha usa, com o nome atual de cada uma, e o atalho para Controles. */
+    private void teclas(GuiGraphics g, int x, int y) {
+        var o = minecraft.options;
+        y = key(g, x, y, "ohm.tecla.pocao", OhmClient.DRINK);
+        y = key(g, x, y, "ohm.tecla.tecnica", OhmClient.TECHNIQUE);
+        y = key(g, x, y, "ohm.tecla.avancar", com.ohm.client.hud.Subtitles.ADVANCE);
+        y = key(g, x, y, "ohm.ficha.tecla.ataque", o.keyAttack);
+        y = key(g, x, y, "ohm.ficha.tecla.usar", o.keyUse);
+        if (com.ohm.compat.Compat.epicFight()) {
+            var d = com.ohm.client.hud.Subtitles.efMapping("dodge");
+            var m = com.ohm.client.hud.Subtitles.efMapping("mode");
+            y = key(g, x, y, "ohm.ficha.tecla.esquiva", d);
+            key(g, x, y, "ohm.ficha.tecla.modo", m);
+        }
+    }
+
+    private int key(GuiGraphics g, int x, int y, String label, net.minecraft.client.KeyMapping k) {
+        g.drawString(font, Component.translatable(label), x, y, MUTED, false);
+        String v = k == null ? "—" : "[" + k.getTranslatedKeyMessage().getString() + "]";
+        g.drawString(font, v, x + PANEL - 18 - font.width(v), y, INK, false);
+        g.fill(x, y + 9, x + PANEL - 18, y + 10, 0x303A2C1C);
+        return y + 13;
+    }
+
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        int tx = leftPos + 6, w = (PANEL - 12) / 3;
-        if (mouseY >= topPos + 8 && mouseY < topPos + 22 && mouseX >= tx && mouseX < tx + w * 3) {
-            tab = (int) ((mouseX - tx) / w);
-            return true;
+        for (int i = 0; i < TABS.length; i++) {
+            int bx = leftPos - TAB_W - 4, by = topPos + 8 + i * (TAB_H + 3);
+            if (mouseX >= bx && mouseX < leftPos && mouseY >= by && mouseY < by + TAB_H) {
+                tab = i;
+                return true;
+            }
         }
         return super.mouseClicked(mouseX, mouseY, button);
     }

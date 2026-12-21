@@ -139,7 +139,7 @@ public class Devorador extends PathfinderMob {
     /** O eco já foi apresentado (doc 009: a primeira oportunidade válida da fase 2 é dele). */
     private boolean echoShown, dragShown;
     /** Ticks desde a entrada na fase 2 (segundo rugido mais grave: o ritmo muda). */
-    private int p2Age = -1;
+    private int p2Age = -1, p2Moves;
     private static final boolean DEBUG = Boolean.getBoolean("ohm.debug");
 
     /** Uma linha por golpe iniciado ou interrompido, só com -Dohm.debug=true (doc 010 §6). */
@@ -148,6 +148,10 @@ public class Devorador extends PathfinderMob {
     }
     /** Garra errou e ficou presa no chão (flanco exposto). */
     private boolean clawStuck;
+
+    /** Duração do aviso e do golpe ativo (ticks), para o modelo cronometrar a pose pelo mesmo relógio (0.6.5). */
+    public static int prepOf(int atk, boolean p2) { return (p2 ? TIMING2 : TIMING)[atk][0]; }
+    public static int activeOf(int atk, boolean p2) { return (p2 ? TIMING2 : TIMING)[atk][1]; }
 
     private int[] timing(int atk) {
         return (phase2 ? TIMING2 : TIMING)[atk];
@@ -337,11 +341,14 @@ public class Devorador extends PathfinderMob {
             phase2 = true;
             entityData.set(PHASE2, true);
             dropPlate();
-            sound(OhmSounds.DEVOURER_ROAR.get(), 4.0f, 0.85f);
             onPhase2.accept(this);
-            p2Age = 0;
+            p2Age = 0; // 0.6.5: os discos abrem primeiro (0,5 s); o rugido vem depois, em dois tempos
         }
-        if (p2Age >= 0 && p2Age < 40 && ++p2Age == 16) sound(OhmSounds.DEVOURER_ROAR.get(), 3.2f, 0.62f); // segundo rugido, grave
+        if (p2Age >= 0 && p2Age < 40) {
+            p2Age++;
+            if (p2Age == 10) sound(OhmSounds.DEVOURER_ROAR.get(), 4.0f, 0.85f);
+            if (p2Age == 26) sound(OhmSounds.DEVOURER_ROAR.get(), 3.2f, 0.62f); // segundo rugido, grave
+        }
         regenerate(sl);
         switch (st) {
             case WAIT -> {
@@ -513,6 +520,12 @@ public class Devorador extends PathfinderMob {
                 return NONE;
             }
         }
+        if (pick == NONE && phase2 && (!dragShown || !echoShown) && p2Moves >= 3) {
+            // Três reposicionamentos sem espaço: um golpe seguro agora; o plano volta na próxima chance.
+            p2Moves = 0;
+            if (canClaw && lastAtk != CLAW) pick = CLAW;
+            else if (canPulse && lastAtk != PULSE) pick = PULSE;
+        }
         if (pick == NONE && phase2 && (!dragShown || !echoShown)) {
             // 0.6.4 (doc 010 §6): na fase 2, arraste e eco nas primeiras oportunidades seguras. Sem espaço, reposiciona
             // (nunca fica invulnerável para forçar a sequência).
@@ -522,12 +535,14 @@ public class Devorador extends PathfinderMob {
                     Vec3 to = d > 11 ? p.position() : position().add(position().subtract(p.position()).multiply(1, 0, 1).normalize().scale(4));
                     getNavigation().moveTo(to.x, getY(), to.z, 1.0);
                     cooldown = 10;
+                    p2Moves++;
                     return NONE;
                 }
             } else if (d < 9) pick = ECHO;
             else {
                 getNavigation().moveTo(p.getX(), getY(), p.getZ(), 1.0);
                 cooldown = 10;
+                p2Moves++;
                 return NONE;
             }
         }
@@ -780,6 +795,9 @@ public class Devorador extends PathfinderMob {
         retreatTries = 0;
         healedTotal = 0;
         attacksDone = 0;
+        dragShown = echoShown = false; // nova tentativa: a fase 2 volta a apresentar arraste e eco
+        p2Moves = 0;
+        p2Age = -1;
         lastAtk = NONE;
         cooldown = 32;
         shortCharge = false;

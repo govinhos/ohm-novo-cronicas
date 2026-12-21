@@ -34,10 +34,10 @@ public final class RpgLoot {
         return l != null && l.dimension() == Layout.ELDHOLLOW;
     }
 
-    /** Item aprovado sem marca: do próprio OHM. */
-    private static boolean approved(ItemStack s) {
-        var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem());
-        return OhmMod.MOD_ID.equals(id.getNamespace());
+    /** 0.6.5 (doc 011 §3): saque aprovado por ORIGEM e tipo — só os materiais do Rastejante, só dele. */
+    private static boolean crawlerMaterial(ItemStack s) {
+        return s.is(com.ohm.registry.OhmItems.FLINT_PLATE.get()) || s.is(com.ohm.registry.OhmItems.SENSORY_CRYSTAL.get())
+                || s.is(com.ohm.registry.OhmItems.VIBRATIONAL_MEMBRANE.get());
     }
 
     /**
@@ -58,7 +58,7 @@ public final class RpgLoot {
     @SubscribeEvent
     public static void blockDrops(BlockDropsEvent event) {
         if (!campaign(event.getLevel())) return;
-        event.getDrops().removeIf(e -> !approved(e.getItem()));
+        event.getDrops().clear(); // nenhum bloco da campanha solta item
     }
 
     @SubscribeEvent
@@ -68,14 +68,19 @@ public final class RpgLoot {
             event.getDrops().forEach(e -> e.getPersistentData().putBoolean(TAG, true));
             return;
         }
-        event.getDrops().removeIf(e -> !approved(e.getItem()));
+        if (event.getEntity() instanceof com.ohm.entity.Rastejante) {
+            event.getDrops().removeIf(e -> !crawlerMaterial(e.getItem()));
+            event.getDrops().forEach(e -> e.getPersistentData().putBoolean(TAG, true));
+        } else {
+            event.getDrops().clear();
+        }
     }
 
     @SubscribeEvent
     public static void join(EntityJoinLevelEvent event) {
         if (!(event.getEntity() instanceof ItemEntity e) || event.loadedFromDisk() || !campaign(event.getLevel())) return;
         if (event.getLevel().isClientSide()) return;
-        if (e.getPersistentData().getBoolean(TAG) || approved(e.getItem())) return;
+        if (e.getPersistentData().getBoolean(TAG)) return;
         if (e.getOwner() instanceof Player) return; // o jogador jogou (Q / arrastar)
         event.setCanceled(true);
     }

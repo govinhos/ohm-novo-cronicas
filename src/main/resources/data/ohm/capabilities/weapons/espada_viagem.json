@@ -1,5 +1,24 @@
 {
-  "type": "epicfight:sword",
+  "category": "sword",
+  "hit_particle": "epicfight:hit_blade",
+  "swing_sound": "epicfight:entity.weapon.whoosh",
+  "hit_sound": "epicfight:entity.hit.blade",
+  "collider": {
+    "number": 3,
+    "center": [0.0, 0.0, -0.5],
+    "size": [0.4, 0.4, 0.6]
+  },
+  "combos": {
+    "one_hand": [
+      "epicfight:biped/combat/sword_auto1",
+      "epicfight:biped/combat/sword_auto2",
+      "epicfight:biped/combat/sword_dash",
+      "epicfight:biped/combat/sword_airslash"
+    ]
+  },
+  "innate_skill": {
+    "one_hand": "epicfight:sweeping_edge"
+  },
   "attributes": {
     "common": {
       "armor_negation": 0.0,

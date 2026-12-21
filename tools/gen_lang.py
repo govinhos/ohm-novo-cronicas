@@ -323,6 +323,13 @@ L.update({
  "ohm.fala.reenc.5": "Escuta. Vou bater duas vezes.",
  "ohm.fala.reenc.6": "Mas você nem encostou…",
  "ohm.fala.reenc.7": "Afasta! Está bem embaixo da gente!",
+ "ohm.ficha.aba.jornada": "Jornada", "ohm.ficha.aba.teclas": "Teclas",
+ "ohm.ficha.rever": "Rever tutorial", "ohm.ficha.controles": "Abrir controles",
+ "ohm.ficha.objetivo": "Objetivo atual", "ohm.ficha.objetivo.livre": "Explore. A estrada continua à frente.",
+ "ohm.ficha.estojo": "Estojo da caravana",
+ "ohm.ficha.estojo.desc": "Cada dose cura um quarto da vida e leva quase um segundo para beber. Não dá para beber rolando. Fogueiras seguras e a botica de Havenfall repõem as três.",
+ "ohm.ficha.tecla.ataque": "Atacar", "ohm.ficha.tecla.usar": "Usar / falar",
+ "ohm.ficha.tecla.esquiva": "Esquiva (Epic Fight)", "ohm.ficha.tecla.modo": "Modo de combate (Epic Fight)",
 })
 
 d = ROOT / "src/main/resources/assets/ohm/lang"
