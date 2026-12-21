@@ -78,6 +78,13 @@ public class Devorador extends PathfinderMob {
     private static final EntityDataAccessor<Integer> HEAL_BLOCKED = SynchedEntityData.defineId(Devorador.class, EntityDataSerializers.INT);
     /** Fase 2 sincronizada: muda uma vez (a placa cai e fica no chão mesmo se ele se curar) até o reinício da luta. */
     private static final EntityDataAccessor<Boolean> PHASE2 = SynchedEntityData.defineId(Devorador.class, EntityDataSerializers.BOOLEAN);
+    /** 0.7.1 (doc 016): etapa da luta. 0 Reconhecimento, 1 Pressão (< 65%), 2 Desespero (< 30%). */
+    private static final EntityDataAccessor<Integer> STAGE = SynchedEntityData.defineId(Devorador.class, EntityDataSerializers.INT);
+    public static final float PRESSURE_AT = 0.65f, DESPAIR_AT = 0.30f;
+    /** Sequência em curso (garra → gancho atrasado; no desespero até três golpes), seguida de abertura. */
+    private final java.util.ArrayDeque<Integer> chain = new java.util.ArrayDeque<>();
+    private boolean chained;
+    private int chainGap;
     /** Investida de arraste (curta): um gancho raspa o chão e a garupa baixa; a longa ergue os dois ganchos. */
     private static final EntityDataAccessor<Boolean> DRAG = SynchedEntityData.defineId(Devorador.class, EntityDataSerializers.BOOLEAN);
 
@@ -122,6 +129,7 @@ public class Devorador extends PathfinderMob {
         b.define(EXPOSED, 0);
         b.define(HEAL_BLOCKED, 0);
         b.define(PHASE2, false);
+        b.define(STAGE, 0);
         b.define(DRAG, false);
     }
 
@@ -139,6 +147,7 @@ public class Devorador extends PathfinderMob {
     public boolean healBlocked() { return entityData.get(HEAL_BLOCKED) > 0; }
     public boolean fighting() { return state() >= CHASE; }
     public boolean phase2() { return entityData.get(PHASE2); }
+    public int stage() { return entityData.get(STAGE); }
     public boolean drag() { return entityData.get(DRAG); }
     private final java.util.List<Vec3> echoMarks = new java.util.ArrayList<>();
     /** O eco já foi apresentado (doc 009: a primeira oportunidade válida da fase 2 é dele). */
@@ -341,8 +350,25 @@ public class Devorador extends PathfinderMob {
             return;
         }
         target = p.getUUID();
-        boolean nowPhase2 = getHealth() < MAX_HP * 0.5f;
+        // 0.7.1 (doc 016): Pressão a partir de ~65% de vida, Desespero abaixo de 30%. O limiar só vale entre golpes:
+        // um golpe já anunciado nunca é interrompido ao cruzá-lo.
+        boolean between = st != WINDUP && st != ACTIVE;
+        boolean nowPhase2 = between && getHealth() < MAX_HP * PRESSURE_AT || phase2;
+        if (between && stage() < 2 && getHealth() < MAX_HP * DESPAIR_AT && phase2) {
+            entityData.set(STAGE, 2);
+            chain.clear();
+            sound(OhmSounds.DEVOURER_ROAR.get(), 4.5f, 0.55f);  // rugido rachado
+            sound(OhmSounds.DEVOURER_ROAR.get(), 3.0f, 1.25f);
+            sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DEEPSLATE.defaultBlockState()), getX(), getY() + 3, getZ(), 60, 1.2, 0.8, 1.2, 0.2);
+            dbg("desespero", NONE, distanceTo(p));
+        }
+        if (stage() == 2 && tickCount % 6 == 0) {
+            // Carapaça rachada: lascas caem e o brilho do órgão escapa pelas fendas.
+            sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DEEPSLATE.defaultBlockState()), getX(), getY() + 3.2, getZ(), 2, 0.9, 0.3, 0.9, 0);
+            sl.sendParticles(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.78f, 0.53f, 0.62f), 1.2f), getX(), getY() + 2.6, getZ(), 3, 0.5, 0.4, 0.5, 0);
+        }
         if (nowPhase2 && !phase2) {
+            entityData.set(STAGE, Math.max(1, stage()));
             phase2 = true;
             entityData.set(PHASE2, true);
             dropPlate();
@@ -368,7 +394,7 @@ public class Devorador extends PathfinderMob {
                 face(p.position(), 6f);
                 double d = distanceTo(p);
                 if (retreat > 0) retreat--; // recuando para ganhar espaço da investida: não reaproxima
-                else if (d > 3.5) getNavigation().moveTo(p, phase2 ? 1.1 : 1.0);
+                else if (d > 3.5) getNavigation().moveTo(p, stage() == 2 ? 1.3 : phase2 ? 1.2 : 1.0); // perseguição mais agressiva
                 else getNavigation().stop();
                 // Enquanto a abertura é ensinada (primeiro ciclo) ou há conversa obrigatória, não arma outro golpe.
                 boolean teaching = exposed() && attacksDone <= 3;
@@ -485,10 +511,31 @@ public class Devorador extends PathfinderMob {
             case ACTIVE -> active(sl, p, t);
             case RECOVER -> {
                 getNavigation().stop();
+                // 0.7.1: próximo golpe da sequência depois de um intervalo curto (o gancho vem atrasado, com o aviso
+                // azul inteiro). Garra presa ou aparo cancelam a sequência.
+                if (!chain.isEmpty() && !clawStuck && t >= chainGap) {
+                    int next = chain.poll();
+                    hitThisAttack.clear();
+                    dodgedThisAttack.clear();
+                    entityData.set(DRAG, false);
+                    lastAtk = next;
+                    attacksDone++;
+                    setState(WINDUP, next);
+                    windupCue(sl, next);
+                    dbg("sequência", next, distanceTo(p));
+                    break;
+                }
                 if (t >= timing(attack())[2] + (clawStuck ? 18 : 0)) {
                     clawStuck = false;
                     setState(CHASE, NONE);
-                    cooldown = phase2 ? 12 : 22;
+                    cooldown = stage() == 2 ? 8 : phase2 ? 10 : 22;
+                    if (chained) {
+                        // Fim da sequência: abertura justa para contra-atacar o órgão.
+                        chained = false;
+                        entityData.set(EXPOSED, Math.max(entityData.get(EXPOSED), stage() == 2 ? 36 : 28));
+                        cooldown = Math.max(cooldown, 30);
+                        if (phase2 && distanceTo(p) < 7) retreat = 18; // recua para abrir espaço da investida
+                    }
                 }
             }
             case STUNNED -> {
@@ -589,7 +636,8 @@ public class Devorador extends PathfinderMob {
             boolean echoTurn = phase2 && d < 9 && (!echoShown || attacksDone % 4 == 0);
             if (echoTurn && lastAtk != ECHO) pick = ECHO;
             else if (pulseTurn && canPulse && lastAtk != PULSE) pick = PULSE;
-            else if (canClaw && lastAtk != CLAW && lastAtk != HOOK) pick = attacksDone % 2 == 0 ? HOOK : CLAW;
+            else if (phase2 && retreat > 0 && canCharge && lastAtk != CHARGE) pick = CHARGE; // investida depois do recuo
+            else if (canClaw && lastAtk != CLAW && lastAtk != HOOK) pick = phase2 ? CLAW : attacksDone % 2 == 0 ? HOOK : CLAW;
             else if (canClaw && lastAtk == CLAW) pick = HOOK;
             else if (canClaw && lastAtk == HOOK) pick = CLAW;
             else if (canCharge && lastAtk != CHARGE) pick = CHARGE;
@@ -601,6 +649,19 @@ public class Devorador extends PathfinderMob {
         }
         if (pick == CHARGE && attacksDone >= 4) shortCharge = phase2 && d <= 11; // fase 2: arraste curto de perto, longa de longe
         else if (pick == CHARGE && retreatTries != 0) shortCharge = false;
+        // 0.7.1 (doc 016): Pressão alterna a garra com o gancho atrasado; Desespero encadeia até três golpes.
+        // Só depois do ensino (cada golpe já foi visto sozinho) e só de perto; cada elo tem aviso completo.
+        if (attacksDone >= 4 && pick == CLAW && chain.isEmpty()) {
+            if (stage() == 2) {
+                chain.add(HOOK);
+                if (random.nextBoolean()) chain.add(CLAW);
+                chainGap = 6;
+            } else if (stage() == 1 && random.nextInt(3) != 0) {
+                chain.add(HOOK);
+                chainGap = 12; // gancho atrasado: varia o intervalo sem apagar o aviso
+            }
+            chained = !chain.isEmpty();
+        }
         dbg("escolheu", pick, d);
         attacksDone++;
         lastAtk = pick;
@@ -824,7 +885,9 @@ public class Devorador extends PathfinderMob {
             case PARRIED -> {
                 hitThisAttack.add(p.getUUID());
                 firstHookParryWindow = false;
-                entityData.set(EXPOSED, Math.max(entityData.get(EXPOSED), 24));
+                chain.clear(); // o aparo quebra a sequência: a abertura é do jogador
+                chained = false;
+                entityData.set(EXPOSED, Math.max(entityData.get(EXPOSED), stage() >= 1 ? 30 : 24));
                 com.ohm.combat.Vigor.restore(p, 8);
                 setState(RECOVER, atk); // recua do aparo
             }
@@ -836,11 +899,17 @@ public class Devorador extends PathfinderMob {
                 p.hurtMarked = true;
             }
             case HELD -> {
-                com.ohm.combat.Vigor.spend(p, 35);
-                strike(p, dmg * 0.5f, push * 0.6, up * 0.5, true);
+                // 0.7.1 (doc 016): sem os 35 de vigor a guarda quebra e o golpe entra como quebra, não como defesa.
+                if (com.ohm.combat.Vigor.spend(p, 35)) strike(p, dmg * 0.5f, push * 0.6, up * 0.5, true);
+                else {
+                    com.ohm.combat.Vigor.breakGuard(p);
+                    com.ohm.combat.Strikes.feedback(p, com.ohm.combat.Strikes.Result.BROKEN);
+                    strike(p, dmg * 0.6f, push, up, true);
+                }
             }
             case BROKEN -> strike(p, dmg * 0.6f, push, up, true);
-            default -> strike(p, dmg, push, up, atk == CHARGE);
+            // Golpe já resolvido aqui: a guarda do EF não defende de novo (dano que atravessa escudo).
+            default -> strike(p, dmg, push, up, true);
         }
     }
 
@@ -894,6 +963,9 @@ public class Devorador extends PathfinderMob {
         entityData.set(HEAL_BLOCKED, 0);
         phase2 = false;
         entityData.set(PHASE2, false);
+        entityData.set(STAGE, 0);
+        chain.clear();
+        chained = false;
         retreat = 0;
         retreatTries = 0;
         healedTotal = 0;
@@ -996,8 +1068,9 @@ public class Devorador extends PathfinderMob {
         entityData.set(AGE, Math.max(tag.getInt("ohm_age"), INTRO_END + 1));
         pitSealed = tag.getBoolean("ohm_sealed");
         // Progresso de fase mantido ao recarregar: sem nova placa nem novo rugido de transição.
-        phase2 = tag.getBoolean("ohm_phase2") || getHealth() < MAX_HP * 0.5f;
+        phase2 = tag.getBoolean("ohm_phase2") || getHealth() < MAX_HP * PRESSURE_AT;
         entityData.set(PHASE2, phase2);
+        entityData.set(STAGE, getHealth() < MAX_HP * DESPAIR_AT ? 2 : phase2 ? 1 : 0);
         attacksDone = tag.getInt("ohm_attacks");
         setState(WAIT, NONE);
         setInvulnerable(false);

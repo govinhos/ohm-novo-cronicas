@@ -175,6 +175,15 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
         body.y += breathe * 0.8f;
         neck.xRot += breathe * 0.04f;
         organ.y += Math.max(0, Mth.sin(ageInTicks * 0.2f)) * 0.6f;
+        if (e.stage() == 2) {
+            // 0.7.1 (doc 016): Desespero. Órgão inchado e mais à mostra, respiração curta e tremor de raiva no tórax.
+            float pulse = 1.2f + 0.12f * Mth.sin(ageInTicks * 0.5f);
+            organ.xScale = organ.yScale = organ.zScale = pulse;
+            organ.z -= 0.8f;
+            body.zRot += Mth.sin(ageInTicks * 1.7f) * 0.025f;
+            neck.xRot -= 0.08f + Mth.sin(ageInTicks * 0.9f) * 0.05f;
+            jaw.xRot += 0.12f + Math.max(0, Mth.sin(ageInTicks * 0.45f)) * 0.15f;
+        }
         if (e.state() == Devorador.INTRO) intro(a, ageInTicks, limb, limbAmt);
         float roar = bell(a, Devorador.ROAR_AT - 4, Devorador.ROAR_AT + 22);
         neck.xRot -= 0.75f * roar;
