@@ -1,6 +1,8 @@
 # OHM — Direção narrativa e artística
 
-**Claude, comece pela [orientação 013 após a 0.6.5.1](09-DECISOES-APROVADAS/013-POS-0.6.5.1.md). NÃO RODE TESTES AUTOMÁTICOS.** Priorize espada, rolamento e sequência dos Sílex. Refaça a apresentação da viagem e de Tess e use a [prancha da HUD](10-ARTES-CONCEITUAIS/HUD/combate-01.png) para implementar a interface.
+**Claude, comece pela [orientação 014 após a 0.6.6](09-DECISOES-APROVADAS/014-POS-0.6.6.md). NÃO RODE TESTES AUTOMÁTICOS.** Priorize a abertura sem obstruções, câmera de ombro, bloqueio de ataques vanilla, espaçamento da HUD e leitura da ficha. A remoção definitiva do seletor de modo ainda está em avaliação.
+
+Preserve os ajustes da [orientação 013](09-DECISOES-APROVADAS/013-POS-0.6.5.1.md) e consulte a [prancha da HUD](10-ARTES-CONCEITUAIS/HUD/combate-01.png).
 
 Preserve a [correção 012](09-DECISOES-APROVADAS/012-PROMPT-0.6.5.1.md) e consulte o [parecer da 0.6.5](08-REVISOES/PARECER-007-0.6.5.md) para o histórico do crash.
 
