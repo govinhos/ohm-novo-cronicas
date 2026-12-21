@@ -127,6 +127,49 @@ public final class Cinema {
         return scene == Scene.RIDE && ticks >= INT_LEN ? rt(partial) : -1;
     }
 
+    // ---- 0.6.4 (doc 010 §3): a cabine é a carruagem real na estrada de Eldhollow
+    private static double cabX = Layout.RIDE_START_X, cabXO = Layout.RIDE_START_X;
+
+    /** Ponto da estrada onde o exterior da queda retoma a carruagem (a conversa nunca passa dele). */
+    private static double cabEnd() {
+        return Layout.CRASH_X - WAGON_SPEED * ((WAVE_HIT - 3) - EXT_START) - 2;
+    }
+
+    /** Abertura (dentro da lona), editor e conversa: a câmera e os passageiros andam com a carruagem. */
+    public static boolean inCabin() {
+        return (scene == Scene.OPENING && ticks >= 234) || scene == Scene.CREATION || (scene == Scene.RIDE && ticks < INT_LEN);
+    }
+
+    /** Posição da carruagem real durante a cabine (interpolada). */
+    public static Vec3 cabin(float partial) {
+        return Layout.road(Mth.lerp(partial, cabXO, cabX), Layout.GROUND);
+    }
+
+    /** Converte um ponto do modelo da carruagem (px; -z é a frente) para o mundo, com a mesma rotação de WorldFx. */
+    public static Vec3 cabLocal(Vec3 w, double lx, double ly, double lz) {
+        double th = Math.toRadians(180 - wagonYaw(w));
+        double c = Math.cos(th), sn = Math.sin(th);
+        return w.add((lx * c + lz * sn) / 16, ly / 16, (-lx * sn + lz * c) / 16);
+    }
+
+    /** Distância percorrida pelas rodas (px), para a animação das rodas e do balanço. */
+    public static float travelPx(float partial) {
+        if (scene == Scene.OPENING || inCabin()) return (float) ((Mth.lerp(partial, cabXO, cabX) - Layout.RIDE_START_X) * 16);
+        return time(partial) * 0.12f * 16;
+    }
+
+    private static void cabinTick() {
+        cabXO = cabX;
+        if (scene == Scene.OPENING) cabX = Layout.RIDE_START_X + WAGON_SPEED * ticks;
+        else if (scene == Scene.CREATION) cabX = Math.min(cabX + 0.03, cabEnd() - 20);
+        else if (scene == Scene.RIDE && ticks < INT_LEN) {
+            // Leitura manual não adianta o acidente: a carruagem desacelera perto do ponto da queda e quase para.
+            double end = cabEnd();
+            cabX = Math.min(end, cabX + Math.max(0.01, WAGON_SPEED * Mth.clamp((end - cabX) / 40.0, 0, 1)));
+        }
+        if (cabX < Layout.RIDE_START_X - 1 || cabX > Layout.CRASH_X) cabX = cabXO = Layout.RIDE_START_X + WAGON_SPEED * OPENING_LEN;
+    }
+
     /** Tempo da abertura, ou -1 fora dela. */
     public static float openingTime(float partial) {
         return scene == Scene.OPENING ? ticks + partial : -1;
@@ -240,7 +283,6 @@ public final class Cinema {
         }
         if (scene == Scene.NONE) {
             savedType = userType(mc);
-            com.ohm.compat.EpicFightBridge.suspend(); // o clique não vira golpe durante cenas e conversas
         }
         scene = s;
         ticks = 0;
@@ -304,7 +346,6 @@ public final class Cinema {
         Minecraft mc = Minecraft.getInstance();
         com.ohm.client.fx.TrackedSound.stopAll(); // nenhum som contínuo sobra depois de pular/terminar
         if (scene != Scene.NONE) com.ohm.client.InputGate.sceneEnded();
-        if (scene != Scene.NONE) com.ohm.compat.EpicFightBridge.resume();
         scene = Scene.NONE;
         if (mc.player != null) mc.setCameraEntity(mc.player);
         if (savedType != null) {
@@ -331,6 +372,7 @@ public final class Cinema {
         ticks += step;
         shake *= 0.85f;
         fovKick *= 0.86f;
+        cabinTick();
         switch (scene) {
             case OPENING -> openingTick(mc);
             case CREATION -> {
@@ -800,9 +842,7 @@ public final class Cinema {
     /** Posição da carroça desenhada no exterior (ou null quando não está em cena). */
     public static Vec3 wagonPos(float partial) {
         float t = scene == Scene.RIDE ? rt(partial) : ticks + partial;
-        if (scene == Scene.OPENING) {
-            return Layout.road(Layout.RIDE_START_X + WAGON_SPEED * t, Layout.GROUND);
-        }
+        if (scene == Scene.OPENING || inCabin()) return cabin(partial);
         if (scene == Scene.RIDE && t >= 200 && t < WAVE_HIT + 22) {
             double x = Math.min(Layout.CRASH_X, Layout.CRASH_X - WAGON_SPEED * ((WAVE_HIT - 3) - Math.min(t, WAVE_HIT - 3)));
             return Layout.road(x, Layout.GROUND);
@@ -830,7 +870,7 @@ public final class Cinema {
 
     /** Animais e rodas em movimento? */
     public static boolean wagonMoving(float partial) {
-        return scene == Scene.OPENING || (scene == Scene.RIDE && rt(partial) < WAVE_HIT + 4);
+        return scene == Scene.OPENING || scene == Scene.CREATION || (scene == Scene.RIDE && rt(partial) < WAVE_HIT + 4);
     }
 
     // ------------------------------------------------------------------ eventos celestes
@@ -978,56 +1018,57 @@ public final class Cinema {
         Vec3 p = w.add(back.scale(6.5 - 7.4 * k)).add(0, 2.0 - 0.15 * k, 0);
         Vec3 aisle = w.add(fwd.scale(2)).add(0, 1.85, 0);
         if (t < 234) return new Vec3[] {p, aisle};
-        // 0.6.3 (doc 009, prancha caravana): dentro da lona, por cima do ombro do viajante (só costas e mão,
-        // em silhueta), 2 s parados em Tess; depois o olhar desce até a mão na fivela e escurece para o editor.
-        Vec3 shoulder = w.add(fwd.scale(0.55)).add(right.scale(0.62)).add(0, 2.3, 0);
-        Vec3 tessFace = w.add(fwd.scale(0.75)).add(right.scale(-1.1)).add(0, 2.25, 0);
-        Vec3 buckle = w.add(fwd.scale(0.56)).add(right.scale(1.0)).add(0, 1.75, 0);
+        // 0.6.4 (doc 010 §3, prancha caravana): do assento do jogador, sem viajante genérico em quadro:
+        // a lona, Tess de verdade (o mesmo modelo da estrada) e a fivela dela; depois escurece para o editor.
+        Vec3 cw = cabin(t - (int) t);
+        Vec3 eye = cabLocal(cw, 17, 41, 9);
+        Vec3 tessFace = cabLocal(cw, -19, 38, 12);
+        Vec3 buckle = cabLocal(cw, -17, 28, 12);
         double turn = ease(Math.min(1, (t - 234) / 12.0));
-        Vec3 cam = lerp(p, shoulder, turn);
+        Vec3 cam = lerp(p, eye, turn);
         if (t < 284) return new Vec3[] {cam, lerp(aisle, tessFace, turn)};
         double down = ease(Math.min(1, (t - 284) / 24.0));
-        return new Vec3[] {cam.add(0, -0.15 * down, 0), lerp(tessFace, buckle, down)};
+        return new Vec3[] {cam, lerp(tessFace, buckle, down)};
     }
 
     private static Vec3[] creation(Minecraft mc, float t) {
         // Personagem sentado no banco; câmera do lado do Hale, deixando a metade esquerda ao editor.
-        Vec3 seat = Layout.SEAT_PLAYER;
+        // 0.6.4: o viajante real, sentado no banco direito da carruagem que anda (janelas = o mundo de verdade).
+        Vec3 cw = cabin(t - (int) t);
         if (framingFrom != framing) {
             framingBlend = 0;
             framingFrom = framing;
         }
         framingBlend = Math.min(1, framingBlend + 0.02f);
         float breathe = Mth.sin(t * 0.03f) * 0.04f;
-        Vec3 body = seat.add(0, 0.9, 0);
         Vec3[] shot = switch (framing) {
-            case 1 -> new Vec3[] {seat.add(-0.75, 1.55 + breathe, 1.95), seat.add(-0.55, 1.4, 0)};
-            case 2 -> new Vec3[] {seat.add(1.55, 1.55 + breathe, 1.6), seat.add(-0.2, 1.25, 0)};
-            case 3 -> new Vec3[] {seat.add(-0.6, 1.1 + breathe, 1.4), seat.add(-0.45, 0.85, 0)};
-            default -> new Vec3[] {seat.add(-1.05, 1.45 + breathe, 2.95), body.add(-0.95, 0.1, 0)};
+            case 1 -> new Vec3[] {cabLocal(cw, 2, 40, 0).add(0, breathe, 0), cabLocal(cw, 15, 39, 6)};      // rosto
+            case 2 -> new Vec3[] {cabLocal(cw, 2, 38, 24).add(0, breathe, 0), cabLocal(cw, 14, 34, 6)};     // três quartos
+            case 3 -> new Vec3[] {cabLocal(cw, 0, 26, 18).add(0, breathe, 0), cabLocal(cw, 12, 22, 6)};     // botas
+            default -> new Vec3[] {cabLocal(cw, -12, 38, 30).add(0, breathe, 0), cabLocal(cw, 12, 30, 4)};  // corpo inteiro
         };
         double k = ease(framingBlend);
-        Vec3 p = lerp(lastPos.distanceTo(shot[0]) > 6 ? shot[0] : lastPos, shot[0], k < 1 ? 0.12 : 1);
+        Vec3 p = lerp(lastPos.distanceTo(shot[0]) > 6 ? shot[0] : lastPos, shot[0], k < 1 ? 0.25 : 1);
         return new Vec3[] {p, shot[1]};
     }
 
     private static Vec3[] ride(Minecraft mc, float t) {
-        Vec3 seat = Layout.SEAT_PLAYER;
         if (ticks < INT_LEN) {
-            // Interior: planos alternados entre o viajante e Tess, trocados pelas falas.
+            // Interior (0.6.4): planos relativos à carruagem real; pelas aberturas da lona passa a estrada de verdade.
             float bob = Mth.sin(t * 0.35f) * 0.03f;
-            Vec3 tess = Layout.SEAT_HALE;
+            Vec3 cw = cabin(t - (int) t);
+            Vec3 tess = cabLocal(cw, -19, 37, 12), me = cabLocal(cw, 19, 37, 9);
             if (tailAt >= 0) {
-                // Fim da conversa: a câmera recua pela abertura da lona e sobe para o céu.
+                // Fim da conversa: a câmera recua pela abertura traseira da lona e sobe para o céu.
                 double k = ease(Math.min(1, (t - tailAt) / 20.0));
-                Vec3 p = new Vec3(seat.x - 0.9 - 2.3 * k, seat.y + 1.5 + 0.4 * k, seat.z + 2.0);
-                return new Vec3[] {p, p.add(3, 0.1 + 3.6 * k, -0.8 + 0.8 * k)};
+                Vec3 p = cabLocal(cw, 0, 38 + 10 * k, 20 + 46 * k);
+                return new Vec3[] {p, lerp(cabLocal(cw, 0, 36, -40), p.add(0, 60, 0).add(cabLocal(cw, 0, 0, -400).subtract(cw)), k)};
             }
             return switch (intShot) {
-                case 1 -> new Vec3[] {tess.add(-1.0, 1.6 + bob, -1.3), seat.add(0, 1.3, 0)};
-                case 2 -> new Vec3[] {seat.add(-0.9, 1.5 + bob, 1.1), tess.add(0, 1.3, 0)};
-                case 3 -> new Vec3[] {tess.add(-0.9, 1.5 + bob, -1.1), seat.add(0, 1.3, 0)};
-                default -> new Vec3[] {seat.add(-1.2, 1.6 + bob, 1.9), tess.add(0, 1.3, 0)};
+                case 1 -> new Vec3[] {cabLocal(cw, -10, 40, 22).add(0, bob, 0), me};
+                case 2 -> new Vec3[] {cabLocal(cw, 11, 41, 0).add(0, bob, 0), tess};
+                case 3 -> new Vec3[] {cabLocal(cw, -11, 41, 2).add(0, bob, 0), me};
+                default -> new Vec3[] {cabLocal(cw, 8, 42, 30).add(0, bob, 0), tess};
             };
         }
         t = t - INT_LEN + EXT_START;
@@ -1094,7 +1135,7 @@ public final class Cinema {
                 }
             }
             if (clear) {
-                if (shotLog != o.hashCode()) {
+                if (Boolean.getBoolean("ohm.debug") && shotLog != o.hashCode()) { // 0.6.4: só em depuração
                     shotLog = o.hashCode();
                     OhmMod.LOGGER.info("[OHM] plano livre escolhido em {}", o);
                 }

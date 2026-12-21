@@ -59,7 +59,7 @@ public final class Layout {
      * 7 = estrada alongada (pistas a 25 e 50, bloqueio a 75–90, Tess 15–22 depois) e Havenfall nova.
      * O servidor decide pelo dado salvo do mundo (SceneBuilder) e avisa o cliente ("layout:N").
      */
-    public static int VERSION = 7;
+    public static int VERSION = 8;
     /** Deslocamento da passagem e de tudo depois dela, por traçado. */
     private static double DP, DC;
 
@@ -78,14 +78,16 @@ public final class Layout {
     public static int HAVENFALL_X;
 
     static {
-        use(7);
+        use(8);
     }
 
     /** Aplica o traçado do mundo (6 antigo, 7 novo). Idempotente. */
     public static void use(int version) {
-        VERSION = version >= 7 ? 7 : 6;
-        DP = VERSION >= 7 ? 34 : 0;
-        DC = VERSION >= 7 ? 17 : 0;
+        VERSION = version >= 8 ? 8 : version >= 7 ? 7 : 6;
+        // 8 (0.6.4, doc 010 §4): ~230 blocos de trilha do destroço à clareira, com o tutorial em movimento
+        // (bloqueio a ~165–200 do caminho, última fogueira e Tess depois). Mundos 6 e 7 continuam como estavam.
+        DP = VERSION >= 8 ? 120 : VERSION >= 7 ? 34 : 0;
+        DC = VERSION >= 8 ? 150 : VERSION >= 7 ? 17 : 0;
         PASS_X = 150 + DP;
         FISSURE = new Vec3(152.5 + DP, GROUND, roadZ(152 + DP) + 9.5);
         PASS_TRIGGER_X = 138 + DP;
@@ -106,7 +108,17 @@ public final class Layout {
 
     /** Distâncias de caminho dos gatilhos do prólogo, medidas pelo centro da pista a partir do destroço. */
     public static double cluePath() { return 25; }
-    public static double fleePath() { return VERSION >= 7 ? 50 : 30; }
+    public static double fleePath() { return VERSION >= 8 ? 45 : VERSION >= 7 ? 50 : 30; }
+
+    /** x da estrada para uma distância de caminho a partir do destroço (busca na tabela de pathLen). */
+    public static double xAtPath(double p) {
+        double lo = CRASH_X, hi = MAX_X;
+        for (int i = 0; i < 40; i++) {
+            double mid = (lo + hi) / 2;
+            if (pathLen(mid) < p) lo = mid; else hi = mid;
+        }
+        return lo;
+    }
 
     private Layout() {}
 

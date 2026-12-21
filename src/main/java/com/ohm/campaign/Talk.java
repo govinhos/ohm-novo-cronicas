@@ -29,6 +29,8 @@ public final class Talk {
         /** Escolhas abertas nesta sessão (id → quem trata). Cada uma vale uma vez. */
         final Map<Integer, java.util.function.IntConsumer> choices = new HashMap<>();
         final Map<Integer, Integer> optionCount = new HashMap<>();
+        /** 0.6.4 (doc 010 §1): ponto estável dos pés durante toda a sessão (null até tocar o chão). */
+        net.minecraft.world.phys.Vec3 feet;
 
         Session(int id, int npc, Runnable onEnd) {
             this.id = id;
@@ -65,6 +67,7 @@ public final class Talk {
             sp.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, npc.getEyePosition());
             sp.hurtMarked = true;
         }
+        if (npc != null && sp.onGround()) s.feet = sp.position();
         open.put(sp.getUUID(), s);
         count.merge(sp.getUUID(), 1, Integer::sum);
         PacketDistributor.sendToPlayer(sp, new Payloads.Talk(s.id, s.npc));
@@ -140,12 +143,33 @@ public final class Talk {
 
     @SubscribeEvent
     public static void tick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer sp) || sp.tickCount % 10 != 0) return;
+        if (!(event.getEntity() instanceof ServerPlayer sp)) return;
         Session s = open.get(sp.getUUID());
         if (s == null) return;
+        if (s.npc != VOICE_OVER) hold(sp, s);
+        if (sp.tickCount % 10 != 0) return;
         if (s.npc == VOICE_OVER) return;
         Entity e = sp.level().getEntity(s.npc);
         if (e == null || !e.isAlive() || e.distanceTo(sp) > REACH) abort(sp);
+    }
+
+    /**
+     * Pés parados no servidor enquanto a sessão dura: sem avanço horizontal (no ar, a queda continua e o pouso é
+     * seguro); no chão, o ponto estável é mantido. Só este jogador; a física dos outros não muda.
+     */
+    private static void hold(ServerPlayer sp, Session s) {
+        var v = sp.getDeltaMovement();
+        if (v.x != 0 || v.z != 0) {
+            sp.setDeltaMovement(0, Math.min(v.y, 0), 0);
+            sp.hurtMarked = true;
+        }
+        if (sp.isSprinting()) sp.setSprinting(false);
+        if (!sp.onGround()) return;
+        if (s.feet == null) { s.feet = sp.position(); return; }
+        double dx = sp.getX() - s.feet.x, dz = sp.getZ() - s.feet.z;
+        if (dx * dx + dz * dz > 0.04 && Math.abs(sp.getY() - s.feet.y) < 1.5) {
+            sp.connection.teleport(s.feet.x, sp.getY(), s.feet.z, sp.getYRot(), sp.getXRot());
+        }
     }
 
     @SubscribeEvent

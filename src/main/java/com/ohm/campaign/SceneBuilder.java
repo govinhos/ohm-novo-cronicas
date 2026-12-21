@@ -36,7 +36,7 @@ import java.util.Random;
  * passagem do Rastejante, clareira e a Agulha Aethari (marco visível acima das copas).
  */
 public final class SceneBuilder {
-    public static final int SCENE_VERSION = 8; // 0.6.3: fogueiras de retorno (acrescentadas também em mundos antigos)
+    public static final int SCENE_VERSION = 9; // 0.6.4: traçado 8 nos mundos novos (antigos só completam as fogueiras)
     // 7 // 0.6.2: traçado 7 (estrada longa, Agulha ativada pela estrela, Havenfall murada)
     private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
@@ -52,8 +52,8 @@ public final class SceneBuilder {
     /** Constrói se ainda não existe. Retorna o tempo gasto em ms (0 se já pronto). */
     public static long ensure(ServerLevel level) {
         State st = state(level);
-        if (st.version == 0 && !st.layoutSet) { // mundo novo: traçado 7; a Agulha só nasce quando a estrela toca o chão
-            st.layout = 7;
+        if (st.version == 0 && !st.layoutSet) { // mundo novo: traçado 8 (estrada longa); a Agulha nasce no toque da estrela
+            st.layout = 8;
             st.needle = false;
             st.layoutSet = true;
             st.setDirty();

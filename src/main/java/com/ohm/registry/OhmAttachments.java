@@ -25,6 +25,12 @@ public final class OhmAttachments {
     /** Estojo de poções (0..3), doc 009. Sobrevive à morte sem duplicar (a recarga só vem do repouso). */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> POTIONS = TYPES.register("potions",
             () -> AttachmentType.builder(() -> 3).serialize(Codec.INT).copyOnDeath().build());
+    /** 0.6.4: etapas do tutorial da estrada já mostradas (bits de campaign/Tutorial), por jogador. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> TUTORIAL = TYPES.register("tutorial",
+            () -> AttachmentType.builder(() -> 0).serialize(Codec.INT).copyOnDeath().build());
+    /** 0.6.4: recompensas de missão já entregues (bits de campaign/Rewards), por jogador. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> REWARDS = TYPES.register("rewards",
+            () -> AttachmentType.builder(() -> 0).serialize(Codec.INT).copyOnDeath().build());
     /** Retorno escolhido pelo jogador: posição (BlockPos.asLong) e tipo (0 nenhum, 1 fogueira, 2 cama). */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Long>> ANCHOR = TYPES.register("anchor",
             () -> AttachmentType.builder(() -> Long.MIN_VALUE).serialize(Codec.LONG).copyOnDeath().build());

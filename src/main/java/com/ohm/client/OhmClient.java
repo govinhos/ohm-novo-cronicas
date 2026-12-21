@@ -41,7 +41,7 @@ import org.lwjgl.glfw.GLFW;
 public final class OhmClient {
     public static final KeyMapping TECHNIQUE = new KeyMapping("ohm.tecla.tecnica", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, "ohm.tecla.categoria");
     /** Beber uma dose do estojo (0.6.3, doc 009); remapeável. */
-    public static final KeyMapping DRINK = new KeyMapping("ohm.tecla.pocao", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, "ohm.tecla.categoria");
+    public static final KeyMapping DRINK = new KeyMapping("ohm.tecla.pocao", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, "ohm.tecla.categoria");
 
     private OhmClient() {}
 
@@ -71,17 +71,54 @@ public final class OhmClient {
         @SubscribeEvent
         public static void tick(ClientTickEvent.Post event) {
             Minecraft mc = Minecraft.getInstance();
-            if (mc.player == null || !ClientState.inCampaign()) return;
-            com.ohm.compat.EpicFightBridge.hold(InputGate.locked()); // editor, balão, conversa e cena: sem golpes
+            if (mc.player == null || !ClientState.inCampaign()) {
+                com.ohm.compat.EpicFightBridge.update(null, false, false);
+                return;
+            }
+            // Dono único do modo do Epic Fight (doc 010 §1): editor, balão, conversa, escolha e cena.
+            com.ohm.compat.EpicFightBridge.update(mc.player, InputGate.locked(),
+                    mc.player.getMainHandItem().is(com.ohm.registry.OhmItems.ESPADA_VIAGEM.get()));
+            boolean drinkClash = drinkClash(mc);
             while (TECHNIQUE.consumeClick()) {
                 if (!Cinema.active() && mc.screen == null) PacketDistributor.sendToServer(new Payloads.Action("technique", 0));
             }
             while (DRINK.consumeClick()) {
+                // Com a tecla em conflito, nunca dispara os dois efeitos: a poção espera o remapeamento.
+                if (drinkClash) continue;
                 if (!Cinema.active() && mc.screen == null && !InputGate.locked()) PacketDistributor.sendToServer(new Payloads.Action("drink", 0));
             }
             if (!Cinema.active() && !mc.isPaused() && mc.player.getY() > 50 && ++ambient % 240 == 1) {
                 mc.getSoundManager().play(SimpleSoundInstance.forUI(OhmSounds.FOREST_NIGHT.get(), 1f, 0.35f));
             }
+        }
+
+        private static boolean clashWarned, clashFixed;
+
+        /**
+         * 0.6.4 (doc 010 §1): a poção usava R, a mesma tecla da troca de modo do Epic Fight. Perfis antigos guardaram R.
+         * Se ainda está no padrão antigo (R) e colide, muda para V pelo próprio jogo (Controles), uma vez; se o jogador
+         * escolheu a tecla, respeita e só avisa, com a poção desligada até o remapeamento.
+         */
+        private static boolean drinkClash(Minecraft mc) {
+            if (DRINK.isUnbound()) return false;
+            KeyMapping other = null;
+            for (KeyMapping k : mc.options.keyMappings) {
+                if (k != DRINK && !k.isUnbound() && k.same(DRINK)) { other = k; break; }
+            }
+            if (other == null) return false;
+            if (!clashFixed && DRINK.getKey().getValue() == GLFW.GLFW_KEY_R) {
+                clashFixed = true;
+                DRINK.setKey(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_V));
+                KeyMapping.resetMapping();
+                mc.options.save();
+                com.ohm.client.hud.Subtitles.say(1, "", "ohm.dica.pocao.remapeada");
+                return true; // neste tick ainda não bebe
+            }
+            if (!clashWarned) {
+                clashWarned = true;
+                com.ohm.client.hud.Subtitles.say(1, "", "ohm.dica.pocao.conflito");
+            }
+            return true;
         }
 
         /** E abre a ficha do viajante na campanha (mesmo contêiner do inventário: o servidor valida). */

@@ -137,7 +137,15 @@ public class Devorador extends PathfinderMob {
     public boolean drag() { return entityData.get(DRAG); }
     private final java.util.List<Vec3> echoMarks = new java.util.ArrayList<>();
     /** O eco já foi apresentado (doc 009: a primeira oportunidade válida da fase 2 é dele). */
-    private boolean echoShown;
+    private boolean echoShown, dragShown;
+    /** Ticks desde a entrada na fase 2 (segundo rugido mais grave: o ritmo muda). */
+    private int p2Age = -1;
+    private static final boolean DEBUG = Boolean.getBoolean("ohm.debug");
+
+    /** Uma linha por golpe iniciado ou interrompido, só com -Dohm.debug=true (doc 010 §6). */
+    private void dbg(String what, int atk, double d) {
+        if (DEBUG) com.ohm.OhmMod.LOGGER.info("[OHM] Devorador {} golpe={} fase={} dist={}", what, atk, phase2 ? 2 : 1, String.format("%.1f", d));
+    }
     /** Garra errou e ficou presa no chão (flanco exposto). */
     private boolean clawStuck;
 
@@ -331,7 +339,9 @@ public class Devorador extends PathfinderMob {
             dropPlate();
             sound(OhmSounds.DEVOURER_ROAR.get(), 4.0f, 0.85f);
             onPhase2.accept(this);
+            p2Age = 0;
         }
+        if (p2Age >= 0 && p2Age < 40 && ++p2Age == 16) sound(OhmSounds.DEVOURER_ROAR.get(), 3.2f, 0.62f); // segundo rugido, grave
         regenerate(sl);
         switch (st) {
             case WAIT -> {
@@ -420,6 +430,10 @@ public class Devorador extends PathfinderMob {
                         sound(OhmSounds.DEVOURER_ROAR.get(), 2.5f, 1.4f);
                     }
                     setState(ACTIVE, atk);
+                    dbg("executou", atk, distanceTo(p));
+                    // Só conta como apresentado depois da execução visível.
+                    if (atk == CHARGE && phase2 && shortCharge) dragShown = true;
+                    if (atk == ECHO) echoShown = true;
                     if (atk == PULSE) pulse(sl);
                     if (atk == ECHO) echoSlam(sl);
                 }
@@ -499,6 +513,24 @@ public class Devorador extends PathfinderMob {
                 return NONE;
             }
         }
+        if (pick == NONE && phase2 && (!dragShown || !echoShown)) {
+            // 0.6.4 (doc 010 §6): na fase 2, arraste e eco nas primeiras oportunidades seguras. Sem espaço, reposiciona
+            // (nunca fica invulnerável para forçar a sequência).
+            if (!dragShown) {
+                if (d > 3 && d <= 11 && los) { pick = CHARGE; shortCharge = true; }
+                else {
+                    Vec3 to = d > 11 ? p.position() : position().add(position().subtract(p.position()).multiply(1, 0, 1).normalize().scale(4));
+                    getNavigation().moveTo(to.x, getY(), to.z, 1.0);
+                    cooldown = 10;
+                    return NONE;
+                }
+            } else if (d < 9) pick = ECHO;
+            else {
+                getNavigation().moveTo(p.getX(), getY(), p.getZ(), 1.0);
+                cooldown = 10;
+                return NONE;
+            }
+        }
         if (pick == NONE) {
             boolean pulseTurn = phase2 ? attacksDone % 2 == 1 : attacksDone % 3 == 2;
             boolean echoTurn = phase2 && d < 9 && (!echoShown || attacksDone % 4 == 0);
@@ -514,7 +546,7 @@ public class Devorador extends PathfinderMob {
         }
         if (pick == CHARGE && attacksDone >= 3) shortCharge = phase2 && d <= 11; // fase 2: arraste curto de perto, longa de longe
         else if (pick == CHARGE && retreatTries != 0) shortCharge = false;
-        if (pick == ECHO) echoShown = true;
+        dbg("escolheu", pick, d);
         attacksDone++;
         lastAtk = pick;
         return pick;

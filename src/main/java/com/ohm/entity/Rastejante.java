@@ -69,7 +69,7 @@ public class Rastejante extends PathfinderMob {
     private BlockPos home;
     private LivingEntity prey;
     /** Bloqueador da curva (luta obrigatória), adormecido até a vez dele, e estilo de ataque (1 só mordida, 2 investida). */
-    private boolean blocker, held, missed;
+    private boolean blocker, held, missed, young;
     private int style;
     private Vec3 fleeTo;
     private int fleeTime;
@@ -93,6 +93,23 @@ public class Rastejante extends PathfinderMob {
         if (emerge) beginEmerge();
         else setInvulnerable(false);
     }
+
+    /**
+     * 0.6.4 (doc 010 §4): Sílex jovem do tutorial da estrada. Fica fora do bloqueio (não é blocker), emerge uma vez,
+     * tem menos vida e o ritmo lento do prólogo. style 1 = só mordida (lição de ataque), 2 = investida que risca o chão
+     * (lição de rolamento).
+     */
+    public void asYoung(int style, float maxHealth) {
+        this.young = true;
+        this.style = style;
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue(maxHealth);
+        setHealth(maxHealth);
+        setPersistenceRequired();
+        entityData.set(PROLOGUE, true);
+        beginEmerge();
+    }
+
+    public boolean young() { return young; }
 
     public void release() {
         if (!held) return;
@@ -257,6 +274,7 @@ public class Rastejante extends PathfinderMob {
         double d = distanceTo(p);
         if (held) return false;
         if (blocker) return d < 13;
+        if (young) return d < 10;
         if (calm) return d < 2.5;
         boolean moving = p.getDeltaMovement().horizontalDistanceSqr() > 0.0009 || !p.onGround();
         if (p.isShiftKeyDown()) return d < 4.0;       // agachado: passos não ecoam
@@ -566,6 +584,7 @@ public class Rastejante extends PathfinderMob {
         tag.putBoolean("ohm_blocker", blocker);
         tag.putBoolean("ohm_held", held);
         tag.putInt("ohm_style", style);
+        tag.putBoolean("ohm_young", young);
         tag.putBoolean("ohm_prologue", prologue());
     }
 
@@ -577,7 +596,8 @@ public class Rastejante extends PathfinderMob {
         blocker = tag.getBoolean("ohm_blocker");
         held = tag.getBoolean("ohm_held");
         style = tag.getInt("ohm_style");
-        entityData.set(PROLOGUE, tag.getBoolean("ohm_prologue") || blocker);
+        young = tag.getBoolean("ohm_young");
+        entityData.set(PROLOGUE, tag.getBoolean("ohm_prologue") || blocker || young);
         setInvisible(held);
         if (blocker) setInvulnerable(held); // recarregado no meio da saída: termina já fora
         if (state() == FLEE) discard(); // fuga ambiente não sobrevive a recarregar

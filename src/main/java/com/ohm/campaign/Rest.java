@@ -125,7 +125,9 @@ public final class Rest {
         if (sp.isSprinting()) sp.setSprinting(false);
         if (now(sp) >= end) {
             drinking.remove(sp.getUUID());
-            if (potions(sp) <= 0) return;
+            // 0.6.4: confere de novo no fim do gole (vida, doses, cena, esquiva, conversa); não gasta à toa.
+            if (potions(sp) <= 0 || sp.getHealth() >= sp.getMaxHealth() || Talk.busy(sp)
+                    || Journey.data(sp).stage() != JourneyData.FREE || sp.isFallFlying()) return;
             setPotions(sp, potions(sp) - 1);
             sp.heal(sp.getMaxHealth() * 0.25f);
             sp.level().playSound(null, sp.blockPosition(), SoundEvents.HONEY_DRINK, SoundSource.PLAYERS, 0.7f, 1.2f);
@@ -176,7 +178,7 @@ public final class Rest {
         if (event.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND) return;
         ServerLevel lvl = (ServerLevel) sp.level();
         var st = lvl.getBlockState(event.getPos());
-        if (st.is(Blocks.BREWING_STAND) && event.getPos().getX() > Havenfall.gateX()) {
+        if (st.is(Blocks.BREWING_STAND) && Havenfall.apothecaryStand(event.getPos()) && sp.distanceToSqr(event.getPos().getCenter()) < 36) {
             // Botica de Havenfall: o boticário completa o estojo.
             event.setCanceled(true);
             setPotions(sp, MAX);
@@ -188,6 +190,9 @@ public final class Rest {
         if (Talk.busy(sp) || !Talk.begin(sp, null, null)) return;
         BlockPos fire = event.getPos().immutable();
         Talk.ask(sp, 10, opt -> {
+            // 0.6.4: valida de novo na confirmação (distância, dimensão, fogueira ainda acesa ali).
+            if (sp.level().dimension() != Layout.ELDHOLLOW || sp.distanceToSqr(fire.getCenter()) > 36
+                    || !sp.level().getBlockState(fire).is(Blocks.CAMPFIRE)) return;
             if (opt == 0) restAt(sp, fire);
             else if (opt == 1) anchorAt(sp, fire);
         }, "ohm.fogueira.descansar", "ohm.fogueira.retorno", "ohm.escolha.sair");
@@ -234,9 +239,15 @@ public final class Rest {
         if (sp.getData(OhmAttachments.ANCHOR_KIND) == ANCHOR_NONE) sp.setRespawnPosition(Layout.ELDHOLLOW, pos, yaw, true, false);
     }
 
-    /** Fim de capítulo (Havenfall): o retorno passa a ser a cidade, mesmo com escolha anterior. */
+    /**
+     * Fim de capítulo (Havenfall). 0.6.4 (doc 010 §2): não apaga mais a escolha explícita do jogador; só atualiza o
+     * último ponto seguro. A cidade vira retorno apenas se não houver cama ou fogueira válida.
+     */
     public static void chapterReturn(ServerPlayer sp, BlockPos pos, float yaw) {
-        sp.setData(OhmAttachments.ANCHOR_KIND, ANCHOR_NONE);
+        int kind = sp.getData(OhmAttachments.ANCHOR_KIND);
+        if (kind == ANCHOR_FIRE && fireIndex(BlockPos.of(sp.getData(OhmAttachments.ANCHOR))) < 0) {
+            sp.setData(OhmAttachments.ANCHOR_KIND, ANCHOR_NONE); // a fogueira não existe mais: retorno impossível
+        }
         milestone(sp, pos, yaw);
     }
 

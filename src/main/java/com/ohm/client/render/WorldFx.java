@@ -102,7 +102,6 @@ public final class WorldFx {
             }
         }
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
-            interiorWindows(mc, pose, buf, cam, pt);
             fall(mc, pose, buf, cam, pt);
             needleRise(mc, pose, buf, cam, pt);
             chestBeacon(mc, pose, buf, cam, pt);
@@ -120,48 +119,6 @@ public final class WorldFx {
     }
 
 
-    // ------------------------------------------------------------------ janelas do interior (0.6.1)
-    /**
-     * O interior da carroça é um cenário separado (fechado em pedra). Doc 006: a mata precisa deslizar pela
-     * janela. Duas "janelas" pintadas na face de dentro da lona, uma em cada lado: céu noturno, copas e
-     * troncos em duas camadas de paralaxe, correndo para trás (a frente da carroça é +x). Só desenha
-     * durante a criação e a conversa do interior; nada é bloco, nada fica no mundo.
-     */
-    private static void interiorWindows(Minecraft mc, PoseStack pose, MultiBufferSource.BufferSource buf, Vec3 cam, float pt) {
-        Cinema.Scene sc = Cinema.scene();
-        boolean inside = sc == Cinema.Scene.CREATION || (sc == Cinema.Scene.RIDE && Cinema.time(pt) < 200);
-        if (!inside) return;
-        BlockPos o = Layout.INTERIOR;
-        if (cam.distanceToSqr(o.getX() + 3, o.getY() + 1, o.getZ() + 2) > 100) return;
-        float time = (mc.player == null ? 0 : mc.player.tickCount) + pt;
-        pose.pushPose();
-        pose.translate(-cam.x, -cam.y, -cam.z);
-        PoseStack.Pose ps = pose.last();
-        VertexConsumer vc = buf.getBuffer(RenderType.debugQuads());
-        double x0 = o.getX() + 1.6, x1 = o.getX() + 4.9, y0 = o.getY() + 1.2, y1 = o.getY() + 2.15;
-        for (int side = 0; side < 2; side++) {
-            double z = side == 0 ? o.getZ() + 0.004 : o.getZ() + 4.996;
-            // céu: faixa escura em cima, mais clara perto das copas (lua por trás)
-            rect(ps, vc, x0, y0 + 0.45, x1, y1, z, 0x16, 0x22, 0x34, 255);
-            rect(ps, vc, x0, y0, x1, y0 + 0.45, z, 0x22, 0x30, 0x34, 255);
-            // camada de trás: copas e troncos finos, devagar
-            layer(ps, vc, x0, x1, y0, y0 + 0.62, z, time * 0.010, 0.42, 0.05, 0x10, 0x1A, 0x16, 11);
-            // camada da frente: troncos grossos e rápidos, quase pretos
-            layer(ps, vc, x0, x1, y0, y1, z, time * 0.045, 0.9, 0.16, 0x08, 0x0C, 0x0A, 29);
-            // moldura de madeira
-            int wr = 0x4A, wg = 0x34, wb = 0x24;
-            double f = 0.07, e = side == 0 ? 0.002 : -0.002;
-            rect(ps, vc, x0 - f, y1, x1 + f, y1 + f, z + e, wr, wg, wb, 255);
-            rect(ps, vc, x0 - f, y0 - f, x1 + f, y0, z + e, wr, wg, wb, 255);
-            rect(ps, vc, x0 - f, y0, x0, y1, z + e, wr, wg, wb, 255);
-            rect(ps, vc, x1, y0, x1 + f, y1, z + e, wr, wg, wb, 255);
-            rect(ps, vc, (x0 + x1) / 2 - f / 2, y0, (x0 + x1) / 2 + f / 2, y1, z + e, wr, wg, wb, 255);
-        }
-        pose.popPose();
-        buf.endBatch(RenderType.debugQuads());
-    }
-
-    /** Troncos que passam (paralaxe); cada um é recortado nas bordas da janela. */
     private static void layer(PoseStack.Pose ps, VertexConsumer vc, double x0, double x1, double y0, double y1, double z,
                               double scroll, double spacing, double width, int r, int g, int b, int seed) {
         double span = x1 - x0;
@@ -210,6 +167,35 @@ public final class WorldFx {
      * Carruagem da Companhia com condutor e parelha (modelos próprios em client/render/art), rédeas
      * das mãos de Hale ao freio de cada cavalo e tirantes até o balancim. As lanternas iluminam por conta própria.
      */
+    /** O NPC Tess real (no cenário de bastidores enquanto a viagem dura), ou null. */
+    private static com.ohm.entity.Survivor cabinTess(Minecraft mc) {
+        for (net.minecraft.world.entity.Entity e : mc.level.entitiesForRendering()) {
+            if (e instanceof com.ohm.entity.Survivor sv && sv.role() == com.ohm.entity.Survivor.Role.TESS && sv.sitting()) return sv;
+        }
+        return null;
+    }
+
+    /** Desenha uma entidade viva real neste ponto da pose, de frente para +z, sem sombra nem rótulo. */
+    private static void seated(Minecraft mc, net.minecraft.world.entity.LivingEntity e, PoseStack pose, MultiBufferSource buf, int light, float pt) {
+        float b = e.yBodyRot, bo = e.yBodyRotO, h = e.yHeadRot, ho = e.yHeadRotO, y = e.getYRot(), yo = e.yRotO, x = e.getXRot(), xo = e.xRotO;
+        e.yBodyRot = e.yBodyRotO = e.yHeadRot = e.yHeadRotO = 0;
+        e.setYRot(0);
+        e.yRotO = 0;
+        e.setXRot(0);
+        e.xRotO = 0;
+        var d = mc.getEntityRenderDispatcher();
+        d.setRenderShadow(false);
+        try {
+            d.render(e, 0, 0, 0, 0, pt, pose, buf, light);
+        } catch (RuntimeException ex) {
+            // nunca derrubar a cena por um modelo de terceiros
+        } finally {
+            d.setRenderShadow(true);
+            e.yBodyRot = b; e.yBodyRotO = bo; e.yHeadRot = h; e.yHeadRotO = ho;
+            e.setYRot(y); e.yRotO = yo; e.setXRot(x); e.xRotO = xo;
+        }
+    }
+
     private static void wagon(Minecraft mc, PoseStack pose, MultiBufferSource buf, Vec3 w, float pt) {
         if (carriage == null) {
             carriage = new CarriageModel(mc.getEntityModels().bakeLayer(CarriageModel.LAYER));
@@ -222,7 +208,7 @@ public final class WorldFx {
         boolean moving = Cinema.wagonMoving(pt);
         float panic = Cinema.panic(pt);
         float alarm = Math.max(panic, Cinema.alarm(pt));
-        if (moving) lastTravel = t * 0.12f * 16;
+        if (moving) lastTravel = Cinema.travelPx(pt);
         float travel = lastTravel;
         int light = LevelRenderer.getLightColor(mc.level, BlockPos.containing(w).above());
         light = Math.max(light & 0xFFFF, 0x50) | (light & 0xFFFF0000);
@@ -275,16 +261,18 @@ public final class WorldFx {
         float gesture = Mth.clamp(1 - (rtNow - Cinema.FALL_START) / 20f, 0, 1); // 0–1 s: o gesto se interrompe
         int faceLight = Math.max(light & 0xFFFF, 0xD0) | (light & 0xFFFF0000);   // a lanterna de dentro alcança os rostos
         if (flash > 0.25f) faceLight = LightTexture.FULL_BRIGHT;
+        // 0.6.4 (doc 010 §3): sem bonecos substitutos. Tess é o NPC real (mesmo modelo, roupa e faixa da estrada),
+        // sentado no banco esquerdo; o viajante é o próprio jogador, com a aparência do editor, só depois da escolha.
+        com.ohm.entity.Survivor tessNpc = cabinTess(mc);
+        boolean showTraveller = Cinema.scene() != Cinema.Scene.OPENING;
         for (int k = 0; k < 2; k++) {
+            net.minecraft.world.entity.LivingEntity who = k == 0 ? tessNpc : (showTraveller ? mc.player : null);
+            if (who == null) continue;
             pose.pushPose();
             carriage.body().translateAndRotate(pose);
-            pose.translate((k == 0 ? -19 : 19) / 16f, 23.4f / 16f, (k == 0 ? 12 : 9) / 16f);
-            pose.mulPose(Axis.YP.rotationDegrees(k == 0 ? -90 : 90));
-            pose.scale(0.92f, 0.92f, 0.92f);
-            com.ohm.client.render.art.PassengerModel pm = k == 0 ? tessModel : travellerModel;
-            pm.animate(t + k * 13, jolt, laggedJolt, k == 0 ? gesture : 0, 0, alarm);
-            // 0.6.3: antes do editor o viajante é só silhueta (costas e mão); depois da escolha, perfil iluminado.
-            pm.render(pose, vc, k == 1 && Cinema.scene() == Cinema.Scene.OPENING ? (light & 0xFFFF0000) : faceLight);
+            pose.translate((k == 0 ? -19 : 19) / 16f, (23.4f - 9.6f) / 16f, (k == 0 ? 12 : 9) / 16f);
+            pose.mulPose(Axis.YP.rotationDegrees(k == 0 ? 90 : -90)); // um de frente para o outro
+            seated(mc, who, pose, buf, faceLight, pt);
             pose.popPose();
         }
         float bodyY = carriage.body().y;

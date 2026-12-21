@@ -32,6 +32,12 @@ public final class Havenfall {
         return (int) Math.round(Layout.roadZ(Layout.HAVENFALL_X));
     }
 
+    /** 0.6.4 (doc 010 §2): o suporte de poções da botica (Havenfall murada) ou, na cidade antiga, qualquer um dentro dela. */
+    public static boolean apothecaryStand(net.minecraft.core.BlockPos p) {
+        if (!walled()) return p.getX() > gateX() && p.getX() < farX();
+        return p.getX() == Layout.HAVENFALL_X + VillageBuilder.APO_U + 1 && p.getZ() == cz() + VillageBuilder.APO_V + 7;
+    }
+
     private static Vec3 uv(double u, double v, double y) {
         return new Vec3(gateX() + u, Layout.GROUND + y, cz() + v);
     }

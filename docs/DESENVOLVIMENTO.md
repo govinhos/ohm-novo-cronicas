@@ -440,3 +440,51 @@ Pranchas vistas: caravana, capa, gestos (novas nesta versão); devorador, luta, 
 5. Devorador: aviso da garra, garra presa, poeira do pulso, o eco aparece na fase 2.
 6. Rolamento (com Epic Fight): dica depois de Tessa; sem esquiva dupla.
 7. Três doses: beber com R, recarregar na fogueira e na botica; cama/fogueira, vale o último.
+
+## 0.6.4-claude — orientação GPT 010 (pós-0.6.3)
+
+Skills usadas: ohm-mods, ohm-engenharia, ohm-dialogo (§1); ohm-campanha (§2, §4, §5); ohm-arte, ohm-animacao-3d,
+ohm-cena, ohm-otimizacao (§3); ohm-combate (§4, §6). Pranchas: caravana, estrada, silex, gestos, devorador, luta
+(as três primeiras reabertas nesta rodada; gestos/devorador/luta vistas na 0.6.3 e usadas como referência dos golpes).
+Uma compilação sem testes; jogo não aberto.
+
+### O que mudou, por arquivo
+- `client/OhmClient`: poção em V; `drinkClash` detecta colisão, muda R→V pelo próprio jogo (uma vez) ou avisa e
+  não dispara a poção junto com o outro comando. Chama a ponte do Epic Fight num só lugar.
+- `compat/EpicFightBridge`: dono único (`update`), intenção preservada do primeiro ao último bloqueio, restauração
+  pendente, limpeza ao trocar de jogador/mundo, combate ativado uma vez ao empunhar a espada da viagem. Cinema não chama mais.
+- `compat/EpicFightServer.hasDodge`: confere o slot de esquiva antes da dica; `campaign/Tutorial` ensina o rolamento.
+- `client/InputGate` + `campaign/Talk`: parada total no primeiro clique aceito (antes da resposta do servidor), sem
+  avanço horizontal durante a sessão (no ar a queda continua), pés presos no servidor; clique recusado solta em 1 s.
+- `campaign/Rest`: `chapterReturn` não apaga cama/fogueira; botica só no suporte real (`Havenfall.apothecaryStand`);
+  confirmação de descanso/retorno revalida distância, dimensão e fogueira; fim do gole revalida tudo.
+- `campaign/RpgLoot` (novo): sem itens comuns em Eldhollow (blocos, criaturas, recipientes, rotas indiretas); lavouras
+  sem pisoteio nem quebra; recompensas por `RpgLoot.give` (mochila cheia → cai marcada aos pés; sem entrega, não marca).
+- Carruagem (`Cinema` cabine, `WorldFx`): sem bonecos substitutos nem janelas pintadas. Abertura (dentro da lona),
+  editor e conversa usam a carruagem real andando na estrada; Tess é o NPC real, o viajante é o jogador (só após o editor).
+  A carruagem desacelera antes do ponto da queda durante a leitura.
+- `Layout` traçado 8 (mundos novos) + `Tutorial` (novo) + `Rastejante.asYoung`: estrada ~230 blocos; animal cruzando,
+  jovem fraco (ataque), jovem que risca o chão (rolamento e vigor), dica da poção com vida baixa, contra-ataque no bloqueio.
+  Dicas usam as teclas reais ({pocao}, {ataque}, {esquiva}, {modo}).
+- `Journey`: Tess acena e chama uma vez da última curva; reencontro com as falas da 010 e as duas pancadas.
+- `Devorador`: na fase 2, arraste e eco nas primeiras oportunidades (reposiciona se faltar espaço), marcados só depois
+  de executados; segundo rugido grave; `-Dohm.debug=true` registra uma linha por golpe; o registro de plano de câmera por quadro só sai em depuração.
+
+### Vale em perfil antigo
+Tecla, ponte do Epic Fight, parada ao conversar, retorno/botica/poções, sem drops, carruagem real, falas do reencontro,
+Devorador. Estrada longa e os Sílex jovens só em Novo Jogo (traçado 8).
+
+### Pendente
+- Combo próprio da espada da viagem (hoje vale o perfil "epicfight:sword" do datapack) e o aviso do datapack de
+  `minecraft:wooden_sword` (não investigado sem o log). Ascended Arts.
+- Tess erguendo a pedra (gesto) no reencontro; posição de Tess ainda por coordenada, agora no traçado 8.
+- Botão para rever as dicas na ficha (a ação "tutorial" já existe no servidor).
+
+### O que observar
+1. V bebe; R troca o modo do Epic Fight; nunca os dois.
+2. Conversa e editor na carruagem andando, Tess real, janelas com a mata de verdade.
+3. Clicar num NPC correndo: para na hora, sem deslizar.
+4. Quebrar blocos, plantas, matar animais: nada cai; espada e Núcleo chegam (mochila cheia inclusive).
+5. Novo Jogo: as quatro lições da estrada, uma de cada vez, com as teclas certas.
+6. Devorador fase 2: arraste e depois eco logo nas primeiras chances.
+7. Cama/fogueira continuam valendo depois de Havenfall.

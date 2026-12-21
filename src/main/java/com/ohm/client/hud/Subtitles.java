@@ -71,7 +71,42 @@ public final class Subtitles {
 
     private Subtitles() {}
 
+    /**
+     * 0.6.4 (doc 010): dicas citam as teclas mapeadas de verdade. {pocao}, {ataque}, {esquiva}, {modo} e {usar}
+     * viram o nome da tecla atual; sem Epic Fight, {esquiva} e {modo} dizem como habilitar.
+     */
+    public static Component keyed(String key) {
+        String s = Component.translatable(key).getString();
+        if (s.indexOf('{') < 0) return Component.literal(s);
+        net.minecraft.client.Options o = net.minecraft.client.Minecraft.getInstance().options;
+        s = s.replace("{pocao}", name(com.ohm.client.OhmClient.DRINK))
+             .replace("{ataque}", name(o.keyAttack))
+             .replace("{usar}", name(o.keyUse))
+             .replace("{esquiva}", efKey("dodge", "ohm.tecla.sem_esquiva"))
+             .replace("{modo}", efKey("switch", "ohm.tecla.sem_modo"));
+        return Component.literal(s);
+    }
+
+    private static String name(net.minecraft.client.KeyMapping k) {
+        return "[" + k.getTranslatedKeyMessage().getString() + "]";
+    }
+
+    /** Tecla do Epic Fight cujo nome contém o trecho (ex.: dodge, switch). */
+    public static net.minecraft.client.KeyMapping efMapping(String part) {
+        for (net.minecraft.client.KeyMapping k : net.minecraft.client.Minecraft.getInstance().options.keyMappings) {
+            String n = k.getName().toLowerCase(java.util.Locale.ROOT);
+            if (n.contains("epicfight") && n.contains(part)) return k;
+        }
+        return null;
+    }
+
+    private static String efKey(String part, String fallback) {
+        net.minecraft.client.KeyMapping k = efMapping(part);
+        return k == null ? Component.translatable(fallback).getString() : name(k);
+    }
+
     public static void say(int kind, String speaker, String key) {
+        if (key.equals("ohm.tut.equipar") && com.ohm.compat.EpicFightBridge.isCombat()) return; // já em combate: pula
         Line l = new Line(kind, speaker, key);
         switch (kind) {
             case 0 -> {
@@ -411,7 +446,7 @@ public final class Subtitles {
             else {
                 float a = fade(age, duration(notice));
                 int y = h / 3;
-                for (FormattedCharSequence c : font.split(Component.translatable(notice.key), Math.min(w - 40, 300))) {
+                for (FormattedCharSequence c : font.split(keyed(notice.key), Math.min(w - 40, 300))) {
                     g.drawString(font, c, w / 2 - font.width(c) / 2, y, alpha(0xE8DCC0, a), true);
                     y += 10;
                 }
@@ -440,7 +475,7 @@ public final class Subtitles {
             if (age > duration(hint)) hint = null;
             else {
                 float a = fade(age, duration(hint));
-                List<FormattedCharSequence> lines = font.split(Component.translatable(hint.key), 190);
+                List<FormattedCharSequence> lines = font.split(keyed(hint.key), 190);
                 int x = 10, y = h / 2 - 20;
                 g.fill(x - 4, y - 5, x + 194, y + lines.size() * 10 + 3, alpha(0x0B0E14, a * 0.7f));
                 g.fill(x - 4, y - 5, x - 2, y + lines.size() * 10 + 3, alpha(0xA58AF0, a));

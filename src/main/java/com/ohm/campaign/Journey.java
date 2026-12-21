@@ -115,6 +115,7 @@ public final class Journey {
             }
             case "technique" -> Technique.use(sp);
             case "drink" -> Rest.drink(sp);
+            case "tutorial" -> Tutorial.replay(sp);
             case "talk_end" -> Talk.end(sp, arg);
             case "talk_cancel" -> Talk.cancel(sp, arg);
             case "boss_skip" -> {
@@ -261,8 +262,6 @@ public final class Journey {
                     onEnd = () -> {
                         set(sp, data(sp).with(JourneyData.F_TALKED_TESSA));
                         say(sp, 1, "", "ohm.dica.pocao.estojo"); // o estojo da caravana: três doses
-                        // 0.6.3: rolamento ensinado antes da primeira luta (só com Epic Fight presente).
-                        if (com.ohm.compat.EpicFightServer.teachRoll(sp)) say(sp, 1, "", "ohm.dica.rolar");
                     };
                 } else if (!d.has(JourneyData.F_GOT_SWORD)) {
                     lines.add(new String[] {sp1, "ohm.fala.tessa.bau"});
@@ -440,7 +439,7 @@ public final class Journey {
         }
         net.minecraft.world.item.ItemStack sword = new net.minecraft.world.item.ItemStack(OhmItems.ESPADA_VIAGEM.get());
         if (!sp.getInventory().contains(sword)) {
-            if (!sp.getInventory().add(sword)) sp.drop(sword, false);
+            if (!RpgLoot.give(sp, sword)) return; // 0.6.4: mochila cheia cai marcada aos pés; sem entrega, não marca
         }
         sp.level().playSound(null, Layout.CHEST, net.minecraft.sounds.SoundEvents.CHEST_OPEN, net.minecraft.sounds.SoundSource.BLOCKS, 0.6f, 1f);
         set(sp, d.with(JourneyData.F_GOT_SWORD));
@@ -479,6 +478,7 @@ public final class Journey {
             set(sp, d);
             say(sp, 1, "", "ohm.dica.espada");
         }
+        Tutorial.tick(lvl, sp, d, x); // 0.6.4: espada, ataque, rolamento, poção (um balão por vez)
         // 0. Primeiro contato: sem falar com Tessa, ela chama (e as pistas do caminho esperam).
         if (!d.has(JourneyData.F_TALKED_TESSA)) {
             // Chamada contextual uma vez, ao se afastar dela pela estrada (não a cada 6 s).
@@ -512,7 +512,7 @@ public final class Journey {
         if (d.has(JourneyData.F_PATH_CLUES) && !d.has(JourneyData.F_FLEE) && Layout.pathLen(x) > Layout.fleePath()) {
             d = d.with(JourneyData.F_FLEE);
             set(sp, d);
-            spawnFleer(lvl);
+            spawnFleer(lvl, x);
             say(sp, 3, "ohm.npc.tessa", "ohm.fala.tessa.fuga");
         }
         // 3. Dois ficam encurralados na curva: luta obrigatória e curta, um de cada vez.
@@ -523,6 +523,7 @@ public final class Journey {
             OhmMod.LOGGER.info("[OHM] bloqueio da curva: primeiro Rastejante");
             say(sp, 3, "ohm.npc.tessa", "ohm.fala.tessa.bloqueio");
             say(sp, 2, "", "ohm.dica.um_de_cada");
+            Tutorial.blockade(sp);
             Rest.milestone(sp, BlockPos.containing(Layout.road(Layout.BLOCK_RESPAWN_X, Layout.GROUND)), -90);
         }
         if (d.has(JourneyData.F_BLOCK) && !d.has(JourneyData.F_BLOCK_DONE)) {
@@ -545,6 +546,18 @@ public final class Journey {
             set(sp, d);
             spawnTess(lvl);
             Rest.milestone(sp, BlockPos.containing(Layout.road(Layout.CLEARING_X - 12, Layout.GROUND)), -90);
+        }
+        // 4b. 0.6.4 (doc 010 §5): da última curva, Tess acena e chama uma vez, com a faixa vinho à vista.
+        if (d.has(JourneyData.F_CLEARING) && !d.has(JourneyData.F_REUNION) && !d.has(JourneyData.F_TESS_WAVED)
+                && sp.distanceToSqr(Layout.TESS_CLEARING) < 30 * 30 && !Talk.busy(sp)) {
+            Survivor t = lvl.getEntitiesOfClass(Survivor.class, sp.getBoundingBox().inflate(32), e -> e.role() == Survivor.Role.TESS)
+                    .stream().findFirst().orElse(null);
+            if (t != null && t.hasLineOfSight(sp)) {
+                set(sp, d = d.with(JourneyData.F_TESS_WAVED));
+                t.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+                t.getLookControl().setLookAt(sp);
+                say(sp, 3, "ohm.npc.tess", "ohm.fala.tess.aqui");
+            }
         }
         // 5. Reencontro: o diálogo é ensinado em fila; o Devorador só entra quando o cliente avisa que a última fala acabou.
         if (d.has(JourneyData.F_CLEARING) && !d.has(JourneyData.F_REUNION) && x > Layout.CLEARING_X - 8
@@ -623,12 +636,12 @@ public final class Journey {
 
     /** O reencontro com Tess (e a deixa final "@dialogo_fim"). "%jogador" vira o nome escolhido. */
     private static final String[][] REENCONTRO = {
-        {"%jogador", "ohm.fala.reenc.1"}, {"ohm.npc.tess", "ohm.fala.reenc.2"},
-        {"%jogador", "ohm.fala.reenc.3"}, {"ohm.npc.tess", "ohm.fala.reenc.4"},
-        {"@pausa:30"}, {"@batida"}, {"@pausa:20"},
-        {"%jogador", "ohm.fala.reenc.5"}, {"ohm.npc.tess", "ohm.fala.reenc.6"},
-        {"@pausa:40"}, {"@batida"}, {"@pausa:20"},
-        {"ohm.npc.tess", "ohm.fala.reenc.7"},
+        // 0.6.4 (doc 010 §5): tempo para ouvir as pancadas; Merrow e os poderes continuam em mistério.
+        {"ohm.npc.tess", "ohm.fala.reenc.1"}, {"%jogador", "ohm.fala.reenc.2"},
+        {"ohm.npc.tess", "ohm.fala.reenc.3"}, {"%jogador", "ohm.fala.reenc.4"},
+        {"ohm.npc.tess", "ohm.fala.reenc.5"},
+        {"@pausa:30"}, {"@batida"}, {"@pausa:12"}, {"@batida"}, {"@pausa:24"},
+        {"%jogador", "ohm.fala.reenc.6"}, {"ohm.npc.tess", "ohm.fala.reenc.7"},
         {"@pausa:30"}, {"@dialogo_fim"},
     };
 
@@ -654,7 +667,7 @@ public final class Journey {
         if (d.has(JourneyData.F_BOSS_DEFEATED)) return;
         set(sp, d.with(JourneyData.F_BOSS_DEFEATED).with(JourneyData.F_BOSS_FIGHT));
         net.minecraft.world.item.ItemStack core = new net.minecraft.world.item.ItemStack(OhmItems.NUCLEO_ECO.get());
-        if (!sp.getInventory().contains(core) && !sp.getInventory().add(core)) sp.drop(core, false);
+        if (!sp.getInventory().contains(core)) RpgLoot.give(sp, core);
         sp.heal(sp.getMaxHealth());
         Rest.milestone(sp, BlockPos.containing(Layout.road(Layout.CLEARING_X + 30, Layout.GROUND)), -90);
         say(sp, 1, "", "ohm.dica.boss.vencido");
@@ -673,14 +686,16 @@ public final class Journey {
         }
     }
 
-    private static void spawnFleer(ServerLevel lvl) {
+    private static void spawnFleer(ServerLevel lvl, double px) {
         Rastejante r = OhmEntities.RASTEJANTE.get().create(lvl);
         if (r != null) {
-            Vec3 from = new Vec3(Layout.FISSURE.x, Layout.GROUND, Layout.FISSURE.z);
+            // Traçado 8: a fenda do bloqueio fica longe; o fujão sai da mata logo à frente do viajante.
+            Vec3 from = Layout.VERSION >= 8 ? Layout.road(px + 16, Layout.GROUND).add(0, 0, 9)
+                    : new Vec3(Layout.FISSURE.x, Layout.GROUND, Layout.FISSURE.z);
             r.moveTo(from.x, from.y, from.z, 0, 0);
             r.setPersistenceRequired();
             lvl.addFreshEntity(r);
-            r.emergeAndFlee(Layout.road(Layout.FISSURE.x + 3, Layout.GROUND).add(0, 0, -11));
+            r.emergeAndFlee(Layout.road(from.x + 3, Layout.GROUND).add(0, 0, -11));
         }
     }
 

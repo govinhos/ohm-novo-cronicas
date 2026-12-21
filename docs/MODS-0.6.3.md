@@ -10,10 +10,11 @@ Nenhum jar de terceiros é publicado neste repositório. Instale um mod por vez 
 ## O que o OHM faz com o Epic Fight (sem compilar contra ele)
 - Ponte por reflexão (`compat/EpicFightBridge`): enquanto editor, balão, conversa, escolha ou cena seguram a entrada,
   o jogador vai para o modo comum; ao soltar, volta ao modo que tinha. O OHM não cria golpes, barras nem dano.
-- Rolamento (`compat/EpicFightServer`): no fim da primeira conversa com Tessa, antes do bloqueio, o OHM roda
+- 0.6.4: a ponte tem dono único (`EpicFightBridge.update`, um tick do cliente), guarda o modo do primeiro bloqueio ao último, deixa a restauração pendente se o perfil não estiver pronto e entra em combate uma vez ao empunhar a espada da viagem.
+- Rolamento (`compat/EpicFightServer`): na lição do Sílex jovem (traçado 8) ou antes do bloqueio (mundos antigos), o OHM roda
   `epicfight skill add <jogador> dodge epicfight:roll`. A tecla de esquiva, o gasto de estamina e o impedimento de
   esquiva dupla são do próprio Epic Fight (Controles → Epic Fight). Se o comando falhar, o log mostra
-  "[OHM] não foi possível ensinar o rolamento" e o jogo segue sem ele.
+  "[OHM] o Epic Fight não equipou o rolamento" e a dica ensina o passo lateral. 0.6.4: o slot de esquiva é conferido por reflexão antes de mostrar a dica.
 - Sem Epic Fight o OHM continua com o combate próprio; a dica de rolamento não aparece.
 
 ## Ainda não feito (depende dos jars)

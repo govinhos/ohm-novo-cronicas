@@ -48,7 +48,7 @@ public final class InputGate {
     public static boolean locked() {
         Minecraft mc = Minecraft.getInstance();
         return Cinema.scene() != Cinema.Scene.NONE || Subtitles.lockTarget() >= 0 || Subtitles.inConversation()
-                || mc.screen instanceof com.ohm.client.hud.ChoiceScreen || grace > 0;
+                || mc.screen instanceof com.ohm.client.hud.ChoiceScreen || grace > 0 || pending > 0;
     }
 
     /** Uma cena terminou: segura a entrada alguns ticks (a próxima cena pode chegar do servidor logo depois). */
@@ -78,10 +78,24 @@ public final class InputGate {
         }
     }
 
+    /** 0.6.4: o clique num NPC já prende a entrada antes da resposta do servidor (recusa solta em 1 s). */
+    private static int pending;
+
+    public static void interactPending() {
+        pending = 20;
+    }
+
+    @SubscribeEvent
+    public static void interact(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract event) {
+        if (event.getLevel().isClientSide() && event.getTarget() instanceof com.ohm.entity.Survivor && !locked()) interactPending();
+    }
+
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void tick(ClientTickEvent.Pre event) {
         Minecraft mc = Minecraft.getInstance();
+        if (pending > 0) pending--;
         if (mc.player == null) {
+            pending = 0;
             mustRelease.clear();
             wasLocked = false;
             grace = 0;
@@ -92,11 +106,18 @@ public final class InputGate {
         if (lock && !wasLocked) {
             capture(mc);
             mc.player.setSprinting(false);
-            if (mc.player.onGround()) mc.player.setDeltaMovement(0, mc.player.getDeltaMovement().y, 0);
         } else if (!lock && wasLocked) {
             capture(mc); // o controle volta: o que estava segurado precisa ser solto antes
         }
         wasLocked = lock;
+        if (lock) {
+            // Parada total (doc 010 §1): sem passo, corrida, pulo ou deslize de golpe/rolagem; no ar, a queda continua.
+            var v = mc.player.getDeltaMovement();
+            mc.player.setDeltaMovement(0, Math.min(v.y, 0), 0);
+            mc.player.xxa = mc.player.zza = 0;
+            mc.player.setJumping(false);
+            mc.player.setSprinting(false);
+        }
         // Solta as presas que já foram liberadas fisicamente; as outras continuam "não apertadas" neste tick
         // (a repetição de tecla do sistema reapertaria a KeyMapping a cada evento).
         mustRelease.removeIf(k -> !physicallyDown(mc, k));
