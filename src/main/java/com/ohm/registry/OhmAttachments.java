@@ -25,6 +25,9 @@ public final class OhmAttachments {
     /** Estojo de poções (0..3), doc 009. Sobrevive à morte sem duplicar (a recarga só vem do repouso). */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> POTIONS = TYPES.register("potions",
             () -> AttachmentType.builder(() -> 3).serialize(Codec.INT).copyOnDeath().build());
+    /** 0.7.0 (doc 015 §3): Energia (mana) pessoal 0..60; saves antigos começam cheios. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> ENERGY = TYPES.register("energy",
+            () -> AttachmentType.builder(() -> 60).serialize(Codec.INT).copyOnDeath().build());
     /** 0.6.4: etapas do tutorial da estrada já mostradas (bits de campaign/Tutorial), por jogador. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> TUTORIAL = TYPES.register("tutorial",
             () -> AttachmentType.builder(() -> 0).serialize(Codec.INT).copyOnDeath().build());

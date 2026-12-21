@@ -183,6 +183,8 @@ public final class Rest {
             // Botica de Havenfall: o boticário completa o estojo.
             event.setCanceled(true);
             setPotions(sp, MAX);
+        com.ohm.combat.Energy.fill(sp);
+            com.ohm.combat.Energy.fill(sp);
             Journey.say(sp, 1, "", "ohm.dica.pocao.botica");
             return;
         }
@@ -202,6 +204,7 @@ public final class Rest {
     private static void restAt(ServerPlayer sp, BlockPos fire) {
         if (threat(sp) || safeFor(sp) < 100) { Journey.say(sp, 1, "", "ohm.dica.fogueira.perigo"); return; }
         setPotions(sp, MAX);
+        com.ohm.combat.Energy.fill(sp);
         sp.level().playSound(null, fire, SoundEvents.CAMPFIRE_CRACKLE, SoundSource.BLOCKS, 1f, 0.9f);
         Journey.say(sp, 1, "", "ohm.dica.fogueira.descanso");
     }
@@ -272,6 +275,7 @@ public final class Rest {
             BlockPos fire = BlockPos.of(sp.getData(OhmAttachments.ANCHOR));
             boolean ok = lvl.getBlockState(fire).is(Blocks.CAMPFIRE) && !threat(sp);
             if (ok) {
+                com.ohm.combat.Energy.fill(sp);
                 setPotions(sp, MAX); // renascer numa fogueira válida conta como repouso
                 return;
             }

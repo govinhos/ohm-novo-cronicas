@@ -14,7 +14,7 @@ public final class OhmNet {
     }
 
     private static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar r = event.registrar("3"); // 3 = 0.6.5: jornada leva o tutorial (cliente e servidor precisam da mesma versão)
+        PayloadRegistrar r = event.registrar("4"); // 4 = 0.7.0: jornada leva a Energia (cliente e servidor precisam da mesma versão)
         r.playToServer(Payloads.Action.TYPE, Payloads.Action.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer sp) {
                 Journey.onAction(sp, p.action(), p.arg());
@@ -28,7 +28,7 @@ public final class OhmNet {
         r.playToClient(Payloads.ProfileSync.TYPE, Payloads.ProfileSync.CODEC,
                 (p, ctx) -> ctx.enqueueWork(() -> com.ohm.client.ClientState.profile(p.player(), p.profile())));
         r.playToClient(Payloads.Journey.TYPE, Payloads.Journey.CODEC,
-                (p, ctx) -> ctx.enqueueWork(() -> com.ohm.client.ClientState.journey(p.data(), p.resonance(), p.potions(), p.tutorial())));
+                (p, ctx) -> ctx.enqueueWork(() -> com.ohm.client.ClientState.journey(p.data(), p.resonance(), p.potions(), p.tutorial(), p.energy())));
         r.playToClient(Payloads.Cine.TYPE, Payloads.Cine.CODEC,
                 (p, ctx) -> ctx.enqueueWork(() -> com.ohm.client.cinema.Cinema.play(p.name())));
         r.playToClient(Payloads.Say.TYPE, Payloads.Say.CODEC,

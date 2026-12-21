@@ -33,7 +33,15 @@ public final class ClientState {
 
     private static int potions = 3, tutorial;
 
-    public static void journey(JourneyData d, int res, int pots, int tut) {
+    private static int energy = 60;
+
+    /** 0.7.0: Energia (mana) 0..60. */
+    public static int energy() {
+        return energy;
+    }
+
+    public static void journey(JourneyData d, int res, int pots, int tut, int en) {
+        energy = en;
         journey = d;
         resonance = res;
         potions = pots;

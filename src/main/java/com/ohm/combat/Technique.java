@@ -27,6 +27,7 @@ import java.util.UUID;
  * ao liberar, uma lâmina de vibração atravessa 4,5 blocos à frente (bloqueada por terreno),
  * causa 6 de dano e 20 de postura em cada alvo. Validado inteiramente no servidor.
  */
+@net.neoforged.fml.common.EventBusSubscriber(modid = com.ohm.OhmMod.MOD_ID)
 public final class Technique {
     public static final int MAX_CHARGES = 3, COOLDOWN = 60;
     public static final double REACH = 4.5;
@@ -57,8 +58,17 @@ public final class Technique {
         Journey.sync(sp);
     }
 
-    public static void use(ServerPlayer sp) {
+    /** Golpes em andamento: um gesto = uma ação, uma carga, um impacto (doc 015 §3). */
+    private record Cut(long start, boolean channeled) {}
+    private static final Map<UUID, Cut> pending = new HashMap<>();
+    /** Preparação: quadril e ombros recolhem, a lâmina recua e as runas acendem do punho à ponta. */
+    private static final int WINDUP = 6, CHANNEL_POSTURE = 40, CHANNEL_EXPOSE = 22;
+    private static final DustParticleOptions RUNE = new DustParticleOptions(new Vector3f(0.78f, 0.62f, 1f), 0.8f);
+    private static final DustParticleOptions MINERAL = new DustParticleOptions(new Vector3f(0.62f, 0.58f, 0.66f), 1.1f);
+
+    public static void use(ServerPlayer sp, boolean channel) {
         if (!sp.isAlive() || !sp.getMainHandItem().is(OhmItems.ESPADA_VIAGEM.get())) return;
+        if (com.ohm.campaign.Talk.busy(sp) || pending.containsKey(sp.getUUID())) return; // nada em diálogo; um gesto por vez
         long now = sp.level().getGameTime();
         Long last = lastUse.get(sp.getUUID());
         if (last != null && now - last < COOLDOWN) return;
@@ -66,23 +76,77 @@ public final class Technique {
             Journey.say(sp, 1, "", "ohm.dica.sem_carga");
             return;
         }
+        boolean amp = channel && Energy.spend(sp, Energy.CHANNEL);
+        if (channel && !amp) Journey.say(sp, 1, "", "ohm.dica.sem_energia"); // segue como corte básico, avisado
         lastUse.put(sp.getUUID(), now);
-        sp.setData(OhmAttachments.RESONANCE, 0);
+        sp.setData(OhmAttachments.RESONANCE, 0); // a carga sai no gesto confirmado, uma vez
+        Journey.sync(sp);
+        pending.put(sp.getUUID(), new Cut(now, amp));
+        // corda tensionada
+        sp.level().playSound(null, sp.blockPosition(), OhmSounds.RESONANCE_CHARGE.get(), SoundSource.PLAYERS, 0.9f, amp ? 0.55f : 0.7f);
+    }
+
+    @net.neoforged.bus.api.SubscribeEvent
+    public static void tick(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer sp)) return;
+        Cut c = pending.get(sp.getUUID());
+        if (c == null) return;
+        long t = sp.level().getGameTime() - c.start();
+        if (!sp.isAlive() || t > WINDUP + 12) {
+            pending.remove(sp.getUUID());
+            return;
+        }
         ServerLevel lvl = sp.serverLevel();
+        Vec3 look = sp.getLookAngle();
+        Vec3 flat = new Vec3(look.x, 0, look.z).normalize();
+        Vec3 right = new Vec3(-flat.z, 0, flat.x);
+        Vec3 hand = sp.position().add(0, 1.0, 0).add(right.scale(0.45)).add(flat.scale(-0.15)); // lâmina recolhida atrás do quadril
+        if (t < WINDUP) {
+            // runas acendendo do punho à ponta: a cada tick um trecho a mais da lâmina brilha
+            double reach = 0.2 + 0.9 * (t + 1) / WINDUP;
+            for (double d = 0.15; d <= reach; d += 0.18) {
+                Vec3 p = hand.add(flat.scale(-d * 0.6)).add(0, -d * 0.45, 0);
+                lvl.sendParticles(c.channeled() ? AETHR : RUNE, p.x, p.y, p.z, 1, 0.02, 0.02, 0.02, 0);
+            }
+            return;
+        }
+        if (t == WINDUP) strike(sp, lvl, flat, right, c.channeled());
+        else if (t > WINDUP && t <= WINDUP + 8) {
+            // pós-imagem do arco se desfazendo em pó mineral
+            Vec3 eye = sp.getEyePosition();
+            for (int i = 0; i < 3; i++) {
+                double a = sp.getRandom().nextDouble();
+                Vec3 p = arc(eye, flat, right, a, 1.6);
+                lvl.sendParticles(MINERAL, p.x, p.y - (t - WINDUP) * 0.06, p.z, 1, 0.05, 0.02, 0.05, 0);
+            }
+        }
+    }
+
+    /** Ponto do arco ascendente (baixo à direita → alto à esquerda), a uma distância dist à frente do olho. */
+    private static Vec3 arc(Vec3 eye, Vec3 flat, Vec3 right, double a, double dist) {
+        double ang = Math.PI * (0.15 + 0.7 * a);
+        return eye.add(flat.scale(dist)).add(right.scale(Math.cos(ang) * 1.3)).add(0, -0.9 + 1.4 * a, 0);
+    }
+
+    private static void strike(ServerPlayer sp, ServerLevel lvl, Vec3 flatH, Vec3 right, boolean amp) {
         Vec3 eye = sp.getEyePosition();
         Vec3 look = sp.getLookAngle();
         Vec3 flat = new Vec3(look.x, Math.max(-0.35, Math.min(0.35, look.y)), look.z).normalize();
         Vec3 end = eye.add(flat.scale(REACH));
         var hit = lvl.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, sp));
-        double len = hit.getLocation().distanceTo(eye);
-        lvl.playSound(null, sp.blockPosition(), OhmSounds.RESONANCE_CUT.get(), SoundSource.PLAYERS, 1.2f, 1.0f);
-        sp.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
-        for (double s = 0.6; s <= len; s += 0.35) {
-            Vec3 p = eye.add(flat.scale(s)).add(0, -0.35, 0);
-            lvl.sendParticles(AETHR, p.x, p.y, p.z, 3, 0.25, 0.25, 0.25, 0);
+        double len = hit.getLocation().distanceTo(eye); // o terreno interrompe a lâmina
+        // estalo do contato + cauda breve
+        lvl.playSound(null, sp.blockPosition(), OhmSounds.RESONANCE_CUT.get(), SoundSource.PLAYERS, 1.2f, amp ? 0.85f : 1.0f);
+        lvl.playSound(null, sp.blockPosition(), net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.6f, 1.3f);
+        // arco violeta ascendente junto do corpo, depois a lâmina de vibração percorre o alcance
+        for (int i = 0; i <= 14; i++) {
+            Vec3 p = arc(eye, flatH, right, i / 14.0, 1.4);
+            lvl.sendParticles(AETHR, p.x, p.y, p.z, 2, 0.04, 0.04, 0.04, 0);
         }
-        Vec3 mid = eye.add(flat.scale(Math.min(len, 2.0)));
-        lvl.sendParticles(ParticleTypes.SWEEP_ATTACK, mid.x, mid.y - 0.3, mid.z, 1, 0, 0, 0, 0);
+        for (double s = 1.2; s <= len; s += 0.35) {
+            Vec3 p = eye.add(flat.scale(s)).add(0, -0.35, 0);
+            lvl.sendParticles(AETHR, p.x, p.y, p.z, amp ? 4 : 2, 0.25, 0.25, 0.25, 0);
+        }
         AABB sweep = new AABB(eye, eye.add(flat.scale(len))).inflate(1.1);
         for (LivingEntity e : lvl.getEntitiesOfClass(LivingEntity.class, sweep, e -> e != sp && e.isAlive() && !(e instanceof Survivor))) {
             Vec3 c = e.getBoundingBox().getCenter();
@@ -91,7 +155,8 @@ public final class Technique {
             double off = c.subtract(eye.add(flat.scale(t))).length();
             if (off > 1.1 + e.getBbWidth() / 2) continue;
             e.hurt(sp.damageSources().playerAttack(sp), DAMAGE);
-            if (e instanceof Rastejante r) r.addPosture(POSTURE);
+            if (e instanceof Rastejante r) r.addPosture(amp ? CHANNEL_POSTURE : POSTURE);
+            if (amp && e instanceof com.ohm.entity.Devorador d) d.breakPosture(CHANNEL_EXPOSE);
         }
         Journey.set(sp, Journey.data(sp).with(JourneyData.F_USED_TECHNIQUE));
     }

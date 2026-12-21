@@ -70,7 +70,7 @@ public final class Journey {
     }
 
     public static void sync(ServerPlayer sp) {
-        PacketDistributor.sendToPlayer(sp, new Payloads.Journey(data(sp), sp.getData(OhmAttachments.RESONANCE), sp.getData(OhmAttachments.POTIONS), sp.getData(OhmAttachments.TUTORIAL)));
+        PacketDistributor.sendToPlayer(sp, new Payloads.Journey(data(sp), sp.getData(OhmAttachments.RESONANCE), sp.getData(OhmAttachments.POTIONS), sp.getData(OhmAttachments.TUTORIAL), sp.getData(OhmAttachments.ENERGY)));
     }
 
     public static void say(ServerPlayer sp, int kind, String speaker, String line) {
@@ -115,7 +115,7 @@ public final class Journey {
                     wake(sp, true);
                 }
             }
-            case "technique" -> Technique.use(sp);
+            case "technique" -> Technique.use(sp, arg == 1); // 0.7.0: arg 1 = canalizado (G segurado 0,35 s)
             case "drink" -> Rest.drink(sp);
             case "tutorial" -> Tutorial.replay(sp);
             case "sword_mode" -> Tutorial.swordMode(sp);
