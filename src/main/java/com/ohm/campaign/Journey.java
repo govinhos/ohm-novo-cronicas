@@ -129,19 +129,9 @@ public final class Journey {
                 if (bt != null && bt < 0) bossTimer.put(sp.getUUID(), -Devorador.INTRO_END + 10);
             }
             case "dialog_end" -> {
-                // O cliente avisa que a última fala do reencontro terminou: só então o Devorador entra.
-                boolean live = reunionOpen.remove(sp.getUUID());
-                if (live && !d.has(JourneyData.F_REUNION)) {
-                    set(sp, d = d.with(JourneyData.F_REUNION)); // concluído só agora
-                    if (sp.level() instanceof ServerLevel sl) {
-                        Survivor t = tessNear(sl, sp);
-                        if (t != null) t.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
-                    }
-                }
-                if (d.stage() == JourneyData.FREE && d.has(JourneyData.F_REUNION) && !d.has(JourneyData.F_BOSS_INTRO)
-                        && !bossTimer.containsKey(sp.getUUID())) {
-                    bossTimer.put(sp.getUUID(), 40);
-                }
+                // 0.6.6 (doc 013 §4): "@dialogo_fim" e talk_end são o mesmo sinal, validado pelo id da sessão.
+                // O fim real (F_REUNION, Tess para a cobertura, chefe) mora no onEnd da sessão: um disparo só.
+                Talk.end(sp, arg);
             }
             case "city_done" -> {
                 // Fim da cena de Havenfall: controle devolvido dentro dos portões, voltado para a rua da Guilda.
@@ -560,35 +550,25 @@ public final class Journey {
             spawnTess(lvl);
             Rest.milestone(sp, BlockPos.containing(Layout.road(Layout.CLEARING_X - 12, Layout.GROUND)), -90);
         }
-        // 4b. 0.6.4 (doc 010 §5): da última curva, Tess acena e chama uma vez, com a faixa vinho à vista.
-        if (d.has(JourneyData.F_CLEARING) && !d.has(JourneyData.F_REUNION) && !d.has(JourneyData.F_TESS_WAVED)
-                && sp.distanceToSqr(Layout.TESS_CLEARING) < 30 * 30 && !Talk.busy(sp)) {
+        // 4b. Da última curva, Tess acena e chama uma vez. 0.6.6 (doc 013 §4): distância e visão pela posição real dela.
+        if (d.has(JourneyData.F_CLEARING) && !d.has(JourneyData.F_REUNION) && !d.has(JourneyData.F_TESS_WAVED) && !Talk.busy(sp)) {
             Survivor t = lvl.getEntitiesOfClass(Survivor.class, sp.getBoundingBox().inflate(32), e -> e.role() == Survivor.Role.TESS)
                     .stream().findFirst().orElse(null);
-            if (t != null && t.hasLineOfSight(sp)) {
+            if (t != null && t.distanceToSqr(sp) < 30 * 30 && t.hasLineOfSight(sp)) {
                 set(sp, d = d.with(JourneyData.F_TESS_WAVED));
                 t.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
                 t.getLookControl().setLookAt(sp);
                 say(sp, 3, "ohm.npc.tess", "ohm.fala.tess.aqui");
             }
         }
-        // 5. Reencontro: o diálogo é ensinado em fila; o Devorador só entra quando o cliente avisa que a última fala acabou.
-        // 0.6.5 (doc 011 §3): "em curso" (sessão) separado de "concluído" (F_REUNION só na última fala válida).
-        // Cancelar, morrer ou desconectar libera a retomada depois de 10 s, sem sobrepor falas nem chamar o chefe.
+        // 5. Reencontro (0.6.6, doc 013 §4): abre perto dela (7 blocos), em duas partes separadas pela escolha.
+        // A parte já confirmada fica salva no jogador: retomar nunca repete a abertura depois da escolha.
         Survivor tessHere = d.has(JourneyData.F_CLEARING) && !d.has(JourneyData.F_REUNION) ? tessNear(lvl, sp) : null;
         Integer lastTry = reunionTry.get(sp.getUUID());
-        if (tessHere != null && x > Layout.CLEARING_X - 8 && sp.distanceToSqr(tessHere) < 16 * 16 && !Talk.busy(sp)
+        if (tessHere != null && sp.distanceToSqr(tessHere) < 7 * 7 && !Talk.busy(sp)
                 && (lastTry == null || sp.server.getTickCount() - lastTry > 200)) {
             reunionTry.put(sp.getUUID(), sp.server.getTickCount());
-            OhmMod.LOGGER.info("[OHM] reencontro com Tess começou");
-            if (Talk.begin(sp, tessHere, null)) {
-                reunionOpen.add(sp.getUUID());
-                tessHere.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COBBLESTONE));
-                for (String[] l : REENCONTRO) {
-                    if (l.length == 1) say(sp, 0, "", l[0]);
-                    else say(sp, 0, l[0], l[1]);
-                }
-            }
+            reunion(sp, tessHere);
         }
         if (x > Layout.HAVENFALL_X - 7) {
             if (d.has(JourneyData.F_BOSS_DEFEATED) && !d.has(JourneyData.F_HAVENFALL) && !d.has(JourneyData.F_CORE_HEARD)) {
@@ -605,18 +585,12 @@ public final class Journey {
         }
         // A tampa de lajes da clareira existe antes de o viajante vê-la (mundos antigos incluídos).
         if (!d.has(JourneyData.F_BOSS_INTRO) && sp.tickCount % 40 == 0) Devorador.coverPit(lvl);
-        // Reencontro interrompido (morte, perda do alvo): depois de 10 s sem conversa, Tess retoma do começo.
+        // Reencontro já concluído mas sem chefe agendado (reconexão): o chefe entra uma vez, sem repetir a conversa.
         if (d.has(JourneyData.F_REUNION) && !d.has(JourneyData.F_BOSS_INTRO) && !bossTimer.containsKey(sp.getUUID()) && !Talk.busy(sp)) {
             int idle = reunionIdle.merge(sp.getUUID(), 5, Integer::sum);
-            if (idle >= 200) {
+            if (idle >= 60) {
                 reunionIdle.remove(sp.getUUID());
-                Entity tess = tessNear(lvl, sp);
-                if (tess != null && Talk.begin(sp, tess, null)) {
-                    for (String[] l : REENCONTRO) {
-                        if (l.length == 1) say(sp, 0, "", l[0]);
-                        else say(sp, 0, l[0], l[1]);
-                    }
-                }
+                bossTimer.put(sp.getUUID(), 20);
             }
         } else {
             reunionIdle.remove(sp.getUUID());
@@ -653,16 +627,71 @@ public final class Journey {
         }
     }
 
-    /** O reencontro com Tess (e a deixa final "@dialogo_fim"). "%jogador" vira o nome escolhido. */
-    private static final String[][] REENCONTRO = {
-        // 0.6.4 (doc 010 §5): tempo para ouvir as pancadas; Merrow e os poderes continuam em mistério.
-        {"ohm.npc.tess", "ohm.fala.reenc.1"}, {"%jogador", "ohm.fala.reenc.2"},
-        {"ohm.npc.tess", "ohm.fala.reenc.3"}, {"%jogador", "ohm.fala.reenc.4"},
-        {"ohm.npc.tess", "ohm.fala.reenc.5"},
-        {"@pausa:30"}, {"@batida"}, {"@pausa:12"}, {"@batida"}, {"@pausa:24"},
-        {"%jogador", "ohm.fala.reenc.6"}, {"ohm.npc.tess", "ohm.fala.reenc.7"},
-        {"@pausa:30"}, {"@dialogo_fim"},
-    };
+    private static final String REUNION_STEP = "ohm_reunion_step";
+
+    /**
+     * Reencontro com Tess (0.6.6, doc 013 §4). Parte 1: chamado, reencontro e a escolha de uma pergunta. Parte 2:
+     * a fivela bate na pedra, o fundo responde, a pancada sob os pés e a ordem de correr. O fim (mesmo sinal de
+     * talk_end e "@dialogo_fim") grava F_REUNION, manda Tess para trás da pedra e só então agenda o chefe.
+     */
+    private static void reunion(ServerPlayer sp, Survivor tess) {
+        int step = sp.getPersistentData().getInt(REUNION_STEP);
+        if (!Talk.begin(sp, tess, () -> reunionDone(sp))) return;
+        OhmMod.LOGGER.info("[OHM] reencontro com Tess começou (parte {})", step == 0 ? 1 : 2);
+        reunionOpen.add(sp.getUUID());
+        tess.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+        if (step >= 1) { reunionPart2(sp, tess); return; }
+        say(sp, 0, "ohm.npc.tess", "ohm.fala.reenc2.1");
+        say(sp, 0, "%jogador", "ohm.fala.reenc2.2");
+        say(sp, 0, "ohm.npc.tess", "ohm.fala.reenc2.3");
+        // Ela aponta a terra aberta até a pedra que surgiu na clareira.
+        tess.getLookControl().setLookAt(Layout.NEEDLE.getX() + 0.5, Layout.NEEDLE.getY() + 2, Layout.NEEDLE.getZ() + 0.5);
+        tess.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+        Talk.ask(sp, 20, opt -> {
+            sp.getPersistentData().putInt(REUNION_STEP, 1); // a pergunta foi confirmada: não volta à abertura
+            say(sp, 0, "%jogador", opt == 0 ? "ohm.reenc2.pergunta.luz" : "ohm.reenc2.pergunta.bichos");
+            say(sp, 0, "ohm.npc.tess", opt == 0 ? "ohm.fala.reenc2.luz" : "ohm.fala.reenc2.bichos");
+            reunionPart2(sp, tess);
+        }, "ohm.reenc2.pergunta.luz", "ohm.reenc2.pergunta.bichos");
+    }
+
+    private static void reunionPart2(ServerPlayer sp, Survivor tess) {
+        // A fivela de bronze bate uma vez na pedra; uma pancada mais funda responde.
+        say(sp, 0, "", "@pausa:10");
+        say(sp, 0, "", "@fivela");
+        say(sp, 0, "", "@pausa:16");
+        say(sp, 0, "", "@batida");
+        say(sp, 0, "", "@pausa:20");
+        say(sp, 0, "%jogador", "ohm.fala.reenc2.4");
+        say(sp, 0, "ohm.npc.tess", "ohm.fala.reenc2.5");
+        say(sp, 0, "", "@pausa:12");
+        say(sp, 0, "", "@batida_pes"); // outra pancada, agora sob os pés do viajante
+        say(sp, 0, "", "@pausa:14");
+        say(sp, 0, "ohm.npc.tess", "ohm.fala.reenc2.6");
+        say(sp, 0, "", "@dialogo_fim");
+    }
+
+    private static void reunionDone(ServerPlayer sp) {
+        reunionOpen.remove(sp.getUUID());
+        sp.getPersistentData().remove(REUNION_STEP);
+        JourneyData d = data(sp);
+        if (d.has(JourneyData.F_REUNION)) return;
+        set(sp, d = d.with(JourneyData.F_REUNION));
+        if (sp.level() instanceof ServerLevel sl) {
+            Survivor t = sl.getEntitiesOfClass(Survivor.class, sp.getBoundingBox().inflate(32), e -> e.role() == Survivor.Role.TESS)
+                    .stream().findFirst().orElse(null);
+            if (t != null) {
+                // Cobertura: atrás da pedra, do lado oposto à fenda do chefe.
+                Vec3 n = Vec3.atBottomCenterOf(Layout.NEEDLE), away = n.subtract(Layout.BOSS_FISSURE).multiply(1, 0, 1).normalize();
+                Vec3 cover = n.add(away.scale(3.5));
+                t.getNavigation().moveTo(cover.x, Layout.GROUND, cover.z, 1.5);
+            }
+        }
+        // O primeiro gancho só depois de Tess correr: ~2,5 s.
+        if (d.stage() == JourneyData.FREE && !d.has(JourneyData.F_BOSS_INTRO) && !bossTimer.containsKey(sp.getUUID())) {
+            bossTimer.put(sp.getUUID(), 50);
+        }
+    }
 
     /** Tess ao alcance da conversa (o mesmo alcance em reencontro, retomada e fala do Núcleo). */
     private static Survivor tessNear(ServerLevel lvl, ServerPlayer sp) {
@@ -719,33 +748,59 @@ public final class Journey {
         }
         Survivor tess = OhmEntities.SURVIVOR.get().create(lvl);
         if (tess != null) {
-            tess.setup(Survivor.Role.TESS, true);
+            tess.setup(Survivor.Role.TESS, false); // 0.6.6: de pé na borda da estrada, não ajoelhada
             Vec3 at = tessSpot(lvl);
-            tess.moveTo(at.x, at.y, at.z, 90, 0);
+            tess.moveTo(at.x, at.y, at.z, 90, 0); // virada para −x: a curva de onde o viajante vem
             lvl.addFreshEntity(tess);
+            tessRock(lvl, at);
         }
     }
 
     /**
-     * 0.6.5 (doc 011 §3): chão firme, cabeça livre e linha de visão a partir da última curva (CLEARING_X − 24), perto
-     * da posição planejada. Nada é demolido; se nenhum ponto servir, fica a posição planejada.
+     * 0.6.6 (doc 013 §4): Tess de pé na borda da estrada, na saída da última curva. Candidatos dos dois lados da
+     * pista entre a curva e a clareira; cada um é olhado de quatro pontos da aproximação e vence o que mais pontos
+     * enxergam (chão firme, cabeça livre). Nada é demolido. Sem candidato livre, procura um ponto transitável perto
+     * da estrada; só em último caso a posição antiga da clareira.
      */
     private static Vec3 tessSpot(ServerLevel lvl) {
-        Vec3 eye = Layout.road(Layout.CLEARING_X - 24, Layout.GROUND + 1.6);
-        Vec3 base = Layout.TESS_CLEARING;
-        double[][] offs = {{0, 0}, {0, -1.5}, {0, -3}, {2, -2}, {-2, -2}, {3, 0}, {-3, 0}, {0, 1.5}, {4, -3}, {-4, -3}};
-        for (double[] o : offs) {
-            BlockPos feet = BlockPos.containing(base.x + o[0], base.y, base.z + o[1]);
-            for (int dy = 2; dy >= -2; dy--) {
-                BlockPos f = feet.above(dy);
-                if (!lvl.getBlockState(f.below()).isSolid() || !lvl.getBlockState(f).isAir() || !lvl.getBlockState(f.above()).isAir()) continue;
-                Vec3 head = new Vec3(f.getX() + 0.5, f.getY() + 1.2, f.getZ() + 0.5);
-                var hit = lvl.clip(new net.minecraft.world.level.ClipContext(eye, head, net.minecraft.world.level.ClipContext.Block.VISUAL,
-                        net.minecraft.world.level.ClipContext.Fluid.NONE, net.minecraft.world.phys.shapes.CollisionContext.empty()));
-                if (hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS) return new Vec3(head.x, f.getY(), head.z);
+        double[] views = {Layout.CLEARING_X - 40, Layout.CLEARING_X - 30, Layout.CLEARING_X - 22, Layout.CLEARING_X - 14};
+        Vec3 best = null;
+        int bestSeen = 0;
+        for (double cx = Layout.CLEARING_X - 6; cx <= Layout.CLEARING_X + 4; cx += 2) {
+            for (double side : new double[] {3.2, -3.2, 4.5, -4.5}) {
+                BlockPos feet = BlockPos.containing(cx, Layout.GROUND, Layout.roadZ(cx) + side);
+                for (int dy = 2; dy >= -2; dy--) {
+                    BlockPos f = feet.above(dy);
+                    if (!lvl.getBlockState(f.below()).isSolid() || !lvl.getBlockState(f).isAir() || !lvl.getBlockState(f.above()).isAir()) continue;
+                    Vec3 head = new Vec3(f.getX() + 0.5, f.getY() + 1.4, f.getZ() + 0.5);
+                    int seen = 0;
+                    for (double vx : views) {
+                        Vec3 eye = Layout.road(vx, Layout.GROUND + 1.6);
+                        var hit = lvl.clip(new net.minecraft.world.level.ClipContext(eye, head, net.minecraft.world.level.ClipContext.Block.VISUAL,
+                                net.minecraft.world.level.ClipContext.Fluid.NONE, net.minecraft.world.phys.shapes.CollisionContext.empty()));
+                        if (hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS) seen++;
+                    }
+                    if (seen > bestSeen) { bestSeen = seen; best = new Vec3(head.x, f.getY(), head.z); }
+                    break;
+                }
             }
         }
-        return base;
+        if (best != null) return best;
+        // Ninguém enxerga: um ponto transitável qualquer na pista perto da curva (nunca a base obstruída).
+        for (double cx = Layout.CLEARING_X - 8; cx <= Layout.CLEARING_X + 6; cx += 1) {
+            BlockPos f = BlockPos.containing(Layout.road(cx, Layout.GROUND));
+            if (lvl.getBlockState(f.below()).isSolid() && lvl.getBlockState(f).isAir() && lvl.getBlockState(f.above()).isAir())
+                return new Vec3(f.getX() + 0.5, f.getY(), f.getZ() + 0.5);
+        }
+        return Layout.TESS_CLEARING;
+    }
+
+    /** A rocha baixa onde Tess apoia a mão: só em ar, do lado de fora da pista. */
+    private static void tessRock(ServerLevel lvl, Vec3 at) {
+        double side = Math.signum(at.z - Layout.roadZ(at.x));
+        BlockPos r = BlockPos.containing(at.x + 0.8, at.y, at.z + side * 0.9);
+        if (lvl.getBlockState(r).isAir() && lvl.getBlockState(r.below()).isSolid())
+            lvl.setBlock(r, com.ohm.registry.OhmBlocks.AEVYR_SLATE_MOSSY.get().defaultBlockState(), 3);
     }
 
     private static void spawnFleer(ServerLevel lvl, double px) {
@@ -813,11 +868,8 @@ public final class Journey {
             }
             if (d.stage() >= JourneyData.FREE) campaignRules(sp);
         }
-        // Reconexão durante o reencontro: a conversa recomeça do início (ninguém fica sem o Devorador nem o vê duas vezes).
-        if (d.stage() == JourneyData.FREE && d.has(JourneyData.F_REUNION) && !d.has(JourneyData.F_BOSS_INTRO)) {
-            d = d.without(JourneyData.F_REUNION);
-            sp.setData(OhmAttachments.JOURNEY, d);
-        }
+        // Reconexão depois do reencontro e antes do chefe: F_REUNION fica (a conversa não se repete); o tick agenda o
+        // chefe uma vez. Reconexão no meio da conversa: a parte confirmada (ohm_reunion_step) decide de onde retomar.
         // Save da 0.1.0: a fatia acabava na entrada do Devorador; agora a luta continua dali.
         if (d.stage() == JourneyData.END && !d.has(JourneyData.F_BOSS_DEFEATED)) {
             d = d.stage(JourneyData.FREE).with(JourneyData.F_BOSS_FIGHT);

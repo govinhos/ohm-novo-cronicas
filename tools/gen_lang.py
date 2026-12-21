@@ -348,6 +348,21 @@ L.update({
  "ohm.ficha.espaco.feet": "Pés", "ohm.ficha.espaco.vazio": "vazio",
  "ohm.ficha.equipamentos.desc": "Os espaços ficam ao redor do retrato. Arraste peças da bolsa para vestir.",
  "ohm.ficha.tecla.guarda": "Guarda / aparo", "ohm.ficha.tecla.conflito": "[conflito: troque]",
+
+ # 0.6.6 (doc 013 §2 e §4)
+ "ohm.tut.esquiva.ok": "Isso. A investida passou por você.",
+ "ohm.tut.guarda.ok": "Bloqueio firme. Cada bloqueio seguido gasta mais vigor: espace as defesas.",
+ "ohm.dica.bloqueio": "Troncos caídos fecham a curva. Derrote os Rastejantes para abrir caminho.",
+ "ohm.fala.reenc2.1": "Aqui, na estrada! Pisa onde eu pisei.",
+ "ohm.fala.reenc2.2": "Tess… Eu voltei à carroça. Achei que você ainda estivesse lá.",
+ "ohm.fala.reenc2.3": "Eu também procurei você. Aí o chão cedeu entre nós.",
+ "ohm.reenc2.pergunta.luz": "Foi ali que a luz caiu?",
+ "ohm.reenc2.pergunta.bichos": "O que assustou os bichos?",
+ "ohm.fala.reenc2.luz": "Foi. Eu vi a ponta daquela pedra sair do chão. Quando olhei pra baixo, os bichos já estavam passando pelas minhas pernas.",
+ "ohm.fala.reenc2.bichos": "Cheguei a levantar a faca. Passaram direto por mim. Olha os rastros… todos saem do mesmo buraco.",
+ "ohm.fala.reenc2.4": "Como no poço de Merrow?",
+ "ohm.fala.reenc2.5": "Lá o som voltava do fundo.",
+ "ohm.fala.reenc2.6": "Aqui ele está vindo atrás da gente. Pra trás da pedra, depressa!",
 })
 
 d = ROOT / "src/main/resources/assets/ohm/lang"

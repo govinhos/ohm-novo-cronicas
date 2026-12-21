@@ -139,6 +139,8 @@ public final class Blockade extends SavedData {
 
     @SubscribeEvent
     public static void death(LivingDeathEvent event) {
+        // 0.6.6: os jovens do tutorial também passam por aqui (morte confirmada fecha a lição do dono).
+        if (event.getEntity() instanceof Rastejante y && y.young() && !y.level().isClientSide) Tutorial.youngDied(y);
         if (!(event.getEntity() instanceof Rastejante r) || !r.blocker() || !(r.level() instanceof ServerLevel lvl)) return;
         Blockade b = of(lvl);
         if (!r.getUUID().equals(b.current)) return;
@@ -155,6 +157,11 @@ public final class Blockade extends SavedData {
     /** Filtro de entrada: migra mundos antigos (o segundo "em espera" some) e impede duplicatas. */
     @SubscribeEvent
     public static void join(EntityJoinLevelEvent event) {
+        if (event.getEntity() instanceof Rastejante y && y.young() && event.getLevel() instanceof ServerLevel yl
+                && Tutorial.staleYoung(y, yl)) {
+            event.setCanceled(true); // cópia antiga de uma lição já trazida de volta: nunca dois
+            return;
+        }
         if (!(event.getEntity() instanceof Rastejante r) || !r.blocker() || !(event.getLevel() instanceof ServerLevel lvl)) return;
         if (lvl.dimension() != Layout.ELDHOLLOW) return;
         Blockade b = of(lvl);

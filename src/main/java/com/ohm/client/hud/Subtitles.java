@@ -60,6 +60,9 @@ public final class Subtitles {
     private static Line notice, hint, bark;
     /** Conversa aberta pelo servidor (0 = nenhuma) e o interlocutor (id de entidade). */
     private static int session, partner = -1;
+
+    /** Sessão de conversa aberta no cliente (0 = nenhuma). */
+    public static int sessionId() { return session; }
     /** Tentativa válida de conversa já enviada ao servidor: o boneco para no mesmo quadro (0.6.1). */
     private static int pending = -1;
     private static long pendingAt;

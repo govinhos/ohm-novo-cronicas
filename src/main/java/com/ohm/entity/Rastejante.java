@@ -111,6 +111,11 @@ public class Rastejante extends PathfinderMob {
 
     public boolean young() { return young; }
 
+    /** 0.6.6 (doc 013 §2): segura os botes por alguns ticks (tempo de ler a dica antes do primeiro dano). */
+    public void holdAttacks(int ticks) {
+        for (int i = 0; i < cooldown.length; i++) cooldown[i] = Math.max(cooldown[i], ticks);
+    }
+
     public void release() {
         if (!held) return;
         held = false;
@@ -333,11 +338,22 @@ public class Rastejante extends PathfinderMob {
         }
     }
 
+    private int burrow;
+
     private void fleeing() {
         fleeTime++;
-        if (fleeTo == null || fleeTime > 160 || distanceToSqr(fleeTo) < 6) {
-            if (level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.POOF, getX(), getY() + 0.4, getZ(), 12, 0.6, 0.3, 0.6, 0.02);
-            discard();
+        // 0.6.6 (doc 013 §2): o fugitivo não some num estalo; se enfia numa fresta do chão, à vista, e só então sai.
+        if (burrow > 0 || fleeTo == null || fleeTime > 160 || distanceToSqr(fleeTo) < 6) {
+            if (burrow == 0) { getNavigation().stop(); playSound(OhmSounds.CRAWLER_CRACK.get(), 1.0f, 1.3f); }
+            burrow++;
+            noPhysics = true;
+            setDeltaMovement(0, 0, 0);
+            setPos(getX(), getY() - 0.09, getZ());
+            if (level() instanceof ServerLevel sl && burrow % 2 == 0) {
+                BlockState g = level().getBlockState(BlockPos.containing(getX(), getY() - 0.2, getZ()).below());
+                if (!g.isAir()) sl.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, g), getX(), Math.floor(getY()) + 1.05, getZ(), 6, 0.4, 0.05, 0.4, 0.05);
+            }
+            if (burrow > 16) discard();
             return;
         }
         if (fleeTime % 10 == 1) getNavigation().moveTo(fleeTo.x, fleeTo.y, fleeTo.z, 1.7);
@@ -471,6 +487,8 @@ public class Rastejante extends PathfinderMob {
             if (dist > reach) continue;
             Vec3 flat = new Vec3(to.x, 0, to.z).normalize();
             if (Math.toDegrees(Math.acos(Mth.clamp(flat.dot(fwd), -1, 1))) <= coneDeg) {
+                if (young && e instanceof net.minecraft.server.level.ServerPlayer sp) // lição: o que o jogador fez no contato
+                    com.ohm.campaign.Tutorial.contact(sp, this, com.ohm.compat.EpicFightServer.dodging(sp), com.ohm.compat.EpicFightServer.guarding(sp));
                 strike(e, dmg, push);
                 hitThisAttack = true;
                 any = true;

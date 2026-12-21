@@ -466,7 +466,21 @@ public final class Cinema {
             return;
         }
         if (m.equals("dialogo_fim")) {
-            PacketDistributor.sendToServer(new Payloads.Action("dialog_end", 0));
+            // 0.6.6 (doc 013 §4): o fim leva o id da sessão; o servidor trata como o mesmo talk_end (um sinal só).
+            PacketDistributor.sendToServer(new Payloads.Action("dialog_end", Subtitles.sessionId()));
+            return;
+        }
+        if (m.equals("fivela") && mc.level != null && mc.player != null) {
+            // Fivela de bronze na pedra: estalo metálico, seco e único.
+            mc.level.playLocalSound(mc.player.getX(), mc.player.getY(), mc.player.getZ(), net.minecraft.sounds.SoundEvents.CHAIN_HIT,
+                    net.minecraft.sounds.SoundSource.AMBIENT, 0.9f, 1.6f, false);
+            return;
+        }
+        if (m.equals("batida_pes") && mc.level != null && mc.player != null) {
+            // A resposta agora vem de baixo do viajante: mais grave, mais perto, a câmera sente.
+            mc.level.playLocalSound(mc.player.getX(), mc.player.getY() - 0.5, mc.player.getZ(), OhmSounds.QUAKE.get(),
+                    net.minecraft.sounds.SoundSource.AMBIENT, 0.9f, 0.4f, false);
+            shake = Math.max(shake, 0.18f * comfort());
             return;
         }
         if (m.equals("titulo")) {

@@ -43,6 +43,13 @@ public final class Tutorial {
 
     /** Um balão de tutorial por vez, nunca por cima de conversa. */
     private static boolean free(ServerPlayer sp) {
+        // 0.6.6 (doc 013 §2): o intervalo fixo não segura mais o progresso; a dica nova substitui a anterior no
+        // cliente. Só a conversa espera (nada de balão por cima de diálogo).
+        return !Talk.busy(sp);
+    }
+
+    /** Revisão ("Rever tutorial"): aí sim um balão por vez, com tempo de leitura. */
+    private static boolean replayFree(ServerPlayer sp) {
         Integer at = lastHint.get(sp.getUUID());
         return !Talk.busy(sp) && (at == null || sp.server.getTickCount() - at > HINT_GAP);
     }
@@ -57,7 +64,8 @@ public final class Tutorial {
         lastHint.remove(sp.getUUID());
         rollAsked.remove(sp.getUUID());
         guardAsked.remove(sp.getUUID());
-        guardSeen.remove(sp.getUUID());
+        praised.removeIf(k -> k.startsWith(sp.getUUID().toString()));
+        missing.remove(sp.getUUID());
         youngOf.remove(sp.getUUID());
     }
 
@@ -117,8 +125,8 @@ public final class Tutorial {
     }
 
     private static final java.util.Map<java.util.UUID, Integer> guardAsked = new java.util.HashMap<>();
-    /** Sessão: o jogador levantou a guarda durante o combate da lição (elogio uma vez). */
-    private static final java.util.Set<java.util.UUID> guardSeen = new java.util.HashSet<>();
+    /** Sessão: elogios já dados ("jogador:etapa"), um por ação confirmada. */
+    private static final java.util.Set<String> praised = new java.util.HashSet<>();
 
     /** Chamado a cada 5 ticks pelo Journey, com a etapa livre e a espada já pega ou não. */
     public static void tick(ServerLevel lvl, ServerPlayer sp, JourneyData d, double x) {
@@ -135,49 +143,31 @@ public final class Tutorial {
             crossingAnimal(lvl, x);
             return;
         }
+        // 0.6.6 (doc 013 §2): cada lição de luta tem um jovem salvo no jogador (id + etapa). Só a morte confirmada
+        // fecha a etapa; sumiço, trecho descarregado, afastamento e reconexão trazem de volta só o pendente.
+        if (pendingFight(lvl, sp, x)) return;
         if (v8 && d.has(JourneyData.F_FLEE) && !has(sp, ATTACK) && p > 62) {
             mark(sp, ATTACK);
-            spawnYoung(lvl, sp, x + 9, 1, 10f);
-            hint(sp, "ohm.tut.ataque");
+            spawnYoung(lvl, sp, x + 9, ATTACK_DONE, true);
+            hint(sp, "ohm.tut.ataque"); // entra junto com a criatura saindo do chão
             return;
         }
-        if (v8 && has(sp, ATTACK) && !has(sp, ROLL) && p > 88 && youngGone(lvl, sp)) {
+        if (v8 && has(sp, ATTACK_DONE) && !has(sp, ROLL) && p > 80) {
             String lesson = rollLesson(sp); // o Roll é equipado e confirmado antes do treino
             if (lesson == null) return;
             mark(sp, ROLL);
-            spawnYoung(lvl, sp, x + 11, 2, 14f);
-            hint(sp, lesson);
+            spawnYoung(lvl, sp, x + 11, ROLL_DONE, true);
+            hint(sp, lesson); // antes da primeira investida: o jovem segura o ataque enquanto se lê
             return;
         }
-        if (v8 && has(sp, ROLL) && !has(sp, ROLL_DONE) && youngGone(lvl, sp)) {
-            mark(sp, ROLL_DONE);
-            if (has(sp, ROLL_TAUGHT)) hint(sp, "ohm.tut.vigor");
-            return;
-        }
-        // 0.6.5.1: terceiro combate, guarda e aparo. Um jovem que só morde, com bote lento e marcado.
-        if (v8 && has(sp, ROLL_DONE) && !has(sp, GUARD) && p > 104 && p < 160 && youngGone(lvl, sp)) {
+        // Terceiro combate, guarda e aparo: um jovem que só morde, com o bote marcado. Sem teto de posição:
+        // quem passou correndo recebe a lição onde estiver (doc 013: não perder o treino depois de 160).
+        if (v8 && has(sp, ROLL_DONE) && !has(sp, GUARD) && p > 100) {
             String lesson = guardLesson(sp);
             if (lesson == null) return;
             mark(sp, GUARD);
-            spawnYoung(lvl, sp, x + 10, 1, 16f);
+            spawnYoung(lvl, sp, x + 10, GUARD_DONE, true);
             hint(sp, lesson);
-            return;
-        }
-        if (v8 && has(sp, GUARD) && !has(sp, GUARD_DONE)) {
-            if (!guardSeen.contains(sp.getUUID()) && youngOf.containsKey(sp.getUUID())
-                    && com.ohm.compat.EpicFightServer.guarding(sp)) {
-                guardSeen.add(sp.getUUID());
-                hint(sp, "ohm.tut.guarda.ok");
-                return;
-            }
-            if (youngGone(lvl, sp)) {
-                mark(sp, GUARD_DONE);
-                // Quarto passo: a poção logo depois da luta, enquanto a ferida é real.
-                if (!has(sp, POTION) && Rest.potions(sp) > 0 && sp.getHealth() < sp.getMaxHealth()) {
-                    mark(sp, POTION | POTION_FIGHT);
-                    hint(sp, "ohm.tut.pocao.luta");
-                }
-            }
             return;
         }
         // Mundos antigos: o rolamento é ensinado antes do bloqueio, mesmo sem o jovem.
@@ -243,7 +233,7 @@ public final class Tutorial {
     private static boolean replayTick(ServerPlayer sp) {
         var q = pendingReplay.get(sp.getUUID());
         if (q == null) return false;
-        if (!free(sp)) return true;
+        if (!replayFree(sp)) return true;
         String k = q.poll();
         if (k == null) { pendingReplay.remove(sp.getUUID()); return false; }
         hint(sp, k);
@@ -267,26 +257,103 @@ public final class Tutorial {
         fox.getNavigation().moveTo(r.x + 2, r.y, r.z + 14, 1.6);
     }
 
-    private static void spawnYoung(ServerLevel lvl, ServerPlayer sp, double atX, int style, float hp) {
+    // ------------------------------------------------------------------ jovens das lições (0.6.6)
+    private static final String TAG_YOUNG = "ohm_tut_young", TAG_LESSON = "ohm_tut_lesson",
+            TAG_OWNER = "ohm_tut_owner", TAG_DONE = "ohm_tut_done";
+    private static final java.util.Map<java.util.UUID, Integer> missing = new java.util.HashMap<>();
+
+    /** Estilo e vida de cada lição: valores do treino, separados da espécie (skill ohm-combate). */
+    private static int styleOf(int done) { return done == ROLL_DONE ? 2 : 1; }
+    private static float hpOf(int done) { return done == ATTACK_DONE ? 10f : done == ROLL_DONE ? 14f : 16f; }
+
+    private static int pendingBit(ServerPlayer sp) {
+        if (has(sp, ATTACK) && !has(sp, ATTACK_DONE)) return ATTACK_DONE;
+        if (has(sp, ROLL) && !has(sp, ROLL_DONE)) return ROLL_DONE;
+        if (has(sp, GUARD) && !has(sp, GUARD_DONE)) return GUARD_DONE;
+        return 0;
+    }
+
+    /**
+     * true enquanto uma luta da lição está aberta (nada mais avança). Saves de antes da 0.6.6 não têm o jovem
+     * salvo: a etapa aberta deles é dada por concluída uma vez, sem criar monstro novo.
+     */
+    private static boolean pendingFight(ServerLevel lvl, ServerPlayer sp, double x) {
+        int bit = pendingBit(sp);
+        if (bit == 0) return false;
+        var tag = sp.getPersistentData();
+        if (!tag.hasUUID(TAG_YOUNG) || tag.getInt(TAG_LESSON) != bit) {
+            mark(sp, bit);
+            return false;
+        }
+        var e = lvl.getEntity(tag.getUUID(TAG_YOUNG));
+        if (e != null) { missing.remove(sp.getUUID()); return true; } // vivo, ou morrendo: a morte fecha a etapa
+        // Fora do mundo carregado: espera 2 s (o trecho pode estar carregando) e traz de volta só este, perto do
+        // jogador. O antigo, se reaparecer depois com o trecho, é recusado na entrada (id diferente).
+        int m = missing.merge(sp.getUUID(), 5, Integer::sum);
+        if (m < 40 || !sp.onGround()) return true;
+        missing.remove(sp.getUUID());
+        spawnYoung(lvl, sp, x + 9, bit, false);
+        OhmMod.LOGGER.info("[OHM] tutorial: jovem da lição {} trazido de volta (não morreu)", bit);
+        return true;
+    }
+
+    private static void spawnYoung(ServerLevel lvl, ServerPlayer sp, double atX, int done, boolean first) {
         Rastejante r = OhmEntities.RASTEJANTE.get().create(lvl);
         if (r == null) return;
+        int style = styleOf(done);
         Vec3 at = Layout.road(atX, Layout.GROUND).add(0, 0, style == 2 ? 2.5 : -2.5);
         r.moveTo(at.x, at.y, at.z, 90, 0);
+        r.getPersistentData().putUUID(TAG_OWNER, sp.getUUID());
+        r.getPersistentData().putInt(TAG_DONE, done);
+        sp.getPersistentData().putUUID(TAG_YOUNG, r.getUUID()); // antes de entrar: o filtro reconhece este
+        sp.getPersistentData().putInt(TAG_LESSON, done);
         lvl.addFreshEntity(r);
-        r.asYoung(style, hp);
+        r.asYoung(style, hpOf(done));
+        r.holdAttacks(first ? 60 : 30); // tempo de ler a dica antes do primeiro bote
         youngOf.put(sp.getUUID(), r.getUUID());
         OhmMod.LOGGER.info("[OHM] tutorial: Sílex jovem (estilo {})", style);
     }
 
-    /** O jovem da etapa atual morreu, sumiu ou nunca existiu (recarregar não recria: a etapa só avança). */
-    private static boolean youngGone(ServerLevel lvl, ServerPlayer sp) {
-        java.util.UUID id = youngOf.get(sp.getUUID());
-        if (id == null) return lvl.getEntitiesOfClass(Rastejante.class, new AABB(sp.blockPosition()).inflate(24), Rastejante::young).isEmpty();
-        var e = lvl.getEntity(id);
-        if (e == null || !e.isAlive()) {
-            youngOf.remove(sp.getUUID());
-            return true;
+    /** Morte confirmada do jovem da lição: fecha a etapa e dá a dica seguinte (ferida → poção). */
+    public static void youngDied(Rastejante r) {
+        var t = r.getPersistentData();
+        if (!t.hasUUID(TAG_OWNER) || !(r.level() instanceof ServerLevel lvl)) return;
+        ServerPlayer sp = lvl.getServer().getPlayerList().getPlayer(t.getUUID(TAG_OWNER));
+        if (sp == null) return;
+        var pt = sp.getPersistentData();
+        if (!pt.hasUUID(TAG_YOUNG) || !pt.getUUID(TAG_YOUNG).equals(r.getUUID())) return;
+        int done = t.getInt(TAG_DONE);
+        pt.remove(TAG_YOUNG);
+        pt.remove(TAG_LESSON);
+        youngOf.remove(sp.getUUID());
+        mark(sp, done);
+        if (done == ROLL_DONE && has(sp, ROLL_TAUGHT)) hint(sp, "ohm.tut.vigor");
+        if (done == GUARD_DONE && !has(sp, POTION) && Rest.potions(sp) > 0 && sp.getHealth() < sp.getMaxHealth()) {
+            mark(sp, POTION | POTION_FIGHT);
+            hint(sp, "ohm.tut.pocao.luta"); // depois da luta, só com ferida e dose
         }
-        return false;
+    }
+
+    /** Filtro de entrada: um jovem de lição que não é o atual do dono (cópia antiga recarregada) não volta. */
+    public static boolean staleYoung(Rastejante r, ServerLevel lvl) {
+        var t = r.getPersistentData();
+        if (!t.hasUUID(TAG_OWNER)) return false;
+        ServerPlayer sp = lvl.getServer().getPlayerList().getPlayer(t.getUUID(TAG_OWNER));
+        if (sp == null) return false;
+        var pt = sp.getPersistentData();
+        return !pt.hasUUID(TAG_YOUNG) || !pt.getUUID(TAG_YOUNG).equals(r.getUUID());
+    }
+
+    /**
+     * Ação observada no instante do contato (doc 013: confirmar antes de elogiar). A guarda levantada prova só o
+     * bloqueio, não o aparo; a esquiva só conta se estava em curso quando o golpe chegou.
+     */
+    public static void contact(ServerPlayer sp, Rastejante r, boolean dodging, boolean guarding) {
+        var t = r.getPersistentData();
+        if (!t.hasUUID(TAG_OWNER) || !t.getUUID(TAG_OWNER).equals(sp.getUUID())) return;
+        int done = t.getInt(TAG_DONE);
+        String key = sp.getUUID() + ":" + done;
+        if (done == ROLL_DONE && dodging && praised.add(key)) hint(sp, "ohm.tut.esquiva.ok");
+        else if (done == GUARD_DONE && guarding && praised.add(key)) hint(sp, "ohm.tut.guarda.ok");
     }
 }
