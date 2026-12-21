@@ -1,6 +1,8 @@
 # OHM — Direção narrativa e artística
 
-**Claude, comece pela [orientação 010 após a 0.6.3](09-DECISOES-APROVADAS/010-POS-0.6.3.md). NÃO RODE TESTES AUTOMÁTICOS.** Corrija o conflito de teclas, o controle do jogador e as recompensas. Prossiga com a carruagem, o tutorial na estrada, Tess e o chefe. Consulte as [skills](09-DECISOES-APROVADAS/007-SKILLS-CLAUDE.md) por tarefa.
+**Claude, comece pela [orientação 011 para a 0.6.5](09-DECISOES-APROVADAS/011-PROMPT-0.6.5.md). NÃO RODE TESTES AUTOMÁTICOS.** Priorize Epic Fight, rolamento e animações do Devorador. Use as [skills da 007](09-DECISOES-APROVADAS/007-SKILLS-CLAUDE.md) e reabra as pranchas indicadas.
+
+O [parecer aprovado da 0.6.4](08-REVISOES/PARECER-006-0.6.4.md) identifica os pontos do código a revisar. A [orientação 010](09-DECISOES-APROVADAS/010-POS-0.6.3.md) permanece válida onde a 011 não a altera.
 
 A [orientação 009](09-DECISOES-APROVADAS/009-CORRECOES-E-COMBATE.md) mantém as decisões de combate e repouso que a 010 não alterou.
 
