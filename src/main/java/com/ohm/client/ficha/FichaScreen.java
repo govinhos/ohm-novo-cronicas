@@ -41,7 +41,15 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
     /** Tela estreita (GUI grande): abas no alto e uma página de cada vez (texto OU equipamento), nada sai da tela. */
     private boolean compact;
     private static final int RIGHT = 174, GAP = 6, TAB_W = 58, TAB_H = 18;
-    private net.minecraft.client.gui.components.Button replay, controls;
+    private net.minecraft.client.gui.components.Button replay, controls, mode;
+    /** 0.6.7 (doc 014 §1): linhas da aba atual, foco (mouse ou setas), rolagem do conteúdo e área recortada. */
+    private record Row(Component label, String value, int color, Component detail) {}
+    private List<Row> rows = List.of();
+    private int focus = -1, scroll, contentTop, contentBottom, detailTop;
+    private boolean keyFocus;
+    /** Detalhe longo demais para o painel: desenhado por cima de tudo no fim do quadro. */
+    private Component tip;
+    private int tipX, tipY;
     /** Larguras do painel esquerdo e do centro: encolhem em telas estreitas (720p com escala 3). */
     private int PANEL = 162, MID = 104;
     private static final int GOLD = 0xFFC9A55A, INK = 0xFFE8DCC0, MUTED = 0xFF9A8F78;
@@ -95,6 +103,8 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
 
     @Override
     protected void init() {
+        // 0.6.7: altura acompanha a tela (GUI grande); o conteúdo rola e nada sai do quadro.
+        imageHeight = net.minecraft.util.Mth.clamp(height - 30, 168, 204);
         int avail = width - 12 - TAB_W;
         compact = avail < 118 + 84 + RIGHT + 2 * GAP;
         if (compact) {
@@ -111,15 +121,28 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
             leftPos += TAB_W / 2; // os marcadores ficam à esquerda do livro
         }
         titleLabelX = -9999;
+        int fy = topPos + imageHeight - 24, half = (PANEL - 20) / 2;
         replay = addRenderableWidget(net.minecraft.client.gui.components.Button.builder(Component.translatable("ohm.ficha.rever"),
                 b -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.ohm.net.Payloads.Action("tutorial", 0)))
-                .bounds(leftPos + 8, topPos + imageHeight - 26, PANEL - 16, 18).build());
+                .bounds(leftPos + 8, fy, PANEL - 16, 18).build());
+        boolean ef = com.ohm.compat.Compat.epicFight();
         controls = addRenderableWidget(net.minecraft.client.gui.components.Button.builder(Component.translatable("ohm.ficha.controles"),
                 b -> minecraft.setScreen(new net.minecraft.client.gui.screens.options.controls.KeyBindsScreen(this, minecraft.options)))
-                .bounds(leftPos + 8, topPos + imageHeight - 26, PANEL - 16, 18).build());
+                .bounds(leftPos + 8, fy, ef ? half : PANEL - 16, 18).build());
+        mode = addRenderableWidget(net.minecraft.client.gui.components.Button.builder(modeLabel(), b -> {
+                    com.ohm.client.Controls.setReadiness(!com.ohm.client.Controls.readiness());
+                    b.setMessage(modeLabel());
+                }).bounds(leftPos + 12 + half, fy, PANEL - 20 - half, 18)
+                .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("ohm.ficha.combate.desc"))).build());
+        mode.visible = false;
+        mode.active = ef;
         replay.visible = controls.visible = false;
         inventoryLabelX = -9999;
         layoutSlots();
+    }
+
+    private static Component modeLabel() {
+        return Component.translatable(com.ohm.client.Controls.readiness() ? "ohm.ficha.combate.prontidao" : "ohm.ficha.combate.manual");
     }
 
     /** Posição dos espaços reais (um lugar só para cada; nada duplicado). Na tela estreita, só na aba Equipamentos. */
@@ -150,6 +173,7 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
         this.my = mouseY;
         super.render(g, mouseX, mouseY, pt);
         renderTooltip(g, mouseX, mouseY);
+        if (tip != null && menu.getCarried().isEmpty()) g.renderTooltip(font, font.split(tip, 200), tipX, tipY);
     }
 
     @Override
@@ -183,24 +207,228 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
         tabs(g, x, y);
         if (showInv) inventoryView(g, x, y);
         if (!showPanel) {
-            replay.visible = controls.visible = false;
+            replay.visible = controls.visible = mode.visible = false;
             return;
         }
         int tx = x + 6;
         Component head = Component.translatable("ohm.ficha.aba." + TABS[tab]);
         g.drawString(font, head, tx + 2, y + 10, GOLD, false);
         g.fill(tx, y + 21, x + PANEL - 6, y + 22, 0x605A4422);
-        int cy = y + 30;
         replay.visible = tab == T_JORNADA;
-        controls.visible = tab == T_TECLAS;
-        switch (tab) {
-            case T_EQUIP -> equipamentos(g, tx + 2, cy);
-            case 1 -> povo(g, tx + 2, cy);
-            case 2 -> atributos(g, tx + 2, cy);
-            case 3 -> tecnicas(g, tx + 2, cy);
-            case T_JORNADA -> jornada(g, tx + 2, cy);
-            default -> teclas(g, tx + 2, cy);
+        controls.visible = mode.visible = tab == T_TECLAS;
+        boolean footer = replay.visible || controls.visible;
+        // Rodapé fixo para ações; acima dele, o painel de detalhe do foco; o resto é a lista, recortada e rolável.
+        int bottom = y + imageHeight - (footer ? 30 : 8);
+        contentTop = y + 28;
+        if (tab == T_EQUIP) {
+            contentBottom = bottom;
+            detailTop = bottom;
+            equipFocus(g, tx + 2, contentTop, bottom);
+            return;
         }
+        rows = rows(tab);
+        if (focus >= rows.size()) focus = -1;
+        detailTop = bottom - Math.min(60, Math.max(30, (bottom - contentTop) / 3));
+        contentBottom = detailTop - 4;
+        list(g, tx + 2, mouseX, mouseY);
+        g.fill(tx, detailTop - 2, x + PANEL - 6, detailTop - 1, 0x605A4422);
+        tip = null;
+        Row f = focus >= 0 ? rows.get(focus) : null;
+        Component d = f == null ? Component.translatable("ohm.ficha.foco.vazio") : f.detail() != null ? f.detail()
+                : Component.empty().append(f.label()).append(": ").append(f.value());
+        List<FormattedCharSequence> dl = font.split(d, PANEL - 18);
+        int room = Math.max(1, (bottom - detailTop) / 9);
+        for (int i = 0; i < Math.min(room, dl.size()); i++) {
+            g.drawString(font, dl.get(i), tx + 2, detailTop + 1 + i * 9, f == null ? 0xFF6E6450 : 0xFFBDB09A, false);
+        }
+        if (dl.size() > room) {
+            // Não cabe: o texto inteiro fica num balão junto ao foco (mouse ou teclado), nunca cortado sem leitura.
+            g.drawString(font, "…", x + PANEL - 14, bottom - 9, GOLD, false);
+            tip = d;
+            tipX = keyFocus ? x + PANEL : mouseX;
+            tipY = keyFocus && f != null ? rowY(focus) : mouseY;
+        }
+    }
+
+    // ------------------------------------------------------------------ linhas (0.6.7, doc 014 §1)
+
+    private int[] heights;
+
+    /** Altura de cada linha medida pela fonte ativa: rótulo e valor juntos, ou valor quebrado embaixo. */
+    private int rowH(Row r) {
+        int w = PANEL - 18;
+        if (r.value().isEmpty() || font.width(r.label()) + font.width(r.value()) + 8 <= w) return 12;
+        return 10 + font.split(Component.literal(r.value()), w - 6).size() * 9 + 3;
+    }
+
+    private int rowY(int i) {
+        int y = contentTop - scroll;
+        for (int k = 0; k < i && k < heights.length; k++) y += heights[k];
+        return y;
+    }
+
+    private void list(GuiGraphics g, int x, int mouseX, int mouseY) {
+        heights = new int[rows.size()];
+        int total = 0;
+        for (int i = 0; i < rows.size(); i++) total += heights[i] = rowH(rows.get(i));
+        int area = contentBottom - contentTop;
+        scroll = Math.max(0, Math.min(scroll, total - area));
+        int w = PANEL - 18;
+        if (!keyFocus && mouseX >= x && mouseX < x + w && mouseY >= contentTop && mouseY < contentBottom) {
+            for (int i = 0, yy = contentTop - scroll; i < rows.size(); yy += heights[i], i++) {
+                if (mouseY >= yy && mouseY < yy + heights[i]) focus = i;
+            }
+        }
+        g.enableScissor(x - 2, contentTop, x + w + 2, contentBottom);
+        int y = contentTop - scroll;
+        for (int i = 0; i < rows.size(); i++) {
+            Row r = rows.get(i);
+            if (y + heights[i] > contentTop && y < contentBottom) {
+                if (i == focus) g.fill(x - 2, y - 1, x + w + 2, y + heights[i] - 2, 0x40C9A55A);
+                g.drawString(font, r.label(), x, y, i == focus ? 0xFFF2E6CC : MUTED, false);
+                if (heights[i] == 12) g.drawString(font, r.value(), x + w - font.width(r.value()), y, r.color(), false);
+                else {
+                    int vy = y + 10;
+                    for (FormattedCharSequence s : font.split(Component.literal(r.value()), w - 6)) {
+                        g.drawString(font, s, x + 6, vy, r.color(), false);
+                        vy += 9;
+                    }
+                }
+                g.fill(x, y + heights[i] - 3, x + w, y + heights[i] - 2, 0x303A2C1C);
+            }
+            y += heights[i];
+        }
+        g.disableScissor();
+        if (total > area) { // barra de rolagem discreta
+            int bh = Math.max(10, area * area / total), by = contentTop + (area - bh) * scroll / Math.max(1, total - area);
+            g.fill(x + w + 3, by, x + w + 5, by + bh, 0xA0C9A55A);
+        }
+    }
+
+    private List<Row> rows(int t) {
+        List<Row> out = new java.util.ArrayList<>();
+        switch (t) {
+            case 1 -> {
+                OhmProfile p = ClientState.profileOf(player.getUUID());
+                if (p == null) p = OhmProfile.DEFAULT;
+                String race = "ohm.povo." + p.race().id;
+                out.add(new Row(Component.translatable("ohm.ficha.nome"), p.name(), GOLD, null));
+                out.add(new Row(Component.translatable("ohm.ficha.povo"), tr(race), INK, Component.translatable(race + ".desc")));
+                field(out, "origem", "ohm.origem." + Catalog.ORIGINS[p.get(OhmProfile.ORIGIN)]);
+                field(out, "antecedente", "ohm.antecedente." + Catalog.BACKGROUNDS[p.get(OhmProfile.BACKGROUND)]);
+                field(out, "predisposicao", "ohm.predisposicao." + Catalog.PREDISPOSITIONS[p.get(OhmProfile.PREDISPOSITION)]);
+                field(out, "motivacao", "ohm.motivacao." + Catalog.MOTIVATIONS[p.get(OhmProfile.MOTIVATION)]);
+            }
+            case 2 -> {
+                out.add(stat("vida", String.format("%.0f / %.0f", player.getHealth(), player.getMaxHealth()), Attributes.MAX_HEALTH));
+                out.add(stat("ataque", fmt(Attributes.ATTACK_DAMAGE), Attributes.ATTACK_DAMAGE));
+                out.add(stat("cadencia", fmt(Attributes.ATTACK_SPEED) + "/s", Attributes.ATTACK_SPEED));
+                out.add(stat("alcance", fmt(Attributes.ENTITY_INTERACTION_RANGE), Attributes.ENTITY_INTERACTION_RANGE));
+                out.add(stat("armadura", fmt(Attributes.ARMOR), Attributes.ARMOR));
+                out.add(stat("movimento", String.format("%.2f b/s", player.getAttributeValue(Attributes.MOVEMENT_SPEED) * 43.17), Attributes.MOVEMENT_SPEED));
+                out.add(new Row(Component.translatable("ohm.ficha.atributo.energia"), tr("ohm.ficha.atributo.adormecida"), 0xFFB8A8D8,
+                        Component.translatable("ohm.ficha.energia")));
+            }
+            case 3 -> {
+                String k = "[" + OhmClient.TECHNIQUE.getTranslatedKeyMessage().getString() + "]";
+                int res = ClientState.resonance();
+                out.add(new Row(Component.translatable("ohm.tecnica.corte"), k + " " + res + "/" + Technique.MAX_CHARGES, 0xFFA58AF0,
+                        Component.translatable("ohm.tecnica.corte.desc")));
+                out.add(new Row(Component.translatable("ohm.tecnica.manifestacao"), "—", 0xFF6E6878,
+                        Component.translatable("ohm.tecnica.manifestacao.desc")));
+            }
+            case T_JORNADA -> {
+                var j = ClientState.journey();
+                String obj = j == null ? null : j.objectiveKey();
+                Component full = Component.translatable(obj == null ? "ohm.ficha.objetivo.livre" : obj);
+                // Objetivo em até duas linhas; o texto inteiro aparece no foco.
+                List<FormattedCharSequence> two = font.split(full, PANEL - 24);
+                String shown = full.getString();
+                if (two.size() > 2) shown = font.plainSubstrByWidth(shown, (PANEL - 24) * 2 - 12) + "…";
+                out.add(new Row(Component.translatable("ohm.ficha.objetivo"), shown, INK, full));
+                String k = OhmClient.GameBus.drinkBlocked() ? tr("ohm.ficha.tecla.conflito")
+                        : "[" + OhmClient.DRINK.getTranslatedKeyMessage().getString() + "] " + ClientState.potions() + "/3";
+                out.add(new Row(Component.translatable("ohm.ficha.estojo"), k, 0xFFE8A0A0, Component.translatable("ohm.ficha.estojo.desc")));
+            }
+            default -> {
+                var o = minecraft.options;
+                key(out, "ohm.ficha.tecla.ataque", o.keyAttack, com.ohm.client.Controls.readiness() ? "ohm.ficha.tecla.ataque.prontidao" : null);
+                key(out, "ohm.ficha.tecla.usar", o.keyUse, null);
+                key(out, "ohm.tecla.pocao", OhmClient.DRINK, null);
+                key(out, "ohm.tecla.tecnica", OhmClient.TECHNIQUE, null);
+                key(out, "ohm.tecla.ombro", com.ohm.client.ShoulderCam.SWAP, "ohm.ficha.tecla.ombro.desc");
+                if (com.ohm.compat.Compat.epicFight()) {
+                    key(out, "ohm.ficha.tecla.esquiva", com.ohm.client.hud.Subtitles.efMapping("dodge"), null);
+                    key(out, "ohm.ficha.tecla.guarda", o.keyUse, null); // guarda/aparo do Epic Fight: segurar usar
+                    if (!com.ohm.client.Controls.readiness()) key(out, "ohm.ficha.tecla.modo", com.ohm.client.hud.Subtitles.efMapping("mode"), null);
+                }
+                key(out, "ohm.tecla.avancar", com.ohm.client.hud.Subtitles.ADVANCE, null);
+            }
+        }
+        return out;
+    }
+
+    private String fmt(Holder<Attribute> a) {
+        return String.format("%.1f", player.getAttributeValue(a));
+    }
+
+    private static String tr(String key) {
+        return Component.translatable(key).getString();
+    }
+
+    private void field(List<Row> out, String field, String valueKey) {
+        out.add(new Row(Component.translatable("ohm.criacao.campo." + field), tr(valueKey), INK,
+                net.minecraft.client.resources.language.I18n.exists(valueKey + ".desc") ? Component.translatable(valueKey + ".desc") : null));
+    }
+
+    private Row stat(String key, String value, Holder<Attribute> a) {
+        // Detalhe: explicação curta e os modificadores ativos (equipamento, efeitos).
+        net.minecraft.network.chat.MutableComponent d = Component.translatable("ohm.ficha.atributo." + key + ".desc");
+        var inst = player.getAttribute(a);
+        if (inst != null) {
+            for (var m : inst.getModifiers()) {
+                d.append("\n").append(String.format("%+.2f", m.amount())).append(" · ").append(m.id().getPath().replace('_', ' '));
+            }
+        }
+        return new Row(Component.translatable("ohm.ficha.atributo." + key), value, INK, d);
+    }
+
+    private void key(List<Row> out, String label, net.minecraft.client.KeyMapping k, String descKey) {
+        String v = k == null ? "—" : "[" + k.getTranslatedKeyMessage().getString() + "]";
+        out.add(new Row(Component.translatable(label), v, INK, descKey == null ? null : Component.translatable(descKey)));
+    }
+
+    /** Equipamentos: o painel mostra só o item focado (nome, comparação com o que está em uso e descrição). */
+    private void equipFocus(GuiGraphics g, int x, int top, int bottom) {
+        ItemStack st = hoveredSlot != null ? hoveredSlot.getItem() : ItemStack.EMPTY;
+        int w = PANEL - 18;
+        if (st.isEmpty()) {
+            para(g, Component.translatable("ohm.ficha.equipamentos.desc"), x, top, w, 0xFF6E6450);
+            return;
+        }
+        g.enableScissor(x - 2, top, x + w + 2, bottom);
+        int y = para(g, st.getHoverName(), x, top, w, 0xFFFFF0C8) + 3;
+        var es = player.getEquipmentSlotForItem(st);
+        ItemStack worn = player.getItemBySlot(es);
+        if (!worn.isEmpty() && worn != st) {
+            y = para(g, Component.translatable("ohm.ficha.comparar", worn.getHoverName()), x, y, w, MUTED);
+            double dmg = sum(st, es, Attributes.ATTACK_DAMAGE) - sum(worn, es, Attributes.ATTACK_DAMAGE);
+            double arm = sum(st, es, Attributes.ARMOR) - sum(worn, es, Attributes.ARMOR);
+            if (Math.abs(dmg) > 0.01) y = para(g, Component.translatable("ohm.ficha.comparar.dano", String.format("%+.1f", dmg)), x, y, w, dmg > 0 ? 0xFF9BD08A : 0xFFE08A7A);
+            if (Math.abs(arm) > 0.01) y = para(g, Component.translatable("ohm.ficha.comparar.armadura", String.format("%+.1f", arm)), x, y, w, arm > 0 ? 0xFF9BD08A : 0xFFE08A7A);
+            y += 3;
+        }
+        List<Component> lines = st.getTooltipLines(Item.TooltipContext.of(player.level()), player, TooltipFlag.NORMAL);
+        for (int i = 1; i < lines.size() && y < bottom; i++) y = para(g, lines.get(i), x, y, w, 0xFFBDB09A);
+        g.disableScissor();
+    }
+
+    private static double sum(ItemStack s, net.minecraft.world.entity.EquipmentSlot es, Holder<Attribute> a) {
+        double[] t = {0};
+        s.forEachModifier(es, (attr, mod) -> {
+            if (attr.equals(a) && mod.operation() == net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE) t[0] += mod.amount();
+        });
+        return t[0];
     }
 
     /** Área de clique e desenho de cada aba: a mesma conta para os dois (doc 012: clique segue o visual). */
@@ -243,8 +471,9 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
         g.blit(GLOW, cx + 10, y + 30, MID - 20, 140, 0f, 0f, 136, 160, 136, 160);
         g.setColor(1, 1, 1, 1);
         RenderSystem.enableBlend();
-        g.blit(PEDESTAL, cx + 18, y + 150, 68, 20, 0f, 0f, 384, 112, 384, 112);
-        InventoryScreen.renderEntityInInventoryFollowsMouse(g, cx + 26, y + 26, cx + MID - 26, y + 166, 44, 0.0625f, mx, my, player);
+        int foot = y + imageHeight - 54; // 0.6.7: acompanha a altura adaptada
+        g.blit(PEDESTAL, cx + 18, foot, 68, 20, 0f, 0f, 384, 112, 384, 112);
+        InventoryScreen.renderEntityInInventoryFollowsMouse(g, cx + 26, y + 26, cx + MID - 26, foot + 16, 44, 0.0625f, mx, my, player);
         Component eq = Component.translatable("ohm.ficha.equipamento");
         g.drawString(font, eq, cx + MID / 2 - font.width(eq) / 2, y + 12, GOLD, false);
         g.fill(cx + 12, y + 24, cx + MID - 12, y + 25, 0x605A4422);
@@ -252,7 +481,7 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
         int rx = x + rightX() + 6;
         g.drawString(font, Component.translatable("ohm.ficha.bolsa"), rx, y + 22, GOLD, false);
         g.drawString(font, Component.translatable("ohm.ficha.cinto"), rx, y + 34 + 3 * 18 + 6, GOLD, false);
-        details(g, rx, y + 34 + 4 * 18 + 26);
+        if (compact || tab != T_EQUIP) details(g, rx, y + 34 + 4 * 18 + 26); // na aba Equipamentos o foco vai ao painel
     }
 
     private void details(GuiGraphics g, int x, int y) {
@@ -306,138 +535,8 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
         return y;
     }
 
-    private void povo(GuiGraphics g, int x, int y) {
-        OhmProfile p = ClientState.profileOf(player.getUUID());
-        if (p == null) p = OhmProfile.DEFAULT;
-        g.drawString(font, Component.literal(p.name()), x, y, GOLD, false);
-        y += 11;
-        g.drawString(font, Component.translatable("ohm.povo." + p.race().id), x, y, INK, false);
-        y += 10;
-        y = para(g, Component.translatable("ohm.povo." + p.race().id + ".desc"), x, y, PANEL - 18, 0xFFBDB09A) + 4;
-        y = line(g, x, y, "origem", "ohm.origem." + Catalog.ORIGINS[p.get(OhmProfile.ORIGIN)]);
-        y = line(g, x, y, "antecedente", "ohm.antecedente." + Catalog.BACKGROUNDS[p.get(OhmProfile.BACKGROUND)]);
-        y = line(g, x, y, "predisposicao", "ohm.predisposicao." + Catalog.PREDISPOSITIONS[p.get(OhmProfile.PREDISPOSITION)]);
-        line(g, x, y, "motivacao", "ohm.motivacao." + Catalog.MOTIVATIONS[p.get(OhmProfile.MOTIVATION)]);
-    }
-
-    private int line(GuiGraphics g, int x, int y, String field, String valueKey) {
-        g.drawString(font, Component.translatable("ohm.criacao.campo." + field), x, y, MUTED, false);
-        Component v = Component.translatable(valueKey);
-        Component l = Component.translatable("ohm.criacao.campo." + field);
-        if (font.width(l) + font.width(v) + 6 > PANEL - 18) {
-            y += 9; // não cabe na mesma linha: valor embaixo, alinhado à direita
-        }
-        g.drawString(font, v, x + PANEL - 18 - font.width(v), y, INK, false);
-        return y + 11;
-    }
-
-    private void atributos(GuiGraphics g, int x, int y) {
-        y = stat(g, x, y, "vida", String.format("%.0f / %.0f", player.getHealth(), player.getMaxHealth()));
-        y = stat(g, x, y, "ataque", fmt(Attributes.ATTACK_DAMAGE));
-        y = stat(g, x, y, "cadencia", fmt(Attributes.ATTACK_SPEED) + "/s");
-        y = stat(g, x, y, "alcance", fmt(Attributes.ENTITY_INTERACTION_RANGE));
-        y = stat(g, x, y, "armadura", fmt(Attributes.ARMOR));
-        y = stat(g, x, y, "movimento", String.format("%.2f", player.getAttributeValue(Attributes.MOVEMENT_SPEED) * 43.17) + " b/s");
-        y += 6;
-        para(g, Component.translatable("ohm.ficha.energia"), x, y, PANEL - 18, 0xFFB8A8D8);
-    }
-
-    private String fmt(Holder<Attribute> a) {
-        return String.format("%.1f", player.getAttributeValue(a));
-    }
-
-    private int stat(GuiGraphics g, int x, int y, String key, String value) {
-        g.drawString(font, Component.translatable("ohm.ficha.atributo." + key), x, y, MUTED, false);
-        g.drawString(font, value, x + PANEL - 18 - font.width(value), y, INK, false);
-        g.fill(x, y + 9, x + PANEL - 18, y + 10, 0x303A2C1C);
-        return y + 12;
-    }
-
-    private void tecnicas(GuiGraphics g, int x, int y) {
-        g.drawString(font, Component.translatable("ohm.tecnica.corte"), x, y, 0xFFD8CCF5, false);
-        String key = OhmClient.TECHNIQUE.getTranslatedKeyMessage().getString();
-        g.drawString(font, "[" + key + "]", x + PANEL - 18 - font.width("[" + key + "]"), y, 0xFFA58AF0, false);
-        y += 11;
-        y = para(g, Component.translatable("ohm.tecnica.corte.desc"), x, y, PANEL - 18, 0xFFBDB09A) + 4;
-        int res = ClientState.resonance();
-        g.drawString(font, Component.translatable("ohm.tecnica.cargas"), x, y, MUTED, false);
-        for (int i = 0; i < Technique.MAX_CHARGES; i++) {
-            g.fill(x + 60 + i * 9, y + 1, x + 66 + i * 9, y + 7, i < res ? 0xFFA58AF0 : 0xFF2A2633);
-        }
-        y += 16;
-        g.drawString(font, Component.translatable("ohm.tecnica.manifestacao"), x, y, 0xFF6E6878, false);
-        y += 10;
-        para(g, Component.translatable("ohm.tecnica.manifestacao.desc"), x, y, PANEL - 18, 0xFF6E6878);
-    }
-
     @Override
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
-    }
-
-    /** Jornada: objetivo atual, estojo de poções com a tecla e a revisão do tutorial. */
-    private void jornada(GuiGraphics g, int x, int y) {
-        var j = ClientState.journey();
-        String obj = j == null ? null : j.objectiveKey();
-        g.drawString(font, Component.translatable("ohm.ficha.objetivo"), x, y, MUTED, false);
-        y += 10;
-        y = para(g, Component.translatable(obj == null ? "ohm.ficha.objetivo.livre" : obj), x, y, PANEL - 18, INK) + 8;
-        g.drawString(font, Component.translatable("ohm.ficha.estojo"), x, y, MUTED, false);
-        String k = OhmClient.GameBus.drinkBlocked() ? Component.translatable("ohm.ficha.tecla.conflito").getString()
-                : "[" + OhmClient.DRINK.getTranslatedKeyMessage().getString() + "]";
-        g.drawString(font, k, x + PANEL - 18 - font.width(k), y, 0xFFE8A0A0, false);
-        y += 12;
-        int pots = ClientState.potions();
-        for (int i = 0; i < 3; i++) com.ohm.client.hud.OhmHud.flask(g, x + i * 16, y, i < pots, player.tickCount + i * 7);
-        y += 24;
-        para(g, Component.translatable("ohm.ficha.estojo.desc"), x, y, PANEL - 18, 0xFFBDB09A);
-    }
-
-    /**
-     * Equipamentos (0.6.5.1): lista o que está em cada espaço real. Os espaços em si ficam no centro, ao redor do
-     * retrato (nunca duplicados aqui); na tela estreita a aba mostra a página do retrato com eles.
-     */
-    private void equipamentos(GuiGraphics g, int x, int y) {
-        net.minecraft.world.entity.EquipmentSlot[] slots = {net.minecraft.world.entity.EquipmentSlot.MAINHAND,
-                net.minecraft.world.entity.EquipmentSlot.OFFHAND, net.minecraft.world.entity.EquipmentSlot.HEAD,
-                net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.entity.EquipmentSlot.LEGS,
-                net.minecraft.world.entity.EquipmentSlot.FEET};
-        for (var es : slots) {
-            g.drawString(font, Component.translatable("ohm.ficha.espaco." + es.getName()), x, y, MUTED, false);
-            ItemStack st = player.getItemBySlot(es);
-            String v = st.isEmpty() ? Component.translatable("ohm.ficha.espaco.vazio").getString() : st.getHoverName().getString();
-            int room = PANEL - 18 - 52;
-            if (font.width(v) > room) v = font.plainSubstrByWidth(v, room - 6) + "…";
-            g.drawString(font, v, x + PANEL - 18 - font.width(v), y, st.isEmpty() ? 0xFF6E6450 : INK, false);
-            g.fill(x, y + 9, x + PANEL - 18, y + 10, 0x303A2C1C);
-            y += 13;
-        }
-        y += 4;
-        para(g, Component.translatable("ohm.ficha.equipamentos.desc"), x, y, PANEL - 18, 0xFFBDB09A);
-    }
-
-    /** Teclas: as que a campanha usa, com o nome atual de cada uma, e o atalho para Controles. */
-    private void teclas(GuiGraphics g, int x, int y) {
-        var o = minecraft.options;
-        y = key(g, x, y, "ohm.tecla.pocao", OhmClient.DRINK);
-        y = key(g, x, y, "ohm.tecla.tecnica", OhmClient.TECHNIQUE);
-        y = key(g, x, y, "ohm.tecla.avancar", com.ohm.client.hud.Subtitles.ADVANCE);
-        y = key(g, x, y, "ohm.ficha.tecla.ataque", o.keyAttack);
-        y = key(g, x, y, "ohm.ficha.tecla.usar", o.keyUse);
-        if (com.ohm.compat.Compat.epicFight()) {
-            var d = com.ohm.client.hud.Subtitles.efMapping("dodge");
-            var m = com.ohm.client.hud.Subtitles.efMapping("mode");
-            y = key(g, x, y, "ohm.ficha.tecla.esquiva", d);
-            y = key(g, x, y, "ohm.ficha.tecla.modo", m);
-            key(g, x, y, "ohm.ficha.tecla.guarda", o.keyUse); // guarda/aparo do Epic Fight: segurar usar
-        }
-    }
-
-    private int key(GuiGraphics g, int x, int y, String label, net.minecraft.client.KeyMapping k) {
-        g.drawString(font, Component.translatable(label), x, y, MUTED, false);
-        String v = k == null ? "—" : "[" + k.getTranslatedKeyMessage().getString() + "]";
-        g.drawString(font, v, x + PANEL - 18 - font.width(v), y, INK, false);
-        g.fill(x, y + 9, x + PANEL - 18, y + 10, 0x303A2C1C);
-        return y + 13;
     }
 
     @Override
@@ -447,11 +546,52 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
             if (mouseX >= r[0] && mouseX < r[2] && mouseY >= r[1] && mouseY < r[3]) {
                 if (tab != i) {
                     tab = i;
+                    focus = -1;
+                    scroll = 0;
+                    keyFocus = false;
                     layoutSlots(); // na tela estreita os espaços entram/saem com a página
                 }
                 return true;
             }
         }
         return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double dx, double dy) {
+        if (mouseX >= leftPos && mouseX < leftPos + PANEL && mouseY >= contentTop && mouseY < contentBottom && !(compact && tab == T_EQUIP)) {
+            scroll = Math.max(0, scroll - (int) Math.round(dy * 12));
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, dx, dy);
+    }
+
+    @Override
+    public void mouseMoved(double mouseX, double mouseY) {
+        keyFocus = false; // o mouse volta a mandar no foco
+        super.mouseMoved(mouseX, mouseY);
+    }
+
+    /** Setas: foco por teclado nas linhas (a lista rola até a linha focada); Tab troca de aba. */
+    @Override
+    public boolean keyPressed(int key, int scan, int mods) {
+        if ((key == org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN || key == org.lwjgl.glfw.GLFW.GLFW_KEY_UP) && !rows.isEmpty() && tab != T_EQUIP) {
+            keyFocus = true;
+            focus = Math.floorMod(focus + (key == org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN ? 1 : -1), rows.size());
+            if (heights != null && focus < heights.length) {
+                int top = rowY(focus) + scroll - contentTop, area = contentBottom - contentTop;
+                if (top < scroll) scroll = top;
+                else if (top + heights[focus] > scroll + area) scroll = top + heights[focus] - area;
+            }
+            return true;
+        }
+        if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_TAB) {
+            tab = (tab + ((mods & org.lwjgl.glfw.GLFW.GLFW_MOD_SHIFT) != 0 ? TABS.length - 1 : 1)) % TABS.length;
+            focus = -1;
+            scroll = 0;
+            layoutSlots();
+            return true;
+        }
+        return super.keyPressed(key, scan, mods);
     }
 }

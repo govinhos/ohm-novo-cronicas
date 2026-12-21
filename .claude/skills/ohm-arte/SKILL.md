@@ -9,3 +9,6 @@ Consulte GPT/03-DIRECAO-ARTISTICA/IDENTIDADE.md e a prancha necessária em GPT/1
 - Para viajantes, acompanhe a aparência escolhida do editor ao assento, à caminhada e à luta. Use Sylvari, Miri e Tauren para raciocinar sobre proporções extremas e encaixes.
 - Procure materiais existentes em client/render/art/Mat e a origem das texturas em tools. Quando houver gerador, mantenha fonte e recurso final coerentes. Evite gravar a iluminação de um único plano em uma textura reutilizada.
 - O âmbar da lanterna reaparece nas janelas. Em combate, a abertura física das placas distingue a vulnerabilidade da luz ambiente.
+
+## Lição 0.6.7 (parecer 014): barras coladas
+- Causa: a barra do chefe era empurrada para a direita da vida e só descia abaixo de 120 de largura. Regra: meça as caixas inteiras (jogador e inimigo), centralize o inimigo na tela com 20 de folga; sem espaço, desça o conjunto inteiro 12 abaixo do jogador (`OhmHud.band`). Nunca comprima contra a borda.

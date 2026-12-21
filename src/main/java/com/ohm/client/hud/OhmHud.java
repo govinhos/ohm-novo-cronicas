@@ -287,7 +287,9 @@ public final class OhmHud {
             g.fill(sx, sy + 3, sx + 30, sy + 5, 0xFF202838);
             g.fill(sx, sy + 3, sx + Math.round(30 * air), sy + 5, 0xFF7FC8E8);
         }
-        topLeftRight = barX + 11 + barW + 8;
+        // 0.6.7 (doc 014 §1): caixa inteira do jogador (medalhão, vida, vigor e a linha de secundários com o fôlego).
+        int airEnd = p.getAirSupply() < p.getMaxAirSupply() ? sx + 30 : sx;
+        topLeftRight = Math.max(barX + 11 + barW, airEnd);
         topLeftBottom = sy + 10;
 
         // ---- inferior: poções (esquerda), cinto (centro), teclas (direita). Larguras pelo texto real.
@@ -308,7 +310,7 @@ public final class OhmHud {
                 dodgeLabel = Component.translatable(kind == 5 ? "ohm.hud.tecla.rolar" : "ohm.hud.tecla.esquivar").getString();
             }
             var mk = Subtitles.efMapping("mode");
-            if (mk != null) {
+            if (mk != null && !com.ohm.client.Controls.readiness()) { // 0.6.7: na prontidão não há troca manual
                 modeKey = mk.getTranslatedKeyMessage().getString();
                 modeLabel = Component.translatable(com.ohm.compat.EpicFightBridge.isCombat() ? "ohm.hud.tecla.explorar" : "ohm.hud.tecla.combate").getString();
             }
@@ -437,6 +439,18 @@ public final class OhmHud {
         }
     }
 
+    /**
+     * 0.6.7 (doc 014 §1): onde fica a caixa de um inimigo de largura {@code boxW}. Sempre centrada na tela; se a borda
+     * esquerda ficar a menos de 20 unidades da caixa do jogador, desce para uma faixa 12 abaixo dela. Nunca comprime
+     * contra a direita. Retorna {x, y, desceu}.
+     */
+    private static int[] band(int w, int boxW, int topY) {
+        int left = w / 2 - boxW / 2;
+        if (left - topLeftRight >= 20) return new int[] {left, topY, 0};
+        boxW = Math.min(boxW, w - 24);
+        return new int[] {w / 2 - boxW / 2, topLeftBottom + 12, 1};
+    }
+
     /** Barra do Devorador: vida, estado da cura (o ponto central do confronto) e o órgão exposto. */
     private static boolean boss(GuiGraphics g, Font font, Minecraft mc, LocalPlayer p, int w) {
         com.ohm.entity.Devorador dv = null;
@@ -444,13 +458,16 @@ public final class OhmHud {
             if (e.isAlive() && e.fighting()) dv = e;
         }
         if (dv == null) return false;
-        // 0.6.6 (doc 013 §5): nome e barra violeta no alto ao centro; se a vida ocupar a área, desce uma linha.
-        int bw = Mth.clamp(w / 2 - 20, 120, 300), x = w / 2 - bw / 2, y = 8;
-        if (x - 8 < topLeftRight) {
-            x = Math.max(topLeftRight, 12);
-            bw = Math.min(bw, w - x - 12);
-            if (bw < 120) { x = w / 2 - Math.min(300, w - 24) / 2; bw = Math.min(300, w - 24); y = topLeftBottom + 4; }
-        }
+        // 0.6.7 (doc 014 §1): caixa inteira do chefe (nome ampliado, losangos, barra e estado do órgão) centrada na
+        // TELA; se não sobrar 20 unidades até a caixa do jogador, o conjunto inteiro desce para baixo dela (+12).
+        Component nm = Component.translatable("entity.ohm.devorador_ecos");
+        int bw = Mth.clamp(w / 2 - 20, 120, 300);
+        int statusW = Math.max(font.width(Component.translatable("ohm.hud.boss.orgao")),
+                Math.max(font.width(Component.translatable("ohm.hud.boss.bloqueada")), font.width(Component.translatable("ohm.hud.boss.cura"))));
+        int boxW = Math.max(bw + 16, Math.max(Math.round(font.width(nm) * 1.25f), statusW));
+        int[] at = band(w, boxW, 8);
+        if (at[2] == 1) bw = Math.min(bw, w - 40);
+        int x = w / 2 - bw / 2, y = at[1];
         int cx = x + bw / 2;
         Component name = Component.translatable("entity.ohm.devorador_ecos");
         g.pose().pushPose();
@@ -498,9 +515,10 @@ public final class OhmHud {
             focus = null;
             return;
         }
-        int bw = 180, x = w / 2 - bw / 2, y = 14;
-        if (x - 8 < topLeftRight) y = topLeftBottom + 4; // nunca por cima da vida
         Component name = focus.getDisplayName();
+        // 0.6.7: mesma regra do chefe (Sílex e Rastejantes): caixa medida, centrada na tela, ou inteira abaixo do jogador.
+        int boxW = Math.max(180, Math.max(font.width(name), font.width(Component.translatable("ohm.hud.postura_quebrada"))));
+        int bw = Math.min(180, w - 40), x = w / 2 - bw / 2, y = band(w, boxW, 14)[1];
         g.drawString(font, name, w / 2 - font.width(name) / 2, y, 0xFFE0D2B8, true);
         bar(g, x, y + 11, bw, 5, focus.getHealth() / focus.getMaxHealth(), 0, VIDA);
         float post = focus.posture() / Rastejante.MAX_POSTURE;
