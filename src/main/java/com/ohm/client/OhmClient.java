@@ -39,6 +39,14 @@ import org.lwjgl.glfw.GLFW;
 
 /** Arranque do cliente: teclas, céu de Eldhollow, ambiente sonoro e troca do inventário pela ficha. */
 public final class OhmClient {
+    private static int techHeld;
+    public static final int CHANNEL_TICKS = 7;
+
+    /** 0.7.0: progresso da canalização do Corte (0..1) para a HUD. */
+    public static float channelProgress() {
+        return techHeld > 0 ? Math.min(1f, techHeld / (float) CHANNEL_TICKS) : 0f;
+    }
+
     public static final KeyMapping TECHNIQUE = new KeyMapping("ohm.tecla.tecnica", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, "ohm.tecla.categoria");
     /** Beber uma dose do estojo (0.6.3, doc 009); remapeável. */
     public static final KeyMapping DRINK = new KeyMapping("ohm.tecla.pocao", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, "ohm.tecla.categoria");
@@ -80,8 +88,18 @@ public final class OhmClient {
             com.ohm.compat.EpicFightBridge.update(mc.player, InputGate.locked(),
                     mc.player.getMainHandItem().is(com.ohm.registry.OhmItems.ESPADA_VIAGEM.get()));
             boolean drinkClash = clashing;
-            while (TECHNIQUE.consumeClick()) {
-                if (!Cinema.active() && mc.screen == null) PacketDistributor.sendToServer(new Payloads.Action("technique", 0));
+            // 0.7.0 (doc 015 §3): toque = corte básico; segurar 0,35 s (7 ticks) canaliza 20 de Energia.
+            // Um gesto = uma ação: o pedido sai uma vez, ao soltar ou ao completar a canalização.
+            while (TECHNIQUE.consumeClick()) { /* o estado físico da tecla decide abaixo */ }
+            boolean free = !Cinema.active() && mc.screen == null && !InputGate.locked();
+            if (TECHNIQUE.isDown() && free) {
+                if (techHeld >= 0 && ++techHeld == CHANNEL_TICKS) {
+                    PacketDistributor.sendToServer(new Payloads.Action("technique", 1));
+                    techHeld = -1; // consumido: só volta após soltar
+                }
+            } else {
+                if (techHeld > 0 && free) PacketDistributor.sendToServer(new Payloads.Action("technique", 0));
+                techHeld = 0;
             }
             while (DRINK.consumeClick()) {
                 // Com a tecla em conflito, nunca dispara os dois efeitos: a poção espera o remapeamento.
@@ -104,16 +122,58 @@ public final class OhmClient {
          * 0.6.5.1 (doc 012 P1): a migração R→V/B/H/J roda no ClientTickEvent.Pre, antes do handleKeybinds do jogo
          * e dos ticks dos outros mods, e também ao entrar no mundo. Assim a primeira tecla R já não vale para os dois.
          */
-        @SubscribeEvent
+        @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.HIGHEST)
         public static void early(ClientTickEvent.Pre event) {
             Minecraft mc = Minecraft.getInstance();
             if (mc.options == null) return;
             clashing = drinkClash(mc);
+            if (mc.player != null && ClientState.inCampaign() && com.ohm.compat.Compat.epicFight()) {
+                // 0.7.0 (doc 015 §1): a troca de modo do Epic Fight não vale na campanha, mesmo remapeada.
+                com.ohm.compat.EpicFightBridge.swallowSwitch(com.ohm.client.hud.Subtitles.efMapping("mode"));
+                if (!keysChecked) {
+                    keysChecked = true;
+                    freeOhmKeys(mc);
+                }
+            }
+        }
+
+        private static boolean keysChecked;
+
+        /**
+         * 0.7.0 (doc 015 §1): G (Corte de Ressonância) e Z (Trocar ombro) não podem dividir tecla com outro comando.
+         * Comando alheio ainda no padrão dele e em conflito muda para a primeira tecla livre (X primeiro, para fixar
+         * alvo), pelo próprio jogo, com aviso local; escolha feita pelo jogador nunca é trocada, só avisada.
+         */
+        private static void freeOhmKeys(Minecraft mc) {
+            boolean changed = false;
+            for (KeyMapping mine : new KeyMapping[] {TECHNIQUE, ShoulderCam.SWAP}) {
+                if (mine.isUnbound()) continue;
+                for (KeyMapping k : mc.options.keyMappings) {
+                    if (k == mine || k == TECHNIQUE || k == ShoulderCam.SWAP || k == DRINK || k.isUnbound() || !k.same(mine)) continue;
+                    if (k.isDefault()) {
+                        int free = freeKey(mc, GLFW.GLFW_KEY_X, GLFW.GLFW_KEY_C, GLFW.GLFW_KEY_B, GLFW.GLFW_KEY_N, GLFW.GLFW_KEY_K, GLFW.GLFW_KEY_J);
+                        if (free < 0) continue;
+                        k.setKey(InputConstants.Type.KEYSYM.getOrCreate(free));
+                        changed = true;
+                        OhmMod.LOGGER.info("[OHM] tecla de {} movida para {} (conflito com {})", k.getName(), free, mine.getName());
+                        com.ohm.client.hud.Subtitles.say(1, "", net.minecraft.network.chat.Component.translatable("ohm.dica.tecla.movida",
+                                net.minecraft.network.chat.Component.translatable(k.getName()), k.getTranslatedKeyMessage(), mine.getTranslatedKeyMessage()).getString());
+                    } else {
+                        com.ohm.client.hud.Subtitles.say(1, "", net.minecraft.network.chat.Component.translatable("ohm.dica.tecla.conflito",
+                                net.minecraft.network.chat.Component.translatable(mine.getName()), net.minecraft.network.chat.Component.translatable(k.getName())).getString());
+                    }
+                }
+            }
+            if (changed) {
+                KeyMapping.resetMapping();
+                mc.options.save();
+            }
         }
 
         @SubscribeEvent
         public static void login(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn event) {
             clashWarned = false;
+            keysChecked = false;
             clashing = drinkClash(Minecraft.getInstance());
         }
 
@@ -151,7 +211,7 @@ public final class OhmClient {
             outer:
             for (int key : keys) {
                 for (KeyMapping k : mc.options.keyMappings) {
-                    if (k != DRINK && !k.isUnbound() && k.getKey().getType() == InputConstants.Type.KEYSYM && k.getKey().getValue() == key) continue outer;
+                    if (!k.isUnbound() && k.getKey().getType() == InputConstants.Type.KEYSYM && k.getKey().getValue() == key) continue outer;
                 }
                 return key;
             }

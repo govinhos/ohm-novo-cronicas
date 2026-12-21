@@ -85,6 +85,8 @@ public final class Subtitles {
         s = s.replace("{pocao}", name(com.ohm.client.OhmClient.DRINK))
              .replace("{ataque}", name(o.keyAttack))
              .replace("{usar}", name(o.keyUse))
+             .replace("{guarda}", efMapping("guard") != null ? name(efMapping("guard")) : name(o.keyUse))
+             .replace("{tecnica}", name(com.ohm.client.OhmClient.TECHNIQUE))
              .replace("{esquiva}", efKey("dodge", "ohm.tecla.sem_esquiva"))
              .replace("{modo}", efKey("switch", "ohm.tecla.sem_modo"));
         return Component.literal(s);
@@ -99,8 +101,13 @@ public final class Subtitles {
      * Os nomes da 21.17.3.1 são conferidos em ordem; se nenhum existir, a dica cita o padrão do mod.
      */
     public static net.minecraft.client.KeyMapping efMapping(String part) {
-        String[] ids = part.equals("dodge") ? new String[] {"key.epicfight.dodge"}
-                : new String[] {"key.epicfight.switch_mode", "key.epicfight.toggle_mode", "key.epicfight.mode"};
+        // 0.7.0: ids conferidos no jar do Epic Fight 21.17.3.1 (EpicFightKeyMappings).
+        String[] ids = switch (part) {
+            case "dodge" -> new String[] {"key.epicfight.dodge"};
+            case "guard" -> new String[] {"key.epicfight.guard"};
+            case "lock_on" -> new String[] {"key.epicfight.lock_on"};
+            default -> new String[] {"key.epicfight.switch_mode", "key.epicfight.toggle_mode", "key.epicfight.mode"};
+        };
         for (String id : ids) {
             for (net.minecraft.client.KeyMapping k : net.minecraft.client.Minecraft.getInstance().options.keyMappings) {
                 if (k.getName().equals(id)) return k;
@@ -119,7 +126,7 @@ public final class Subtitles {
     public static void say(int kind, String speaker, String key) {
         if (key.equals("ohm.tut.equipar") && com.ohm.compat.EpicFightBridge.isCombat()) return; // já em combate: pula
         // 0.6.7 (doc 014 §1): na prontidão não existe troca manual; a dica ensina o ataque com a arma.
-        if (key.equals("ohm.tut.equipar") && com.ohm.client.Controls.readiness()) key = "ohm.tut.equipar.prontidao";
+        if (key.equals("ohm.tut.equipar") && com.ohm.client.Controls.combatLocked()) key = "ohm.tut.equipar.prontidao";
         Line l = new Line(kind, speaker, key);
         switch (kind) {
             case 0 -> {

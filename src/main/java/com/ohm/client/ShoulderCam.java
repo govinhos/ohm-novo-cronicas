@@ -84,7 +84,14 @@ public final class ShoulderCam {
         boolean pressed = false;
         while (SWAP.consumeClick()) pressed = true;
         // Um toque inverte; repetição do teclado com a tecla segurada não conta.
-        if (pressed && !heldLast && mc.player != null && ClientState.inCampaign() && mc.screen == null) Controls.flipShoulder();
+        // 0.7.0 (doc 015 §1): fora de diálogo, cena e telas, Z sempre mostra o resultado: em outra perspectiva volta
+        // para a traseira e aplica o lado pedido. Em diálogo/cena o toque é ignorado (não fica guardado para depois).
+        boolean gameplay = mc.player != null && ClientState.inCampaign() && mc.screen == null && !InputGate.locked()
+                && Cinema.scene() == Cinema.Scene.NONE;
+        if (pressed && !heldLast && gameplay) {
+            Controls.flipShoulder();
+            if (mc.options.getCameraType() != CameraType.THIRD_PERSON_BACK) Cinema.userPerspective(CameraType.THIRD_PERSON_BACK);
+        }
         heldLast = SWAP.isDown() || pressed;
     }
 

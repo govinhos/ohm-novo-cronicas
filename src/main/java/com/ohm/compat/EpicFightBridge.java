@@ -51,7 +51,7 @@ public final class EpicFightBridge {
 
     /** Modo de combate agora? null se o perfil não está pronto. */
     private static Boolean combat(Object p) throws Exception {
-        Method is = find(p, "isEpicFightMode", "isBattleMode");
+        Method is = find(p, "isEpicFightMode"); // 0.7.0: conferido no jar 21.17.3.1 (isBattleMode não existe)
         return is == null ? null : Boolean.TRUE.equals(is.invoke(p));
     }
 
@@ -64,59 +64,77 @@ public final class EpicFightBridge {
         return true;
     }
 
+    /** 0.7.0: modo que o jogador tinha fora da campanha (restaurado ao sair dela), ou null se ainda não lido. */
+    private static Boolean external;
+    private static int cooldown;
+    private static boolean switchWarned;
+
     /**
      * Chamado uma vez por tick do cliente.
-     * @param player  jogador local (null fora de um mundo)
+     *
+     * 0.7.0 (doc 015 §1): na campanha, com o Epic Fight, o combate fica sempre ativo; não há seletor nem volta
+     * automática para a exploração. Só editor, balão, conversa, escolha, cena, morte e telas seguram o modo neutro, e
+     * ao soltar o combate volta. Uma troca feita por fora (tecla de modo, outro mod) é desfeita no tick seguinte.
+     * Fora da campanha, o modo que o jogador tinha antes é devolvido uma vez.
+     *
+     * @param player  jogador local (null fora de um mundo ou fora da campanha)
      * @param locked  editor, balão, conversa, escolha ou cena seguram a entrada
-     * @param holdingTravelSword  a espada da viagem está na mão principal
+     * @param holdingTravelSword  a espada da viagem está na mão principal (marca o aprendizado do tutorial)
      */
     public static void update(Object player, boolean locked, boolean holdingTravelSword) {
         if (!Compat.epicFight()) return;
-        if (player != owner) { // outro mundo, outro jogador ou renascimento: nada herdado da sessão anterior
+        if (player != owner) {
+            // Saiu da campanha com o mesmo jogador: devolve o modo de antes, uma vez.
+            if (player == null && owner != null && external != null && retryIn == 0) {
+                try { set(external); } catch (Throwable ignored) { }
+            }
             owner = player;
             held = wasCombat = pendingRestore = swordAsked = swordTried = false;
+            external = null;
         }
         if (retryIn > 0) { retryIn--; return; }
         if (player == null) return;
         try {
-            if (locked && !held) {
-                Object p = patch();
-                Boolean c = p == null ? null : combat(p);
-                wasCombat = Boolean.TRUE.equals(c) || pendingRestore;
-                pendingRestore = false;
-                if (Boolean.TRUE.equals(c)) set(false);
-                held = true;
-            } else if (!locked && held) {
-                held = false;
-                if (wasCombat && !set(true)) pendingRestore = true; // perfil ainda não pronto: tenta depois
-                wasCombat = false;
-            } else if (!locked && pendingRestore) {
-                if (set(true)) pendingRestore = false;
+            Object p = patch();
+            if (p == null) return; // perfil ainda carregando
+            Boolean c = combat(p);
+            if (c == null) return;
+            if (external == null) external = c;
+            boolean dead = player instanceof net.minecraft.world.entity.LivingEntity le && !le.isAlive();
+            boolean want = !locked && !dead;
+            if (cooldown > 0) cooldown--;
+            if (c != want && cooldown == 0) {
+                set(want);
+                cooldown = 6; // a confirmação do servidor leva alguns ticks: sem pedido por tick
             }
-            // Primeira vez com a espada da viagem na mão, fora de cena: entra em combate uma vez por personagem
-            // (o aprendizado fica no servidor, bit SWORD_MODE). Só é marcado depois de o modo confirmar.
-            // Se o jogador sair do modo depois, o OHM respeita (não volta a forçar).
+            held = !want;
+            // Aprendizado do tutorial: a primeira vez em combate com a espada da viagem.
             boolean learned = (com.ohm.client.ClientState.tutorial() & com.ohm.campaign.Tutorial.SWORD_MODE) != 0;
-            // 0.6.7: na prontidão o primeiro ataque com arma já entra em combate (CombatIntent); nada é forçado aqui.
-            if (!locked && holdingTravelSword && !learned && !com.ohm.client.Controls.readiness()) {
-                Object p = patch();
-                if (p != null) {
-                    Boolean c = combat(p);
-                    if (Boolean.TRUE.equals(c)) {
-                        if (!swordAsked) {
-                            swordAsked = true;
-                            net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.ohm.net.Payloads.Action("sword_mode", 0));
-                        }
-                    } else if (Boolean.FALSE.equals(c) && !swordTried) {
-                        swordTried = true; // uma tentativa por sessão; a confirmação vem no próximo tick
-                        set(true);
-                    }
-                }
+            if (want && holdingTravelSword && !learned && Boolean.TRUE.equals(c) && !swordAsked) {
+                swordAsked = true;
+                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.ohm.net.Payloads.Action("sword_mode", 0));
             }
             failures = 0;
         } catch (Throwable t) {
             retryIn = 200;
-            if (failures++ == 0) OhmMod.LOGGER.warn("[OHM] ponte com Epic Fight falhou ({}); nova tentativa em 10 s", t.toString());
+            if (failures++ == 0) {
+                OhmMod.LOGGER.warn("[OHM] ponte com Epic Fight falhou ({}); nova tentativa em 10 s", t.toString());
+                com.ohm.client.hud.Subtitles.say(1, "", "ohm.dica.ef.falha");
+            }
+        }
+    }
+
+    /**
+     * 0.7.0: a tecla de troca de modo do Epic Fight (mesmo remapeada) não faz nada na campanha. Os cliques são
+     * descartados antes dos ticks dos mods; se o Epic Fight agir por outro caminho, o próximo {@link #update} desfaz.
+     */
+    public static void swallowSwitch(net.minecraft.client.KeyMapping k) {
+        if (k == null) return;
+        boolean any = false;
+        while (k.consumeClick()) any = true;
+        if (any && !switchWarned) {
+            switchWarned = true;
+            com.ohm.client.hud.Subtitles.say(1, "", "ohm.dica.ef.sempre");
         }
     }
 
@@ -147,26 +165,6 @@ public final class EpicFightBridge {
         }
     }
 
-    /** 0.6.7 (doc 014 §1): prontidão pede o modo de combate (uma vez; a confirmação vem pelo {@link #isCombat}). */
-    public static boolean enterCombat() {
-        if (failed() || !Compat.epicFight() || held) return false;
-        try {
-            return set(true);
-        } catch (Throwable t) {
-            return false;
-        }
-    }
-
-    /** 0.6.7: volta ao repouso (exploração). Nunca durante um bloqueio de entrada: lá quem decide é {@link #update}. */
-    public static boolean leaveCombat() {
-        if (failed() || !Compat.epicFight() || held) return false;
-        try {
-            return set(false);
-        } catch (Throwable t) {
-            return false;
-        }
-    }
-
     /** O jogador local está no modo de combate do Epic Fight agora? */
     public static boolean isCombat() {
         if (failed() || !Compat.epicFight()) return false;
@@ -179,4 +177,38 @@ public final class EpicFightBridge {
     }
 
 
+
+    private static Object cameraApi;
+    private static boolean cameraMissing;
+
+    private static Object camera() throws Exception {
+        if (cameraApi == null && !cameraMissing) {
+            try {
+                cameraApi = Class.forName("yesman.epicfight.api.client.camera.EpicFightCameraAPI").getMethod("getInstance").invoke(null);
+            } catch (ClassNotFoundException | NoSuchMethodException e) {
+                cameraMissing = true;
+            }
+        }
+        return cameraApi;
+    }
+
+    private static boolean cameraFlag(String method) {
+        if (!Compat.epicFight() || cameraMissing) return false;
+        try {
+            Object c = camera();
+            return c != null && Boolean.TRUE.equals(c.getClass().getMethod(method).invoke(c));
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** 0.7.0: a trava de alvo do Epic Fight está ligada (EpicFightCameraAPI.isLockingOnTarget, conferido no jar). */
+    public static boolean lockingOn() {
+        return cameraFlag("isLockingOnTarget");
+    }
+
+    /** 0.7.0: a câmera em terceira pessoa própria do Epic Fight está ativa (isTPSMode)? */
+    public static boolean tpsMode() {
+        return cameraFlag("isTPSMode");
+    }
 }
