@@ -41,9 +41,13 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
     /** Tela estreita (GUI grande): abas no alto e uma página de cada vez (texto OU equipamento), nada sai da tela. */
     private boolean compact;
     private static final int RIGHT = 174, GAP = 6, TAB_W = 58, TAB_H = 18;
-    private net.minecraft.client.gui.components.Button replay, controls, mode;
+    private net.minecraft.client.gui.components.Button replay, controls;
     /** 0.6.7 (doc 014 §1): linhas da aba atual, foco (mouse ou setas), rolagem do conteúdo e área recortada. */
-    private record Row(Component label, String value, int color, Component detail) {}
+    private record Row(Component label, String value, int color, Component detail, boolean head) {
+        Row(Component label, String value, int color, Component detail) {
+            this(label, value, color, detail, false);
+        }
+    }
     private List<Row> rows = List.of();
     private int focus = -1, scroll, contentTop, contentBottom, detailTop;
     private boolean keyFocus;
@@ -52,7 +56,10 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
     private int tipX, tipY;
     /** Larguras do painel esquerdo e do centro: encolhem em telas estreitas (720p com escala 3). */
     private int PANEL = 162, MID = 104;
-    private static final int GOLD = 0xFFC9A55A, INK = 0xFFE8DCC0, MUTED = 0xFF9A8F78;
+    // 0.7.0 (doc 015 §4): carvão azulado, marfim no principal, cinza claro no secundário, ouro só no foco,
+    // jade/coral com símbolo para variação e violeta para inscrições.
+    private static final int GOLD = 0xFFD9B25F, INK = 0xFFF2E8D5, MUTED = 0xFFB4B8BE, DIM = 0xFF7C828C,
+            JADE_UP = 0xFF6FD39A, CORAL_DN = 0xFFF08A78, VIOLET = 0xFFB59CF2, RULE = 0x60707C90;
     private static final ResourceLocation SLOT = hud("slot"), CORNER = hud("corner"), PEDESTAL = hud("pedestal"), GLOW = hud("glow");
     private static Field SX, SY;
     private final Player player;
@@ -93,6 +100,15 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
         }
     }
 
+    /** 0.7.0 (doc 015 §4): Teclas ocupa toda a área útil, sem personagem nem bolsa. */
+    private boolean wide() {
+        return tab == T_TECLAS;
+    }
+
+    private int listW() {
+        return (wide() ? imageWidth : PANEL) - 18;
+    }
+
     private int midX() {
         return compact ? 0 : PANEL + GAP;
     }
@@ -128,26 +144,15 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
         boolean ef = com.ohm.compat.Compat.epicFight();
         controls = addRenderableWidget(net.minecraft.client.gui.components.Button.builder(Component.translatable("ohm.ficha.controles"),
                 b -> minecraft.setScreen(new net.minecraft.client.gui.screens.options.controls.KeyBindsScreen(this, minecraft.options)))
-                .bounds(leftPos + 8, fy, ef ? half : PANEL - 16, 18).build());
-        mode = addRenderableWidget(net.minecraft.client.gui.components.Button.builder(modeLabel(), b -> {
-                    com.ohm.client.Controls.setReadiness(!com.ohm.client.Controls.readiness());
-                    b.setMessage(modeLabel());
-                }).bounds(leftPos + 12 + half, fy, PANEL - 20 - half, 18)
-                .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("ohm.ficha.combate.desc"))).build());
-        mode.visible = false;
-        mode.active = ef;
+                .bounds(leftPos + 8, fy, Math.min(PANEL - 16, 150), 18).build());
         replay.visible = controls.visible = false;
         inventoryLabelX = -9999;
         layoutSlots();
     }
 
-    private static Component modeLabel() {
-        return Component.translatable(com.ohm.client.Controls.readiness() ? "ohm.ficha.combate.prontidao" : "ohm.ficha.combate.manual");
-    }
-
     /** Posição dos espaços reais (um lugar só para cada; nada duplicado). Na tela estreita, só na aba Equipamentos. */
     private void layoutSlots() {
-        boolean hide = compact && tab != T_EQUIP;
+        boolean hide = (compact && tab != T_EQUIP) || wide();
         int r = rightX() + 6;
         for (int i = 0; i < menu.slots.size(); i++) {
             Slot sl = menu.slots.get(i);
@@ -179,7 +184,7 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float pt) {
         // Sem o desfoque do Minecraft: escurece o mundo com um degradê quente.
-        g.fillGradient(0, 0, width, height, 0xB0080605, 0xE0040302);
+        g.fillGradient(0, 0, width, height, 0xB0070A0E, 0xE0030507);
         renderBg(g, pt, mouseX, mouseY);
     }
 
@@ -194,28 +199,26 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
     @Override
     protected void renderBg(GuiGraphics g, float pt, int mouseX, int mouseY) {
         int x = leftPos, y = topPos;
-        boolean showPanel = !compact || tab != T_EQUIP, showInv = !compact || tab == T_EQUIP;
+        boolean showPanel = !compact || tab != T_EQUIP, showInv = (!compact || tab == T_EQUIP) && !wide();
         RenderSystem.enableBlend();
-        if (showPanel) frame(g, x, y, PANEL, imageHeight);
+        if (showPanel) frame(g, x, y, wide() ? imageWidth : PANEL, imageHeight);
         if (showInv) {
             frame(g, x + midX(), y, MID, imageHeight);
             frame(g, x + rightX(), y, RIGHT, imageHeight);
         }
-        // Título no alto, como um cabeçalho de livro (na tela estreita o lugar é das abas).
-        Component t = Component.translatable("ohm.ficha.titulo");
-        if (!compact) g.drawString(font, t, x + imageWidth / 2 - font.width(t) / 2, y - 14, GOLD, true);
+        // 0.7.0: o título fica dentro da margem do painel (cabeçalho da aba); nada desenhado fora do quadro.
         tabs(g, x, y);
         if (showInv) inventoryView(g, x, y);
         if (!showPanel) {
-            replay.visible = controls.visible = mode.visible = false;
+            replay.visible = controls.visible = false;
             return;
         }
         int tx = x + 6;
         Component head = Component.translatable("ohm.ficha.aba." + TABS[tab]);
-        g.drawString(font, head, tx + 2, y + 10, GOLD, false);
-        g.fill(tx, y + 21, x + PANEL - 6, y + 22, 0x605A4422);
+        g.drawString(font, head, tx + 2, y + 10, INK, false);
+        g.fill(tx, y + 21, x + listW() + 12, y + 22, RULE);
         replay.visible = tab == T_JORNADA;
-        controls.visible = mode.visible = tab == T_TECLAS;
+        controls.visible = tab == T_TECLAS;
         boolean footer = replay.visible || controls.visible;
         // Rodapé fixo para ações; acima dele, o painel de detalhe do foco; o resto é a lista, recortada e rolável.
         int bottom = y + imageHeight - (footer ? 30 : 8);
@@ -228,18 +231,20 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
         }
         rows = rows(tab);
         if (focus >= rows.size()) focus = -1;
-        detailTop = bottom - Math.min(60, Math.max(30, (bottom - contentTop) / 3));
+        // Teclas: sem bloco de instrução repetido; a lista usa a área inteira.
+        detailTop = wide() ? bottom : bottom - Math.min(60, Math.max(30, (bottom - contentTop) / 3));
         contentBottom = detailTop - 4;
         list(g, tx + 2, mouseX, mouseY);
-        g.fill(tx, detailTop - 2, x + PANEL - 6, detailTop - 1, 0x605A4422);
         tip = null;
+        if (wide()) return;
+        g.fill(tx, detailTop - 2, x + PANEL - 6, detailTop - 1, RULE);
         Row f = focus >= 0 ? rows.get(focus) : null;
         Component d = f == null ? Component.translatable("ohm.ficha.foco.vazio") : f.detail() != null ? f.detail()
                 : Component.empty().append(f.label()).append(": ").append(f.value());
         List<FormattedCharSequence> dl = font.split(d, PANEL - 18);
         int room = Math.max(1, (bottom - detailTop) / 9);
         for (int i = 0; i < Math.min(room, dl.size()); i++) {
-            g.drawString(font, dl.get(i), tx + 2, detailTop + 1 + i * 9, f == null ? 0xFF6E6450 : 0xFFBDB09A, false);
+            g.drawString(font, dl.get(i), tx + 2, detailTop + 1 + i * 9, f == null ? DIM : MUTED, false);
         }
         if (dl.size() > room) {
             // Não cabe: o texto inteiro fica num balão junto ao foco (mouse ou teclado), nunca cortado sem leitura.
@@ -256,7 +261,8 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
 
     /** Altura de cada linha medida pela fonte ativa: rótulo e valor juntos, ou valor quebrado embaixo. */
     private int rowH(Row r) {
-        int w = PANEL - 18;
+        if (r.head()) return 15;
+        int w = listW();
         if (r.value().isEmpty() || font.width(r.label()) + font.width(r.value()) + 8 <= w) return 12;
         return 10 + font.split(Component.literal(r.value()), w - 6).size() * 9 + 3;
     }
@@ -273,7 +279,7 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
         for (int i = 0; i < rows.size(); i++) total += heights[i] = rowH(rows.get(i));
         int area = contentBottom - contentTop;
         scroll = Math.max(0, Math.min(scroll, total - area));
-        int w = PANEL - 18;
+        int w = listW();
         if (!keyFocus && mouseX >= x && mouseX < x + w && mouseY >= contentTop && mouseY < contentBottom) {
             for (int i = 0, yy = contentTop - scroll; i < rows.size(); yy += heights[i], i++) {
                 if (mouseY >= yy && mouseY < yy + heights[i]) focus = i;
@@ -284,8 +290,17 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
         for (int i = 0; i < rows.size(); i++) {
             Row r = rows.get(i);
             if (y + heights[i] > contentTop && y < contentBottom) {
-                if (i == focus) g.fill(x - 2, y - 1, x + w + 2, y + heights[i] - 2, 0x40C9A55A);
-                g.drawString(font, r.label(), x, y, i == focus ? 0xFFF2E6CC : MUTED, false);
+                if (r.head()) { // cabeçalho de grupo
+                    g.drawString(font, r.label(), x, y + 4, VIOLET, false);
+                    g.fill(x + font.width(r.label()) + 4, y + 8, x + w, y + 9, RULE);
+                    y += heights[i];
+                    continue;
+                }
+                if (i == focus) {
+                    g.fill(x - 2, y - 1, x + w + 2, y + heights[i] - 2, 0x30D9B25F);
+                    g.fill(x - 2, y - 1, x - 1, y + heights[i] - 2, GOLD);
+                }
+                g.drawString(font, r.label(), x, y, i == focus ? INK : MUTED, false);
                 if (heights[i] == 12) g.drawString(font, r.value(), x + w - font.width(r.value()), y, r.color(), false);
                 else {
                     int vy = y + 10;
@@ -294,14 +309,14 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
                         vy += 9;
                     }
                 }
-                g.fill(x, y + heights[i] - 3, x + w, y + heights[i] - 2, 0x303A2C1C);
+                g.fill(x, y + heights[i] - 3, x + w, y + heights[i] - 2, 0x20707C90);
             }
             y += heights[i];
         }
         g.disableScissor();
         if (total > area) { // barra de rolagem discreta
             int bh = Math.max(10, area * area / total), by = contentTop + (area - bh) * scroll / Math.max(1, total - area);
-            g.fill(x + w + 3, by, x + w + 5, by + bh, 0xA0C9A55A);
+            g.fill(x + w + 3, by, x + w + 5, by + bh, 0xA0B4B8BE);
         }
     }
 
@@ -326,13 +341,13 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
                 out.add(stat("alcance", fmt(Attributes.ENTITY_INTERACTION_RANGE), Attributes.ENTITY_INTERACTION_RANGE));
                 out.add(stat("armadura", fmt(Attributes.ARMOR), Attributes.ARMOR));
                 out.add(stat("movimento", String.format("%.2f b/s", player.getAttributeValue(Attributes.MOVEMENT_SPEED) * 43.17), Attributes.MOVEMENT_SPEED));
-                out.add(new Row(Component.translatable("ohm.ficha.atributo.energia"), tr("ohm.ficha.atributo.adormecida"), 0xFFB8A8D8,
+                out.add(new Row(Component.translatable("ohm.ficha.atributo.energia"), ClientState.energy() + " / 60", 0xFF7FA8F0,
                         Component.translatable("ohm.ficha.energia")));
             }
             case 3 -> {
                 String k = "[" + OhmClient.TECHNIQUE.getTranslatedKeyMessage().getString() + "]";
                 int res = ClientState.resonance();
-                out.add(new Row(Component.translatable("ohm.tecnica.corte"), k + " " + res + "/" + Technique.MAX_CHARGES, 0xFFA58AF0,
+                out.add(new Row(Component.translatable("ohm.tecnica.corte"), k + " " + res + "/" + Technique.MAX_CHARGES, VIOLET,
                         Component.translatable("ohm.tecnica.corte.desc")));
                 out.add(new Row(Component.translatable("ohm.tecnica.manifestacao"), "—", 0xFF6E6878,
                         Component.translatable("ohm.tecnica.manifestacao.desc")));
@@ -351,18 +366,28 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
                 out.add(new Row(Component.translatable("ohm.ficha.estojo"), k, 0xFFE8A0A0, Component.translatable("ohm.ficha.estojo.desc")));
             }
             default -> {
+                // 0.7.0 (doc 015 §4): ação à esquerda, tecla à direita, agrupadas por função.
                 var o = minecraft.options;
-                key(out, "ohm.ficha.tecla.ataque", o.keyAttack, com.ohm.client.Controls.readiness() ? "ohm.ficha.tecla.ataque.prontidao" : null);
-                key(out, "ohm.ficha.tecla.usar", o.keyUse, null);
-                key(out, "ohm.tecla.pocao", OhmClient.DRINK, null);
-                key(out, "ohm.tecla.tecnica", OhmClient.TECHNIQUE, null);
-                key(out, "ohm.tecla.ombro", com.ohm.client.ShoulderCam.SWAP, "ohm.ficha.tecla.ombro.desc");
-                if (com.ohm.compat.Compat.epicFight()) {
+                boolean ef = com.ohm.compat.Compat.epicFight();
+                group(out, "ohm.ficha.grupo.combate");
+                key(out, "ohm.ficha.tecla.ataque", o.keyAttack, null);
+                if (ef) {
+                    key(out, "ohm.ficha.tecla.guarda", com.ohm.client.hud.Subtitles.efMapping("guard"), null);
                     key(out, "ohm.ficha.tecla.esquiva", com.ohm.client.hud.Subtitles.efMapping("dodge"), null);
-                    key(out, "ohm.ficha.tecla.guarda", o.keyUse, null); // guarda/aparo do Epic Fight: segurar usar
-                    if (!com.ohm.client.Controls.readiness()) key(out, "ohm.ficha.tecla.modo", com.ohm.client.hud.Subtitles.efMapping("mode"), null);
+                    key(out, "ohm.ficha.tecla.alvo", com.ohm.client.hud.Subtitles.efMapping("lock_on"), null);
                 }
+                key(out, "ohm.tecla.tecnica", OhmClient.TECHNIQUE, null);
+                out.add(new Row(Component.translatable("ohm.ficha.tecla.canalizar"),
+                        "[" + OhmClient.TECHNIQUE.getTranslatedKeyMessage().getString() + "] " + tr("ohm.ficha.tecla.segurar"), INK, null));
+                group(out, "ohm.ficha.grupo.sobreviver");
+                key(out, "ohm.tecla.pocao", OhmClient.DRINK, null);
+                key(out, "ohm.ficha.tecla.usar", o.keyUse, null);
+                group(out, "ohm.ficha.grupo.camera");
+                key(out, "ohm.tecla.ombro", com.ohm.client.ShoulderCam.SWAP, null);
+                key(out, "ohm.ficha.tecla.perspectiva", o.keyTogglePerspective, null);
+                group(out, "ohm.ficha.grupo.conversa");
                 key(out, "ohm.tecla.avancar", com.ohm.client.hud.Subtitles.ADVANCE, null);
+                key(out, "ohm.ficha.tecla.ficha", o.keyInventory, null);
             }
         }
         return out;
@@ -393,34 +418,50 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
         return new Row(Component.translatable("ohm.ficha.atributo." + key), value, INK, d);
     }
 
+    private static void group(List<Row> out, String key) {
+        out.add(new Row(Component.translatable(key), "", INK, null, true));
+    }
+
     private void key(List<Row> out, String label, net.minecraft.client.KeyMapping k, String descKey) {
         String v = k == null ? "—" : "[" + k.getTranslatedKeyMessage().getString() + "]";
         out.add(new Row(Component.translatable(label), v, INK, descKey == null ? null : Component.translatable(descKey)));
     }
 
-    /** Equipamentos: o painel mostra só o item focado (nome, comparação com o que está em uso e descrição). */
+    /**
+     * Equipamentos (0.7.0, doc 015 §4): só o item focado mostra detalhe: nome, efeito principal e a comparação com o
+     * que está em uso, com símbolo e cor (▲ jade melhora, ▼ coral piora). Sem blocos de instrução repetidos.
+     */
     private void equipFocus(GuiGraphics g, int x, int top, int bottom) {
         ItemStack st = hoveredSlot != null ? hoveredSlot.getItem() : ItemStack.EMPTY;
         int w = PANEL - 18;
         if (st.isEmpty()) {
-            para(g, Component.translatable("ohm.ficha.equipamentos.desc"), x, top, w, 0xFF6E6450);
+            para(g, Component.translatable("ohm.ficha.equipamentos.desc"), x, top, w, DIM);
             return;
         }
         g.enableScissor(x - 2, top, x + w + 2, bottom);
-        int y = para(g, st.getHoverName(), x, top, w, 0xFFFFF0C8) + 3;
+        g.fill(x - 2, top - 1, x - 1, top + 9, GOLD);
+        int y = para(g, st.getHoverName(), x + 2, top, w - 2, INK) + 4;
+        List<Component> lines = st.getTooltipLines(Item.TooltipContext.of(player.level()), player, TooltipFlag.NORMAL);
+        Component main = null; // efeito principal: a primeira linha que não seja vazia nem só o cabeçalho de slot
+        for (int i = 1; i < lines.size(); i++) {
+            String t = lines.get(i).getString().trim();
+            if (!t.isEmpty() && !t.endsWith(":")) { main = lines.get(i); break; }
+        }
+        if (main != null) y = para(g, main, x, y, w, MUTED) + 3;
         var es = player.getEquipmentSlotForItem(st);
         ItemStack worn = player.getItemBySlot(es);
         if (!worn.isEmpty() && worn != st) {
-            y = para(g, Component.translatable("ohm.ficha.comparar", worn.getHoverName()), x, y, w, MUTED);
-            double dmg = sum(st, es, Attributes.ATTACK_DAMAGE) - sum(worn, es, Attributes.ATTACK_DAMAGE);
-            double arm = sum(st, es, Attributes.ARMOR) - sum(worn, es, Attributes.ARMOR);
-            if (Math.abs(dmg) > 0.01) y = para(g, Component.translatable("ohm.ficha.comparar.dano", String.format("%+.1f", dmg)), x, y, w, dmg > 0 ? 0xFF9BD08A : 0xFFE08A7A);
-            if (Math.abs(arm) > 0.01) y = para(g, Component.translatable("ohm.ficha.comparar.armadura", String.format("%+.1f", arm)), x, y, w, arm > 0 ? 0xFF9BD08A : 0xFFE08A7A);
-            y += 3;
+            y = para(g, Component.translatable("ohm.ficha.comparar", worn.getHoverName()), x, y, w, DIM);
+            y = delta(g, "ohm.ficha.comparar.dano", sum(st, es, Attributes.ATTACK_DAMAGE) - sum(worn, es, Attributes.ATTACK_DAMAGE), x, y, w);
+            y = delta(g, "ohm.ficha.comparar.armadura", sum(st, es, Attributes.ARMOR) - sum(worn, es, Attributes.ARMOR), x, y, w);
         }
-        List<Component> lines = st.getTooltipLines(Item.TooltipContext.of(player.level()), player, TooltipFlag.NORMAL);
-        for (int i = 1; i < lines.size() && y < bottom; i++) y = para(g, lines.get(i), x, y, w, 0xFFBDB09A);
         g.disableScissor();
+    }
+
+    private int delta(GuiGraphics g, String key, double d, int x, int y, int w) {
+        if (Math.abs(d) <= 0.01) return y;
+        String sym = d > 0 ? "\u25B2 " : "\u25BC ";
+        return para(g, Component.literal(sym).append(Component.translatable(key, String.format("%+.1f", d))), x, y, w, d > 0 ? JADE_UP : CORAL_DN);
     }
 
     private static double sum(ItemStack s, net.minecraft.world.entity.EquipmentSlot es, Holder<Attribute> a) {
@@ -448,16 +489,16 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
             boolean sel = i == tab;
             int[] r = tabRect(i);
             int bx = compact || sel ? r[0] : r[0] + 4, by = r[1], ex = r[2], ey = r[3];
-            g.fill(bx, by, ex, ey, sel ? 0xF03A2C1C : 0xE01A1511);
-            if (compact) g.fill(bx, ey - 2, ex, ey, sel ? GOLD : 0xFF4A3B28);
-            else g.fill(bx, by, bx + 2, ey, sel ? GOLD : 0xFF4A3B28);
-            g.fill(bx, by, ex, by + 1, 0x805A4422);
+            g.fill(bx, by, ex, ey, sel ? 0xF0262D3A : 0xE0141820);
+            if (compact) g.fill(bx, ey - 2, ex, ey, sel ? GOLD : 0xFF3A4252);
+            else g.fill(bx, by, bx + 2, ey, sel ? GOLD : 0xFF3A4252);
+            g.fill(bx, by, ex, by + 1, RULE);
             int inner = ex - bx - 6;
             float sc = Math.min(1f, inner / (float) font.width(c));
             g.pose().pushPose();
             g.pose().translate(compact ? bx + (ex - bx - font.width(c) * sc) / 2f : bx + 5, by + (ey - by - 8 * sc) / 2f, 0);
             g.pose().scale(sc, sc, 1);
-            g.drawString(font, c, 0, 0, sel ? 0xFFFFF0C8 : MUTED, false);
+            g.drawString(font, c, 0, 0, sel ? INK : MUTED, false);
             g.pose().popPose();
         }
     }
@@ -475,26 +516,26 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
         g.blit(PEDESTAL, cx + 18, foot, 68, 20, 0f, 0f, 384, 112, 384, 112);
         InventoryScreen.renderEntityInInventoryFollowsMouse(g, cx + 26, y + 26, cx + MID - 26, foot + 16, 44, 0.0625f, mx, my, player);
         Component eq = Component.translatable("ohm.ficha.equipamento");
-        g.drawString(font, eq, cx + MID / 2 - font.width(eq) / 2, y + 12, GOLD, false);
-        g.fill(cx + 12, y + 24, cx + MID - 12, y + 25, 0x605A4422);
+        g.drawString(font, eq, cx + MID / 2 - font.width(eq) / 2, y + 12, INK, false);
+        g.fill(cx + 12, y + 24, cx + MID - 12, y + 25, RULE);
         // Direita: rótulos e detalhes do item sob o cursor.
         int rx = x + rightX() + 6;
-        g.drawString(font, Component.translatable("ohm.ficha.bolsa"), rx, y + 22, GOLD, false);
-        g.drawString(font, Component.translatable("ohm.ficha.cinto"), rx, y + 34 + 3 * 18 + 6, GOLD, false);
-        if (compact || tab != T_EQUIP) details(g, rx, y + 34 + 4 * 18 + 26); // na aba Equipamentos o foco vai ao painel
+        g.drawString(font, Component.translatable("ohm.ficha.bolsa"), rx, y + 22, MUTED, false);
+        g.drawString(font, Component.translatable("ohm.ficha.cinto"), rx, y + 34 + 3 * 18 + 6, MUTED, false);
+        if (compact) details(g, rx, y + 34 + 4 * 18 + 26); // fora da tela estreita o foco vai ao painel da esquerda
     }
 
     private void details(GuiGraphics g, int x, int y) {
-        g.fill(x, y - 6, x + RIGHT - 12, y - 5, 0x605A4422);
+        g.fill(x, y - 6, x + RIGHT - 12, y - 5, RULE);
         ItemStack st = hoveredSlot != null ? hoveredSlot.getItem() : ItemStack.EMPTY;
         if (st.isEmpty()) {
-            para(g, Component.translatable("ohm.ficha.detalhes.vazio"), x, y, RIGHT - 12, 0xFF6E6450);
+            para(g, Component.translatable("ohm.ficha.detalhes.vazio"), x, y, RIGHT - 12, DIM);
             return;
         }
         List<Component> lines = st.getTooltipLines(Item.TooltipContext.of(player.level()), player, TooltipFlag.NORMAL);
         int maxY = topPos + imageHeight - 10;
         for (int i = 0; i < lines.size() && y < maxY; i++) {
-            y = para(g, lines.get(i), x, y, RIGHT - 12, i == 0 ? 0xFFFFF0C8 : 0xFFBDB09A) + (i == 0 ? 3 : 0);
+            y = para(g, lines.get(i), x, y, RIGHT - 12, i == 0 ? INK : MUTED) + (i == 0 ? 3 : 0);
         }
     }
 
@@ -506,8 +547,8 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
 
     private void frame(GuiGraphics g, int x, int y, int w, int h) {
         g.fill(x - 2, y - 2, x + w + 2, y + h + 2, 0xE0000000);
-        g.fillGradient(x, y, x + w, y + h, 0xF01C1612, 0xF00E0B09);
-        g.renderOutline(x - 1, y - 1, w + 2, h + 2, 0xFF3A2C18);
+        g.fillGradient(x, y, x + w, y + h, 0xF41A1F27, 0xF40F1218);
+        g.renderOutline(x - 1, y - 1, w + 2, h + 2, 0xFF2E3644);
         // Cantos ornamentados (a mesma textura girada em cada canto).
         int c = 14;
         corner(g, x - 2, y - 2, c, 0);
@@ -559,7 +600,7 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double dx, double dy) {
-        if (mouseX >= leftPos && mouseX < leftPos + PANEL && mouseY >= contentTop && mouseY < contentBottom && !(compact && tab == T_EQUIP)) {
+        if (mouseX >= leftPos && mouseX < leftPos + listW() + 18 && mouseY >= contentTop && mouseY < contentBottom && !(compact && tab == T_EQUIP)) {
             scroll = Math.max(0, scroll - (int) Math.round(dy * 12));
             return true;
         }
@@ -577,7 +618,9 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
     public boolean keyPressed(int key, int scan, int mods) {
         if ((key == org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN || key == org.lwjgl.glfw.GLFW.GLFW_KEY_UP) && !rows.isEmpty() && tab != T_EQUIP) {
             keyFocus = true;
-            focus = Math.floorMod(focus + (key == org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN ? 1 : -1), rows.size());
+            int dir = key == org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN ? 1 : -1;
+            focus = Math.floorMod(focus + dir, rows.size());
+            if (rows.get(focus).head()) focus = Math.floorMod(focus + dir, rows.size()); // cabeçalho não recebe foco
             if (heights != null && focus < heights.length) {
                 int top = rowY(focus) + scroll - contentTop, area = contentBottom - contentTop;
                 if (top < scroll) scroll = top;

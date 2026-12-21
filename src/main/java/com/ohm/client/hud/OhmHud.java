@@ -47,7 +47,30 @@ public final class OhmHud {
 
     @SubscribeEvent
     public static void hide(RenderGuiLayerEvent.Pre event) {
-        if (ClientState.inCampaign() && HIDDEN.contains(event.getName())) event.setCanceled(true);
+        if (!ClientState.inCampaign()) return;
+        ResourceLocation n = event.getName();
+        if (HIDDEN.contains(n)) {
+            event.setCanceled(true);
+            return;
+        }
+        // Ficha aberta: o HUD do mundo fica suspenso (doc 015 §4).
+        if (Minecraft.getInstance().screen instanceof com.ohm.client.ficha.FichaScreen) {
+            event.setCanceled(true);
+            return;
+        }
+        // 0.7.0 (doc 015 §4): indicadores do Epic Fight duplicados (vigor, modo, alvo) somem só enquanto a HUD do
+        // OHM aparece; cada camada é registrada uma vez no log antes de esconder, para conferir o que foi oculto.
+        if ("epicfight".equals(n.getNamespace()) && ohmHudShown()) {
+            if (EF_LAYERS.add(n)) OhmMod.LOGGER.info("[OHM] HUD: camada do Epic Fight ocultada: {}", n);
+            event.setCanceled(true);
+        }
+    }
+
+    private static final java.util.Set<ResourceLocation> EF_LAYERS = new java.util.HashSet<>();
+
+    private static boolean ohmHudShown() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.player != null && !Cinema.active() && !mc.options.hideGui && ClientState.journey().stage() >= JourneyData.FREE;
     }
 
     /** Balões de item com as cores do OHM (pergaminho escuro e fio dourado) dentro da campanha. */
@@ -64,6 +87,7 @@ public final class OhmHud {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer p = mc.player;
         if (p == null || !ClientState.inCampaign() || Cinema.active() || mc.options.hideGui || p.isSpectator()) return;
+        if (mc.screen instanceof com.ohm.client.ficha.FichaScreen) return; // doc 015 §4: ficha suspende o HUD do mundo
         JourneyData j = ClientState.journey();
         if (j.stage() < JourneyData.FREE) return;
         GuiGraphics g = event.getGuiGraphics();
@@ -170,7 +194,7 @@ public final class OhmHud {
     // ------------------------------------------------------------------ 0.6.6: HUD da prancha combate-01 (doc 013 §5)
     /** Paleta da prancha: fundo azul quase preto, filetes de latão, texto marfim, vida rubi, vigor verde, chefe violeta. */
     private static final int BG = 0xE00C1020, BRASS = 0xFFB48C4C, BRASS_DK = 0xFF5C4526, IVORY = 0xFFF2E6CC,
-            RUBY = 0xD0283C, JADE = 0x2FCF7A, AMETHYST = 0x9B3CF0;
+            RUBY = 0xD0283C, JADE = 0x2FCF7A, ENERGY_BLUE = 0x4F86E8, AMETHYST = 0x9B3CF0;
     /** Canto superior esquerdo ocupado pelo medalhão e pelas barras (o chefe desce se colidir). */
     private static int topLeftRight = 0, topLeftBottom = 0;
 
@@ -237,10 +261,15 @@ public final class OhmHud {
 
     private static int keyCapW(Font font, String key) { return Math.max(11, font.width(key) + 6); }
 
+    /**
+     * 0.7.0 (doc 015 §4, prancha HUD/combate-01): o centro fica livre para os sinais do inimigo.
+     * Inferior esquerdo: medalhão + vida rubi, vigor jade e Energia azul, e um único frasco com o número restante.
+     * Inferior direito: a técnica com três entalhes de carga no próprio ícone. Centro inferior: cinto compacto,
+     * que se recolhe com inimigo por perto e volta ao trocar de item.
+     */
     private static void composition(GuiGraphics g, Font font, LocalPlayer p, int w, int h, float pt) {
         RenderSystem.enableBlend();
         float time = p.tickCount + pt;
-        // Vida: dano pisca e deixa um rastro claro; cura brilha em ouro.
         float hpNow = p.getHealth();
         if (lastHp >= 0 && hpNow < lastHp - 0.01f) flash = 1;
         if (lastHp >= 0 && hpNow > lastHp + 0.01f) heal = 1;
@@ -258,164 +287,123 @@ public final class OhmHud {
             g.blit(VIGNETTE, 0, 0, w, h, 0f, 0f, 256, 144, 256, 144);
             g.setColor(1, 1, 1, 1);
         }
-        // ---- superior esquerdo: medalhão, vida rubi, vigor verde (real do Epic Fight), indicadores secundários.
-        int mx = 18, my = 18;
+        // O alto fica todo para o chefe e os inimigos: a regra de faixa (band) passa a centrar sempre.
+        topLeftRight = 0;
+        topLeftBottom = 0;
+
+        // ---- inferior esquerdo: medalhão, três barras e o frasco.
+        int barW = Mth.clamp(w / 5, 80, 130);
+        int mx = 22, my = h - 26;
         medallion(g, mx, my, time);
-        int barX = mx + 20, barW = Mth.clamp(w / 4, 90, 150);
+        int bx = mx + 20;
+        heart(g, bx, my - 15);
+        longBar(g, bx + 11, my - 14, barW, 5, hp, shownHp, heal > flash ? 0xE8C878 : RUBY);
         float stamina = com.ohm.compat.EpicFightBridge.stamina();
-        heart(g, barX, my - 11);
-        longBar(g, barX + 11, my - 10, barW, 5, hp, shownHp, heal > flash ? 0xE8C878 : RUBY);
-        int bottom = my - 2;
         if (stamina >= 0) {
-            feather(g, barX, my + 2);
-            longBar(g, barX + 11, my + 3, barW, 4, stamina, 0, JADE);
-            bottom = my + 10;
+            boolean denied = p.tickCount - com.ohm.client.CombatIntent.deniedAt < 10; // golpe negado por falta de vigor
+            feather(g, bx, my - 4);
+            longBar(g, bx + 11, my - 3, Math.round(barW * 0.85f), 4, stamina, 0, denied && (p.tickCount / 2) % 2 == 0 ? 0xE05050 : JADE);
         }
-        // Secundários, só quando existem: armadura, Aethr com a espada na mão, fôlego debaixo d'água.
-        int sx = barX + 11, sy = Math.max(bottom, my + 13) + 3;
+        float energy = ClientState.energy() / 60f;
+        g.drawString(font, "\u2726", bx + 1, my + 5, 0xFF7FA8F0, true);
+        longBar(g, bx + 11, my + 7, Math.round(barW * 0.7f), 3, energy, 0, ENERGY_BLUE);
+        // Frasco único: só o número restante; vazio escurece, mostra 0 e não anima.
+        int pots = ClientState.potions();
+        boolean blocked = com.ohm.client.OhmClient.GameBus.drinkBlocked();
+        int fx = bx + 11 + barW + 10, fy = my - 14;
+        panel(g, fx - 3, fy - 2, 30, 28);
+        if (pots == 0) g.setColor(0.35f, 0.35f, 0.4f, 1f);
+        flask(g, fx, fy, pots > 0, pots > 0 ? time : 0);
+        g.setColor(1, 1, 1, 1);
+        g.drawString(font, String.valueOf(pots), fx + 17, fy + 14, pots > 0 ? IVORY : 0xFF6A6A70, true);
+        String drinkKey = blocked ? "!" : com.ohm.client.OhmClient.DRINK.getTranslatedKeyMessage().getString();
+        if (font.width(drinkKey) > 20) drinkKey = font.plainSubstrByWidth(drinkKey, 16) + "\u2026";
+        if (blocked) g.drawString(font, drinkKey, fx + 22, fy - 1, 0xFFFF9090, true);
+        else if (pots > 0) keyCap(g, font, drinkKey, fx + 4, fy - 15);
         int armor = p.getArmorValue();
-        if (armor > 0) { g.drawString(font, "\u25C6" + armor, sx, sy, 0xFFA9BAC8, true); sx += font.width("\u25C6" + armor) + 8; }
+        if (armor > 0) g.drawString(font, "\u25C6" + armor, mx - 14, my - 30, 0xFFA9BAC8, true);
+        if (p.getAirSupply() < p.getMaxAirSupply()) {
+            float air = Math.max(0, p.getAirSupply() / (float) p.getMaxAirSupply());
+            int ax = bx + 11, ay = my - 22;
+            g.fill(ax, ay, ax + 30, ay + 2, 0xFF202838);
+            g.fill(ax, ay, ax + Math.round(30 * air), ay + 2, 0xFF7FC8E8);
+        }
+
+        // ---- inferior direito: a técnica, com três entalhes e a tecla; a canalização enche a faixa de cima.
         boolean holding = p.getMainHandItem().is(OhmItems.ESPADA_VIAGEM.get());
         int res = ClientState.resonance();
         boolean full = res >= Technique.MAX_CHARGES;
+        int ts = 24, tx = w - ts - 14, ty = h - ts - 18;
         if (holding) {
-            for (int i = 0; i < Technique.MAX_CHARGES; i++) diamond(g, sx + 3 + i * 9, sy + 4, 3, i < res ? 0xFF000000 | AETHR : 0xFF2A2633);
-            sx += Technique.MAX_CHARGES * 9 + 6;
+            float ch = OhmClient.channelProgress();
+            if (full || ch > 0) {
+                g.setColor(0.65f, 0.54f, 0.94f, ch > 0 ? 0.35f + 0.5f * ch : 0.35f + 0.2f * Mth.sin(time * 0.3f));
+                img(g, GLOW, tx - 10, ty - 10, ts + 20, ts + 20);
+                g.setColor(1, 1, 1, 1);
+            }
+            img(g, full ? TECH_LIT : TECH, tx, ty, ts, ts);
+            for (int i = 0; i < Technique.MAX_CHARGES; i++) { // entalhes integrados na borda inferior do ícone
+                int nx = tx + 3 + i * 7;
+                g.fill(nx, ty + ts - 4, nx + 5, ty + ts - 2, i < res ? 0xFF000000 | AETHR : 0xFF2A2633);
+            }
+            if (ch > 0) g.fill(tx, ty - 3, tx + Math.round(ts * ch), ty - 2, 0xFF7FA8F0); // 0,35 s segurando = canalizado
+            String key = OhmClient.TECHNIQUE.getTranslatedKeyMessage().getString();
+            keyCap(g, font, key, tx + ts / 2 - keyCapW(font, key) / 2, ty + ts + 2);
+            // Esquiva real do Epic Fight, compacta, à esquerda da técnica.
+            if (com.ohm.compat.Compat.epicFight()) {
+                var dk = Subtitles.efMapping("dodge");
+                int kind = (ClientState.tutorial() >> 16) & 7; // 5 = ROLL, 6 = OTHER
+                if (dk != null && (kind == 5 || kind == 6)) {
+                    String k = dk.getTranslatedKeyMessage().getString();
+                    String lab = Component.translatable(kind == 5 ? "ohm.hud.tecla.rolar" : "ohm.hud.tecla.esquivar").getString();
+                    int lx = tx - 10 - (keyCapW(font, k) + 4 + font.width(lab));
+                    keyCap(g, font, k, lx, ty + 8);
+                    g.drawString(font, lab, lx + keyCapW(font, k) + 4, ty + 10, 0xFFB8B4AC, true);
+                }
+            }
         }
-        if (p.getAirSupply() < p.getMaxAirSupply()) {
-            float air = Math.max(0, p.getAirSupply() / (float) p.getMaxAirSupply());
-            g.fill(sx, sy + 3, sx + 30, sy + 5, 0xFF202838);
-            g.fill(sx, sy + 3, sx + Math.round(30 * air), sy + 5, 0xFF7FC8E8);
-        }
-        // 0.6.7 (doc 014 §1): caixa inteira do jogador (medalhão, vida, vigor e a linha de secundários com o fôlego).
-        int airEnd = p.getAirSupply() < p.getMaxAirSupply() ? sx + 30 : sx;
-        topLeftRight = Math.max(barX + 11 + barW, airEnd);
-        topLeftBottom = sy + 10;
 
-        // ---- inferior: poções (esquerda), cinto (centro), teclas (direita). Larguras pelo texto real.
-        int n = 9, s = 20, beltW = n * s, y = h - s - 8, x0 = w / 2 - beltW / 2;
-        int pots = ClientState.potions();
-        boolean blocked = com.ohm.client.OhmClient.GameBus.drinkBlocked();
-        String drinkKey = blocked ? "!" : com.ohm.client.OhmClient.DRINK.getTranslatedKeyMessage().getString();
-        if (font.width(drinkKey) > 26) drinkKey = font.plainSubstrByWidth(drinkKey, 22) + "\u2026";
-        String count = pots + "/3";
-        int potW = 8 + 3 * 15 + 6 + 1 + 6 + font.width(count) + 6 + keyCapW(font, drinkKey) + 8;
-        // Teclas reais do Epic Fight; o rótulo da esquiva é o da esquiva equipada (sem esquiva: a dica some).
-        String dodgeLabel = null, dodgeKey = null, modeLabel = null, modeKey = null;
-        if (com.ohm.compat.Compat.epicFight()) {
-            int kind = (ClientState.tutorial() >> 16) & 7; // 5 = ROLL, 6 = OTHER (ordem de EpicFightServer.Dodge + 1)
-            var dk = Subtitles.efMapping("dodge");
-            if (dk != null && (kind == 5 || kind == 6)) {
-                dodgeKey = dk.getTranslatedKeyMessage().getString();
-                dodgeLabel = Component.translatable(kind == 5 ? "ohm.hud.tecla.rolar" : "ohm.hud.tecla.esquivar").getString();
-            }
-            var mk = Subtitles.efMapping("mode");
-            if (mk != null && !com.ohm.client.Controls.readiness()) { // 0.6.7: na prontidão não há troca manual
-                modeKey = mk.getTranslatedKeyMessage().getString();
-                modeLabel = Component.translatable(com.ohm.compat.EpicFightBridge.isCombat() ? "ohm.hud.tecla.explorar" : "ohm.hud.tecla.combate").getString();
-            }
-        }
-        int keysW = 0;
-        if (dodgeLabel != null) keysW += keyCapW(font, dodgeKey) + 4 + font.width(dodgeLabel) + 10;
-        if (modeLabel != null) keysW += keyCapW(font, modeKey) + 4 + font.width(modeLabel) + 10;
-        if (keysW > 0) keysW += 6;
-        // Falta espaço: as poções sobem para uma linha própria; depois as dicas de tecla se recolhem.
-        boolean potsAbove = 8 + potW + 8 + beltW + 8 + keysW + 8 > w;
-        if (potsAbove) x0 = Math.max(8, w / 2 - beltW / 2);
-        int beltRight = x0 + beltW + 8 + (potsAbove && !p.getOffhandItem().isEmpty() ? s + 12 : 0);
-        boolean showKeys = keysW > 0 && w - 8 - keysW > beltRight; // sem lugar: as dicas se recolhem
-        // Poções.
-        int px = 8, py = potsAbove ? y - 34 : y - 4;
-        panel(g, px, py, potW, 28);
-        for (int i = 0; i < 3; i++) flask(g, px + 6 + i * 15, py + 3, i < pots, time + i * 9);
-        int tx = px + 6 + 3 * 15 + 4;
-        g.fill(tx, py + 6, tx + 1, py + 22, BRASS_DK);
-        tx += 6;
-        g.drawString(font, count, tx, py + 10, pots > 0 ? IVORY : 0xFF8A5A5A, true);
-        tx += font.width(count) + 6;
-        if (blocked) {
-            int kw = keyCapW(font, drinkKey);
-            g.fill(tx, py + 8, tx + kw, py + 20, 0xFF4A1010);
-            g.renderOutline(tx, py + 8, kw, 12, 0xFFE05050);
-            g.drawString(font, drinkKey, tx + kw / 2 - font.width(drinkKey) / 2, py + 10, 0xFFFF9090, false);
-        } else keyCap(g, font, drinkKey, tx, py + 8);
-        // Cinto: nove casas, seleção dourada.
+        // ---- cinto compacto e contextual: recolhe com inimigo por perto, volta por 3 s ao trocar de item.
         int selIdx = p.getInventory().selected;
         if (selIdx != lastSelected) {
             lastSelected = selIdx;
             selectedAt = p.tickCount;
         }
-        panel(g, x0 - 4, y - 4, beltW + 8, s + 8);
-        for (int i = 0; i < n; i++) {
-            int x = x0 + i * s;
-            boolean sel = selIdx == i;
-            g.fill(x + 1, y + 1, x + s - 1, y + s - 1, 0xFF0A0E1A);
-            g.renderOutline(x + 1, y + 1, s - 2, s - 2, sel ? 0xFFE8C060 : 0xFF2A3048);
-            if (sel) {
-                g.renderOutline(x, y, s, s, 0xFFE8C060);
-                g.setColor(0.95f, 0.8f, 0.45f, 0.30f + 0.1f * Mth.sin(time * 0.15f));
-                img(g, GLOW, x - 6, y - 6, s + 12, s + 12);
-                g.setColor(1, 1, 1, 1);
-            }
-            ItemStack st = p.getInventory().items.get(i);
-            if (!st.isEmpty()) {
-                g.renderItem(st, x + 2, y + 2);
-                g.renderItemDecorations(font, st, x + 2, y + 2);
-            }
-        }
-        ItemStack off = p.getOffhandItem();
-        if (!off.isEmpty()) {
-            int ox = potsAbove ? x0 + beltW + 8 : x0 - s - 10;
-            if (!potsAbove && ox < px + potW + 4) ox = x0 + beltW + 8; // nunca por cima das poções
-            panel(g, ox - 2, y - 2, s + 4, s + 4);
-            g.renderItem(off, ox, y);
-        }
-        // Teclas (direita).
-        if (showKeys) {
-            int kx = w - 8 - keysW, ky = y - 4;
-            {
-                panel(g, kx, ky, keysW, 28);
-                int cx = kx + 6;
-                if (dodgeLabel != null) {
-                    keyCap(g, font, dodgeKey, cx, ky + 8);
-                    cx += keyCapW(font, dodgeKey) + 4;
-                    g.drawString(font, dodgeLabel, cx, ky + 10, IVORY, true);
-                    cx += font.width(dodgeLabel) + 10;
-                }
-                if (modeLabel != null) {
-                    keyCap(g, font, modeKey, cx, ky + 8);
-                    cx += keyCapW(font, modeKey) + 4;
-                    g.drawString(font, modeLabel, cx, ky + 10, IVORY, true);
+        float age = p.tickCount - selectedAt + pt;
+        boolean threat = !p.level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(16),
+                e -> e instanceof com.ohm.entity.Devorador || (e instanceof Rastejante r && r.state() != Rastejante.FLEE)).isEmpty();
+        float beltA = !threat || age < 60 ? 1 : Mth.clamp(1 - (age - 60) / 20f, 0, 1);
+        int n = 9, s = 16, beltW = n * s, y = h - s - 6, x0 = w / 2 - beltW / 2;
+        if (beltA > 0.05f) {
+            panel(g, x0 - 3, y - 3, beltW + 6, s + 6);
+            for (int i = 0; i < n; i++) {
+                int x = x0 + i * s;
+                boolean sel = selIdx == i;
+                g.fill(x + 1, y + 1, x + s - 1, y + s - 1, 0xFF10141C);
+                g.renderOutline(x, y, s, s, sel ? 0xFFE8C060 : 0xFF2A3040);
+                ItemStack st = p.getInventory().items.get(i);
+                if (!st.isEmpty()) {
+                    g.pose().pushPose();
+                    g.pose().translate(x + 1, y + 1, 0);
+                    g.pose().scale(0.875f, 0.875f, 1);
+                    g.renderItem(st, 0, 0);
+                    g.renderItemDecorations(font, st, 0, 0);
+                    g.pose().popPose();
                 }
             }
-        }
-        // Técnicas: área reservada logo acima do cinto (só com a espada na mão).
-        int ty = y - 30, tw = 18, gap = 22, tx0 = w / 2 - (4 * gap - (gap - tw)) / 2;
-        if (holding) {
-            for (int i = 0; i < 4; i++) {
-                int ttx = tx0 + i * gap;
-                boolean lit = i == 0 && full;
-                if (lit) {
-                    g.setColor(0.65f, 0.54f, 0.94f, 0.4f + 0.2f * Mth.sin(time * 0.3f));
-                    img(g, GLOW, ttx - 8, ty - 8, tw + 16, tw + 16);
-                    g.setColor(1, 1, 1, 1);
-                }
-                img(g, lit ? TECH_LIT : TECH, ttx, ty, tw, tw);
-                if (i == 0) {
-                    String key = OhmClient.TECHNIQUE.getTranslatedKeyMessage().getString();
-                    g.drawString(font, key, ttx + tw / 2 - font.width(key) / 2, ty + 5, lit ? 0xFFF5ECFF : 0xFFB8A8D8, true);
-                } else {
-                    g.fill(ttx + tw / 2 - 1, ty + tw / 2 - 1, ttx + tw / 2 + 1, ty + tw / 2 + 1, 0xFF3A3040);
-                }
+            ItemStack off = p.getOffhandItem();
+            if (!off.isEmpty()) {
+                int ox = x0 + beltW + 6;
+                panel(g, ox - 2, y - 2, s + 4, s + 4);
+                g.renderItem(off, ox, y);
             }
         }
         // Nome do item escolhido: aparece ao trocar e some devagar.
         ItemStack sel = p.getMainHandItem();
-        float age = p.tickCount - selectedAt + pt;
         float a = age < 50 ? 1 : Mth.clamp(1 - (age - 50) / 30f, 0, 1);
         if (!sel.isEmpty() && a > 0.05f) {
             Component name = sel.getHoverName();
-            g.drawString(font, name, w / 2 - font.width(name) / 2, (holding ? ty : y - 4) - 12, Subtitles.alpha(0xE8DCC0, a), true);
+            g.drawString(font, name, w / 2 - font.width(name) / 2, y - 12, Subtitles.alpha(0xE8DCC0, a), true);
         }
     }
 
@@ -458,28 +446,20 @@ public final class OhmHud {
             if (e.isAlive() && e.fighting()) dv = e;
         }
         if (dv == null) return false;
-        // 0.6.7 (doc 014 §1): caixa inteira do chefe (nome ampliado, losangos, barra e estado do órgão) centrada na
-        // TELA; se não sobrar 20 unidades até a caixa do jogador, o conjunto inteiro desce para baixo dela (+12).
-        Component nm = Component.translatable("entity.ohm.devorador_ecos");
-        int bw = Mth.clamp(w / 2 - 20, 120, 300);
-        int statusW = Math.max(font.width(Component.translatable("ohm.hud.boss.orgao")),
-                Math.max(font.width(Component.translatable("ohm.hud.boss.bloqueada")), font.width(Component.translatable("ohm.hud.boss.cura"))));
-        int boxW = Math.max(bw + 16, Math.max(Math.round(font.width(nm) * 1.25f), statusW));
-        int[] at = band(w, boxW, 8);
-        if (at[2] == 1) bw = Math.min(bw, w - 40);
-        int x = w / 2 - bw / 2, y = at[1];
+        // 0.7.0 (doc 015 §4): barra pequena no centro do alto: margem de 4% da altura, 32% da largura,
+        // nome logo abaixo, tudo dentro do 1/8 superior. O objetivo some durante o chefe.
+        int hh = g.guiHeight();
+        int bw = Math.max(100, Math.round(w * 0.32f));
+        int x = w / 2 - bw / 2, y = Math.round(hh * 0.04f);
         int cx = x + bw / 2;
         Component name = Component.translatable("entity.ohm.devorador_ecos");
-        g.pose().pushPose();
-        g.pose().translate(cx, y, 0);
-        g.pose().scale(1.25f, 1.25f, 1);
-        g.drawString(font, name, -font.width(name) / 2, 0, IVORY, true);
-        g.pose().popPose();
         float hp = dv.getHealth() / dv.getMaxHealth();
-        diamond(g, x - 5, y + 16, 3, 0xFF000000 | AMETHYST);
-        longBar(g, x, y + 14, bw, 5, hp, 0, AMETHYST);
-        g.fill(x + bw / 2, y + 13, x + bw / 2 + 1, y + 20, 0x80F5ECD8); // marca da segunda fase
-        y += 4; // espaço do sinal de vulnerabilidade logo abaixo da barra
+        diamond(g, x - 5, y + 2, 3, 0xFF000000 | AMETHYST);
+        longBar(g, x, y, bw, 4, hp, 0, AMETHYST);
+        g.fill(x + bw / 2, y - 1, x + bw / 2 + 1, y + 5, 0x80F5ECD8); // marca da segunda fase
+        g.drawString(font, name, cx - font.width(name) / 2, y + 6, IVORY, true);
+        y -= 3; // estado da cura/órgão logo abaixo do nome
+        signal(g, mc, p, dv);
         Component st;
         int col;
         if (dv.exposed()) {
@@ -493,8 +473,39 @@ public final class OhmHud {
             st = Component.translatable("ohm.hud.boss.cura");
             col = 0xFFA58AF0;
         }
-        g.drawString(font, st, cx - font.width(st) / 2, y + 20, col, true);
+        g.pose().pushPose(); // estado em corpo menor, para o conjunto caber no 1/8 superior
+        g.pose().translate(cx, y + 19, 0);
+        g.pose().scale(0.75f, 0.75f, 1);
+        g.drawString(font, st, -font.width(st) / 2, 0, col, true);
+        g.pose().popPose();
         return true;
+    }
+
+    /**
+     * 0.7.0 (doc 015 §2): sinal no centro livre da tela durante o aviso do Devorador. Losango azul = aparável
+     * (toque a guarda no impacto); fissura vermelha em V = atravessa a guarda (esquive). Cresce até o golpe.
+     */
+    private static void signal(GuiGraphics g, Minecraft mc, LocalPlayer p, com.ohm.entity.Devorador dv) {
+        if (dv.state() != com.ohm.entity.Devorador.WINDUP) return;
+        int atk = dv.attack();
+        boolean blue = atk == com.ohm.entity.Devorador.HOOK, red = atk == com.ohm.entity.Devorador.CHARGE;
+        if (!blue && !red) return;
+        float len = Math.max(1, com.ohm.entity.Devorador.prepOf(atk, dv.phase2()));
+        float u = Mth.clamp(dv.stateTick() / len, 0, 1);
+        if (u < 0.15f) return;
+        int cx = g.guiWidth() / 2, cy = g.guiHeight() / 2 - 28;
+        int alpha = (int) (120 + 135 * u);
+        if (blue) {
+            int r = 4 + Math.round(5 * u);
+            diamond(g, cx, cy, r + 1, (alpha << 24) | 0x1A2A4A);
+            diamond(g, cx, cy, r, (alpha << 24) | 0x6FB8FF);
+        } else {
+            int col = (alpha << 24) | 0xE0403A;
+            for (int i = 0; i < 7; i++) { // V aberto
+                g.fill(cx - 7 + i, cy - 6 + i, cx - 5 + i, cy - 4 + i, col);
+                g.fill(cx + 5 - i, cy - 6 + i, cx + 7 - i, cy - 4 + i, col);
+            }
+        }
     }
 
     private static void enemy(GuiGraphics g, Font font, Minecraft mc, LocalPlayer p, int w) {
