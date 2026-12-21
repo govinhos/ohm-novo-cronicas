@@ -93,9 +93,12 @@ public final class WorldFx {
             Vec3 w = Cinema.wagonPos(pt);
             if (w != null) {
                 pose.pushPose();
-                pose.translate(w.x - cam.x, w.y - cam.y, w.z - cam.z);
-                wagon(mc, pose, buf, w, pt);
-                pose.popPose();
+                try {
+                    pose.translate(w.x - cam.x, w.y - cam.y, w.z - cam.z);
+                    wagon(mc, pose, buf, w, pt);
+                } finally {
+                    pose.popPose(); // 0.6.5.1: a pilha volta ao lugar mesmo se algo falhar
+                }
                 buf.endBatch();
             }
         }
@@ -195,10 +198,11 @@ public final class WorldFx {
         e.xRotO = 0;
         var d = mc.getEntityRenderDispatcher();
         d.setRenderShadow(false);
+        // 0.6.5.1 (doc 012 P0): sem catch genérico; o finally devolve sombra e rotações mesmo se falhar.
+        // Atenção: este render usa o MESMO buffer source e pode trocar o lote ativo; quem desenhar depois
+        // precisa pedir o VertexConsumer de novo (ver wagon()).
         try {
             d.render(e, 0, 0, 0, 0, pt, pose, buf, light);
-        } catch (RuntimeException ex) {
-            // nunca derrubar a cena por um modelo de terceiros
         } finally {
             d.setRenderShadow(true);
             e.yBodyRot = b; e.yBodyRotO = bo; e.yHeadRot = h; e.yHeadRotO = ho;
@@ -277,25 +281,33 @@ public final class WorldFx {
             net.minecraft.world.entity.LivingEntity who = k == 0 ? tessNpc : (showTraveller ? mc.player : null);
             if (who == null) continue;
             pose.pushPose();
-            carriage.body().translateAndRotate(pose);
-            pose.translate((k == 0 ? -19 : 19) / 16f, (23.4f - 9.6f) / 16f, (k == 0 ? 12 : 9) / 16f);
-            pose.mulPose(Axis.YP.rotationDegrees(k == 0 ? 90 : -90)); // um de frente para o outro
-            seated(mc, who, pose, buf, faceLight, pt);
-            pose.popPose();
+            try {
+                carriage.body().translateAndRotate(pose);
+                pose.translate((k == 0 ? -19 : 19) / 16f, (23.4f - 9.6f) / 16f, (k == 0 ? 12 : 9) / 16f);
+                pose.mulPose(Axis.YP.rotationDegrees(k == 0 ? 90 : -90)); // um de frente para o outro
+                seated(mc, who, pose, buf, faceLight, pt);
+            } finally {
+                pose.popPose();
+            }
         }
+        // 0.6.5.1 (doc 012 P0, crash "Not building!"): os passageiros passam pelo EntityRenderDispatcher no mesmo
+        // buffer source, que encerra o lote antigo ao trocar de RenderType. O `vc` de antes deles está morto:
+        // rédeas e tirantes pedem um consumidor novo do mesmo tipo.
+        vc = null;
         float bodyY = carriage.body().y;
         Vec3 handL = coachman.hand(-1).add(seat).add(0, bodyY, 0), handR = coachman.hand(1).add(seat).add(0, bodyY, 0);
         // Rédeas (com folga) e tirantes; somem quando a caixa tomba.
         if (panic < 0.3f) {
             PoseStack.Pose ps = pose.last();
+            VertexConsumer reinVc = buf.getBuffer(RenderType.entityCutoutNoCull(CarriageModel.TEX));
             for (int i = 0; i < 2; i++) {
-                rein(ps, vc, handL, terrets[i].add(-2, 0, 0), bits[i * 2], light);
-                rein(ps, vc, handR, terrets[i].add(2, 0, 0), bits[i * 2 + 1], light);
+                rein(ps, reinVc, handL, terrets[i].add(-2, 0, 0), bits[i * 2], light);
+                rein(ps, reinVc, handR, terrets[i].add(2, 0, 0), bits[i * 2 + 1], light);
                 float hx = i == 0 ? -HORSE_X : HORSE_X;
                 for (int s = -1; s <= 1; s += 2) {
                     Vec3 a = new Vec3(hx + s * DraftHorseModel.TRACE.x, DraftHorseModel.TRACE.y, HORSE_Z + DraftHorseModel.TRACE.z);
                     Vec3 b = new Vec3(hx * 1.3 + s * 2.5, 14, -66);
-                    ribbon(ps, vc, a, b, 1.0f, 0.4f, light);
+                    ribbon(ps, reinVc, a, b, 1.0f, 0.4f, light);
                 }
             }
         }
