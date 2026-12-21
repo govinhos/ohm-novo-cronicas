@@ -48,7 +48,16 @@ import java.lang.reflect.Method;
 @EventBusSubscriber(modid = OhmMod.MOD_ID, value = Dist.CLIENT)
 public final class ShoulderCam {
     public static final KeyMapping SWAP = new KeyMapping("ohm.tecla.ombro", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, "ohm.tecla.categoria");
-    private static final double LATERAL = 0.45, BACK = 3.2, LIFT = 0.15, RADIUS = 0.12;
+    private static final double BACK = 3.2, LIFT = 0.15, RADIUS = 0.12;
+    /**
+     * 0.7.1 (doc 016 P0·2): o personagem fica a ~40% da largura (ombro direito) ou ~60% (esquerdo). A lateral é
+     * calculada pelo FOV e pela proporção reais do quadro: com 0,45 fixo ele ficava a ~44%, quase no centro.
+     */
+    private static final double FRAME_X = 0.40;
+    private static double fovDeg = 70;
+    /** Estado registrado sob depuração só quando muda (perspectiva, bloqueio, lado, lateral pedida/efetiva). */
+    private static String lastState = "";
+    private static boolean finalWarned;
     private static final float SWAP_SECONDS = 0.22f;
 
     /** Lado animado: −1 esquerda … +1 direita. */
@@ -119,7 +128,11 @@ public final class ShoulderCam {
         if (!sideInit) { side = target; sideInit = true; }
         side = side < target ? Math.min(target, side + dt * 2 / SWAP_SECONDS) : Math.max(target, side - dt * 2 / SWAP_SECONDS);
         active = allowed(mc);
-        if (!active) { curLat = curBack = -1; return; }
+        if (!active) {
+            curLat = curBack = -1;
+            debugState(mc, reason(mc), 0, 0);
+            return;
+        }
         Camera cam = event.getCamera();
         float partial = (float) event.getPartialTick();
         double scale = Math.max(0.5, Math.min(2, mc.player.getScale()));
@@ -130,7 +143,11 @@ public final class ShoulderCam {
         // Lado suavizado (smoothstep) para a passagem de 0,22 s não começar nem parar seco.
         float s = (side + 1) / 2;
         double eased = (s * s * (3 - 2 * s)) * 2 - 1;
-        double wantLat = LATERAL * scale * eased, wantBack = BACK * scale;
+        double wantBack = BACK * scale;
+        double aspect = mc.getWindow().getHeight() == 0 ? 16 / 9.0 : mc.getWindow().getWidth() / (double) mc.getWindow().getHeight();
+        double halfW = Math.tan(Math.toRadians(fovDeg) / 2) * aspect * wantBack; // meia largura do quadro na distância do jogador
+        double lateral = Mth.clamp((0.5 - FRAME_X) * 2 * halfW, 0.45, 1.4);
+        double wantLat = lateral * eased;
         // Reduz primeiro a lateral (cheia, metade, zero); só depois o recuo.
         double lat = 0, back = -1;
         for (double f : new double[] {1, 0.5, 0}) {
@@ -161,19 +178,57 @@ public final class ShoulderCam {
             return;
         }
         camPos = pos;
+        debugState(mc, "ativo", wantLat, curLat);
         Vec3 l = right.scale(-1), u = fwd.cross(right).scale(-1);
         look.set((float) fwd.x, (float) fwd.y, (float) fwd.z);
         left.set((float) l.x, (float) l.y, (float) l.z);
         up.set((float) u.x, (float) u.y, (float) u.z);
     }
 
-    /** Guarda a projeção do quadro (FOV dinâmico e proporção da tela) para projetar a mira. */
+    /** FOV efetivo do quadro (com efeitos e o próprio Epic Fight), usado no cálculo da lateral. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void fov(ViewportEvent.ComputeFov event) {
+        if (event.usedConfiguredFov()) fovDeg = Mth.clamp(event.getFOV(), 30, 120);
+    }
+
+    /**
+     * Guarda a projeção do quadro para projetar a mira e confere a posição FINAL da lente: se outro mod (Epic Fight)
+     * moveu a câmera depois de nós, o fato fica no log uma vez, com o deslocamento encontrado.
+     */
     @SubscribeEvent
     public static void stage(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_SKY) return;
         var p = event.getProjectionMatrix();
         projX = p.m00();
         projY = p.m11();
+        if (active && camPos != null && !finalWarned) {
+            Vec3 real = event.getCamera().getPosition();
+            if (real.distanceTo(camPos) > 0.05) {
+                finalWarned = true;
+                OhmMod.LOGGER.warn("[OHM] câmera de ombro: a lente final difere da pedida em {} blocos (outro mod moveu a câmera depois do OHM; EF TPS={}, alvo travado={})",
+                        String.format("%.2f", real.distanceTo(camPos)), com.ohm.compat.EpicFightBridge.tpsMode(), com.ohm.compat.EpicFightBridge.lockingOn());
+            }
+        }
+    }
+
+    private static String reason(Minecraft mc) {
+        if (broken) return "falha";
+        if (!Controls.shoulderOn()) return "desligado";
+        if (com.ohm.compat.Compat.shoulderSurfing()) return "shoulder_surfing";
+        if (mc.player == null || !ClientState.inCampaign()) return "fora";
+        if (mc.options.getCameraType() != CameraType.THIRD_PERSON_BACK) return "perspectiva_" + mc.options.getCameraType();
+        if (Cinema.scene() != Cinema.Scene.NONE) return "cena";
+        if (mc.screen != null) return "tela";
+        return "conversa";
+    }
+
+    private static void debugState(Minecraft mc, String why, double want, double eff) {
+        if (!Boolean.getBoolean("ohm.debug")) return;
+        String st = why + "|" + (Controls.rightShoulder() ? "dir" : "esq") + "|" + String.format("%.1f|%.1f", want, eff)
+                + "|tps=" + com.ohm.compat.EpicFightBridge.tpsMode() + "|alvo=" + com.ohm.compat.EpicFightBridge.lockingOn();
+        if (st.equals(lastState)) return;
+        lastState = st;
+        OhmMod.LOGGER.info("[OHM] ombro: {}", st);
     }
 
     /** Mira na projeção do ponto que o personagem alcança (a lente está fora do eixo da cabeça). */
