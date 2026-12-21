@@ -60,6 +60,7 @@ public final class OhmClient {
         @SubscribeEvent
         public static void keys(RegisterKeyMappingsEvent event) {
             event.register(TECHNIQUE);
+            event.register(QuickSwap.SWAP); // 0.7.1: troca rápida de arma
             event.register(DRINK);
             event.register(com.ohm.client.hud.Subtitles.ADVANCE);
             event.register(ShoulderCam.SWAP);
@@ -85,7 +86,7 @@ public final class OhmClient {
                 return;
             }
             // Dono único do modo do Epic Fight (doc 010 §1): editor, balão, conversa, escolha e cena.
-            com.ohm.compat.EpicFightBridge.update(mc.player, InputGate.locked(),
+            com.ohm.compat.EpicFightBridge.update(mc.player, InputGate.lockedForMode(),
                     mc.player.getMainHandItem().is(com.ohm.registry.OhmItems.ESPADA_VIAGEM.get()));
             boolean drinkClash = clashing;
             // 0.7.0 (doc 015 §3): toque = corte básico; segurar 0,35 s (7 ticks) canaliza 20 de Energia.
@@ -146,10 +147,10 @@ public final class OhmClient {
          */
         private static void freeOhmKeys(Minecraft mc) {
             boolean changed = false;
-            for (KeyMapping mine : new KeyMapping[] {TECHNIQUE, ShoulderCam.SWAP}) {
+            for (KeyMapping mine : new KeyMapping[] {TECHNIQUE, ShoulderCam.SWAP, QuickSwap.SWAP}) {
                 if (mine.isUnbound()) continue;
                 for (KeyMapping k : mc.options.keyMappings) {
-                    if (k == mine || k == TECHNIQUE || k == ShoulderCam.SWAP || k == DRINK || k.isUnbound() || !k.same(mine)) continue;
+                    if (k == mine || k == TECHNIQUE || k == ShoulderCam.SWAP || k == QuickSwap.SWAP || k == DRINK || k.isUnbound() || !k.same(mine)) continue;
                     if (k.isDefault()) {
                         int free = freeKey(mc, GLFW.GLFW_KEY_X, GLFW.GLFW_KEY_C, GLFW.GLFW_KEY_B, GLFW.GLFW_KEY_N, GLFW.GLFW_KEY_K, GLFW.GLFW_KEY_J);
                         if (free < 0) continue;

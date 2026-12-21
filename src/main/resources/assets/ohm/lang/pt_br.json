@@ -568,5 +568,10 @@
  "ohm.ficha.tecla.canalizar": "Canalizar o Corte",
  "ohm.ficha.tecla.segurar": "segurar",
  "ohm.ficha.tecla.perspectiva": "Perspectiva",
- "ohm.ficha.tecla.ficha": "Ficha"
+ "ohm.ficha.tecla.ficha": "Ficha",
+ "ohm.tecla.troca_arma": "Trocar arma",
+ "ohm.ficha.tecla.troca.desc": "Alterna arma principal e secundária do cinto; com Shift, o consumível. Não move itens.",
+ "ohm.hud.troca.principal": "Arma principal",
+ "ohm.hud.troca.secundaria": "Arma secundária",
+ "ohm.hud.troca.consumivel": "Consumível"
 }

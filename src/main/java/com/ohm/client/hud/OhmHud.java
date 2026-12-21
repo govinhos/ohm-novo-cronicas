@@ -334,6 +334,8 @@ public final class OhmHud {
         int res = ClientState.resonance();
         boolean full = res >= Technique.MAX_CHARGES;
         int ts = 24, tx = w - ts - 14, ty = h - ts - 18;
+        int rightStart = w - 8; // 0.7.1: borda esquerda da caixa da técnica (com a dica de esquiva), reservada antes do cinto
+        if (holding) rightStart = tx - 12;
         if (holding) {
             float ch = OhmClient.channelProgress();
             if (full || ch > 0) {
@@ -357,13 +359,16 @@ public final class OhmHud {
                     String k = dk.getTranslatedKeyMessage().getString();
                     String lab = Component.translatable(kind == 5 ? "ohm.hud.tecla.rolar" : "ohm.hud.tecla.esquivar").getString();
                     int lx = tx - 10 - (keyCapW(font, k) + 4 + font.width(lab));
+                    rightStart = lx - 4;
                     keyCap(g, font, k, lx, ty + 8);
                     g.drawString(font, lab, lx + keyCapW(font, k) + 4, ty + 10, 0xFFB8B4AC, true);
                 }
             }
         }
 
-        // ---- cinto compacto e contextual: recolhe com inimigo por perto, volta por 3 s ao trocar de item.
+        // ---- 0.7.1 (doc 016 P0·3): cinto sem sobreposição. As caixas do frasco (esquerda) e da técnica (direita) são
+        // reservadas antes; a faixa completa só aparece se couber entre elas. Sem espaço: item anterior, ativo e
+        // próximo; sem nem isso, a faixa sobe uma linha. Os nove atalhos e o inventário não mudam.
         int selIdx = p.getInventory().selected;
         if (selIdx != lastSelected) {
             lastSelected = selIdx;
@@ -372,12 +377,28 @@ public final class OhmHud {
         float age = p.tickCount - selectedAt + pt;
         boolean threat = !p.level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(16),
                 e -> e instanceof com.ohm.entity.Devorador || (e instanceof Rastejante r && r.state() != Rastejante.FLEE)).isEmpty();
+        int s = 16, margin = 8;
+        int leftEnd = fx + 27 + margin; // frasco + tecla + margem
+        ItemStack off = p.getOffhandItem();
+        int offW = off.isEmpty() ? 0 : s + 8;
+        int fullW = 9 * s + 6 + offW, shortW = 3 * s + 6 + offW;
+        int room = rightStart - margin - leftEnd;
+        int y = h - s - 6;
+        int mode; // 0 completa, 1 curta (anterior/ativo/próximo), 2 completa uma linha acima
+        if (fullW <= room) mode = 0;
+        else if (shortW <= room) mode = 1;
+        else mode = 2;
+        int bw = mode == 1 ? shortW : fullW;
+        int x0 = mode == 2 ? w / 2 - bw / 2 : Mth.clamp(w / 2 - bw / 2, leftEnd, rightStart - margin - bw);
+        if (mode == 2) y = Math.min(fy, ty) - s - 14;
+        // Em combate o centro fica livre: a faixa recolhe e volta 3 s ao trocar (o item escolhido não muda ao recolher).
         float beltA = !threat || age < 60 ? 1 : Mth.clamp(1 - (age - 60) / 20f, 0, 1);
-        int n = 9, s = 16, beltW = n * s, y = h - s - 6, x0 = w / 2 - beltW / 2;
         if (beltA > 0.05f) {
-            panel(g, x0 - 3, y - 3, beltW + 6, s + 6);
-            for (int i = 0; i < n; i++) {
-                int x = x0 + i * s;
+            int[] slots = mode == 1 ? new int[] {Math.floorMod(selIdx - 1, 9), selIdx, (selIdx + 1) % 9} : new int[] {0, 1, 2, 3, 4, 5, 6, 7, 8};
+            panel(g, x0, y - 3, bw, s + 6);
+            for (int k = 0; k < slots.length; k++) {
+                int i = slots[k];
+                int x = x0 + 3 + k * s;
                 boolean sel = selIdx == i;
                 g.fill(x + 1, y + 1, x + s - 1, y + s - 1, 0xFF10141C);
                 g.renderOutline(x, y, s, s, sel ? 0xFFE8C060 : 0xFF2A3040);
@@ -391,20 +412,28 @@ public final class OhmHud {
                     g.pose().popPose();
                 }
             }
-            ItemStack off = p.getOffhandItem();
             if (!off.isEmpty()) {
-                int ox = x0 + beltW + 6;
-                panel(g, ox - 2, y - 2, s + 4, s + 4);
-                g.renderItem(off, ox, y);
+                int ox = x0 + 3 + slots.length * s + 6;
+                g.renderOutline(ox - 1, y - 1, s + 2, s + 2, 0xFF3A4252);
+                g.pose().pushPose();
+                g.pose().translate(ox, y, 0);
+                g.pose().scale(0.875f, 0.875f, 1);
+                g.renderItem(off, 0, 0);
+                g.pose().popPose();
             }
         }
-        // Nome do item escolhido: aparece ao trocar e some devagar.
+        // Item escolhido: nome curto e quantidade, breve (também em combate, quando a faixa está recolhida).
         ItemStack sel = p.getMainHandItem();
         float a = age < 50 ? 1 : Mth.clamp(1 - (age - 50) / 30f, 0, 1);
         if (!sel.isEmpty() && a > 0.05f) {
-            Component name = sel.getHoverName();
-            g.drawString(font, name, w / 2 - font.width(name) / 2, y - 12, Subtitles.alpha(0xE8DCC0, a), true);
+            String nm = sel.getHoverName().getString();
+            if (font.width(nm) > 120) nm = font.plainSubstrByWidth(nm, 112) + "\u2026";
+            if (sel.getCount() > 1) nm += " \u00D7" + sel.getCount();
+            int ny = (beltA > 0.05f ? y - 3 : h - 20) - 11;
+            g.drawString(font, nm, w / 2 - font.width(nm) / 2, ny, Subtitles.alpha(0xE8DCC0, a), true);
         }
+        // Troca rápida (doc 016 P2): faixa breve com o papel do item escolhido.
+        com.ohm.client.QuickSwap.render(g, font, w, (beltA > 0.05f ? y - 3 : h - 20) - 24, p.tickCount + pt);
     }
 
     private static void objective(GuiGraphics g, Font font, JourneyData j, int w) {

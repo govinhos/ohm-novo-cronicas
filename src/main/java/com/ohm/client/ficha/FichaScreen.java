@@ -377,6 +377,7 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
                     key(out, "ohm.ficha.tecla.alvo", com.ohm.client.hud.Subtitles.efMapping("lock_on"), null);
                 }
                 key(out, "ohm.tecla.tecnica", OhmClient.TECHNIQUE, null);
+                key(out, "ohm.tecla.troca_arma", com.ohm.client.QuickSwap.SWAP, "ohm.ficha.tecla.troca.desc");
                 out.add(new Row(Component.translatable("ohm.ficha.tecla.canalizar"),
                         "[" + OhmClient.TECHNIQUE.getTranslatedKeyMessage().getString() + "] " + tr("ohm.ficha.tecla.segurar"), INK, null));
                 group(out, "ohm.ficha.grupo.sobreviver");
