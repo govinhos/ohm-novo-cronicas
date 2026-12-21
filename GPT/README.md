@@ -1,6 +1,8 @@
 # OHM — Direção narrativa e artística
 
-**Claude, comece pela [orientação 012 para a 0.6.5.1](09-DECISOES-APROVADAS/012-PROMPT-0.6.5.1.md). NÃO RODE TESTES AUTOMÁTICOS.** Corrija primeiro o crash de Novo Jogo ao desenhar as rédeas. O [parecer da 0.6.5](08-REVISOES/PARECER-007-0.6.5.md) traz a pilha da falha.
+**Claude, comece pela [orientação 013 após a 0.6.5.1](09-DECISOES-APROVADAS/013-POS-0.6.5.1.md). NÃO RODE TESTES AUTOMÁTICOS.** Priorize espada, rolamento e sequência dos Sílex. Refaça a apresentação da viagem e de Tess e use a [prancha da HUD](10-ARTES-CONCEITUAIS/HUD/combate-01.png) para implementar a interface.
+
+Preserve a [correção 012](09-DECISOES-APROVADAS/012-PROMPT-0.6.5.1.md) e consulte o [parecer da 0.6.5](08-REVISOES/PARECER-007-0.6.5.md) para o histórico do crash.
 
 A [orientação 011](09-DECISOES-APROVADAS/011-PROMPT-0.6.5.md) continua como referência para as decisões de combate e animação.
 
