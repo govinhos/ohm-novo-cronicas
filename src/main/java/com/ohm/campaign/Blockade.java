@@ -37,6 +37,8 @@ public final class Blockade extends SavedData {
     UUID current;
     long pendingAt;
     private transient int missing;
+    /** Sessão: troncos já conferidos neste carregamento (mundos de antes da 0.6.6 recebem os troncos ao voltar). */
+    private transient boolean barrierChecked;
 
     static Blockade of(ServerLevel lvl) {
         return lvl.getDataStorage().computeIfAbsent(new Factory<>(Blockade::new, Blockade::load), "ohm_bloqueio");
@@ -52,12 +54,45 @@ public final class Blockade extends SavedData {
         if (b.stage != NONE) return;
         b.stage = FIRST;
         b.spawn(lvl, 1, true);
+        barrier(lvl, true);
+        b.barrierChecked = true;
+    }
+
+    /**
+     * 0.6.6 (doc 013 §2): troncos rachados caídos sobre a saída da curva, no lugar da parede invisível. Ficam além da
+     * área da luta (fora do espaço de esquiva) e saem no último abate. Só mexe em ar (colocar) e nos próprios
+     * troncos/folhas (tirar): nada construído pelo jogador é apagado.
+     */
+    public static void barrier(ServerLevel lvl, boolean place) {
+        int x = (int) Math.floor(Layout.PASS_EXIT_X) + 1;
+        int cz = (int) Math.round(Layout.roadZ(x));
+        var log = Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState().setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, net.minecraft.core.Direction.Axis.Z);
+        var bark = Blocks.SPRUCE_LOG.defaultBlockState().setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, net.minecraft.core.Direction.Axis.Z);
+        var leaf = Blocks.SPRUCE_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true);
+        for (int dz = -7; dz <= 7; dz++) {
+            for (int dy = 0; dy <= 2; dy++) {
+                for (int dx = 0; dx <= 1; dx++) {
+                    BlockPos p = new BlockPos(x + dx, Layout.GROUND + dy, cz + dz);
+                    var cur = lvl.getBlockState(p);
+                    if (place) {
+                        if (!cur.isAir()) continue;
+                        // Dois troncos empilhados, o de cima rachado; galhos com folhas por cima, irregulares.
+                        var st = dy == 2 ? ((dz * 7 + dx * 3) % 3 == 0 ? leaf : null) : dx == 0 ? bark : (dy == 1 ? log : bark);
+                        if (st != null) lvl.setBlock(p, st, 3);
+                    } else if (cur.is(Blocks.STRIPPED_SPRUCE_LOG) || cur.is(Blocks.SPRUCE_LOG) || cur.is(Blocks.SPRUCE_LEAVES)) {
+                        lvl.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
+                        if (dy == 0 && (dz & 3) == 0) lvl.levelEvent(2001, p, net.minecraft.world.level.block.Block.getId(cur)); // estalo e lascas
+                    }
+                }
+            }
+        }
     }
 
     /** Chamado a cada 5 ticks para quem está no bloqueio. */
     public static void tick(ServerLevel lvl, ServerPlayer sp) {
         Blockade b = of(lvl);
         if (b.stage == NONE) start(lvl);
+        if (!b.barrierChecked && b.stage != DONE) { b.barrierChecked = true; barrier(lvl, true); }
         long now = lvl.getGameTime();
         if (b.stage == FURROW) {
             // O sulco corre de fora da estrada até onde o segundo vai sair.

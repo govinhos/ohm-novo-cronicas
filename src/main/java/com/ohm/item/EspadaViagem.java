@@ -27,10 +27,15 @@ public class EspadaViagem extends Item {
         super(p);
     }
 
+    /**
+     * 0.6.6 (doc 013 §1): o Epic Fight usa a velocidade de ataque para tocar os cortes. −2,57 (1,43/s) deixava a
+     * espada mais lenta que uma espada comum; −2,2 (1,8/s) acelera o golpe inteiro (pose, contato e recuperação
+     * juntos) e o dano cai de 5 para 4,2 para o dano por segundo subir só ~9% (6×1,43 → 5,2×1,8).
+     */
     public static ItemAttributeModifiers attributes() {
         return ItemAttributeModifiers.builder()
-                .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(BASE_ATTACK_DAMAGE_ID, 5.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
-                .add(Attributes.ATTACK_SPEED, new AttributeModifier(BASE_ATTACK_SPEED_ID, -2.57, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(BASE_ATTACK_DAMAGE_ID, 4.2, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                .add(Attributes.ATTACK_SPEED, new AttributeModifier(BASE_ATTACK_SPEED_ID, -2.2, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
                 .add(Attributes.ENTITY_INTERACTION_RANGE, new AttributeModifier(OhmMod.id("espada_alcance"), -0.5, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
                 .build();
     }

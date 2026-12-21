@@ -540,16 +540,17 @@ public final class Journey {
         }
         if (d.has(JourneyData.F_BLOCK) && !d.has(JourneyData.F_BLOCK_DONE)) {
             Blockade.tick(lvl, sp);
-            if (Blockade.done(lvl) && x > Layout.PASS_TRIGGER_X - 10 && x < Layout.PASS_EXIT_X + 40) {
+            // 0.6.6 (doc 013 §1–2): sem empurrão. O antigo setDeltaMovement(−0,8; 0,25; 0) disparava no meio da
+            // esquiva e devolvia o viajante ao início. A curva agora é fechada por troncos visíveis (Blockade.barrier),
+            // que somem no último abate; a vitória vale em qualquer ponto depois da entrada da passagem.
+            if (Blockade.done(lvl) && x > Layout.PASS_TRIGGER_X - 10) {
                 d = d.with(JourneyData.F_BLOCK_DONE).with(JourneyData.F_CRAWLER_DEFEATED);
                 set(sp, d);
+                Blockade.barrier(lvl, false);
                 say(sp, 1, "", "ohm.dica.venceu");
                 OhmMod.LOGGER.info("[OHM] bloqueio resolvido");
-            } else if (x > Layout.PASS_EXIT_X) {
-                // A curva está bloqueada: o corpo é empurrado de volta, sem dano, com uma dica.
-                sp.setDeltaMovement(-0.8, 0.25, 0);
-                sp.hurtMarked = true;
-                if (sp.tickCount % 40 == 0) say(sp, 1, "", "ohm.dica.bloqueio");
+            } else if (x > Layout.PASS_EXIT_X && sp.tickCount % 80 == 0) {
+                say(sp, 1, "", "ohm.dica.bloqueio"); // só lembra o objetivo; ninguém é jogado para trás
             }
         }
         // 4. Tess aparece de joelhos na clareira.

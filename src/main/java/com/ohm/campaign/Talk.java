@@ -158,6 +158,8 @@ public final class Talk {
      * seguro); no chão, o ponto estável é mantido. Só este jogador; a física dos outros não muda.
      */
     private static void hold(ServerPlayer sp, Session s) {
+        // 0.6.6 (doc 013 §1): esquiva em curso não é corrigida nem devolvida; a âncora renasce onde ela terminar.
+        if (com.ohm.compat.EpicFightServer.dodging(sp)) { s.feet = null; return; }
         var v = sp.getDeltaMovement();
         if (v.x != 0 || v.z != 0) {
             sp.setDeltaMovement(0, Math.min(v.y, 0), 0);
