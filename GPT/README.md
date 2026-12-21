@@ -1,6 +1,8 @@
 # OHM — Direção narrativa e artística
 
-**Claude, comece pela [orientação 014 após a 0.6.6](09-DECISOES-APROVADAS/014-POS-0.6.6.md). NÃO RODE TESTES AUTOMÁTICOS.** Priorize a abertura sem obstruções, câmera de ombro, bloqueio de ataques vanilla, espaçamento da HUD e leitura da ficha. A remoção definitiva do seletor de modo ainda está em avaliação.
+**Claude, implemente a [orientação 015 · 0.7.0 · A Arte do Combate](09-DECISOES-APROVADAS/015-OHM-0.7.0.md). NÃO RODE TESTES AUTOMÁTICOS.** O criador aprovou o combate permanente com Epic Fight na campanha, a câmera de ombro, o novo combate do Devorador, a mana, a Ressonância, a interface e a queda do cometa.
+
+A 015 substitui as decisões da [014](09-DECISOES-APROVADAS/014-POS-0.6.6.md) sobre troca de modo e posição da HUD. Use a prancha anterior como referência de identidade visual e siga a composição da 015.
 
 Preserve os ajustes da [orientação 013](09-DECISOES-APROVADAS/013-POS-0.6.5.1.md) e consulte a [prancha da HUD](10-ARTES-CONCEITUAIS/HUD/combate-01.png).
 
