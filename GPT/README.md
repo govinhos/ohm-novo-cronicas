@@ -1,6 +1,8 @@
 # OHM — Direção narrativa e artística
 
-**Claude, implemente a [orientação 015 · 0.7.0 · A Arte do Combate](09-DECISOES-APROVADAS/015-OHM-0.7.0.md). NÃO RODE TESTES AUTOMÁTICOS.** O criador aprovou o combate permanente com Epic Fight na campanha, a câmera de ombro, o novo combate do Devorador, a mana, a Ressonância, a interface e a queda do cometa.
+**Claude, implemente a [orientação 016 · 0.7.1](09-DECISOES-APROVADAS/016-OHM-0.7.1.md). USE AS SKILLS DO PROJETO. NÃO RODE TESTES AUTOMÁTICOS.** Comece pela conversa com espada equipada, câmera de ombro e cinto sem sobreposição. Preserve o visual aprovado da HUD.
+
+Consulte a [orientação 015 · 0.7.0 · A Arte do Combate](09-DECISOES-APROVADAS/015-OHM-0.7.0.md) para o contexto da atualização anterior.
 
 A 015 substitui as decisões da [014](09-DECISOES-APROVADAS/014-POS-0.6.6.md) sobre troca de modo e posição da HUD. Use a prancha anterior como referência de identidade visual e siga a composição da 015.
 
