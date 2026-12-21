@@ -34,6 +34,14 @@ public final class ShotGuard {
     public record Pose(Vec3 cam, Vec3 look, Vec3[] subjects, AABB[] movers, Vec3[] keepOut) {}
 
     private static final Map<String, Integer> chosen = new HashMap<>();
+
+    /** Instantes de {@code from} a {@code to} a cada {@code step} ticks (o fim sempre incluído): validação do intervalo inteiro. */
+    public static float[] span(float from, float to, float step) {
+        int n = Math.max(2, (int) Math.ceil((to - from) / step) + 1);
+        float[] r = new float[n];
+        for (int i = 0; i < n; i++) r[i] = Math.min(to, from + i * step);
+        return r;
+    }
     public static final double MARGIN = 0.08, SUBTITLE_BAND = 0.22;
 
     private ShotGuard() {}
@@ -94,6 +102,28 @@ public final class ShotGuard {
         return !mc.level.getBlockCollisions(null, lens).iterator().hasNext();
     }
 
+    /**
+     * 0.7.1 (doc 016 P1·5): por que a pose falha, separado por tipo e sujeito: "lente", "quadro:N", "obstáculo:N@x,y,z",
+     * "proibido". Null = válida. Usado só para o registro da contingência (uma vez por plano).
+     */
+    public static String diagnose(Minecraft mc, Pose p, double fov) {
+        if (p == null) return "composição";
+        if (!lensClear(mc, p.cam())) return "lente";
+        for (int i = 0; i < p.subjects().length; i++) {
+            Vec3 s = p.subjects()[i];
+            if (!inFrame(p.cam(), p.look(), s, fov, MARGIN, SUBTITLE_BAND)) return "quadro:" + i;
+            if (!lineClear(mc, p.cam(), s, p.movers())) {
+                HitResult h = mc.level.clip(new ClipContext(p.cam(), s, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, CollisionContext.empty()));
+                Vec3 at = h.getLocation();
+                return "obstáculo:" + i + (h.getType() == HitResult.Type.MISS ? "@peça" : String.format("@%.0f,%.0f,%.0f", at.x, at.y, at.z));
+            }
+        }
+        if (p.keepOut() != null) for (Vec3 k : p.keepOut()) {
+            if (inFrame(p.cam(), p.look(), k, fov + 6, -0.04, -0.04)) return "proibido";
+        }
+        return null;
+    }
+
     public static boolean valid(Minecraft mc, Pose p, double fov) {
         if (!lensClear(mc, p.cam())) return false;
         for (Vec3 s : p.subjects()) {
@@ -125,6 +155,17 @@ public final class ShotGuard {
             if (score > bestScore) { best = v; bestScore = score; }
         }
         chosen.put(id, bestScore == times.length ? best : -1 - best);
+        if (bestScore != times.length && logged.add("diag:" + id)) {
+            // Registro da falha: para cada variante, o primeiro instante reprovado e o motivo (lente, quadro, obstáculo).
+            StringBuilder sb = new StringBuilder();
+            for (int v = 0; v < variants; v++) {
+                for (float t : times) {
+                    String why = diagnose(mc, pose.apply(new int[] {v, Float.floatToIntBits(t)}), fov);
+                    if (why != null) { sb.append(" v").append(v).append("@").append((int) t).append("=").append(why); break; }
+                }
+            }
+            com.ohm.OhmMod.LOGGER.info("[OHM] plano {} reprovado:{}", id, sb);
+        }
         if (Boolean.getBoolean("ohm.debug")) com.ohm.OhmMod.LOGGER.info("[OHM] plano {}: variante {} ({}/{} instantes livres)", id, best, bestScore, times.length);
         return chosen.get(id);
     }

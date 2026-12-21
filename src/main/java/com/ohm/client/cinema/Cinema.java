@@ -1334,16 +1334,25 @@ public final class Cinema {
      * validado. O motivo é registrado uma vez por plano. Se nem eles passam, fica a lente colada à roda (sempre livre).
      */
     private static Vec3[] contingency(Minecraft mc, String shot, float t, Vec3 wn) {
-        ShotGuard.logOnce(shot, "nenhuma variante passou na validação (lente, quadro ou linha de visão)");
+        ShotGuard.logOnce(shot, "nenhuma variante passou na validação (detalhe na linha \"reprovado\")");
         boolean sky = t < FALL_HIT + 24;
         String id = sky ? "seguro_ceu" : "seguro_carruagem";
-        int ch = sky ? ShotGuard.choose(mc, id, 2, new float[] {PULL_FROM, CONTACT}, EXT_FOV, a -> safeSky(ShotGuard.time(a), a[0]))
-                : ShotGuard.choose(mc, id, 2, new float[] {FALL_HIT + 24, WAVE_HIT - 4}, EXT_FOV, a -> safeWagon(ShotGuard.time(a), a[0]));
+        // 0.7.1: amostras no intervalo inteiro em que o plano aparece (antes eram só duas, depois do início real).
+        int ch = sky ? ShotGuard.choose(mc, id, 2, ShotGuard.span(GAZE_CUT, FALL_HIT + 24, 10), EXT_FOV, a -> safeSky(ShotGuard.time(a), a[0]))
+                : ShotGuard.choose(mc, id, 2, ShotGuard.span(FALL_HIT + 24, WAVE_HIT - 4, 8), EXT_FOV, a -> safeWagon(ShotGuard.time(a), a[0]));
         if (!ShotGuard.allFailed(ch)) {
             ShotGuard.Pose p = sky ? safeSky(t, ch) : safeWagon(t, ch);
             return new Vec3[] {p.cam(), p.look()};
         }
-        ShotGuard.logOnce(id, "planos seguros também falharam; lente junto à roda");
+        if (sky) {
+            // Último recurso antes do impacto: a estrela e o ponto de contato vêm primeiro. Lente alta sobre a base da
+            // Agulha olhando para baixo (sem mata entre lente e chão); a roda fica para a reação.
+            ShotGuard.logOnce(id, "planos seguros também falharam; lente alta sobre o impacto");
+            Vec3 n = needleBase();
+            Vec3 star = fallAt(Math.min(t, CONTACT));
+            return new Vec3[] {n.add(6, 22, 6), star != null && t < CONTACT ? lerp(n, star, 0.5) : n};
+        }
+        ShotGuard.logOnce(id, "planos seguros também falharam; lente junto à roda (reação)");
         return wheel(t, wn);
     }
 
@@ -1383,21 +1392,71 @@ public final class Cinema {
             return new Vec3[] {p.cam(), lerp(p.look(), cabLocal(wn, 30, 44, 0), 0.25 * k)};
         }
         if (t < PULL_FROM) {
-            // Validado com a mesma pose usada na tela (olhar fixo, sem suavização extra): o que passa é o que se vê.
-            int ch = ShotGuard.choose(mc, "geral", 4, new float[] {GAZE_CUT, (GAZE_CUT + PULL_FROM) / 2f, PULL_FROM}, EXT_FOV,
-                    a -> widePose(ShotGuard.time(a), a[0]));
-            if (ShotGuard.allFailed(ch)) return contingency(mc, "geral", t, wn);
-            ShotGuard.Pose p = widePose(t, ch);
-            return new Vec3[] {p.cam(), p.look()};
+            // Validado com a mesma pose usada na tela (olhar fixo) em todo o intervalo, a cada 10 ticks.
+            int ch = ShotGuard.choose(mc, "geral", 4, ShotGuard.span(GAZE_CUT, PULL_FROM, 10), EXT_FOV, a -> widePose(ShotGuard.time(a), a[0]));
+            if (!ShotGuard.allFailed(ch)) {
+                ShotGuard.Pose p = widePose(t, ch);
+                return new Vec3[] {p.cam(), p.look()};
+            }
+            // 0.7.1 (doc 016 P1·5): plano dedicado à trajetória: só a estrela precisa aparecer (o chão distante na mata
+            // era o que reprovava o plano geral).
+            int tr = ShotGuard.choose(mc, "trajetoria", 4, ShotGuard.span(GAZE_CUT, PULL_FROM, 10), EXT_FOV, a -> trajPose(ShotGuard.time(a), a[0]));
+            if (!ShotGuard.allFailed(tr)) {
+                ShotGuard.Pose p = trajPose(t, tr);
+                return new Vec3[] {p.cam(), p.look()};
+            }
+            return contingency(mc, "trajetoria", t, wn);
         }
-        int ch = ShotGuard.choose(mc, "recuo", 2, new float[] {PULL_FROM, (PULL_FROM + CONTACT) / 2f, CONTACT, FALL_HIT}, EXT_FOV,
+        float[] pullTimes = ShotGuard.span(PULL_FROM, FALL_HIT, 10);
+        int ch = ShotGuard.choose(mc, "recuo", 2, pullTimes, EXT_FOV,
                 a -> { ShotGuard.Pose p = pullPose(ShotGuard.time(a), a[0]); return composed(p) ? p : null; });
-        if (ShotGuard.allFailed(ch)) return contingency(mc, "recuo", t, wn); // nunca a variante reprovada
+        if (ShotGuard.allFailed(ch)) {
+            // Plano dedicado ao impacto real no terreno: perto da base da Agulha, com a estrela e o ponto de contato.
+            // Fica até a onda chegar à carruagem; a roda só entra na reação depois do impacto.
+            int im = ShotGuard.choose(mc, "impacto", 8, ShotGuard.span(PULL_FROM, WAVE_HIT - 4, 10), EXT_FOV, a -> impactPose(ShotGuard.time(a), a[0]));
+            if (!ShotGuard.allFailed(im)) {
+                ShotGuard.Pose p = impactPose(t, im);
+                return new Vec3[] {p.cam(), p.look()};
+            }
+            return contingency(mc, "impacto", t, wn);
+        }
         ShotGuard.Pose p = pullPose(Math.min(t, FALL_HIT), ch);
         if (t <= FALL_HIT) return new Vec3[] {p.cam(), p.look()};
         // 9–12 s: a estrutura desperta e a onda cruza o campo; a lente quase parada, leve deriva para a carruagem.
         double k = ease((t - FALL_HIT) / (double) (WAVE_HIT - 4 - FALL_HIT));
         return new Vec3[] {p.cam().add(0, -0.4 * k, 0), lerp(p.look(), extWagon(t).add(0, 1.6, 0), 0.35 * k)};
+    }
+
+    /**
+     * 0.7.1: trajetória. Lente alta (acima das copas), atrás da carruagem, olhando para onde a estrela desce; só a
+     * estrela é sujeito (núcleo e cauda), em todos os instantes do intervalo. Olhar fixo no ponto médio da descida.
+     */
+    private static ShotGuard.Pose trajPose(float t, int v) {
+        Vec3 w = extWagon(GAZE_CUT), n = needleBase();
+        Vec3 d = new Vec3(n.x - w.x, 0, n.z - w.z).normalize(), p = new Vec3(-d.z, 0, d.x);
+        double side = (v & 1) == 0 ? 1 : -1, up = (v & 2) == 0 ? 30 : 42;
+        Vec3 cam = w.subtract(d.scale(6)).add(p.scale(side * 5)).add(0, up, 0);
+        Vec3 a = fallAt(GAZE_CUT), b = fallAt(PULL_FROM);
+        Vec3 look = a == null || b == null ? n.add(0, 30, 0) : lerp(a, b, 0.5);
+        Vec3 star = fallAt(Math.max(FALL_START, Math.min(t, PULL_FROM)));
+        return new ShotGuard.Pose(cam, look, star == null ? new Vec3[] {look} : new Vec3[] {star}, null, null);
+    }
+
+    /**
+     * 0.7.1: impacto. Lente baixa a 18–26 blocos da base da Agulha (dentro da clareira), olhando o ponto de contato
+     * um pouco acima do chão: a estrela chega, toca o chão (0,5 s), a Agulha rompe e a onda parte. Oito direções.
+     */
+    private static ShotGuard.Pose impactPose(float t, int v) {
+        Vec3 n = needleBase(), w = extWagon(t);
+        Vec3 d = new Vec3(n.x - w.x, 0, n.z - w.z).normalize();
+        double ang = Math.toRadians(180 + (v % 4 - 1.5) * 28) + (v >= 4 ? Math.PI / 5 : 0); // do lado da estrada primeiro
+        Vec3 dir = new Vec3(d.x * Math.cos(ang) - d.z * Math.sin(ang), 0, d.x * Math.sin(ang) + d.z * Math.cos(ang));
+        double dist = v >= 4 ? 26 : 18;
+        Vec3 cam = n.add(dir.scale(dist)).add(0, v >= 4 ? 6 : 3.5, 0);
+        Vec3 look = n.add(0, 6, 0);
+        Vec3 star = fallAt(Math.min(t, CONTACT));
+        Vec3[] subj = star == null || t >= CONTACT ? new Vec3[] {n} : new Vec3[] {n, star};
+        return new ShotGuard.Pose(cam, look, subj, null, null);
     }
 
     /** Primeira posição de câmera com linha de visão livre até o alvo (troncos e copas atrapalham). */
