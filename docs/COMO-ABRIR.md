@@ -5,7 +5,7 @@ o ataque → despertar e tutorial → Rastejante de Sílex → luta contra o Dev
 
 ## O que você precisa
 - Minecraft Java **1.21.1** com **NeoForge 21.1.265** (a mesma versão do perfil `OHM-Camera-Teste`).
-- Obrigatório só um mod: `ohm-0.6.6-claude.jar` (pasta `dist/` do repositório). Os mods da seção "Mods opcionais" podem ser acrescentados ou retirados a qualquer momento; saves continuam valendo.
+- Obrigatório só um mod: `ohm-0.6.7-claude.jar` (pasta `dist/` do repositório). Os mods da seção "Mods opcionais" podem ser acrescentados ou retirados a qualquer momento; saves continuam valendo.
 - **Não deixe o `ohm-estrada-*.jar` na mesma pasta `mods`**: os dois usam o id `ohm` e o jogo não abre.
 
 ## Abrir pelo TLauncher (sem mexer nos perfis antigos)
@@ -19,6 +19,25 @@ clonado em `C:\Users\w-jr2\ohm-novo-cronicas`.
 3. Em `mods` deve haver só **um** jar `ohm-*.jar` (o mais novo).
 4. Memória: 4 GB (`-Xmx4G`) bastam; em 8 GB de RAM não passe de 5 GB.
 5. Mundos antigos continuam: ao entrar, a cidade de Havenfall é construída atrás do portão (alguns segundos na primeira entrada).
+
+## Novidades da 0.6.7 (orientação 014)
+
+- **Sem soco ao explorar.** Na campanha, com o Epic Fight, clicar numa criatura fora do modo de combate não dá golpe,
+  dano, empurrão nem braço vanilla (o servidor confere a mesma regra). Blocos, baús, coleta, conversas e itens seguem normais.
+- **Combate: prontidão (padrão) ou manual.** Na prontidão, atacar com arma entra em combate e o clique é entregue
+  uma vez ao Epic Fight; depois de 6 s sem inimigo perto, sem guarda nem golpe, volta a explorar sozinho. No manual,
+  a tecla de modo do Epic Fight continua mandando. Troque na ficha (aba Teclas, botão "Combate: …") ou em
+  `config/ohm-controles.txt` (`combate=prontidao|manual`). As duas opções bloqueiam o soco.
+- **Câmera sobre o ombro direito** em terceira pessoa (F5). Tecla **Trocar ombro: Z** (remapeável em Controles).
+  A mira passa a apontar onde o personagem alcança de verdade. Desliga em cenas, conversas, telas e primeira pessoa;
+  com Shoulder Surfing instalado, o OHM não mexe na câmera. Para desligar: `camera_ombro=nao` no mesmo arquivo.
+- **HUD:** a barra do chefe (e a do Sílex/Rastejantes) fica centrada com 20 unidades de folga da vida e do vigor;
+  sem espaço, desce inteira para baixo delas.
+- **Ficha:** cada aba mostra o essencial; detalhes aparecem ao passar o cursor ou com as setas ↑/↓; a roda do mouse
+  rola; Tab troca de aba. Texto longo abre num balão em vez de ficar cortado.
+- **Abertura e queda refeitas** (novo roteiro de câmera com validação de planos). Funciona em saves existentes; o
+  corredor visual desenhado no terreno ainda não existe (ver pendências).
+- Troque só o jar do OHM por `ohm-0.6.7-claude.jar`. Protocolo de rede continua "3". Saves continuam valendo.
 
 ## Novidades da 0.6.6 (orientação 013)
 - A espada da viagem volta a ser espada no Epic Fight (antes caía em soco), com golpes mais rápidos.

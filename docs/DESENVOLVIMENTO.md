@@ -674,3 +674,54 @@ Commits separados: combate `267fb32`, campanha `c94d229`, apresentação + jar n
 5. Espada no modo combate: cortes, não soco.
 6. Reencontro: escolha, fivela, pancadas, Tess correndo, chefe uma vez.
 7. HUD no chefe com GUI 2 e 4.
+
+
+## 0.6.7-claude — orientação GPT 014 (pós-0.6.6)
+
+Só compilada (uma compilação, sem testes, sem abrir o jogo). Nada abaixo foi visto rodando; a validação é da partida do criador.
+
+### Imagens realmente abertas
+- `GPT/10-ARTES-CONCEITUAIS/HUD/combate-01.png` (vida/vigor no alto à esquerda, chefe centrado com folga, poções, cinto e teclas separados).
+- `GPT/10-ARTES-CONCEITUAIS/ARTBOOK-VOL-01/pranchas/estrada.png` (carruagem fechada embaixo, fresta de céu com o risco acima das copas).
+- `GPT/10-ARTES-CONCEITUAIS/ARTBOOK-VOL-01/pranchas/caravana.png` (Hale, viajante e Tess: rostos, mãos, fivela).
+
+### Uma decisão por skill
+- **ohm-engenharia:** um dono por assunto. `CombatIntent` decide o clique de exploração, `EpicFightBridge` continua dono do modo; prontidão só pede o modo pela ponte (`enterCombat`/`leaveCombat`), nunca durante bloqueio de entrada.
+- **ohm-combate:** o golpe vanilla é barrado nas duas pontas (cliente cancela intenção; `EpicFightServer.vanillaAttack` cancela `AttackEntityEvent` fora do modo de combate, só contra criaturas, só em Eldhollow). Nenhum outro dano é tocado.
+- **ohm-mods:** uma autoridade de câmera: com Shoulder Surfing instalado o ombro do OHM não age; a variante de combate é preferência local reversível (`config/ohm-controles.txt`).
+- **ohm-cena:** planos validados por `ShotGuard` (volume da lente, pontos do sujeito no quadro com 8% e faixa de legenda, linha livre de blocos e da caixa da carruagem, lanterna fora do campo), lado escolhido uma vez por plano e mantido.
+- **ohm-animacao-3d:** a travessia da lona só começa com a aba traseira acima de 85% aberta (`WorldFx.rearOpen()`); senão, corte pela fivela.
+- **ohm-arte:** caixas medidas: a do jogador inclui a linha de secundários e o fôlego; a do chefe, nome ampliado, losangos e estado do órgão.
+- **ohm-dialogo:** conversa em dois planos no mesmo eixo, troca no marcador da fala seguinte; rosto e mão acima do balão.
+- **ohm-otimizacao:** candidatos de câmera calculados uma vez por plano e guardados (`ShotGuard.choose`); a lente de ombro faz 8 raios curtos × no máximo 3 variantes por quadro, só fora de cena.
+
+### Entrega 1 · controles, HUD e ficha (símbolos)
+- Novos: `client/Controls` (config local), `client/CombatIntent` (intenção, prontidão, repouso automático após 120 ticks calmos), `client/ShoulderCam` (lente 0,45/3,2/+0,15 × escala, tecla `ohm.tecla.ombro` Z, troca em 0,22 s, colisão lateral→recuo, mira projetada no `hitResult`).
+- `EpicFightBridge.enterCombat/leaveCombat`; primeira espada só força modo no fluxo manual.
+- `EpicFightServer.battleMode`, `vanillaAttack` (classe agora é `@EventBusSubscriber`).
+- `Subtitles.say`: `ohm.tut.equipar` vira `ohm.tut.equipar.prontidao` (vale também para Rever tutorial).
+- `OhmHud.band(w, boxW, topY)`: chefe e inimigo centrados na tela com 20 de folga, senão faixa 12 abaixo do jogador; dica da troca de modo só no manual.
+- `FichaScreen`: modelo de linhas (`Row`), altura medida pela fonte (valor quebrado embaixo quando não cabe), foco por mouse ou setas, painel de detalhe, balão quando o detalhe não cabe, rolagem com recorte, rodapé fixo (Rever tutorial; Controles + Combate), altura adaptada (168–204), Equipamentos sem lista repetida (item focado com comparação de dano/armadura).
+
+### Entrega 2 · abertura (símbolos)
+- Novo `client/cinema/ShotGuard`. Removidos `Cinema.clearShot`, `sightBlocked`, `altBlend`.
+- `Cinema.opening` com roteiro 0–4/4–8/8–12/12–16 s; `latPose`, `rearPose`, `crossAt`, `openInside` (substitui `ticks >= 234` em `inCabin`); `OPEN_HINT` 96→124 (risco dentro do geral lateral).
+- `Cinema.talkPose`, `ride` (dois planos), `rideExt(mc, t, wn)` com `lightPose` (5 variantes, a última perto do impacto), `pullPose` + `composed` (carruagem à esquerda, impacto à direita), reserva perto do impacto e reação da carruagem.
+- Marcador `fim`: terceira pancada, tremor leve e reflexo.
+
+### Depende de mundo novo
+- Nada desta versão. O corredor visual/clareira desenhado junto da estrada (SceneBuilder) **não foi feito**; nos saves a câmera só escolhe posições válidas.
+
+### Pendências
+- Corredor e clareira para mundos novos; proteção do editor (criação) pelo `ShotGuard`.
+- Combo de 3 cortes com tempos próprios e prioridade da esquiva (013); trava de alvo do Epic Fight não é detectada (o repouso automático espera 6 s sem inimigo perto).
+- Ids de tecla e métodos do EF (`isEpicFightMode/isBattleMode`, `toEpicFightMode`) presumidos por reflexão; sem leitura, nada é bloqueado no servidor.
+- "Nenhuma Agulha pronta antes do impacto" não foi revisado nesta rodada.
+- Aviso `wooden_sword` do log não é da espada OHM; não investigado.
+
+### Cinco observações para a partida
+1. O primeiro clique numa criatura não gera soco vanilla (prontidão e manual).
+2. Trocar ombro (Z) preserva a mira.
+3. Chefe e jogador têm espaço entre as barras.
+4. Teclas longas e nomes cabem na ficha (ou quebram/abrem balão).
+5. Do primeiro risco até o impacto, nada encobre a ação.
