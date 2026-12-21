@@ -1,11 +1,11 @@
-# OHM — As Crônicas de Aevyr · versão 0.7.0-claude
+# OHM — As Crônicas de Aevyr · versão 0.7.1-claude
 
 Fatia jogável da Campanha: **menu → Novo jogo → abertura na carroça → criação do viajante → viagem e
 o ataque → despertar e tutorial → Rastejante de Sílex → luta contra o Devorador de Ecos → portão de Havenfall se abre → cidade viva para explorar**.
 
 ## O que você precisa
 - Minecraft Java **1.21.1** com **NeoForge 21.1.265** (a mesma versão do perfil `OHM-Camera-Teste`).
-- Obrigatório só um mod: `ohm-0.7.0-claude.jar` (pasta `dist/` do repositório). Os mods da seção "Mods opcionais" podem ser acrescentados ou retirados a qualquer momento; saves continuam valendo.
+- Obrigatório só um mod: `ohm-0.7.1-claude.jar` (pasta `dist/` do repositório). Os mods da seção "Mods opcionais" podem ser acrescentados ou retirados a qualquer momento; saves continuam valendo.
 - **Não deixe o `ohm-estrada-*.jar` na mesma pasta `mods`**: os dois usam o id `ohm` e o jogo não abre.
 
 ## Abrir pelo TLauncher (sem mexer nos perfis antigos)
@@ -19,6 +19,17 @@ clonado em `C:\Users\w-jr2\ohm-novo-cronicas`.
 3. Em `mods` deve haver só **um** jar `ohm-*.jar` (o mais novo).
 4. Memória: 4 GB (`-Xmx4G`) bastam; em 8 GB de RAM não passe de 5 GB.
 5. Mundos antigos continuam: ao entrar, a cidade de Havenfall é construída atrás do portão (alguns segundos na primeira entrada).
+
+## Novidades da 0.7.1 (orientação 016)
+Saves continuam valendo. Cliente e servidor precisam ser 0.7.1 (protocolo de rede 5).
+- Conversar com a espada na mão: clique direito no NPC abre a fala; se não abrir, o boneco é solto na hora.
+- Câmera de ombro: personagem visivelmente à esquerda (ombro direito); Z espelha.
+- Cinto não cobre mais o frasco; em tela estreita mostra anterior/ativo/próximo.
+- **C**: troca arma principal/secundária (Shift+C: consumível).
+- Corte de Ressonância com o corpo inteiro (animação do Epic Fight), passo e trilha na lâmina.
+- Combo próprio da espada; esquiva tem prioridade sobre o próximo corte; sem vigor não há dano; guarda sem vigor quebra.
+- Devorador em três etapas (Pressão a 65%, Desespero a 30%) com sequências e aberturas.
+- Queda do cometa com planos de trajetória e de impacto.
 
 ## Novidades da 0.7.0 — A Arte do Combate (orientação 015)
 Não precisa de Novo Jogo para jogar; o **corredor de visão da queda** só aparece em mundos novos (saves antigos não perdem árvores e usam o plano alternativo validado).

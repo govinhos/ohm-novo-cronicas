@@ -16,3 +16,8 @@ Lição da 0.6.5.1 (Epic Fight). Sintoma: a espada da viagem atacava como soco. 
 - PlayerPatch: isEpicFightMode/toEpicFightMode(boolean)/getPlayerMode, getStamina/getMaxStamina/setStamina(float)/setStaminaRegenAwaitTicks(int). `isBattleMode` NÃO existe.
 - Câmera: `EpicFightCameraAPI.getInstance()` com isTPSMode/isLockingOnTarget. Camadas de HUD do EF têm namespace `epicfight`: ocultar só com a HUD do OHM visível e registrar o nome uma vez.
 - Ainda não conferidos: formato `combos` de tipo de arma e API para tocar animação no servidor.
+
+## Lição 0.7.1: guarda e tipos de arma do Epic Fight (conferido no bytecode)
+- A guarda/aparo do EF recusa só `epicfight:unblockable` (constante UNBLOCKALBE) e algumas tags vanilla; `bypasses_shield` é ignorada. Dano já resolvido pelo OHM vai nessa tag.
+- Tipo de arma em `data/<ns>/capabilities/weapons/types/<nome>.json`: `category` e `collider` {number, size[3], center[3], decimais} obrigatórios; `combos` por estilo (`one_hand`...), penúltimo = investida e último = aéreo; erro só aparece quando um item usa o tipo (`Error while deserializing datapack` / `Can't read item capability`).
+- Animações: `yesman.epicfight.gameasset.Animations` (AnimationAccessor) + `LivingEntityPatch.playAnimationSynchronized(accessor, float)` no servidor.

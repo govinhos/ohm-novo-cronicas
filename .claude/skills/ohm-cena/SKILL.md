@@ -19,3 +19,6 @@ Em Cinema e WorldFx procure o trecho da cena e seu gatilho em Journey. Abra apen
 - `ShotGuard.choose` negativo = nenhuma variante passou; não use a "melhor reprovada". Vá para planos seguros **também validados** e, por último, uma lente colada ao sujeito. Registre o motivo uma vez por plano (`ShotGuard.logOnce`).
 - Valide com a mesma pose que vai à tela (olhar fixo no plano geral); tremor curto e depois do contato, nunca escondendo a ação principal.
 - Linha de visão longa em mata: prepare um corredor no build de mundo novo (`SceneBuilder.fallCorridor`), nunca apagando árvores de saves.
+
+## Lição 0.7.1: um plano por sujeito
+- Plano que exige sujeitos muito distantes entre si (carruagem e impacto a ~250 blocos, mata no meio) reprova sempre. Separe planos por sujeito (trajetória só com a estrela; impacto perto do ponto de contato), valide o intervalo inteiro (`ShotGuard.span`) e registre o motivo por variante e instante (`diagnose`).

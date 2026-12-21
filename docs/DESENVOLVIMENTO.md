@@ -818,3 +818,80 @@ Só compilada (uma compilação, sem testes, sem abrir o jogo). Nada abaixo foi 
 - Na estrada: Z, G com alvo livre, G segurado (Energia), R (deve avisar e não sair do combate); a espada fica no EF.
 - Guarda segurada × aparo no azul; esquivar o vermelho. Um custo por corte; tentar uma 4ª poção; descansar.
 - Abrir Teclas na mesma escala de GUI. Linha `[OHM] HUD: camada do Epic Fight ocultada` no log (o que sumiu).
+
+## 0.7.1-claude — consolidação (orientação GPT 016)
+
+**Validação:** revisão estática e **uma** compilação offline, que passou na primeira. Nada rodou no jogo: tudo abaixo
+está **compilado, aguardando a partida do criador**. Nomes e formatos do Epic Fight 21.17.3.1 foram conferidos por
+leitura do bytecode do jar no PC (sem abrir o jogo).
+
+### Bugs corrigidos
+- **Conversa com a espada equipada imobilizava sem abrir o diálogo.** Havia duas esperas (1,5 s em Subtitles e 20 ticks
+  em InputGate), a chamada vanilla podia ser engolida pela guarda do EF e a espera trocava o modo do EF. Agora o botão
+  direito é interceptado antes de virar guarda (`InputEvent.MouseButton.Pre`) só quando há NPC elegível (vivo, visível,
+  a menos de 6 blocos, sob a mira); vai um único pedido `TalkReq` com identificador; o servidor valida alvo, distância,
+  visão, sessão e etapa e **sempre** responde (`TalkAns`); recusa, perda do alvo, morte, troca de mundo ou 1 s sem
+  resposta soltam o jogador. Resposta antiga não fecha sessão nova. A guarda fica presa até soltar o botão. A espera
+  não muda mais o modo do EF (`InputGate.lockedForMode`). Protocolo de rede **5**.
+- **Câmera de ombro quase centralizada.** A lateral fixa de 0,45 deixava o personagem a ~44% da largura. Agora a
+  lateral é calculada pelo FOV e pela proporção reais para ~40% (ombro direito) / ~60% (esquerdo). A posição final da
+  lente é conferida depois de todos os mods (aviso único no log se outro mod a mover). Com `-Dohm.debug=true`, cada
+  mudança de estado registra motivo, lado, lateral pedida/efetiva, TPS e alvo travado do EF.
+- **Cinto sobre as poções.** Caixas do frasco e da técnica reservadas antes; cinto completo só se couber, senão
+  anterior/ativo/próximo, senão uma linha acima. Nome curto e quantidade do item ativo.
+- **Golpe sem vigor.** O servidor só cobra se houver saldo; corte sem saldo não causa dano (`Vigor.unpaidHit`). O
+  cliente nega o clique pelo custo do próximo corte (9/11/14), não só pelo mínimo.
+- **Rolamento invencível demais.** Só os 8 primeiros ticks evitam o golpe (`Strikes.IFRAMES`); depois vale o contato real.
+- **Guarda eficiente sem vigor.** Azul segurado sem os 35 (Devorador) ou 18 (Sílex) quebra a guarda.
+- **Guarda do EF defendendo duas vezes / vermelho bloqueado.** O jar mostrou que GuardSkill e ParryingSkill ignoram
+  `bypasses_shield` e recusam `epicfight:unblockable`: `ohm:golpe_rompe` agora está nessa tag, e todo golpe já resolvido
+  pelo OHM usa esse tipo.
+- **Cometa caindo na lente da roda.** A validação usava poucas amostras e exigia o chão a ~250 blocos dentro da mata.
+
+### Implementado
+- **Combo próprio:** tipo de arma `ohm:espada_viagem` (JSON conferido: category, collider numérico, combos por estilo,
+  sweeping_edge, guarda): diagonal (sword_auto1), retorno (sword_auto2) e um terceiro corte diferente do padrão
+  (sword_auto4), com investida e aéreo no fim, como o EF exige.
+- **Esquiva antes do próximo corte:** com a esquiva apertada há até 6 ticks, o clique de ataque é descartado.
+- **Corte de Ressonância corporal:** o servidor toca a animação `SWEEPING_EDGE` do EF (`playAnimationSynchronized`,
+  conferido no jar), com passo curto no tick 3, trilha que cresce com a lâmina nos ticks 4–5, impacto no tick 6, som e
+  pós-imagem. Antes do impacto revalida arma, mundo, vida e diálogo; se cancelar, carga e Energia voltam.
+- **Devorador em três etapas:** Reconhecimento (ensino: cada golpe sozinho); Pressão a partir de 65% (perseguição mais
+  rápida, garra seguida de gancho azul atrasado em 2 de 3 vezes, investida depois do recuo); Desespero abaixo de 30%
+  (rugido rachado, lascas e brilho do órgão escapando, órgão inchado e mais exposto no modelo, sequências de 2–3 golpes).
+  Toda sequência termina numa abertura do órgão (28–36 ticks); aparo quebra a sequência. A troca de etapa nunca
+  interrompe um golpe já anunciado. Vida e dano não foram inflados.
+- **Cometa:** plano dedicado à **trajetória** (lente alta, só a estrela como sujeito) e ao **impacto** (8 posições a
+  18–26 blocos da base da Agulha, estrela e ponto de contato), validados a cada 10 ticks do intervalo em que aparecem.
+  Contingência valida o intervalo inteiro; antes do impacto o último recurso é uma lente alta sobre a base; a roda só na
+  reação. Falha registrada por variante e instante (`[OHM] plano X reprovado: v0@468=obstáculo:0@...`).
+- **Troca rápida (estrutura):** tecla C alterna arma principal/secundária do cinto, Shift+C o consumível; só muda o
+  atalho ativo, com faixa breve. Poção e técnica independentes.
+
+### Decisão por skill
+- ohm-engenharia: pedido de conversa com identificador e resposta obrigatória (protocolo 5).
+- ohm-mods: nomes do EF conferidos no bytecode antes de usar (unblockable, playAnimationSynchronized, formato de tipo de arma).
+- ohm-dialogo / ohm-campanha: o NPC só ganha o clique quando é elegível; fora disso o botão é a guarda.
+- ohm-arte: HUD aprovada preservada; o cinto se adapta ao espaço em vez de mover barras ou frasco.
+- ohm-combate: custo cobrado só com saldo; janela de esquiva curta; sequência sempre seguida de abertura.
+- ohm-animacao-3d: corpo do Corte pelo Sweeping Edge do EF; Desespero no modelo (órgão, tremor, mandíbula).
+- ohm-cena: sujeitos separados por plano (trajetória × impacto) em vez de um plano que exige tudo.
+- ohm-otimizacao: validação uma vez por plano (guardada), log por mudança de estado, nada por quadro.
+
+### Referências
+Orientação 016 e 015; pranchas HUD/combate-01 e gestos/devorador/luta; inspeção do jar Epic Fight 21.17.3.1.
+
+### Pendências (não concluídas)
+- Animação do Corte é a do EF (Sweeping Edge), não uma animação OHM feita do zero; os tempos dela não foram medidos, e a
+  trilha segue um arco calculado, não o osso da lâmina.
+- Combo: tempos exatos 5/5/7 não são controlados (são os das animações do EF).
+- Carapaça rachada: lascas, brilho e modelo; sem textura nova de rachaduras.
+- Troca rápida: estrutura pronta; sem menu radial nem escolha manual dos papéis.
+- Corredor da mata só em mundo novo; nos saves antigos o plano de impacto cobre a falta.
+
+### Para observar na próxima partida
+Conversa com e sem espada (inclusive recusada, longe ou durante cena); Z em estrada aberta (personagem à esquerda);
+frasco com o cinto visível em GUI grande; C sob ameaça; G segurado (corpo inteiro do Sweeping Edge); guarda sem vigor no
+azul; esquiva apertada no meio do combo; as três etapas do Devorador; impacto do cometa. No `latest.log`:
+`Error while deserializing datapack`, `Can't read item capability` (tipo de arma), `plano ... reprovado`,
+`câmera de ombro: a lente final difere`, `animação corporal do Epic Fight indisponível`.
