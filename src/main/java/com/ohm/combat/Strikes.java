@@ -1,0 +1,94 @@
+package com.ohm.combat;
+
+import com.ohm.OhmMod;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
+
+/**
+ * 0.7.0 (doc 015 §2): leitura única dos golpes inimigos. Azul = aparável (novo toque de guarda pouco antes do
+ * contato); vermelho = atravessa guarda e aparo (só esquiva ou saída lateral). Guarda, dano e empurrão são
+ * resolvidos uma vez por golpe e por jogador, pelo chamador, com o instante real do contato no servidor.
+ */
+public final class Strikes {
+    public static final ResourceKey<DamageType> PIERCING = ResourceKey.create(Registries.DAMAGE_TYPE, OhmMod.id("golpe_rompe"));
+    public static final DustParticleOptions BLUE = new DustParticleOptions(new Vector3f(0.35f, 0.65f, 1f), 1.3f);
+    public static final DustParticleOptions RED = new DustParticleOptions(new Vector3f(0.95f, 0.18f, 0.12f), 1.4f);
+
+    public enum Result { DODGED, PERFECT_DODGE, PARRIED, BLOCKED, BROKEN, HELD, HIT }
+
+    private Strikes() {}
+
+    /** Dano que a guarda (escudo ou guarda do Epic Fight) não absorve: o resultado já foi decidido aqui. */
+    public static DamageSource piercing(LivingEntity attacker) {
+        return new DamageSource(attacker.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(PIERCING), attacker);
+    }
+
+    /** O jogador está de frente para o atacante (cone de ~70°)? */
+    public static boolean facing(ServerPlayer p, LivingEntity attacker) {
+        Vec3 to = attacker.position().subtract(p.position()).multiply(1, 0, 1);
+        if (to.lengthSqr() < 1e-4) return true;
+        return p.getLookAngle().multiply(1, 0, 1).normalize().dot(to.normalize()) > 0.35;
+    }
+
+    /**
+     * Decide o que acontece no contato.
+     * @param blue        golpe aparável (sinal azul)
+     * @param red         golpe que atravessa a guarda (sinal vermelho)
+     * @param window      ticks antes do contato em que um novo toque de guarda apara
+     * @param perfectDodge ticks desde o início da esquiva que ainda contam como esquiva perfeita
+     */
+    public static Result resolve(ServerPlayer p, LivingEntity attacker, boolean blue, boolean red, int window, int perfectDodge) {
+        int dodge = Vigor.sinceDodge(p);
+        if (dodge >= 0) return dodge <= perfectDodge ? Result.PERFECT_DODGE : Result.DODGED;
+        if (red) return Result.HIT;
+        boolean guard = (com.ohm.compat.Compat.epicFight() ? Vigor.guarding(p) : p.isBlocking()) && facing(p, attacker) && !Vigor.vulnerable(p);
+        if (!guard) return Result.HIT;
+        if (blue) return Vigor.sinceGuardPress(p) <= window ? Result.PARRIED : Result.HELD;
+        if (Vigor.spend(p, Vigor.GUARD)) return Result.BLOCKED;
+        Vigor.breakGuard(p); // sem saldo: a guarda quebra (0,6 s vulnerável, sem travar o jogador)
+        return Result.BROKEN;
+    }
+
+    /** Efeitos de cada resultado no lugar do contato (som e partículas; a recompensa é de quem chama). */
+    public static void feedback(ServerPlayer p, Result r) {
+        ServerLevel sl = p.serverLevel();
+        Vec3 at = p.getEyePosition().add(p.getLookAngle().scale(0.8));
+        switch (r) {
+            case PARRIED -> {
+                sl.playSound(null, p.blockPosition(), SoundEvents.ANVIL_PLACE, SoundSource.PLAYERS, 0.6f, 1.9f);
+                sl.playSound(null, p.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.2f, 1.4f);
+                sl.sendParticles(BLUE, at.x, at.y, at.z, 24, 0.35, 0.35, 0.35, 0.1);
+                sl.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT, at.x, at.y, at.z, 12, 0.3, 0.3, 0.3, 0.3);
+            }
+            case PERFECT_DODGE -> {
+                sl.playSound(null, p.blockPosition(), SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 1f, 1.6f);
+                sl.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, p.getX(), p.getY() + 1, p.getZ(), 10, 0.4, 0.5, 0.4, 0.02);
+            }
+            case BLOCKED -> sl.playSound(null, p.blockPosition(), SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 1f, 0.8f);
+            case BROKEN -> {
+                sl.playSound(null, p.blockPosition(), SoundEvents.SHIELD_BREAK, SoundSource.PLAYERS, 1f, 0.7f);
+                sl.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT, at.x, at.y, at.z, 16, 0.3, 0.3, 0.3, 0.2);
+            }
+            case HELD -> sl.playSound(null, p.blockPosition(), SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.8f, 0.5f);
+            default -> { }
+        }
+    }
+
+    /** Primeira vez que este jogador vê o sinal: dica com a tecla efetiva (guardada no jogador, uma vez). */
+    public static void teach(ServerPlayer p, boolean blue) {
+        String tag = blue ? "ohm_cue_blue" : "ohm_cue_red";
+        if (p.getPersistentData().getBoolean(tag)) return;
+        p.getPersistentData().putBoolean(tag, true);
+        com.ohm.campaign.Journey.say(p, 2, "", blue ? "ohm.dica.azul" : "ohm.dica.vermelho");
+    }
+}

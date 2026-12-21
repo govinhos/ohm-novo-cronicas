@@ -176,15 +176,12 @@ public final class EpicFightServer {
         try {
             Object patch = playerPatch(sp);
             if (patch == null) return null;
-            for (String n : new String[] {"isEpicFightMode", "isBattleMode"}) {
-                try {
-                    Method m = patch.getClass().getMethod(n);
-                    return Boolean.TRUE.equals(m.invoke(patch));
-                } catch (NoSuchMethodException ignored) { }
-            }
+            return Boolean.TRUE.equals(patch.getClass().getMethod("isEpicFightMode").invoke(patch)); // conferido no jar 21.17.3.1
         } catch (Throwable ignored) { }
         return null;
     }
+
+    private static boolean modeWarned;
 
     /**
      * 0.6.7: validação da origem no servidor. O ataque vanilla de um jogador (pacote de ataque → AttackEntityEvent)
@@ -194,7 +191,92 @@ public final class EpicFightServer {
     @net.neoforged.bus.api.SubscribeEvent
     public static void vanillaAttack(net.neoforged.neoforge.event.entity.player.AttackEntityEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer sp) || !(event.getTarget() instanceof net.minecraft.world.entity.LivingEntity)) return;
-        if (sp.level().dimension() != com.ohm.campaign.Layout.ELDHOLLOW) return;
-        if (Boolean.FALSE.equals(battleMode(sp))) event.setCanceled(true);
+        if (sp.level().dimension() != com.ohm.campaign.Layout.ELDHOLLOW || !Compat.epicFight()) return; // sem o mod: combate próprio
+        // 0.7.0 (doc 015 §1): só passa com o modo do Epic Fight confirmado; leitura falha também bloqueia (e avisa uma vez).
+        Boolean mode = battleMode(sp);
+        if (!Boolean.TRUE.equals(mode)) {
+            event.setCanceled(true);
+            if (mode == null && !modeWarned) {
+                modeWarned = true;
+                OhmMod.LOGGER.warn("[OHM] modo do Epic Fight ilegível no servidor: golpe vanilla bloqueado por segurança");
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ 0.7.0 (doc 015 §2): vigor e animação
+    // Nomes conferidos no jar 21.17.3.1: PlayerPatch.getStamina/getMaxStamina/setStamina/setStaminaRegenAwaitTicks.
+
+    private static Method getSt, getMax, setSt, setAwait;
+
+    private static Object staminaPatch(ServerPlayer sp) throws Exception {
+        Object p = playerPatch(sp);
+        if (p != null && getSt == null) {
+            Class<?> c = p.getClass();
+            getSt = c.getMethod("getStamina");
+            getMax = c.getMethod("getMaxStamina");
+            setSt = c.getMethod("setStamina", float.class);
+            setAwait = c.getMethod("setStaminaRegenAwaitTicks", int.class);
+        }
+        return p;
+    }
+
+    /** Vigor em escala 0..100, ou −1 sem leitura. */
+    public static float stamina100(ServerPlayer sp) {
+        if (!Compat.epicFight()) return -1;
+        try {
+            Object p = staminaPatch(sp);
+            if (p == null) return -1;
+            float max = ((Number) getMax.invoke(p)).floatValue();
+            return max <= 0 ? -1 : ((Number) getSt.invoke(p)).floatValue() * 100f / max;
+        } catch (Throwable t) {
+            return -1;
+        }
+    }
+
+    /** Ajusta o vigor para {@code v100} (escala 0..100) e, se {@code await} ≥ 0, a espera da recuperação. */
+    public static void setStamina100(ServerPlayer sp, float v100, int await) {
+        if (!Compat.epicFight()) return;
+        try {
+            Object p = staminaPatch(sp);
+            if (p == null) return;
+            float max = ((Number) getMax.invoke(p)).floatValue();
+            setSt.invoke(p, Math.max(0, Math.min(max, v100 * max / 100f)));
+            if (await >= 0) setAwait.invoke(p, await);
+        } catch (Throwable ignored) { }
+    }
+
+    /** Animação do Epic Fight tocando agora no servidor (objeto real, sem o acessor), ou null. */
+    public static Object animation(ServerPlayer sp) {
+        if (!Compat.epicFight()) return null;
+        try {
+            Object patch = playerPatch(sp);
+            if (patch == null) return null;
+            Object animator = patch.getClass().getMethod("getAnimator").invoke(patch);
+            Object player = null;
+            for (Method m : animator.getClass().getMethods()) {
+                if (m.getName().equals("getPlayerFor") && m.getParameterCount() == 1) { player = m.invoke(animator, (Object) null); break; }
+            }
+            if (player == null) return null;
+            Object anim = player.getClass().getMethod("getAnimation").invoke(player);
+            if (anim == null) return null;
+            try { Object real = anim.getClass().getMethod("get").invoke(anim); if (real != null) return real; } catch (NoSuchMethodException ignored) { }
+            return anim;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static Class<?> attackAnimType;
+    private static boolean attackTypeLooked;
+
+    /** A animação é um golpe (AttackAnimation do Epic Fight)? */
+    public static boolean isAttack(Object anim) {
+        if (anim == null) return false;
+        if (!attackTypeLooked) {
+            attackTypeLooked = true;
+            try { attackAnimType = Class.forName("yesman.epicfight.api.animation.types.AttackAnimation"); } catch (Throwable ignored) { }
+        }
+        if (dodgeAnimType != null && dodgeAnimType.isInstance(anim)) return false;
+        return attackAnimType != null ? attackAnimType.isInstance(anim) : anim.getClass().getSimpleName().contains("Attack");
     }
 }
