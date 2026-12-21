@@ -196,17 +196,22 @@ public final class OhmHud {
         // balançando, contagem e a tecla atual numa plaqueta (o jogador sempre vê com o que beber).
         int pots = com.ohm.client.ClientState.potions();
         int bx = x0 - 70, by = y - 4;
+        // 0.6.5.1 (doc 012 P1): GUI grande ou janela estreita: o estojo sobe para cima do cinto em vez de sair da tela.
+        if (bx < 4) { bx = Math.max(4, x0); by = y - 60; } // acima também da fileira de técnicas
         g.fill(bx - 2, by - 2, bx + 58, by + 28, 0xD0080606);
         g.renderOutline(bx - 2, by - 2, 60, 30, 0xFF5A4422);
         g.fill(bx - 1, by - 1, bx + 57, by, 0x40C9A55A);
         for (int i = 0; i < 3; i++) flask(g, bx + 2 + i * 13, by + 1, i < pots, time + i * 9);
         String count = pots + "/3";
         g.drawString(font, count, bx + 42, by + 3, pots > 0 ? 0xFFE8DCC0 : 0xFF8A5A5A, true);
-        String drinkKey = com.ohm.client.OhmClient.DRINK.getTranslatedKeyMessage().getString();
-        int kw = Math.max(9, font.width(drinkKey) + 4), kx = bx + 49 - kw / 2;
-        g.fill(kx, by + 13, kx + kw, by + 24, 0xFF2A2018);
-        g.renderOutline(kx, by + 13, kw, 11, 0xFFC9A55A);
-        g.drawString(font, drinkKey, kx + kw / 2 - font.width(drinkKey) / 2, by + 15, 0xFFFFF0C8, false);
+        // A tecla efetiva (nome longo é cortado para caber na plaqueta); em conflito, aviso vermelho no lugar.
+        boolean blocked = com.ohm.client.OhmClient.GameBus.drinkBlocked();
+        String drinkKey = blocked ? "!" : com.ohm.client.OhmClient.DRINK.getTranslatedKeyMessage().getString();
+        if (font.width(drinkKey) > 26) drinkKey = font.plainSubstrByWidth(drinkKey, 22) + "…";
+        int kw = Math.max(9, font.width(drinkKey) + 4), kx = Math.min(bx + 49 - kw / 2, bx + 57 - kw);
+        g.fill(kx, by + 13, kx + kw, by + 24, blocked ? 0xFF4A1010 : 0xFF2A2018);
+        g.renderOutline(kx, by + 13, kw, 11, blocked ? 0xFFE05050 : 0xFFC9A55A);
+        g.drawString(font, drinkKey, kx + kw / 2 - font.width(drinkKey) / 2, by + 15, blocked ? 0xFFFF9090 : 0xFFFFF0C8, false);
         // Cinto.
         int selIdx = p.getInventory().selected;
         if (selIdx != lastSelected) {

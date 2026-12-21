@@ -5,7 +5,7 @@ o ataque → despertar e tutorial → Rastejante de Sílex → luta contra o Dev
 
 ## O que você precisa
 - Minecraft Java **1.21.1** com **NeoForge 21.1.265** (a mesma versão do perfil `OHM-Camera-Teste`).
-- Obrigatório só um mod: `ohm-0.6.5-claude.jar` (pasta `dist/` do repositório). Os mods da seção "Mods opcionais" podem ser acrescentados ou retirados a qualquer momento; saves continuam valendo.
+- Obrigatório só um mod: `ohm-0.6.5.1-claude.jar` (pasta `dist/` do repositório). Os mods da seção "Mods opcionais" podem ser acrescentados ou retirados a qualquer momento; saves continuam valendo.
 - **Não deixe o `ohm-estrada-*.jar` na mesma pasta `mods`**: os dois usam o id `ohm` e o jogo não abre.
 
 ## Abrir pelo TLauncher (sem mexer nos perfis antigos)
@@ -20,9 +20,16 @@ clonado em `C:\Users\w-jr2\ohm-novo-cronicas`.
 4. Memória: 4 GB (`-Xmx4G`) bastam; em 8 GB de RAM não passe de 5 GB.
 5. Mundos antigos continuam: ao entrar, a cidade de Havenfall é construída atrás do portão (alguns segundos na primeira entrada).
 
+## Novidades da 0.6.5.1 (emergencial, orientação 012)
+- A correção do crash ao clicar em Novo Jogo está escrita (rédeas da carruagem), mas **ainda precisa do seu teste** para ser confirmada.
+- Mundos antigos recebem o traçado certo, e a tecla da poção sai de R antes de qualquer comando.
+- Tutorial em combates: ataque, esquiva, **guarda/aparo do Epic Fight** (segure o botão direito com a espada) e poção depois da luta.
+- Ficha com aba Equipamentos, e abas no alto quando a tela é estreita.
+- Basta trocar o jar em `mods`. Não precisa de Novo Jogo.
+
 ## Novidades da 0.6.5 (orientação 011)
 
-- Troque só o jar do OHM por `ohm-0.6.5-claude.jar`. **Protocolo de rede "3"**: cliente e servidor precisam da 0.6.5
+- Troque só o jar do OHM por `ohm-0.6.5.1-claude.jar`. **Protocolo de rede "3"**: cliente e servidor precisam da 0.6.5
   (no jogo solo é automático). Não precisa de Novo Jogo (a estrada longa da 0.6.4 continua exigindo).
 - Teclas: **V** poção, **R** troca de modo do Epic Fight, **Alt esquerdo** esquiva. Se R ainda estiver na poção e
   colidir, o jogo só migra para uma tecla conferida livre (V, B, H ou J). Ficha → aba **Teclas** mostra todas e abre Controles.

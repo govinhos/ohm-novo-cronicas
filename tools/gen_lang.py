@@ -330,6 +330,24 @@ L.update({
  "ohm.ficha.estojo.desc": "Cada dose cura um quarto da vida e leva quase um segundo para beber. Não dá para beber rolando. Fogueiras seguras e a botica de Havenfall repõem as três.",
  "ohm.ficha.tecla.ataque": "Atacar", "ohm.ficha.tecla.usar": "Usar / falar",
  "ohm.ficha.tecla.esquiva": "Esquiva (Epic Fight)", "ohm.ficha.tecla.modo": "Modo de combate (Epic Fight)",
+
+ # 0.6.5.1 (doc 012 + pedido do criador): lições por estado do Epic Fight, guarda/aparo, ficha estreita
+ "ohm.tut.esquiva.outra": "Saia do risco com a sua esquiva do Epic Fight: toque {esquiva} na direção para onde quer ir.",
+ "ohm.tut.esquiva.vazia": "Sem esquiva equipada no Epic Fight. Equipe uma no menu de técnicas do mod; até lá, saia do risco andando para o lado.",
+ "ohm.tut.esquiva.api": "Não consegui ler a esquiva do Epic Fight nesta versão. Se tiver uma equipada, use {esquiva}; senão, saia do risco andando para o lado.",
+ "ohm.tut.guarda": "Este morde de frente. Segure {usar} com a espada para levantar a guarda e aguentar o bote.",
+ "ohm.tut.aparo": "Este morde de frente. Segure {usar} para guardar; solte e aperte de novo bem na hora da mordida para aparar e desequilibrá-lo.",
+ "ohm.tut.guarda.vazia": "Sem técnica de guarda no Epic Fight. Equipe Guarda ou Aparo no menu do mod; por agora, recue quando ele se encolher para morder.",
+ "ohm.tut.guarda.api": "Não consegui ler a guarda do Epic Fight. Tente segurar {usar} com a espada; se nada acontecer, recue quando ele se encolher.",
+ "ohm.tut.guarda.sem": "Quando ele se encolher para morder, recue um passo e golpeie depois do bote.",
+ "ohm.tut.guarda.ok": "Guarda firme. Cada bloqueio seguido gasta mais vigor: espace as defesas.",
+ "ohm.tut.pocao.luta": "Você saiu ferido. Use {pocao} para beber um gole do estojo; fique parado até terminar.",
+ "ohm.ficha.aba.equipamentos": "Equipamentos",
+ "ohm.ficha.espaco.mainhand": "Mão principal", "ohm.ficha.espaco.offhand": "Mão secundária",
+ "ohm.ficha.espaco.head": "Cabeça", "ohm.ficha.espaco.chest": "Peito", "ohm.ficha.espaco.legs": "Pernas",
+ "ohm.ficha.espaco.feet": "Pés", "ohm.ficha.espaco.vazio": "vazio",
+ "ohm.ficha.equipamentos.desc": "Os espaços ficam ao redor do retrato. Arraste peças da bolsa para vestir.",
+ "ohm.ficha.tecla.guarda": "Guarda / aparo", "ohm.ficha.tecla.conflito": "[conflito: troque]",
 })
 
 d = ROOT / "src/main/resources/assets/ohm/lang"

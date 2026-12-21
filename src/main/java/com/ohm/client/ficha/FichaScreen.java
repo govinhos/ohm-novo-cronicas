@@ -35,7 +35,11 @@ import java.util.List;
  * deles na tela muda enquanto a ficha está aberta, e volta ao fechar.
  */
 public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
-    private static final String[] TABS = {"povo", "atributos", "tecnicas", "jornada", "teclas"}; // 0.6.5: marcadores laterais
+    // 0.6.5: marcadores laterais. 0.6.5.1 (doc 012 P1): aba Equipamentos explícita, com os espaços reais.
+    private static final String[] TABS = {"equipamentos", "povo", "atributos", "tecnicas", "jornada", "teclas"};
+    private static final int T_EQUIP = 0, T_JORNADA = 4, T_TECLAS = 5;
+    /** Tela estreita (GUI grande): abas no alto e uma página de cada vez (texto OU equipamento), nada sai da tela. */
+    private boolean compact;
     private static final int RIGHT = 174, GAP = 6, TAB_W = 58, TAB_H = 18;
     private net.minecraft.client.gui.components.Button replay, controls;
     /** Larguras do painel esquerdo e do centro: encolhem em telas estreitas (720p com escala 3). */
@@ -81,18 +85,31 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
         }
     }
 
+    private int midX() {
+        return compact ? 0 : PANEL + GAP;
+    }
+
     private int rightX() {
-        return PANEL + GAP + MID + GAP;
+        return compact ? MID + GAP : PANEL + GAP + MID + GAP;
     }
 
     @Override
     protected void init() {
         int avail = width - 12 - TAB_W;
-        PANEL = Math.max(118, Math.min(162, avail - RIGHT - 2 * GAP - 104));
-        MID = Math.max(84, Math.min(104, avail - RIGHT - 2 * GAP - PANEL));
-        imageWidth = PANEL + GAP + MID + GAP + RIGHT;
-        super.init();
-        leftPos += TAB_W / 2; // os marcadores ficam à esquerda do livro
+        compact = avail < 118 + 84 + RIGHT + 2 * GAP;
+        if (compact) {
+            MID = 84;
+            PANEL = MID + GAP + RIGHT;
+            imageWidth = PANEL;
+            super.init();
+            topPos = Math.max(topPos, 20); // a fileira de abas fica acima do livro
+        } else {
+            PANEL = Math.max(118, Math.min(162, avail - RIGHT - 2 * GAP - 104));
+            MID = Math.max(84, Math.min(104, avail - RIGHT - 2 * GAP - PANEL));
+            imageWidth = PANEL + GAP + MID + GAP + RIGHT;
+            super.init();
+            leftPos += TAB_W / 2; // os marcadores ficam à esquerda do livro
+        }
         titleLabelX = -9999;
         replay = addRenderableWidget(net.minecraft.client.gui.components.Button.builder(Component.translatable("ohm.ficha.rever"),
                 b -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.ohm.net.Payloads.Action("tutorial", 0)))
@@ -102,15 +119,21 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
                 .bounds(leftPos + 8, topPos + imageHeight - 26, PANEL - 16, 18).build());
         replay.visible = controls.visible = false;
         inventoryLabelX = -9999;
+        layoutSlots();
+    }
+
+    /** Posição dos espaços reais (um lugar só para cada; nada duplicado). Na tela estreita, só na aba Equipamentos. */
+    private void layoutSlots() {
+        boolean hide = compact && tab != T_EQUIP;
         int r = rightX() + 6;
         for (int i = 0; i < menu.slots.size(); i++) {
             Slot sl = menu.slots.get(i);
             int x, y;
-            if (i <= 4) { x = -10000; y = -10000; }                       // bancada 2x2: fora da ficha
-            else if (i <= 8) { x = PANEL + GAP + 6; y = 40 + (i - 5) * 24; } // cabeça, peito, pernas, pés
+            if (i <= 4 || hide) { x = -10000; y = -10000; }               // bancada 2x2 (e página de texto): fora
+            else if (i <= 8) { x = midX() + 6; y = 40 + (i - 5) * 24; }  // cabeça, peito, pernas, pés
             else if (i <= 35) { x = r + ((i - 9) % 9) * 18; y = 34 + ((i - 9) / 9) * 18; }
             else if (i <= 44) { x = r + (i - 36) * 18; y = 34 + 3 * 18 + 18; }
-            else { x = PANEL + GAP + MID - 24; y = 40 + 3 * 24; }        // mão secundária
+            else { x = midX() + MID - 24; y = 40 + 3 * 24; }             // mão secundária
             if (!move(sl, x, y)) break;
         }
     }
@@ -147,15 +170,73 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
     @Override
     protected void renderBg(GuiGraphics g, float pt, int mouseX, int mouseY) {
         int x = leftPos, y = topPos;
+        boolean showPanel = !compact || tab != T_EQUIP, showInv = !compact || tab == T_EQUIP;
         RenderSystem.enableBlend();
-        frame(g, x, y, PANEL, imageHeight);
-        frame(g, x + PANEL + GAP, y, MID, imageHeight);
-        frame(g, x + rightX(), y, RIGHT, imageHeight);
-        // Título no alto, como um cabeçalho de livro.
+        if (showPanel) frame(g, x, y, PANEL, imageHeight);
+        if (showInv) {
+            frame(g, x + midX(), y, MID, imageHeight);
+            frame(g, x + rightX(), y, RIGHT, imageHeight);
+        }
+        // Título no alto, como um cabeçalho de livro (na tela estreita o lugar é das abas).
         Component t = Component.translatable("ohm.ficha.titulo");
-        g.drawString(font, t, x + imageWidth / 2 - font.width(t) / 2, y - 14, GOLD, true);
-        // Centro: retrato sobre o círculo de luz.
-        int cx = x + PANEL + GAP, time = player.tickCount;
+        if (!compact) g.drawString(font, t, x + imageWidth / 2 - font.width(t) / 2, y - 14, GOLD, true);
+        tabs(g, x, y);
+        if (showInv) inventoryView(g, x, y);
+        if (!showPanel) {
+            replay.visible = controls.visible = false;
+            return;
+        }
+        int tx = x + 6;
+        Component head = Component.translatable("ohm.ficha.aba." + TABS[tab]);
+        g.drawString(font, head, tx + 2, y + 10, GOLD, false);
+        g.fill(tx, y + 21, x + PANEL - 6, y + 22, 0x605A4422);
+        int cy = y + 30;
+        replay.visible = tab == T_JORNADA;
+        controls.visible = tab == T_TECLAS;
+        switch (tab) {
+            case T_EQUIP -> equipamentos(g, tx + 2, cy);
+            case 1 -> povo(g, tx + 2, cy);
+            case 2 -> atributos(g, tx + 2, cy);
+            case 3 -> tecnicas(g, tx + 2, cy);
+            case T_JORNADA -> jornada(g, tx + 2, cy);
+            default -> teclas(g, tx + 2, cy);
+        }
+    }
+
+    /** Área de clique e desenho de cada aba: a mesma conta para os dois (doc 012: clique segue o visual). */
+    private int[] tabRect(int i) {
+        if (compact) {
+            int tw = imageWidth / TABS.length;
+            int x0 = leftPos + i * tw;
+            return new int[] {x0, topPos - 18, x0 + tw - 2, topPos - 2};
+        }
+        int by = topPos + 8 + i * (TAB_H + 3);
+        return new int[] {leftPos - TAB_W - 4, by, leftPos - 1, by + TAB_H};
+    }
+
+    private void tabs(GuiGraphics g, int x, int y) {
+        for (int i = 0; i < TABS.length; i++) {
+            Component c = Component.translatable("ohm.ficha.aba." + TABS[i]);
+            boolean sel = i == tab;
+            int[] r = tabRect(i);
+            int bx = compact || sel ? r[0] : r[0] + 4, by = r[1], ex = r[2], ey = r[3];
+            g.fill(bx, by, ex, ey, sel ? 0xF03A2C1C : 0xE01A1511);
+            if (compact) g.fill(bx, ey - 2, ex, ey, sel ? GOLD : 0xFF4A3B28);
+            else g.fill(bx, by, bx + 2, ey, sel ? GOLD : 0xFF4A3B28);
+            g.fill(bx, by, ex, by + 1, 0x805A4422);
+            int inner = ex - bx - 6;
+            float sc = Math.min(1f, inner / (float) font.width(c));
+            g.pose().pushPose();
+            g.pose().translate(compact ? bx + (ex - bx - font.width(c) * sc) / 2f : bx + 5, by + (ey - by - 8 * sc) / 2f, 0);
+            g.pose().scale(sc, sc, 1);
+            g.drawString(font, c, 0, 0, sel ? 0xFFFFF0C8 : MUTED, false);
+            g.pose().popPose();
+        }
+    }
+
+    /** Equipamento: retrato no centro com os espaços reais ao redor; bolsa, cinto e detalhes à direita. */
+    private void inventoryView(GuiGraphics g, int x, int y) {
+        int cx = x + midX(), time = player.tickCount;
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         g.setColor(0.9f, 0.75f, 0.45f, 0.18f + 0.05f * net.minecraft.util.Mth.sin(time * 0.08f));
@@ -167,36 +248,6 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
         Component eq = Component.translatable("ohm.ficha.equipamento");
         g.drawString(font, eq, cx + MID / 2 - font.width(eq) / 2, y + 12, GOLD, false);
         g.fill(cx + 12, y + 24, cx + MID - 12, y + 25, 0x605A4422);
-        // 0.6.5: abas como marcadores de livro presos à borda esquerda (cabem cinco sem encolher o texto).
-        int tx = x + 6;
-        for (int i = 0; i < TABS.length; i++) {
-            Component c = Component.translatable("ohm.ficha.aba." + TABS[i]);
-            boolean sel = i == tab;
-            int bx = x - TAB_W - (sel ? 4 : 0), by = y + 8 + i * (TAB_H + 3);
-            g.fill(bx, by, x - 1, by + TAB_H, sel ? 0xF03A2C1C : 0xE01A1511);
-            g.fill(bx, by, bx + 2, by + TAB_H, sel ? GOLD : 0xFF4A3B28);
-            g.fill(bx, by, x - 1, by + 1, 0x805A4422);
-            g.fill(bx, by + TAB_H - 1, x - 1, by + TAB_H, 0x805A4422);
-            float sc = Math.min(1f, (TAB_W - 8) / (float) font.width(c));
-            g.pose().pushPose();
-            g.pose().translate(bx + 5, by + (TAB_H - 8 * sc) / 2f, 0);
-            g.pose().scale(sc, sc, 1);
-            g.drawString(font, c, 0, 0, sel ? 0xFFFFF0C8 : MUTED, false);
-            g.pose().popPose();
-        }
-        Component head = Component.translatable("ohm.ficha.aba." + TABS[tab]);
-        g.drawString(font, head, tx + 2, y + 10, GOLD, false);
-        g.fill(tx, y + 21, x + PANEL - 6, y + 22, 0x605A4422);
-        int cy = y + 30;
-        replay.visible = tab == 3;
-        controls.visible = tab == 4;
-        switch (tab) {
-            case 0 -> povo(g, tx + 2, cy);
-            case 1 -> atributos(g, tx + 2, cy);
-            case 2 -> tecnicas(g, tx + 2, cy);
-            case 3 -> jornada(g, tx + 2, cy);
-            default -> teclas(g, tx + 2, cy);
-        }
         // Direita: rótulos e detalhes do item sob o cursor.
         int rx = x + rightX() + 6;
         g.drawString(font, Component.translatable("ohm.ficha.bolsa"), rx, y + 22, GOLD, false);
@@ -331,13 +382,37 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
         y += 10;
         y = para(g, Component.translatable(obj == null ? "ohm.ficha.objetivo.livre" : obj), x, y, PANEL - 18, INK) + 8;
         g.drawString(font, Component.translatable("ohm.ficha.estojo"), x, y, MUTED, false);
-        String k = "[" + OhmClient.DRINK.getTranslatedKeyMessage().getString() + "]";
+        String k = OhmClient.GameBus.drinkBlocked() ? Component.translatable("ohm.ficha.tecla.conflito").getString()
+                : "[" + OhmClient.DRINK.getTranslatedKeyMessage().getString() + "]";
         g.drawString(font, k, x + PANEL - 18 - font.width(k), y, 0xFFE8A0A0, false);
         y += 12;
         int pots = ClientState.potions();
         for (int i = 0; i < 3; i++) com.ohm.client.hud.OhmHud.flask(g, x + i * 16, y, i < pots, player.tickCount + i * 7);
         y += 24;
         para(g, Component.translatable("ohm.ficha.estojo.desc"), x, y, PANEL - 18, 0xFFBDB09A);
+    }
+
+    /**
+     * Equipamentos (0.6.5.1): lista o que está em cada espaço real. Os espaços em si ficam no centro, ao redor do
+     * retrato (nunca duplicados aqui); na tela estreita a aba mostra a página do retrato com eles.
+     */
+    private void equipamentos(GuiGraphics g, int x, int y) {
+        net.minecraft.world.entity.EquipmentSlot[] slots = {net.minecraft.world.entity.EquipmentSlot.MAINHAND,
+                net.minecraft.world.entity.EquipmentSlot.OFFHAND, net.minecraft.world.entity.EquipmentSlot.HEAD,
+                net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.entity.EquipmentSlot.LEGS,
+                net.minecraft.world.entity.EquipmentSlot.FEET};
+        for (var es : slots) {
+            g.drawString(font, Component.translatable("ohm.ficha.espaco." + es.getName()), x, y, MUTED, false);
+            ItemStack st = player.getItemBySlot(es);
+            String v = st.isEmpty() ? Component.translatable("ohm.ficha.espaco.vazio").getString() : st.getHoverName().getString();
+            int room = PANEL - 18 - 52;
+            if (font.width(v) > room) v = font.plainSubstrByWidth(v, room - 6) + "…";
+            g.drawString(font, v, x + PANEL - 18 - font.width(v), y, st.isEmpty() ? 0xFF6E6450 : INK, false);
+            g.fill(x, y + 9, x + PANEL - 18, y + 10, 0x303A2C1C);
+            y += 13;
+        }
+        y += 4;
+        para(g, Component.translatable("ohm.ficha.equipamentos.desc"), x, y, PANEL - 18, 0xFFBDB09A);
     }
 
     /** Teclas: as que a campanha usa, com o nome atual de cada uma, e o atalho para Controles. */
@@ -352,7 +427,8 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
             var d = com.ohm.client.hud.Subtitles.efMapping("dodge");
             var m = com.ohm.client.hud.Subtitles.efMapping("mode");
             y = key(g, x, y, "ohm.ficha.tecla.esquiva", d);
-            key(g, x, y, "ohm.ficha.tecla.modo", m);
+            y = key(g, x, y, "ohm.ficha.tecla.modo", m);
+            key(g, x, y, "ohm.ficha.tecla.guarda", o.keyUse); // guarda/aparo do Epic Fight: segurar usar
         }
     }
 
@@ -367,9 +443,12 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         for (int i = 0; i < TABS.length; i++) {
-            int bx = leftPos - TAB_W - 4, by = topPos + 8 + i * (TAB_H + 3);
-            if (mouseX >= bx && mouseX < leftPos && mouseY >= by && mouseY < by + TAB_H) {
-                tab = i;
+            int[] r = tabRect(i);
+            if (mouseX >= r[0] && mouseX < r[2] && mouseY >= r[1] && mouseY < r[3]) {
+                if (tab != i) {
+                    tab = i;
+                    layoutSlots(); // na tela estreita os espaços entram/saem com a página
+                }
                 return true;
             }
         }

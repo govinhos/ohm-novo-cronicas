@@ -34,10 +34,15 @@ public final class EpicFightServer {
 
     /** O container do espaço de esquiva (ou null se o perfil não existe ainda). */
     private static Object dodgeContainer(ServerPlayer sp) throws Exception {
+        return slotContainer(sp, "DODGE");
+    }
+
+    /** Container de um espaço de técnica pelo nome do campo em SkillSlots (DODGE, GUARD). */
+    private static Object slotContainer(ServerPlayer sp, String field) throws Exception {
         Object patch = playerPatch(sp);
         if (patch == null) return null;
         Class<?> slotType = Class.forName("yesman.epicfight.skill.SkillSlot");
-        Object dodge = Class.forName("yesman.epicfight.skill.SkillSlots").getField("DODGE").get(null);
+        Object dodge = Class.forName("yesman.epicfight.skill.SkillSlots").getField(field).get(null);
         for (Method m : patch.getClass().getMethods()) {
             if (m.getName().equals("getSkill") && m.getParameterCount() == 1 && m.getParameterTypes()[0].isAssignableFrom(slotType)
                     && m.getParameterTypes()[0] != Object.class) {
@@ -78,6 +83,60 @@ public final class EpicFightServer {
         }
     }
 
+    // ------------------------------------------------------------------ guarda e aparo (0.6.5.1)
+    /**
+     * Espaço de guarda do Epic Fight (SkillSlots.GUARD). Guard = bloqueio segurando a tecla de usar (botão direito);
+     * Parrying exige guarda e premia o bloqueio no tempo certo (aparo); Impact Guard reduz a punição do bloqueio
+     * repetido. Os ids "epicfight:guard/parrying/impact_guard" seguem o padrão do Roll e não foram conferidos no jar.
+     */
+    public enum Guard { NO_MOD, NO_API, LOADING, EMPTY, GUARD, PARRY, OTHER }
+
+    private static boolean guardWarned;
+
+    public static Guard guard(ServerPlayer sp) {
+        if (!Compat.epicFight()) return Guard.NO_MOD;
+        try {
+            Object c = slotContainer(sp, "GUARD");
+            if (c == null) return Guard.LOADING;
+            Object skill = c.getClass().getMethod("getSkill").invoke(c);
+            if (skill == null) return Guard.EMPTY;
+            String id = String.valueOf(skill.getClass().getMethod("getRegistryName").invoke(skill));
+            return id.equals("epicfight:parrying") ? Guard.PARRY : id.equals("epicfight:guard") ? Guard.GUARD : Guard.OTHER;
+        } catch (Throwable t) {
+            if (!guardWarned) {
+                guardWarned = true;
+                OhmMod.LOGGER.warn("[OHM] leitura do espaço de guarda do Epic Fight falhou ({}).", t.toString());
+            }
+            return Guard.NO_API;
+        }
+    }
+
+    /** Equipa o Aparo (Parrying) só com o espaço de guarda vazio; nunca troca escolha do jogador. */
+    public static void equipParry(ServerPlayer sp) {
+        try {
+            var src = sp.server.createCommandSourceStack().withSuppressedOutput().withPermission(4);
+            sp.server.getCommands().performPrefixedCommand(src,
+                    "epicfight skill add " + sp.getGameProfile().getName() + " guard epicfight:parrying");
+        } catch (Throwable t) {
+            OhmMod.LOGGER.warn("[OHM] comando de guarda do Epic Fight falhou: {}", t.toString());
+        }
+    }
+
+    /** A guarda está levantada agora (container ativo)? Melhor esforço: falha conta como "não". */
+    public static boolean guarding(ServerPlayer sp) {
+        if (!Compat.epicFight()) return false;
+        try {
+            Object c = slotContainer(sp, "GUARD");
+            if (c == null) return false;
+            return Boolean.TRUE.equals(c.getClass().getMethod("isActivated").invoke(c));
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private static Class<?> dodgeAnimType;
+    private static boolean dodgeTypeLooked;
+
     /** A esquiva está em curso agora (animação de esquiva tocando no servidor)? Falha conta como "não". */
     public static boolean dodging(ServerPlayer sp) {
         if (!Compat.epicFight()) return false;
@@ -94,7 +153,14 @@ public final class EpicFightServer {
             if (anim == null) return false;
             Object real = anim;
             try { real = anim.getClass().getMethod("get").invoke(anim); } catch (NoSuchMethodException ignored) { }
-            return real != null && real.getClass().getSimpleName().contains("Dodge");
+            if (real == null) return false;
+            // 0.6.5.1 (doc 012): tipo que o jar expõe (DodgeAnimation) primeiro; o nome da classe fica só de reserva.
+            if (!dodgeTypeLooked) {
+                dodgeTypeLooked = true;
+                try { dodgeAnimType = Class.forName("yesman.epicfight.api.animation.types.DodgeAnimation"); } catch (Throwable ignored) { }
+            }
+            if (dodgeAnimType != null) return dodgeAnimType.isInstance(real);
+            return real.getClass().getSimpleName().contains("Dodge");
         } catch (Throwable t) {
             return false;
         }

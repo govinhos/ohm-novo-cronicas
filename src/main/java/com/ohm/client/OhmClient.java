@@ -78,7 +78,7 @@ public final class OhmClient {
             // Dono único do modo do Epic Fight (doc 010 §1): editor, balão, conversa, escolha e cena.
             com.ohm.compat.EpicFightBridge.update(mc.player, InputGate.locked(),
                     mc.player.getMainHandItem().is(com.ohm.registry.OhmItems.ESPADA_VIAGEM.get()));
-            boolean drinkClash = drinkClash(mc);
+            boolean drinkClash = clashing;
             while (TECHNIQUE.consumeClick()) {
                 if (!Cinema.active() && mc.screen == null) PacketDistributor.sendToServer(new Payloads.Action("technique", 0));
             }
@@ -93,6 +93,28 @@ public final class OhmClient {
         }
 
         private static boolean clashWarned, clashFixed;
+        /** Resultado da conferência feita no começo do tick (antes de qualquer tecla do jogo ser lida). */
+        private static boolean clashing;
+
+        /** Conflito atual da tecla da poção (HUD e dicas mostram aviso em vez da tecla). */
+        public static boolean drinkBlocked() { return clashing; }
+
+        /**
+         * 0.6.5.1 (doc 012 P1): a migração R→V/B/H/J roda no ClientTickEvent.Pre, antes do handleKeybinds do jogo
+         * e dos ticks dos outros mods, e também ao entrar no mundo. Assim a primeira tecla R já não vale para os dois.
+         */
+        @SubscribeEvent
+        public static void early(ClientTickEvent.Pre event) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.options == null) return;
+            clashing = drinkClash(mc);
+        }
+
+        @SubscribeEvent
+        public static void login(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn event) {
+            clashWarned = false;
+            clashing = drinkClash(Minecraft.getInstance());
+        }
 
         /**
          * 0.6.4 (doc 010 §1): a poção usava R, a mesma tecla da troca de modo do Epic Fight. Perfis antigos guardaram R.
@@ -113,10 +135,10 @@ public final class OhmClient {
                 DRINK.setKey(InputConstants.Type.KEYSYM.getOrCreate(free));
                 KeyMapping.resetMapping();
                 mc.options.save();
-                com.ohm.client.hud.Subtitles.say(1, "", "ohm.dica.pocao.remapeada");
+                if (mc.player != null) com.ohm.client.hud.Subtitles.say(1, "", "ohm.dica.pocao.remapeada");
                 return true; // neste tick ainda não bebe
             }
-            if (!clashWarned) {
+            if (!clashWarned && mc.player != null) {
                 clashWarned = true;
                 com.ohm.client.hud.Subtitles.say(1, "", "ohm.dica.pocao.conflito");
             }

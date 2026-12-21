@@ -495,6 +495,13 @@ public final class WorldFx {
     // ------------------------------------------------------------------ a Agulha brota (0.6.2)
     private static java.util.List<Object[]> needleShape;
 
+    /** 0.6.5.1: o traçado mudou (outro mundo ou sincronia do servidor): caches de geometria e entidade caem. */
+    public static void layoutChanged() {
+        needleShape = null;
+        tessId = -1;
+        lastTravel = 0;
+    }
+
     /**
      * Doc 008 §2: no contato, linhas de luz abrem no chão; depois placas de pedra clara sobem da base e se
      * encaixam, revelando as inscrições. Só visual, no traçado 7 e enquanto a Agulha ainda não existe no mundo

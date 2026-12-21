@@ -549,3 +549,51 @@ venceram o Devorador antes da 0.6.5 não recebem outro Núcleo.
 6. Núcleo com a mochila cheia (cai aos pés, uma vez só).
 7. Ficha → Jornada → Rever tutorial; HUD do estojo com a tecla.
 8. Abertura e conversa sem bonecos; cometa com fogo e faíscas.
+
+## 0.6.5.1-claude — versão emergencial (orientação GPT 012, parecer 007)
+
+**Commit isolado do P0:** `e6d565e` (só `WorldFx.java`). Estado: **correção escrita, não confirmada em jogo.** O crash só conta como resolvido depois do teste do criador.
+
+### P0 — `IllegalStateException: Not building!` ao clicar em Novo Jogo
+- Causa (parecer 007): em `WorldFx.wagon`, os passageiros reais (Tess e o jogador) passam por `EntityRenderDispatcher.render` no mesmo `MultiBufferSource`. Ao trocar de `RenderType`, o lote `entityCutoutNoCull(CarriageModel.TEX)` aberto antes é encerrado, e as rédeas escreviam no `vc` antigo.
+- Mudança que protege o lote: depois do último `seated(...)`, `vc` é anulado e as rédeas e todos os tirantes usam `reinVc = buf.getBuffer(RenderType.entityCutoutNoCull(CarriageModel.TEX))`, pedido de novo.
+- `seated()` não tem mais `catch (RuntimeException)` genérico. O `finally` devolve a sombra e as rotações. A pilha de pose fica protegida por `try/finally` no laço dos passageiros e em `render()`.
+- Revisados sem mudança: halo das lanternas (já pede `lightning` próprio), cavalos, caixa e Hale (todos desenhados antes dos passageiros), cometa (`fall`/`burning`, um lote `lightning` só), Agulha (`renderSingleBlock` pede o próprio buffer), sinal e baú. Rédeas, passageiros e janelas foram mantidos.
+
+### P1
+- **Traçado:** `Cinema.play("layout:N")` virou sincronização, não cena. Aceita só 6, 7 e 8, aplica `Layout.use` antes de qualquer câmera e não inicia cena. Ao sair do mundo, `forgetLayout()` volta ao 8 e `WorldFx.layoutChanged()` limpa os caches (forma da Agulha, Tess da cabine, deslocamento da roda).
+- **Epic Fight, esquiva:** uma lição por estado. ROLL → `ohm.tut.rolar`; OTHER → `ohm.tut.esquiva.outra`, com a tecla real e sem prometer rolamento; EMPTY (Roll não confirmado em 3 s) → `ohm.tut.esquiva.vazia`; NO_API → `ohm.tut.esquiva.api`; sem o mod → `ohm.tut.lateral`. O estado dado fica nos bits 16–18 do anexo TUTORIAL. "Rever tutorial" lê o estado de novo, sem equipar nada.
+- **Esquiva em curso:** testa `DodgeAnimation` (tipo do jar) com `isInstance`; o nome da classe fica só como reserva. Poção interrompida continua não gastando dose.
+- **Teclas:** a migração R→V/B/H/J roda em `ClientTickEvent.Pre` e ao entrar no mundo, antes do `handleKeybinds` do jogo. Sem tecla livre, a poção fica bloqueada. O HUD mostra `!` vermelho e a ficha mostra "[conflito: troque]", com o botão Controles na aba Teclas.
+- **HUD:** em tela estreita o estojo sobe acima da fileira de técnicas, sem sair pela esquerda. Nome de tecla longo é cortado na plaqueta.
+- **Ficha:** nova aba **Equipamentos** (primeira), que lista o que está em cada espaço real. Os espaços ficam num lugar só, ao redor do retrato, sem duplicação. Com a largura útil abaixo de 388 px (GUI grande ou janela estreita), entra o modo compacto: abas no alto e uma página por vez (texto, ou retrato, bolsa e cinto). Desenho e clique das abas usam a mesma conta (`tabRect`).
+
+### Pedido do criador: tutorial em combates e guarda/aparo
+- **O Epic Fight tem defesa.** O espaço de técnica GUARD tem Guarda (segurar o botão de usar com arma), Aparo/Parrying (bloqueio no tempo certo, sem a punição do bloqueio seguido, e bloqueia projéteis; vale para espada) e Impact Guard. Fonte: documentação do Epic Fight, página de skills.
+- `EpicFightServer.guard()`, `equipParry()` (comando `epicfight skill add <nome> guard epicfight:parrying`, só com o espaço vazio) e `guarding()` (`SkillContainer.isActivated`). Os ids `epicfight:parrying` e `epicfight:guard` seguem o padrão do Roll e **não foram conferidos no jar**.
+- A estrada (traçado 8) agora tem quatro lições de combate em sequência:
+  1. Ataque: jovem que só morde.
+  2. Esquiva: jovem que risca o chão.
+  3. **Guarda/aparo (novo, 104–160 do caminho):** jovem que só morde, 16 PV, com elogio quando a guarda sobe.
+  4. **Poção logo depois**, com a ferida real.
+- O contra-ataque continua no bloqueio.
+
+### Skills usadas
+ohm-engenharia (correção no ponto que detém a regra; servidor manda no progresso), ohm-otimizacao (lotes e caches), ohm-cena (traçado antes da câmera), ohm-animacao-3d (pose e rotações restauradas), ohm-combate (cada golpe com defesa possível; valores do tutorial separados da espécie), ohm-mods (pontes por reflexão). Artbook: nenhuma prancha nova nesta versão emergencial. Visual da 0.6.5 preservado.
+
+### Limites da revisão estática
+- Sem teste automático e sem abrir o jogo. Houve uma compilação, que passou na primeira.
+- O caminho do crash foi conferido lendo o código, não executando.
+- Ids de tecla do Epic Fight, os ids de skill e o formato do JSON de combo continuam sem conferência no jar.
+
+### Rota de teste manual
+1. Novo Jogo → abertura → editor → viagem até a queda. A cabine deve aparecer com rédeas, Tess e janelas, sem crash.
+2. Abrir um save antigo e conferir que o traçado é o dele.
+3. Poção e troca de modo devem cair em teclas diferentes. Conferir a tecla da poção no HUD.
+4. Lições de esquiva e de guarda/aparo, depois a poção após a luta.
+5. Abrir a ficha com GUI 4 ou janela estreita: abas no alto e a aba Equipamentos com os espaços.
+
+### Pendências
+- Confirmar o crash em jogo.
+- Pedir o log `[OHM]` para conferir os ids do Epic Fight.
+- Ascended Arts / jian de Garrick, gesto da pedra.

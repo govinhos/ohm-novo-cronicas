@@ -223,6 +223,16 @@ public final class Cinema {
         return false;
     }
 
+    /** Último traçado recebido do servidor; -1 = nenhum neste mundo. */
+    private static int lastLayoutSync = -1;
+
+    /** 0.6.5.1: ao sair do mundo, descarta o traçado recebido (o próximo mundo manda o seu). */
+    public static void forgetLayout() {
+        lastLayoutSync = -1;
+        if (com.ohm.campaign.Layout.VERSION != 8) com.ohm.campaign.Layout.use(8);
+        com.ohm.client.render.WorldFx.layoutChanged();
+    }
+
     public static Scene scene() {
         return scene;
     }
@@ -252,6 +262,27 @@ public final class Cinema {
     // ------------------------------------------------------------------ entrada do servidor
     public static void play(String name) {
         Minecraft mc = Minecraft.getInstance();
+        // 0.6.5.1 (doc 012 P1): "layout:N" é sincronização do traçado, não cena. Aplica antes de qualquer
+        // câmera ser calculada e nunca inicia cena. Só 6, 7 e 8 existem; outro valor é recusado com aviso.
+        if (name.startsWith("layout:")) {
+            int v;
+            try {
+                v = Integer.parseInt(name.substring(7).trim());
+            } catch (NumberFormatException ex) {
+                v = -1;
+            }
+            if (v == 6 || v == 7 || v == 8) {
+                if (com.ohm.campaign.Layout.VERSION != v) {
+                    com.ohm.campaign.Layout.use(v);
+                    lastLayoutSync = v;
+                    com.ohm.client.render.WorldFx.layoutChanged();
+                }
+                lastLayoutSync = v;
+            } else {
+                OhmMod.LOGGER.warn("[OHM] traçado inválido recebido: {}", name);
+            }
+            return;
+        }
         switch (name) {
             case "opening" -> start(Scene.OPENING);
             case "creation" -> start(Scene.CREATION);
@@ -1307,6 +1338,7 @@ public final class Cinema {
 
     @SubscribeEvent
     public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
+        forgetLayout();
         talkTarget = -1;
         scene = Scene.NONE;
         cam = null;
