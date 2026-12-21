@@ -38,9 +38,17 @@ public final class ShotGuard {
 
     private ShotGuard() {}
 
+    private static final java.util.Set<String> logged = new java.util.HashSet<>();
+
     /** Nova cena: as escolhas anteriores deixam de valer. */
     public static void reset() {
         chosen.clear();
+        logged.clear();
+    }
+
+    /** 0.7.0 (doc 015 §5): motivo da contingência registrado uma vez por plano. */
+    public static void logOnce(String shot, String reason) {
+        if (logged.add(shot)) com.ohm.OhmMod.LOGGER.info("[OHM] plano {}: contingência ({})", shot, reason);
     }
 
     private static double aspect() {
@@ -100,8 +108,8 @@ public final class ShotGuard {
 
     /**
      * Escolhe uma vez a variante do plano {@code id}: a primeira cujas poses em todos os instantes {@code times}
-     * passam na validação. Sem nenhuma válida, fica a que passou em mais instantes (e o plano reserva é decisão de
-     * quem chama, por {@link #allFailed}). O lado escolhido não muda até {@link #reset}.
+     * passam na validação. 0.7.0 (doc 015 §5): sem nenhuma válida o resultado é negativo e quem chama NÃO usa a
+     * variante reprovada: vai para um plano seguro também validado ({@link #allFailed}). Não muda até {@link #reset}.
      */
     public static int choose(Minecraft mc, String id, int variants, float[] times, double fov, Function<int[], Pose> pose) {
         Integer c = chosen.get(id);

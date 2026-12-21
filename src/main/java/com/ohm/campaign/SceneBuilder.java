@@ -302,7 +302,23 @@ public final class SceneBuilder {
         if (Math.abs(x - Layout.CRASH_X) < 10 && Math.abs(z - rz) < 12) {
             return true;
         }
-        return x > Layout.PASS_X - 14 && x < Layout.PASS_X + 20 && Math.abs(z - rz) < 16; // passagem rochosa
+        if (x > Layout.PASS_X - 14 && x < Layout.PASS_X + 20 && Math.abs(z - rz) < 16) return true; // passagem rochosa
+        return fallCorridor(x, z);
+    }
+
+    /**
+     * 0.7.0 (doc 015 §5): corredor de visão da queda, só em mundos novos (a mata só é plantada no build inicial;
+     * saves antigos não perdem árvores e usam o plano alternativo validado). Liga o trecho da estrada onde a
+     * carruagem está no recuo (5–9 s) à base da Agulha: sem troncos a menos de 10 blocos da linha, a lente baixa
+     * enxerga o núcleo tocando o chão.
+     */
+    static boolean fallCorridor(int x, int z) {
+        double ax = Layout.CRASH_X - 40, az = Layout.roadZ(ax);
+        double bx = Layout.NEEDLE.getX() + 0.5, bz = Layout.NEEDLE.getZ() + 0.5;
+        double dx = bx - ax, dz = bz - az, len2 = dx * dx + dz * dz;
+        double t = Mth.clamp(((x - ax) * dx + (z - az) * dz) / len2, 0, 1);
+        double px = ax + dx * t - x, pz = az + dz * t - z;
+        return px * px + pz * pz < 10 * 10;
     }
 
     private void forest() {

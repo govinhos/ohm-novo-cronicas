@@ -197,7 +197,7 @@ public final class Cinema {
     }
 
     /** O núcleo toca o chão alguns quadros antes do clarão (contato visível). */
-    public static final int CONTACT = FALL_HIT - 20; // 1 s de contato legível antes do clarão
+    public static final int CONTACT = FALL_HIT - 10; // 0.7.0 (doc 015 §5): 0,5 s de contato no chão antes da ruptura
 
     /** Placas de pedra clara brotando da base depois do contato (0..1); só no traçado 7, antes de a Agulha existir. */
     public static float needleRise(float partial) {
@@ -358,6 +358,24 @@ public final class Cinema {
         return chosenType;
     }
 
+    /** 0.7.0: tick do jogador em que a tecla real de perspectiva foi apertada. */
+    private static int perspectiveKeyAt = -100;
+
+    @SubscribeEvent
+    public static void perspectiveKey(InputEvent.Key event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (event.getAction() == org.lwjgl.glfw.GLFW.GLFW_PRESS && mc.player != null && mc.screen == null
+                && mc.options.keyTogglePerspective.matches(event.getKey(), event.getScanCode())) perspectiveKeyAt = mc.player.tickCount;
+    }
+
+    /** 0.7.0: perspectiva escolhida pelo jogador por um comando do OHM (Trocar ombro volta para a traseira). */
+    public static void userPerspective(CameraType t) {
+        Minecraft mc = Minecraft.getInstance();
+        chosenType = t;
+        lastSeenType = t;
+        if (scene == Scene.NONE) mc.options.setCameraType(t);
+    }
+
     /** Durante cenas: F5 (ou a tecla remapeada) não faz nada e não deixa troca pendente. */
     @SubscribeEvent
     public static void lockPerspective(ClientTickEvent.Pre event) {
@@ -376,7 +394,13 @@ public final class Cinema {
                 mc.options.setCameraType(chosenType);
                 cur = chosenType;
             } else if (lastSeenType != null && cur != lastSeenType) {
-                chosenType = cur; // o jogador apertou F5 (ou a tecla remapeada) fora das cenas
+                // 0.7.0 (doc 015 §1): só a tecla real de perspectiva (F5 ou a remapeada) muda a preferência; troca
+                // feita por outro mod (ou pelo Epic Fight) é desfeita.
+                if (mc.player.tickCount - perspectiveKeyAt <= 3) chosenType = cur;
+                else {
+                    mc.options.setCameraType(chosenType);
+                    cur = chosenType;
+                }
             }
             lastSeenType = cur;
         }
@@ -455,6 +479,16 @@ public final class Cinema {
         float u = (ticks + partial - glintAt) / 16f;
         return u < 0 || u > 1 ? -1 : u;
     }
+    /**
+     * 0.7.0 (doc 015 §5, 0–2 s): o reflexo frio da estrela cruza o rosto de Tess logo após a confirmação (0..1, ou -1).
+     * Vale enquanto a lente ainda está nela, antes do corte pelo olhar.
+     */
+    public static float faceGlint(float partial) {
+        if (scene != Scene.RIDE || ticks < INT_LEN) return -1;
+        float u = (rt(partial) - (EXT_START + 6)) / 22f;
+        return u < 0 || u > 1 ? -1 : u;
+    }
+
     private static int cityTitleAt = -1, cityEndAt = -1;
     private static boolean titlePending;
 
@@ -616,7 +650,8 @@ public final class Cinema {
         // Uma linha do tempo só (doc 006): assobio que anda com a estrela → silêncio no clarão →
         // trovão distante → ronco que cresce com a onda → estalo da suspensão e madeira no contato.
         boolean hush = rt >= FALL_HIT && rt < FALL_HIT + 12; // o mundo prende a respiração
-        if (rt < WAVE_HIT && !hush && ticks % 34 == 0) ui(OhmSounds.WAGON_WHEELS.get(), 1f, rt < FALL_HIT ? 0.4f : 0.5f);
+        boolean gaze = rt >= EXT_START && rt < GAZE_CUT; // 0–2 s: as rodas abaixam, Tess olha para a direita
+        if (rt < WAVE_HIT && !hush && ticks % 34 == 0) ui(OhmSounds.WAGON_WHEELS.get(), 1f, gaze ? 0.18f : rt < FALL_HIT ? 0.4f : 0.5f);
         if (rt < WAVE_HIT && !hush) wagonBeat(mc, rt, 0.38f);
         switch (rt) {
             case EXT_START + 2 -> {
@@ -644,15 +679,16 @@ public final class Cinema {
                 ui(OhmSounds.WOOD_IMPACT.get(), 1f, 1f);
                 ui(OhmSounds.CANVAS_FLAP.get(), 0.8f, 1f);
                 ui(OhmSounds.QUAKE.get(), 0.6f, 0.8f);
-                shake = 2.2f * comfort();
-                fovKick = 1.3f * comfort();
+                shake = 0.9f * comfort();
+                fovKick = 0.8f * comfort();
             }
             case WAVE_HIT + 6 -> ui(OhmSounds.WOOD_IMPACT.get(), 0.8f, 0.7f);
             case WAVE_HIT + 32 -> ui(OhmSounds.TINNITUS.get(), 1f, 0.7f);
             default -> { }
         }
-        if (rt > FALL_START + 10 && rt < FALL_HIT) shake = Math.max(shake, (0.1f + (rt - FALL_START) / 160f) * comfort());
-        if (rt > WAVE_HIT - 60 && rt < WAVE_HIT) shake = Math.max(shake, (0.15f + (rt - (WAVE_HIT - 60)) / 45f) * comfort());
+        // 0.7.0 (doc 015 §5): plano geral estável (sem tremor contínuo de 2 a 9 s); só um tremor curto quando a onda
+        // chega, que não esconde o tombamento.
+        if (rt > WAVE_HIT - 8 && rt < WAVE_HIT) shake = Math.max(shake, 0.35f * comfort());
         boolean skip = skipCheck(mc);
         if (skip) com.ohm.client.fx.TrackedSound.stopAll();
         if (!sentDone && (skip || rt >= WAVE_HIT + 62)) {
@@ -1218,8 +1254,31 @@ public final class Cinema {
         float yaw = wagonYaw(wn) * Mth.DEG_TO_RAD;
         Vec3 fwd = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw)), right = new Vec3(-fwd.z, 0, fwd.x);
         if (t < WAVE_HIT - 4) return rideExt(mc, t, wn);
-        // A onda alcança a roda: a folha solta, um lado do eixo sobe e a lona tomba sobre a lente (corte no destroço).
-        double k = ease((t - (WAVE_HIT - 4)) / 18.0);
+        // 0.7.0 (doc 015 §5, 9–12 s): o tombamento inteiro fica no quadro (roda sobe, eixo cede, caixa tomba).
+        // Plano médio lateral validado; sem lado livre, a lente junto à roda de antes.
+        int ch = ShotGuard.choose(mc, "tombamento", 2, new float[] {WAVE_HIT - 4, WAVE_HIT + 20}, EXT_FOV, a -> tipPose(wn, a[0]));
+        if (ShotGuard.allFailed(ch)) {
+            ShotGuard.logOnce("tombamento", "sem lado livre para o plano médio; lente junto à roda");
+            return wheel(t, wn);
+        }
+        ShotGuard.Pose p = tipPose(wn, ch);
+        return new Vec3[] {p.cam(), p.look()};
+    }
+
+    private static ShotGuard.Pose tipPose(Vec3 wn, int v) {
+        float yaw = wagonYaw(wn) * Mth.DEG_TO_RAD;
+        Vec3 fwd = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw)), right = new Vec3(-fwd.z, 0, fwd.x);
+        // A caixa tomba para a direita da estrada: a lente fica à esquerda (v 0) e só passa à direita se precisar.
+        Vec3 cam = wn.add(right.scale(v == 0 ? -7.5 : 8.5)).subtract(fwd.scale(3.0)).add(0, 2.2, 0);
+        Vec3 c = wn.add(0, 1.2, 0);
+        return new ShotGuard.Pose(cam, c, new Vec3[] {c, wn.add(fwd.scale(2.5)).add(0, 0.6, 0), wn.subtract(fwd.scale(2.5)).add(0, 0.6, 0)}, null, null);
+    }
+
+    /** Lente junto à roda (último recurso: sempre livre, colada à carruagem). */
+    private static Vec3[] wheel(float t, Vec3 wn) {
+        float yaw = wagonYaw(wn) * Mth.DEG_TO_RAD;
+        Vec3 fwd = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw)), right = new Vec3(-fwd.z, 0, fwd.x);
+        double k = ease(Mth.clamp((t - (WAVE_HIT - 4)) / 18.0, 0, 1));
         Vec3 p = wn.add(right.scale(3.4 - 1.4 * k)).subtract(fwd.scale(1.0)).add(0, 1.1 - 0.3 * k, 0);
         return new Vec3[] {p, wn.add(fwd.scale(1.5)).add(0, 1.3 + 0.4 * k, 0)};
     }
@@ -1229,23 +1288,63 @@ public final class Cinema {
         return Layout.road(Math.min(Layout.CRASH_X, Layout.CRASH_X - WAGON_SPEED * ((WAVE_HIT - 3) - Math.min(t, WAVE_HIT - 3))), Layout.GROUND);
     }
 
-    private static final int GAZE_CUT = EXT_START + 20, PULL_FROM = EXT_START + 80;
+    /** 0.7.0 (doc 015 §5): 0–2 s Tess e o reflexo; 2–5 s plano geral sobre as copas; 5–9 s recuo; 9–12 s onda. */
+    private static final int GAZE_CUT = EXT_START + 40, PULL_FROM = EXT_START + 100;
     private static final double EXT_FOV = 62;
 
     /** 2–5 s: câmera externa fixa que acompanha a luz (variantes em volta da carruagem; reserva perto do impacto). */
-    private static ShotGuard.Pose lightPose(float t, int v) {
+    /**
+     * 2–5 s: plano geral estável acima das copas. A lente fica parada atrás e acima da carruagem, alta o bastante
+     * para ver a mata de cima, o chão da clareira e o horizonte; o risco ganha núcleo e cauda dentro do quadro e a
+     * luz chega da mesma direção que nos outros planos (a estrela sempre na linha carruagem→Agulha).
+     * Variantes: dois lados e duas alturas; todas validadas (nenhuma reserva sem validação).
+     */
+    private static ShotGuard.Pose widePose(float t, int v) {
         Vec3 w = extWagon(GAZE_CUT), n = needleBase();
         Vec3 d = new Vec3(n.x - w.x, 0, n.z - w.z).normalize(), p = new Vec3(-d.z, 0, d.x);
-        Vec3 star = fallAt(Math.max(FALL_START, t));
-        if (star == null) star = n;
-        Vec3 cam = switch (v) {
-            case 0 -> w.subtract(d.scale(5)).add(p.scale(4)).add(0, 3.2, 0);
-            case 1 -> w.subtract(d.scale(5)).add(p.scale(-4)).add(0, 3.2, 0);
-            case 2 -> w.subtract(d.scale(8)).add(p.scale(7)).add(0, 6, 0);
-            case 3 -> w.subtract(d.scale(8)).add(p.scale(-7)).add(0, 6, 0);
-            default -> n.subtract(d.scale(16)).add(p.scale(6)).add(0, 4, 0); // reserva: mais perto do impacto
-        };
-        return new ShotGuard.Pose(cam, star, new Vec3[] {star}, new net.minecraft.world.phys.AABB[] {ShotGuard.carriage(extWagon(t))}, null);
+        double side = (v & 1) == 0 ? 1 : -1, up = (v & 2) == 0 ? 26 : 34;
+        Vec3 cam = w.subtract(d.scale(10)).add(p.scale(side * 8)).add(0, up, 0);
+        Vec3 star = fallAt(Math.max(FALL_START, Math.min(t, PULL_FROM)));
+        // Olhar fixo: entre a base da Agulha (chão) e o céu por onde o risco desce; o horizonte fica no terço de cima.
+        Vec3 look = n.add(0, 10, 0);
+        Vec3[] subj = star == null ? new Vec3[] {n} : new Vec3[] {n, star};
+        return new ShotGuard.Pose(cam, look, subj, new net.minecraft.world.phys.AABB[] {ShotGuard.carriage(extWagon(t))}, null);
+    }
+
+    /** Planos seguros (contingência), validados como os outros: risco visto da estrada, depois a reação da carruagem. */
+    private static ShotGuard.Pose safeSky(float t, int v) {
+        Vec3 w = extWagon(t), n = needleBase();
+        Vec3 d = new Vec3(n.x - w.x, 0, n.z - w.z).normalize(), p = new Vec3(-d.z, 0, d.x);
+        Vec3 cam = w.subtract(d.scale(4)).add(p.scale((v == 0 ? 1 : -1) * 2.5)).add(0, 2.4, 0);
+        Vec3 star = fallAt(Math.min(t, CONTACT));
+        Vec3 target = star != null ? star : n.add(0, 20, 0);
+        return new ShotGuard.Pose(cam, target, new Vec3[] {target}, new net.minecraft.world.phys.AABB[] {ShotGuard.carriage(w)}, null);
+    }
+
+    private static ShotGuard.Pose safeWagon(float t, int v) {
+        Vec3 w = extWagon(t), n = needleBase();
+        Vec3 d = new Vec3(n.x - w.x, 0, n.z - w.z).normalize(), p = new Vec3(-d.z, 0, d.x);
+        Vec3 cam = w.add(p.scale((v == 0 ? 1 : -1) * 6)).subtract(d.scale(2)).add(0, 2, 0);
+        Vec3 c = w.add(0, 1.4, 0);
+        return new ShotGuard.Pose(cam, c, new Vec3[] {c}, null, null);
+    }
+
+    /**
+     * Contingência: dois planos seguros com continuidade (céu da estrada até a ruptura, depois a carruagem), cada um
+     * validado. O motivo é registrado uma vez por plano. Se nem eles passam, fica a lente colada à roda (sempre livre).
+     */
+    private static Vec3[] contingency(Minecraft mc, String shot, float t, Vec3 wn) {
+        ShotGuard.logOnce(shot, "nenhuma variante passou na validação (lente, quadro ou linha de visão)");
+        boolean sky = t < FALL_HIT + 24;
+        String id = sky ? "seguro_ceu" : "seguro_carruagem";
+        int ch = sky ? ShotGuard.choose(mc, id, 2, new float[] {PULL_FROM, CONTACT}, EXT_FOV, a -> safeSky(ShotGuard.time(a), a[0]))
+                : ShotGuard.choose(mc, id, 2, new float[] {FALL_HIT + 24, WAVE_HIT - 4}, EXT_FOV, a -> safeWagon(ShotGuard.time(a), a[0]));
+        if (!ShotGuard.allFailed(ch)) {
+            ShotGuard.Pose p = sky ? safeSky(t, ch) : safeWagon(t, ch);
+            return new Vec3[] {p.cam(), p.look()};
+        }
+        ShotGuard.logOnce(id, "planos seguros também falharam; lente junto à roda");
+        return wheel(t, wn);
     }
 
     /** 5–9 s: recuo curto; carruagem no terço inferior esquerdo, impacto no terço direito, em profundidade. */
@@ -1284,25 +1383,17 @@ public final class Cinema {
             return new Vec3[] {p.cam(), lerp(p.look(), cabLocal(wn, 30, 44, 0), 0.25 * k)};
         }
         if (t < PULL_FROM) {
-            int ch = ShotGuard.choose(mc, "luz", 5, new float[] {GAZE_CUT, (GAZE_CUT + PULL_FROM) / 2f, PULL_FROM}, EXT_FOV,
-                    a -> lightPose(ShotGuard.time(a), a[0]));
-            ShotGuard.Pose p = lightPose(t, ShotGuard.variant(ch));
-            Vec3 prev = lightPose(Math.max(GAZE_CUT, t - 3), ShotGuard.variant(ch)).look();
-            return new Vec3[] {p.cam(), lerp(prev, p.look(), 0.6)}; // rotação suave atrás da luz
+            // Validado com a mesma pose usada na tela (olhar fixo, sem suavização extra): o que passa é o que se vê.
+            int ch = ShotGuard.choose(mc, "geral", 4, new float[] {GAZE_CUT, (GAZE_CUT + PULL_FROM) / 2f, PULL_FROM}, EXT_FOV,
+                    a -> widePose(ShotGuard.time(a), a[0]));
+            if (ShotGuard.allFailed(ch)) return contingency(mc, "geral", t, wn);
+            ShotGuard.Pose p = widePose(t, ch);
+            return new Vec3[] {p.cam(), p.look()};
         }
         int ch = ShotGuard.choose(mc, "recuo", 2, new float[] {PULL_FROM, (PULL_FROM + CONTACT) / 2f, CONTACT, FALL_HIT}, EXT_FOV,
                 a -> { ShotGuard.Pose p = pullPose(ShotGuard.time(a), a[0]); return composed(p) ? p : null; });
-        if (ShotGuard.allFailed(ch)) {
-            // Reserva: nenhum plano aberto vê os dois. Perto do impacto até a ruptura, depois a reação da carruagem.
-            Vec3 n = needleBase(), w = extWagon(t);
-            Vec3 d = new Vec3(n.x - w.x, 0, n.z - w.z).normalize(), p = new Vec3(-d.z, 0, d.x);
-            if (t < FALL_HIT + 24) {
-                Vec3 star = fallAt(Math.min(t, CONTACT));
-                return new Vec3[] {n.subtract(d.scale(14)).add(p.scale(5)).add(0, 3.5, 0), star != null ? star : n.add(0, 2, 0)};
-            }
-            return new Vec3[] {w.add(p.scale(5)).subtract(d.scale(2)).add(0, 2, 0), w.add(0, 1.4, 0)};
-        }
-        ShotGuard.Pose p = pullPose(Math.min(t, FALL_HIT), ShotGuard.variant(ch));
+        if (ShotGuard.allFailed(ch)) return contingency(mc, "recuo", t, wn); // nunca a variante reprovada
+        ShotGuard.Pose p = pullPose(Math.min(t, FALL_HIT), ch);
         if (t <= FALL_HIT) return new Vec3[] {p.cam(), p.look()};
         // 9–12 s: a estrutura desperta e a onda cruza o campo; a lente quase parada, leve deriva para a carruagem.
         double k = ease((t - FALL_HIT) / (double) (WAVE_HIT - 4 - FALL_HIT));

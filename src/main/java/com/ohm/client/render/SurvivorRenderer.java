@@ -67,6 +67,12 @@ public class SurvivorRenderer extends HumanoidMobRenderer<Survivor, PlayerModel<
         model.riding = s.sitting();
         // Interior da carroça (doc 006): a luz quente das lanternas alcança os rostos, mesmo no canto.
         if (inWagonInterior()) light = Math.max(light & 0xFFFF, 0xD0) | (light & 0xFFFF0000);
+        // 0.7.0 (doc 015 §5, 0–2 s): o reflexo frio da estrela atravessa o rosto de Tess (pulso de luz que sobe e cai).
+        float fg = s.role() == Survivor.Role.TESS ? com.ohm.client.cinema.Cinema.faceGlint(pt) : -1;
+        if (fg >= 0) {
+            int bl = Math.round(0xD0 + (0xF0 - 0xD0) * net.minecraft.util.Mth.sin(fg * net.minecraft.util.Mth.PI));
+            light = Math.max(light & 0xFFFF, bl) | 0x00F00000;
+        }
         super.render(s, yaw, pt, pose, buf, light);
         if (s.role() == Survivor.Role.TESS) glint(s, pt, pose, buf);
     }
