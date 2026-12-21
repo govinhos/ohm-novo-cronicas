@@ -415,6 +415,18 @@ public class Rastejante extends PathfinderMob {
         int a = attack();
         // durante a preparação acompanha o alvo, exceto no fim da Investida (direção travada)
         if (prey != null && !(a == CHARGE && stateTime > t(a)[0] - 5)) faceTowards(prey.position());
+        if ((a == BITE || a == CHARGE) && level() instanceof ServerLevel cue && t(a)[0] - stateTime <= 16 && stateTime % 2 == 0) {
+            // 0.7.0: sinal de leitura do golpe (azul aparável, vermelho só esquiva), ~0,8 s antes do contato.
+            Vec3 f = Vec3.directionFromRotation(0, getYRot());
+            for (int i = 1; i <= 3; i++) {
+                Vec3 c = position().add(f.scale(0.5 * i)).add(0, a == BITE ? 0.6 : 0.08, 0);
+                cue.sendParticles(a == BITE ? com.ohm.combat.Strikes.BLUE : com.ohm.combat.Strikes.RED, c.x, c.y, c.z, 1, 0.15, 0.05, 0.15, 0);
+            }
+            if (t(a)[0] - stateTime == 16) {
+                playSound(a == BITE ? net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME : OhmSounds.CRAWLER_RUMBLE.get(), 1.2f, a == BITE ? 1.6f : 0.7f);
+                if (prey instanceof net.minecraft.server.level.ServerPlayer sp && distanceTo(sp) < 10) com.ohm.combat.Strikes.teach(sp, a == BITE);
+            }
+        }
         if (a == FRACTURE && level() instanceof ServerLevel sl && stateTime % 4 == 0) {
             BlockState ground = level().getBlockState(blockPosition().below());
             sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ground.isAir() ? Blocks.STONE.defaultBlockState() : ground),
@@ -489,12 +501,36 @@ public class Rastejante extends PathfinderMob {
             if (Math.toDegrees(Math.acos(Mth.clamp(flat.dot(fwd), -1, 1))) <= coneDeg) {
                 if (young && e instanceof net.minecraft.server.level.ServerPlayer sp) // lição: o que o jogador fez no contato
                     com.ohm.campaign.Tutorial.contact(sp, this, com.ohm.compat.EpicFightServer.dodging(sp), com.ohm.compat.EpicFightServer.guarding(sp));
-                strike(e, dmg, push);
                 hitThisAttack = true;
                 any = true;
+                if (e instanceof net.minecraft.server.level.ServerPlayer sp) {
+                    // 0.7.0 (doc 015 §2): a mordida é azul (aparável), a investida é vermelha (só esquiva). Sílex ensinam antes do chefe.
+                    var r = com.ohm.combat.Strikes.resolve(sp, this, attack() == BITE, attack() == CHARGE, 5, 5);
+                    com.ohm.combat.Strikes.feedback(sp, r);
+                    switch (r) {
+                        case PARRIED -> { addPosture(40); enter(RECOVER, attack()); missed = true; com.ohm.combat.Vigor.restore(sp, 8); continue; }
+                        case DODGED, PERFECT_DODGE -> { missed = r == com.ohm.combat.Strikes.Result.PERFECT_DODGE; continue; }
+                        case BLOCKED -> { continue; }
+                        case HELD -> { com.ohm.combat.Vigor.spend(sp, 18); dmg *= 0.5f; }
+                        case BROKEN -> dmg *= 0.6f;
+                        default -> { }
+                    }
+                    strikePlayer(sp, dmg, push, attack() == CHARGE || r == com.ohm.combat.Strikes.Result.HELD || r == com.ohm.combat.Strikes.Result.BROKEN);
+                    continue;
+                }
+                strike(e, dmg, push);
             }
         }
         return any;
+    }
+
+    /** 0.7.0: dano no jogador já resolvido por Strikes; {@code pierce} impede a guarda de absorver de novo. */
+    private void strikePlayer(net.minecraft.server.level.ServerPlayer p, float dmg, double push, boolean pierce) {
+        if (p.hurt(pierce ? com.ohm.combat.Strikes.piercing(this) : damageSources().mobAttack(this), dmg)) {
+            Vec3 k = p.position().subtract(position()).multiply(1, 0, 1).normalize().scale(push);
+            p.push(k.x, 0.25 * push, k.z);
+            p.hurtMarked = true;
+        }
     }
 
     private void strike(LivingEntity e, float dmg, double push) {

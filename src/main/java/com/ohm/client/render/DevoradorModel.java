@@ -364,6 +364,20 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
                     neck.yRot += 0.3f * k;
                     neck.xRot += 0.15f * k;
                     legs[0].xRot += strain;
+                } else if (atk == Devorador.HOOK) {
+                    // 0.7.0 (doc 015 §2): gancho de eco. A pata oposta sobe por cima da cabeça e o gancho se curva para
+                    // dentro (o golpe vem de cima, não varre): leitura diferente da garra antes mesmo do azul.
+                    legs[3].xRot -= 2.1f * k;
+                    legs[3].zRot += 0.55f * k;
+                    shins[3].xRot += 1.3f * k;                 // gancho bem fechado
+                    legs[0].xRot += 0.3f * k;                  // o outro lado firma o apoio
+                    body.zRot += 0.2f * k;
+                    body.xRot -= 0.12f * k;                    // o tórax sobe com a pata
+                    body.y += 1.2f * k;
+                    neck.yRot -= 0.25f * k;
+                    neck.xRot -= 0.2f * k;
+                    jaw.xRot += 0.2f * k;
+                    legs[3].xRot += strain;
                 } else if (atk == Devorador.CHARGE && e.drag()) {
                     // Arraste: UM gancho cravado, corpo inclinado, passada assimétrica (só o lado livre pisa).
                     body.y += 3.4f * k;
@@ -429,6 +443,15 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
                     body.zRot += -0.18f + 0.1f * hit;
                     body.y += 1.6f - 2.4f * hit + bounce(t - 3) * 0.6f; // o peso cai no apoio
                     neck.yRot -= 0.25f * hit;
+                } else if (atk == Devorador.HOOK) {
+                    // Contato de cima para baixo em ~2 ticks; o corpo afunda junto e o gancho crava à frente.
+                    float hit = ease(Mth.clamp(t / 2f, 0, 1));
+                    legs[3].xRot += -2.1f + 3.0f * hit;
+                    shins[3].xRot += 1.3f - 1.6f * hit;
+                    legs[3].zRot += 0.55f - 0.6f * hit;
+                    body.xRot += -0.12f + 0.3f * hit;
+                    body.y += 1.2f - 2.6f * hit + bounce(t - 2) * 0.5f;
+                    neck.xRot += 0.35f * hit;
                 } else if (atk == Devorador.CHARGE) {
                     neck.xRot += 0.6f;
                     head.xRot -= 0.15f;

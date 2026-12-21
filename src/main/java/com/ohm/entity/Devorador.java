@@ -54,16 +54,16 @@ public class Devorador extends PathfinderMob {
     // Estados
     public static final int INTRO = 0, WAIT = 1, CHASE = 2, WINDUP = 3, ACTIVE = 4, RECOVER = 5, STUNNED = 6;
     // Ataques
-    public static final int NONE = 0, CLAW = 1, CHARGE = 2, PULSE = 3, ECHO = 4; // ECHO: eco atrasado (fase 2, doc 008 §3)
+    public static final int NONE = 0, CLAW = 1, CHARGE = 2, PULSE = 3, ECHO = 4, HOOK = 5; // ECHO: eco atrasado (fase 2); HOOK: gancho de eco azul (0.7.0)
     /** {anúncio, ativo, recuperação} por ataque; a segunda linha é a fase 2. */
     /** {aviso, golpe, recuperação} em ticks. Avisos legíveis: garra 1,1 s, investida 1,6 s, pulso 2,4 s. */
-    private static final int[][] TIMING = {{0, 0, 0}, {18, 6, 22}, {32, 26, 30}, {48, 4, 20}, {20, 40, 24}};
+    private static final int[][] TIMING = {{0, 0, 0}, {18, 6, 22}, {32, 26, 30}, {48, 4, 20}, {20, 40, 24}, {20, 6, 24}};
     /** Fase 2: o ritmo muda (garra recupera mais rápido, investida avisa um pouco menos), o pulso fica igual. */
-    private static final int[][] TIMING2 = {{0, 0, 0}, {18, 6, 14}, {28, 26, 26}, {48, 4, 20}, {20, 40, 24}};
+    private static final int[][] TIMING2 = {{0, 0, 0}, {18, 6, 14}, {28, 26, 26}, {48, 4, 20}, {20, 40, 24}, {18, 6, 18}};
     /** Eco atrasado: o impacto se repete 1,6 s depois do golpe, só na área marcada. */
     private static final int ECHO_REPEAT = 32;
     /** Investida: trajetória travada 0,7 s antes da arrancada. */
-    private static final int CHARGE_LOCK = 14;
+    private static final int CHARGE_LOCK = 7; // 0.7.0 (doc 015 §2): direção trava 0,35 s antes do avanço
     public static final float MAX_HP = 150; // 12–18 acertos bem aproveitados (hipótese; confirmar em partida real)
     private static final int STUN = 70, EXPOSE_AFTER_PULSE = 90, EXPOSE_AFTER_PULSE_P2 = 80, HEAL_BLOCK = 240;
     /** Investida curta: anda no máximo isto (ticks a 0,75–0,85 bloco/tick ≈ 7–8 blocos). */
@@ -131,6 +131,11 @@ public class Devorador extends PathfinderMob {
     public int attack() { return entityData.get(ATTACK); }
     public int stateTick() { return entityData.get(STATE_TICK); }
     public boolean exposed() { return entityData.get(EXPOSED) > 0; }
+
+    /** 0.7.0 (doc 015 §3): Corte canalizado abre o órgão por alguns ticks (quebra de postura ampliada). */
+    public void breakPosture(int ticks) {
+        entityData.set(EXPOSED, Math.max(entityData.get(EXPOSED), ticks));
+    }
     public boolean healBlocked() { return entityData.get(HEAL_BLOCKED) > 0; }
     public boolean fighting() { return state() >= CHASE; }
     public boolean phase2() { return entityData.get(PHASE2); }
@@ -373,6 +378,7 @@ public class Devorador extends PathfinderMob {
                     if (atk != NONE) {
                         getNavigation().stop();
                         hitThisAttack.clear();
+                        dodgedThisAttack.clear();
                         entityData.set(DRAG, atk == CHARGE && shortCharge);
                         setState(WINDUP, atk);
                         windupCue(sl, atk);
@@ -402,6 +408,37 @@ public class Devorador extends PathfinderMob {
                     // A pata dianteira sobe; poeira cai do gancho.
                     Vec3 f = position().add(getLookAngle().multiply(1, 0, 1).normalize().scale(2.6));
                     sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ROOTED_DIRT.defaultBlockState()), f.x, getY() + 2.5, f.z, 3, 0.3, 0.2, 0.3, 0);
+                }
+                int left = timing(atk)[0] - t;
+                if (atk == HOOK && left <= 20 && t % 2 == 0) {
+                    // 0.7.0: dois arcos azuis se fecham sobre a garra; toque metálico que sobe até o contato.
+                    Vec3 fw = getLookAngle().multiply(1, 0, 1).normalize(), sd = new Vec3(-fw.z, 0, fw.x);
+                    Vec3 claw = position().add(fw.scale(2.6)).add(0, 1.6, 0);
+                    double open = left / 20.0 * 1.8;
+                    for (int i = -2; i <= 2; i++) {
+                        double a = i * 0.35;
+                        for (int sgn : new int[] {-1, 1}) {
+                            Vec3 c = claw.add(sd.scale(sgn * open * Math.cos(a))).add(0, open * Math.sin(a), 0);
+                            sl.sendParticles(com.ohm.combat.Strikes.BLUE, c.x, c.y, c.z, 1, 0.02, 0.02, 0.02, 0);
+                        }
+                    }
+                    if (t % 6 == 0) sound(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, 1.8f, 1.0f + (20 - left) * 0.05f);
+                    if (left == 20) com.ohm.combat.Strikes.teach(p, true);
+                }
+                if (atk == CHARGE && left <= 20 && t % 2 == 0) {
+                    // 0.7.0: fissura vermelha em V na direção do avanço (travada nos 7 últimos ticks), som grave.
+                    Vec3 dir = chargeDir != null && t >= lockAt ? chargeDir : getLookAngle().multiply(1, 0, 1).normalize();
+                    Vec3 sd = new Vec3(-dir.z, 0, dir.x);
+                    for (int i = 1; i <= 8; i++) {
+                        for (int sgn : new int[] {-1, 1}) {
+                            Vec3 c = position().add(dir.scale(1.5 + i * 0.9)).add(sd.scale(sgn * i * 0.28));
+                            sl.sendParticles(com.ohm.combat.Strikes.RED, c.x, Layout.GROUND + 0.08, c.z, 1, 0.05, 0, 0.05, 0);
+                        }
+                    }
+                    if (left == 20) {
+                        sound(OhmSounds.DEVOURER_STEP.get(), 3.0f, 0.5f); // patas se ancoram
+                        com.ohm.combat.Strikes.teach(p, false);
+                    }
                 }
                 if (atk == CHARGE && shortCharge && t % 3 == 1) {
                     // Arraste: um gancho raspa o chão enquanto a garupa baixa.
@@ -491,10 +528,11 @@ public class Devorador extends PathfinderMob {
         boolean los = hasLineOfSight(p);
         boolean canClaw = d < 5.0, canCharge = (phase2 ? d > 4.5 : d > 7) && d < 22 && los, canPulse = d < PULSE_RADIUS + 2;
         int pick = NONE;
-        if (attacksDone < 3) {
+        if (attacksDone < 4) {
             // Ensina na ordem; se falta distância para o golpe da vez, reposiciona em vez de trocar de golpe.
-            int want = new int[] {CLAW, CHARGE, PULSE}[attacksDone];
-            if (want == CLAW && canClaw || want == CHARGE && canCharge || want == PULSE && canPulse) pick = want;
+            // 0.7.0: garra, gancho azul, pulso e investida vermelha (azul e vermelho nunca seguidos no ensino).
+            int want = new int[] {CLAW, HOOK, PULSE, CHARGE}[attacksDone];
+            if ((want == CLAW || want == HOOK) && canClaw || want == CHARGE && canCharge || want == PULSE && canPulse) pick = want;
             else if (want == CHARGE && retreatTries >= 2 && d > 3 && los) {
                 // 0.6.0: sem espaço depois de duas tentativas, a investida curta ainda é ensinada
                 // (antes ela era pulada e o tutorial seguia sem ela).
@@ -551,7 +589,9 @@ public class Devorador extends PathfinderMob {
             boolean echoTurn = phase2 && d < 9 && (!echoShown || attacksDone % 4 == 0);
             if (echoTurn && lastAtk != ECHO) pick = ECHO;
             else if (pulseTurn && canPulse && lastAtk != PULSE) pick = PULSE;
-            else if (canClaw && lastAtk != CLAW) pick = CLAW;
+            else if (canClaw && lastAtk != CLAW && lastAtk != HOOK) pick = attacksDone % 2 == 0 ? HOOK : CLAW;
+            else if (canClaw && lastAtk == CLAW) pick = HOOK;
+            else if (canClaw && lastAtk == HOOK) pick = CLAW;
             else if (canCharge && lastAtk != CHARGE) pick = CHARGE;
             else if (canPulse && lastAtk != PULSE) pick = PULSE;
         }
@@ -559,7 +599,7 @@ public class Devorador extends PathfinderMob {
             cooldown = 10; // fora de alcance ou evitando repetir: reposiciona
             return NONE;
         }
-        if (pick == CHARGE && attacksDone >= 3) shortCharge = phase2 && d <= 11; // fase 2: arraste curto de perto, longa de longe
+        if (pick == CHARGE && attacksDone >= 4) shortCharge = phase2 && d <= 11; // fase 2: arraste curto de perto, longa de longe
         else if (pick == CHARGE && retreatTries != 0) shortCharge = false;
         dbg("escolheu", pick, d);
         attacksDone++;
@@ -578,6 +618,10 @@ public class Devorador extends PathfinderMob {
                 sound(OhmSounds.DEVOURER_STEP.get(), 2.5f, 0.6f);
             }
             case CHARGE -> sound(OhmSounds.CRAWLER_RUMBLE.get(), 3.0f, 0.6f);
+            case HOOK -> {
+                sound(OhmSounds.CRAWLER_CLICK.get(), 2.0f, 0.7f);
+                sound(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, 2.0f, 1.2f);
+            }
             case PULSE -> sound(OhmSounds.SIGNAL.get(), 2.5f, 0.55f);
             default -> { }
         }
@@ -602,7 +646,19 @@ public class Devorador extends PathfinderMob {
                         Vec3 to = sp.position().subtract(position()).multiply(1, 0, 1);
                         double dist = to.length();
                         if (dist < 5.2 && dist > 0.01 && to.normalize().dot(getLookAngle().multiply(1, 0, 1).normalize()) > 0.35) {
-                            strike(sp, 3, 0.9, 0.3);
+                            resolveHit(sp, CLAW, 3, 0.9, 0.3);
+                        }
+                    }
+                }
+            }
+            case HOOK -> {
+                if (t == 2) {
+                    sound(OhmSounds.CLAW_WHOOSH.get(), 2.0f, 1.1f);
+                    for (ServerPlayer sp : sl.players()) {
+                        Vec3 to = sp.position().subtract(position()).multiply(1, 0, 1);
+                        double dist = to.length();
+                        if (dist < 5.2 && dist > 0.01 && to.normalize().dot(getLookAngle().multiply(1, 0, 1).normalize()) > 0.35) {
+                            resolveHit(sp, HOOK, 3.5f, 1.0, 0.3);
                         }
                     }
                 }
@@ -619,7 +675,7 @@ public class Devorador extends PathfinderMob {
                 }
                 if (t % 5 == 0) sound(OhmSounds.QUAKE.get(), 1.5f, 1.2f);
                 for (ServerPlayer pl : sl.getEntitiesOfClass(ServerPlayer.class, getBoundingBox().inflate(0.6))) {
-                    strike(pl, 4, 1.6, 0.5);
+                    resolveHit(pl, CHARGE, 4, 1.6, 0.5);
                 }
                 if (horizontalCollision && chargeTravel > 3) {
                     // Bateu numa pedra: atordoado, órgão exposto.
@@ -747,9 +803,56 @@ public class Devorador extends PathfinderMob {
         }
     }
 
+    private boolean firstHookParryWindow = true;
+
+    /**
+     * 0.7.0 (doc 015 §2): uma resolução por golpe e por jogador. Garra: guarda custa 22 de vigor (sem saldo quebra);
+     * esquiva deixa a garra presa. Gancho azul: novo toque de guarda até 4 ticks antes do contato (8 no primeiro)
+     * apara, abre o órgão 1,2 s e devolve 8 de vigor; guarda mantida leva meio dano e perde muito vigor. Investida
+     * vermelha: ignora guarda e aparo; esquiva no contato evita, esquiva perfeita abre uma janela curta.
+     */
+    private void resolveHit(ServerPlayer p, int atk, float dmg, double push, double up) {
+        if (hitThisAttack.contains(p.getUUID()) || dodgedThisAttack.contains(p.getUUID())) return;
+        var r = com.ohm.combat.Strikes.resolve(p, this, atk == HOOK, atk == CHARGE, firstHookParryWindow ? 8 : 4, 6);
+        com.ohm.combat.Strikes.feedback(p, r);
+        switch (r) {
+            case DODGED -> dodgedThisAttack.add(p.getUUID());
+            case PERFECT_DODGE -> {
+                dodgedThisAttack.add(p.getUUID());
+                if (atk == CHARGE) entityData.set(EXPOSED, Math.max(entityData.get(EXPOSED), 20));
+            }
+            case PARRIED -> {
+                hitThisAttack.add(p.getUUID());
+                firstHookParryWindow = false;
+                entityData.set(EXPOSED, Math.max(entityData.get(EXPOSED), 24));
+                com.ohm.combat.Vigor.restore(p, 8);
+                setState(RECOVER, atk); // recua do aparo
+            }
+            case BLOCKED -> {
+                hitThisAttack.add(p.getUUID());
+                Vec3 k = p.position().subtract(position()).multiply(1, 0, 1);
+                k = k.lengthSqr() < 1e-4 ? getLookAngle() : k.normalize();
+                p.push(k.x * push * 0.4, 0.05, k.z * push * 0.4);
+                p.hurtMarked = true;
+            }
+            case HELD -> {
+                com.ohm.combat.Vigor.spend(p, 35);
+                strike(p, dmg * 0.5f, push * 0.6, up * 0.5, true);
+            }
+            case BROKEN -> strike(p, dmg * 0.6f, push, up, true);
+            default -> strike(p, dmg, push, up, atk == CHARGE);
+        }
+    }
+
+    private final Set<UUID> dodgedThisAttack = new HashSet<>();
+
     private void strike(ServerPlayer p, float dmg, double push, double up) {
+        strike(p, dmg, push, up, false);
+    }
+
+    private void strike(ServerPlayer p, float dmg, double push, double up, boolean pierce) {
         if (!hitThisAttack.add(p.getUUID())) return;
-        if (p.hurt(damageSources().mobAttack(this), dmg)) {
+        if (p.hurt(pierce ? com.ohm.combat.Strikes.piercing(this) : damageSources().mobAttack(this), dmg)) {
             Vec3 k = p.position().subtract(position()).multiply(1, 0, 1);
             k = k.lengthSqr() < 1e-4 ? getLookAngle() : k.normalize();
             p.push(k.x * push, up, k.z * push);
