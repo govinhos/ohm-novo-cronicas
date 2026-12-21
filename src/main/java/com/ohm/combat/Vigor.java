@@ -36,7 +36,7 @@ public final class Vigor {
     private static final class State {
         Object anim;
         int combo, lastAttackEnd = -100, guardStart = -100, dodgeStart = -100, vulnerableUntil = -100;
-        boolean guarding, dodging;
+        boolean guarding, dodging, unpaid;
         float last = -1, dodgeBefore = -1;
     }
 
@@ -128,10 +128,13 @@ public final class Vigor {
                 int idx = n.contains("auto1") ? 0 : n.contains("auto2") ? 1 : n.contains("auto3") || n.contains("auto4") ? 2
                         : (t - s.lastAttackEnd <= COMBO_GAP ? Math.min(2, s.combo + 1) : 0);
                 s.combo = idx;
-                spend(sp, ATTACK_COST[idx]);
+                // 0.7.1 (doc 016 P1·4): sem saldo o corte não vale: nada é cobrado e o golpe não causa dano.
+                s.unpaid = v >= 0 && v < ATTACK_COST[idx];
+                if (!s.unpaid) spend(sp, ATTACK_COST[idx]);
                 v = EpicFightServer.stamina100(sp);
             } else if (EpicFightServer.isAttack(s.anim)) {
                 s.lastAttackEnd = t;
+                s.unpaid = false;
             }
             s.anim = anim;
         }
@@ -141,6 +144,20 @@ public final class Vigor {
             EpicFightServer.setStamina100(sp, v, -1);
         }
         s.last = v;
+    }
+
+    /** Custo do próximo corte do encadeamento (o cliente usa a mesma conta para negar o clique antes). */
+    public static float nextCost(int lastAttackEndAgo, int combo) {
+        return ATTACK_COST[lastAttackEndAgo <= COMBO_GAP ? Math.min(2, combo + 1) : 0];
+    }
+
+    /** Golpe do jogador sem vigor pago: o dano é anulado no servidor (a técnica não passa por aqui). */
+    @SubscribeEvent
+    public static void unpaidHit(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {
+        if (!(event.getSource().getEntity() instanceof ServerPlayer sp) || event.getSource().getDirectEntity() != sp) return;
+        if (com.ohm.combat.Technique.striking(sp)) return;
+        State s = states.get(sp.getUUID());
+        if (s != null && s.unpaid && applies(sp)) event.setCanceled(true);
     }
 
     @SubscribeEvent

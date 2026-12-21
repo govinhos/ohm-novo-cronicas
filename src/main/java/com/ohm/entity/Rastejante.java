@@ -511,11 +511,14 @@ public class Rastejante extends PathfinderMob {
                         case PARRIED -> { addPosture(40); enter(RECOVER, attack()); missed = true; com.ohm.combat.Vigor.restore(sp, 8); continue; }
                         case DODGED, PERFECT_DODGE -> { missed = r == com.ohm.combat.Strikes.Result.PERFECT_DODGE; continue; }
                         case BLOCKED -> { continue; }
-                        case HELD -> { com.ohm.combat.Vigor.spend(sp, 18); dmg *= 0.5f; }
+                        case HELD -> {
+                            if (com.ohm.combat.Vigor.spend(sp, 18)) dmg *= 0.5f;
+                            else { com.ohm.combat.Vigor.breakGuard(sp); dmg *= 0.6f; } // sem saldo: a guarda quebra
+                        }
                         case BROKEN -> dmg *= 0.6f;
                         default -> { }
                     }
-                    strikePlayer(sp, dmg, push, attack() == CHARGE || r == com.ohm.combat.Strikes.Result.HELD || r == com.ohm.combat.Strikes.Result.BROKEN);
+                    strikePlayer(sp, dmg, push, true); // 0.7.1: resolvido aqui; a guarda do EF não defende duas vezes
                     continue;
                 }
                 strike(e, dmg, push);

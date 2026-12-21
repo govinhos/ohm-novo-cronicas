@@ -23,6 +23,7 @@ import net.neoforged.neoforge.client.event.InputEvent;
 public final class CombatIntent {
     /** Momento (tick do cliente) da última negação por falta de vigor: a HUD pisca a barra. */
     public static int deniedAt = -100;
+    private static int lastClick = -100, combo, dodgeAt = -100;
 
     private CombatIntent() {}
 
@@ -39,12 +40,35 @@ public final class CombatIntent {
             }
             return;
         }
-        // Vigor: cada corte custa ao menos 9 em 100. Sem saldo, o golpe nem começa.
+        // 0.7.1 (doc 015 §2/016): esquiva pedida tem prioridade sobre o próximo corte. Com a esquiva apertada há até
+        // 6 ticks, o clique de ataque é descartado para o Epic Fight executar a esquiva no fim da recuperação.
+        net.minecraft.client.KeyMapping dk = com.ohm.client.hud.Subtitles.efMapping("dodge");
+        if (dk != null && dk.isDown()) dodgeAt = mc.player.tickCount;
+        if (mc.player.tickCount - dodgeAt <= 6) {
+            event.setCanceled(true);
+            event.setSwingHand(false);
+            return;
+        }
+        // 0.7.1 (doc 016 P1·4): o custo é o do PRÓXIMO corte do encadeamento (9, 11, 14), a mesma conta do servidor.
         float st = EpicFightBridge.stamina();
-        if (st >= 0 && st * 100f < com.ohm.combat.Vigor.ATTACK_COST[0]) {
+        int ago = mc.player.tickCount - lastClick;
+        float cost = com.ohm.combat.Vigor.nextCost(ago, combo);
+        if (st >= 0 && st * 100f < cost) {
             event.setCanceled(true);
             event.setSwingHand(false);
             deniedAt = mc.player.tickCount;
+            return;
         }
+        combo = ago <= com.ohm.combat.Vigor.COMBO_GAP ? Math.min(2, combo + 1) : 0;
+        lastClick = mc.player.tickCount;
+    }
+
+    /** Marca a esquiva a cada tick (o clique de ataque pode chegar depois do toque na esquiva). */
+    @SubscribeEvent
+    public static void tick(net.neoforged.neoforge.client.event.ClientTickEvent.Pre event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || !com.ohm.compat.Compat.epicFight()) return;
+        net.minecraft.client.KeyMapping dk = com.ohm.client.hud.Subtitles.efMapping("dodge");
+        if (dk != null && dk.isDown()) dodgeAt = mc.player.tickCount;
     }
 }

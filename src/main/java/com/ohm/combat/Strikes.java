@@ -24,11 +24,18 @@ public final class Strikes {
     public static final DustParticleOptions BLUE = new DustParticleOptions(new Vector3f(0.35f, 0.65f, 1f), 1.3f);
     public static final DustParticleOptions RED = new DustParticleOptions(new Vector3f(0.95f, 0.18f, 0.12f), 1.4f);
 
+    /** Quadros de invencibilidade do rolamento contados pelo OHM (0,4 s); o resto da animação é vulnerável. */
+    public static final int IFRAMES = 8;
+
     public enum Result { DODGED, PERFECT_DODGE, PARRIED, BLOCKED, BROKEN, HELD, HIT }
 
     private Strikes() {}
 
-    /** Dano que a guarda (escudo ou guarda do Epic Fight) não absorve: o resultado já foi decidido aqui. */
+    /**
+     * Dano que a guarda (escudo ou guarda do Epic Fight) não absorve: o resultado já foi decidido aqui.
+     * 0.7.1: conferido no jar do EF 21.17.3.1, GuardSkill/ParryingSkill recusam a tag {@code epicfight:unblockable}
+     * (não olham {@code bypasses_shield}); o tipo {@code ohm:golpe_rompe} está nas duas tags.
+     */
     public static DamageSource piercing(LivingEntity attacker) {
         return new DamageSource(attacker.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(PIERCING), attacker);
     }
@@ -48,8 +55,10 @@ public final class Strikes {
      * @param perfectDodge ticks desde o início da esquiva que ainda contam como esquiva perfeita
      */
     public static Result resolve(ServerPlayer p, LivingEntity attacker, boolean blue, boolean red, int window, int perfectDodge) {
+        // 0.7.1 (doc 016 P1·4): só os quadros válidos do rolamento evitam o golpe (IFRAMES a partir do início);
+        // os primeiros ticks dão o bônus de precisão. Fora da janela o contato real é resolvido (guarda ou acerto).
         int dodge = Vigor.sinceDodge(p);
-        if (dodge >= 0) return dodge <= perfectDodge ? Result.PERFECT_DODGE : Result.DODGED;
+        if (dodge >= 0 && dodge <= IFRAMES) return dodge <= perfectDodge ? Result.PERFECT_DODGE : Result.DODGED;
         if (red) return Result.HIT;
         boolean guard = (com.ohm.compat.Compat.epicFight() ? Vigor.guarding(p) : p.isBlocking()) && facing(p, attacker) && !Vigor.vulnerable(p);
         if (!guard) return Result.HIT;

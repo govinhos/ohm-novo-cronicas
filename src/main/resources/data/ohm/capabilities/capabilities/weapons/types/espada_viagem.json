@@ -1,0 +1,29 @@
+{
+  "category": "sword",
+  "collider": {
+    "number": 3,
+    "size": [0.4, 0.4, 0.6],
+    "center": [0.0, 0.0, -0.5]
+  },
+  "combos": {
+    "one_hand": [
+      "epicfight:biped/combat/sword_auto1",
+      "epicfight:biped/combat/sword_auto2",
+      "epicfight:biped/combat/sword_auto4",
+      "epicfight:biped/combat/sword_dash",
+      "epicfight:biped/combat/sword_airslash"
+    ]
+  },
+  "innate_skills": {
+    "one_hand": "epicfight:sweeping_edge"
+  },
+  "livingmotion_modifier": {
+    "one_hand": {
+      "block": "epicfight:biped/skill/guard_sword"
+    }
+  },
+  "styles": {
+    "default": "one_hand",
+    "cases": []
+  }
+}
