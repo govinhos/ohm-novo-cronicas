@@ -10,3 +10,7 @@ Em Cinema e WorldFx procure o trecho da cena e seu gatilho em Journey. Abra apen
 - Em conclusão, salto e retomada, restaure câmera e entrada e descarte efeitos pendentes. O estado final precisa coincidir com a cena jogável.
 - Para outra cena, varie alvos, trajetórias e eventos. Reutilize a transição já estável antes de criar outra linha de tempo.
 - Carruagem em escala (0.6.6). Os pontos de câmera da cabine passam por `Cinema.cabLocal`, que aplica `CarriageModel.SCALE` em x/z e `BENCH_RISE` em y. Os ocupantes são desenhados sem escala. Plano bloqueado por copas: use `clearShot` (desvio lateral suave), nunca apague árvores.
+
+## Lição 0.6.7 (parecer 014): validar plano, não linha
+- Sintoma: oclusões na abertura mesmo com o clearShot. Causa: uma linha só, últimos 3 blocos ignorados, lado alternativo sem validar, mistura por quadro.
+- Regra: use `ShotGuard` (lente, pontos do sujeito no quadro com 8% e faixa de legenda, linha livre de blocos e da caixa móvel, ponto proibido fora). Valide início/meio/fim; escolha o lado uma vez por plano; sem variante válida, corte para o plano reserva. Nunca corrija a câmera por quadro.

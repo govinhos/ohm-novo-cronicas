@@ -54,7 +54,7 @@ public final class Cinema {
     /** Fronteira do interior da carroça: a cena só sai dele quando a última fala é confirmada (sem cronômetro). */
     public static final int INT_LEN = 100_000;
     /** Tick da abertura em que o risco frio passa entre as copas. */
-    private static final int OPEN_HINT = 96;
+    private static final int OPEN_HINT = 124; // 0.6.7: o risco cruza o céu dentro do plano geral lateral (4–8 s)
     /** Onde a parte externa da viagem começa depois da conversa: o céu já perdendo as estrelas. */
     private static final int EXT_START = 438; // 1 s de saída pela lona + 7 s até o choque = 8 s da última confirmação
     private static final double WAGON_SPEED = 0.12;
@@ -137,7 +137,7 @@ public final class Cinema {
 
     /** Abertura (dentro da lona), editor e conversa: a câmera e os passageiros andam com a carruagem. */
     public static boolean inCabin() {
-        return (scene == Scene.OPENING && ticks >= 234) || scene == Scene.CREATION || (scene == Scene.RIDE && ticks < INT_LEN);
+        return (scene == Scene.OPENING && openInside) || scene == Scene.CREATION || (scene == Scene.RIDE && ticks < INT_LEN);
     }
 
     /** Posição da carruagem real durante a cabine (interpolada). */
@@ -329,6 +329,9 @@ public final class Cinema {
         fovKick = 0;
         intShot = 0;
         tailAt = -1;
+        crossAt = -1;
+        openInside = false;
+        ShotGuard.reset();
         cityTitleAt = -1;
         cityEndAt = -1;
         titlePending = false;
@@ -519,7 +522,13 @@ public final class Cinema {
         }
         else if (m.equals("ferragem")) ironStill = true; // a ferragem para de vibrar entre a 2ª e a 3ª pancada
         else if (m.equals("reflexo")) glintAt = ticks;
-        else if (m.equals("fim") && tailAt < 0) tailAt = ticks;
+        else if (m.equals("fim") && tailAt < 0) {
+            // 0.6.7 (doc 014 §2): a terceira pancada interrompe o gesto de Tess; o reflexo corre pela lona.
+            tailAt = ticks;
+            glintAt = ticks;
+            ui(OhmSounds.DEVOURER_STEP.get(), 1.2f, 0.55f);
+            shake = Math.max(shake, 0.16f * comfort());
+        }
     }
 
     /**
@@ -1033,57 +1042,118 @@ public final class Cinema {
         return k * k * (3 - 2 * k);
     }
 
+    /** 0.6.7: instante em que a lente começou a atravessar a lona (−1 esperando; −2 = corte pela fivela). */
+    private static float crossAt = -1;
+    private static boolean openInside;
+    private static final double OPEN_FOV = 60;
+
+    /**
+     * 0.6.7 (doc 014 §2, pranchas estrada e caravana): novo roteiro da abertura, 16 s.
+     * <ol>
+     *   <li>0–4 s: câmera parada à margem do trecho aberto; cascos entram, a roda passa ao lado da lente.</li>
+     *   <li>4–8 s: corte no movimento da roda para um geral lateral estável que acompanha a carruagem e sobe devagar
+     *       ao céu; carruagem fechada na metade de baixo, o risco numa fresta larga entre as copas.</li>
+     *   <li>8–12 s: corte para três quartos traseiro na velocidade da carruagem; aproxima sem cruzar arcos, lampiões ou
+     *       rodas.</li>
+     *   <li>12–16 s: a aba sobe; a lente só atravessa com o vão aberto e livre; senão, corte discreto pela fivela.
+     *       Tess, olhos, mãos, banco e fivela.</li>
+     * </ol>
+     * Lados e variantes são validados uma vez por plano ({@link ShotGuard}) e mantidos até o fim do plano.
+     */
     private static Vec3[] opening(float t) {
-        // 12 s (prompt 0.6.0): 0–3 s rente ao chão, a folha cruza o quadro e os cascos se aproximam;
-        // 3–6 s a roda passa junto da lente, a folha prende na ferragem, a câmera acompanha a roda e sobe
-        // até a fresta onde o risco cruza o céu; 6–9 s lateral com parelha, condutor, rédeas e lanternas;
-        // 9–12 s a câmera chega à abertura da lona e entra; 0.6.3: 12–14 s Tess, 14–16 s a fivela (escurece para a criação).
+        Minecraft mc = Minecraft.getInstance();
         Vec3 w = Layout.road(Layout.RIDE_START_X + WAGON_SPEED * t, Layout.GROUND);
-        Vec3 c = Layout.road(Layout.RIDE_START_X + WAGON_SPEED * 72, Layout.GROUND).add(0.3, 0.3, 3.4);
         float yaw = wagonYaw(w) * Mth.DEG_TO_RAD;
         Vec3 fwd = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));   // frente da carruagem
-        Vec3 back = fwd.scale(-1);
         Vec3 right = new Vec3(-fwd.z, 0, fwd.x);              // lado da lente (+x local)
-        if (t < 60) {
-            return new Vec3[] {c.add(0, 0.03 * Mth.sin(t * 0.08f), 0), w.add(fwd.scale(2.4)).add(0, 0.6, 0)};
+        if (t < 80) {
+            // 0–4 s: parada, rente ao chão; só o olhar acompanha um pouco a parelha chegando.
+            Vec3 c = openingLens();
+            Vec3 look = lerp(c.add(fwd.scale(-6)).add(right.scale(-2.5)).add(0, 0.5, 0), w.add(fwd.scale(2.4)).add(0, 0.6, 0), ease(t / 70.0));
+            return new Vec3[] {c, look};
         }
-        if (t < 120) {
-            Vec3 hub = com.ohm.client.render.WorldFx.wheelHub(w);
-            // Primeiro a lente acompanha a roda, colada ao aro; depois sobe pela lateral até a fresta.
-            double f = ease((t - 60) / 22.0);
-            Vec3 follow = hub.add(right.scale(1.5)).add(back.scale(0.6)).add(0, 0.15, 0);
-            Vec3 p0 = lerp(c, follow, f);
-            double k = ease((t - 80) / 40.0);
-            Vec3 p = p0.add(0, 7.2 * k, 0).add(right.scale(0.8 * k));
-            Vec3 sky = p.add(fallOrigin().subtract(p).normalize().scale(60));
-            return new Vec3[] {p, lerp(hub.add(0, 0.1, 0), sky, k)};
+        if (t < 160) {
+            int ch = ShotGuard.choose(mc, "abertura_lateral", 4, new float[] {80, 112, 136, 158}, 64, a -> latPose(ShotGuard.time(a), a[0]));
+            ShotGuard.Pose p = latPose(t, ShotGuard.variant(ch));
+            return new Vec3[] {p.cam(), p.look()};
         }
-        if (t < 180) {
-            double k = (t - 120) / 60.0;
-            // Lateral longa: da parelha até o banco do condutor, à altura das lanternas.
-            Vec3 look = w.add(fwd.scale(3.2 - 1.6 * k)).add(0, 1.7, 0);
-            return new Vec3[] {w.add(right.scale(7.2 - 1.2 * k)).add(fwd.scale(2.8 - 2.6 * k)).add(0, 1.9 + 0.3 * k, 0), look};
+        if (t < 240) {
+            int ch = ShotGuard.choose(mc, "abertura_traseira", 2, new float[] {160, 200, 238}, OPEN_FOV, a -> rearPose(ShotGuard.time(a), a[0]));
+            ShotGuard.Pose p = rearPose(t, ShotGuard.variant(ch));
+            return new Vec3[] {p.cam(), p.look()};
         }
-        double k = ease(Math.min(1, (t - 180) / 54.0));
-        // Atrás da carruagem, alinhada à abertura da lona; atravessa as abas e entra no escuro morno.
-        Vec3 p = w.add(back.scale(6.5 - 7.4 * k)).add(0, 2.0 - 0.15 * k, 0);
-        Vec3 aisle = w.add(fwd.scale(2)).add(0, 1.85, 0);
-        if (t < 234) return new Vec3[] {p, aisle};
-        // 0.6.4 (doc 010 §3, prancha caravana): do assento do jogador, sem viajante genérico em quadro:
-        // a lona, Tess de verdade (o mesmo modelo da estrada) e a fivela dela; depois escurece para o editor.
         Vec3 cw = cabin(t - (int) t);
-        Vec3 eye = cabLocal(cw, 17, 41, 9);
-        Vec3 tessFace = cabLocal(cw, -19, 38, 12);
-        Vec3 buckle = cabLocal(cw, -17, 28, 12);
-        double turn = ease(Math.min(1, (t - 234) / 12.0));
-        Vec3 cam = lerp(p, eye, turn);
-        if (com.ohm.client.render.WorldFx.cabinTess(Minecraft.getInstance()) == null) {
-            // 0.6.5: sem o NPC carregado, nunca enquadrar um banco vazio: o olhar segue pelo corredor até a lanterna.
-            return new Vec3[] {cam, lerp(aisle, cabLocal(cw, 0, 44, -30), turn)};
+        Vec3 eye = cabLocal(cw, 17, 41, 9), tessFace = cabLocal(cw, -19, 38, 12), buckle = cabLocal(cw, -17, 28, 12);
+        Vec3 hands = cabLocal(cw, -17, 31, 8);
+        Vec3 rear = rearPose(240, ShotGuard.variant(ShotGuard.choose(mc, "abertura_traseira", 2, new float[] {160, 200, 238}, OPEN_FOV,
+                a -> rearPose(ShotGuard.time(a), a[0])))).cam();
+        Vec3 rearNow = rear.add(w.subtract(Layout.road(Layout.RIDE_START_X + WAGON_SPEED * 240, Layout.GROUND)));
+        Vec3 gap = cabLocal(cw, 0, 38, 50);
+        if (crossAt == -1) {
+            // Cruza só com a aba aberta e o vão livre (lanterna interna e lona fora do caminho); senão corta.
+            boolean open = com.ohm.client.render.WorldFx.rearOpen() > 0.85f;
+            boolean free = ShotGuard.lineClear(mc, rearNow, gap, null) && ShotGuard.lineClear(mc, gap, eye,
+                    new net.minecraft.world.phys.AABB[] {new net.minecraft.world.phys.AABB(cabLocal(cw, -12, 43, -14), cabLocal(cw, -12, 43, -14)).inflate(0.35)});
+            if (open && free) crossAt = t;
+            else if (t >= 252) crossAt = -2;
         }
-        if (t < 284) return new Vec3[] {cam, lerp(aisle, tessFace, turn)};
-        double down = ease(Math.min(1, (t - 284) / 24.0));
-        return new Vec3[] {cam, lerp(tessFace, buckle, down)};
+        boolean hasTess = com.ohm.client.render.WorldFx.cabinTess(mc) != null;
+        Vec3 aisle = cabLocal(cw, 0, 36, -30);
+        if (crossAt == -1) return new Vec3[] {rearNow, gap.add(fwd.scale(2))}; // espera a aba, parada atrás do vão
+        Vec3 subject = hasTess ? tessFace : aisle;
+        if (crossAt == -2) {
+            // Corte discreto: abre na fivela (a mesma do fim do plano) e recua até o assento do jogador.
+            openInside = true;
+            double k = ease((t - 252) / 30.0);
+            Vec3 close = cabLocal(cw, -6, 31, 14);
+            return new Vec3[] {lerp(close, eye, k), hasTess ? lerp(buckle, lerp(tessFace, buckle, 0.4), k) : aisle};
+        }
+        double c = (t - crossAt) / 16.0;
+        if (c < 1) {
+            // Atravessa: atrás do vão → vão → assento; o olhar vai do corredor para Tess.
+            double e = ease(c);
+            Vec3 p = e < 0.5 ? lerp(rearNow, gap, e * 2) : lerp(gap, eye, (e - 0.5) * 2);
+            if (e >= 0.5) openInside = true;
+            return new Vec3[] {p, lerp(gap.add(fwd.scale(2)), subject, e)};
+        }
+        openInside = true;
+        if (!hasTess) return new Vec3[] {eye, aisle};
+        // Tess: olhos, mãos no colo, banco e fivela no quadro; o olhar desce para a fivela antes do editor.
+        double down = ease((t - Math.max(crossAt + 16, 284)) / 24.0);
+        Vec3 mid = lerp(tessFace, hands, 0.45);
+        return new Vec3[] {eye, lerp(mid, buckle, t < 284 ? 0 : down)};
+    }
+
+    /** 4–8 s: lateral estável (variantes: direita/esquerda da estrada, perto/longe). */
+    private static ShotGuard.Pose latPose(float t, int v) {
+        Vec3 w = Layout.road(Layout.RIDE_START_X + WAGON_SPEED * t, Layout.GROUND);
+        float yaw = wagonYaw(w) * Mth.DEG_TO_RAD;
+        Vec3 fwd = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw)), right = new Vec3(-fwd.z, 0, fwd.x);
+        double side = v % 2 == 0 ? 1 : -1, dist = v < 2 ? 9 : 13;
+        Vec3 cam = w.add(right.scale(side * dist)).add(fwd.scale(1.5)).add(0, 2.2 + (v < 2 ? 0 : 1.2), 0);
+        Vec3 body = w.add(0, 1.6, 0);
+        // Reenquadra devagar para o céu: a carruagem desce para a metade de baixo, a fresta ocupa o alto.
+        double k = ease((t - 92) / 40.0);
+        Vec3 sky = body.add(0, 9, 0).add(fallOrigin().subtract(body).normalize().scale(4));
+        Vec3 look = lerp(body, lerp(body, sky, 0.55), k);
+        Vec3 s0 = lerp(fallOrigin(), needleBase(), 0.03 + 0.06 * Mth.clamp((t - (OPEN_HINT - 12)) / 46.0, 0, 1));
+        Vec3[] subj = t >= OPEN_HINT - 12 && t <= OPEN_HINT + 34
+                ? new Vec3[] {cabLocal(w, 0, 56, 0), cabLocal(w, 0, 10, -40), s0}
+                : new Vec3[] {cabLocal(w, 0, 56, 0), cabLocal(w, 0, 10, -40)};
+        return new ShotGuard.Pose(cam, look, subj, new net.minecraft.world.phys.AABB[] {ShotGuard.carriage(w)}, null);
+    }
+
+    /** 8–12 s: três quartos traseiro na velocidade da carruagem; aproxima até o vão sem cruzar nada. */
+    private static ShotGuard.Pose rearPose(float t, int v) {
+        Vec3 w = Layout.road(Layout.RIDE_START_X + WAGON_SPEED * t, Layout.GROUND);
+        float yaw = wagonYaw(w) * Mth.DEG_TO_RAD;
+        Vec3 fwd = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw)), right = new Vec3(-fwd.z, 0, fwd.x);
+        double side = v == 0 ? 1 : -1;
+        double a = ease((t - 196) / 44.0); // primeiro acompanha, depois aproxima
+        Vec3 cam = w.subtract(fwd.scale(8.5 - 4.3 * a)).add(right.scale(side * (2.6 - 2.4 * a))).add(0, 2.3 - 0.2 * a, 0);
+        Vec3 opening = cabLocal(w, 0, 36, 46);
+        return new ShotGuard.Pose(cam, lerp(opening.add(fwd.scale(-1)), opening.add(fwd.scale(2)), a),
+                new Vec3[] {opening, cabLocal(w, 0, 58, 40)}, null, null);
     }
 
     private static Vec3[] creation(Minecraft mc, float t) {
@@ -1107,94 +1177,136 @@ public final class Cinema {
         return new Vec3[] {p, shot[1]};
     }
 
+    private static final double TALK_FOV = 56;
+
+    /**
+     * 0.6.7 (doc 014 §2): conversa livre em dois planos estáveis no mesmo eixo (os dois do lado de trás da linha
+     * entre os bancos), um por falante; o plano muda no marcador da fala seguinte (= fim da anterior). Rosto e gesto
+     * acima do balão, lanterna interna fora dos dois campos mesmo balançando. Variantes validadas uma vez por sessão.
+     */
+    private static ShotGuard.Pose talkPose(Vec3 cw, boolean tessSpeaks, int v) {
+        Vec3 tessFace = cabLocal(cw, -19, 38, 12), meFace = cabLocal(cw, 19, 38, 9);
+        Vec3 face = tessSpeaks ? tessFace : meFace, hand = tessSpeaks ? cabLocal(cw, -15, 31, 6) : cabLocal(cw, 15, 31, 4);
+        double sx = tessSpeaks ? 1 : -1; // sobre o ombro de quem escuta, atrás da linha (z+)
+        double[][] spots = {{9, 41.5, 28}, {6, 40.5, 24}, {12, 42, 32}};
+        double[] sp = spots[v];
+        Vec3 cam = cabLocal(cw, sx * sp[0], sp[1], sp[2]);
+        Vec3 look = lerp(face, hand, 0.3);
+        Vec3[] lantern = {cabLocal(cw, -12, 43, -14), cabLocal(cw, -12, 36, -14)};
+        return new ShotGuard.Pose(cam, look, new Vec3[] {face, hand}, null, lantern);
+    }
+
     private static Vec3[] ride(Minecraft mc, float t) {
         if (ticks < INT_LEN) {
             // Interior (0.6.4): planos relativos à carruagem real; pelas aberturas da lona passa a estrada de verdade.
             float bob = Mth.sin(t * 0.35f) * 0.03f;
             Vec3 cw = cabin(t - (int) t);
-            Vec3 tess = cabLocal(cw, -19, 37, 12), me = cabLocal(cw, 19, 37, 9);
             if (tailAt >= 0) {
-                // Fim da conversa: a câmera recua pela abertura traseira da lona e sobe para o céu.
-                double k = ease(Math.min(1, (t - tailAt) / 20.0));
-                Vec3 p = cabLocal(cw, 0, 38 + 10 * k, 20 + 46 * k);
-                return new Vec3[] {p, lerp(cabLocal(cw, 0, 36, -40), p.add(0, 60, 0).add(cabLocal(cw, 0, 0, -400).subtract(cw)), k)};
+                // 0.6.7: depois da confirmação, a terceira pancada interrompe o gesto de Tess (rosto, mão, olhar).
+                ShotGuard.Pose p = talkPose(cw, true, ShotGuard.variant(ShotGuard.choose(mc, "conversa_tess", 3, new float[] {0},
+                        TALK_FOV, a -> talkPose(cabin(0), true, a[0]))));
+                return new Vec3[] {p.cam().add(0, bob, 0), p.look()};
             }
-            return switch (intShot) {
-                case 1 -> new Vec3[] {cabLocal(cw, -10, 40, 22).add(0, bob, 0), me};
-                case 2 -> new Vec3[] {cabLocal(cw, 11, 41, 0).add(0, bob, 0), tess};
-                case 3 -> new Vec3[] {cabLocal(cw, -11, 41, 2).add(0, bob, 0), me};
-                default -> new Vec3[] {cabLocal(cw, 8, 42, 30).add(0, bob, 0), tess};
-            };
+            boolean tessSpeaks = intShot % 2 == 0; // marcadores plano:0/2 = Tess, plano:1/3 = viajante
+            String id = tessSpeaks ? "conversa_tess" : "conversa_viajante";
+            ShotGuard.Pose p = talkPose(cw, tessSpeaks, ShotGuard.variant(ShotGuard.choose(mc, id, 3, new float[] {0}, TALK_FOV,
+                    a -> talkPose(cabin(0), tessSpeaks, a[0]))));
+            return new Vec3[] {p.cam().add(0, bob, 0), p.look()};
         }
         t = t - INT_LEN + EXT_START;
         Vec3 wn = Layout.road(Math.min(Layout.CRASH_X, Layout.CRASH_X - WAGON_SPEED * ((WAVE_HIT - 3) - Math.min(t, WAVE_HIT - 3))), Layout.GROUND);
         float yaw = wagonYaw(wn) * Mth.DEG_TO_RAD;
         Vec3 fwd = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw)), right = new Vec3(-fwd.z, 0, fwd.x);
-        Vec3 top = needleTop();
-        Vec3 star = fallAt(t);
-        // 0.6.1 (documento 006): uma linha de tempo para câmera, núcleo, cauda, clarão, onda, som e tombamento.
-        // A câmera é calculada com o tempo fracionário (interpolada entre ticks).
-        Vec3 shotB = wn.subtract(fwd.scale(6.2)).add(right.scale(3.6)).add(0, 2.1, 0);   // traseira a três quartos
-        if (t < EXT_START + 1) altBlend = 0;
-        Vec3 target = star != null ? star : needleBase();
-        if (t < WAVE_HIT - 4) return clearShot(mc, rideExt(t, wn, fwd, right, top, star, shotB), target, wn, right);
+        if (t < WAVE_HIT - 4) return rideExt(mc, t, wn);
         // A onda alcança a roda: a folha solta, um lado do eixo sobe e a lona tomba sobre a lente (corte no destroço).
         double k = ease((t - (WAVE_HIT - 4)) / 18.0);
         Vec3 p = wn.add(right.scale(3.4 - 1.4 * k)).subtract(fwd.scale(1.0)).add(0, 1.1 - 0.3 * k, 0);
         return new Vec3[] {p, wn.add(fwd.scale(1.5)).add(0, 1.3 + 0.4 * k, 0)};
     }
 
-    private static float altBlend;
+    /** Carruagem do exterior num instante da linha do tempo da queda. */
+    private static Vec3 extWagon(float t) {
+        return Layout.road(Math.min(Layout.CRASH_X, Layout.CRASH_X - WAGON_SPEED * ((WAVE_HIT - 3) - Math.min(t, WAVE_HIT - 3))), Layout.GROUND);
+    }
+
+    private static final int GAZE_CUT = EXT_START + 20, PULL_FROM = EXT_START + 80;
+    private static final double EXT_FOV = 62;
+
+    /** 2–5 s: câmera externa fixa que acompanha a luz (variantes em volta da carruagem; reserva perto do impacto). */
+    private static ShotGuard.Pose lightPose(float t, int v) {
+        Vec3 w = extWagon(GAZE_CUT), n = needleBase();
+        Vec3 d = new Vec3(n.x - w.x, 0, n.z - w.z).normalize(), p = new Vec3(-d.z, 0, d.x);
+        Vec3 star = fallAt(Math.max(FALL_START, t));
+        if (star == null) star = n;
+        Vec3 cam = switch (v) {
+            case 0 -> w.subtract(d.scale(5)).add(p.scale(4)).add(0, 3.2, 0);
+            case 1 -> w.subtract(d.scale(5)).add(p.scale(-4)).add(0, 3.2, 0);
+            case 2 -> w.subtract(d.scale(8)).add(p.scale(7)).add(0, 6, 0);
+            case 3 -> w.subtract(d.scale(8)).add(p.scale(-7)).add(0, 6, 0);
+            default -> n.subtract(d.scale(16)).add(p.scale(6)).add(0, 4, 0); // reserva: mais perto do impacto
+        };
+        return new ShotGuard.Pose(cam, star, new Vec3[] {star}, new net.minecraft.world.phys.AABB[] {ShotGuard.carriage(extWagon(t))}, null);
+    }
+
+    /** 5–9 s: recuo curto; carruagem no terço inferior esquerdo, impacto no terço direito, em profundidade. */
+    private static ShotGuard.Pose pullPose(float t, int v) {
+        Vec3 w = extWagon(t), n = needleBase();
+        Vec3 d = new Vec3(n.x - w.x, 0, n.z - w.z).normalize(), p = new Vec3(-d.z, 0, d.x);
+        double side = v == 0 ? 1 : -1;
+        double k = ease((t - PULL_FROM) / (double) (FALL_HIT - PULL_FROM));
+        // O lado põe a carruagem à esquerda: a lente fica à direita da linha carruagem→Agulha, olhando por ela.
+        Vec3 cam = w.subtract(d.scale(5 + 4 * k)).add(p.scale(side * (3 + 2.5 * k))).add(0, 2.6 + 1.2 * k, 0);
+        Vec3 look = w.add(n.subtract(w).scale(0.42)).add(0, 1.5, 0);
+        Vec3 star = fallAt(Math.min(t, CONTACT));
+        Vec3[] subj = star == null ? new Vec3[] {cabLocal(w, 0, 50, 0), n} : new Vec3[] {cabLocal(w, 0, 50, 0), n, star};
+        return new ShotGuard.Pose(cam, look, subj, new net.minecraft.world.phys.AABB[] {ShotGuard.carriage(w)}, null);
+    }
+
+    /** O lado do recuo também precisa pôr a carruagem à esquerda e o impacto à direita do quadro. */
+    private static boolean composed(ShotGuard.Pose p) {
+        double[] a = ShotGuard.project(p.cam(), p.look(), p.subjects()[0], EXT_FOV), b = ShotGuard.project(p.cam(), p.look(), p.subjects()[1], EXT_FOV);
+        return a != null && b != null && a[0] < -0.05 && b[0] > 0.05;
+    }
 
     /**
-     * 0.6.6 (doc 013 §3.5): a prioridade é enxergar a ação. O segmento câmera → cometa (ou → base da Agulha) é testado
-     * contra copas e terreno; obstruído, a câmera desliza para um plano lateral alto (direita, ou esquerda se a
-     * direita também estiver tapada) e volta quando o caminho abre. Nenhuma árvore é apagada.
+     * 0.6.7 (doc 014 §2): exterior depois da confirmação, refeito. 0–1 s ainda dentro (Tess, pancada, reflexo);
+     * corte pelo olhar dela para a câmera externa fixa que segue a luz; recuo curto com a carruagem à esquerda e o
+     * impacto à direita; pausa no contato; a onda cruza e o corte para a roda só vem depois da ruptura. Cada plano
+     * escolhe o lado uma vez; sem plano aberto com os dois sujeitos, usa o plano próximo do impacto e depois a reação
+     * da carruagem.
      */
-    private static Vec3[] clearShot(Minecraft mc, Vec3[] shot, Vec3 target, Vec3 wn, Vec3 right) {
-        if (mc.level == null) return shot;
-        boolean blocked = sightBlocked(mc, shot[0], target);
-        Vec3 alt = wn.add(right.scale(7)).add(0, 7, 0);
-        if (blocked && sightBlocked(mc, alt, target)) alt = wn.add(right.scale(-7)).add(0, 8, 0);
-        altBlend += ((blocked ? 1 : 0) - altBlend) * 0.06f;
-        if (altBlend < 0.01f) return shot;
-        return new Vec3[] {lerp(shot[0], alt, ease(altBlend)), shot[1]};
-    }
-
-    private static boolean sightBlocked(Minecraft mc, Vec3 from, Vec3 to) {
-        var hit = mc.level.clip(new net.minecraft.world.level.ClipContext(from, to, net.minecraft.world.level.ClipContext.Block.VISUAL,
-                net.minecraft.world.level.ClipContext.Fluid.NONE, net.minecraft.world.phys.shapes.CollisionContext.empty()));
-        return hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS && hit.getLocation().distanceTo(to) > 3;
-    }
-
-    private static Vec3[] rideExt(float t, Vec3 wn, Vec3 fwd, Vec3 right, Vec3 top, Vec3 star, Vec3 shotB) {
-        if (t < 478) {
-            // 1–3 s: saindo pela lona, sobe entre as copas e acompanha o ponto; a borda da lona e um galho dão escala.
-            double k = ease((t - EXT_START) / 40.0);
-            Vec3 p = wn.subtract(fwd.scale(2.4)).add(right.scale(0.9)).add(0, 2.6 + 1.6 * k, 0);
-            Vec3 look = star != null ? star : top;
-            return new Vec3[] {p, lerp(wn.add(0, 6, 0), look, 0.35 + 0.65 * k)};
+    private static Vec3[] rideExt(Minecraft mc, float t, Vec3 wn) {
+        if (t < GAZE_CUT) {
+            ShotGuard.Pose p = talkPose(wn, true, ShotGuard.variant(ShotGuard.choose(mc, "conversa_tess", 3, new float[] {0}, TALK_FOV,
+                    a -> talkPose(wn, true, a[0]))));
+            // O olhar de Tess vira para a lona da direita: a lente acompanha o giro antes do corte.
+            double k = ease((t - EXT_START) / 20.0);
+            return new Vec3[] {p.cam(), lerp(p.look(), cabLocal(wn, 30, 44, 0), 0.25 * k)};
         }
-        if (t < PULL_START) {
-            // 2–5 s: segue a estrela; a câmera fica onde a reação terminou e só o olhar acompanha a descida.
-            Vec3 p = wn.subtract(fwd.scale(2.4)).add(right.scale(0.9)).add(0, 4.2, 0);
-            return new Vec3[] {p, star != null ? star : top};
+        if (t < PULL_FROM) {
+            int ch = ShotGuard.choose(mc, "luz", 5, new float[] {GAZE_CUT, (GAZE_CUT + PULL_FROM) / 2f, PULL_FROM}, EXT_FOV,
+                    a -> lightPose(ShotGuard.time(a), a[0]));
+            ShotGuard.Pose p = lightPose(t, ShotGuard.variant(ch));
+            Vec3 prev = lightPose(Math.max(GAZE_CUT, t - 3), ShotGuard.variant(ch)).look();
+            return new Vec3[] {p.cam(), lerp(prev, p.look(), 0.6)}; // rotação suave atrás da luz
         }
-        Vec3 toNeedle = new Vec3(top.x - wn.x, 0, top.z - wn.z).normalize();
-        if (t < CONTACT) {
-            // 5–8 s: recua em arco até a traseira a três quartos; roda e lona em primeiro plano, Agulha ao fundo.
-            // O olhar sai da estrela para o eixo da Agulha sem corte (meio segundo de mistura).
-            double k = ease((t - PULL_START) / (double) (CONTACT - PULL_START));
-            Vec3 a = wn.subtract(fwd.scale(2.4)).add(right.scale(0.9)).add(0, 4.2, 0);
-            Vec3 p = lerp(a, shotB, k).subtract(fwd.scale(1.2 * k));
-            Vec3 aim = wn.add(toNeedle.scale(14)).add(0, 5.5 - 1.5 * k, 0);
-            double m = ease(Math.min(1, (t - PULL_START) / 20.0));
-            return new Vec3[] {p, lerp(star != null ? star : top, aim, m)};
+        int ch = ShotGuard.choose(mc, "recuo", 2, new float[] {PULL_FROM, (PULL_FROM + CONTACT) / 2f, CONTACT, FALL_HIT}, EXT_FOV,
+                a -> { ShotGuard.Pose p = pullPose(ShotGuard.time(a), a[0]); return composed(p) ? p : null; });
+        if (ShotGuard.allFailed(ch)) {
+            // Reserva: nenhum plano aberto vê os dois. Perto do impacto até a ruptura, depois a reação da carruagem.
+            Vec3 n = needleBase(), w = extWagon(t);
+            Vec3 d = new Vec3(n.x - w.x, 0, n.z - w.z).normalize(), p = new Vec3(-d.z, 0, d.x);
+            if (t < FALL_HIT + 24) {
+                Vec3 star = fallAt(Math.min(t, CONTACT));
+                return new Vec3[] {n.subtract(d.scale(14)).add(p.scale(5)).add(0, 3.5, 0), star != null ? star : n.add(0, 2, 0)};
+            }
+            return new Vec3[] {w.add(p.scale(5)).subtract(d.scale(2)).add(0, 2, 0), w.add(0, 1.4, 0)};
         }
-        // 8–12 s: 1 s de contato no chão, clarão, Agulha brotando, a onda vem pela mata e dobra o capim.
-        double k = ease((t - CONTACT) / (double) (WAVE_HIT - 4 - CONTACT));
-        Vec3 p = shotB.subtract(fwd.scale(1.2)).add(right.scale(-0.6 * k)).add(0, -0.7 * k, 0);
-        return new Vec3[] {p, wn.add(toNeedle.scale(14 - 2 * k)).add(0, 4 - 2.6 * k, 0)};
+        ShotGuard.Pose p = pullPose(Math.min(t, FALL_HIT), ShotGuard.variant(ch));
+        if (t <= FALL_HIT) return new Vec3[] {p.cam(), p.look()};
+        // 9–12 s: a estrutura desperta e a onda cruza o campo; a lente quase parada, leve deriva para a carruagem.
+        double k = ease((t - FALL_HIT) / (double) (WAVE_HIT - 4 - FALL_HIT));
+        return new Vec3[] {p.cam().add(0, -0.4 * k, 0), lerp(p.look(), extWagon(t).add(0, 1.6, 0), 0.35 * k)};
     }
 
     /** Primeira posição de câmera com linha de visão livre até o alvo (troncos e copas atrapalham). */
@@ -1337,7 +1449,7 @@ public final class Cinema {
         float t = ticks + (float) event.getPartialTick();
         double f = switch (scene) {
             case CREATION -> framing == 1 ? 46 : framing == 3 ? 48 : 55;
-            case OPENING -> t >= 60 && t < 120 ? 64 : 58;
+            case OPENING -> t >= 80 && t < 160 ? 64 : 58; // 0.6.7: o geral lateral é o plano aberto
             case RIDE -> ticks < INT_LEN ? 56 : rideFov(t - INT_LEN + EXT_START);
             case CITY -> 58 + 6 * ease((t - 200) / 60.0);
             default -> 60;

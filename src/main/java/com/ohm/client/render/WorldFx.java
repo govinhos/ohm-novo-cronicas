@@ -165,6 +165,11 @@ public final class WorldFx {
     private static final float HORSE_X = 11, HORSE_Z = -88 - 66 * (CarriageModel.SCALE - 1);
     private static float sideOpen, rearOpen;
 
+    /** 0.6.7: quanto a aba traseira já subiu (0 fechada, 1 enrolada): a abertura só cruza o vão aberto. */
+    public static float rearOpen() {
+        return rearOpen;
+    }
+
     /**
      * Carruagem da Companhia com condutor e parelha (modelos próprios em client/render/art), rédeas
      * das mãos de Hale ao freio de cada cavalo e tirantes até o balancim. As lanternas iluminam por conta própria.
