@@ -170,6 +170,9 @@ public class RastejanteModel extends HierarchicalModel<Rastejante> {
                 float open = 0.2f + 0.9f * k + (k > 0.4f && k < 0.6f ? -0.4f : 0);
                 jawL.yRot = -open;
                 jawR.yRot = open;
+                float gather = Mth.clamp((k - 0.72f) / 0.28f, 0, 1); // 0.8.0: contração curta: recolhe a cabeça e trava antes do bote
+                head.z += 2.2f * gather * (2 - gather);
+                head.xRot += 0.2f * gather;
             }
             case Rastejante.CHARGE -> {
                 // Abaixa o corpo, patas abertas, tremor crescente.

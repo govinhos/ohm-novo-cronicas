@@ -23,6 +23,8 @@ public final class Strikes {
     public static final ResourceKey<DamageType> PIERCING = ResourceKey.create(Registries.DAMAGE_TYPE, OhmMod.id("golpe_rompe"));
     public static final DustParticleOptions BLUE = new DustParticleOptions(new Vector3f(0.35f, 0.65f, 1f), 1.3f);
     public static final DustParticleOptions RED = new DustParticleOptions(new Vector3f(0.95f, 0.18f, 0.12f), 1.4f);
+    /** 0.8.0: golpe de área (âmbar). A guarda não segura; a esquiva continua podendo evitá-lo. */
+    public static final ResourceKey<DamageType> AREA = ResourceKey.create(Registries.DAMAGE_TYPE, OhmMod.id("golpe_area"));
 
     /** Quadros de invencibilidade do rolamento contados pelo OHM (0,4 s); o resto da animação é vulnerável. */
     public static final int IFRAMES = 8;
@@ -42,6 +44,16 @@ public final class Strikes {
      */
     public static DamageSource piercing(LivingEntity attacker) {
         return new DamageSource(attacker.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(PIERCING), attacker);
+    }
+
+    public static DamageSource area(LivingEntity attacker) {
+        return new DamageSource(attacker.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(AREA), attacker);
+    }
+
+    /** Contato de um golpe de área: só a esquiva em curso (quadros válidos) evita; guarda erguida não conta. */
+    public static boolean rolledThrough(ServerPlayer p) {
+        int d = Vigor.sinceDodge(p);
+        return d >= 0 && d <= IFRAMES;
     }
 
     /** O jogador está de frente para o atacante (cone de ~70°)? */
@@ -64,7 +76,9 @@ public final class Strikes {
         int dodge = Vigor.sinceDodge(p);
         if (red) {
             if (dodge >= RED_FROM && dodge <= RED_TO) return Result.PERFECT_DODGE;
-            boolean tried = dodge >= 0 || Vigor.sinceDodgeStart(p) <= MISTIME || Vigor.guarding(p) || p.isBlocking();
+            // 0.8.0: o erro é deste golpe. Um rolamento de antes do aviso (outro inimigo, outro encontro) não conta.
+            int warned = attacker instanceof Lesson.Attacker a ? Math.min(MISTIME, a.sinceWindup()) : MISTIME;
+            boolean tried = dodge >= 0 && dodge <= warned || Vigor.sinceDodgeStart(p) <= warned || Vigor.guarding(p) || p.isBlocking();
             return tried ? Result.MISTIMED : Result.HIT;
         }
         if (dodge >= 0 && dodge <= IFRAMES) return dodge <= perfectDodge ? Result.PERFECT_DODGE : Result.DODGED;
@@ -95,6 +109,7 @@ public final class Strikes {
 
     /** Efeitos de cada resultado no lugar do contato (som e partículas; a recompensa é de quem chama). */
     public static void feedback(ServerPlayer p, Result r) {
+        if (r == Result.PARRIED || r == Result.PERFECT_DODGE) Support.open(p); // 0.8.0: a defesa certa abre o golpe de apoio
         ServerLevel sl = p.serverLevel();
         Vec3 at = p.getEyePosition().add(p.getLookAngle().scale(0.8));
         switch (r) {

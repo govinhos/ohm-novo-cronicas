@@ -36,7 +36,7 @@ import net.minecraft.world.phys.Vec3;
  * Três golpes legíveis pelo corpo (Mordida, Investida, Fratura), postura com janela de
  * quebra e uma ripostada, carapaça frontal resistente e membrana exposta após colidir.
  */
-public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.Attacker {
+public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.Attacker, com.ohm.combat.Cue.Source {
     // estados
     public static final int IDLE = 0, STALK = 1, PREP = 2, ACTIVE = 3, RECOVER = 4, STUNNED = 5, BROKEN = 6, HOME = 7, FLEE = 8, EMERGE = 9;
     /** Doc 006: 2–3 s saindo de baixo da estrada (sulco, seixos, cristais, barriga arrastando). */
@@ -61,6 +61,12 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
     private static final EntityDataAccessor<Integer> STATE_TICK = SynchedEntityData.defineId(Rastejante.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> POSTURE = SynchedEntityData.defineId(Rastejante.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Boolean> PROLOGUE = SynchedEntityData.defineId(Rastejante.class, EntityDataSerializers.BOOLEAN);
+
+    /** 0.8.0: sinal do golpe em curso (0 nenhum, 1 azul, 2 vermelho, 3 âmbar), decidido uma vez no começo do preparo. */
+    private static final EntityDataAccessor<Integer> SIGN = SynchedEntityData.defineId(Rastejante.class, EntityDataSerializers.INT);
+    /** Trava da investida: a direção não muda nos últimos 0,4 s. */
+    private static final int CHARGE_LOCK = 8;
+    private static final double CHARGE_SPEED = 0.62;
 
     private final int[] cooldown = new int[4];
     private int stateTime, sinceHit = 999, chargeTravel;
@@ -228,15 +234,63 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
-        b.define(STATE, IDLE).define(ATTACK, NONE).define(STATE_TICK, 0).define(POSTURE, 0f).define(PROLOGUE, false);
+        b.define(STATE, IDLE).define(ATTACK, NONE).define(STATE_TICK, 0).define(POSTURE, 0f).define(PROLOGUE, false).define(SIGN, 0);
     }
 
     // ------------------------------------------------------------------ leitura (cliente/HUD)
     public int state() { return entityData.get(STATE); }
     public int attack() { return entityData.get(ATTACK); }
     public float posture() { return entityData.get(POSTURE); }
-    /** Ticks desde o início do estado atual (usa tickCount do próprio lado). */
-    public float stateAge(float partial) { return tickCount - entityData.get(STATE_TICK) + partial; }
+    /**
+     * Ticks desde o início do estado atual. 0.8.0: o servidor manda {número do estado, parado, idade}; cada lado conta
+     * com o próprio relógio a partir da chegada. Antes o cliente subtraía o tickCount do servidor do dele, e um Sílex
+     * recarregado (relógios diferentes) mostrava o golpe fora do tempo.
+     */
+    public float stateAge(float partial) {
+        if (!level().isClientSide) return stateTime + partial;
+        int p = entityData.get(STATE_TICK);
+        return (p & HELD) != 0 ? p & AGE : tickCount - clockStart + partial;
+    }
+
+    private static final int AGE = 1023, HELD = 1 << 10;
+    private int clockStart, stateSeq;
+    private boolean clockHeld;
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (STATE_TICK.equals(key) && level().isClientSide) clockStart = tickCount - (entityData.get(STATE_TICK) & AGE);
+    }
+
+    private void clock(boolean hold) {
+        clockHeld = hold;
+        entityData.set(STATE_TICK, stateSeq << 11 | (hold ? HELD : 0) | Math.min(AGE, stateTime));
+    }
+
+    @Override
+    public int sinceWindup() {
+        return state() == ACTIVE ? stateTime + prepOf(attack()) : stateTime;
+    }
+
+    @Override
+    public com.ohm.combat.Cue cue(float pt) {
+        int sign = entityData.get(SIGN), a = attack(), s = state();
+        if (sign == 0 || s != PREP && !(s == ACTIVE && sign == 2)) return null;
+        float prep = prepOf(a), age = stateAge(pt) + (s == ACTIVE ? prep : 0);
+        int id = getId() * 4096 + (entityData.get(STATE_TICK) >> 11 & 4095);
+        return switch (sign) {
+            case 1 -> new com.ohm.combat.Cue(id, com.ohm.combat.Cue.Kind.BLUE, age, prep, false, getYRot(), position(), 0, 0, prep + 2);
+            case 2 -> {
+                double done = s == ACTIVE ? Math.min(activeOf(a), age - prep) * CHARGE_SPEED : 0; // a faixa encurta enquanto ele corre
+                yield new com.ohm.combat.Cue(id, com.ohm.combat.Cue.Kind.RED, age, prep, age >= prep - CHARGE_LOCK, getYRot(),
+                        getPosition(pt), activeOf(a) * CHARGE_SPEED + 1.6 - done, 1.0, prep + activeOf(a));
+            }
+            default -> new com.ohm.combat.Cue(id, com.ohm.combat.Cue.Kind.AMBER_RING, age, prep, true, getYRot(), position().add(0, 1.2, 0), 3.6, 0, prep + 1);
+        };
+    }
+
+    @Override public double[] jaw() { return new double[] {0.62, 1.25, 0.42}; }
+    @Override public double[] back() { return new double[] {1.15, 1.0}; }
     public static int prepTicks(int attack) { return TIMING[attack][0]; }
     public static int activeTicks(int attack) { return TIMING[attack][1]; }
     public static int recoverTicks(int attack) { return TIMING[attack][2]; }
@@ -260,7 +314,9 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
         hitThisAttack = false;
         entityData.set(STATE, state);
         entityData.set(ATTACK, attack);
-        entityData.set(STATE_TICK, tickCount);
+        stateSeq = stateSeq + 1 & 0xFFFFF;
+        if (state != PREP && state != ACTIVE) entityData.set(SIGN, 0);
+        clock(false);
     }
 
     public void setHome(BlockPos pos) { this.home = pos; }
@@ -306,9 +362,10 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
         if (com.ohm.combat.Lesson.holds(this)) { // lição aberta: o corpo congela no quadro em que estava
             getNavigation().stop();
             setDeltaMovement(0, Math.min(0, getDeltaMovement().y), 0);
-            entityData.set(STATE_TICK, tickCount - stateTime);
+            clock(true);
             return;
         }
+        if (clockHeld) clock(false); // a lição soltou sem resposta: o relógio volta a andar de onde parou
         stateTime++;
         sinceHit++;
         for (int i = 0; i < cooldown.length; i++) if (cooldown[i] > 0) cooldown[i]--;
@@ -409,6 +466,7 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
         getNavigation().stop();
         enter(PREP, attack);
         cooldown[attack] = t(attack)[3];
+        entityData.set(SIGN, blue(attack) ? 1 : attack == CHARGE ? 2 : attack == FRACTURE ? 3 : 0);
         if (prey != null) faceTowards(prey.position());
         switch (attack) {
             case BITE -> playSound(OhmSounds.CRAWLER_WARN.get(), 1.4f, 1.0f); // estalo de mandíbula: aviso da mordida
@@ -427,22 +485,22 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
 
     private void prep() {
         int a = attack();
-        // durante a preparação acompanha o alvo, exceto no fim da Investida (direção travada)
-        if (prey != null && !(a == CHARGE && stateTime > t(a)[0] - 5)) faceTowards(prey.position());
-        if ((blue(a) || a == CHARGE) && level() instanceof ServerLevel cue && t(a)[0] - stateTime <= 16 && stateTime % 2 == 0) {
-            // 0.7.0: sinal de leitura do golpe (azul aparável, vermelho só esquiva), ~0,8 s antes do contato.
-            Vec3 f = Vec3.directionFromRotation(0, getYRot());
-            for (int i = 1; i <= 3; i++) {
-                Vec3 c = position().add(f.scale(0.5 * i)).add(0, a == BITE ? 0.6 : 0.08, 0);
-                cue.sendParticles(a == BITE ? com.ohm.combat.Strikes.BLUE : com.ohm.combat.Strikes.RED, c.x, c.y, c.z, 1, 0.15, 0.05, 0.15, 0);
-            }
-            if (t(a)[0] - stateTime == Math.min(16, t(a)[0] - 1)) {
-                playSound(a == BITE ? net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME : OhmSounds.CRAWLER_RUMBLE.get(), 1.2f, a == BITE ? 1.6f : 0.7f);
-                // Primeira vez desta cor: o encontro para aqui, antes da janela de reação, e o preparo recomeça depois.
-                if (prey instanceof net.minecraft.server.level.ServerPlayer sp && distanceTo(sp) < 10 && hasLineOfSight(sp)
-                        && com.ohm.combat.Lesson.begin(sp, this, a == BITE)) return;
-            }
+        int left = t(a)[0] - stateTime, sign = entityData.get(SIGN);
+        // Acompanha o alvo até a trava; depois dela a direção é a que a faixa mostra.
+        boolean locked = a == CHARGE && left < CHARGE_LOCK;
+        if (prey != null && !locked) faceTowards(prey.position());
+        if (a == CHARGE && left == CHARGE_LOCK) {
+            float yaw = com.ohm.combat.Cue.netYaw(getYRot()); // o mesmo giro que o cliente recebe
+            setYRot(yaw);
+            yBodyRot = yHeadRot = yaw;
+            playSound(OhmSounds.CRAWLER_RUMBLE.get(), 1.8f, 0.55f); // ronco grave: travou
         }
+        if (sign == 1 && (left == 7 || left == 3)) // clique duplo: abre, fecha
+            playSound(OhmSounds.CRAWLER_CLICK.get(), 1.5f, left == 7 ? 1.5f : 1.9f);
+        // 0.8.0: a primeira explicação de cada cor segue o relógio do golpe, não as partículas nem um tick exato.
+        if (sign != 0 && stateTime >= 2 && left > 4 && prey instanceof ServerPlayer sp && distanceTo(sp) < 10 && hasLineOfSight(sp)
+                && com.ohm.combat.Lesson.begin(sp, this, sign == 1 ? com.ohm.combat.Lesson.Topic.AZUL
+                : sign == 2 ? com.ohm.combat.Lesson.Topic.VERMELHO : com.ohm.combat.Lesson.Topic.AMBAR)) return;
         if (a == FRACTURE && level() instanceof ServerLevel sl && stateTime % 4 == 0) {
             BlockState ground = level().getBlockState(blockPosition().below());
             sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ground.isAir() ? Blocks.STONE.defaultBlockState() : ground),
@@ -475,14 +533,21 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
                                 getX(), getY() + 0.2, getZ(), 60, 2.0, 0.2, 2.0, 0.15);
                     }
                     for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(3.0, 1.0, 3.0), e -> e != this && !(e instanceof Rastejante))) {
-                        if (e.distanceTo(this) <= 3.6 && e.onGround()) {
-                            strike(e, dmg(FRACTURE), 0.7);
-                        }
+                        if (e.distanceTo(this) > 3.6 || !e.onGround() || e instanceof Survivor) continue;
+                        // 0.8.0: golpe de área (âmbar): a guarda não segura, a esquiva no contato evita.
+                        if (e instanceof ServerPlayer sp) {
+                            if (com.ohm.combat.Strikes.rolledThrough(sp)) continue;
+                            if (sp.hurt(com.ohm.combat.Strikes.area(this), dmg(FRACTURE))) {
+                                Vec3 k = sp.position().subtract(position()).multiply(1, 0, 1).normalize().scale(0.7);
+                                sp.push(k.x, 0.18, k.z);
+                                sp.hurtMarked = true;
+                            }
+                        } else strike(e, dmg(FRACTURE), 0.7);
                     }
                 }
             }
             case CHARGE -> {
-                Vec3 v = chargeDir.scale(0.62);
+                Vec3 v = chargeDir.scale(CHARGE_SPEED);
                 setDeltaMovement(v.x, getDeltaMovement().y, v.z);
                 chargeTravel++;
                 if (tickCount % 3 == 0) playSound(OhmSounds.CRAWLER_STEP.get(), 1.0f, 1.3f);
@@ -593,6 +658,7 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
             else if (frontal && state() != BROKEN) mult = 0.60f; // carapaça frontal
             ItemStack held = le.getMainHandItem();
             if (held.is(OhmItems.ESPADA_VIAGEM.get())) posture = 8f;
+            else if (com.ohm.combat.Arms.LANCE.is(held)) posture = 7f;
             if (source.getDirectEntity() == le && le instanceof ServerPlayer sp && !calm) {
                 prey = sp;
                 if (state() == IDLE || state() == HOME) enter(STALK, NONE);

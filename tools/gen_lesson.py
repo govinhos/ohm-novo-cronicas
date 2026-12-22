@@ -31,3 +31,8 @@ def icon(name, color, strokes, fills):
 icon("azul", (0x93, 0xD6, 0xFF), [(quad((36, 4), (0, 32), (36, 60)), 3), (quad((64, 4), (100, 32), (64, 60)), 3)],
      [[(50, 9), (55, 27), (68, 32), (55, 37), (50, 55), (45, 37), (32, 32), (45, 27)]])
 icon("vermelho", (0xFF, 0x93, 0x81), [([(36, 5), (50, 22), (64, 5)], 3)], [[(10, 6), (50, 58), (90, 6), (50, 39)]])
+# 0.8.0 (doc 018): área. Anel partido no chão (elipse), aberto onde a pedra protege.
+import math
+_ring = lambda a0, a1, rx, ry: [(50 + rx*math.cos(math.radians(a)), 32 + ry*math.sin(math.radians(a))) for a in range(a0, a1+1, 4)]
+icon("ambar", (0xFF, 0xC4, 0x6B), [(_ring(-38, 262, 44, 27), 3), (_ring(-30, 254, 27, 16), 2)],
+     [[(50, 25), (57, 32), (50, 39), (43, 32)], [(58, 9), (72, 9), (77, 18), (70, 26), (57, 25), (52, 17)]])

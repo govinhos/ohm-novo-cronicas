@@ -207,6 +207,26 @@ public final class EpicFightBridge {
         return cameraFlag("isLockingOnTarget");
     }
 
+    private static Method targetM;
+    private static boolean targetMissing;
+
+    /** 0.8.0: entidade travada no Epic Fight, ou null (sem trava, sem o mod ou sem o método nesta versão). */
+    public static Object lockTarget() {
+        if (targetMissing || !lockingOn()) return null;
+        try {
+            Object p = patch();
+            if (p == null) return null;
+            if (targetM == null) targetM = p.getClass().getMethod("getTarget");
+            return targetM.invoke(p);
+        } catch (NoSuchMethodException e) {
+            targetMissing = true; // o indicador do próprio Epic Fight continua valendo
+            OhmMod.LOGGER.warn("[OHM] Epic Fight sem getTarget no PlayerPatch: sem marca própria do alvo travado");
+            return null;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
     /** 0.7.0: a câmera em terceira pessoa própria do Epic Fight está ativa (isTPSMode)? */
     public static boolean tpsMode() {
         return cameraFlag("isTPSMode");

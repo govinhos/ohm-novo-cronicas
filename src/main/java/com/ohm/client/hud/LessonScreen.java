@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.ohm.OhmMod;
 import com.ohm.client.ui.Serif;
+import com.ohm.combat.Lesson;
 import com.ohm.net.Payloads;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -22,11 +23,11 @@ import java.util.List;
  * cor. Serve também para rever pela ficha, sem mexer no encontro.
  */
 public final class LessonScreen extends Screen {
-    private static final int BLUE = 0x93D6FF, RED = 0xFF9381, GOLD = 0xAC9668, INK = 0xF2E8D5, MUTED = 0xC4C2BC;
+    private static final int BLUE = 0x93D6FF, RED = 0xFF9381, GOLD = 0xAC9668, INK = 0xF2E8D5, MUTED = 0xC4C2BC, AMBER = 0xFFC46B;
     /** Meio segundo antes de aceitar: o clique do combate não fecha o cartão sem querer. */
     private static final long GUARD_MS = 550;
 
-    private final boolean blue;
+    private final Lesson.Topic topic;
     private final Screen back;
     private final boolean review;
     private final long born = System.currentTimeMillis();
@@ -36,20 +37,20 @@ public final class LessonScreen extends Screen {
     private List<FormattedCharSequence> body = List.of();
     private boolean compact;
 
-    public LessonScreen(boolean blue) {
-        this(blue, false, null);
+    public LessonScreen(Lesson.Topic topic) {
+        this(topic, false, null);
     }
 
-    private LessonScreen(boolean blue, boolean review, Screen back) {
-        super(Component.translatable(blue ? "ohm.licao.azul.titulo" : "ohm.licao.vermelho.titulo"));
-        this.blue = blue;
+    private LessonScreen(Lesson.Topic topic, boolean review, Screen back) {
+        super(Component.translatable("ohm.licao." + topic.id() + ".titulo"));
+        this.topic = topic;
         this.review = review;
         this.back = back;
     }
 
-    /** Rever pela ficha: azul, depois vermelho, e volta para a ficha. */
+    /** Rever pela ficha: azul, vermelho, âmbar, e volta para a ficha. */
     public static LessonScreen review(Screen back) {
-        return new LessonScreen(true, true, back);
+        return new LessonScreen(Lesson.Topic.AZUL, true, back);
     }
 
     @Override
@@ -71,8 +72,7 @@ public final class LessonScreen extends Screen {
     protected void init() {
         compact = width < 400 || height < 210;
         cardW = Math.min(compact ? 260 : 340, width - 24);
-        String key = blue ? com.ohm.compat.Compat.epicFight() ? "ohm.licao.azul" : "ohm.licao.azul.sem"
-                : com.ohm.compat.Compat.epicFight() ? "ohm.licao.vermelho" : "ohm.licao.vermelho.sem";
+        String key = "ohm.licao." + topic.id() + (com.ohm.compat.Compat.epicFight() ? "" : ".sem");
         body = font.split(Serif.of(Subtitles.keyed(key), Serif.TEXT), textW());
         cardH = Math.max(compact ? 0 : 118, 44 + body.size() * 12 + 34);
         left = width / 2 - cardW / 2;
@@ -95,7 +95,7 @@ public final class LessonScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
         renderBackground(g, mx, my, pt);
-        int accent = blue ? BLUE : RED;
+        int accent = topic == Lesson.Topic.AZUL ? BLUE : topic == Lesson.Topic.VERMELHO ? RED : AMBER;
         g.fill(left - 1, top - 1, left + cardW + 1, top + cardH + 1, 0xFF000000 | GOLD);
         g.fillGradient(left, top, left + cardW, top + cardH, 0xFA152633, 0xFA060D15);
         g.fill(left, top, left + cardW, top + 2, 0xFF000000 | accent);
@@ -105,12 +105,12 @@ public final class LessonScreen extends Screen {
             float beat = 0.82f + 0.18f * Mth.sin((System.currentTimeMillis() - born) / 260f);
             RenderSystem.enableBlend();
             g.setColor(1, 1, 1, beat);
-            ResourceLocation icon = OhmMod.id("textures/gui/licao_" + (blue ? "azul" : "vermelho") + ".png");
+            ResourceLocation icon = OhmMod.id("textures/gui/licao_" + topic.id() + ".png");
             g.blit(icon, ix, iy, 96, 62, 0f, 0f, 400, 256, 400, 256);
             g.setColor(1, 1, 1, 1);
             tx += 112;
         }
-        Serif.spaced(g, font, Component.translatable(blue ? "ohm.licao.azul.rotulo" : "ohm.licao.vermelho.rotulo").getString().toUpperCase(),
+        Serif.spaced(g, font, Component.translatable("ohm.licao." + topic.id() + ".rotulo").getString().toUpperCase(),
                 Serif.TEXT, tx, top + 10, 1f, 0xFF000000 | accent, true);
         g.drawString(font, Serif.of(title, Serif.TITLE), tx, top + 24, 0xFF000000 | INK, false);
         int y = top + 46;
@@ -155,7 +155,8 @@ public final class LessonScreen extends Screen {
         if (heldKey >= 0 && InputConstants.isKeyDown(win, heldKey)) return;
         if (heldButton >= 0 && GLFW.glfwGetMouseButton(win, heldButton) == GLFW.GLFW_PRESS) return;
         if (review) {
-            minecraft.setScreen(blue ? new LessonScreen(false, true, back) : back);
+            int next = topic.ordinal() + 1;
+            minecraft.setScreen(next < Lesson.Topic.values().length ? new LessonScreen(Lesson.Topic.values()[next], true, back) : back);
             return;
         }
         PacketDistributor.sendToServer(new Payloads.Action("licao_ok", 0));
@@ -164,6 +165,6 @@ public final class LessonScreen extends Screen {
 
     @Override
     public Component getNarrationMessage() {
-        return Component.empty().append(title).append(". ").append(Subtitles.keyed(blue ? "ohm.licao.azul" : "ohm.licao.vermelho"));
+        return Component.empty().append(title).append(". ").append(Subtitles.keyed("ohm.licao." + topic.id()));
     }
 }

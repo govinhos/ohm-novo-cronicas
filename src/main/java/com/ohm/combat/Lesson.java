@@ -19,7 +19,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * 0.7.2 (doc 017): pausa de lição. No primeiro golpe azul e no primeiro vermelho que podem alcançar o jogador, o
+ * 0.7.2 (doc 017): pausa de lição. No primeiro golpe azul, no primeiro vermelho e (0.8.0) no primeiro âmbar que podem alcançar o jogador, o
  * encontro para antes da janela de reação, o cartão explica e, só depois de confirmar, o atacante refaz o preparo do
  * começo. Uma vez por cor e por personagem (bits no anexo TUTORIAL, que sobrevive à morte e à reconexão).
  *
@@ -28,30 +28,40 @@ import java.util.UUID;
  */
 @EventBusSubscriber(modid = OhmMod.MOD_ID)
 public final class Lesson {
-    public static final int BLUE_SEEN = 1 << 19, RED_SEEN = 1 << 20;
+    public static final int BLUE_SEEN = 1 << 19, RED_SEEN = 1 << 20, AMBER_SEEN = 1 << 22;
     private static final int TIMEOUT = 20 * 180;
     private static final double AROUND = 24;
 
-    /** Quem ataca com sinal azul/vermelho sabe recomeçar o preparo. */
-    public interface Attacker {
-        void restartWindup();
+    /** Assunto do cartão: aparar, sair da linha, abrigar-se. */
+    public enum Topic {
+        AZUL(BLUE_SEEN), VERMELHO(RED_SEEN), AMBAR(AMBER_SEEN);
+        public final int bit;
+        Topic(int bit) { this.bit = bit; }
+        public String id() { return name().toLowerCase(java.util.Locale.ROOT); }
     }
 
-    private record Open(boolean blue, UUID attacker, int since) {}
+    /** Quem ataca com sinal sabe recomeçar o preparo e dizer há quantos ticks o anunciou. */
+    public interface Attacker {
+        void restartWindup();
+        /** Ticks desde o começo do preparo do golpe atual (no servidor). */
+        int sinceWindup();
+    }
+
+    private record Open(Topic topic, UUID attacker, int since) {}
 
     private static final Map<UUID, Open> open = new HashMap<>();
 
     private Lesson() {}
 
-    public static boolean seen(ServerPlayer sp, boolean blue) {
-        return (sp.getData(OhmAttachments.TUTORIAL.get()) & (blue ? BLUE_SEEN : RED_SEEN)) != 0;
+    public static boolean seen(ServerPlayer sp, Topic topic) {
+        return (sp.getData(OhmAttachments.TUTORIAL.get()) & topic.bit) != 0;
     }
 
     /** Começa a lição se esta cor ainda não foi vista. Devolve true se o encontro parou. */
-    public static boolean begin(ServerPlayer sp, LivingEntity attacker, boolean blue) {
-        if (seen(sp, blue) || open.containsKey(sp.getUUID()) || !sp.isAlive() || sp.isSpectator() || sp.isCreative()) return false;
-        open.put(sp.getUUID(), new Open(blue, attacker.getUUID(), sp.server.getTickCount()));
-        PacketDistributor.sendToPlayer(sp, new Payloads.Cine(blue ? "licao:azul" : "licao:vermelho"));
+    public static boolean begin(ServerPlayer sp, LivingEntity attacker, Topic topic) {
+        if (seen(sp, topic) || open.containsKey(sp.getUUID()) || !sp.isAlive() || sp.isSpectator() || sp.isCreative()) return false;
+        open.put(sp.getUUID(), new Open(topic, attacker.getUUID(), sp.server.getTickCount()));
+        PacketDistributor.sendToPlayer(sp, new Payloads.Cine("licao:" + topic.id()));
         return true;
     }
 
@@ -59,7 +69,7 @@ public final class Lesson {
     public static void confirm(ServerPlayer sp) {
         Open o = open.remove(sp.getUUID());
         if (o == null) return;
-        sp.setData(OhmAttachments.TUTORIAL.get(), sp.getData(OhmAttachments.TUTORIAL.get()) | (o.blue ? BLUE_SEEN : RED_SEEN));
+        sp.setData(OhmAttachments.TUTORIAL.get(), sp.getData(OhmAttachments.TUTORIAL.get()) | o.topic.bit);
         Journey.sync(sp);
         if (sp.serverLevel().getEntity(o.attacker) instanceof Attacker a) a.restartWindup();
     }
