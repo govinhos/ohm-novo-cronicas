@@ -96,29 +96,15 @@ public class SurvivorRenderer extends HumanoidMobRenderer<Survivor, PlayerModel<
     }
 
     static boolean inWagonInterior() {
-        return com.ohm.client.cinema.Cinema.scene() == com.ohm.client.cinema.Cinema.Scene.RIDE
-                && com.ohm.client.cinema.Cinema.time(0) < 200;
+        return com.ohm.client.cinema.Cinema.masked();
     }
 
-    /**
-     * Tess conta a história com a mão direita enquanto fala no interior; na fala do poço seco
-     * ("O poço estava seco.") a mão para no meio do gesto e fica assim até a conversa acabar.
-     */
-    private static boolean wellSeen;
-
+    /** 0.7.2: na viagem ninguém fala; Tess segura a bolsa e ergue o rosto quando a luz atravessa a lona. */
     static void gesture(PlayerModel<Survivor> m, Survivor s, float age) {
-        if (!inWagonInterior()) { wellSeen = false; return; }
-        if (s.role() != Survivor.Role.TESS) return;
-        boolean talking = "ohm.npc.tess".equals(com.ohm.client.hud.Subtitles.currentSpeaker());
-        if ("ohm.fala.int.5".equals(com.ohm.client.hud.Subtitles.currentLineKey())) wellSeen = true;
-        boolean frozen = wellSeen;
-        if (!talking && !frozen) return;
-        float g = frozen ? 0.55f : net.minecraft.util.Mth.sin(age * 0.21f) * 0.5f + 0.5f;
-        m.rightArm.xRot = -0.9f - g * 0.45f;
-        m.rightArm.zRot = 0.18f;
-        m.rightArm.yRot = -0.25f;
-        m.rightSleeve.copyFrom(m.rightArm);
-        if (!frozen) m.head.yRot += net.minecraft.util.Mth.sin(age * 0.05f) * 0.08f;
+        if (!inWagonInterior() || s.role() != Survivor.Role.TESS) return;
+        float g = com.ohm.client.cinema.Cinema.faceGlint(0);
+        if (g < 0) return;
+        m.head.xRot -= 0.25f * net.minecraft.util.Mth.sin(g * net.minecraft.util.Mth.PI);
         m.hat.copyFrom(m.head);
     }
 

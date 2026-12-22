@@ -63,6 +63,12 @@ public final class OhmSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> DEATH_ECHO = reg("death_echo");
     public static final DeferredHolder<SoundEvent, SoundEvent> ROAR_FULL = reg("roar_full");
     public static final DeferredHolder<SoundEvent, SoundEvent> CRICKET = reg("cricket");
+    // 0.7.2 (doc 017): a viagem sem falas
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROAD_STRINGS = reg("road_strings");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TENSE_STRINGS = reg("tense_strings");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BIRD_CALL = reg("bird_call");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BIRDS_FLEE = reg("birds_flee");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HIGH_WIND = reg("high_wind");
 
     /** Vozes sem palavras (gen_sounds.py): uma frase = um grupo de 2 a 4 sílabas. "_q" sobe no fim (pergunta). */
     public static final String[] VOICES = {"hale", "tess", "tessa", "grave", "media", "aguda"};

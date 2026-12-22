@@ -62,6 +62,7 @@ public final class WorldFx {
             event.registerLayerDefinition(CarriageModel.LAYER, CarriageModel::create);
             event.registerLayerDefinition(DraftHorseModel.LAYER, DraftHorseModel::create);
             event.registerLayerDefinition(CoachmanModel.LAYER, CoachmanModel::create);
+            event.registerLayerDefinition(com.ohm.client.render.art.DeerModel.LAYER, com.ohm.client.render.art.DeerModel::create);
         }
     }
 
@@ -94,14 +95,17 @@ public final class WorldFx {
             if (w != null) {
                 pose.pushPose();
                 try {
-                    pose.translate(w.x - cam.x, w.y - cam.y, w.z - cam.z);
+                    if (Cinema.masked()) cabinMask(pose, buf, event.getCamera(), w, pt);
+                    else pose.translate(w.x - cam.x, w.y - cam.y, w.z - cam.z);
                     wagon(mc, pose, buf, w, pt);
                 } finally {
                     pose.popPose(); // 0.6.5.1: a pilha volta ao lugar mesmo se algo falhar
                 }
                 buf.endBatch();
             }
+            wildlife(mc, pose, buf, cam, pt);
         }
+        if (Cinema.masked()) return; // de dentro da carroça nada do céu aparece
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
             fall(mc, pose, buf, cam, pt);
             needleRise(mc, pose, buf, cam, pt);
@@ -119,6 +123,74 @@ public final class WorldFx {
         }
     }
 
+
+    /**
+     * 0.7.2: a cabine colada à lente. A câmera do jogo já está na pose do próximo plano (o jogo monta a malha daquele
+     * trecho); aqui a cena é girada para que, na tela, a lente pareça estar no banco da carroça. Uma caixa escura em
+     * volta cobre as frestas da lona.
+     */
+    private static void cabinMask(PoseStack pose, MultiBufferSource.BufferSource buf, net.minecraft.client.Camera camera, Vec3 w, float pt) {
+        Vec3[] m = Cinema.maskPose(pt);
+        Vec3 d = m[1].subtract(m[0]);
+        float yaw = (float) Math.toRadians(Math.toDegrees(Mth.atan2(d.z, d.x)) - 90);
+        float pitch = (float) -Mth.atan2(d.y, d.horizontalDistance());
+        org.joml.Quaternionf inside = new org.joml.Quaternionf().rotationYXZ((float) Math.PI - yaw, -pitch, 0);
+        pose.mulPose(new org.joml.Quaternionf(camera.rotation()).mul(inside.conjugate()));
+        VertexConsumer vc = buf.getBuffer(RenderType.debugQuads());
+        Matrix4f mt = pose.last().pose();
+        float r = 13;
+        float[][] f = {
+                {-r, -r, -r, r, -r, -r, r, r, -r, -r, r, -r}, {-r, -r, r, -r, r, r, r, r, r, r, -r, r},
+                {-r, -r, -r, -r, r, -r, -r, r, r, -r, -r, r}, {r, -r, -r, r, -r, r, r, r, r, r, r, -r},
+                {-r, r, -r, r, r, -r, r, r, r, -r, r, r}, {-r, -r, -r, -r, -r, r, r, -r, r, r, -r, -r}};
+        for (float[] q : f) for (int i = 0; i < 4; i++) vc.addVertex(mt, q[i * 3], q[i * 3 + 1], q[i * 3 + 2]).setColor(0.022f, 0.026f, 0.045f, 1f);
+        buf.endBatch(RenderType.debugQuads());
+        pose.translate(w.x - m[0].x, w.y - m[0].y, w.z - m[0].z);
+    }
+
+    private static com.ohm.client.render.art.DeerModel deer;
+
+    /** Animais da calmaria (0.7.2): o cervo da orla e o bando que deixa a copa. Desenho de cena, sem entidades. */
+    private static void wildlife(Minecraft mc, PoseStack pose, MultiBufferSource.BufferSource buf, Vec3 cam, float pt) {
+        float[] d = Cinema.deer(pt);
+        if (d == null) return;
+        if (deer == null) deer = new com.ohm.client.render.art.DeerModel(mc.getEntityModels().bakeLayer(com.ohm.client.render.art.DeerModel.LAYER));
+        float run = d[4], away = run < 0 ? 0 : run * 0.42f, hop = run < 0 ? 0 : Math.abs(Mth.sin(run * 0.42f)) * 0.7f;
+        int light = LevelRenderer.getLightColor(mc.level, BlockPos.containing(d[0], d[1] + 1, d[2]));
+        light = Math.max(light & 0xFFFF, 0x40) | (light & 0xFFFF0000);
+        for (int i = 0; i < 2; i++) { // o macho na frente, a corça um pouco atrás
+            pose.pushPose();
+            pose.translate(d[0] - cam.x + i * 2.6 + away * 0.35, d[1] - cam.y + hop * (1 - 0.2 * i), d[2] - cam.z + d[5] * (i * 1.9 + away));
+            // Pasta de perfil para a estrada; na fuga vira para dentro da mata.
+            float side = d[5] > 0 ? 180 : 0, prof = i == 0 ? 78 : 112, turn = run < 0 ? 0 : Math.min(1, run / 5f);
+            pose.mulPose(Axis.YP.rotationDegrees(Mth.lerp(turn, prof, side)));
+            float s = i == 0 ? 1f : 0.86f;
+            pose.scale(s, s, s);
+            deer.animate(Cinema.idle(pt) + i * 13, i == 0 ? d[3] : Mth.clamp(d[3] * 1.4f - 0.4f, 0, 1), run, i == 0);
+            deer.render(pose, buf.getBuffer(RenderType.entityCutoutNoCull(CarriageModel.TEX)), light);
+            pose.popPose();
+        }
+        float[] b = Cinema.flock(pt);
+        if (b != null) {
+            VertexConsumer vc = buf.getBuffer(RenderType.debugQuads());
+            Matrix4f m = pose.last().pose();
+            for (int i = 0; i < 22; i++) {
+                float seed = i * 2.399f, u = b[3] - (i % 6) * 0.9f;
+                if (u < 0) continue;
+                float out = 0.6f + 0.30f * u, x = (float) (b[0] - cam.x) + Mth.cos(seed) * (1.5f + (i % 4)) + (0.55f + 0.05f * (i % 5)) * out * 1.4f,
+                        y = (float) (b[1] - cam.y) + (i % 5) * 0.5f + 0.38f * u + 0.10f * Mth.sin(u * 0.5f + seed),
+                        z = (float) (b[2] - cam.z) + Mth.sin(seed) * (1.5f + (i % 3)) + 0.25f * out * Mth.sin(seed * 1.7f);
+                float flap = Mth.sin(u * 1.9f + seed) * 0.22f, sp = 0.34f;
+                for (int sd = -1; sd <= 1; sd += 2) { // duas asas que batem em torno do corpo
+                    vc.addVertex(m, x - 0.14f, y, z).setColor(0.05f, 0.06f, 0.09f, 1f);
+                    vc.addVertex(m, x + 0.16f, y, z).setColor(0.05f, 0.06f, 0.09f, 1f);
+                    vc.addVertex(m, x + 0.04f, y + flap, z + sd * sp).setColor(0.09f, 0.10f, 0.14f, 1f);
+                    vc.addVertex(m, x - 0.08f, y + flap, z + sd * sp).setColor(0.09f, 0.10f, 0.14f, 1f);
+                }
+            }
+        }
+        buf.endBatch();
+    }
 
     private static void layer(PoseStack.Pose ps, VertexConsumer vc, double x0, double x1, double y0, double y1, double z,
                               double scroll, double spacing, double width, int r, int g, int b, int seed) {
@@ -177,13 +249,14 @@ public final class WorldFx {
     /** 0.6.5 (doc 011 §3): referência estável ao NPC Tess sentado; busca só quando a referência se perde (1x/s). */
     private static int tessId = -1;
     private static long tessScanAt;
+    private static com.ohm.entity.Survivor standIn;
 
     /** O NPC Tess real (no cenário de bastidores enquanto a viagem dura), ou null. */
     public static com.ohm.entity.Survivor cabinTess(Minecraft mc) {
         if (mc.level == null) return null;
         if (tessId >= 0 && mc.level.getEntity(tessId) instanceof com.ohm.entity.Survivor sv && sv.isAlive() && sv.sitting()) return sv;
         long now = mc.level.getGameTime();
-        if (now - tessScanAt < 20 && now >= tessScanAt) return null;
+        if (now - tessScanAt < 20 && now >= tessScanAt) return standIn(mc);
         tessScanAt = now;
         tessId = -1;
         for (net.minecraft.world.entity.Entity e : mc.level.entitiesForRendering()) {
@@ -192,7 +265,18 @@ public final class WorldFx {
                 return sv;
             }
         }
-        return null;
+        // 0.7.2: com o jogador levado para perto da clareira, o NPC sai do alcance; a cena usa uma cópia só do cliente
+        // (mesmo papel, mesma aparência), que nunca entra no mundo.
+        return standIn(mc);
+    }
+
+    private static com.ohm.entity.Survivor standIn(Minecraft mc) {
+        if (Cinema.scene() != Cinema.Scene.RIDE) return null;
+        if (standIn == null || standIn.level() != mc.level) {
+            standIn = com.ohm.registry.OhmEntities.SURVIVOR.get().create(mc.level);
+            if (standIn != null) standIn.setup(com.ohm.entity.Survivor.Role.TESS, true);
+        }
+        return standIn;
     }
 
     /** Desenha uma entidade viva real neste ponto da pose, de frente para +z, sem sombra nem rótulo. */
@@ -223,7 +307,7 @@ public final class WorldFx {
             horse = new DraftHorseModel(mc.getEntityModels().bakeLayer(DraftHorseModel.LAYER));
             coachman = new CoachmanModel(mc.getEntityModels().bakeLayer(CoachmanModel.LAYER));
         }
-        float t = Cinema.time(pt);
+        float t = Cinema.scene() == Cinema.Scene.RIDE ? Cinema.idle(pt) : Cinema.time(pt); // 0.7.2: o balanço não para com o relógio
         boolean moving = Cinema.wagonMoving(pt);
         float panic = Cinema.panic(pt);
         float alarm = Math.max(panic, Cinema.alarm(pt));
@@ -271,9 +355,9 @@ public final class WorldFx {
         // por dentro (floresta real pelas aberturas) e fecham quando a câmera volta para fora.
         Vec3 camPos = mc.gameRenderer.getMainCamera().getPosition();
         double toRear = camPos.distanceTo(Cinema.cabLocal(w, 0, 30, 44));
-        float rearWant = Cinema.inCabin() ? 1 : Mth.clamp((float) (5.5 - toRear) / 3.5f, 0, 1);
+        float rearWant = Cinema.masked() ? 0 : Cinema.inCabin() ? 1 : Mth.clamp((float) (5.5 - toRear) / 3.5f, 0, 1);
         rearOpen += (rearWant - rearOpen) * 0.12f;
-        sideOpen += ((Cinema.inCabin() ? 1 : 0) - sideOpen) * 0.05f;
+        sideOpen += ((Cinema.inCabin() && !Cinema.masked() ? 1 : 0) - sideOpen) * 0.05f;
         carriage.setCurtains(rearOpen, sideOpen, t);
         carriage.render(pose, vc, light);
         // Hale no banco, sobre a caixa que balança (no tamanho dele).
@@ -289,8 +373,6 @@ public final class WorldFx {
         // O quadril segue a mola; ombros e bolsa respondem com atraso (média que corre atrás do solavanco).
         float jolt = carriage.body().y;
         laggedJolt += (jolt - laggedJolt) * 0.18f;
-        float rtNow = Cinema.time(pt);
-        float gesture = Mth.clamp(1 - (rtNow - Cinema.FALL_START) / 20f, 0, 1); // 0–1 s: o gesto se interrompe
         int faceLight = Math.max(light & 0xFFFF, 0xD0) | (light & 0xFFFF0000);   // a lanterna de dentro alcança os rostos
         if (flash > 0.25f) faceLight = LightTexture.FULL_BRIGHT;
         // 0.6.4 (doc 010 §3): sem bonecos substitutos. Tess é o NPC real (mesmo modelo, roupa e faixa da estrada),

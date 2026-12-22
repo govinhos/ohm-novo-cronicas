@@ -294,7 +294,81 @@ def cricket():
     return x
 
 
+# ------------------------------------------------------------------ 0.7.2 (doc 017): a viagem sem falas
+def pluck(f0, d, bright=0.5):
+    """Corda dedilhada por harmônicos que se apagam em tempos diferentes (rápido, sem laço por amostra)."""
+    tt = t(d)
+    x = np.zeros(len(tt))
+    for h in range(1, 9):
+        x += np.sin(2 * np.pi * f0 * h * (1 + 0.0004 * h * h) * tt) * np.exp(-tt * (1.6 + 1.5 * h)) * bright ** (h - 1)
+    return x * np.clip(tt / 0.004, 0, 1)
+
+
+def road_strings():
+    # Cordas dedilhadas suaves em ré menor com nona: um acompanhamento de estrada, sem tema heroico.
+    x = np.zeros(int(SR * 6.0))
+    notes = [146.8, 220.0, 293.7, 329.6, 293.7, 220.0, 130.8, 196.0, 261.6, 329.6, 293.7, 196.0]
+    for i, f in enumerate(notes):
+        place(x, pluck(f, 2.4) * (0.42 if i % 6 == 0 else 0.3), 0.05 + i * 0.36)
+    return G.reverb(x, 0.4, 0.35)
+
+
+def tense_strings():
+    # Arcos graves que pulsam e aceleram; por cima, uma nota aguda que sobe sem resolver. O jogo corta no contato.
+    d = 24.0
+    tt = t(d)
+    x = np.zeros(len(tt))
+    ph = np.cumsum(np.minimum(1.6 + 0.62 * tt, 6.5)) / SR            # pulsos por segundo, crescendo
+    pulse = (0.35 + 0.65 * np.exp(-3.2 * (ph % 1.0)))
+    for f, g in ((55.0, 0.5), (58.27, 0.32), (82.4, 0.28), (110.0, 0.18)):
+        vib = 1 + 0.003 * np.sin(2 * np.pi * 5.1 * tt + f)
+        p2 = 2 * np.pi * np.cumsum(f * vib) / SR
+        saw = sum(np.sin(p2 * h) / h for h in range(1, 7))
+        x += saw * g
+    x = band(x, 40, 1400) * pulse * np.clip(0.4 + tt / 6, 0, 1)
+    f = 440 * 2 ** (np.minimum(tt, 9) / 9 * 1.1)
+    p3 = 2 * np.pi * np.cumsum(f * (1 + 0.004 * np.sin(2 * np.pi * 6 * tt))) / SR
+    x += (np.sin(p3) + 0.4 * np.sin(2 * p3)) * 0.16 * np.clip((tt - 1.0) / 5, 0, 1)
+    return x * np.clip(tt / 0.25, 0, 1) * np.clip((d - tt) / 1.0, 0, 1) * 0.6
+
+
+def bird_call():
+    x = np.zeros(int(SR * 1.2))
+    for k, (f, at) in enumerate(((2600, 0.02), (3100, 0.17), (2450, 0.42), (2900, 0.55))):
+        d = 0.11
+        tt = t(d)
+        ff = f + 500 * np.sin(np.pi * tt / d)
+        place(x, np.sin(2 * np.pi * np.cumsum(ff) / SR) * env(len(tt), 0.015, 0.05) * 0.32, at)
+    return G.reverb(x, 0.5, 0.3)
+
+
+def birds_flee():
+    # Um bando deixa a copa: dezenas de batidas de asa fora de fase, folhas, três gritos curtos.
+    x = np.zeros(int(SR * 2.6))
+    for i in range(70):
+        at = 0.02 + abs(rng.normal(0, 0.55))
+        d = 0.05 + rng.random() * 0.03
+        flap = band(noise(d), 250 + rng.random() * 300, 2600) * np.hanning(int(SR * d))[: int(SR * d)]
+        place(x, flap * 0.35 * np.exp(-at * 0.9), at)
+    place(x, band(noise(1.4), 2500, 8000) * env(int(SR * 1.4), 0.05, 1.0) * 0.10, 0.0)
+    for f, at in ((1900, 0.08), (2200, 0.30), (1750, 0.62)):
+        d = 0.13
+        tt = t(d)
+        place(x, np.sign(np.sin(2 * np.pi * (f - 2200 * tt) * tt)) * env(len(tt), 0.01, 0.06) * 0.10, at)
+    return x
+
+
+def high_wind():
+    d = 5.0
+    tt = t(d)
+    n = noise(d)
+    x = band(n, 180, 700) * (0.6 + 0.4 * np.sin(2 * np.pi * 0.31 * tt)) + band(n, 900, 1500) * 0.25 * (0.5 + 0.5 * np.sin(2 * np.pi * 0.47 * tt + 1))
+    return x * env(len(tt), 0.35, 1.2) * 0.8
+
+
 NEW = {
+    "road_strings": road_strings, "tense_strings": tense_strings, "bird_call": bird_call,
+    "birds_flee": birds_flee, "high_wind": high_wind,
     "star_whistle": star_whistle, "thunder_far": thunder_far, "wave_rumble": wave_rumble,
     "axle_snap": axle_snap, "wood_impact": wood_impact, "canvas_flap": canvas_flap,
     "axle_creak": axle_creak, "hoof_l": hoof_l, "hoof_r": hoof_r,
@@ -309,7 +383,10 @@ NEW = {
 if __name__ == "__main__":
     path = G.OUT.parent / "sounds.json"
     js = json.loads(path.read_text(encoding="utf-8"))
+    only = set(sys.argv[1:])  # nomes na linha de comando: gera só esses, sem regravar os demais
     for name, fn in NEW.items():
+        if only and name not in only:
+            continue
         G.write(name, fn())
         js[name] = {"sounds": [{"name": f"ohm:{name}"}], "subtitle": f"ohm.som.{name}"}
     path.write_text(json.dumps(js, indent=1), encoding="utf-8")

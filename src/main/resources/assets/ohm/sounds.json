@@ -1032,5 +1032,45 @@
    }
   ],
   "subtitle": "ohm.som.cricket"
+ },
+ "road_strings": {
+  "sounds": [
+   {
+    "name": "ohm:road_strings"
+   }
+  ],
+  "subtitle": "ohm.som.road_strings"
+ },
+ "tense_strings": {
+  "sounds": [
+   {
+    "name": "ohm:tense_strings"
+   }
+  ],
+  "subtitle": "ohm.som.tense_strings"
+ },
+ "bird_call": {
+  "sounds": [
+   {
+    "name": "ohm:bird_call"
+   }
+  ],
+  "subtitle": "ohm.som.bird_call"
+ },
+ "birds_flee": {
+  "sounds": [
+   {
+    "name": "ohm:birds_flee"
+   }
+  ],
+  "subtitle": "ohm.som.birds_flee"
+ },
+ "high_wind": {
+  "sounds": [
+   {
+    "name": "ohm:high_wind"
+   }
+  ],
+  "subtitle": "ohm.som.high_wind"
  }
 }
