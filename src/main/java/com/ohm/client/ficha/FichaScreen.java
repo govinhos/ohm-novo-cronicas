@@ -465,12 +465,18 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
                 var goal = com.ohm.client.map.Tracker.goal();
                 for (var q : com.ohm.campaign.Quest.diary(ClientState.journey(), com.ohm.client.ClientGuild.guild())) {
                     var name = Component.translatable("ohm.missao." + q.quest());
-                    out.add(new Row(q.done() ? name.append(" · ").append(Component.translatable("ohm.diario.concluida")) : q.side() ? name.append(" · ").append(Component.translatable("ohm.diario.secundaria")) : name, "", INK, null, true, null));
+                    name.append(" · ").append(Component.translatable(q.done() ? "ohm.diario.concluida" : q.def().kind().key()));
+                    out.add(new Row(name, "", INK, null, true, null));
                     for (var l : q.lines()) {
                         if (l.done()) { out.add(new Row(Component.literal("\u2713 ").append(Component.translatable(l.key())), "", JADE_UP, null)); continue; }
                         boolean on = goal != null && goal.step() != null && goal.step().quest().equals(q.quest());
                         out.add(new Row(Component.literal("\u25C6 ").append(Component.translatable(l.key())).append(on ? Component.literal(" · ").append(Component.translatable("ohm.mapa.seguindo")) : Component.empty()),
                                 tr(l.key() + ".detalhe"), INK, null, false, on ? "-" : q.quest()));
+                    }
+                    // O que ela rendeu e o que mudou, só depois de terminada.
+                    if (q.done() && q.def().reward() != null) {
+                        out.add(new Row(Component.translatable("ohm.diario.recompensa"), tr(q.def().title() + ".recompensa"), GOLD, null));
+                        out.add(new Row(Component.translatable("ohm.diario.consequencia"), tr(q.def().title() + ".consequencia"), INK, null));
                     }
                 }
                 if (out.isEmpty() || com.ohm.client.map.Tracker.steps().isEmpty()) out.add(0, new Row(Component.translatable("ohm.ficha.objetivo.livre"), "", INK, null));

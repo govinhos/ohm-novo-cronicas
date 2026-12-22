@@ -20,6 +20,10 @@ public enum Region {
         return ELDHOLLOW;
     }
 
+    /** Nome no atlas ({@link Atlas}); o pátio não é um lugar do mapa. */
+    public String id() { return "regiao." + name().toLowerCase(java.util.Locale.ROOT); }
+    public String key() { return "ohm." + id(); }
+
     /** Fora dos muros a montaria trota e galopa; nas ruas de Havenfall ela só anda. */
     public boolean rideable() { return this == ELDHOLLOW || this == MERROW; }
 }

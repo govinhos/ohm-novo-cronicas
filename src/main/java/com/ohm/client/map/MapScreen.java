@@ -5,6 +5,7 @@ import com.ohm.campaign.Atlas;
 import com.ohm.campaign.Layout;
 import com.ohm.campaign.Place;
 import com.ohm.campaign.Quest;
+import com.ohm.campaign.Region;
 import com.ohm.client.Controls;
 import com.ohm.client.ui.Folio;
 import com.ohm.client.ui.Ink;
@@ -26,7 +27,7 @@ import java.util.List;
  */
 public final class MapScreen extends Folio {
     /** Algo com posição no mapa. {@code follow} é o que o servidor recebe em "seguir:". */
-    private record Spot(String follow, Vec3 at, Quest.Mark mark, Component name, Component note, Tracker.Pin pin) {}
+    private record Spot(String follow, Vec3 at, Quest.Mark mark, Component name, Component note, String kind, Tracker.Pin pin) {}
 
     private static float zoom = 1.4f;
     private double cx, cz;
@@ -109,11 +110,12 @@ public final class MapScreen extends Folio {
     // ------------------------------------------------------------------ sinais
     private List<Spot> spots() {
         List<Spot> out = new ArrayList<>();
-        for (Place p : Place.values()) if (Tracker.knows(p)) out.add(new Spot("l" + p.ordinal(), p.at(), p.mark, Component.translatable(p.key()), Component.translatable(p.key() + ".nota"), null));
-        for (Tracker.Pin m : Tracker.pins()) out.add(new Spot("m" + m.id(), new Vec3(m.x() + 0.5, Layout.GROUND, m.z() + 0.5), m.mark(), m.label(), Component.empty(), m));
+        for (Place p : Place.values()) if (Tracker.knows(p)) out.add(new Spot("l" + p.ordinal(), p.at(), p.mark, Component.translatable(p.key()), Component.translatable(p.key() + ".nota"),
+                "ohm.mapa.tipo." + (!Tracker.visited(p) ? "contado" : p.kind == Place.Kind.CASA ? "casa" : "ponto"), null));
+        for (Tracker.Pin m : Tracker.pins()) out.add(new Spot("m" + m.id(), new Vec3(m.x() + 0.5, Layout.GROUND, m.z() + 0.5), m.mark(), m.label(), Component.empty(), "ohm.mapa.tipo.marca", m));
         for (Quest.Step s : Tracker.steps()) {
             Vec3 at = Tracker.goal() != null && Tracker.goal().step() == s ? Tracker.goal().at() : s.at();
-            out.add(new Spot(s.quest(), at, s.mark(), Component.translatable(s.title()), Component.translatable(s.action()), null));
+            out.add(new Spot(s.quest(), at, s.mark(), Component.translatable(s.title()), Component.translatable(s.action()), Quest.of(s.quest()).kind().key(), null));
         }
         return out;
     }
@@ -196,12 +198,16 @@ public final class MapScreen extends Folio {
             y = para(g, Component.translatable("ohm.mapa.ajuda"), sx, y, sw, MUTED) + 6;
             if (Tracker.goal() != null) {
                 g.drawString(font, Component.translatable("ohm.mapa.seguindo"), sx, y, GOLD, false);
-                para(g, Tracker.goal().action(), sx, y + 11, sw, INK);
+                y = para(g, Tracker.goal().action(), sx, y + 11, sw, INK) + 6;
             }
+            g.drawString(font, Component.translatable("ohm.mapa.regioes"), sx, y, GOLD, false);
+            y += 11;
+            for (Region r : Region.values()) if (Tracker.visited(r)) y = para(g, Component.translatable(r.key()), sx, y, sw, INK) + 1;
             return;
         }
         Ink.icon(g, s.mark, sx + 9, y + 8, 18, 1);
         y = Math.max(y + 20, para(g, s.name, sx + 22, y + 4, sw - 22, INK) + 6);
+        y = para(g, Component.translatable(s.kind), sx, y, sw, GOLD) + 3;
         y = para(g, s.note, sx, y, sw, MUTED) + 4;
         if (minecraft.player != null) g.drawString(font, Component.translatable("ohm.hud.metros", (int) Math.hypot(s.at.x - minecraft.player.getX(), s.at.z - minecraft.player.getZ())), sx, y, GOLD, false);
     }

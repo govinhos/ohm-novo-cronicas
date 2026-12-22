@@ -811,7 +811,7 @@ public final class Journey {
 
     /** Conversa do Núcleo (com Tess, ou como lembrança quando tess == null). Grava F_CORE_HEARD só ao concluir. */
     private static void coreTalk(ServerPlayer sp, Survivor tess) {
-        boolean kept = sp.getInventory().contains(new net.minecraft.world.item.ItemStack(OhmItems.NUCLEO_ECO.get()));
+        boolean kept = com.ohm.equip.Relics.has(sp, OhmItems.NUCLEO_ECO.get());
         if (!Talk.begin(sp, tess, () -> set(sp, data(sp).with(JourneyData.F_CORE_HEARD)))) return;
         say(sp, 0, "ohm.npc.tess", "ohm.fala.boss.fim.1");
         say(sp, 0, "ohm.npc.tess", "ohm.fala.boss.fim.2");
@@ -829,26 +829,23 @@ public final class Journey {
         sp.heal(sp.getMaxHealth());
         Rest.milestone(sp, BlockPos.containing(Layout.road(Layout.CLEARING_X + 30, Layout.GROUND)), -90);
         say(sp, 1, "", "ohm.dica.boss.vencido");
+        com.ohm.creature.Bestiary.settle(sp); // quem recebeu a vitória sem ver a queda também a tem no livro
         epilogue.put(sp.getUUID(), 60); // silêncio antes de Tess falar
     }
 
     static final int CORE_PENDING = 1, CORE_DONE = 2;
 
     /**
-     * Entrega pendente do Núcleo, uma por jogador: mochila ou, cheia, aos pés já marcado (dono e sem prazo). Só marca
-     * como entregue quando o item existe; reconectar ou revisitar não duplica. Saves anteriores à 0.6.5 que já venceram
+     * Entrega pendente do Núcleo, uma por jogador: bolsa ou, cheia, a guarda de peças protegidas (0.9.2; antes caía
+     * aos pés). Entregue quer dizer que a peça já é dele, numa ou na outra; reconectar ou revisitar não duplica. Saves anteriores à 0.6.5 que já venceram
      * não recebem de novo (a ausência do item não prova que ele nunca foi entregue).
      */
     static void deliverRewards(ServerPlayer sp) {
         int r = sp.getData(OhmAttachments.REWARDS);
         if (r == 0 && data(sp).has(JourneyData.F_BOSS_DEFEATED)) { sp.setData(OhmAttachments.REWARDS, CORE_DONE); return; }
         if ((r & CORE_PENDING) == 0 || (r & CORE_DONE) != 0) return;
-        net.minecraft.world.item.ItemStack core = new net.minecraft.world.item.ItemStack(OhmItems.NUCLEO_ECO.get());
-        if (sp.getInventory().contains(core) || RpgLoot.give(sp, core)) {
-            sp.setData(OhmAttachments.REWARDS, r | CORE_DONE);
-        } else if (sp.tickCount % 200 == 0) {
-            OhmMod.LOGGER.warn("[OHM] Núcleo pendente: entrega falhou, nova tentativa em seguida");
-        }
+        if (!com.ohm.equip.Relics.has(sp, OhmItems.NUCLEO_ECO.get())) com.ohm.equip.Relics.give(sp, new net.minecraft.world.item.ItemStack(OhmItems.NUCLEO_ECO.get()));
+        sp.setData(OhmAttachments.REWARDS, r | CORE_DONE);
     }
 
     private static void spawnTess(ServerLevel lvl) {

@@ -28,7 +28,7 @@ public final class Guide {
             case MAESTRIAS -> q1 >= 4;
             case HABILIDADES -> q2 >= 2;
             case MONTARIA -> guild.getBoolean(Guild.HALE);
-            case CRIATURAS -> d.crawlerResolved() || d.has(JourneyData.F_BOSS_DEFEATED) || guild.getBoolean("javali");
+            case CRIATURAS -> guild.getBoolean("bestiario") || d.crawlerResolved();
         };
     }
 

@@ -7,10 +7,12 @@ import com.ohm.yard.Yard;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.util.StringUtil;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -20,7 +22,13 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * Atlas do viajante (0.9.1): lugares descobertos, marcas pessoais e o que ele escolheu seguir. É de cada jogador e de cada
- * mundo (anexo {@code ohm:atlas}); as marcas guardam também a dimensão. O desenho do terreno fica só no cliente.
+ * mundo (anexo {@code ohm:atlas}, gravado com o personagem dentro do mundo). O desenho do terreno fica só no cliente.
+ *
+ * <pre>descobertas: { "ohm:eldhollow": { "regiao.havenfall": 2, "lugar.guilda": 1 } }   1 soube por alguém · 2 esteve lá
+ * marcas: ícones do jogador, com a dimensão; não descobrem nada</pre>
+ *
+ * <p>Até a 0.9.1 os lugares eram bits em {@code lugares}. Eles são somados às descobertas a cada entrada e continuam no save,
+ * então o mesmo mundo ainda abre na versão anterior.</p>
  *
  * <pre>seguir: "" missão principal · "-" nada · "q02" uma missão · "m7" uma marca · "l1" um lugar</pre>
  */
@@ -40,14 +48,38 @@ public final class Atlas {
         PacketDistributor.sendToPlayer(sp, new Payloads.State("atlas", t));
     }
 
-    /** Alguém contou ao viajante onde ficam estes lugares (ou ele chegou lá). Devolve true se algum era novo. */
-    public static boolean discover(ServerPlayer sp, Place... places) {
-        int old = tag(sp).getInt("lugares"), now = old;
-        for (Place p : places) now |= 1 << p.ordinal();
-        if (now == old) return false;
-        tag(sp).putInt("lugares", now);
-        sync(sp);
-        return true;
+    public static final int TOLD = 1, VISITED = 2;
+
+    /** O que o viajante sabe de um lugar ou região: 0, {@link #TOLD} ou {@link #VISITED}. A mesma leitura nos dois lados. */
+    public static int known(CompoundTag atlas, ResourceKey<Level> dim, String id) {
+        return atlas.getCompound("descobertas").getCompound(dim.location().toString()).getInt(id);
+    }
+
+    public static int known(CompoundTag atlas, Place p) { return known(atlas, p.dim(), p.id()); }
+
+    /** Só o servidor grava, e só para mais. Devolve o que se sabia antes, ou −1 se nada mudou. */
+    private static int learn(CompoundTag atlas, ResourceKey<Level> dim, String id, int how) {
+        int old = known(atlas, dim, id);
+        if (old >= how) return -1;
+        CompoundTag all = atlas.getCompound("descobertas"), here = all.getCompound(dim.location().toString());
+        here.putInt(id, how);
+        all.put(dim.location().toString(), here);
+        atlas.put("descobertas", all);
+        return old;
+    }
+
+    /** Alguém contou ao viajante onde ficam estes lugares: o mapa mostra, mas ele ainda não esteve lá. */
+    public static void tell(ServerPlayer sp, Place... places) {
+        boolean news = false;
+        for (Place p : places) news |= learn(tag(sp), p.dim(), p.id(), TOLD) >= 0;
+        if (news) sync(sp);
+    }
+
+    /** Lugares da 0.9.1. Três deles podiam ter sido só contados por Serah; os outros exigiam a visita. */
+    private static void migrate(CompoundTag t) {
+        int bits = t.getInt("lugares");
+        for (Place p : Place.values()) if ((bits & 1 << p.ordinal()) != 0)
+            learn(t, p.dim(), p.id(), p == Place.GUILDA || p == Place.ESTABULO || p == Place.PATIO ? TOLD : VISITED);
     }
 
     @SubscribeEvent
@@ -56,26 +88,29 @@ public final class Atlas {
         JourneyData d = Journey.data(sp);
         if (d.stage() < JourneyData.FREE || Yard.in(sp)) return;
         // Quem já estava registrado antes da 0.9.1 recebe os lugares que Serah passa a marcar.
-        if (Guild.q1(sp) >= 3) discover(sp, Place.GUILDA, Place.ESTABULO, Place.PATIO);
-        int known = tag(sp).getInt("lugares");
+        if (Guild.q1(sp) >= 3) tell(sp, Place.GUILDA, Place.ESTABULO, Place.PATIO);
+        boolean news = learn(tag(sp), sp.level().dimension(), Region.of(sp.getX(), sp.getZ()).id(), VISITED) >= 0;
         String follow = tag(sp).getString("seguir");
         for (Place p : Place.values()) {
             Vec3 at = p.at();
             if (at == null) continue;
             double dx = sp.getX() - at.x, dz = sp.getZ() - at.z, r = dx * dx + dz * dz;
             if (r > p.reach * p.reach) continue;
-            if ((known & 1 << p.ordinal()) == 0 && discover(sp, p)) Journey.say(sp, 1, "", p.key() + ".novo");
+            int old = learn(tag(sp), p.dim(), p.id(), VISITED);
+            news |= old >= 0;
+            if (old == 0) Journey.say(sp, 1, "", p.key() + ".novo");
             if (follow.equals("l" + p.ordinal()) && r < 64) follow(sp, ""); // chegou: volta para a missão
         }
+        if (news) sync(sp);
     }
 
     /** O que seguir. Texto do cliente: só passa o que existe. */
     public static void follow(ServerPlayer sp, String what) {
-        boolean ok = switch (what) { case "", "-", Quest.Q00, Quest.Q01, Quest.Q02, Quest.BRUMA -> true; default -> false; };
+        boolean ok = what.isEmpty() || what.equals("-") || Quest.of(what) != null;
         if (!ok && what.length() > 1) try {
             int n = Integer.parseInt(what.substring(1));
             ok = what.charAt(0) == 'm' ? index(marks(sp), n) >= 0
-                    : what.charAt(0) == 'l' && n >= 0 && n < Place.values().length && (tag(sp).getInt("lugares") & 1 << n) != 0;
+                    : what.charAt(0) == 'l' && n >= 0 && n < Place.values().length && known(tag(sp), Place.values()[n]) > 0;
         } catch (NumberFormatException ignored) { }
         if (!ok) return;
         tag(sp).putString("seguir", what);
@@ -123,7 +158,7 @@ public final class Atlas {
     }
 
     @SubscribeEvent
-    public static void login(PlayerEvent.PlayerLoggedInEvent event) { if (event.getEntity() instanceof ServerPlayer sp) sync(sp); }
+    public static void login(PlayerEvent.PlayerLoggedInEvent event) { if (event.getEntity() instanceof ServerPlayer sp) { migrate(tag(sp)); sync(sp); } }
     @SubscribeEvent
     public static void respawn(PlayerEvent.PlayerRespawnEvent event) { if (event.getEntity() instanceof ServerPlayer sp) sync(sp); }
 }

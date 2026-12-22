@@ -79,7 +79,9 @@ public final class Tracker {
     static Goal done() { return System.currentTimeMillis() - doneAt < DONE_MS ? done : null; }
     static float doneAge() { return (System.currentTimeMillis() - doneAt) / (float) DONE_MS; }
     static float goalAge() { return Math.min(1, (System.currentTimeMillis() - goalAt) / 350f); }
-    public static boolean knows(Place p) { return (atlas.getInt("lugares") & 1 << p.ordinal()) != 0 && p.at() != null; }
+    public static boolean knows(Place p) { return Atlas.known(atlas, p) > 0 && p.at() != null; }
+    public static boolean visited(Place p) { return Atlas.known(atlas, p) == Atlas.VISITED; }
+    public static boolean visited(com.ohm.campaign.Region r) { return Atlas.known(atlas, Layout.ELDHOLLOW, r.id()) == Atlas.VISITED; }
 
     /** Seguir uma missão, lugar ou marca; pedir de novo o que já é seguido volta à missão principal. */
     public static void follow(String what) { ClientGuild.ask("seguir:" + (what.equals(following()) && !what.isEmpty() ? "" : what), 0); }

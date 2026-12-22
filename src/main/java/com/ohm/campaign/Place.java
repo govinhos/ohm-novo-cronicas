@@ -4,19 +4,27 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Lugares que o mapa conhece (0.9.1). Um lugar só aparece depois que o viajante esteve nele ou foi informado dele: quem
- * decide é o servidor ({@link Atlas}). Só acrescente no fim: o ordinal é gravado nos lugares descobertos.
+ * decide é o servidor ({@link Atlas}). Só acrescente no fim: o ordinal vai no destino seguido ("l3") e nos saves da 0.9.1.
  */
 public enum Place {
-    GUILDA(Quest.Mark.GUILD, 12), PATIO(Quest.Mark.TRAIN, 14), ESTABULO(Quest.Mark.STABLE, 10), FORJA(Quest.Mark.SMITH, 9),
-    BOTICA(Quest.Mark.APOTHECARY, 9), TEMPLO(Quest.Mark.TEMPLE, 14), PRACA(Quest.Mark.SQUARE, 14), PORTAO(Quest.Mark.GATE, 12),
-    MERROW(Quest.Mark.ROAD, 9), CLAREIRA(Quest.Mark.STAR, 18), MIRANTE(Quest.Mark.CAMP, 8), DESTROCO(Quest.Mark.FLAG, 12);
+    GUILDA(Kind.CASA, Quest.Mark.GUILD, 12), PATIO(Kind.CASA, Quest.Mark.TRAIN, 14), ESTABULO(Kind.CASA, Quest.Mark.STABLE, 10), FORJA(Kind.CASA, Quest.Mark.SMITH, 9),
+    BOTICA(Kind.CASA, Quest.Mark.APOTHECARY, 9), TEMPLO(Kind.CASA, Quest.Mark.TEMPLE, 14), PRACA(Kind.PONTO, Quest.Mark.SQUARE, 14), PORTAO(Kind.PONTO, Quest.Mark.GATE, 12),
+    MERROW(Kind.PONTO, Quest.Mark.ROAD, 9), CLAREIRA(Kind.PONTO, Quest.Mark.STAR, 18), MIRANTE(Kind.PONTO, Quest.Mark.CAMP, 8), DESTROCO(Kind.PONTO, Quest.Mark.FLAG, 12);
 
+    /** Estabelecimento (há alguém ou um serviço) ou ponto de interesse. */
+    public enum Kind { CASA, PONTO }
+
+    public final Kind kind;
     public final Quest.Mark mark;
     /** Distância em que o lugar conta como visitado. */
     public final int reach;
 
-    Place(Quest.Mark mark, int reach) { this.mark = mark; this.reach = reach; }
+    Place(Kind kind, Quest.Mark mark, int reach) { this.kind = kind; this.mark = mark; this.reach = reach; }
 
+    /** Nome no save: não muda, mesmo que o texto na tela mude. */
+    public String id() { return "lugar." + name().toLowerCase(java.util.Locale.ROOT); }
+    /** Dimensão em que o lugar existe. */
+    public net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dim() { return Layout.ELDHOLLOW; }
     public String key() { return "ohm.lugar." + name().toLowerCase(java.util.Locale.ROOT); }
 
     /** Porta ou entrada, no traçado deste mundo; null se ele não tem o lugar. */

@@ -229,7 +229,7 @@ public final class Guild {
         if (q1(sp) != 2) return;
         City.consequence(sp.serverLevel(), Journey.data(sp));
         step(sp, Q1, 3);
-        Atlas.discover(sp, Place.GUILDA, Place.ESTABULO, Place.PATIO); // ela disse onde ficam: o mapa mostra
+        Atlas.tell(sp, Place.GUILDA, Place.ESTABULO, Place.PATIO); // ela disse onde ficam: o mapa mostra
         Progress.milestone(sp, "registro", 20);
         City.cast(sp.serverLevel(), sp);
     }
@@ -339,15 +339,6 @@ public final class Guild {
         say(sp, g, "ohm.fala.garrick.apoio.1", "ohm.fala.garrick.apoio.2", com.ohm.combat.Support.ready(sp) ? "ohm.fala.garrick.apoio.vai" : "ohm.fala.garrick.apoio.empresta");
         Talk.onEnd(sp, () -> { met(sp); mark(sp, SHOWN); Yard.enter(sp, Yard.Mode.APOIO); });
     }
-
-    /** Criatura observada fora da campanha (Arena): abre a página dela no guia, sem render mais nada. */
-    public static void met(ServerPlayer sp, String creature) {
-        if (tag(sp).getBoolean(creature)) return;
-        tag(sp).putBoolean(creature, true);
-        sync(sp);
-    }
-
-    public static boolean knows(ServerPlayer sp, String creature) { return tag(sp).getBoolean(creature); }
 
     public static boolean learned(ServerPlayer sp) { return (tag(sp).getInt(SUPPORT) & LEARNED) != 0; }
 
