@@ -46,7 +46,7 @@ import java.util.function.Consumer;
  * investida termina numa pedra) dobra o dano e corta a regeneração por um tempo.
  * As pedras da Agulha são cobertura contra o pulso.
  */
-public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.Attacker {
+public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.Attacker, com.ohm.combat.Cue.Source {
     // Entrada (sincronizada com a cena do cliente, BOSS_LEN 330).
     /** Relógio da emergência (ticks): garras 14–42, puxada 42–76, raspão 76–102, rugido 102–132, avanço 132–160. */
     // Doc GPT 006: 0–2 s raízes, 2–4 s ganchos, 4–6 s torção e subida, 6–8 s assenta, garganta infla, um rugido.
@@ -56,19 +56,21 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
     // Ataques
     public static final int NONE = 0, CLAW = 1, CHARGE = 2, PULSE = 3, ECHO = 4, HOOK = 5; // ECHO: eco atrasado (fase 2); HOOK: gancho de eco azul (0.7.0)
     /** {anúncio, ativo, recuperação} por ataque; a segunda linha é a fase 2. */
+    /** 0.8.0: a onda do pulso leva este tempo do peito até o limite do alcance; fere uma vez, ao passar por cada um. */
+    private static final int PULSE_TRAVEL = 10;
     /** {aviso, golpe, recuperação} em ticks. Avisos legíveis: garra 1,1 s, investida 1,6 s, pulso 2,4 s. */
-    private static final int[][] TIMING = {{0, 0, 0}, {18, 6, 22}, {32, 26, 30}, {48, 4, 20}, {20, 40, 24}, {20, 6, 24}};
+    private static final int[][] TIMING = {{0, 0, 0}, {18, 6, 22}, {32, 26, 30}, {54, PULSE_TRAVEL, 20}, {24, 40, 24}, {20, 6, 24}};
     /** Fase 2: o ritmo muda (garra recupera mais rápido, investida avisa um pouco menos), o pulso fica igual. */
-    private static final int[][] TIMING2 = {{0, 0, 0}, {18, 6, 14}, {28, 26, 26}, {48, 4, 20}, {20, 40, 24}, {18, 6, 18}};
+    private static final int[][] TIMING2 = {{0, 0, 0}, {18, 6, 14}, {28, 26, 26}, {54, PULSE_TRAVEL, 20}, {24, 40, 24}, {18, 6, 18}};
     /** Eco atrasado: o impacto se repete 1,6 s depois do golpe, só na área marcada. */
     private static final int ECHO_REPEAT = 32;
     /** Investida: trajetória travada 0,7 s antes da arrancada. */
-    private static final int CHARGE_LOCK = 7; // 0.7.0 (doc 015 §2): direção trava 0,35 s antes do avanço
+    private static final int CHARGE_LOCK = 10, ECHO_LOCK = 10; // 0.8.0: direção trava 0,5 s antes do avanço e da pata
     public static final float MAX_HP = 150; // 12–18 acertos bem aproveitados (hipótese; confirmar em partida real)
     private static final int STUN = 70, EXPOSE_AFTER_PULSE = 90, EXPOSE_AFTER_PULSE_P2 = 80, HEAL_BLOCK = 240;
     /** Investida curta: anda no máximo isto (ticks a 0,75–0,85 bloco/tick ≈ 7–8 blocos). */
     private static final int SHORT_CHARGE = 9;
-    private static final double PULSE_RADIUS = 10;
+    private static final double PULSE_RADIUS = 10, ECHO_REACH = 9, ECHO_HALF = 33, ECHO_FROM = 2.8;
 
     private static final EntityDataAccessor<Integer> AGE = SynchedEntityData.defineId(Devorador.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(Devorador.class, EntityDataSerializers.INT);
@@ -151,7 +153,50 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
     public boolean phase2() { return entityData.get(PHASE2); }
     public int stage() { return entityData.get(STAGE); }
     public boolean drag() { return entityData.get(DRAG); }
-    private final java.util.List<Vec3> echoMarks = new java.util.ArrayList<>();
+    /** Comprimento de cada raio do leque na batida: a repetição usa exatamente o mesmo traçado. */
+    private double[] echoRays = new double[0];
+    private Vec3 echoFrom = Vec3.ZERO;
+    private float echoYaw;
+
+    @Override
+    public int sinceWindup() {
+        return state() == ACTIVE ? stateTick() + timing(attack())[0] : stateTick();
+    }
+
+    private static double chargeSpeed(boolean p2) { return p2 ? 0.85 : 0.75; }
+
+    /** Alcance real da investida: percurso mais a frente do corpo. */
+    private static double chargeReach(boolean p2, boolean brief) {
+        return (brief ? SHORT_CHARGE : TIMING[CHARGE][1]) * chargeSpeed(p2) + 2.2;
+    }
+
+    @Override
+    public com.ohm.combat.Cue cue(float pt) {
+        int st = state(), atk = attack();
+        if (st != WINDUP && st != ACTIVE) return null;
+        boolean p2 = phase2();
+        float prep = prepOf(atk, p2), age = stateTick() + pt - 1 + (st == ACTIVE ? prep : 0);
+        int id = getId() * 8 + atk;
+        return switch (atk) {
+            case HOOK -> st == ACTIVE && age > prep + 4 ? null : new com.ohm.combat.Cue(id, com.ohm.combat.Cue.Kind.BLUE, age, prep + 2, false, getYRot(), position(), 0, 0, prep + 4);
+            case CHARGE -> {
+                double done = st == ACTIVE ? (age - prep) * chargeSpeed(p2) : 0;
+                yield new com.ohm.combat.Cue(id, com.ohm.combat.Cue.Kind.RED, age, prep, age >= prep - CHARGE_LOCK, getYRot(), getPosition(pt),
+                        Math.max(2.4, chargeReach(p2, drag()) - done), 1.9, prep + activeOf(CHARGE, p2));
+            }
+            case PULSE -> new com.ohm.combat.Cue(id, com.ohm.combat.Cue.Kind.AMBER_RING, age, prep, true, getYRot(), position().add(0, 2.6, 0), PULSE_RADIUS, 0, prep + PULSE_TRAVEL);
+            case ECHO -> {
+                Vec3 f = com.ohm.combat.Cue.dir(getYRot());
+                yield new com.ohm.combat.Cue(id, com.ohm.combat.Cue.Kind.AMBER_FAN, age, prep, age >= prep - ECHO_LOCK, getYRot(),
+                        position().add(f.scale(ECHO_FROM)), ECHO_REACH, ECHO_HALF, prep + ECHO_REPEAT);
+            }
+            default -> null;
+        };
+    }
+
+    @Override public double[] jaw() { return new double[] {1.7, 2.9, 0.75}; }
+    @Override public double[] back() { return new double[] {4.0, 2.0}; }
+
     /** O eco já foi apresentado (doc 009: a primeira oportunidade válida da fase 2 é dele). */
     private boolean echoShown, dragShown;
     /** Ticks desde a entrada na fase 2 (segundo rugido mais grave: o ritmo muda). */
@@ -400,6 +445,7 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
             case CHASE -> {
                 face(p.position(), 6f);
                 double d = distanceTo(p);
+                if (unstick(p, d > 3.5 || !getNavigation().isDone())) return; // contornando: não arma golpe no meio
                 if (retreat > 0) retreat--; // recuando para ganhar espaço da investida: não reaproxima
                 else if (d > 3.5) getNavigation().moveTo(p, stage() == 2 ? 1.3 : phase2 ? 1.2 : 1.0); // perseguição mais agressiva
                 else getNavigation().stop();
@@ -421,10 +467,16 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
             case WINDUP -> {
                 int atk = attack();
                 int lockAt = timing(atk)[0] - CHARGE_LOCK;
-                if (atk != CHARGE || t < lockAt) face(p.position(), atk == CHARGE ? 10f : 6f);
-                if (atk == CHARGE && t == lockAt) {
-                    Vec3 to = p.position().subtract(position()).multiply(1, 0, 1);
-                    chargeDir = to.lengthSqr() < 0.01 ? getLookAngle().multiply(1, 0, 1).normalize() : to.normalize();
+                int echoAt = timing(atk)[0] - ECHO_LOCK;
+                if (atk == CHARGE ? t < lockAt : atk == ECHO ? t < echoAt : true) face(p.position(), atk == CHARGE ? 10f : 6f);
+                if (atk == CHARGE && t == lockAt || atk == ECHO && t == echoAt) {
+                    // 0.8.0: a faixa, o corpo e o golpe usam o mesmo giro; depois daqui ele não vira mais.
+                    setYRot(com.ohm.combat.Cue.netYaw(getYRot()));
+                    yBodyRot = yHeadRot = getYRot();
+                    if (atk == CHARGE) {
+                        chargeDir = com.ohm.combat.Cue.dir(getYRot());
+                        sound(OhmSounds.CRAWLER_RUMBLE.get(), 3.5f, 0.4f);
+                    } else sound(OhmSounds.ROOT_SNAP.get(), 2.4f, 0.55f);
                 }
                 if (atk == CHARGE && t >= lockAt && t % 4 == 0 && chargeDir != null) {
                     // Dois sulcos riscam o chão na trajetória real.
@@ -443,35 +495,13 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
                     sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ROOTED_DIRT.defaultBlockState()), f.x, getY() + 2.5, f.z, 3, 0.3, 0.2, 0.3, 0);
                 }
                 int left = timing(atk)[0] - t;
-                if (atk == HOOK && left <= 20 && t % 2 == 0) {
-                    // 0.7.0: dois arcos azuis se fecham sobre a garra; toque metálico que sobe até o contato.
-                    Vec3 fw = getLookAngle().multiply(1, 0, 1).normalize(), sd = new Vec3(-fw.z, 0, fw.x);
-                    Vec3 claw = position().add(fw.scale(2.6)).add(0, 1.6, 0);
-                    double open = left / 20.0 * 1.8;
-                    for (int i = -2; i <= 2; i++) {
-                        double a = i * 0.35;
-                        for (int sgn : new int[] {-1, 1}) {
-                            Vec3 c = claw.add(sd.scale(sgn * open * Math.cos(a))).add(0, open * Math.sin(a), 0);
-                            sl.sendParticles(com.ohm.combat.Strikes.BLUE, c.x, c.y, c.z, 1, 0.02, 0.02, 0.02, 0);
-                        }
-                    }
-                    if (t % 6 == 0) sound(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, 1.8f, 1.0f + (20 - left) * 0.05f);
-                    if (left == 20 && com.ohm.combat.Lesson.begin(p, this, true)) return;
-                }
-                if (atk == CHARGE && left <= 20 && t % 2 == 0) {
-                    // 0.7.0: fissura vermelha em V na direção do avanço (travada nos 7 últimos ticks), som grave.
-                    Vec3 dir = chargeDir != null && t >= lockAt ? chargeDir : getLookAngle().multiply(1, 0, 1).normalize();
-                    Vec3 sd = new Vec3(-dir.z, 0, dir.x);
-                    for (int i = 1; i <= 8; i++) {
-                        for (int sgn : new int[] {-1, 1}) {
-                            Vec3 c = position().add(dir.scale(1.5 + i * 0.9)).add(sd.scale(sgn * i * 0.28));
-                            sl.sendParticles(com.ohm.combat.Strikes.RED, c.x, Layout.GROUND + 0.08, c.z, 1, 0.05, 0, 0.05, 0);
-                        }
-                    }
-                    if (left == 20) {
-                        sound(OhmSounds.DEVOURER_STEP.get(), 3.0f, 0.5f); // patas se ancoram
-                        if (com.ohm.combat.Lesson.begin(p, this, false)) return;
-                    }
+                // 0.8.0: os sinais são desenhados pelo cliente a partir deste mesmo relógio (Cue/Telegraph). Aqui ficam o som,
+                // a poeira e a explicação da primeira vez de cada cor.
+                if (atk == HOOK && (left == 8 || left == 4)) sound(OhmSounds.CRAWLER_CLICK.get(), 2.4f, left == 8 ? 1.1f : 1.45f); // clique duplo
+                if (atk == CHARGE && t == 6) sound(OhmSounds.DEVOURER_STEP.get(), 3.0f, 0.5f); // patas se ancoram
+                if (t >= 3 && left > 8 && atk != CLAW) {
+                    var topic = atk == HOOK ? com.ohm.combat.Lesson.Topic.AZUL : atk == CHARGE ? com.ohm.combat.Lesson.Topic.VERMELHO : com.ohm.combat.Lesson.Topic.AMBAR;
+                    if (distanceTo(p) < (atk == CHARGE ? 22 : 14) && com.ohm.combat.Lesson.begin(p, this, topic)) return;
                 }
                 if (atk == CHARGE && shortCharge && t % 3 == 1) {
                     // Arraste: um gancho raspa o chão enquanto a garupa baixa.
@@ -490,11 +520,8 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
                     }
                 }
                 if (atk == PULSE && t % 4 == 0) {
-                    // O órgão incha e o chão vibra em anel: aviso do pulso.
-                    // violeta = perigo; o anel também para na pedra (mesmo teste do dano)
-                    coveredRing(sl, position().add(0, 2.6, 0), PULSE_RADIUS * (t / (float) timing(atk)[0]), 18,
-                            new DustParticleOptions(new Vector3f(0.62f, 0.40f, 0.92f), 1.4f));
-                    if (t == 4 || t == 24) sound(OhmSounds.DEVOURER_INHALE.get(), 2.5f, 1.0f); // duas inspirações
+                    // O órgão incha: aviso do pulso (o anel no chão é do Telegraph, com o mesmo teste de cobertura do dano).
+                    if (t == 4 || t == 28) sound(OhmSounds.DEVOURER_INHALE.get(), 2.5f, 1.0f); // duas inspirações
                 }
                 if (atk == CHARGE && t % 3 == 0) {
                     sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.PODZOL.defaultBlockState()),
@@ -578,10 +605,77 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
                 com.ohm.registry.OhmBlocks.FISSURE_ROCK.get().defaultBlockState()), at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 30, 0.8, 0.4, 0.8, 0.1);
     }
 
+    /** O corpo inteiro passa em linha reta por esta distância na direção do alvo? */
+    private boolean fits(Vec3 to, double dist) {
+        Vec3 dir = to.subtract(position()).multiply(1, 0, 1);
+        return dir.lengthSqr() > 0.01 && com.ohm.combat.Cue.lane(level(), this, position(), dir.normalize(), dist, getBbWidth() / 2 - 0.1) >= dist - 0.3;
+    }
+
+    // ------------------------------------------------------------------ obstáculo (0.8.0, doc 018 §3)
+    private Vec3 lastSpot = Vec3.ZERO, detour;
+    private int stuckFor, backing, detourLeft, detourTurn;
+
+    /**
+     * Quer andar e não sai do lugar há um segundo: recua devagar, vira e vai a um ponto livre onde o corpo inteiro cabe;
+     * chegando lá, a perseguição normal volta a mandar. Sem teletransporte e sem quebrar as coberturas.
+     * @return true enquanto o desvio manda no movimento
+     */
+    private boolean unstick(ServerPlayer p, boolean wantsMove) {
+        if (backing > 0) {
+            backing--;
+            Vec3 b = com.ohm.combat.Cue.dir(getYRot()).scale(-0.17);
+            getNavigation().stop();
+            setDeltaMovement(b.x, getDeltaMovement().y, b.z);
+            if (backing == 0) {
+                detour = freeSpot(p);
+                detourLeft = detour == null ? 0 : 50;
+                if (detour != null) getNavigation().moveTo(detour.x, detour.y, detour.z, 1.1);
+            }
+            return true;
+        }
+        if (detourLeft > 0) {
+            detourLeft--;
+            face(detour, 8f);
+            if (tickCount % 10 == 0) getNavigation().moveTo(detour.x, detour.y, detour.z, 1.1);
+            if (distanceToSqr(detour.x, getY(), detour.z) < 3) detourLeft = 0;
+            return detourLeft > 0;
+        }
+        if (tickCount % 5 == 0) {
+            stuckFor = wantsMove && position().distanceToSqr(lastSpot) < 0.04 ? stuckFor + 5 : 0;
+            lastSpot = position();
+        }
+        if (stuckFor < 20) return false;
+        stuckFor = 0;
+        backing = 12;
+        sound(OhmSounds.DEVOURER_STEP.get(), 2.2f, 0.8f);
+        dbg("preso: recua e contorna", NONE, distanceTo(p));
+        return true;
+    }
+
+    /** Ponto da arena com piso, corpo livre até lá e linha para o alvo; alterna o lado a cada tentativa. */
+    private Vec3 freeSpot(ServerPlayer p) {
+        Vec3 best = null;
+        double score = -1e9;
+        int turn = detourTurn++ % 2 == 0 ? 1 : -1;
+        for (int i = 0; i < 12; i++) {
+            double a = Math.toRadians(getYRot() + 90 + 180 + turn * i * 30);
+            for (double r : new double[] {4.5, 7}) {
+                Vec3 q = position().add(Math.cos(a) * r, 0, Math.sin(a) * r);
+                if (Math.hypot(q.x - Layout.CLEARING_CENTER_X, q.z - Layout.roadZ(Layout.CLEARING_CENTER_X)) > 20) continue;
+                if (!fits(q, r) || !level().noCollision(this, getBoundingBox().move(q.subtract(position())).inflate(0.1, -0.1, 0.1))) continue;
+                Vec3 to = p.position().subtract(q).multiply(1, 0, 1);
+                double open = to.lengthSqr() < 0.01 ? 0 : com.ohm.combat.Cue.lane(level(), this, q, to.normalize(), Math.min(10, to.length()), getBbWidth() / 2 - 0.1);
+                double s = open - i * 0.2;
+                if (s > score) { score = s; best = q; }
+            }
+        }
+        return best;
+    }
+
     /** DEVORADOR-002: primeiro ciclo previsível (garra → investida → pulso); depois nunca repete o mesmo golpe seguido. */
     private int choose(ServerPlayer p, double d) {
         boolean los = hasLineOfSight(p);
-        boolean canClaw = d < 5.0, canCharge = (phase2 ? d > 4.5 : d > 7) && d < 22 && los, canPulse = d < PULSE_RADIUS + 2;
+        boolean canClaw = d < 5.0, canCharge = (phase2 ? d > 4.5 : d > 7) && d < 22 && los && fits(p.position(), Math.min(d, 6)), canPulse = d < PULSE_RADIUS + 2;
         int pick = NONE;
         if (attacksDone < 4) {
             // Ensina na ordem; se falta distância para o golpe da vez, reposiciona em vez de trocar de golpe.
@@ -734,7 +828,7 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
             }
             case CHARGE -> {
                 chargeTravel++;
-                double sp = phase2 ? 0.85 : 0.75;
+                double sp = chargeSpeed(phase2);
                 setDeltaMovement(chargeDir.x * sp, getDeltaMovement().y, chargeDir.z * sp);
                 setYRot((float) (Mth.atan2(chargeDir.z, chargeDir.x) * Mth.RAD_TO_DEG) - 90f);
                 yBodyRot = yHeadRot = getYRot();
@@ -763,7 +857,7 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
                 }
                 return;
             }
-            case PULSE -> { }
+            case PULSE -> pulseTick(sl, t);
             case ECHO -> echoTick(sl, t);
             default -> { }
         }
@@ -775,101 +869,87 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
     }
 
     /**
-     * Eco atrasado (doc 008 §3): a pata bate, fissuras acendem em leque e param nos pilares (mesmo teste de
-     * cobertura); 1,6 s depois o impacto se repete só na área marcada, 2 PV.
+     * Eco atrasado (doc 008 §3): a pata bate e abre fissuras em leque, cortadas pelas pedras; 1,6 s depois o impacto se
+     * repete no mesmo traçado. A primeira batida só marca o chão: quem fere é a repetição, uma vez. Sai ileso quem
+     * deixou o leque, quem rola no instante e quem está no ar. A guarda erguida não segura (0.8.0, doc 018 §3).
      */
     private void echoSlam(ServerLevel sl) {
-        echoMarks.clear();
-        Vec3 look = getLookAngle().multiply(1, 0, 1).normalize();
-        Vec3 o = position().add(look.scale(2.8));
+        echoYaw = com.ohm.combat.Cue.netYaw(getYRot());
+        echoFrom = position().add(com.ohm.combat.Cue.dir(echoYaw).scale(ECHO_FROM));
+        echoRays = new double[com.ohm.combat.Cue.FAN_RAYS];
+        for (int i = 0; i < echoRays.length; i++)
+            echoRays[i] = com.ohm.combat.Cue.fanRay(sl, this, echoFrom, com.ohm.combat.Cue.fanAngle(echoYaw, ECHO_HALF, i), ECHO_REACH);
         sound(OhmSounds.GROUND_SLAM.get(), 3.0f, 0.9f);
-        sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ROOTED_DIRT.defaultBlockState()), o.x, Layout.GROUND + 0.2, o.z, 24, 0.6, 0.1, 0.6, 0.15);
-        double base = Math.atan2(look.z, look.x);
-        for (int i = -3; i <= 3; i++) {
-            double a = base + Math.toRadians(i * 11);
-            Vec3 dir = new Vec3(Math.cos(a), 0, Math.sin(a));
-            for (double r = 1; r <= 9; r += 0.8) {
-                Vec3 pnt = o.add(dir.scale(r));
-                Vec3 from = new Vec3(o.x, Layout.GROUND + 0.5, o.z), to = new Vec3(pnt.x, Layout.GROUND + 0.5, pnt.z);
-                var hit = sl.clip(new net.minecraft.world.level.ClipContext(from, to, net.minecraft.world.level.ClipContext.Block.COLLIDER,
-                        net.minecraft.world.level.ClipContext.Fluid.NONE, this));
-                if (hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS) break; // o pilar corta a fissura
-                echoMarks.add(new Vec3(pnt.x, Layout.GROUND, pnt.z));
-            }
-        }
+        sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ROOTED_DIRT.defaultBlockState()), echoFrom.x, Layout.GROUND + 0.2, echoFrom.z, 24, 0.6, 0.1, 0.6, 0.15);
+    }
+
+    /** O ponto está no leque marcado? Entre dois raios vale o menor alcance: atrás da pedra é seguro. */
+    private boolean inEcho(Vec3 p) {
+        if (echoRays.length == 0) return false;
+        Vec3 to = p.subtract(echoFrom).multiply(1, 0, 1);
+        double d = to.length(), a = Mth.wrapDegrees(Math.toDegrees(Math.atan2(to.z, to.x)) - 90 - echoYaw);
+        if (d < 0.8) return true;
+        if (Math.abs(a) > ECHO_HALF + 2) return false;
+        double k = Mth.clamp((a / ECHO_HALF + 1) / 2, 0, 1) * (echoRays.length - 1);
+        int i = Math.min(echoRays.length - 2, (int) k);
+        return d <= Math.min(echoRays[i], echoRays[i + 1]) + 0.3;
     }
 
     private void echoTick(ServerLevel sl, int t) {
-        if (t < ECHO_REPEAT && t % 3 == 0) {
-            // Fissuras acesas (âmbar = área do eco), mais fortes perto da repetição.
-            float k = t / (float) ECHO_REPEAT;
-            for (Vec3 m : echoMarks) {
-                if (random.nextFloat() > 0.35f + 0.5f * k) continue;
-                sl.sendParticles(new DustParticleOptions(new Vector3f(0.95f, 0.66f, 0.30f), 1.1f), m.x, m.y + 0.1, m.z, 1, 0.25, 0, 0.25, 0);
-            }
-            if (t == 15) sound(OhmSounds.QUAKE.get(), 1.5f, 1.6f);
+        if (t == 15) sound(OhmSounds.QUAKE.get(), 1.5f, 1.6f);
+        if (t != ECHO_REPEAT) return;
+        // O segundo baque vem de baixo: grave, abafado, depois a terra.
+        sound(OhmSounds.QUAKE.get(), 3.0f, 0.55f);
+        sound(OhmSounds.GROUND_SLAM.get(), 2.4f, 0.6f);
+        for (int i = 0; i < echoRays.length; i++) {
+            double a = com.ohm.combat.Cue.fanAngle(echoYaw, ECHO_HALF, i);
+            for (double r = 1.2; r < echoRays[i]; r += 1.6)
+                sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ROOTED_DIRT.defaultBlockState()),
+                        echoFrom.x + Math.cos(a) * r, Layout.GROUND + 0.2, echoFrom.z + Math.sin(a) * r, 5, 0.3, 0.25, 0.3, 0.12);
         }
-        if (t == ECHO_REPEAT) {
-            // O segundo baque vem de baixo: grave, abafado, depois a terra.
-            sound(OhmSounds.QUAKE.get(), 3.0f, 0.55f);
-            sound(OhmSounds.GROUND_SLAM.get(), 2.4f, 0.6f);
-            for (Vec3 m : echoMarks) {
-                if (random.nextInt(3) == 0) sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ROOTED_DIRT.defaultBlockState()),
-                        m.x, m.y + 0.2, m.z, 3, 0.3, 0.2, 0.3, 0.1);
-            }
-            for (ServerPlayer pl : sl.players()) {
-                if (!pl.onGround()) continue;
-                for (Vec3 m : echoMarks) {
-                    if (Math.hypot(pl.getX() - m.x, pl.getZ() - m.z) < 0.95) {
-                        strike(pl, 2, 0.4, 0.25);
-                        break;
-                    }
-                }
-            }
-            echoMarks.clear();
+        for (ServerPlayer pl : sl.players()) {
+            if (pl.isSpectator() || !pl.onGround() || !inEcho(pl.position())) continue;
+            area(pl, 2.5f, 0.4, 0.25);
         }
+        echoRays = new double[0];
     }
 
     private void pulse(ServerLevel sl) {
         sound(OhmSounds.DEVOURER_PULSE.get(), 4.0f, 1.0f);
         sl.sendParticles(ParticleTypes.SONIC_BOOM, getX(), getY() + 2.4, getZ(), 1, 0, 0, 0, 0);
+    }
+
+    /**
+     * 0.8.0 (doc 018 §3): a onda anda. Cada viajante é decidido uma única vez, no tick em que o anel chega nele: pedra no
+     * caminho protege, esquiva naquele instante evita, guarda erguida não. Além de dez blocos nada acontece.
+     */
+    private void pulseTick(ServerLevel sl, int t) {
+        double r1 = PULSE_RADIUS * Math.min(1, t / (double) PULSE_TRAVEL), r0 = PULSE_RADIUS * (t - 1) / PULSE_TRAVEL;
         Vec3 eye = position().add(0, 2.6, 0);
-        // Doc 006: a onda visível para na cobertura, com o MESMO teste do dano (raio do órgão até o ponto).
-        for (int i = 1; i <= 5; i++) {
-            coveredRing(sl, eye, PULSE_RADIUS * i / 5.0, 14 + i * 6);
-        }
         for (ServerPlayer p : sl.players()) {
-            double d = p.distanceTo(this);
-            if (d > PULSE_RADIUS || p.isSpectator()) continue;
+            double d = Math.hypot(p.getX() - getX(), p.getZ() - getZ());
+            if (d > r1 || d > PULSE_RADIUS || p.isSpectator() || Math.abs(p.getY() - getY()) > 6 || hitThisAttack.contains(p.getUUID()) || dodgedThisAttack.contains(p.getUUID())) continue;
+            if (d < r0 - 1.2) { dodgedThisAttack.add(p.getUUID()); continue; } // entrou por dentro da onda que já passou
             if (covered(sl, eye, p.getEyePosition())) {
                 // Atrás da pedra: só o grave chega, e a poeira bate na rocha.
+                dodgedThisAttack.add(p.getUUID());
                 p.playNotifySound(OhmSounds.PULSE_MUFFLED.get(), SoundSource.HOSTILE, 1.0f, 1.0f);
                 continue;
             }
-            strike(p, (float) (5 - 2 * d / PULSE_RADIUS), 1.3 * (1 - d / PULSE_RADIUS) + 0.4, 0.45);
+            area(p, (float) (5 - 2 * d / PULSE_RADIUS), 1.3 * (1 - d / PULSE_RADIUS) + 0.4, 0.45);
         }
+    }
+
+    /** Golpe de área: ignora a guarda erguida (inclusive a do Epic Fight), respeita a esquiva, fere uma vez por golpe. */
+    private void area(ServerPlayer p, float dmg, double push, double up) {
+        if (com.ohm.combat.Strikes.rolledThrough(p)) { dodgedThisAttack.add(p.getUUID()); return; }
+        hurtOnce(p, com.ohm.combat.Strikes.area(this), dmg, push, up);
     }
 
     /** Uma pedra entre o órgão e o ponto absorve a onda (dano, partícula e som usam este teste). */
     private boolean covered(ServerLevel sl, Vec3 from, Vec3 to) {
         HitResult hr = sl.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
         return hr.getType() == HitResult.Type.BLOCK;
-    }
-
-    private void coveredRing(ServerLevel sl, Vec3 eye, double r, int n) {
-        coveredRing(sl, eye, r, n, ParticleTypes.POOF);
-    }
-
-    private void coveredRing(ServerLevel sl, Vec3 eye, double r, int n, net.minecraft.core.particles.ParticleOptions part) {
-        for (int k = 0; k < n; k++) {
-            double ang = k * Mth.TWO_PI / n;
-            Vec3 pt = new Vec3(getX() + Math.cos(ang) * r, getY() + 0.6, getZ() + Math.sin(ang) * r);
-            if (covered(sl, eye, pt.add(0, 1.0, 0))) {
-                // a poeira bate na pedra e para ali
-                continue;
-            }
-            sl.sendParticles(part, pt.x, pt.y, pt.z, 1, 0.05, 0.05, 0.05, 0.01);
-        }
     }
 
     private boolean firstHookParryWindow = true;
@@ -925,20 +1005,16 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
             default -> {
                 float mul = com.ohm.combat.Strikes.penalty(p, r, atk == HOOK);
                 if (atk == HOOK) { chain.clear(); mercy = 34; } // vigor zerado: sem segundo golpe inevitável
-                strike(p, dmg * mul, push, up, true);
+                hurtOnce(p, com.ohm.combat.Strikes.piercing(this), dmg * mul, push, up);
             }
         }
     }
 
     private final Set<UUID> dodgedThisAttack = new HashSet<>();
 
-    private void strike(ServerPlayer p, float dmg, double push, double up) {
-        strike(p, dmg, push, up, false);
-    }
-
-    private void strike(ServerPlayer p, float dmg, double push, double up, boolean pierce) {
+    private void hurtOnce(ServerPlayer p, DamageSource src, float dmg, double push, double up) {
         if (!hitThisAttack.add(p.getUUID())) return;
-        if (p.hurt(pierce ? com.ohm.combat.Strikes.piercing(this) : damageSources().mobAttack(this), dmg)) {
+        if (p.hurt(src, dmg)) {
             Vec3 k = p.position().subtract(position()).multiply(1, 0, 1);
             k = k.lengthSqr() < 1e-4 ? getLookAngle() : k.normalize();
             p.push(k.x * push, up, k.z * push);
@@ -994,6 +1070,8 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
         cooldown = 32;
         shortCharge = false;
         chargesP2 = 0;
+        stuckFor = backing = detourLeft = 0;
+        echoRays = new double[0];
         if (level() instanceof ServerLevel sl) clearPlates(sl);
     }
 
