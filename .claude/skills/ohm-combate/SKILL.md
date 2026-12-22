@@ -26,3 +26,10 @@ Consulte Journey para o encontro e a entidade para dano e estado. Use Rastejante
 - Registre a ação pelo **resultado** (PARRIED, saiu da linha), nunca pela tecla. Até lá, um desvio visível segura só o golpe final e diz o que falta; sempre dê uma alternativa a quem não tem a técnica.
 - Pausa de lição: congele o atacante antes da janela de reação e refaça o preparo inteiro. Confira se o aviso cabe no preparo (16 ticks de preparo nunca chegam a "faltam 16").
 - Mudou de estado dentro do golpe (postura quebrada)? Não sobrescreva em seguida com a recuperação.
+
+## Lição 0.8.0: um golpe, uma linha do tempo
+- Publique o golpe como `Cue` e deixe modelo, sinal, som, lição e contato lerem dele. Nunca prenda a lição à frequência de partículas nem a um tick exato.
+- Meça no cliente o mesmo que o servidor usa (`Cue.lane`, `ring`, `fanRay`): onde o desenho se corta, o golpe não pega.
+- Animação do Epic Fight usada só como corpo de uma técnica também fere e cobra vigor. Marque o gesto como dirigido (`Arms.scripted`) e cancele o dano dela.
+- Erro defensivo só vale contra o golpe que o provocou: limite a janela ao começo do aviso.
+- Área (âmbar) usa `ohm:golpe_area`: a guarda não segura, a esquiva evita.

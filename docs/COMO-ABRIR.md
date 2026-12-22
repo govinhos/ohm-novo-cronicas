@@ -1,11 +1,11 @@
-# OHM — As Crônicas de Aevyr · versão 0.7.2-claude
+# OHM — As Crônicas de Aevyr · versão 0.8.0-claude
 
 Fatia jogável da Campanha: **menu → Novo jogo → abertura na carroça → criação do viajante → viagem e
 o ataque → despertar e tutorial → Rastejante de Sílex → luta contra o Devorador de Ecos → portão de Havenfall se abre → cidade viva para explorar**.
 
 ## O que você precisa
 - Minecraft Java **1.21.1** com **NeoForge 21.1.265** (a mesma versão do perfil `OHM-Camera-Teste`).
-- Obrigatório só um mod: `ohm-0.7.2-claude.jar` (pasta `dist/` do repositório). Os mods da seção "Mods opcionais" podem ser acrescentados ou retirados a qualquer momento; saves continuam valendo.
+- Obrigatório só um mod: `ohm-0.8.0-claude.jar` (pasta `dist/` do repositório). Os mods da seção "Mods opcionais" podem ser acrescentados ou retirados a qualquer momento; saves continuam valendo.
 - **Não deixe o `ohm-estrada-*.jar` na mesma pasta `mods`**: os dois usam o id `ohm` e o jogo não abre.
 
 ## Abrir pelo TLauncher (sem mexer nos perfis antigos)
@@ -19,6 +19,28 @@ clonado em `C:\Users\w-jr2\ohm-novo-cronicas`.
 3. Em `mods` deve haver só **um** jar `ohm-*.jar` (o mais novo).
 4. Memória: 4 GB (`-Xmx4G`) bastam; em 8 GB de RAM não passe de 5 GB.
 5. Mundos antigos continuam: ao entrar, a cidade de Havenfall é construída atrás do portão (alguns segundos na primeira entrada).
+
+## Novidades da 0.8.0 — A Estrada Além da Clareira (orientação 018)
+Saves continuam valendo. Cliente e servidor precisam ser 0.8.0 (protocolo de rede 7).
+
+**Só em mundo novo (Novo Jogo):** arena separada da base da Agulha, quatro coberturas de pedra, Trilha do Mirante, ponta de
+ferro da lança, escarpa e rio que fecham o vale. O relevo cresce sozinho nos primeiros minutos do mundo.
+**Também em saves antigos:** mira, sinais 3D, Devorador, cinemática, golpe de apoio, lança de treino, HUD e névoa.
+
+| Ação | Tecla |
+|---|---|
+| Trocar arma principal/secundária | **C** |
+| Golpe de apoio com a arma da reserva (só depois de aparo ou esquiva perfeita) | **F** |
+| Técnica da arma na mão: Ressonância (espada) ou Estocada longa (lança) | **G** |
+| Poção / trocar ombro | **V** / **Z** |
+
+- A mira fica sempre no centro. Alvo que você vê mas não alcança muda a forma da mira, não o lugar.
+- **Azul:** dois arcos se fecham na mandíbula; toque a guarda no encontro. **Vermelho:** V no dorso e faixa no chão; saia dela.
+  **Âmbar:** área; saia da marca, use uma pedra ou role no impacto. A guarda não segura o âmbar.
+- **Lança:** depois das três lições da estrada, use uma fogueira para fazer a lança de treino. A ponta de ferro está no fim da
+  Trilha do Mirante; encaixe-a numa fogueira.
+- A troca com a mão secundária do Minecraft fica desligada na campanha. Se uma arma sua ficou lá, aperte **C** (sem outra arma
+  escolhida) ou clique nela na ficha.
 
 ## Novidades da 0.7.2 — A Estrada do Aprendizado (orientação 017)
 Saves continuam valendo. Cliente e servidor precisam ser 0.7.2 (protocolo de rede 6). Para ver a viagem e as lições do começo, use **Novo Jogo**.

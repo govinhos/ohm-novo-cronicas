@@ -951,3 +951,64 @@ Voltar para a 0.7.1 perde a escolha das armas.
 Tempo de espera dentro da carroça antes da queda; se a crista de pedra pode ser pulada; se o cartão abre antes do golpe e o
 golpe recomeça inteiro; se rolar tarde no vermelho machuca; C durante um corte; espaços I e II em GUI grande.
 No `latest.log`: `[OHM] plano aerea`, `câmera de ombro, quadro`, `jovem da lição`.
+
+## 0.8.0-claude — A Estrada Além da Clareira (orientação GPT 018)
+
+**Validação:** revisão estática dos diffs e **uma** compilação offline, que passou de primeira. Nenhum teste, cliente, servidor
+ou captura. Tudo abaixo está **escrito e compilado, sem confirmação em jogo**.
+
+### Implementado
+- **Mira (`client/Aim`, `campaign/Reach`):** fixa em 50% × 50%. O alvo sai da lente final do quadro e é conferido dos olhos do
+  personagem; o servidor confere de novo. Balão, contorno e clique leem o mesmo resultado.
+- **Câmera de ombro:** a divergência de 1,9 a 2,6 blocos era nossa: `ComputeCameraAngles` sai no começo de `Camera.setup`, e o
+  Minecraft reposiciona a câmera logo depois. A lente agora é posta em `ComputeFov`.
+- **Sinais (`combat/Cue`, `client/render/Telegraph`):** o atacante publica um `Cue` (tipo, idade, contato, direção, alcance) e o
+  cliente desenha em malha com profundidade. Azul, vermelho, anel âmbar e leque âmbar. Não dependem de partículas.
+- **Lições (`combat/Lesson.Topic`):** azul, vermelho e âmbar, uma vez por personagem; o preparo recomeça inteiro ao confirmar.
+- **Dano extra do vermelho:** só conta erro cometido depois do aviso daquele golpe.
+- **Devorador:** pulso é uma onda que anda (10 ticks) e fere uma vez; pedra protege; eco repete no mesmo traçado após 32 ticks;
+  a primeira batida não fere; pulso e eco usam `ohm:golpe_area` (guarda não segura, esquiva evita). Direção trava 10 ticks
+  antes. A investida só é escolhida com corredor livre para o corpo. Preso por 1 s: recua, vira e contorna, sem teletransporte.
+- **Cinemática:** jogador já perto da clareira desde o editor; vista aérea, silêncio, Agulha subindo com inscrições. Véu curto
+  se a malha atrasar.
+- **Armas (`combat/Arms`, `Support`, `Thrust`):** perfil por arma; G escolhe a técnica pela arma; F abre 1,2 s após aparo ou
+  esquiva perfeita, custa 15 de vigor e não encadeia. Animações do Epic Fight usadas nesses gestos não ferem de novo.
+- **Mão secundária:** troca do Minecraft cancelada em Eldhollow; ficha recusa arma ali; recuperação só a pedido.
+- **HUD:** par de armas à direita, cargas sob a espada, nome por 1,5 s, F só durante a abertura.
+- **Mundo novo (traçado 9):** arena com disco livre de 14 blocos e quatro coberturas, relevo em volta (`Outland`), Trilha do
+  Mirante (`Mirante`). Névoa de distância em qualquer mundo.
+- **Grupo:** passagem de lição já aberta por alguém não volta a fechar a estrada.
+
+### Parcial ou pendente
+- **Lança:** os nomes das animações e o collider foram conferidos no jar do Epic Fight, mas o formato do tipo de arma próprio foi
+  deduzido e as animações não foram vistas. Se alguma faltar, o log diz `animações do Epic Fight não encontradas`.
+- **Marca do alvo travado:** depende de `getTarget` existir no patch local do Epic Fight; se faltar, há um aviso no log e não aparece marca.
+- **Contração da cabeça no azul:** só no Rastejante. No Devorador o azul usa o gesto do gancho que já existia.
+- **Saves antigos:** a arena continua sobre a base da Agulha, sem as coberturas novas nem o Mirante. A lança fica na versão de treino.
+- **Névoa com shaders:** um pacote de shaders pode ignorá-la.
+- **Ramo do moinho:** apenas planejado; nada no código.
+- **Fora desta versão:** acessórios, mochila, novas famílias de armas, Havenfall, Guilda, comércio e ferreiro.
+
+### Onde reaproveitar no próximo mapa
+Inimigo novo com sinal: implementar `Cue.Source` (e `Lesson.Attacker`). Arma nova: uma linha em `Arms`. Limite de região:
+`Layout.relief` + `Outland`. Ponto de exame: `Mirante.spot`.
+
+### Saves
+Novos: anexo `mirante`, bit 22 do tutorial, componente `ohm:ponta`, `outer` em `ohm_cena` e `opened` em `ohm_passagens`. Voltar
+para a 0.7.2 apaga a lança e a ponta do inventário: guarde uma cópia do mundo antes de voltar.
+
+### Decisão por skill
+- ohm-engenharia: um relógio por golpe; o cliente conta a partir da chegada do estado, sem comparar `tickCount` dos dois lados.
+- ohm-arte: referência, decisão e estados em `GPT/10-ARTES-CONCEITUAIS/0.8.0/ESTUDOS.md`.
+- ohm-cena: levar o jogador à clareira antes da cena, em vez de esperar dentro dela.
+- ohm-animacao-3d: a cabeça recolhe e trava nos últimos ticks antes do bote.
+- ohm-combate: três cores, três respostas; área não é resolvida pela guarda.
+- ohm-campanha: o desvio só responde depois das três lições; progresso por jogador, cenário comum.
+- ohm-dialogo: o Mirante conta por pistas curtas de exame, sem explicar o que canta na pedra.
+- ohm-mods: nada instalado; leitura do jar do Epic Fight no PC, só consulta.
+- ohm-otimizacao: medidas de terreno dos sinais uma vez por tick; relevo em fatias de 2 blocos.
+
+### Para observar na próxima partida
+Mira nos dois ombros e encostado em parede; se a faixa vermelha termina onde a investida termina; se a pedra protege onde o anel
+some; se o Devorador se solta das coberturas; se a lança tem corpo no Epic Fight; F depois do aparo; quedas de quadros nos
+primeiros minutos do mundo novo. No `latest.log`: `[OHM] clareira`, `câmera de ombro`, `animações do Epic Fight`, `Relevo em volta`.

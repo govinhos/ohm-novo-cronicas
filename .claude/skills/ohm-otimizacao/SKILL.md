@@ -9,3 +9,6 @@ Consulte client/Graphics e o chamador do efeito. Separe trabalho por quadro, por
 - Evite buscas no mundo inteiro, leitura de arquivos e reconstrução de geometria estática por quadro. Descarte cedo efeitos fora do alcance visual. Para a estrela distante, componha o horizonte sem forçar carga de chunks.
 - Limite a vida dos efeitos. Remova referências à cena, sons e emissões ao trocar de mundo, morrer ou pular um plano. Confira se outro mod já produz o mesmo efeito.
 - Relate o custo removido e o que depende de observação em partida. Só atribua ganho de FPS ou memória quando houver medição comparável fornecida pelo criador.
+
+## Lição 0.8.0
+- Sinais no chão: faça os raios contra blocos uma vez por tick e só anime por quadro. Estrutura desenhada bloco a bloco: guarde apenas a casca visível.

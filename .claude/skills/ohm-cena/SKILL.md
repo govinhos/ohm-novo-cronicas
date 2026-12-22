@@ -26,3 +26,7 @@ Em Cinema e WorldFx procure o trecho da cena e seu gatilho em Journey. Abra apen
 ## Lição 0.7.2: câmera longe do jogador
 - Sintoma: tela cinza na queda. Causa: chunks e malha são centrados no **jogador**; a câmera estava a centenas de blocos dele.
 - Regra: o servidor leva o jogador (assento) à área antes do corte, e um plano fechado cobre a espera. Só corte quando chunk e malha existirem (`terrainReady`), com limite de tempo e log.
+
+## Lição 0.8.0: prepare o lugar antes da cena
+- Esperar terreno dentro da cena alonga o plano. Mova o jogador durante uma tela que já é parada (o editor) e deixe na cena só a conferência, com véu curto e limite de tempo.
+- Forma gerada nos dois lados (Agulha) precisa da mesma semente em uma constante só (`SceneBuilder.NEEDLE_SEED`).

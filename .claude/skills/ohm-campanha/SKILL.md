@@ -14,3 +14,7 @@ Na próxima missão, aproveite a forma de registrar escolhas e retomar etapas. E
 ## Lição 0.7.2: etapa obrigatória
 - `getPersistentData()` do jogador não sobrevive à morte; anexos com `copyOnDeath` sim. Vínculo perdido não é etapa concluída: reate a entidade viva ou traga-a de volta.
 - Barreira física: causa no mundo, posições salvas, remova só o que pôs. Em mata aberta alguém dará a volta; reposicione o encontro à frente em vez de empurrar.
+
+## Lição 0.8.0: progresso de cada um, cenário de todos
+- Barreira de lição aberta por um jogador fica aberta (`Passage.opened`); quem chega depois aprende sem fechar a estrada.
+- Geometria nova só em traçado novo (`Layout.LATEST`). Relevo grande cresce em fatias salvas, só em coluna virgem.

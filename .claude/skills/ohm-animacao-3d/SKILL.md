@@ -9,3 +9,6 @@ Em client/render procure DevoradorModel, RastejanteModel ou art/CarriageModel. L
 - No Devorador, mantenha os ganchos apoiados enquanto tórax e quadril sobem. Compense a rotação do corpo nas pernas e canelas. A mandíbula e as placas respondem com atraso. Na carruagem, use o banco como referência da pelve e acompanhe a oscilação nos ombros.
 - Interpole entre estados da entidade. Preserve o instante de contato definido pelo combate. Evite guardar o progresso individual em um modelo compartilhado entre criaturas. Ao recarregar, derive a pose da fase atual.
 - Antes de adotar outra biblioteca, identifique qual articulação ou transição ela resolve e como manter a cena funcional na configuração suportada.
+
+## Lição 0.8.0
+- O fim do preparo precisa de uma parada legível: recolha a cabeça e segure nos últimos 28% antes do bote.

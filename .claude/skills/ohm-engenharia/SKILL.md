@@ -9,3 +9,8 @@ Comece pelo sintoma e localize a menor cadeia de chamadas que o explica. Siga de
 - Aplique a correção no ponto que detém a regra. Preserve a autoridade do servidor sobre dano, escolhas e progresso. Não faça a renderização avançar missões. Trate mensagens duplicadas e encerramento fora de ordem.
 - Se alterar dados salvos, identifique como distinguir o formato anterior e recuperar uma etapa interrompida sem repetir recompensas, chefes ou destruição. Preserve construções existentes.
 - Revise o diff e os chamadores afetados. Documente uma lição reutilizável só quando houver evidência da causa. Mantenha o histórico de versões fora das skills.
+
+## Lição 0.8.0: relógio e câmera
+- Sintoma: golpe fora do tempo depois de recarregar. Causa: o cliente subtraía o `tickCount` do servidor do próprio. Regra: envie número do estado, idade e pausa; cada lado conta com o próprio relógio a partir da chegada (`onSyncedDataUpdated`).
+- Sintoma: lente fora do lugar pedido. Causa: `ComputeCameraAngles` sai no começo de `Camera.setup`, que reposiciona a câmera depois. Regra: posicione em `ComputeFov`, com a câmera pronta e antes do recorte.
+- Reflexão em lista de nomes: a falta de um nome não desliga os outros gestos.
