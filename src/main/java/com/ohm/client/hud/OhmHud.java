@@ -35,6 +35,9 @@ import java.util.Set;
  */
 @EventBusSubscriber(modid = OhmMod.MOD_ID, value = Dist.CLIENT)
 public final class OhmHud {
+    /** Quando o frasco foi entregue (ms): a HUD o ilumina uma vez. */
+    public static long flaskAt;
+
     private static final int VIDA = 0xB64B48, VIGOR = 0xC5AD64, POSTURA = 0xA9BAC8, AETHR = 0xA58AF0, INK = 0xE8DCC0, GOLD = 0xC9A55A;
     private static final Set<ResourceLocation> HIDDEN = Set.of(VanillaGuiLayers.PLAYER_HEALTH, VanillaGuiLayers.ARMOR_LEVEL,
             VanillaGuiLayers.FOOD_LEVEL, VanillaGuiLayers.AIR_LEVEL, VanillaGuiLayers.EXPERIENCE_BAR, VanillaGuiLayers.EXPERIENCE_LEVEL,
@@ -313,6 +316,13 @@ public final class OhmHud {
         int fx = bx + 11 + barW + 10, fy = my - 14;
         panel(g, fx - 3, fy - 2, 30, 28);
         if (pots == 0) g.setColor(0.35f, 0.35f, 0.4f, 1f);
+        long since = System.currentTimeMillis() - flaskAt;
+        if (since < 2200) { // 0.7.2: um brilho só, quando Tessa entrega o frasco
+            float k = Mth.sin(since / 2200f * Mth.PI);
+            g.setColor(1f, 0.86f, 0.5f, 0.75f * k);
+            img(g, GLOW, fx - 14, fy - 12, 44, 44);
+            g.setColor(1, 1, 1, 1);
+        }
         flask(g, fx, fy, pots > 0, pots > 0 ? time : 0);
         g.setColor(1, 1, 1, 1);
         g.drawString(font, String.valueOf(pots), fx + 17, fy + 14, pots > 0 ? IVORY : 0xFF6A6A70, true);

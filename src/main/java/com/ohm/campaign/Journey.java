@@ -110,6 +110,14 @@ public final class Journey {
                     wake(sp, false);
                 }
             }
+            case "ride_area" -> {
+                // 0.7.2 (doc 017): a queda acontece a mais de 200 blocos da estrada; sem o jogador lá, o cliente nunca
+                // recebe aquele terreno (era a tela cinza). Ele viaja sentado e fora do quadro, só durante a cena.
+                if (d.stage() == JourneyData.RIDE && sp.getVehicle() instanceof Seat) {
+                    if (arg == 1) seatAt(sp, Vec3.atBottomCenterOf(Layout.NEEDLE).add(0, 146, 0));
+                    else if (arg == 2) seatAt(sp, Layout.road(Layout.CRASH_X, Layout.GROUND).add(0, 86, 0));
+                }
+            }
             case "skip" -> {
                 if (d.stage() == JourneyData.RIDE) {
                     wake(sp, true);
@@ -118,6 +126,9 @@ public final class Journey {
             case "technique" -> Technique.use(sp, arg == 1); // 0.7.0: arg 1 = canalizado (G segurado 0,35 s)
             case "drink" -> Rest.drink(sp);
             case "tutorial" -> Tutorial.replay(sp);
+            case "licao_ok" -> com.ohm.combat.Lesson.confirm(sp);
+            case "arma" -> com.ohm.equip.Loadout.assign(sp, arg);
+            case "troca" -> com.ohm.equip.Loadout.requestSwap(sp);
             case "sword_mode" -> Tutorial.swordMode(sp);
             case "talk_end" -> Talk.end(sp, arg);
             case "talk_cancel" -> Talk.cancel(sp, arg);
@@ -141,6 +152,7 @@ public final class Journey {
                     sp.teleportTo(lvl, in.x, in.y, in.z, Set.of(), -90, 0);
                     set(sp, d.with(JourneyData.F_CITY_DONE));
                     Rest.chapterReturn(sp, BlockPos.containing(Havenfall.inside()), -90);
+                    sp.getPersistentData().putInt(CITY_TALK, 1); // a conversa curta só começa com o controle devolvido
                 }
             }
             case "city_gate" -> {
@@ -167,6 +179,13 @@ public final class Journey {
         PacketDistributor.sendToAllPlayers(new Payloads.ProfileSync(sp.getUUID(), clean));
         set(sp, d.stage(JourneyData.RIDE));
         PacketDistributor.sendToPlayer(sp, new Payloads.Cine("ride"));
+        // Adianta do disco o terreno da clareira e o do acidente (ingressos que expiram sozinhos em 15 s).
+        ServerLevel lvl = eldhollow(sp);
+        if (lvl != null) {
+            BlockPos crash = BlockPos.containing(Layout.road(Layout.CRASH_X, Layout.GROUND));
+            for (BlockPos at : new BlockPos[] {Layout.NEEDLE, crash})
+                lvl.getChunkSource().addRegionTicket(net.minecraft.server.level.TicketType.PORTAL, new net.minecraft.world.level.ChunkPos(at), 6, at);
+        }
         OhmMod.LOGGER.info("[OHM] Perfil confirmado: {} ({})", clean.name(), clean.race().id);
     }
 
@@ -199,14 +218,21 @@ public final class Journey {
 
     /** Senta o jogador no banco da carroça (interior). */
     private static void seat(ServerPlayer sp) {
+        seatAt(sp, Layout.SEAT_PLAYER);
+    }
+
+    /** Assento invisível da viagem num ponto da dimensão (leva junto o carregamento do terreno em volta). */
+    private static void seatAt(ServerPlayer sp, Vec3 s) {
         ServerLevel lvl = eldhollow(sp);
-        Vec3 s = Layout.SEAT_PLAYER;
+        lvl.getChunk(net.minecraft.util.Mth.floor(s.x) >> 4, net.minecraft.util.Mth.floor(s.z) >> 4);
+        Entity before = sp.getVehicle();
         if (sp.level() != lvl) {
             sp.teleportTo(lvl, s.x, s.y, s.z, Set.of(), 0, 0);
         } else {
             sp.stopRiding();
             sp.teleportTo(s.x, s.y, s.z);
         }
+        if (before instanceof Seat) before.discard();
         for (Seat old : lvl.getEntitiesOfClass(Seat.class, new AABB(BlockPos.containing(s)).inflate(2))) {
             old.discard();
         }
@@ -276,7 +302,7 @@ public final class Journey {
         switch (who.role()) {
             case TESSA -> {
                 if (!d.has(JourneyData.F_TALKED_TESSA)) {
-                    // Ela se agacha junto à estrada: os grilos sumiram, sobrou o arranhar (doc 008 §4).
+                    // 0.7.2 (doc 017): a primeira voz da campanha é alguém tentando saber se o viajante está bem.
                     lines.add(new String[] {sp1, "ohm.fala.tessa.grilos"});
                     lines.add(new String[] {"", "@pedras"});
                     lines.add(new String[] {sp1, "ohm.fala.tessa.1"});
@@ -284,7 +310,8 @@ public final class Journey {
                     lines.add(new String[] {sp1, "ohm.fala.tessa.2"});
                     onEnd = () -> {
                         set(sp, data(sp).with(JourneyData.F_TALKED_TESSA));
-                        say(sp, 1, "", "ohm.dica.pocao.estojo"); // o estojo da caravana: três doses
+                        say(sp, 1, "", "ohm.dica.pocao.estojo"); // o frasco com três doses
+                        PacketDistributor.sendToPlayer(sp, new Payloads.Cine("frasco")); // brilha uma vez na HUD
                     };
                 } else if (!d.has(JourneyData.F_GOT_SWORD)) {
                     lines.add(new String[] {sp1, "ohm.fala.tessa.bau"});
@@ -354,7 +381,11 @@ public final class Journey {
         switch (opt) {
             case 0 -> {
                 say(sp, 0, "%jogador", "ohm.fala.ferido.op.levantar");
+                // 0.7.2 (doc 017): a mão sob o eixo, a contagem, a madeira sobe; só então ele responde.
+                say(sp, 0, "", "@pausa:8");
+                say(sp, 0, "%jogador", "ohm.fala.ferido.1b");
                 say(sp, 0, "", "@esforco");
+                say(sp, 0, "", "@pausa:22");
                 say(sp, 0, sp1, "ohm.fala.ferido.solto");
                 Talk.onEnd(sp, () -> {
                     JourneyData n = data(sp);
@@ -365,14 +396,14 @@ public final class Journey {
             }
             case 1 -> {
                 say(sp, 0, "%jogador", "ohm.fala.ferido.op.marcar");
+                // O pano já está na roda quando ele comenta (a escolha confirmada é a decisão).
+                JourneyData n = data(sp);
+                if (!n.has(JourneyData.F_WRECK_MARKED)) set(sp, n.with(JourneyData.F_WRECK_MARKED).without(JourneyData.F_INJURED_LEFT));
+                tieCloth((ServerLevel) sp.level());
+                sp.level().playSound(null, sp.blockPosition(), net.minecraft.sounds.SoundEvents.WOOL_PLACE, net.minecraft.sounds.SoundSource.PLAYERS, 0.8f, 1f);
+                say(sp, 0, "", "@pausa:16");
                 say(sp, 0, sp1, "ohm.fala.ferido.marca");
-                Talk.onEnd(sp, () -> {
-                    JourneyData n = data(sp);
-                    if (n.has(JourneyData.F_WRECK_MARKED)) return;
-                    set(sp, n.with(JourneyData.F_WRECK_MARKED).without(JourneyData.F_INJURED_LEFT));
-                    tieCloth((ServerLevel) sp.level());
-                    say(sp, 1, "", "ohm.dica.roda.marcada");
-                });
+                Talk.onEnd(sp, () -> say(sp, 1, "", "ohm.dica.roda.marcada"));
             }
             default -> {
                 say(sp, 0, "%jogador", "ohm.fala.ferido.op.partir");
@@ -493,6 +524,7 @@ public final class Journey {
         }
         JourneyData d = data(sp);
         deliverRewards(sp);
+        cityTalk(sp, d);
         if (d.stage() != JourneyData.FREE) {
             return;
         }
@@ -541,7 +573,7 @@ public final class Journey {
             say(sp, 3, "ohm.npc.tessa", "ohm.fala.tessa.fuga");
         }
         // 3. Dois ficam encurralados na curva: luta obrigatória e curta, um de cada vez.
-        if (d.has(JourneyData.F_FLEE) && !d.has(JourneyData.F_BLOCK) && x > Layout.BLOCK_X) {
+        if (d.has(JourneyData.F_FLEE) && !d.has(JourneyData.F_BLOCK) && x > Layout.BLOCK_X && Tutorial.roadLearned(sp)) {
             d = d.with(JourneyData.F_BLOCK);
             set(sp, d);
             Blockade.start(lvl);
@@ -650,7 +682,29 @@ public final class Journey {
         }
     }
 
-    private static final String REUNION_STEP = "ohm_reunion_step";
+    private static final String REUNION_STEP = "ohm_reunion_step", CITY_TALK = "ohm_cidade_conversa";
+
+    /**
+     * 0.7.2 (doc 017): depois da apresentação de Havenfall, já com o controle, uma conversa curta em falas soltas (não
+     * prende ninguém). Uma vez por jogador; a patrulha só confirma o que aconteceu com o ferido.
+     */
+    private static void cityTalk(ServerPlayer sp, JourneyData d) {
+        int t = sp.getPersistentData().getInt(CITY_TALK);
+        if (t <= 0 || Talk.busy(sp)) return;
+        t += 5;
+        switch (t) {
+            case 61 -> say(sp, 3, "ohm.npc.tess", "ohm.fala.cidade.escuta");
+            case 116 -> say(sp, 3, "%jogador", "ohm.fala.cidade.oque");
+            case 171 -> say(sp, 3, "ohm.npc.tess", "ohm.fala.cidade.grilos");
+            case 301 -> {
+                if (d.has(JourneyData.F_RESCUED)) say(sp, 3, "ohm.npc.guarda", "ohm.fala.cidade.patrulha.resgate");
+                else if (d.has(JourneyData.F_WRECK_MARKED)) say(sp, 3, "ohm.npc.guarda", "ohm.fala.cidade.patrulha.marca");
+                t = -1;
+            }
+            default -> { }
+        }
+        sp.getPersistentData().putInt(CITY_TALK, t);
+    }
 
     /**
      * Reencontro com Tess (0.6.6, doc 013 §4). Parte 1: chamado, reencontro e a escolha de uma pergunta. Parte 2:

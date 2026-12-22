@@ -406,6 +406,13 @@ L.update({
 "ohm.hud.troca.consumivel": "Consumível",
 })
 
+# ---- 0.7.2 (doc 017): roteiro novo. As falas do GPT ficam em falas_017.json e valem sobre as antigas; as chaves não mudam.
+L.update(json.loads((pathlib.Path(__file__).resolve().parent / "falas_017.json").read_text(encoding="utf-8")))
+# A conversa do poço saiu da abertura (inclusive de saves antigos): as doze chaves deixam de existir.
+for k in ["int.1", "int.opA", "int.3a", "int.opB", "int.3b", "int.4", "int.5", "int.2", "int.3", "viagem.1", "viagem.2", "viagem.3"]:
+    L.pop("ohm.fala." + k, None)
+exec((pathlib.Path(__file__).resolve().parent / "textos_072.py").read_text(encoding="utf-8"))
+
 d = ROOT / "src/main/resources/assets/ohm/lang"
 for f in ("pt_br.json", "en_us.json"):
     (d / f).write_text(json.dumps(L, ensure_ascii=False, indent=1), encoding="utf-8")
