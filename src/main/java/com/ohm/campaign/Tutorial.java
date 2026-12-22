@@ -367,6 +367,9 @@ public final class Tutorial {
         }
     }
 
+    /** Lição que este jovem ensina (0 = nenhuma): identifica o encontro para a maestria. */
+    public static int lessonOf(Rastejante r) { return r.getPersistentData().getInt(TAG_DONE); }
+
     /** Filtro de entrada: um jovem de lição que não é o atual do dono (cópia antiga recarregada) não volta. */
     public static boolean staleYoung(Rastejante r, ServerLevel lvl) {
         var t = r.getPersistentData();

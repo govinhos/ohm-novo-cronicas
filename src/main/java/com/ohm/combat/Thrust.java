@@ -32,7 +32,7 @@ import java.util.UUID;
 @EventBusSubscriber(modid = OhmMod.MOD_ID)
 public final class Thrust {
     public static final int COOLDOWN = 70, WINDUP = 7, RECOVER = 12;
-    public static final float COST = 16;
+    public static final float COST = 20;
     private static final double REACH = 6.2, HALF = 0.8;
     private static final DustParticleOptions STEEL = new DustParticleOptions(new Vector3f(0.86f, 0.82f, 0.70f), 0.9f);
 
@@ -87,7 +87,10 @@ public final class Thrust {
             double along = c.subtract(from).dot(dir), half = e.getBbWidth() / 2;
             if (along < 0 || along > len + half || c.subtract(from.add(dir.scale(along))).multiply(1, 0.5, 1).length() > HALF + half) continue;
             if (Technique.art(sp, e, tip ? 7.5f : 5.5f)) e.knockback(1.1, -dir.x, -dir.z);
-            if (e instanceof Rastejante r) r.addPosture(18);
+            if (e instanceof Rastejante r) {
+                r.addPosture(18);
+                if (along >= REACH * 2 / 3) r.interrupt(); // 0.9.0: no terço final a ponta segura os leves
+            }
         }
     }
 

@@ -30,12 +30,24 @@ import java.util.UUID;
 @EventBusSubscriber(modid = OhmMod.MOD_ID)
 public final class Vigor {
     public static final float[] ATTACK_COST = {9, 11, 14};
+    /** 0.9.0 (doc 019): a lança paga mais no terceiro golpe, que é a estocada com o corpo todo. */
+    private static final float[] LANCE_COST = {11, 9, 16};
+
+    /** Custo do corte {@code idx} por família; {@code light} = nó Fio curto. Cliente e servidor usam a mesma conta. */
+    public static float cost(com.ohm.progress.Family f, int idx, boolean light) {
+        if (f == com.ohm.progress.Family.LANCA) return LANCE_COST[idx];
+        return ATTACK_COST[idx] - (light && idx == 0 && f == com.ohm.progress.Family.ESPADA ? 3 : 0);
+    }
+
+    /** Posição (0 a 2) do último corte no encadeamento. */
+    public static int combo(ServerPlayer sp) { return st(sp).combo; }
+
     public static final float DODGE = 18, GUARD = 22;
     public static final int REGEN_AWAIT = 13, BREAK_TICKS = 12, COMBO_GAP = 16;
 
     private static final class State {
         Object anim;
-        int combo, lastAttackEnd = -100, guardStart = -100, dodgeStart = -100, vulnerableUntil = -100;
+        int unpaidLog = -100, combo, lastAttackEnd = -100, guardStart = -100, dodgeStart = -100, vulnerableUntil = -100;
         boolean guarding, dodging, unpaid;
         float last = -1, dodgeBefore = -1;
     }
@@ -60,8 +72,10 @@ public final class Vigor {
     public static boolean spend(ServerPlayer sp, float cost) {
         float v = EpicFightServer.stamina100(sp);
         if (v < 0) return true; // sem leitura: não pune
-        EpicFightServer.setStamina100(sp, v - cost, REGEN_AWAIT);
+        EpicFightServer.setStamina100(sp, v - cost, com.ohm.progress.Arts.regenAwait(sp));
+        com.ohm.yard.Report.vigor(sp, Math.min(v, cost));
         st(sp).last = Math.max(0, v - cost);
+        if (v < cost || v - cost < 1) com.ohm.progress.Arts.exhausted(sp);
         return v >= cost;
     }
 
@@ -142,8 +156,10 @@ public final class Vigor {
                         : (t - s.lastAttackEnd <= COMBO_GAP ? Math.min(2, s.combo + 1) : 0);
                 s.combo = idx;
                 // 0.7.1 (doc 016 P1·4): sem saldo o corte não vale: nada é cobrado e o golpe não causa dano.
-                s.unpaid = v >= 0 && v < ATTACK_COST[idx];
-                if (!s.unpaid) spend(sp, ATTACK_COST[idx]);
+                float cost = com.ohm.progress.Arts.attackCost(sp, idx); // 0.9.0: por família e pelos nós aprendidos
+                s.unpaid = v >= 0 && v < cost;
+                if (!s.unpaid && cost > 0) spend(sp, cost);
+                com.ohm.yard.Report.swing(sp);
                 v = EpicFightServer.stamina100(sp);
             } else if (EpicFightServer.isAttack(s.anim)) {
                 s.lastAttackEnd = t;
@@ -160,8 +176,8 @@ public final class Vigor {
     }
 
     /** Custo do próximo corte do encadeamento (o cliente usa a mesma conta para negar o clique antes). */
-    public static float nextCost(int lastAttackEndAgo, int combo) {
-        return ATTACK_COST[lastAttackEndAgo <= COMBO_GAP ? Math.min(2, combo + 1) : 0];
+    public static float nextCost(int lastAttackEndAgo, int combo, com.ohm.progress.Family f, boolean light) {
+        return cost(f, lastAttackEndAgo <= COMBO_GAP ? Math.min(2, combo + 1) : 0, light);
     }
 
     /** Golpe do jogador sem vigor pago: o dano é anulado no servidor (a técnica não passa por aqui). */
@@ -172,7 +188,13 @@ public final class Vigor {
         // 0.8.0: a animação do Epic Fight que veste a técnica ou o apoio não fere de novo (dano duplicado).
         if (applies(sp) && Arms.scripted(sp)) { event.setCanceled(true); return; }
         State s = states.get(sp.getUUID());
-        if (s != null && s.unpaid && applies(sp)) event.setCanceled(true);
+        if (s != null && s.unpaid && applies(sp)) {
+            event.setCanceled(true);
+            if (now(sp) - s.unpaidLog > 40) { // 0.9.0: separa no log "não encostou" de "encostou sem vigor"
+                s.unpaidLog = now(sp);
+                OhmMod.LOGGER.info("[OHM] golpe encostou e não feriu: faltou vigor para o corte {}", s.combo + 1);
+            }
+        }
     }
 
     @SubscribeEvent

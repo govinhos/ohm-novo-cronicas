@@ -41,6 +41,8 @@ public final class Mirante {
     }
 
     private static boolean has(ServerPlayer sp, int b) { return (sp.getData(OhmAttachments.MIRANTE) & b) != 0; }
+    /** A vista do Mirante já foi alcançada por este jogador. */
+    public static boolean seen(ServerPlayer sp) { return has(sp, VIEW); }
     private static void mark(ServerPlayer sp, int b) { sp.setData(OhmAttachments.MIRANTE, sp.getData(OhmAttachments.MIRANTE) | b); }
 
     /** Chamado a cada 5 ticks com a etapa livre. */

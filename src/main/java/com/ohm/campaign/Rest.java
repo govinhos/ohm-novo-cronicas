@@ -68,6 +68,7 @@ public final class Rest {
     /** Ameaça real por perto: Sílex hostil (não fugindo nem saindo do chão) ou Devorador em luta. */
     public static boolean threat(ServerPlayer sp) {
         AABB box = sp.getBoundingBox().inflate(22, 8, 22);
+        if (com.ohm.yard.Yard.in(sp)) return true;
         for (Rastejante r : sp.level().getEntitiesOfClass(Rastejante.class, box, Rastejante::isAlive)) {
             if (r.state() != Rastejante.FLEE && !r.isInvulnerable()) return true;
         }
@@ -105,7 +106,7 @@ public final class Rest {
         if (potions(sp) <= 0) { Journey.say(sp, 1, "", "ohm.dica.pocao.vazio"); return; }
         if (sp.getHealth() >= sp.getMaxHealth()) { Journey.say(sp, 1, "", "ohm.dica.pocao.cheio"); return; }
         if (Talk.busy(sp) || Journey.transition(Journey.data(sp)) || com.ohm.compat.EpicFightServer.dodging(sp)) return; // não bebe rolando
-        drinking.put(sp.getUUID(), now(sp) + DRINK_TICKS);
+        drinking.put(sp.getUUID(), now(sp) + com.ohm.progress.Arts.drinkTicks(sp));
         sp.setSprinting(false);
         sp.level().playSound(null, sp.blockPosition(), SoundEvents.GENERIC_DRINK, SoundSource.PLAYERS, 0.8f, 1.1f);
     }
@@ -118,7 +119,7 @@ public final class Rest {
         Integer hit = lastHit.get(sp.getUUID());
         // 0.6.5 (doc 011 §1): a esquiva começada (animação real do Epic Fight no servidor) interrompe o gole.
         boolean interrupted = !sp.isAlive() || sp.level().dimension() != Layout.ELDHOLLOW || Talk.busy(sp)
-                || hit != null && hit > end - DRINK_TICKS || com.ohm.compat.EpicFightServer.dodging(sp);
+                || hit != null && hit > end - com.ohm.progress.Arts.drinkTicks(sp) || com.ohm.compat.EpicFightServer.dodging(sp);
         if (interrupted) {
             drinking.remove(sp.getUUID()); // nada consumido
             return;
@@ -128,8 +129,9 @@ public final class Rest {
             drinking.remove(sp.getUUID());
             // 0.6.4: confere de novo no fim do gole (vida, doses, cena, esquiva, conversa); não gasta à toa.
             if (potions(sp) <= 0 || sp.getHealth() >= sp.getMaxHealth() || Talk.busy(sp)
-                    || Journey.data(sp).stage() != JourneyData.FREE) return;
+                    || Journey.data(sp).stage() < JourneyData.FREE) return; // 0.9.0: em Havenfall a etapa é END e o gole também vale
             setPotions(sp, potions(sp) - 1);
+            com.ohm.yard.Report.drank(sp);
             sp.heal(sp.getMaxHealth() * 0.25f);
             sp.level().playSound(null, sp.blockPosition(), SoundEvents.HONEY_DRINK, SoundSource.PLAYERS, 0.7f, 1.2f);
         }
@@ -150,6 +152,21 @@ public final class Rest {
         for (int i = 0; i < f.length; i++) if (f[i].getX() == p.getX() && f[i].getZ() == p.getZ() && Math.abs(f[i].getY() - p.getY()) <= 2) return i;
         return -1;
     }
+
+    /** Junto de uma fogueira de campanha (lugar de descanso). */
+    public static boolean nearFire(ServerPlayer sp) {
+        for (BlockPos f : fires()) if (sp.distanceToSqr(f.getX() + 0.5, sp.getY(), f.getZ() + 0.5) < 100) return true;
+        return false;
+    }
+
+    /** Refeição da Guilda, treino e fogueira usam a mesma recarga. */
+    public static void refill(ServerPlayer sp) {
+        setPotions(sp, MAX);
+        com.ohm.combat.Energy.fill(sp);
+    }
+
+    /** O pátio devolve exatamente as doses que o jogador tinha. */
+    public static void restorePotions(ServerPlayer sp, int n) { setPotions(sp, n); }
 
     /** Coloca as fogueiras (idempotente): brasa, aro de cobre e um banco de tronco. */
     static void placeFires(ServerLevel lvl) {

@@ -379,6 +379,12 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
     }
 
     // ------------------------------------------------------------------ luta
+    /** O chefe luta com o grupo inteiro: todos os que estão na arena participam da mesma parada. */
+    @Override
+    public boolean engages(ServerPlayer sp) {
+        return sp.isAlive() && !sp.isSpectator() && !sp.isCreative() && distanceToSqr(sp) < 40 * 40;
+    }
+
     private ServerPlayer targetPlayer() {
         ServerPlayer best = null;
         double bd = 40 * 40;
@@ -423,7 +429,7 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
             entityData.set(STAGE, Math.max(1, stage()));
             phase2 = true;
             entityData.set(PHASE2, true);
-            dropPlate();
+            if (anchor == null) dropPlate();
             onPhase2.accept(this);
             p2Age = 0; // 0.6.5: os discos abrem primeiro (0,5 s); o rugido vem depois, em dois tempos
         }
@@ -563,6 +569,7 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
                     clawStuck = false;
                     setState(CHASE, NONE);
                     cooldown = Math.max(mercy, stage() == 2 ? 8 : phase2 ? 10 : 22);
+                    int least = mercy;
                     mercy = 0;
                     if (chained) {
                         // Fim da sequência: abertura justa para contra-atacar o órgão.
@@ -571,6 +578,7 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
                         cooldown = Math.max(cooldown, 30);
                         if (phase2 && distanceTo(p) < 7) retreat = 18; // recua para abrir espaço da investida
                     }
+                    if (anchor != null && pace != 1) cooldown = pace == 0 ? cooldown + 24 : Math.max(least, cooldown / 2);
                 }
             }
             case STUNNED -> {
@@ -661,7 +669,8 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
             double a = Math.toRadians(getYRot() + 90 + 180 + turn * i * 30);
             for (double r : new double[] {4.5, 7}) {
                 Vec3 q = position().add(Math.cos(a) * r, 0, Math.sin(a) * r);
-                if (Math.hypot(q.x - Layout.CLEARING_CENTER_X, q.z - Layout.roadZ(Layout.CLEARING_CENTER_X)) > 20) continue;
+                double ax = anchor != null ? anchor.getX() + 0.5 : Layout.CLEARING_CENTER_X, az = anchor != null ? anchor.getZ() + 0.5 : Layout.roadZ(Layout.CLEARING_CENTER_X);
+                if (Math.hypot(q.x - ax, q.z - az) > (anchor != null ? 14 : 20)) continue;
                 if (!fits(q, r) || !level().noCollision(this, getBoundingBox().move(q.subtract(position())).inflate(0.1, -0.1, 0.1))) continue;
                 Vec3 to = p.position().subtract(q).multiply(1, 0, 1);
                 double open = to.lengthSqr() < 0.01 ? 0 : com.ohm.combat.Cue.lane(level(), this, q, to.normalize(), Math.min(10, to.length()), getBbWidth() / 2 - 0.1);
@@ -674,6 +683,7 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
 
     /** DEVORADOR-002: primeiro ciclo previsível (garra → investida → pulso); depois nunca repete o mesmo golpe seguido. */
     private int choose(ServerPlayer p, double d) {
+        if (repeat != NONE) return again(p, d);
         boolean los = hasLineOfSight(p);
         boolean canClaw = d < 5.0, canCharge = (phase2 ? d > 4.5 : d > 7) && d < 22 && los && fits(p.position(), Math.min(d, 6)), canPulse = d < PULSE_RADIUS + 2;
         int pick = NONE;
@@ -978,7 +988,7 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
         if (hitThisAttack.contains(p.getUUID()) || dodgedThisAttack.contains(p.getUUID())) return;
         var r = com.ohm.combat.Strikes.resolve(p, this, atk == HOOK, atk == CHARGE,
                 firstHookParryWindow && !com.ohm.campaign.Tutorial.parryLearned(p) ? 8 : 4, 6); // 0.7.2: a folga só vale para quem não aprendeu com os Sílex
-        com.ohm.combat.Strikes.feedback(p, r);
+        com.ohm.combat.Strikes.feedback(p, r, this);
         switch (r) {
             case DODGED -> dodgedThisAttack.add(p.getUUID());
             case PERFECT_DODGE -> {
@@ -1173,7 +1183,65 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
         setNoGravity(false);
     }
 
-    public BlockPos fissure() { return BlockPos.containing(Layout.BOSS_FISSURE); }
+    public BlockPos fissure() { return anchor != null ? anchor : BlockPos.containing(Layout.BOSS_FISSURE); }
+
+    // ------------------------------------------------------------------ memória do pátio (0.9.0)
+    /** Centro da sala do pátio (null na campanha). A luta é a mesma; só muda onde ela acontece. */
+    private BlockPos anchor;
+    private int repeat, pace = 1;
+
+    /**
+     * Lembrança do Devorador para o Pátio da Lanterna: sem entrada, já em pé.
+     * @param stage  0 Reconhecimento, 1 Pressão, 2 Desespero (começa logo abaixo do limiar de vida)
+     * @param repeat golpe a repetir (0 = luta normal)
+     * @param pace   0 calmo, 1 o da campanha, 2 apertado: só o intervalo entre golpes; aviso e dano não mudam
+     */
+    public void asMemory(BlockPos at, int stage, int repeat, int pace) {
+        anchor = at;
+        this.repeat = repeat;
+        this.pace = pace;
+        entityData.set(AGE, INTRO_END + 1);
+        pitSealed = true;
+        setState(WAIT, NONE);
+        setInvulnerable(false);
+        noPhysics = false;
+        setNoGravity(false);
+        if (stage > 0) {
+            phase2 = true;
+            entityData.set(PHASE2, true);
+            entityData.set(STAGE, stage);
+            attacksDone = 4; // o ensino em ordem é da primeira etapa
+            setHealth(MAX_HP * (stage == 1 ? PRESSURE_AT : DESPAIR_AT) - 1);
+        }
+        if (repeat == ECHO && !phase2) { phase2 = true; entityData.set(PHASE2, true); entityData.set(STAGE, 1); } // o eco só existe na Pressão
+    }
+
+    /** Golpe escolhido no pátio: a mesma distância e a mesma linha de sempre; sem elas, reposiciona. */
+    private int again(ServerPlayer p, double d) {
+        boolean los = hasLineOfSight(p);
+        boolean ok = switch (repeat) {
+            case CLAW, HOOK -> d < 5;
+            case CHARGE -> d > 5 && d < 22 && los && fits(p.position(), Math.min(d, 6));
+            case PULSE -> d < PULSE_RADIUS + 2;
+            default -> d < 9;
+        };
+        if (!ok) {
+            if (repeat == CHARGE && d <= 7) {
+                BlockPos f = fissure();
+                Vec3 away = new Vec3(f.getX() - p.getX(), 0, f.getZ() - p.getZ());
+                away = away.lengthSqr() < 1 ? getLookAngle().multiply(-1, 0, -1) : away;
+                away = away.normalize().scale(9);
+                getNavigation().moveTo(p.getX() + away.x, getY(), p.getZ() + away.z, 1.0);
+                retreat = 24;
+            }
+            cooldown = 10;
+            return NONE;
+        }
+        shortCharge = false;
+        attacksDone++;
+        lastAtk = repeat;
+        return repeat;
+    }
 
     public UUID targetId() { return target; }
 }

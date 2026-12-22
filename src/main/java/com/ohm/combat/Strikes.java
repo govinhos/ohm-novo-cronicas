@@ -108,7 +108,10 @@ public final class Strikes {
     }
 
     /** Efeitos de cada resultado no lugar do contato (som e partículas; a recompensa é de quem chama). */
-    public static void feedback(ServerPlayer p, Result r) {
+    public static void feedback(ServerPlayer p, Result r, LivingEntity attacker) {
+        com.ohm.progress.Progress.defended(p, attacker, r);
+        com.ohm.progress.Arts.defended(p, r);
+        com.ohm.yard.Report.defended(p, r);
         if (r == Result.PARRIED || r == Result.PERFECT_DODGE) Support.open(p); // 0.8.0: a defesa certa abre o golpe de apoio
         ServerLevel sl = p.serverLevel();
         Vec3 at = p.getEyePosition().add(p.getLookAngle().scale(0.8));

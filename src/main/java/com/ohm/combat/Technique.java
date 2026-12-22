@@ -42,7 +42,7 @@ public final class Technique {
     }
 
     public static void onHit(ServerPlayer sp, LivingEntity target) {
-        if (target instanceof Survivor || !sp.getMainHandItem().is(OhmItems.ESPADA_VIAGEM.get())) return;
+        if (target instanceof Survivor || !sp.getMainHandItem().is(OhmItems.ESPADA_VIAGEM.get()) || !bound(sp, sp.getMainHandItem())) return;
         int c = charges(sp);
         if (c < MAX_CHARGES) {
             sp.setData(OhmAttachments.RESONANCE, c + 1);
@@ -86,11 +86,30 @@ public final class Technique {
         }
     }
 
+    /**
+     * 0.9.0 (doc 019): a carga é da inscrição de uma espada, não do corpo. A primeira que o personagem usa fica ligada
+     * a ele e herda o saldo de antes; uma segunda espada não acumula enquanto a ligada estiver com ele, e só se liga
+     * (vazia) quando a outra se perdeu.
+     */
+    private static boolean bound(ServerPlayer sp, net.minecraft.world.item.ItemStack s) {
+        var c = com.ohm.equip.Loadout.BOND.get();
+        if (sp.getUUID().equals(s.get(c))) return true;
+        for (var o : sp.getInventory().items) if (sp.getUUID().equals(o.get(c))) return false;
+        if (com.ohm.yard.Yard.in(sp)) return true; // arma emprestada no pátio: não altera o vínculo
+        var g = sp.getData(OhmAttachments.GUILD);
+        if (g.getBoolean("vinculo")) sp.setData(OhmAttachments.RESONANCE, 0);
+        g.putBoolean("vinculo", true);
+        s.set(c, sp.getUUID());
+        return true;
+    }
+
     /** G: a técnica é a da arma que está na mão; as cargas da espada só valem com a espada. */
     public static void use(ServerPlayer sp, boolean channel) {
         if (sp.isAlive() && Arms.LANCE.is(sp.getMainHandItem())) { Thrust.use(sp); return; }
+        if (sp.isAlive() && Arms.PRACTICE.is(sp.getMainHandItem())) { Counter.use(sp); return; }
         if (!sp.isAlive() || !sp.getMainHandItem().is(OhmItems.ESPADA_VIAGEM.get())) return;
         if (com.ohm.campaign.Talk.busy(sp) || Arms.scripted(sp)) return; // nada em diálogo; um gesto por vez
+        if (!bound(sp, sp.getMainHandItem())) { Journey.say(sp, 1, "", "ohm.dica.inscricao.outra"); return; }
         long now = sp.level().getGameTime();
         Long last = lastUse.get(sp.getUUID());
         if (last != null && now - last < COOLDOWN) return;
@@ -102,7 +121,7 @@ public final class Technique {
         if (channel && !amp) Journey.say(sp, 1, "", "ohm.dica.sem_energia"); // segue como corte básico, avisado
         lastUse.put(sp.getUUID(), now);
         int had = charges(sp);
-        sp.setData(OhmAttachments.RESONANCE, 0); // a carga sai no gesto confirmado, uma vez (devolvida se cancelar)
+        sp.setData(OhmAttachments.RESONANCE, com.ohm.progress.Arts.keepCharges(sp)); // a carga sai no gesto confirmado, uma vez (devolvida se cancelar)
         Journey.sync(sp);
         // 0.7.1 (doc 016 P1·4): corpo inteiro pelo Epic Fight (quadril, ombros, passo, punho e lâmina). A golpe
         // ascendente da espada do EF é a base; o impacto do OHM continua no 6º tick, sincronizado com som e trilha.

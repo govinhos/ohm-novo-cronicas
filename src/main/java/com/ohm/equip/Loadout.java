@@ -47,6 +47,10 @@ public final class Loadout {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> TIP = COMPONENTS.registerComponentType("ponta",
             b -> b.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
 
+    /** 0.9.0: a inscrição desta espada responde a este personagem (as cargas são dela). */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<UUID>> BOND = COMPONENTS.registerComponentType("vinculo",
+            b -> b.persistent(net.minecraft.core.UUIDUtil.CODEC).networkSynchronized(net.minecraft.core.UUIDUtil.STREAM_CODEC));
+
     /** Fora de golpe a troca leva 0,3 s; durante um golpe, uma troca só fica guardada até a recuperação. */
     private static final int SWAP_TICKS = 6, SWAP_LIMIT = 60;
     private static final Map<UUID, int[]> pending = new HashMap<>(); // {pedido em, golpe terminou em}
@@ -128,6 +132,7 @@ public final class Loadout {
     public static void requestSwap(ServerPlayer sp) {
         if (!sp.isAlive() || sp.isSpectator() || com.ohm.campaign.Talk.busy(sp)) return;
         if (slotOf(sp.getInventory(), Role.PRINCIPAL) < 0 && weapon(sp.getOffhandItem())) { recover(sp); return; }
+        if (!com.ohm.combat.Arms.scripted(sp) && com.ohm.progress.Arts.stepBack(sp)) { pending.remove(sp.getUUID()); apply(sp); return; } // Passo atrás
         pending.putIfAbsent(sp.getUUID(), new int[] {sp.server.getTickCount(), sp.server.getTickCount()});
     }
 

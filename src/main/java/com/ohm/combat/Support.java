@@ -47,12 +47,12 @@ public final class Support {
     static boolean active(ServerPlayer sp) { return moves.containsKey(sp.getUUID()); }
 
     /** Aparo ou esquiva perfeita: abre a janela, se houver arma da campanha na mão e outra na reserva. */
-    static void open(ServerPlayer sp) {
+    public static void open(ServerPlayer sp) {
         if (sp.level().dimension() != Layout.ELDHOLLOW || active(sp) || Arms.of(sp.getMainHandItem()) == null) return;
         int slot = Loadout.reserveSlot(sp.getInventory());
         if (slot < 0 || Arms.of(sp.getInventory().items.get(slot)) == null) return;
-        openUntil.put(sp.getUUID(), sp.server.getTickCount() + WINDOW);
-        PacketDistributor.sendToPlayer(sp, new Payloads.Cine("apoio:" + WINDOW));
+        openUntil.put(sp.getUUID(), sp.server.getTickCount() + com.ohm.progress.Arts.supportWindow(sp));
+        PacketDistributor.sendToPlayer(sp, new Payloads.Cine("apoio:" + com.ohm.progress.Arts.supportWindow(sp)));
     }
 
     /** Tecla F. Fora da janela não faz nada (e nunca troca a arma de mão). */
@@ -99,7 +99,11 @@ public final class Support {
             if (!sp.hasLineOfSight(e)) continue;
             Vec3 at = e.getBoundingBox().getCenter();
             lvl.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 10, 0.3, 0.3, 0.3, 0.2);
-            if (Technique.art(sp, e, arm.damage())) e.knockback(arm.push(), -look.x, -look.z);
+            if (Technique.art(sp, e, arm.damage())) {
+                e.knockback(arm.push(), -look.x, -look.z);
+                com.ohm.campaign.Guild.supported(sp);
+                com.ohm.progress.Arts.supported(sp, arm.family(), e);
+            }
             if (e instanceof Rastejante r) r.addPosture(arm.posture());
         }
     }
