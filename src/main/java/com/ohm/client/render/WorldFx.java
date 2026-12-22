@@ -61,6 +61,7 @@ public final class WorldFx {
             event.registerLayerDefinition(DRAFT, WorldFx::draftLayer);
             event.registerLayerDefinition(CarriageModel.LAYER, CarriageModel::create);
             event.registerLayerDefinition(DraftHorseModel.LAYER, DraftHorseModel::create);
+            event.registerLayerDefinition(DraftHorseModel.RIDING, DraftHorseModel::createRiding);
             event.registerLayerDefinition(CoachmanModel.LAYER, CoachmanModel::create);
             event.registerLayerDefinition(com.ohm.client.render.art.DeerModel.LAYER, com.ohm.client.render.art.DeerModel::create);
         }
