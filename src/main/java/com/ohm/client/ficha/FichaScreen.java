@@ -1,6 +1,7 @@
 package com.ohm.client.ficha;
 
 import com.ohm.client.ClientState;
+import com.ohm.equip.Loadout;
 import com.ohm.client.OhmClient;
 import com.ohm.combat.Technique;
 import com.ohm.profile.Catalog;
@@ -41,7 +42,9 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
     /** Tela estreita (GUI grande): abas no alto e uma página de cada vez (texto OU equipamento), nada sai da tela. */
     private boolean compact;
     private static final int RIGHT = 174, GAP = 6, TAB_W = 58, TAB_H = 18;
-    private net.minecraft.client.gui.components.Button replay, controls;
+    private net.minecraft.client.gui.components.Button replay, controls, lessons;
+    /** 0.7.2 (doc 017): papel de arma sendo escolhido (0 = nenhum); o próximo clique numa arma da bolsa o preenche. */
+    private int arming;
     /** 0.6.7 (doc 014 §1): linhas da aba atual, foco (mouse ou setas), rolagem do conteúdo e área recortada. */
     private record Row(Component label, String value, int color, Component detail, boolean head) {
         Row(Component label, String value, int color, Component detail) {
@@ -145,7 +148,10 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
         controls = addRenderableWidget(net.minecraft.client.gui.components.Button.builder(Component.translatable("ohm.ficha.controles"),
                 b -> minecraft.setScreen(new net.minecraft.client.gui.screens.options.controls.KeyBindsScreen(this, minecraft.options)))
                 .bounds(leftPos + 8, fy, Math.min(PANEL - 16, 150), 18).build());
-        replay.visible = controls.visible = false;
+        lessons = addRenderableWidget(net.minecraft.client.gui.components.Button.builder(Component.translatable("ohm.ficha.licoes"),
+                b -> minecraft.setScreen(com.ohm.client.hud.LessonScreen.review(this)))
+                .bounds(leftPos + 8, fy, PANEL - 16, 18).build());
+        replay.visible = controls.visible = lessons.visible = false;
         inventoryLabelX = -9999;
         layoutSlots();
     }
@@ -194,6 +200,75 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
         RenderSystem.defaultBlendFunc();
         g.blit(SLOT, slot.x - 1, slot.y - 1, 18, 18, 0f, 0f, 80, 80, 80, 80);
         super.renderSlot(g, slot);
+        int role = Loadout.roleOf(slot.getItem());
+        if (arming > 0 && !choosable(slot)) g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, 0xA00A0D12); // não é arma: apagado
+        else if (arming > 0) g.renderOutline(slot.x - 1, slot.y - 1, 18, 18, GOLD);
+        if (role > 0) {
+            g.pose().pushPose();
+            g.pose().translate(0, 0, 250); // acima do ícone do item
+            g.drawString(font, role == 1 ? "I" : "II", slot.x + 1, slot.y, GOLD, true);
+            g.pose().popPose();
+        }
+    }
+
+    // ------------------------------------------------------------------ armas (0.7.2, doc 017)
+
+    private static boolean choosable(Slot s) {
+        return s.index >= 9 && s.index <= 44 && Loadout.weapon(s.getItem());
+    }
+
+    /** Canto do espaço de cada papel, na coluna da direita do retrato (também na tela estreita). */
+    private int[] socket(int role) {
+        return new int[] {leftPos + midX() + MID - 24, topPos + 40 + (role - 1) * 32};
+    }
+
+    private int socketAt(double x, double y) {
+        if (wide() || compact && tab != T_EQUIP) return 0;
+        for (int r = 1; r <= 2; r++) {
+            int[] s = socket(r);
+            if (x >= s[0] - 1 && x < s[0] + 17 && y >= s[1] - 1 && y < s[1] + 17) return r;
+        }
+        return 0;
+    }
+
+    private ItemStack chosen(int role) {
+        for (ItemStack s : player.getInventory().items) if (Loadout.roleOf(s) == role) return s;
+        return ItemStack.EMPTY;
+    }
+
+    private void sockets(GuiGraphics g, int mouseX, int mouseY) {
+        int over = socketAt(mouseX, mouseY);
+        for (int r = 1; r <= 2; r++) {
+            int[] s = socket(r);
+            ItemStack st = chosen(r);
+            RenderSystem.enableBlend();
+            g.blit(SLOT, s[0] - 1, s[1] - 1, 18, 18, 0f, 0f, 80, 80, 80, 80);
+            if (st.isEmpty()) g.drawCenteredString(font, r == 1 ? "I" : "II", s[0] + 8, s[1] + 4, DIM);
+            else g.renderItem(st, s[0], s[1]);
+            if (arming == r || over == r) g.renderOutline(s[0] - 2, s[1] - 2, 20, 20, arming == r ? GOLD : MUTED);
+        }
+        if (arming > 0 || over > 0) {
+            int r = arming > 0 ? arming : over;
+            boolean any = false;
+            for (int i = 9; i <= 44 && !any; i++) any = choosable(menu.slots.get(i));
+            Component c = Component.translatable(!any ? "ohm.ficha.arma.nenhuma" : arming > 0 ? "ohm.ficha.arma.escolha"
+                    : chosen(r).isEmpty() ? "ohm.ficha.arma.vazia" : "ohm.ficha.arma.trocar", Component.translatable("ohm.hud.troca." + (r == 1 ? "principal" : "secundaria")));
+            tip = c;
+            tipX = mouseX;
+            tipY = mouseY;
+        }
+    }
+
+    @Override
+    protected void slotClicked(Slot slot, int id, int button, net.minecraft.world.inventory.ClickType type) {
+        if (arming > 0) { // escolhendo: o clique marca a arma, não a tira do lugar
+            if (slot != null && choosable(slot)) {
+                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.ohm.net.Payloads.Action("arma", arming << 8 | slot.index));
+                arming = 0;
+            }
+            return;
+        }
+        super.slotClicked(slot, id, button, type);
     }
 
     @Override
@@ -208,9 +283,10 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
         }
         // 0.7.0: o título fica dentro da margem do painel (cabeçalho da aba); nada desenhado fora do quadro.
         tabs(g, x, y);
-        if (showInv) inventoryView(g, x, y);
+        tip = null;
+        if (showInv) { inventoryView(g, x, y); sockets(g, mouseX, mouseY); }
         if (!showPanel) {
-            replay.visible = controls.visible = false;
+            replay.visible = controls.visible = lessons.visible = false;
             return;
         }
         int tx = x + 6;
@@ -219,7 +295,8 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
         g.fill(tx, y + 21, x + listW() + 12, y + 22, RULE);
         replay.visible = tab == T_JORNADA;
         controls.visible = tab == T_TECLAS;
-        boolean footer = replay.visible || controls.visible;
+        lessons.visible = tab == 3;
+        boolean footer = replay.visible || controls.visible || lessons.visible;
         // Rodapé fixo para ações; acima dele, o painel de detalhe do foco; o resto é a lista, recortada e rolável.
         int bottom = y + imageHeight - (footer ? 30 : 8);
         contentTop = y + 28;
@@ -235,7 +312,6 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
         detailTop = wide() ? bottom : bottom - Math.min(60, Math.max(30, (bottom - contentTop) / 3));
         contentBottom = detailTop - 4;
         list(g, tx + 2, mouseX, mouseY);
-        tip = null;
         if (wide()) return;
         g.fill(tx, detailTop - 2, x + PANEL - 6, detailTop - 1, RULE);
         Row f = focus >= 0 ? rows.get(focus) : null;
@@ -246,7 +322,7 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
         for (int i = 0; i < Math.min(room, dl.size()); i++) {
             g.drawString(font, dl.get(i), tx + 2, detailTop + 1 + i * 9, f == null ? DIM : MUTED, false);
         }
-        if (dl.size() > room) {
+        if (dl.size() > room && tip == null) {
             // Não cabe: o texto inteiro fica num balão junto ao foco (mouse ou teclado), nunca cortado sem leitura.
             g.drawString(font, "…", x + PANEL - 14, bottom - 9, GOLD, false);
             tip = d;
@@ -583,6 +659,14 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        int sock = menu.getCarried().isEmpty() ? socketAt(mouseX, mouseY) : 0;
+        if (sock > 0) {
+            if (button == 1) { // botão direito: esvazia o papel (a arma fica onde está)
+                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.ohm.net.Payloads.Action("arma", sock << 8));
+                arming = 0;
+            } else arming = arming == sock ? 0 : sock;
+            return true;
+        }
         for (int i = 0; i < TABS.length; i++) {
             int[] r = tabRect(i);
             if (mouseX >= r[0] && mouseX < r[2] && mouseY >= r[1] && mouseY < r[3]) {
@@ -591,6 +675,7 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
                     focus = -1;
                     scroll = 0;
                     keyFocus = false;
+                    arming = 0;
                     layoutSlots(); // na tela estreita os espaços entram/saem com a página
                 }
                 return true;
@@ -617,6 +702,7 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
     /** Setas: foco por teclado nas linhas (a lista rola até a linha focada); Tab troca de aba. */
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
+        if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE && arming > 0) { arming = 0; return true; }
         if ((key == org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN || key == org.lwjgl.glfw.GLFW.GLFW_KEY_UP) && !rows.isEmpty() && tab != T_EQUIP) {
             keyFocus = true;
             int dir = key == org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN ? 1 : -1;

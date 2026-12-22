@@ -1,0 +1,148 @@
+package com.ohm.equip;
+
+import com.ohm.OhmMod;
+import com.ohm.compat.EpicFightServer;
+import com.ohm.registry.OhmItems;
+import com.mojang.serialization.Codec;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * 0.7.2 (doc 017, Equipamentos): escolha explícita de arma principal e secundária. A escolha é uma marca no próprio
+ * item (componente {@code ohm:papel}), por isso acompanha a arma se ela mudar de lugar, é salva com o inventário e o
+ * mesmo exemplar nunca ocupa os dois papéis. O servidor confere tudo; a ficha só pede.
+ *
+ * <p>Os papéis seguintes (acessórios, consumível, mochila) entram como novos valores de {@link Role}: nenhum deles
+ * cria espaço próprio no jogador, porque Curios e Backpacked já guardam os itens deles.</p>
+ */
+@EventBusSubscriber(modid = OhmMod.MOD_ID)
+public final class Loadout {
+    public enum Role {
+        PRINCIPAL(1), SECUNDARIA(2);
+        public final int id;
+        Role(int id) { this.id = id; }
+    }
+
+    private static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, OhmMod.MOD_ID);
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> ROLE = COMPONENTS.registerComponentType("papel",
+            b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+
+    /** Fora de golpe a troca leva 0,3 s; durante um golpe, uma troca só fica guardada até a recuperação. */
+    private static final int SWAP_TICKS = 6, SWAP_LIMIT = 60;
+    private static final Map<UUID, int[]> pending = new HashMap<>(); // {pedido em, golpe terminou em}
+
+    private Loadout() {}
+
+    public static void init(IEventBus bus) {
+        COMPONENTS.register(bus);
+    }
+
+    public static boolean weapon(ItemStack s) {
+        if (s.isEmpty()) return false;
+        if (s.is(OhmItems.ESPADA_VIAGEM.get())) return true;
+        var it = s.getItem();
+        return it instanceof net.minecraft.world.item.SwordItem || it instanceof net.minecraft.world.item.AxeItem
+                || it instanceof net.minecraft.world.item.TridentItem || it instanceof net.minecraft.world.item.ProjectileWeaponItem;
+    }
+
+    public static int roleOf(ItemStack s) {
+        return s.isEmpty() ? 0 : s.getOrDefault(ROLE.get(), 0);
+    }
+
+    /** Lugar da arma deste papel na bolsa (0–8 cinto, 9–35 bolsa), ou −1. Sem escolha, vale a ordem do cinto. */
+    public static int slotOf(Inventory inv, Role role) {
+        for (int i = 0; i < inv.items.size(); i++) if (roleOf(inv.items.get(i)) == role.id && weapon(inv.items.get(i))) return i;
+        int skip = role == Role.PRINCIPAL ? 0 : hasRole(inv, Role.PRINCIPAL) ? 0 : 1;
+        for (int i = 0; i < Inventory.getSelectionSize(); i++) {
+            ItemStack s = inv.items.get(i);
+            if (weapon(s) && roleOf(s) == 0 && skip-- == 0) return i; // nunca a que já tem o outro papel
+        }
+        return -1;
+    }
+
+    private static boolean hasRole(Inventory inv, Role role) {
+        for (ItemStack s : inv.items) if (roleOf(s) == role.id && weapon(s)) return true;
+        return false;
+    }
+
+    /** Pedido da ficha: papel e espaço do contêiner do jogador (9–44); espaço 0 limpa o papel. */
+    public static void assign(ServerPlayer sp, int packed) {
+        int role = packed >> 8, slot = packed & 0xFF;
+        if (role != Role.PRINCIPAL.id && role != Role.SECUNDARIA.id) return;
+        ItemStack st = ItemStack.EMPTY;
+        if (slot != 0) {
+            if (slot < 9 || slot > 44) return;
+            st = sp.inventoryMenu.getSlot(slot).getItem();
+            if (!weapon(st)) return;
+        }
+        for (ItemStack s : sp.getInventory().items) if (roleOf(s) == role) s.remove(ROLE.get());
+        if (!st.isEmpty()) st.set(ROLE.get(), role);
+        sp.inventoryMenu.broadcastChanges();
+    }
+
+    /** Tecla C: pede a troca principal ↔ secundária. Um pedido por vez. */
+    public static void requestSwap(ServerPlayer sp) {
+        if (!sp.isAlive() || sp.isSpectator() || com.ohm.campaign.Talk.busy(sp)) return;
+        pending.putIfAbsent(sp.getUUID(), new int[] {sp.server.getTickCount(), sp.server.getTickCount()});
+    }
+
+    @SubscribeEvent
+    public static void tick(PlayerTickEvent.Post event) {
+        if (pending.isEmpty() || !(event.getEntity() instanceof ServerPlayer sp)) return;
+        int[] p = pending.get(sp.getUUID());
+        if (p == null) return;
+        int now = sp.server.getTickCount();
+        if (EpicFightServer.isAttack(EpicFightServer.animation(sp))) p[1] = now - SWAP_TICKS + 1; // golpe: sai na recuperação
+        if (now - p[0] > SWAP_LIMIT || !sp.isAlive()) { pending.remove(sp.getUUID()); return; }
+        if (now - p[1] < SWAP_TICKS) return;
+        pending.remove(sp.getUUID());
+        apply(sp);
+    }
+
+    /** Na hora de trocar os itens são conferidos de novo: algo pode ter saído da bolsa durante a espera. */
+    private static void apply(ServerPlayer sp) {
+        Inventory inv = sp.getInventory();
+        int first = slotOf(inv, Role.PRINCIPAL), second = slotOf(inv, Role.SECUNDARIA);
+        int to = inv.selected == first && second >= 0 ? second : first >= 0 ? first : second;
+        if (to < 0 || to == inv.selected) return;
+        if (Inventory.isHotbarSlot(to)) {
+            inv.selected = to;
+            sp.connection.send(new ClientboundSetCarriedItemPacket(to));
+        } else { // está na bolsa: troca de lugar com o que está na mão (nada é criado nem perdido)
+            ItemStack held = inv.items.get(inv.selected);
+            inv.items.set(inv.selected, inv.items.get(to));
+            inv.items.set(to, held);
+            sp.inventoryMenu.broadcastChanges();
+        }
+        sp.level().playSound(null, sp.blockPosition(), net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_CHAIN.value(), net.minecraft.sounds.SoundSource.PLAYERS, 0.5f, 1.2f);
+    }
+
+    /** Arma largada deixa de ser a principal ou a secundária de alguém. */
+    @SubscribeEvent
+    public static void toss(ItemTossEvent event) {
+        ItemStack s = event.getEntity().getItem();
+        if (roleOf(s) != 0) { s.remove(ROLE.get()); event.getEntity().setItem(s); }
+    }
+
+    @SubscribeEvent
+    public static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
+        pending.remove(event.getEntity().getUUID());
+    }
+}

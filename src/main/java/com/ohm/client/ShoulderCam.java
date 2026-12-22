@@ -57,7 +57,12 @@ public final class ShoulderCam {
     private static double fovDeg = 70;
     /** Estado registrado sob depuração só quando muda (perspectiva, bloqueio, lado, lateral pedida/efetiva). */
     private static String lastState = "";
-    private static boolean finalWarned;
+    /**
+     * 0.7.2 (doc 017): medidas do MESMO quadro, para achar quem desvia a lente sem culpar um mod por suposição:
+     * pedida (sem colisão), depois da colisão, lida logo após aplicar e a final do desenho.
+     */
+    private static Vec3 asked, applied;
+    private static int frame, placedFrame = -1, samples;
     private static final float SWAP_SECONDS = 0.22f;
 
     /** Lado animado: −1 esquerda … +1 direita. */
@@ -171,6 +176,9 @@ public final class ShoulderCam {
                 setPos.setAccessible(true);
             }
             setPos.invoke(cam, pos);
+            applied = cam.getPosition();
+            asked = pivot.add(right.scale(wantLat)).subtract(fwd.scale(wantBack));
+            placedFrame = frame;
         } catch (Throwable t) {
             broken = true;
             active = false;
@@ -201,14 +209,21 @@ public final class ShoulderCam {
         var p = event.getProjectionMatrix();
         projX = p.m00();
         projY = p.m11();
-        if (active && camPos != null && !finalWarned) {
+        // Só compara se o OHM posicionou a lente neste mesmo quadro (antes comparava com o quadro anterior nas trocas).
+        if (active && camPos != null && placedFrame == frame && samples < 3) {
             Vec3 real = event.getCamera().getPosition();
             if (real.distanceTo(camPos) > 0.05) {
-                finalWarned = true;
-                OhmMod.LOGGER.warn("[OHM] câmera de ombro: a lente final difere da pedida em {} blocos (outro mod moveu a câmera depois do OHM; EF TPS={}, alvo travado={})",
-                        String.format("%.2f", real.distanceTo(camPos)), com.ohm.compat.EpicFightBridge.tpsMode(), com.ohm.compat.EpicFightBridge.lockingOn());
+                samples++;
+                OhmMod.LOGGER.warn("[OHM] câmera de ombro, quadro {}: colisão encurtou {}; aplicada difere {}; final difere {} (EF TPS={}, alvo travado={}, visão={})",
+                        frame, dist(asked, camPos), dist(applied, camPos), dist(real, camPos), com.ohm.compat.EpicFightBridge.tpsMode(),
+                        com.ohm.compat.EpicFightBridge.lockingOn(), Minecraft.getInstance().options.getCameraType());
             }
         }
+        frame++;
+    }
+
+    private static String dist(Vec3 a, Vec3 b) {
+        return String.format("%.2f", a.distanceTo(b));
     }
 
     private static String reason(Minecraft mc) {

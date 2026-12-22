@@ -3,6 +3,7 @@ package com.ohm.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.ohm.OhmMod;
 import com.ohm.client.cinema.Cinema;
+import com.ohm.equip.Loadout;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -18,10 +19,8 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * 0.7.1 (doc 016 P2): estrutura de troca rápida entre arma principal, arma secundária e consumível, sem mover itens
- * nem perder atalhos: só muda o atalho ativo do cinto. Os papéis são lidos do próprio cinto a cada toque (a primeira
- * arma é a principal, a segunda é a secundária, o primeiro comestível/bebível é o consumível). Poção (V) e técnica
- * (G) continuam independentes. Toque = alterna principal ↔ secundária; Shift + toque = consumível.
+ * Troca rápida. Toque = principal ↔ secundária, as duas escolhidas na ficha (0.7.2, {@link Loadout}; sem escolha vale
+ * a ordem do cinto); Shift + toque = primeiro consumível do cinto. Poção (V) e técnica (G) continuam independentes.
  */
 @EventBusSubscriber(modid = OhmMod.MOD_ID, value = Dist.CLIENT)
 public final class QuickSwap {
@@ -33,30 +32,14 @@ public final class QuickSwap {
 
     private QuickSwap() {}
 
-    static boolean weapon(ItemStack s) {
-        if (s.isEmpty()) return false;
-        if (s.is(com.ohm.registry.OhmItems.ESPADA_VIAGEM.get())) return true;
-        var it = s.getItem();
-        return it instanceof net.minecraft.world.item.SwordItem || it instanceof net.minecraft.world.item.AxeItem
-                || it instanceof net.minecraft.world.item.TridentItem || it instanceof net.minecraft.world.item.ProjectileWeaponItem;
-    }
-
     static boolean consumable(ItemStack s) {
         if (s.isEmpty()) return false;
         var u = s.getUseAnimation();
         return u == net.minecraft.world.item.UseAnim.EAT || u == net.minecraft.world.item.UseAnim.DRINK;
     }
 
-    /** Atalho do cinto que faz o papel pedido, ou −1. */
-    public static int slotOf(Inventory inv, Role r) {
-        int seen = 0;
-        for (int i = 0; i < Inventory.getSelectionSize(); i++) {
-            ItemStack s = inv.items.get(i);
-            if (r == Role.CONSUMIVEL ? consumable(s) : weapon(s)) {
-                if (r != Role.SECUNDARIA || seen++ == 1) return i;
-                if (r == Role.SECUNDARIA) continue;
-            }
-        }
+    private static int consumableSlot(Inventory inv) {
+        for (int i = 0; i < Inventory.getSelectionSize(); i++) if (consumable(inv.items.get(i))) return i;
         return -1;
     }
 
@@ -67,15 +50,25 @@ public final class QuickSwap {
         while (SWAP.consumeClick()) pressed = true;
         if (!pressed || mc.player == null || mc.screen != null || Cinema.active() || InputGate.locked() || !ClientState.inCampaign()) return;
         Inventory inv = mc.player.getInventory();
-        Role want;
-        if (net.minecraft.client.gui.screens.Screen.hasShiftDown()) want = Role.CONSUMIVEL;
-        else want = inv.selected == slotOf(inv, Role.PRINCIPAL) ? Role.SECUNDARIA : Role.PRINCIPAL;
-        int slot = slotOf(inv, want);
-        if (slot < 0 && want == Role.SECUNDARIA) { want = Role.PRINCIPAL; slot = slotOf(inv, want); }
-        if (slot < 0 || slot == inv.selected) return;
-        inv.selected = slot; // o servidor recebe a troca de atalho pelo pacote vanilla de seleção
-        shown = want;
-        shownAt = mc.player.tickCount;
+        if (net.minecraft.client.gui.screens.Screen.hasShiftDown()) {
+            int slot = consumableSlot(inv);
+            if (slot < 0 || slot == inv.selected) return;
+            inv.selected = slot; // o servidor recebe a troca de atalho pelo pacote vanilla de seleção
+            show(Role.CONSUMIVEL, mc.player.tickCount);
+            return;
+        }
+        int first = Loadout.slotOf(inv, Loadout.Role.PRINCIPAL), second = Loadout.slotOf(inv, Loadout.Role.SECUNDARIA);
+        boolean toSecond = second >= 0 && (inv.selected == first || first < 0);
+        int to = toSecond ? second : first;
+        if (to < 0 || to == inv.selected) return;
+        // 0.7.2: quem troca é o servidor (0,3 s fora de golpe; durante um golpe, na recuperação).
+        net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.ohm.net.Payloads.Action("troca", 0));
+        show(toSecond ? Role.SECUNDARIA : Role.PRINCIPAL, mc.player.tickCount);
+    }
+
+    private static void show(Role r, int at) {
+        shown = r;
+        shownAt = at;
     }
 
     /** Faixa breve com o papel do item escolhido (some em 1,5 s). */
