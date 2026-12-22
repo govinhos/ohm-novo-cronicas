@@ -1,19 +1,23 @@
 package com.ohm.client.menu;
 
 import com.ohm.OhmMod;
+import com.ohm.client.cinema.Cinema;
+import com.ohm.client.ui.Serif;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractButton;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -23,23 +27,25 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Menu inicial do OHM no lugar do título do Minecraft: céu noturno, floresta em
- * silhueta, a luz de uma lanterna que atravessa a estrada, e o nome do jogo.
- * "Nova jornada" cria um mundo e começa o prólogo assim que ele abre.
+ * Menu inicial do OHM (0.7.2, doc 017): a pintura "A estrada de Eldhollow" cobre a tela sem distorcer, a marca e as
+ * opções ficam sobre o tronco escuro à esquerda. As opções são botões nativos: foco persistente, setas, Tab, Enter,
+ * clique esquerdo e narração. O foco é um losango e duas linhas finas, dentro de uma linha de largura fixa.
  * "Menu clássico" abre o título original uma vez (para manutenção).
  */
 public class OhmTitleScreen extends Screen {
-    private static final int GOLD = 0xFFC9A55A, INK = 0xFFE8DCC0, MUTED = 0xFF8F846E;
+    private static final int GOLD = 0xE9C687, IVORY = 0xF4EBD6, TEXT = 0xE2E1DA, FOCUS = 0xFFE6B9, MUTED = 0xC1C8CE;
+    private static final ResourceLocation BG = OhmMod.id("textures/gui/menu_eldhollow.png");
+    private static final int BG_W = 1672, BG_H = 941;
+    /** Centro de interesse da pintura (carroça e portão) quando a tela corta as laterais. */
+    private static final float FOCUS_X = 0.63f, FOCUS_X_TALL = 0.78f;
     private static boolean classicOnce;
-    /** Itens da campanha no topo da lista (Continuar e Novo jogo), sob o rótulo "Campanha". */
-    private int campaignItems;
 
-    private record Item(String key, Runnable action) {}
-
-    private final List<Item> items = new ArrayList<>();
-    private final long seed = 0xAE7A_0001L;
-    private long opened;
-    private int hovered = -1;
+    private final List<Row> rows = new ArrayList<>();
+    private long opened, lastRun;
+    private int focusRow = -1;
+    private int left, markBase, subBase, ruleY;
+    private float markScale;
+    private boolean compact;
 
     public OhmTitleScreen() {
         super(Component.translatable("ohm.menu.titulo"));
@@ -48,19 +54,59 @@ public class OhmTitleScreen extends Screen {
     @Override
     protected void init() {
         opened = opened == 0 ? System.currentTimeMillis() : opened;
-        items.clear();
-        Minecraft mc = Minecraft.getInstance();
+        rows.clear();
+        Minecraft mc = minecraft;
         String last = CampaignFlow.lastCampaign();
-        if (last != null) {
-            items.add(new Item("ohm.menu.continuar", () -> CampaignFlow.continueGame(this, last)));
+        List<Object[]> items = new ArrayList<>();
+        if (last != null) items.add(new Object[] {"ohm.menu.continuar", (Runnable) () -> CampaignFlow.continueGame(this, last), true});
+        items.add(new Object[] {"ohm.menu.novo_jogo", (Runnable) () -> CampaignFlow.newGame(this), true});
+        items.add(new Object[] {"ohm.menu.mundos", (Runnable) () -> mc.setScreen(new SelectWorldScreen(this)), false});
+        items.add(new Object[] {"ohm.menu.multijogador", (Runnable) () -> mc.setScreen(new JoinMultiplayerScreen(this)), false});
+        items.add(new Object[] {"ohm.menu.opcoes", (Runnable) () -> mc.setScreen(new OptionsScreen(this, mc.options)), false});
+        items.add(new Object[] {"ohm.menu.mods", (Runnable) () -> mc.setScreen(new net.neoforged.neoforge.client.gui.ModListScreen(this)), false});
+        items.add(new Object[] {"ohm.menu.sair", (Runnable) mc::stop, false});
+
+        // Primeiro encolhem os ornamentos e a marca; as ações nunca saem da tela nem invadem o rodapé.
+        int n = items.size(), footer = 18;
+        int rowH = Mth.clamp(Math.round(height * 0.062f), 15, 26);
+        markScale = Mth.clamp(Math.min(width * 0.27f / 118f, height * 0.17f / 36f), 0.45f, 2.2f);
+        int gap = Mth.clamp(height / 26, 4, 18), split = Mth.clamp(height / 60, 2, 8);
+        compact = false;
+        int free = height - footer - 8;
+        if (head(rowH, gap) + n * rowH + split > free) {
+            compact = true;
+            gap = 5;
+            split = 2;
+            markScale = Math.min(markScale, 0.6f);
+            rowH = Math.max(11, Math.min(rowH, (free - head(rowH, gap) - split) / n));
         }
-        items.add(new Item("ohm.menu.novo_jogo", () -> CampaignFlow.newGame(this)));
-        campaignItems = items.size();
-        items.add(new Item("ohm.menu.mundos", () -> mc.setScreen(new SelectWorldScreen(this))));
-        items.add(new Item("ohm.menu.multijogador", () -> mc.setScreen(new JoinMultiplayerScreen(this))));
-        items.add(new Item("ohm.menu.opcoes", () -> mc.setScreen(new OptionsScreen(this, mc.options))));
-        items.add(new Item("ohm.menu.mods", () -> mc.setScreen(new net.neoforged.neoforge.client.gui.ModListScreen(this))));
-        items.add(new Item("ohm.menu.sair", mc::stop));
+        int total = head(rowH, gap) + n * rowH + split;
+        int top = Math.max(4, (height - footer - total) / 2);
+        left = Math.round(width * 0.08f);
+        markBase = top + Math.round(36 * markScale);
+        subBase = markBase + 14;
+        ruleY = subBase + 8;
+        int rowW = Mth.clamp(Math.round(width * 0.27f), 120, Math.max(120, Math.min(300, width - left - 8)));
+        int y = top + head(rowH, gap);
+        for (int i = 0; i < n; i++) {
+            Object[] it = items.get(i);
+            Row r = new Row(left, y, rowW, rowH, Component.translatable((String) it[0]), (Runnable) it[1], (Boolean) it[2]);
+            rows.add(addRenderableWidget(r));
+            y += rowH + (it[0].equals("ohm.menu.novo_jogo") ? split : 0);
+        }
+        Component classic = Component.translatable("ohm.menu.classico");
+        int cw = font.width(Serif.of(classic, Serif.TEXT)) + 8;
+        addRenderableWidget(new Foot(width - cw - 6, height - footer + 1, cw, 14, classic));
+        if (focusRow < 0 || focusRow >= rows.size()) focusRow = 0; // Continuar se houver campanha; senão, Novo jogo
+    }
+
+    private int head(int rowH, int gap) {
+        return Math.round(36 * markScale) + 14 + (compact ? 2 : 14) + gap;
+    }
+
+    @Override
+    protected void setInitialFocus() {
+        if (focusRow >= 0 && focusRow < rows.size()) setFocused(rows.get(focusRow));
     }
 
     @Override
@@ -68,114 +114,138 @@ public class OhmTitleScreen extends Screen {
         return false;
     }
 
-    private static final ResourceLocation BG = ResourceLocation.fromNamespaceAndPath(OhmMod.MOD_ID, "textures/gui/menu_fundo.png");
-    private static final ResourceLocation LOGO = ResourceLocation.fromNamespaceAndPath(OhmMod.MOD_ID, "textures/gui/logo_ohm.png");
-    private static final int BG_W = 320, BG_H = 180;
-    /** Lanternas do fundo (mesmas coordenadas de MENU_LANTERNS no gerador). */
-    private static final int[][] LANTERNS = {{232, 70}, {112, 92}, {147, 92}};
+    /** Uma ativação por vez: nada responde enquanto um mundo carrega nem no eco de um clique duplo. */
+    private boolean refuse() {
+        long now = System.currentTimeMillis();
+        if (CampaignFlow.veiled() || now - lastRun < 400) return true;
+        lastRun = now;
+        return false;
+    }
 
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partial) {
-        float t = (System.currentTimeMillis() - opened) / 1000f;
-        // Base estática em pixel art (prancha 01), cobrindo a tela sem distorcer.
+        // Cobre a tela preservando a proporção; o corte lateral respeita a carroça e o portão.
+        boolean tall = height > width;
         float k = Math.max(width / (float) BG_W, height / (float) BG_H);
-        int dw = Math.round(BG_W * k), dh = Math.round(BG_H * k);
-        int ox = (width - dw) / 2, oy = (height - dh) / 2;
-        // Leve deriva lateral, como uma câmera parada respirando.
-        int drift = Math.round(Mth.sin(t * 0.15f) * 3);
-        g.blit(BG, ox + drift, oy, dw, dh, 0, 0, BG_W, BG_H, BG_W, BG_H);
-        // Lanternas acesas em camada própria: halo âmbar que pulsa.
-        for (int[] l : LANTERNS) {
-            int lx = ox + drift + Math.round(l[0] * k), ly = oy + Math.round(l[1] * k);
-            float pulse = 0.8f + 0.2f * Mth.sin(t * 2.3f + l[0]);
-            for (int r = 6; r >= 1; r--) {
-                int rad = Math.round(r * k * 1.4f);
-                int al = (int) ((14 + (6 - r) * 7) * pulse);
-                g.fill(lx - rad, ly - rad, lx + rad, ly + rad, (al << 24) | 0xFFBD56);
-            }
-            int c = Math.max(1, Math.round(k * 1.5f));
-            g.fill(lx - c, ly - c, lx + c, ly + c, 0xFFFFE0A0);
-        }
-        // Estrelas que cintilam por cima.
-        RandomSource r = RandomSource.create(seed);
-        for (int i = 0; i < 40; i++) {
-            int x = r.nextInt(Math.max(1, width)), y = r.nextInt(Math.max(1, height / 2));
-            float tw = Mth.sin(t * (0.6f + r.nextFloat() * 1.4f) + i);
-            if (tw > 0.6f) {
-                g.fill(x, y, x + 1, y + 1, ((int) (200 * (tw - 0.6f) / 0.4f) << 24) | 0xF5E6C3);
-            }
-        }
-        // Vinheta à esquerda para o texto.
-        g.fillGradient(0, 0, width, height, 0x10000000, 0x50000000);
-        for (int x = 0; x < width / 2; x += 2) {
-            int al = (int) (150 * (1 - x / (width / 2f)));
-            g.fill(x, 0, x + 2, height, (al << 24) | 0x050A14);
-        }
+        int dw = Mth.ceil(BG_W * k), dh = Mth.ceil(BG_H * k);
+        int ox = Math.round((width - dw) * (tall ? FOCUS_X_TALL : FOCUS_X)), oy = (height - dh) / 2;
+        g.blit(BG, ox, oy, dw, dh, 0, 0, BG_W, BG_H, BG_W, BG_H);
+        Serif.fade(g, 0, 0, Math.round(width * (tall ? 0.8f : 0.6f)), height, 0x04090F, tall ? 0.79f : 0.60f, false);
+        g.fillGradient(0, Math.round(height * 0.80f), width, height, 0x00040B12, 0xEA040B12);
+        if (tall) g.fillGradient(0, 0, width, height, 0x00040B12, 0xB0040B12);
     }
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
         super.render(g, mouseX, mouseY, partial);
-        float t = (System.currentTimeMillis() - opened) / 1000f;
-        float in = Mth.clamp(t / 1.5f, 0f, 1f);
-        int a = (int) (255 * in) << 24;
-        // Marca própria e subtítulo.
-        int lx = width / 12;
-        int ty = height / 9;
-        int scale = Math.max(1, Math.min(3, Math.round(width * 0.30f / 128)));
-        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
-        g.setColor(1f, 1f, 1f, in);
-        g.blit(LOGO, lx, ty, 128 * scale, 48 * scale, 0, 0, 128, 48, 128, 48);
-        g.setColor(1f, 1f, 1f, 1f);
-        Component sub = Component.translatable("ohm.menu.subtitulo");
-        int subX = lx + (128 * scale - font.width(sub)) / 2;
-        int subY = ty + 48 * scale + 2;
-        g.drawString(font, sub, subX, subY, a | 0xF5E6C3, true);
-        g.fill(subX - 14, subY + 12, subX + font.width(sub) + 14, subY + 13, a | 0x7D6638);
-        g.fill(lx + 64 * scale - 2, subY + 11, lx + 64 * scale + 2, subY + 14, a | 0xC5904B);
-        // Opções.
-        hovered = -1;
-        int y = subY + 24;
-        g.drawString(font, Component.translatable("ohm.menu.campanha"), lx + 2, y - 11, a | 0xC5904B, false);
-        for (int i = 0; i < items.size(); i++) {
-            Component label = Component.translatable(items.get(i).key());
-            int w = font.width(label);
-            boolean hov = mouseX >= lx && mouseX < lx + w + 16 && mouseY >= y - 2 && mouseY < y + 11;
-            if (hov) {
-                hovered = i;
-                // Losango dourado e linha sob a opção (prancha 01).
-                for (int d = 0; d < 3; d++) {
-                    g.fill(lx + 2 - d, y + 3 - (2 - d), lx + 3 + d, y + 4 + (2 - d), GOLD);
-                }
-                g.fill(lx + 10, y + 10, lx + 14 + w, y + 11, 0x90C5904B);
-            }
-            boolean camp = i < campaignItems;
-            g.drawString(font, label, lx + (hov ? 10 : 2), y, hov ? 0xFFFFF0C8 : (camp ? INK : 0xFFBFB39A), true);
-            y += i == campaignItems - 1 ? 18 : 14;
+        // Marca: marfim, serifada, com a sombra larga do estudo; subtítulo em ouro envelhecido.
+        g.pose().pushPose();
+        g.pose().translate(left, markBase - 7 * markScale, 0);
+        g.pose().scale(markScale, markScale, 1);
+        Serif.spaced(g, font, "OHM", Serif.MARK, 1.2f, 1.6f, 5, 0xB0030608, true);
+        float mw = Serif.spaced(g, font, "OHM", Serif.MARK, 0, 0, 5, 0xFF000000 | IVORY, true) * markScale;
+        g.pose().popPose();
+        String sub = Component.translatable("ohm.menu.subtitulo").getString().toUpperCase(java.util.Locale.ROOT);
+        float sw = Serif.spaced(g, font, sub, Serif.TEXT, 0, 0, 1.4f, 0, false);
+        float cx = left + Math.max(mw, sw) / 2f;
+        Serif.spaced(g, font, sub, Serif.TEXT, cx - sw / 2, subBase - 7, 1.4f, 0xFF000000 | GOLD, true);
+        if (!compact) {
+            int half = Math.round(Math.max(mw, sw) / 2f);
+            Serif.fade(g, Math.round(cx) - half, ruleY, Math.round(cx) + half, ruleY + 1, 0xB79860, 0.9f, true);
+            Serif.diamond(g, Math.round(cx), ruleY, 2, 0xFF000000 | GOLD);
         }
-        Component classic = Component.translatable("ohm.menu.classico");
-        g.drawString(font, classic, width - font.width(classic) - 6, height - 12, MUTED, false);
-        Component ver = Component.translatable("ohm.menu.versao", net.neoforged.fml.ModList.get().getModContainerById(com.ohm.OhmMod.MOD_ID)
+        Component ver = Component.translatable("ohm.menu.versao", net.neoforged.fml.ModList.get().getModContainerById(OhmMod.MOD_ID)
                 .map(c -> c.getModInfo().getVersion().toString().replace("-claude", "")).orElse("?"));
-        g.drawString(font, ver, 6, height - 12, 0xFF5F5848, false);
+        g.drawString(font, Serif.of(ver, Serif.TEXT), left, height - 13, 0xB0000000 | MUTED, false);
+        // Entrada curta do preto; com movimento reduzido a tela já nasce pronta.
+        float t = (System.currentTimeMillis() - opened) / 700f;
+        if (t < 1 && Cinema.comfort() > 0.5f) g.fill(0, 0, width, height, ((int) (255 * (1 - t)) << 24) | 0x04090F);
     }
 
     @Override
-    public boolean mouseClicked(double mx, double my, int button) {
-        if (hovered >= 0) {
-            if (hovered >= campaignItems) { // a campanha toca a fivela no próprio fluxo
-                Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 0.8f, 0.4f));
+    public void mouseMoved(double mx, double my) {
+        for (Row r : rows) if (r.isMouseOver(mx, my) && getFocused() != r) setFocused(r); // um destaque só na tela
+        super.mouseMoved(mx, my);
+    }
+
+    /** Opção do menu: largura fixa; o foco acrescenta losango, duas linhas e um lavado de ouro. */
+    private final class Row extends AbstractButton {
+        private final Runnable action;
+        private final boolean campaign;
+
+        Row(int x, int y, int w, int h, Component label, Runnable action, boolean campaign) {
+            super(x, y, w, h, label);
+            this.action = action;
+            this.campaign = campaign;
+        }
+
+        @Override
+        public void setFocused(boolean f) {
+            super.setFocused(f);
+            if (f) focusRow = rows.indexOf(this);
+        }
+
+        @Override
+        public void onPress() {
+            if (!refuse()) action.run();
+        }
+
+        @Override
+        public void playDownSound(SoundManager sounds) {
+            if (!campaign) sounds.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 0.8f, 0.4f)); // a campanha toca a fivela
+        }
+
+        @Override
+        protected void renderWidget(GuiGraphics g, int mx, int my, float pt) {
+            boolean f = isFocused();
+            boolean off = CampaignFlow.veiled();
+            int cy = getY() + height / 2;
+            if (f && !off) {
+                Serif.fade(g, getX(), getY(), getX() + width, getY() + height, 0xBD8E44, 0.28f, false);
+                Serif.fade(g, getX(), getY(), getX() + width, getY() + 1, 0xCEB37B, 0.95f, false);
+                Serif.fade(g, getX(), getY() + height - 1, getX() + width, getY() + height, 0xCEB37B, 0.95f, false);
+                Serif.diamond(g, getX() + 9, cy, 2, 0xFF000000 | GOLD);
             }
-            items.get(hovered).action().run();
-            return true;
+            float s = Mth.clamp(height / 19f, 0.75f, 1.25f);
+            g.pose().pushPose();
+            g.pose().translate(getX() + 20, cy + 4.2f * s, 0); // linha de base
+            g.pose().scale(s, s, 1);
+            Component c = Serif.of(getMessage(), Serif.MENU);
+            g.drawString(font, c, 1, -6, 0x90030608, false);
+            g.drawString(font, c, 0, -7, (off ? 0x70000000 : 0xFF000000) | (f ? FOCUS : TEXT), false);
+            g.pose().popPose();
         }
-        Component classic = Component.translatable("ohm.menu.classico");
-        if (mx > width - font.width(classic) - 8 && my > height - 14) {
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput out) {
+            defaultButtonNarrationText(out);
+        }
+    }
+
+    /** "Menu clássico" no rodapé, separado das ações da campanha. */
+    private final class Foot extends AbstractButton {
+        Foot(int x, int y, int w, int h, Component label) {
+            super(x, y, w, h, label);
+        }
+
+        @Override
+        public void onPress() {
+            if (refuse()) return;
             classicOnce = true;
-            Minecraft.getInstance().setScreen(new TitleScreen());
-            return true;
+            minecraft.setScreen(new TitleScreen());
         }
-        return super.mouseClicked(mx, my, button);
+
+        @Override
+        protected void renderWidget(GuiGraphics g, int mx, int my, float pt) {
+            boolean f = isHoveredOrFocused();
+            g.drawString(font, Serif.of(getMessage(), Serif.TEXT), getX() + 4, getY() + 4, 0xFF000000 | (f ? GOLD : MUTED), false);
+            if (f) g.fill(getX() + 4, getY() + 13, getX() + width - 4, getY() + 14, 0xFF000000 | GOLD);
+        }
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput out) {
+            defaultButtonNarrationText(out);
+        }
     }
 
     @EventBusSubscriber(modid = OhmMod.MOD_ID, value = Dist.CLIENT)
