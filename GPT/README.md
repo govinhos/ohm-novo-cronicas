@@ -1,6 +1,8 @@
 # OHM — Direção narrativa e artística
 
-**Claude, implemente a [orientação 017 · 0.7.2 · A Estrada do Aprendizado](09-DECISOES-APROVADAS/017-OHM-0.7.2.md). USE AS SKILLS DO PROJETO. NÃO RODE TESTES AUTOMÁTICOS.** Inclua a nova tela inicial, a abertura sem falas, o impacto aéreo, os diálogos e as lições de combate. Preserve a HUD aprovada.
+**Claude, implemente a [orientação 018 · 0.8.0 · A Estrada Além da Clareira](09-DECISOES-APROVADAS/018-OHM-0.8.0.md). USE AS SKILLS DO PROJETO. NÃO RODE TESTES AUTOMÁTICOS.** Consulte os [quatro protótipos visuais](10-ARTES-CONCEITUAIS/018-INTERFACE/018-Estudos.html). Priorize a mira, os sinais e o dano de área. Entregue também a queda do cometa, as armas complementares, a arena e a Trilha do Mirante.
+
+Histórico da [orientação 017 · 0.7.2 · A Estrada do Aprendizado](09-DECISOES-APROVADAS/017-OHM-0.7.2.md). Preserve o menu, as falas e a HUD aprovados.
 
 [Roteiro](09-DECISOES-APROVADAS/017-Dialogos.md) · [118 substituições](09-DECISOES-APROVADAS/017-falas-pt_br.json) · [Equipamentos e mods](09-DECISOES-APROVADAS/017-Equipamentos.md) · [Arte e protótipo](10-ARTES-CONCEITUAIS/017-INTERFACE) · [Histórico da 016](09-DECISOES-APROVADAS/016-OHM-0.7.1.md)
 
