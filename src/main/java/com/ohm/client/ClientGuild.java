@@ -33,7 +33,7 @@ public final class ClientGuild {
     public static final KeyMapping MOUNT = new KeyMapping("ohm.tecla.montaria", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_M, "ohm.tecla.categoria");
 
     private static Mastery mastery = new Mastery(new CompoundTag());
-    private static CompoundTag guild = new CompoundTag(), yard = new CompoundTag();
+    private static CompoundTag guild = new CompoundTag(), yard = new CompoundTag(), bestiary = new CompoundTag();
     /** Último ganho de experiência e quando chegou (a HUD soma os que chegam juntos). */
     private static CompoundTag gain;
     private static long gainAt;
@@ -45,6 +45,7 @@ public final class ClientGuild {
     public static Mastery mastery() { return mastery; }
     public static CompoundTag guild() { return guild; }
     public static CompoundTag yard() { return yard; }
+    public static CompoundTag bestiary() { return bestiary; }
     public static boolean inYard() { return !yard.isEmpty(); }
     public static int q1() { return guild.getInt(Guild.Q1); }
     public static int q2() { return guild.getInt(Guild.Q2); }
@@ -63,6 +64,8 @@ public final class ClientGuild {
         switch (kind) {
             case "maestria" -> mastery = new Mastery(tag);
             case "guilda" -> guild = tag;
+            case "bestiario" -> bestiary = tag;
+            case "especies" -> com.ohm.creature.Creatures.receive(tag);
             case "atlas" -> com.ohm.client.map.Tracker.atlas(tag);
             case "ganho" -> {
                 long now = System.currentTimeMillis();
@@ -109,6 +112,8 @@ public final class ClientGuild {
         mastery = new Mastery(new CompoundTag());
         guild = new CompoundTag();
         yard = new CompoundTag();
+        bestiary = new CompoundTag();
+        com.ohm.creature.Creatures.receive(new CompoundTag()); // os perfis do servidor ficam nele
         gain = null;
         yardPending = false;
     }

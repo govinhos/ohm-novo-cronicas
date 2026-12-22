@@ -438,7 +438,7 @@ public final class OhmHud {
      */
     private static void support(GuiGraphics g, Font font, ItemStack spare, int cx, int cy, float open, float a, float time) {
         float st = com.ohm.compat.EpicFightBridge.stamina();
-        boolean tired = st >= 0 && st * 100 < com.ohm.combat.Support.COST;
+        boolean tired = st >= 0 && st * 100 < com.ohm.combat.Support.cost(spare);
         int al = (int) (a * 255) << 24, gold = tired ? 0x9AA0A8 : 0xE8C060;
         g.setColor(tired ? 0.6f : 0.95f, tired ? 0.62f : 0.78f, tired ? 0.66f : 0.4f, a * (tired ? 0.2f : 0.4f + 0.12f * Mth.sin(time * 0.5f)));
         img(g, GLOW, cx - 26, cy - 26, 52, 52);
@@ -509,7 +509,7 @@ public final class OhmHud {
         // Nome da arma e da técnica, 1,5 s ao trocar, por cima do bloco.
         float age = p.tickCount + pt - armAt, a = Mth.clamp(age < 24 ? 1 : 1 - (age - 24) / 6f, 0, 1);
         if (a > 0.05f && com.ohm.client.QuickSwap.glow(pt) <= 0) {
-            String nm = held.getHoverName().getString(), tq = key + " \u00B7 " + Component.translatable(arm.techniqueKey()).getString();
+            String nm = held.getHoverName().getString(), tq = key + " \u00B7 " + Component.translatable(arm.art().key()).getString();
             int right = w - 14;
             g.drawString(font, nm, right - font.width(nm), ty - 25, Subtitles.alpha(0xF5ECD8, a), true);
             g.drawString(font, tq, right - font.width(tq), ty - 15, Subtitles.alpha(0xC8A766, a), true);

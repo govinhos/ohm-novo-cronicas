@@ -120,9 +120,10 @@ public final class LessonScreen extends Screen {
         }
         if (topic == Lesson.Topic.APOIO) { // o custo e o tempo deste personagem, e a arma que vai entrar
             int ticks = com.ohm.client.ClientGuild.mastery().has(com.ohm.progress.Node.LEITURA_1) ? 30 : com.ohm.combat.Support.WINDOW;
-            Component cost = Component.translatable("ohm.licao.apoio.custo", Math.round(com.ohm.combat.Support.COST), String.format("%.1f", ticks / 20f));
-            g.drawString(font, Serif.of(cost, Serif.TEXT), tx, y + 2, 0xFF000000 | GOLD, false);
             int slot = minecraft.player == null ? -1 : com.ohm.equip.Loadout.reserveSlot(minecraft.player.getInventory());
+            var spare = slot < 0 ? net.minecraft.world.item.ItemStack.EMPTY : minecraft.player.getInventory().items.get(slot);
+            Component cost = Component.translatable("ohm.licao.apoio.custo", Math.round(com.ohm.combat.Support.cost(spare)), String.format("%.1f", ticks / 20f));
+            g.drawString(font, Serif.of(cost, Serif.TEXT), tx, y + 2, 0xFF000000 | GOLD, false);
             if (slot >= 0) {
                 g.renderOutline(tx - 1, btnY, 20, 20, 0xFF000000 | GOLD);
                 g.renderItem(minecraft.player.getInventory().items.get(slot), tx + 1, btnY + 2);

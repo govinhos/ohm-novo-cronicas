@@ -7,18 +7,12 @@ import com.ohm.client.hud.LessonScreen;
 import com.ohm.client.hud.Subtitles;
 import com.ohm.client.ui.Folio;
 import com.ohm.client.ui.Plate;
-import com.ohm.entity.Devorador;
-import com.ohm.registry.OhmEntities;
 import com.ohm.yard.Arena;
 import com.ohm.yard.Yard;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.LivingEntity;
-import org.joml.Quaternionf;
-import org.joml.Vector3f;
 
 import java.util.List;
 
@@ -70,13 +64,7 @@ public final class YardScreen extends Folio {
     private static Yard.Mode running() { return Yard.Mode.values()[Math.floorMod(ClientGuild.yard().getInt("modo"), Yard.Mode.values().length)]; }
 
     private static boolean met(Arena.Creature c) {
-        JourneyData j = ClientState.journey();
-        return creator() || switch (c) {
-            case BONECO -> true;
-            case SILEX -> j.crawlerResolved();
-            case DEVORADOR -> j.has(JourneyData.F_BOSS_DEFEATED);
-            case JAVALI -> ClientGuild.guild().getBoolean("javali");
-        };
+        return creator() || c.species() == null || com.ohm.creature.Bestiary.trains(ClientGuild.bestiary(), c.species());
     }
 
     @Override
@@ -157,7 +145,7 @@ public final class YardScreen extends Folio {
     // ------------------------------------------------------------------ montar encontro
     private void arena(int lw) {
         if (!met(setup.creature())) setup = pick(Arena.Creature.BONECO);
-        blow = Math.min(blow, setup.creature().attacks);
+        blow = Math.min(blow, setup.creature().attacks());
         int total = Arena.Creature.values().length + Arena.FUTURE.length, row = Math.min(16, (h - 50 - 32) / total), y = top + 50;
         for (Arena.Creature c : Arena.Creature.values()) {
             Plate p = plate(left + 8, y, lw, row - 1, "ohm.arena.criatura." + c.id(), () -> { setup = pick(c); blow = 0; rebuildWidgets(); }).left().chosen(c == setup.creature());
@@ -170,7 +158,7 @@ public final class YardScreen extends Folio {
         }
         Arena.Creature c = setup.creature();
         column = 0;
-        int rows = (3 + (c.attacks > 0 ? 1 : 0) + (c.phases > 1 ? 2 : 0) + (c.max > 1 ? 1 : 0) + (creator() ? 3 : 0) + 1) / 2;
+        int rows = (3 + (c.attacks() > 0 ? 1 : 0) + (c.phases() > 1 ? 2 : 0) + (c.max > 1 ? 1 : 0) + (creator() ? 3 : 0) + 1) / 2;
         oy = top + h - 28 - rows * 17;
         pair("ohm.arena.terreno." + setup.terrain().id(), () -> {
             Arena.Terrain[] ts = Arena.Terrain.values();
@@ -179,9 +167,9 @@ public final class YardScreen extends Folio {
             change(setup.count(), ts[next], setup.phase(), setup.passive(), setup.immune(), setup.posture());
         });
         if (c.max > 1) pair("ohm.arena.quantos." + setup.count(), () -> change(setup.count() % c.max + 1, setup.terrain(), 0, setup.passive(), setup.immune(), setup.posture()));
-        if (c.attacks > 0) pair(blowKey(), () -> blow = (blow + 1) % (c.attacks + 1));
-        if (c.phases > 1) {
-            pair("ohm.arena.fase." + setup.phase(), () -> change(1, setup.terrain(), (setup.phase() + 1) % (c.phases + 1), setup.passive(), setup.immune(), setup.posture()));
+        if (c.attacks() > 0) pair(blowKey(), () -> blow = (blow + 1) % (c.attacks() + 1));
+        if (c.phases() > 1) {
+            pair("ohm.arena.fase." + setup.phase(), () -> change(1, setup.terrain(), (setup.phase() + 1) % (c.phases() + 1), setup.passive(), setup.immune(), setup.posture()));
             pair("ohm.patio.ritmo." + pace, () -> pace = (pace + 1) % 3);
         }
         pair(arms(), () -> loan = !loan);
@@ -200,7 +188,7 @@ public final class YardScreen extends Folio {
         }
         foot(in ? 3 : 1, n, "ohm.patio.sinais", () -> minecraft.setScreen(LessonScreen.review(this)));
         foot(in ? 4 : 2, n, in ? "ohm.patio.sair" : "ohm.patio.fechar", this::quit);
-        portrait = body(c);
+        portrait = com.ohm.client.ui.Figure.of(c.species() == null ? null : c.species().id());
     }
 
     private static Arena.Setup pick(Arena.Creature c) {
@@ -228,19 +216,6 @@ public final class YardScreen extends Folio {
         column++;
     }
 
-    private LivingEntity body(Arena.Creature c) {
-        if (minecraft.level == null) return null;
-        LivingEntity e = switch (c) {
-            case BONECO -> OhmEntities.BONECO.get().create(minecraft.level);
-            case SILEX -> OhmEntities.RASTEJANTE.get().create(minecraft.level);
-            case JAVALI -> OhmEntities.JAVALI.get().create(minecraft.level);
-            case DEVORADOR -> OhmEntities.DEVORADOR.get().create(minecraft.level);
-        };
-        if (e instanceof Devorador d) d.asMemory(BlockPos.ZERO, 0, 0, 1); // de pé, sem a cena de entrada
-        if (e != null) { e.setYRot(0); e.yBodyRot = e.yBodyRotO = e.yHeadRot = e.yHeadRotO = 0; }
-        return e;
-    }
-
     @Override
     public void renderBackground(GuiGraphics g, int mx, int my, float pt) {
         super.renderBackground(g, mx, my, pt);
@@ -264,14 +239,7 @@ public final class YardScreen extends Folio {
     /** Retrato, sinais da criatura e o resumo do que vai começar. */
     private void summary(GuiGraphics g) {
         int a = top + 48, b = oy - 4, pw = Math.min(74, rw / 3), px = rx + rw - pw;
-        g.fill(px, a, px + pw, b, 0x90080A10);
-        g.renderOutline(px, a, pw, b - a, RULE);
-        if (portrait != null && b - a > 24) {
-            float size = Math.min((b - a - 10) / portrait.getBbHeight(), (pw - 12) / (portrait.getBbWidth() * 1.5f));
-            g.enableScissor(px + 1, a + 1, px + pw - 1, b - 1);
-            InventoryScreen.renderEntityInInventory(g, px + pw / 2f, b - 6, size, new Vector3f(), new Quaternionf().rotationXYZ(0.2f, (float) Math.toRadians(35), (float) Math.PI), null, portrait);
-            g.disableScissor();
-        }
+        com.ohm.client.ui.Figure.draw(g, portrait, px, a, pw, b - a, RULE);
         int tw = rw - pw - 6;
         g.enableScissor(rx, a, rx + tw, b);
         int y = para(g, Component.translatable("ohm.arena.nota." + setup.creature().id()), rx, a + 2, tw, INK) + 4;

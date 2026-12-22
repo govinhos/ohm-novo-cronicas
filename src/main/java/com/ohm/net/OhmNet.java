@@ -14,7 +14,7 @@ public final class OhmNet {
     }
 
     private static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar r = event.registrar("9"); // 9 = 0.9.1: atlas, arena e lição do apoio (cliente e servidor precisam da mesma versão)
+        PayloadRegistrar r = event.registrar("10"); // 9 = 0.9.1: atlas, arena e lição do apoio (cliente e servidor precisam da mesma versão)
         r.playToServer(Payloads.TalkReq.TYPE, Payloads.TalkReq.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer sp) Journey.talkRequest(sp, p.req(), p.entity());
         }));

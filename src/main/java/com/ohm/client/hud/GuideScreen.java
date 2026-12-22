@@ -1,16 +1,24 @@
 package com.ohm.client.hud;
 
 import com.ohm.campaign.Guide;
-import com.ohm.campaign.JourneyData;
 import com.ohm.client.ClientGuild;
-import com.ohm.client.ClientState;
 import com.ohm.client.Controls;
+import com.ohm.client.ui.Figure;
 import com.ohm.client.ui.Folio;
 import com.ohm.client.ui.Serif;
+import com.ohm.creature.Bestiary;
+import com.ohm.creature.Blow;
+import com.ohm.creature.Creatures;
+import com.ohm.creature.Species;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.language.I18n;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -42,6 +50,7 @@ public final class GuideScreen extends Folio {
         }
         tx = left + lw + 20;
         tw = left + w - 14 - tx;
+        if (page == Guide.Page.CRIATURAS) beasts();
         int n = page == Guide.Page.ATAQUES || page.practice() && ClientGuild.q2() >= 2 ? 3 : 2;
         foot(0, n, "ohm.patio.fechar", this::onClose);
         foot(1, n, Controls.guideIcon() ? "ohm.guia.icone.sim" : "ohm.guia.icone.nao", () -> { Controls.flipGuideIcon(); rebuildWidgets(); });
@@ -74,10 +83,12 @@ public final class GuideScreen extends Folio {
     public void renderBackground(GuiGraphics g, int mx, int my, float pt) {
         super.renderBackground(g, mx, my, pt);
         if (pages.isEmpty()) return;
-        int a = top + 33, b = top + h - 30, y = a - scroll;
+        int a = top + (page == Guide.Page.CRIATURAS ? 51 : 33), b = top + h - 30, y = a - scroll;
         g.enableScissor(tx - 2, a, left + w, b);
-        g.drawString(font, Serif.of(Component.translatable("ohm.guia." + page.id()), Serif.TITLE), tx, y, INK, false);
-        y += 18;
+        if (page != Guide.Page.CRIATURAS) {
+            g.drawString(font, Serif.of(Component.translatable("ohm.guia." + page.id()), Serif.TITLE), tx, y, INK, false);
+            y += 18;
+        }
         if (page == Guide.Page.CRIATURAS) y = creatures(g, y);
         else for (String part : new String[] {"faz", "usar", "falha", "praticar"}) y = section(g, part, y);
         g.disableScissor();
@@ -85,17 +96,78 @@ public final class GuideScreen extends Folio {
         bar(g, left + w - 6);
     }
 
-    /** Só as criaturas que o personagem já enfrentou; as outras não deixam nem espaço em branco. */
-    private int creatures(GuiGraphics g, int y) {
-        JourneyData j = ClientState.journey();
-        if (j.crawlerResolved()) y = creature(g, "rastejante", y);
-        if (j.has(JourneyData.F_BOSS_DEFEATED)) y = creature(g, "devorador", y);
-        if (ClientGuild.guild().getBoolean("javali")) y = creature(g, "javali", y);
-        return y;
+    // ------------------------------------------------------------------ bestiário (0.9.2)
+    private static String beast = Creatures.SILEX;
+    private LivingEntity figure;
+
+    /** Botão por espécie já observada; as outras não deixam nem espaço em branco. */
+    private void beasts() {
+        List<String> known = Bestiary.PAGES.stream().filter(p -> Bestiary.knows(ClientGuild.bestiary(), p)).toList();
+        figure = null;
+        if (known.isEmpty()) return;
+        if (!known.contains(beast)) beast = known.get(0);
+        int bw = Math.min(92, (tw - (known.size() - 1) * 3) / known.size()), x = tx;
+        for (String p : known) {
+            plate(x, top + 32, bw, 15, "ohm.bestiario." + p + ".curto", () -> { beast = p; scroll = 0; rebuildWidgets(); }).chosen(p.equals(beast));
+            x += bw + 3;
+        }
+        figure = Figure.of(beast);
     }
 
-    private int creature(GuiGraphics g, String id, int y) {
-        g.drawString(font, Component.translatable("ohm.guia.criatura." + id), tx, y, GOLD, false);
-        return para(g, Subtitles.keyed("ohm.guia.criatura." + id + ".texto"), tx, y + 11, tw, INK) + 8;
+    private int creatures(GuiGraphics g, int y) {
+        CompoundTag book = ClientGuild.bestiary();
+        if (!Bestiary.knows(book, beast)) return para(g, Component.translatable("ohm.bestiario.vazio"), tx, y, tw, INK);
+        CompoundTag t = book.getCompound(beast);
+        Species s = Creatures.of(beast);
+        String k = "ohm.bestiario." + beast;
+        int pw = Math.min(84, tw * 2 / 5), nw = tw - pw - 8, y0 = y;
+        Figure.draw(g, figure, tx + nw + 8, y, pw - 4, 76, RULE);
+        g.drawString(font, Component.translatable(k), tx, y, GOLD, false);
+        y = para(g, Component.translatable(k + ".texto"), tx, y + 12, nw, INK) + 4;
+        y = Math.max(y0 + 82, para(g, Component.translatable("ohm.bestiario.habitat", Component.translatable(k + ".habitat")), tx, y, nw, MUTED) + 4);
+
+        y = head(g, "ohm.bestiario.golpes", y);
+        int seen = t.getInt(Bestiary.BLOWS);
+        boolean all = true;
+        for (int i = 1; i <= s.blows().size(); i++) {
+            if ((seen & 1 << i) == 0) { all = false; continue; }
+            Blow b = s.blow(i);
+            Component sign = Component.translatable("ohm.bestiario.sinal." + b.sign().id()).withColor(color(b.sign()));
+            y = para(g, Component.empty().append(sign).append(" ").append(Component.translatable(k + "." + b.id())), tx, y, tw, INK) + 2;
+        }
+        if (!all) y = para(g, Component.translatable("ohm.bestiario.golpes.falta"), tx, y, tw, DIM);
+        y = head(g, "ohm.bestiario.fraqueza", y + 4);
+        y = para(g, Component.translatable(t.getInt(Bestiary.OPENED) != 0 ? k + ".fraqueza" : "ohm.bestiario.fraqueza.falta"), tx, y, tw, t.getInt(Bestiary.OPENED) != 0 ? INK : DIM);
+        y = head(g, "ohm.bestiario.materiais", y + 4);
+        int loot = t.getInt(Bestiary.LOOT);
+        if (loot == 0) y = para(g, Component.translatable(s.rewards().isEmpty() ? "ohm.bestiario.materiais.treino" : "ohm.bestiario.materiais.falta"), tx, y, tw, DIM);
+        for (int i = 0; i < s.rewards().size(); i++) {
+            if ((loot & 1 << i) == 0) continue;
+            ItemStack st = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(s.rewards().get(i).item())));
+            g.renderItem(st, tx, y - 2);
+            g.drawString(font, st.getHoverName(), tx + 20, y + 3, INK, false);
+            y += 17;
+        }
+        if (beast.equals(Creatures.DEVOURER) && t.getInt(Bestiary.BEATEN) > 0) y = record(g, y + 4);
+        y = head(g, "ohm.bestiario.encontros", y + 4);
+        return para(g, Component.translatable("ohm.bestiario.contagem", t.getInt(Bestiary.MET), t.getInt(Bestiary.BEATEN), t.getInt(Bestiary.TRAINED)), tx, y, tw, INK) + 4;
+    }
+
+    /** O que Tess anotou do Núcleo fica com o viajante mesmo sem a peça; o texto diz se a original está com ele. */
+    private int record(GuiGraphics g, int y) {
+        y = head(g, "ohm.nucleo.registro", y);
+        y = para(g, Component.translatable("ohm.nucleo.registro.texto"), tx, y, tw, INK) + 2;
+        boolean here = minecraft.player != null && minecraft.player.getInventory().contains(new ItemStack(com.ohm.registry.OhmItems.NUCLEO_ECO.get()));
+        return para(g, Component.translatable(here ? "ohm.nucleo.registro.peca" : "ohm.nucleo.registro.copia"), tx, y, tw, MUTED);
+    }
+
+    private int head(GuiGraphics g, String key, int y) {
+        g.drawString(font, Component.translatable(key), tx, y, GOLD, false);
+        return y + 12;
+    }
+
+    /** A cor repete o que a palavra já diz. */
+    private static int color(Blow.Sign s) {
+        return switch (s) { case BLUE -> 0xFF7FB4FF; case RED -> 0xFFFF7A6B; case RING, FAN -> 0xFFF0B45A; case COMMON -> MUTED; };
     }
 }
