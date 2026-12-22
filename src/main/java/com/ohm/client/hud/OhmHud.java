@@ -97,7 +97,9 @@ public final class OhmHud {
         int w = g.guiWidth(), h = g.guiHeight();
         float pt = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         composition(g, font, p, w, h, pt);
-        objective(g, font, j, w);
+        boolean calm = calm(mc, p);
+        int[] box = calm && !com.ohm.client.ClientGuild.inYard() ? objective(g, font, w) : new int[] {w - 6, 6};
+        LanternHud.render(g, font, p, w, h, calm, box[0], box[1], pt);
         enemy(g, font, mc, p, w);
     }
 
@@ -511,14 +513,16 @@ public final class OhmHud {
         return left;
     }
 
-    private static void objective(GuiGraphics g, Font font, JourneyData j, int w) {
-        // Uma informação por vez: some durante falas e quando há inimigo por perto (a barra dele ocupa o alto).
-        if (Subtitles.speaking()) return;
-        Minecraft mcc = Minecraft.getInstance();
-        if (mcc.player != null && !mcc.level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, mcc.player.getBoundingBox().inflate(22),
-                e -> (e instanceof com.ohm.entity.Devorador) || (e instanceof com.ohm.entity.Rastejante r && r.state() != com.ohm.entity.Rastejante.FLEE)).isEmpty()) return;
-        String key = j.objectiveKey();
-        if (key == null) return;
+    /** Uma informação por vez: objetivo e guia somem durante falas e quando há inimigo por perto (a barra dele ocupa o alto). */
+    private static boolean calm(Minecraft mc, LocalPlayer p) {
+        return !Subtitles.speaking() && mc.level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(22),
+                e -> (e instanceof com.ohm.entity.Devorador) || (e instanceof com.ohm.entity.Rastejante r && r.state() != com.ohm.entity.Rastejante.FLEE)).isEmpty();
+    }
+
+    /** Desenha o objetivo; devolve {borda esquerda, y de baixo} para quem vem ao lado. */
+    private static int[] objective(GuiGraphics g, Font font, int w) {
+        String key = com.ohm.client.ClientGuild.objective();
+        if (key == null || key.isEmpty()) return new int[] {w - 6, 6};
         List<FormattedCharSequence> lines = font.split(Component.translatable(key), 150);
         int x = w - 162, y = 10;
         g.fill(x - 6, y - 4, w - 6, y + 12 + lines.size() * 10, 0x70080606);
@@ -529,6 +533,7 @@ public final class OhmHud {
             g.drawString(font, s, x, y, 0xFF000000 | INK, false);
             y += 10;
         }
+        return new int[] {x - 6, y + 1};
     }
 
     /**

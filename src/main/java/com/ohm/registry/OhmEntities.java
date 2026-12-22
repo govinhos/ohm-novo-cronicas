@@ -33,6 +33,15 @@ public final class OhmEntities {
             () -> EntityType.Builder.<Seat>of(Seat::new, MobCategory.MISC).sized(0.4f, 0.3f).clientTrackingRange(8)
                     .noSummon().build("assento"));
 
+    /** 0.9.0: corpo da montaria chamada; nunca é salvo (o vínculo mora no personagem). */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.ohm.mount.Bruma>> BRUMA = TYPES.register("bruma",
+            () -> EntityType.Builder.of(com.ohm.mount.Bruma::new, MobCategory.MISC).sized(1.35f, 1.7f).passengerAttachments(1.5f).clientTrackingRange(10)
+                    .noSave().noSummon().build("bruma"));
+    /** 0.9.0: boneco de armadura ajustável do Pátio da Lanterna. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.ohm.yard.Boneco>> BONECO = TYPES.register("boneco",
+            () -> EntityType.Builder.of(com.ohm.yard.Boneco::new, MobCategory.MISC).sized(0.8f, 1.9f).clientTrackingRange(8)
+                    .noSave().noSummon().build("boneco"));
+
     private OhmEntities() {}
 
     public static void init(IEventBus bus) {
@@ -44,6 +53,8 @@ public final class OhmEntities {
         event.put(RASTEJANTE.get(), Rastejante.createAttributes().build());
         event.put(DEVORADOR.get(), Devorador.createAttributes().build());
         event.put(SURVIVOR.get(), Survivor.createAttributes().build());
+        event.put(BRUMA.get(), com.ohm.mount.Bruma.createAttributes().build());
+        event.put(BONECO.get(), com.ohm.yard.Boneco.createAttributes().build());
         event.put(MORADOR.get(), com.ohm.entity.Morador.createAttributes().build());
     }
 }

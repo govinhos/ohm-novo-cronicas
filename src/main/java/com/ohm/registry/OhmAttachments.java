@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.ohm.OhmMod;
 import com.ohm.campaign.JourneyData;
 import com.ohm.profile.OhmProfile;
+import net.minecraft.nbt.CompoundTag;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -37,6 +38,17 @@ public final class OhmAttachments {
     /** 0.8.0: o que este jogador já viu e pegou na Trilha do Mirante (bits de campaign/Mirante). */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> MIRANTE = TYPES.register("mirante",
             () -> AttachmentType.builder(() -> 0).serialize(Codec.INT).copyOnDeath().build());
+    /** 0.9.0: maestria, nível e nós (progress/Mastery). */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<CompoundTag>> MASTERY = tag("maestria");
+    /** 0.9.0: capítulo da Guilda, montaria, páginas do guia e vínculo da inscrição (campaign/Guild, mount/Mounts). */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<CompoundTag>> GUILD = tag("guilda");
+    /** 0.9.0: o que o jogador tinha ao entrar no pátio. Vazio fora dele; se o jogo cair lá dentro, a entrada devolve tudo. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<CompoundTag>> YARD = tag("patio_volta");
+
+    private static DeferredHolder<AttachmentType<?>, AttachmentType<CompoundTag>> tag(String id) {
+        return TYPES.register(id, () -> AttachmentType.builder(() -> new CompoundTag()).serialize(CompoundTag.CODEC).copyOnDeath().build());
+    }
+
     /** Retorno escolhido pelo jogador: posição (BlockPos.asLong) e tipo (0 nenhum, 1 fogueira, 2 cama). */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Long>> ANCHOR = TYPES.register("anchor",
             () -> AttachmentType.builder(() -> Long.MIN_VALUE).serialize(Codec.LONG).copyOnDeath().build());

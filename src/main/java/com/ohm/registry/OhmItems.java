@@ -20,6 +20,9 @@ public final class OhmItems {
     public static final DeferredItem<com.ohm.item.LancaPatrulha> LANCA_PATRULHA = ITEMS.register("lanca_patrulha",
             () -> new com.ohm.item.LancaPatrulha(new Item.Properties().stacksTo(1).durability(420).rarity(Rarity.UNCOMMON)
                     .attributes(com.ohm.item.LancaPatrulha.attributes(false))));
+    /** 0.9.0: espada de treino do Garrick (sem inscrição). */
+    public static final DeferredItem<com.ohm.item.EspadaTreino> ESPADA_TREINO = ITEMS.register("espada_treino",
+            () -> new com.ohm.item.EspadaTreino(new Item.Properties().stacksTo(1).durability(420).attributes(EspadaViagem.attributes())));
     public static final DeferredItem<Item> PONTA_PATRULHA = ITEMS.registerSimpleItem("ponta_patrulha", new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
 
     // Materiais do Rastejante de Sílex (D-039).

@@ -91,6 +91,15 @@ public final class Subtitles {
              .replace("{ataque}", name(o.keyAttack))
              .replace("{usar}", name(o.keyUse))
              .replace("{guarda}", efMapping("guard") != null ? name(efMapping("guard")) : name(o.keyUse))
+             .replace("{apoio}", name(com.ohm.client.QuickSwap.SUPPORT))
+             .replace("{ombro}", name(com.ohm.client.ShoulderCam.SWAP))
+             .replace("{guia}", name(com.ohm.client.ClientGuild.GUIDE))
+             .replace("{montaria}", name(com.ohm.client.ClientGuild.MOUNT))
+             .replace("{ficha}", name(o.keyInventory))
+             .replace("{correr}", name(o.keySprint))
+             .replace("{descer}", name(o.keyShift))
+             .replace("{pular}", name(o.keyJump))
+             .replace("{alvo}", efKey("lock_on", "ohm.tecla.sem_alvo"))
              .replace("{tecnica}", name(com.ohm.client.OhmClient.TECHNIQUE))
              .replace("{esquiva}", efKey("dodge", "ohm.tecla.sem_esquiva"))
              .replace("{modo}", efKey("switch", "ohm.tecla.sem_modo"));
@@ -124,7 +133,7 @@ public final class Subtitles {
     private static String efKey(String part, String fallback) {
         net.minecraft.client.KeyMapping k = efMapping(part);
         if (k != null) return name(k);
-        if (com.ohm.compat.Compat.epicFight()) return part.equals("dodge") ? "[Alt esquerdo]" : "[R]"; // padrão do mod
+        if (com.ohm.compat.Compat.epicFight()) return part.equals("dodge") ? "[Alt esquerdo]" : part.equals("lock_on") ? "[X]" : "[R]"; // padrão do mod
         return Component.translatable(fallback).getString();
     }
 

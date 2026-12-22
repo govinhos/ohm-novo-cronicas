@@ -23,6 +23,7 @@ import net.neoforged.neoforge.client.event.InputEvent;
 public final class CombatIntent {
     /** Momento (tick do cliente) da última negação por falta de vigor: a HUD pisca a barra. */
     public static int deniedAt = -100;
+    public static int replyUntil = -100;
     private static int lastClick = -100, combo, dodgeAt = -100;
 
     private CombatIntent() {}
@@ -32,6 +33,11 @@ public final class CombatIntent {
         if (!event.isAttack()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || !ClientState.inCampaign() || !com.ohm.compat.Compat.epicFight()) return;
+        if (mc.player.getVehicle() instanceof com.ohm.mount.Bruma) { // sem combate montado (0.9.0)
+            event.setCanceled(true);
+            event.setSwingHand(false);
+            return;
+        }
         boolean combat = EpicFightBridge.isCombat();
         if (!combat) {
             if (mc.hitResult instanceof EntityHitResult eh && eh.getEntity() instanceof LivingEntity) {
@@ -50,9 +56,11 @@ public final class CombatIntent {
             return;
         }
         // 0.7.1 (doc 016 P1·4): o custo é o do PRÓXIMO corte do encadeamento (9, 11, 14), a mesma conta do servidor.
+        var arm = com.ohm.combat.Arms.of(mc.player.getMainHandItem());
         float st = EpicFightBridge.stamina();
         int ago = mc.player.tickCount - lastClick;
-        float cost = com.ohm.combat.Vigor.nextCost(ago, combo);
+        float cost = com.ohm.combat.Vigor.nextCost(ago, combo, arm == null ? null : arm.family(), ClientGuild.mastery().has(com.ohm.progress.Node.ESPADA_FIO));
+        if (mc.player.tickCount <= replyUntil) cost = 0; // réplica depois da defesa: o servidor também não cobra
         if (st >= 0 && st * 100f < cost) {
             event.setCanceled(true);
             event.setSwingHand(false);

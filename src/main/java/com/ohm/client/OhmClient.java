@@ -14,7 +14,6 @@ import com.ohm.OhmMod;
 import com.ohm.client.cinema.Cinema;
 import com.ohm.client.ficha.FichaScreen;
 import com.ohm.net.Payloads;
-import com.ohm.registry.OhmSounds;
 import net.minecraft.client.Camera;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -22,7 +21,6 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.DimensionSpecialEffects;
 import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
@@ -65,6 +63,8 @@ public final class OhmClient {
             event.register(DRINK);
             event.register(com.ohm.client.hud.Subtitles.ADVANCE);
             event.register(ShoulderCam.SWAP);
+            event.register(ClientGuild.GUIDE); // 0.9.0
+            event.register(ClientGuild.MOUNT);
         }
 
         /** 0.8.0: a lança troca de figura quando recebe a ponta de ferro. */
@@ -115,9 +115,7 @@ public final class OhmClient {
                 if (drinkClash) continue;
                 if (!Cinema.active() && mc.screen == null && !InputGate.locked()) PacketDistributor.sendToServer(new Payloads.Action("drink", 0));
             }
-            if (!Cinema.active() && !mc.isPaused() && mc.player.getY() > 50 && ++ambient % 240 == 1) {
-                mc.getSoundManager().play(SimpleSoundInstance.forUI(OhmSounds.FOREST_NIGHT.get(), 1f, 0.35f));
-            }
+            if (!Cinema.active() && !mc.isPaused() && mc.player.getY() > 50) com.ohm.client.sky.Ambience.tick(mc, ++ambient);
         }
 
         private static boolean clashWarned, clashFixed;
@@ -158,10 +156,23 @@ public final class OhmClient {
          */
         private static void freeOhmKeys(Minecraft mc) {
             boolean changed = false;
+            // 0.9.0: guia e montaria chegaram depois. Se a tecla delas já tem dono, quem muda são elas, nunca o outro comando.
+            for (KeyMapping mine : new KeyMapping[] {ClientGuild.GUIDE, ClientGuild.MOUNT}) {
+                if (mine.isUnbound() || !mine.isDefault()) continue;
+                for (KeyMapping k : mc.options.keyMappings) {
+                    if (k == mine || k.isUnbound() || !k.same(mine)) continue;
+                    int free = freeKey(mc, GLFW.GLFW_KEY_N, GLFW.GLFW_KEY_J, GLFW.GLFW_KEY_K, GLFW.GLFW_KEY_U, GLFW.GLFW_KEY_Y, GLFW.GLFW_KEY_I);
+                    if (free < 0) break;
+                    mine.setKey(InputConstants.Type.KEYSYM.getOrCreate(free));
+                    changed = true;
+                    OhmMod.LOGGER.info("[OHM] tecla {} movida para {} (a padrão já era de {})", mine.getName(), free, k.getName());
+                    break;
+                }
+            }
             for (KeyMapping mine : new KeyMapping[] {TECHNIQUE, ShoulderCam.SWAP, QuickSwap.SWAP, QuickSwap.SUPPORT}) {
                 if (mine.isUnbound()) continue;
                 for (KeyMapping k : mc.options.keyMappings) {
-                    if (k == mine || k == TECHNIQUE || k == ShoulderCam.SWAP || k == QuickSwap.SWAP || k == QuickSwap.SUPPORT || k == DRINK || k == mc.options.keySwapOffhand || k.isUnbound() || !k.same(mine)) continue;
+                    if (k == mine || k == TECHNIQUE || k == ShoulderCam.SWAP || k == QuickSwap.SWAP || k == QuickSwap.SUPPORT || k == DRINK || k == ClientGuild.GUIDE || k == ClientGuild.MOUNT || k == mc.options.keySwapOffhand || k.isUnbound() || !k.same(mine)) continue;
                     if (k.isDefault()) {
                         int free = freeKey(mc, GLFW.GLFW_KEY_X, GLFW.GLFW_KEY_C, GLFW.GLFW_KEY_B, GLFW.GLFW_KEY_N, GLFW.GLFW_KEY_K, GLFW.GLFW_KEY_J);
                         if (free < 0) continue;
@@ -268,7 +279,13 @@ public final class OhmClient {
 
         @Override
         public Vec3 getBrightnessDependentFogColor(Vec3 color, float brightness) {
-            return new Vec3(0.035, 0.045, 0.085);
+            return com.ohm.client.sky.CityLight.horizon(0.035f, 0.045f, 0.085f);
+        }
+
+        /** 0.9.0: a hora de Havenfall clareia o que recebe céu; a mata continua na noite dela. */
+        @Override
+        public void adjustLightmapColors(ClientLevel level, float partial, float skyDarken, float flicker, float skyLight, int blockX, int skyY, org.joml.Vector3f colors) {
+            com.ohm.client.sky.CityLight.lightmap(skyY, colors);
         }
 
         @Override
@@ -300,7 +317,10 @@ public final class OhmClient {
         @Override
         public boolean renderSky(ClientLevel level, int ticks, float partial, Matrix4f modelView, Camera camera, Matrix4f projection, boolean foggy, Runnable setupFog) {
             if (star == null) build();
-            float lvl = Cinema.starLevel(partial);
+            com.ohm.client.sky.CityLight.update(level, camera.getPosition(), partial);
+            float lvl = Cinema.starLevel(partial) * com.ohm.client.sky.CityLight.stars();
+            Vec3 low = com.ohm.client.sky.CityLight.horizon(0.05f, 0.06f, 0.11f), high = com.ohm.client.sky.CityLight.zenith(0.01f, 0.012f, 0.03f);
+            float lr = (float) low.x, lg = (float) low.y, lb = (float) low.z, hr = (float) high.x, hg = (float) high.y, hb = (float) high.z;
             PoseStack pose = new PoseStack();
             pose.mulPose(modelView);
             RenderSystem.depthMask(false);
@@ -316,10 +336,10 @@ public final class OhmClient {
             for (int i = 0; i < 16; i++) {
                 float a0 = i * Mth.TWO_PI / 16, a1 = (i + 1) * Mth.TWO_PI / 16;
                 float x0 = Mth.cos(a0) * R, z0 = Mth.sin(a0) * R, x1 = Mth.cos(a1) * R, z1 = Mth.sin(a1) * R;
-                bb.addVertex(m, x0, -10, z0).setColor(0.05f, 0.06f, 0.11f, 1f);
-                bb.addVertex(m, x1, -10, z1).setColor(0.05f, 0.06f, 0.11f, 1f);
-                bb.addVertex(m, x1 * 0.2f, R, z1 * 0.2f).setColor(0.01f, 0.012f, 0.03f, 1f);
-                bb.addVertex(m, x0 * 0.2f, R, z0 * 0.2f).setColor(0.01f, 0.012f, 0.03f, 1f);
+                bb.addVertex(m, x0, -10, z0).setColor(lr, lg, lb, 1f);
+                bb.addVertex(m, x1, -10, z1).setColor(lr, lg, lb, 1f);
+                bb.addVertex(m, x1 * 0.2f, R, z1 * 0.2f).setColor(hr, hg, hb, 1f);
+                bb.addVertex(m, x0 * 0.2f, R, z0 * 0.2f).setColor(hr, hg, hb, 1f);
             }
             float t = (ticks + partial) * 0.05f;
             for (int i = 0; i < STARS; i++) {

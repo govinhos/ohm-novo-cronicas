@@ -14,7 +14,7 @@ public final class OhmNet {
     }
 
     private static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar r = event.registrar("7"); // 7 = 0.8.0: golpe de apoio, lição âmbar e sinais sincronizados (cliente e servidor precisam da mesma versão)
+        PayloadRegistrar r = event.registrar("8"); // 8 = 0.9.0: maestria, Guilda, pátio e montaria (cliente e servidor precisam da mesma versão)
         r.playToServer(Payloads.TalkReq.TYPE, Payloads.TalkReq.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer sp) Journey.talkRequest(sp, p.req(), p.entity());
         }));
@@ -34,6 +34,8 @@ public final class OhmNet {
                 (p, ctx) -> ctx.enqueueWork(() -> com.ohm.client.ClientState.profile(p.player(), p.profile())));
         r.playToClient(Payloads.Journey.TYPE, Payloads.Journey.CODEC,
                 (p, ctx) -> ctx.enqueueWork(() -> com.ohm.client.ClientState.journey(p.data(), p.resonance(), p.potions(), p.tutorial(), p.energy())));
+        r.playToClient(Payloads.State.TYPE, Payloads.State.CODEC,
+                (p, ctx) -> ctx.enqueueWork(() -> com.ohm.client.ClientGuild.receive(p.kind(), p.tag())));
         r.playToClient(Payloads.Cine.TYPE, Payloads.Cine.CODEC,
                 (p, ctx) -> ctx.enqueueWork(() -> com.ohm.client.cinema.Cinema.play(p.name())));
         r.playToClient(Payloads.Say.TYPE, Payloads.Say.CODEC,

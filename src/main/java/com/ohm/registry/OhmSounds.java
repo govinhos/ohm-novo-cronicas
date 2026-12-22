@@ -69,6 +69,8 @@ public final class OhmSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> BIRD_CALL = reg("bird_call");
     public static final DeferredHolder<SoundEvent, SoundEvent> BIRDS_FLEE = reg("birds_flee");
     public static final DeferredHolder<SoundEvent, SoundEvent> HIGH_WIND = reg("high_wind");
+    /** 0.9.0: vozes distantes da praça de Havenfall. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> CITY_MURMUR = reg("city_murmur");
 
     /** Vozes sem palavras (gen_sounds.py): uma frase = um grupo de 2 a 4 sílabas. "_q" sobe no fim (pergunta). */
     public static final String[] VOICES = {"hale", "tess", "tessa", "grave", "media", "aguda"};

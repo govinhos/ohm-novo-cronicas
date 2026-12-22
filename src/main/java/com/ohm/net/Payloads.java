@@ -138,6 +138,21 @@ public final class Payloads {
         }
     }
 
+    /**
+     * 0.9.0: servidor → dono: cópia de um conjunto de dados que só a ficha, a HUD ou o pátio mostram. Um formato só para
+     * todos ("maestria", "guilda", "ganho", "patio", "relatorio"); vai quando muda, nunca por tick.
+     */
+    public record State(String kind, net.minecraft.nbt.CompoundTag tag) implements CustomPacketPayload {
+        public static final Type<State> TYPE = typeOf("state");
+        public static final StreamCodec<ByteBuf, State> CODEC = StreamCodec.composite(
+                ByteBufCodecs.stringUtf8(16), State::kind, ByteBufCodecs.COMPOUND_TAG, State::tag, State::new);
+
+        @Override
+        public Type<State> type() {
+            return TYPE;
+        }
+    }
+
     /** Servidor → dono: conversa aberta com um NPC (entity = id da entidade) ou encerrada (entity = -1). */
     public record Talk(int session, int entity) implements CustomPacketPayload {
         public static final Type<Talk> TYPE = typeOf("talk");
