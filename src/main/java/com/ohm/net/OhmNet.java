@@ -14,7 +14,7 @@ public final class OhmNet {
     }
 
     private static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar r = event.registrar("8"); // 8 = 0.9.0: maestria, Guilda, pátio e montaria (cliente e servidor precisam da mesma versão)
+        PayloadRegistrar r = event.registrar("9"); // 9 = 0.9.1: atlas, arena e lição do apoio (cliente e servidor precisam da mesma versão)
         r.playToServer(Payloads.TalkReq.TYPE, Payloads.TalkReq.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer sp) Journey.talkRequest(sp, p.req(), p.entity());
         }));
@@ -24,6 +24,9 @@ public final class OhmNet {
             if (ctx.player() instanceof ServerPlayer sp) {
                 Journey.onAction(sp, p.action(), p.arg());
             }
+        }));
+        r.playToServer(Payloads.MarkEdit.TYPE, Payloads.MarkEdit.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof ServerPlayer sp) com.ohm.campaign.Atlas.mark(sp, p);
         }));
         r.playToServer(Payloads.SaveProfile.TYPE, Payloads.SaveProfile.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer sp) {

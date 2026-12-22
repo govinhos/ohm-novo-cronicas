@@ -47,6 +47,9 @@ import java.util.UUID;
 @EventBusSubscriber(modid = OhmMod.MOD_ID)
 public final class Guild {
     public static final String Q1 = "q1", Q2 = "q2", HALE = "hale";
+    /** Lição do golpe de apoio: 1 apresentada, 2 dispensada, 4 feita (0.9.1). */
+    public static final String SUPPORT = "licao_apoio";
+    public static final int SHOWN = 1, SKIPPED = 2, LEARNED = 4;
     private static final String BRIEF = "ohm_breve", WAIT = "ohm_manha";
 
     /** Figurantes de uma cena, por jogador: saem quando ela acaba, e nunca são salvos. */
@@ -62,6 +65,7 @@ public final class Guild {
     public static void sync(ServerPlayer sp) {
         CompoundTag t = tag(sp).copy();
         if (sp.server.getLevel(Layout.ELDHOLLOW) instanceof ServerLevel lvl && q1(sp) > 0) t.putLong("origem", City.of(lvl).origin());
+        t.putBoolean("criador", com.ohm.yard.Arena.creator(sp));
         PacketDistributor.sendToPlayer(sp, new Payloads.State("guilda", t));
     }
 
@@ -131,6 +135,7 @@ public final class Guild {
         e.setYBodyRot(yaw);
         e.setYHeadRot(yaw);
         e.getPersistentData().putBoolean(BRIEF, true);
+        if (e instanceof Survivor s) s.brief(true);
         lvl.addFreshEntity(e);
         extras.computeIfAbsent(sp.getUUID(), k -> new ArrayList<>()).add(e);
     }
@@ -191,7 +196,7 @@ public final class Guild {
         JourneyData d = Journey.data(sp);
         String s = "ohm.npc.serah";
         if (!Talk.begin(sp, serah, () -> registered(sp))) return false;
-        say(sp, s, "ohm.fala.serah.nome", "%ohm.fala.serah.nome.j", "ohm.fala.serah.pena");
+        say(sp, s, "ohm.fala.serah.caravana", "%ohm.fala.serah.caravana.j", "ohm.fala.serah.tremores");
         if (d.has(JourneyData.F_RESCUED)) {
             say(sp, "ohm.npc.ferido", "ohm.fala.q01.resgate.1");
             say(sp, s, "ohm.fala.q01.resgate.2");
@@ -215,7 +220,8 @@ public final class Guild {
         ServerLevel lvl = sp.serverLevel();
         actor(sp, lvl, Survivor.Role.GARRICK, new Vec3(City.hall().cx() + 0.5, City.hall().base() + 1, City.hall().z1() - 0.5), 180);
         say(sp, "ohm.npc.serah", "@vidro", "@pausa:14", "@vidro", "@pausa:26", "@terceira", "@pausa:20",
-                "ohm.fala.serah.martelo", "@pausa:16", "ohm.fala.serah.canecas", "ohm.fala.serah.hale");
+                "ohm.fala.serah.martelo", "@pausa:16", "ohm.fala.serah.canecas",
+                "ohm.fala.serah.patrulha", "%ohm.fala.serah.patrulha.j", "ohm.fala.serah.hale", "ohm.fala.serah.garrick");
     }
 
     private static void registered(ServerPlayer sp) {
@@ -223,6 +229,7 @@ public final class Guild {
         if (q1(sp) != 2) return;
         City.consequence(sp.serverLevel(), Journey.data(sp));
         step(sp, Q1, 3);
+        Atlas.discover(sp, Place.GUILDA, Place.ESTABULO, Place.PATIO); // ela disse onde ficam: o mapa mostra
         Progress.milestone(sp, "registro", 20);
         City.cast(sp.serverLevel(), sp);
     }
@@ -230,7 +237,7 @@ public final class Guild {
     private static boolean serah(ServerPlayer sp, Survivor who) {
         JourneyData d = Journey.data(sp);
         String about = d.has(JourneyData.F_RESCUED) ? "resgate" : d.has(JourneyData.F_WRECK_MARKED) ? "marca" : "maca";
-        if (q1(sp) == 3) return lines(sp, who, null, "ohm.fala.serah.espera");
+        if (q1(sp) == 3) return lines(sp, who, null, tag(sp).getBoolean(HALE) ? "ohm.fala.serah.espera.garrick" : "ohm.fala.serah.espera");
         if (!lines(sp, who, null, Talk.variant(sp, 2) == 0 ? "ohm.fala.serah.depois." + about : "ohm.fala.serah.estrada")) return false;
         Talk.ask(sp, 12, opt -> {
             if (opt == 0) say(sp, "ohm.npc.serah", "%ohm.pergunta.serah.batida", "ohm.fala.serah.batida");
@@ -249,7 +256,8 @@ public final class Guild {
                 sync(sp);
                 Progress.milestone(sp, "bruma", 10);
                 Journey.say(sp, 1, "", "ohm.dica.bruma");
-            }, "ohm.fala.hale.egua.1", "%ohm.fala.hale.egua.j", "ohm.fala.hale.egua.2", "ohm.fala.hale.egua.3");
+            }, "ohm.fala.hale.egua.1", "%ohm.fala.hale.egua.j", "ohm.fala.hale.egua.2", "ohm.fala.hale.egua.3", "ohm.fala.hale.egua.4",
+                    q1(sp) == 3 ? "ohm.fala.hale.garrick" : "ohm.fala.hale.estrada");
         }
         if (!lines(sp, who, null, "ohm.fala.hale.estabulo." + (1 + Talk.variant(sp, 2)))) return false;
         Talk.ask(sp, 13, opt -> { if (opt < 3) { Mounts.saddle(sp, opt); say(sp, "ohm.npc.hale", "ohm.fala.hale.manta"); } },
@@ -261,23 +269,14 @@ public final class Guild {
         String g = "ohm.npc.garrick";
         if (q1(sp) < 3) return lines(sp, who, null, "ohm.fala.garrick.registro");
         if (q1(sp) == 3) {
-            // Ele comenta o que viu nas mãos do viajante: o que a estrada ensinou, não uma pontuação.
-            return lines(sp, who, () -> {
-                if (q1(sp) != 3) return;
-                step(sp, Q1, 4);
-                Progress.milestone(sp, "q01", 50);
-                Journey.say(sp, 1, "", "ohm.dica.q02");
-            }, "ohm.fala.garrick.1", "%ohm.fala.garrick.1j", "ohm.fala.garrick." + read(sp), "ohm.fala.garrick.2", "ohm.fala.garrick.3");
+            // Uma conversa só: ele comenta o que viu nas mãos do viajante, explica o pátio e já oferece a lição e a prova.
+            if (!lines(sp, who, () -> met(sp), "ohm.fala.garrick.1", "%ohm.fala.garrick.1j", "ohm.fala.garrick." + read(sp), "ohm.fala.garrick.2", "ohm.fala.garrick.3", "ohm.fala.garrick.4")) return false;
+            offer(sp, 0);
+            return true;
         }
         if (q2(sp) == 0) {
-            boolean brief = basics(sp);
-            if (!lines(sp, who, null, brief ? "ohm.fala.garrick.prova.curta" : "ohm.fala.garrick.prova", "ohm.fala.garrick.prova.2")) return false;
-            Talk.ask(sp, 14, opt -> {
-                if (opt == 0) {
-                    say(sp, g, "ohm.fala.garrick.prova.vai");
-                    Talk.onEnd(sp, () -> Yard.enter(sp, brief ? Yard.Mode.TRIAL_SHORT : Yard.Mode.TRIAL));
-                } else say(sp, g, "ohm.fala.garrick.prova.depois");
-            }, "ohm.fala.garrick.op.prova", "ohm.escolha.sair");
+            if (!lines(sp, who, null, learned(sp) ? "ohm.fala.garrick.prova" : "ohm.fala.garrick.4")) return false;
+            offer(sp, 0);
             return true;
         }
         if (q2(sp) == 1) {
@@ -289,8 +288,75 @@ public final class Guild {
                 Journey.say(sp, 1, "", "ohm.dica.arvores");
             }, "ohm.fala.garrick.fim.1", "%ohm.fala.garrick.fim.j", "ohm.fala.garrick.fim.2", "ohm.fala.garrick.fim.3");
         }
-        return lines(sp, who, () -> PacketDistributor.sendToPlayer(sp, new Payloads.State("patio_abrir", new CompoundTag())),
-                "ohm.fala.garrick.patio." + (1 + Talk.variant(sp, 3)));
+        Runnable panel = () -> PacketDistributor.sendToPlayer(sp, new Payloads.State("patio_abrir", new CompoundTag()));
+        if (tag(sp).getInt(SUPPORT) == 0) { // campanha começada antes da 0.9.1: a lição é oferecida uma vez
+            if (!lines(sp, who, null, "ohm.fala.garrick.apoio.oferta")) return false;
+            Talk.ask(sp, 16, opt -> {
+                if (opt == 0) lesson(sp);
+                else { mark(sp, SKIPPED); if (opt == 1) Talk.onEnd(sp, panel); }
+            }, "ohm.fala.garrick.op.aprender", "ohm.fala.garrick.op.patio", "ohm.fala.garrick.op.depois");
+            return true;
+        }
+        return lines(sp, who, panel, "ohm.fala.garrick.patio." + (1 + Talk.variant(sp, 3)));
+    }
+
+    /** Primeira conversa com Garrick terminada: a Q01 fecha uma vez, seja qual for a opção escolhida. */
+    private static void met(ServerPlayer sp) {
+        if (q1(sp) != 3) return;
+        step(sp, Q1, 4);
+        Progress.milestone(sp, "q01", 50);
+    }
+
+    /** Aprender, começar a prova, entender o pátio ou voltar depois, sem precisar clicar nele de novo. */
+    private static void offer(ServerPlayer sp, int times) {
+        String g = "ohm.npc.garrick";
+        Talk.ask(sp, 14, opt -> {
+            switch (opt) {
+                case 0 -> lesson(sp);
+                case 1 -> {
+                    // O que vence, o que perde e quanto dura, antes de confirmar.
+                    boolean brief = basics(sp);
+                    say(sp, g, brief ? "ohm.fala.garrick.prova.curta" : "ohm.fala.garrick.prova.longa", "ohm.fala.garrick.prova.2", "ohm.fala.garrick.prova.3");
+                    Talk.ask(sp, 15, go -> {
+                        if (go == 0) {
+                            say(sp, g, "ohm.fala.garrick.prova.vai");
+                            Talk.onEnd(sp, () -> { met(sp); Yard.enter(sp, brief ? Yard.Mode.TRIAL_SHORT : Yard.Mode.TRIAL); });
+                        } else say(sp, g, "ohm.fala.garrick.prova.depois");
+                    }, "ohm.fala.garrick.op.confirmar", "ohm.fala.garrick.op.ainda");
+                }
+                case 2 -> {
+                    say(sp, g, "ohm.fala.garrick.lugar.1", "ohm.fala.garrick.lugar.2");
+                    if (times < 3) offer(sp, times + 1);
+                }
+                default -> say(sp, g, "ohm.fala.garrick.prova.depois");
+            }
+        }, "ohm.fala.garrick.op.aprender", "ohm.fala.garrick.op.prova", "ohm.fala.garrick.op.lugar", "ohm.fala.garrick.op.depois");
+    }
+
+    /** Lição do golpe de apoio: ele explica, o pátio demonstra. Sem reserva, a arma sai do suporte emprestada. */
+    private static void lesson(ServerPlayer sp) {
+        String g = "ohm.npc.garrick";
+        say(sp, g, "ohm.fala.garrick.apoio.1", "ohm.fala.garrick.apoio.2", com.ohm.combat.Support.ready(sp) ? "ohm.fala.garrick.apoio.vai" : "ohm.fala.garrick.apoio.empresta");
+        Talk.onEnd(sp, () -> { met(sp); mark(sp, SHOWN); Yard.enter(sp, Yard.Mode.APOIO); });
+    }
+
+    /** Criatura observada fora da campanha (Arena): abre a página dela no guia, sem render mais nada. */
+    public static void met(ServerPlayer sp, String creature) {
+        if (tag(sp).getBoolean(creature)) return;
+        tag(sp).putBoolean(creature, true);
+        sync(sp);
+    }
+
+    public static boolean knows(ServerPlayer sp, String creature) { return tag(sp).getBoolean(creature); }
+
+    public static boolean learned(ServerPlayer sp) { return (tag(sp).getInt(SUPPORT) & LEARNED) != 0; }
+
+    /** Guarda separadamente que a lição foi apresentada, dispensada ou feita. */
+    public static void mark(ServerPlayer sp, int bit) {
+        int v = tag(sp).getInt(SUPPORT);
+        if ((v & bit) == bit) return;
+        tag(sp).putInt(SUPPORT, v | bit);
+        sync(sp);
     }
 
     /** O que o viajante demonstrou na estrada (anexo do tutorial): guarda, esquiva ou corte. */
@@ -299,7 +365,7 @@ public final class Guild {
         return (t & Tutorial.PARRY_DEMO) != 0 ? "leu.aparo" : (t & Tutorial.ROLL_DEMO) != 0 ? "leu.esquiva" : "leu.corte";
     }
 
-    private static boolean basics(ServerPlayer sp) {
+    public static boolean basics(ServerPlayer sp) {
         int all = Tutorial.CUT_DEMO | Tutorial.ROLL_DEMO | Tutorial.PARRY_DEMO;
         return (sp.getData(OhmAttachments.TUTORIAL) & all) == all;
     }

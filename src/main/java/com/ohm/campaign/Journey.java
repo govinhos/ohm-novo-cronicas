@@ -96,6 +96,7 @@ public final class Journey {
             }
             return;
         }
+        if (action.startsWith("seguir:")) { Atlas.follow(sp, action.substring(7)); return; }
         switch (action) {
             case "start" -> {
                 if (d.stage() == JourneyData.NONE) {
@@ -143,6 +144,8 @@ public final class Journey {
             case "experimentar" -> com.ohm.yard.Yard.tryNode(sp, arg);
             case "patio" -> com.ohm.yard.Yard.request(sp, arg);
             case "patio_repetir" -> com.ohm.yard.Yard.restart(sp);
+            case "patio_seguir" -> com.ohm.yard.Yard.proceed(sp);
+            case "patio_limpar" -> { if (com.ohm.yard.Yard.in(sp)) com.ohm.yard.Yard.empty(sp); }
             case "patio_sair" -> com.ohm.yard.Yard.leave(sp);
             case "montaria" -> com.ohm.mount.Mounts.call(sp);
             case "recuperar" -> com.ohm.equip.Loadout.recover(sp);

@@ -44,6 +44,8 @@ public final class OhmAttachments {
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<CompoundTag>> GUILD = tag("guilda");
     /** 0.9.0: o que o jogador tinha ao entrar no pátio. Vazio fora dele; se o jogo cair lá dentro, a entrada devolve tudo. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<CompoundTag>> YARD = tag("patio_volta");
+    /** 0.9.1: lugares descobertos, marcas pessoais e o que o jogador segue no mapa (campaign/Atlas). */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<CompoundTag>> ATLAS = tag("atlas");
 
     private static DeferredHolder<AttachmentType<?>, AttachmentType<CompoundTag>> tag(String id) {
         return TYPES.register(id, () -> AttachmentType.builder(() -> new CompoundTag()).serialize(CompoundTag.CODEC).copyOnDeath().build());

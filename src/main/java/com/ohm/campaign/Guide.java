@@ -9,10 +9,10 @@ import net.minecraft.nbt.CompoundTag;
 public final class Guide {
     /** Só acrescente no fim: o ordinal é gravado nas páginas lidas. */
     public enum Page {
-        CONTROLES, COMBATE, ATAQUES, EQUIPAMENTOS, POCOES, MAESTRIAS, HABILIDADES, MONTARIA, EXPLORACAO, CRIATURAS;
+        CONTROLES, COMBATE, ATAQUES, EQUIPAMENTOS, POCOES, MAESTRIAS, HABILIDADES, MONTARIA, EXPLORACAO, CRIATURAS, APOIO, MAPA;
         public String id() { return name().toLowerCase(java.util.Locale.ROOT); }
         /** Esta página tem exercício no pátio? */
-        public boolean practice() { return this == COMBATE || this == ATAQUES || this == HABILIDADES; }
+        public boolean practice() { return this == APOIO || this == COMBATE || this == ATAQUES || this == HABILIDADES; }
     }
 
     private Guide() {}
@@ -20,14 +20,15 @@ public final class Guide {
     public static boolean open(Page p, JourneyData d, int tutorial, CompoundTag guild) {
         int q1 = guild.getInt(Guild.Q1), q2 = guild.getInt(Guild.Q2);
         return switch (p) {
-            case CONTROLES, EXPLORACAO -> d.stage() >= JourneyData.FREE;
+            case CONTROLES, EXPLORACAO, MAPA -> d.stage() >= JourneyData.FREE;
             case COMBATE, EQUIPAMENTOS -> d.has(JourneyData.F_GOT_SWORD);
             case ATAQUES -> (tutorial & (com.ohm.combat.Lesson.BLUE_SEEN | com.ohm.combat.Lesson.RED_SEEN | com.ohm.combat.Lesson.AMBER_SEEN)) != 0;
             case POCOES -> d.has(JourneyData.F_TALKED_TESSA);
+            case APOIO -> (tutorial & com.ohm.combat.Lesson.SUPPORT_SEEN) != 0 || guild.getInt(Guild.SUPPORT) != 0;
             case MAESTRIAS -> q1 >= 4;
             case HABILIDADES -> q2 >= 2;
             case MONTARIA -> guild.getBoolean(Guild.HALE);
-            case CRIATURAS -> d.crawlerResolved() || d.has(JourneyData.F_BOSS_DEFEATED);
+            case CRIATURAS -> d.crawlerResolved() || d.has(JourneyData.F_BOSS_DEFEATED) || guild.getBoolean("javali");
         };
     }
 

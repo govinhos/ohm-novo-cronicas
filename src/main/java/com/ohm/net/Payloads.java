@@ -153,6 +153,19 @@ public final class Payloads {
         }
     }
 
+    /** 0.9.1: cliente → servidor: criar (id 0), editar ou apagar uma marca do mapa. O servidor confere tudo (campaign/Atlas). */
+    public record MarkEdit(int id, boolean remove, int x, int z, int icon, String name) implements CustomPacketPayload {
+        public static final Type<MarkEdit> TYPE = typeOf("mark_edit");
+        public static final StreamCodec<ByteBuf, MarkEdit> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, MarkEdit::id, ByteBufCodecs.BOOL, MarkEdit::remove, ByteBufCodecs.VAR_INT, MarkEdit::x,
+                ByteBufCodecs.VAR_INT, MarkEdit::z, ByteBufCodecs.VAR_INT, MarkEdit::icon, ByteBufCodecs.stringUtf8(32), MarkEdit::name, MarkEdit::new);
+
+        @Override
+        public Type<MarkEdit> type() {
+            return TYPE;
+        }
+    }
+
     /** Servidor → dono: conversa aberta com um NPC (entity = id da entidade) ou encerrada (entity = -1). */
     public record Talk(int session, int entity) implements CustomPacketPayload {
         public static final Type<Talk> TYPE = typeOf("talk");

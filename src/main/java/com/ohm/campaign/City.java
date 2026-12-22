@@ -33,7 +33,7 @@ import net.minecraft.world.phys.Vec3;
  * da Q01. Quem anda, quem dorme e a luz da manhã derivam dele; nada é simulado com a cidade descarregada.</p>
  */
 public final class City extends SavedData {
-    public static final int CITY_VERSION = 1, PHASE_TICKS = 6000;
+    public static final int CITY_VERSION = 2, PHASE_TICKS = 6000;
     public static final int DAWN = 0, NOON = 1, DUSK = 2, NIGHT = 3;
     /** Consequências do prólogo visíveis na cidade (soma do que os jogadores deste mundo fizeram). */
     public static final int RESCUED = 1, MARKED = 2, LEFT = 4;
@@ -41,6 +41,8 @@ public final class City extends SavedData {
 
     private int version, shown;
     private long origin = -1;
+    /** Identidade deste mundo: o desenho do mapa de um mundo nunca aparece em outro com o mesmo nome (0.9.1). */
+    private String world = "";
 
     private static final SavedData.Factory<City> FACTORY = new SavedData.Factory<>(City::new, City::load, null);
 
@@ -51,6 +53,7 @@ public final class City extends SavedData {
         c.version = t.getInt("versao");
         c.shown = t.getInt("marcas");
         c.origin = t.contains("origem") ? t.getLong("origem") : -1;
+        c.world = t.getString("mundo");
         return c;
     }
 
@@ -59,11 +62,17 @@ public final class City extends SavedData {
         t.putInt("versao", version);
         t.putInt("marcas", shown);
         t.putLong("origem", origin);
+        t.putString("mundo", world);
         return t;
     }
 
     // ------------------------------------------------------------------ relógio
     public long origin() { return origin; }
+
+    String world() {
+        if (world.isEmpty()) { world = java.util.UUID.randomUUID().toString(); setDirty(); }
+        return world;
+    }
 
     public static int phase(long origin, long now) { return origin < 0 ? NIGHT : (int) Math.floorMod((now - origin) / PHASE_TICKS, 4L); }
 
@@ -91,6 +100,8 @@ public final class City extends SavedData {
     public static Vec3 serah() { Hall h = hall(); return new Vec3(h.cx() + 0.5, h.base() + 1, h.z0() + 2.5); }
     public static Vec3 door() { Hall h = hall(); return new Vec3(h.cx() + 0.5, h.base() + 1, h.z1() + 3.5); }
     public static Vec3 garrick() { int[] y = yard(); return new Vec3(yardGate() + 3.5, Layout.GROUND, y[1] + 2.5); }
+    /** Entrada do pátio: o vão sob o arco. */
+    public static Vec3 gate() { return new Vec3(yardGate() + 0.5, Layout.GROUND, yard()[1] + 0.5); }
     /** Estábulo: a frente aberta, onde Hale espera e Bruma descansa. */
     public static Vec3 stable() {
         return Havenfall.walled() ? new Vec3(Layout.HAVENFALL_X + 50.5, Layout.GROUND, Havenfall.cz() + 36.5) : new Vec3(yard()[2] - 3.5, Layout.GROUND, yard()[1] - 1.5);
@@ -125,7 +136,11 @@ public final class City extends SavedData {
     }
     static void sign(int x, int y, int z, float rot, String... keys) {
         set(x, y, z, Blocks.DARK_OAK_SIGN.defaultBlockState().setValue(BlockStateProperties.ROTATION_16, Mth.floor(rot * 16 / 360 + 0.5) & 15));
-        if (!(w.getBlockEntity(new BlockPos(x, y, z)) instanceof SignBlockEntity s)) return;
+        write(new BlockPos(x, y, z), keys);
+    }
+
+    private static void write(BlockPos p, String... keys) {
+        if (!(w.getBlockEntity(p) instanceof SignBlockEntity s)) return;
         SignText t = new SignText();
         for (int i = 0; i < keys.length && i < 4; i++) t = t.setMessage(i, Component.translatable(keys[i]));
         s.setText(t, true);
@@ -142,16 +157,19 @@ public final class City extends SavedData {
             Hall h = hall();
             for (int cx = Layout.HAVENFALL_X >> 4; cx <= h.x1() + 16 >> 4; cx++)
                 for (int k = Havenfall.cz() - 40 >> 4; k <= Havenfall.cz() + 56 >> 4; k++) lvl.getChunk(cx, k);
-            guild(h);
-            yardBench();
-            stableStall();
-            apothecary();
-            plaza();
-            merrow();
+            if (c.version < 1) { // cidade nova ou anterior à 0.9.0; numa já completada nada disto roda de novo
+                guild(h);
+                yardBench();
+                stableStall();
+                apothecary();
+                plaza();
+                merrow();
+            }
+            yardFront(); // 0.9.1: só acrescenta, e só onde está livre
             w = null;
             c.version = CITY_VERSION;
             c.setDirty();
-            OhmMod.LOGGER.info("[OHM] Havenfall completada para a 0.9.0 (traçado {}) em {} ms", Layout.VERSION, (System.nanoTime() - t0) / 1_000_000);
+            OhmMod.LOGGER.info("[OHM] Havenfall completada para a 0.9.1 (traçado {}) em {} ms", Layout.VERSION, (System.nanoTime() - t0) / 1_000_000);
         }
         if (c.origin < 0) { c.origin = lvl.getGameTime(); c.setDirty(); }
     }
@@ -212,6 +230,156 @@ public final class City extends SavedData {
         set(x + 2, y, a[1] + 1, face(Blocks.GRINDSTONE, Direction.SOUTH).setValue(BlockStateProperties.ATTACH_FACE, net.minecraft.world.level.block.state.properties.AttachFace.FLOOR));
         sign(yardGate() - 2, y, a[1] - 1, 180, "ohm.placa.patio.1", "ohm.placa.patio.2");
         for (int k = -1; k <= 1; k++) set(yardGate() + k, y, a[1], Blocks.AIR);
+    }
+
+    // ------------------------------------------------------------------ 0.9.1: o pátio se anuncia de longe
+    /** Coloca só no vazio, em planta rasteira ou na cerca que a própria cidade pôs ali: obra de jogador fica como está. */
+    private static boolean soft(int x, int y, int z, BlockState s) {
+        BlockState now = w.getBlockState(new BlockPos(x, y, z));
+        if (!now.canBeReplaced() && !now.is(Blocks.DARK_OAK_FENCE)) return false;
+        set(x, y, z, s);
+        return true;
+    }
+
+    /**
+     * Entrada reconhecível da rua: arco alto com estandartes azuis, espadas cruzadas e o nome; cerca embandeirada,
+     * lanternas nos cantos, bonecos de armadura, suportes com armas, caminho aberto e placas nos cruzamentos.
+     */
+    private static void yardFront() {
+        int[] a = yard();
+        int gx = yardGate(), z0 = a[1], y = Layout.GROUND;
+        BlockState post = Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState(), beam = post.setValue(BlockStateProperties.AXIS, Direction.Axis.X);
+        for (int s = -1; s <= 1; s += 2) {
+            for (int k = 0; k < 4; k++) soft(gx + s * 2, y + k, z0, post);
+            soft(gx + s * 2, y + 2, z0 - 1, face(Blocks.BLUE_WALL_BANNER, Direction.NORTH));
+            soft(gx + s * 2, y + 2, z0 + 1, face(Blocks.BLUE_WALL_BANNER, Direction.SOUTH));
+            soft(gx + s, y + 3, z0, Blocks.LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true));
+        }
+        for (int dx = -3; dx <= 3; dx++) soft(gx + dx, y + 4, z0, beam);
+        for (int dx = -1; dx <= 1; dx++) for (int k = 5; k <= 6; k++) soft(gx + dx, y + k, z0, Blocks.DARK_OAK_PLANKS.defaultBlockState());
+        if (soft(gx, y + 4, z0 - 1, face(Blocks.DARK_OAK_WALL_SIGN, Direction.NORTH))) write(new BlockPos(gx, y + 4, z0 - 1), "ohm.placa.lanterna.1", "ohm.placa.lanterna.2");
+        for (var old : w.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, new AABB(a[0] - 2, y - 1, a[1] - 3, a[2] + 3, y + 9, a[3] + 3), e -> e.getTags().contains(PROP))) old.discard();
+        // Espadas cruzadas nos dois lados do painel: o mesmo desenho virado forma o X.
+        for (int s = -1; s <= 1; s += 2) for (int flip = 0; flip < 2; flip++) prop("ohm:espada_viagem", gx + 0.5, y + 6, z0 + 0.5 + s * (0.56 + flip * 0.03), 1.7f, flip == 1, 0);
+        // Estandartes na cerca, a cada quatro passos, e lanterna em mourão nos quatro cantos.
+        for (int x = a[0] + 2; x < a[2]; x += 4) if (Math.abs(x - gx) > 3) {
+            soft(x, y + 1, z0, Blocks.BLUE_BANNER.defaultBlockState().setValue(BlockStateProperties.ROTATION_16, 8));
+            soft(x, y + 1, a[3], Blocks.BLUE_BANNER.defaultBlockState());
+        }
+        for (int x : new int[] {a[0], a[2]}) for (int z : new int[] {z0, a[3]}) {
+            for (int k = 0; k < 3; k++) soft(x, y + k, z, post);
+            soft(x, y + 3, z, Blocks.LANTERN.defaultBlockState());
+        }
+        // Bonecos de treino com a túnica da Guilda; nada pode ser tirado deles.
+        for (int i = 0; i < 2; i++) stand(a[0] + 3.5 + i * 2.5, y, z0 + 2.5 + i * 1.5, 205 + i * 25);
+        // Suporte de armas junto à cerca leste.
+        int rx = a[2] - 1;
+        for (int i = 0; i < 2; i++) {
+            int rz = z0 + 3 + i;
+            if (rz >= a[3] || !free(rx, y, rz)) continue;
+            set(rx, y, rz, Blocks.DARK_OAK_FENCE);
+            set(rx, y + 1, rz, Blocks.DARK_OAK_SLAB);
+            prop(i == 0 ? "ohm:espada_treino" : "ohm:lanca_patrulha", rx + 0.1, y + 1, rz + 0.5, 1.15f, false, 90);
+        }
+        if (Havenfall.walled()) {
+            int ox = Layout.HAVENFALL_X, oz = Havenfall.cz();
+            trail(ox + 28, oz + 27, gx, z0 - 1); // da rua lateral direto até o arco
+            guidepost(ox + 23, oz + 5, 180, "ohm.placa.rua.1", "ohm.placa.rua.2", "ohm.placa.rua.3");
+            guidepost(ox + 27, oz + 25, 180, "ohm.placa.lanterna.1", "ohm.placa.lanterna.2", "ohm.placa.rua.4");
+            guidepost(ox + 62, oz + 28, 180, "ohm.placa.rua.1", "ohm.placa.rua.2", "ohm.placa.rua.3");
+        } else {
+            trail(gx, Havenfall.cz() + 6, gx, z0 - 1);
+            guidepost(gx + 3, Havenfall.cz() + 6, 180, "ohm.placa.rua.1", "ohm.placa.rua.2", "ohm.placa.rua.3");
+        }
+    }
+
+    private static final String PROP = "ohm_cenario";
+
+    private static net.minecraft.nbt.ListTag floats(float... v) {
+        var l = new net.minecraft.nbt.ListTag();
+        for (float f : v) l.add(net.minecraft.nbt.FloatTag.valueOf(f));
+        return l;
+    }
+
+    /** Arma exposta, só para ver. {@code flip} espelha o desenho. */
+    private static void prop(String item, double x, double y, double z, float scale, boolean flip, float yaw) {
+        CompoundTag t = new CompoundTag(), it = new CompoundTag(), tr = new CompoundTag();
+        t.putString("id", "minecraft:item_display");
+        it.putString("id", item);
+        it.putInt("count", 1);
+        t.put("item", it);
+        t.putString("item_display", "fixed");
+        tr.put("left_rotation", flip ? floats(0, 1, 0, 0) : floats(0, 0, 0, 1));
+        tr.put("right_rotation", floats(0, 0, 0, 1));
+        tr.put("scale", floats(scale, scale, scale));
+        tr.put("translation", floats(0, 0, 0));
+        t.put("transformation", tr);
+        place(t, x, y, z, yaw);
+    }
+
+    private static void stand(double x, double y, double z, float yaw) {
+        CompoundTag t = new CompoundTag();
+        t.putString("id", "minecraft:armor_stand");
+        t.putBoolean("Invulnerable", true);
+        t.putBoolean("ShowArms", true);
+        t.putBoolean("NoBasePlate", true);
+        t.putInt("DisabledSlots", 0x3F3F3F);
+        var worn = new net.minecraft.nbt.ListTag();
+        for (String id : new String[] {"", "", "minecraft:leather_chestplate", "minecraft:leather_helmet"}) {
+            CompoundTag it = new CompoundTag();
+            if (!id.isEmpty()) {
+                it.putString("id", id);
+                it.putInt("count", 1);
+                CompoundTag dye = new CompoundTag(), c = new CompoundTag();
+                dye.putInt("rgb", 0x2F4F86);
+                c.put("minecraft:dyed_color", dye);
+                it.put("components", c);
+            }
+            worn.add(it);
+        }
+        t.put("ArmorItems", worn);
+        place(t, x, y, z, yaw);
+    }
+
+    private static void place(CompoundTag t, double x, double y, double z, float yaw) {
+        var e = net.minecraft.world.entity.EntityType.loadEntityRecursive(t, w, n -> { n.moveTo(x, y, z, yaw, 0); return n; });
+        if (e == null) return;
+        e.addTag(PROP);
+        w.addFreshEntity(e);
+    }
+
+    /** Caminho de terra batida entre dois pontos; troca só chão natural e abre o mato por cima. */
+    private static void trail(int ax, int az, int bx, int bz) {
+        int n = (int) Math.ceil(Math.hypot(bx - ax, bz - az) * 2), g = Layout.GROUND - 1;
+        for (int i = 0; i <= n; i++) {
+            double cx = ax + (bx - ax) * i / (double) n, cz = az + (bz - az) * i / (double) n;
+            for (int x = Mth.floor(cx - 1); x <= Mth.floor(cx + 1); x++) for (int z = Mth.floor(cz - 1); z <= Mth.floor(cz + 1); z++) {
+                BlockState s = w.getBlockState(new BlockPos(x, g, z));
+                if (!s.is(net.minecraft.tags.BlockTags.DIRT)) continue;
+                boolean open = true;
+                for (int k = 1; k <= 2; k++) {
+                    BlockState over = w.getBlockState(new BlockPos(x, g + k, z));
+                    if (over.is(net.minecraft.tags.BlockTags.LEAVES) || over.canBeReplaced() && !over.isAir() || over.is(net.minecraft.tags.BlockTags.FLOWERS)) set(x, g + k, z, Blocks.AIR);
+                    else open &= over.isAir();
+                }
+                if (open) set(x, g, z, (x * 3 + z * 5 & 7) == 0 ? Blocks.GRAVEL : Blocks.DIRT_PATH);
+            }
+        }
+    }
+
+    /** Placa de rua com lanterna ao lado, no primeiro canto livre perto do ponto pedido. */
+    private static void guidepost(int x, int z, float rot, String... keys) {
+        for (int r = 0; r <= 3; r++) for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) {
+            if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+            int px = x + dx, pz = z + dz, y = w.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, px, pz);
+            if (Math.abs(y - Layout.GROUND) > 2 || !free(px, y, pz) || !free(px, y + 1, pz) || !free(px + 1, y, pz) || !free(px + 1, y + 1, pz) || !free(px + 1, y + 2, pz)
+                    || !w.getBlockState(new BlockPos(px, y - 1, pz)).isSolid() || !w.getBlockState(new BlockPos(px + 1, y - 1, pz)).isSolid()) continue;
+            sign(px, y, pz, rot, keys);
+            set(px + 1, y, pz, Blocks.DARK_OAK_FENCE);
+            set(px + 1, y + 1, pz, Blocks.DARK_OAK_FENCE);
+            lamp(px + 1, y + 2, pz, false);
+            return;
+        }
     }
 
     private static void stableStall() {
