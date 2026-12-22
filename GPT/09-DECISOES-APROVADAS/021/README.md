@@ -1,6 +1,6 @@
-# 021 · Arena do Criador · OHM 0.9.1
+# 021 · A Guilda, a Arena e a Exploração · OHM 0.9.1
 
-**Prompt para Claude. Termine a 0.9.0 antes de iniciar a 0.9.1.** A entrega 0.9.0 está no [commit 383d550](https://github.com/govinhos/ohm-novo-cronicas/commit/383d550faa0627f114cb487a17785d1ce85d6100). Se já estiver concluída, prossiga a partir da versão atual, preservando correções posteriores. Os estudos 020 e 021 foram aprovados. A prioridade desta entrega é tornar o Pátio da Lanterna uma arena de experimentação dentro do Minecraft.
+**Claude, leia primeiro o [complemento aprovado da 021](05-Complemento-0.9.1.md). USE AS SKILLS. NÃO RODE TESTES AUTOMÁTICOS.** O complemento define as prioridades da 0.9.1 e antecipa o minimapa local. Mantenha os requisitos da Arena do Criador abaixo. A 0.9.0 foi entregue no [commit 383d550](https://github.com/govinhos/ohm-novo-cronicas/commit/383d550faa0627f114cb487a17785d1ce85d6100). Trabalhe sobre a versão atual, preservando correções posteriores.
 
 **Use as skills do projeto. Não rode testes automáticos.** Leia CLAUDE.md e as skills ohm-engenharia, ohm-combate, ohm-animacao-3d e ohm-arte. Consulte ohm-campanha para persistência, ohm-otimizacao para salas e limpeza e ohm-mods se tocar na integração do Epic Fight. Registre lições novas e reutilizáveis na skill correspondente. Não abra cliente, servidor, navegador automatizado, renderizador ou capturas. Mantenha ohm.autotest desligado. Revise código e diffs por leitura. Para entregar o JAR, no máximo uma compilação incremental sem testes, limitada a cinco minutos, sem repetir tentativas.
 
@@ -8,7 +8,7 @@
 
 Leia a regra permanente do [020](../020/020-Combate-e-Bestiario.md), o [manual de arena](02-Arena-e-criaturas.md), os [perfis](criaturas.json) e apenas as partes necessárias de [Arena.html](Arena.html). Consulte as pranchas [Bestiário](Bestiario.png) e [Chefes](Chefes.png) quando precisar de silhuetas. Não carregue as edições HTML com imagens em base64 no contexto. Os sete perfis são estudos de design. O protótipo simplifica alcance e tempo. Preserve a física, as teclas remapeadas, a HUD e os valores reais do jogo.
 
-## Implementação em ordem
+## Ordem interna de implementação da arena
 
 1. Estenda yard/Yard.java, yard/Report.java, client/yard/YardScreen.java e ReportScreen.java. A 0.9.0 já oferece boneco, sinais, dupla, fases do Devorador, desafios, ritmo, repetição e retorno por jogador. Preserve Garrick, H, a prova de Q02 e os saves. Mantenha o pátio livre após Q02 como na entrega atual. Disponibilize uma entrada independente para o criador autorizado experimentar sem concluir campanhas.
 2. Acrescente Aprender, Duelo e Montar encontro. Exiba retrato, sinais, golpe, fase, terreno, equipamento e resumo antes de invocar. Permita reiniciar, limpar e sair sem reabrir o mundo. No modo criador inclua imunidade opcional, alvo passivo, recuperação de postura ajustável e histórico dos cinco últimos contatos. Mostrar cedo ou tarde só com entrada medida. Em jogo normal liberar criaturas observadas, inclusive por solução pacífica. No catálogo do criador liberar todas as implementadas e identificar claramente as futuras.
@@ -23,7 +23,7 @@ O criador deve conseguir entrar, invocar, repetir um golpe, alternar fase, mudar
 
 ## Acervo aprovado para as etapas seguintes
 
-Os estudos preservam a redação original e seus diagnósticos da 0.8.0. Para diferenças de escopo na 0.9.1 prevalece esta orientação. O restante do bestiário, encontros selvagens, continente generativo, mapa, oficina e campanha permanecem planejados para depois da arena. Não instalar mods em lote.
+Os estudos preservam a redação original e seus diagnósticos da 0.8.0. O minimapa de Havenfall e Eldhollow, o mapa ampliado e as marcações pessoais entram na 0.9.1. O restante do bestiário, encontros selvagens, continente generativo, atlas intercontinental, oficina e continuação da campanha ficam para depois. Não instalar mods em lote.
 
 - [Campanha até Q13 e lore](01-Campanha.md) · [Atlas e itens](03-Atlas-e-itens.md) · [Radar de mods](04-Radar-de-mods.md)
 - [Arena, atlas e oficina em um único arquivo](Expedicoes.html) · [Caderno do criador para celular](Leitura.html)

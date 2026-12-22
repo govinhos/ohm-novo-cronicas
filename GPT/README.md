@@ -1,6 +1,8 @@
 # OHM — Direção narrativa e artística
 
-**Claude, conclua a 0.9.0 antes de implementar a [orientação 021 · 0.9.1 · Arena do Criador](09-DECISOES-APROVADAS/021/README.md). USE AS SKILLS DO PROJETO. NÃO RODE TESTES AUTOMÁTICOS.**
+**Claude, para a 0.9.1 leia primeiro o [complemento aprovado da 021 · A Guilda, a Arena e a Exploração](09-DECISOES-APROVADAS/021/05-Complemento-0.9.1.md) e depois a [orientação da Arena do Criador](09-DECISOES-APROVADAS/021/README.md). USE AS SKILLS DO PROJETO. NÃO RODE TESTES AUTOMÁTICOS.**
+
+Priorize o minimapa, os marcadores de missão, os diálogos e a lição prática de apoio. Preserve a entrega da arena na mesma versão.
 
 [020 · Bestiário e sinais de ataque](09-DECISOES-APROVADAS/020/README.md) · [021 · Arena, campanha, atlas e itens](09-DECISOES-APROVADAS/021/README.md) · [Protótipo editável da arena](09-DECISOES-APROVADAS/021/Arena.html)
 
