@@ -64,7 +64,6 @@ public final class Tutorial {
         lastHint.remove(sp.getUUID());
         rollAsked.remove(sp.getUUID());
         guardAsked.remove(sp.getUUID());
-        praised.removeIf(k -> k.startsWith(sp.getUUID().toString()));
         missing.remove(sp.getUUID());
         youngOf.remove(sp.getUUID());
     }
@@ -125,13 +124,12 @@ public final class Tutorial {
     }
 
     private static final java.util.Map<java.util.UUID, Integer> guardAsked = new java.util.HashMap<>();
-    /** Sessão: elogios já dados ("jogador:etapa"), um por ação confirmada. */
-    private static final java.util.Set<String> praised = new java.util.HashSet<>();
 
     /** Chamado a cada 5 ticks pelo Journey, com a etapa livre e a espada já pega ou não. */
     public static void tick(ServerLevel lvl, ServerPlayer sp, JourneyData d, double x) {
         double p = Layout.pathLen(x);
         boolean v8 = Layout.VERSION >= 8;
+        boolean road = v8 && !d.has(JourneyData.F_BLOCK); // passou da curva: as lições de luta não voltam
         if (replayTick(sp) || !free(sp)) return;
         if (d.has(JourneyData.F_GOT_SWORD) && !has(sp, EQUIP) && p < 60) {
             mark(sp, EQUIP);
@@ -146,13 +144,13 @@ public final class Tutorial {
         // 0.6.6 (doc 013 §2): cada lição de luta tem um jovem salvo no jogador (id + etapa). Só a morte confirmada
         // fecha a etapa; sumiço, trecho descarregado, afastamento e reconexão trazem de volta só o pendente.
         if (pendingFight(lvl, sp, x)) return;
-        if (v8 && d.has(JourneyData.F_FLEE) && !has(sp, ATTACK) && p > 62) {
+        if (road && d.has(JourneyData.F_FLEE) && !has(sp, ATTACK) && p > 62) {
             mark(sp, ATTACK);
             spawnYoung(lvl, sp, x + 9, ATTACK_DONE, true);
             hint(sp, "ohm.tut.ataque"); // entra junto com a criatura saindo do chão
             return;
         }
-        if (v8 && has(sp, ATTACK_DONE) && !has(sp, ROLL) && p > 80) {
+        if (road && has(sp, ATTACK_DONE) && !has(sp, ROLL) && p > 80) {
             String lesson = rollLesson(sp); // o Roll é equipado e confirmado antes do treino
             if (lesson == null) return;
             mark(sp, ROLL);
@@ -162,7 +160,7 @@ public final class Tutorial {
         }
         // Terceiro combate, guarda e aparo: um jovem que só morde, com o bote marcado. Sem teto de posição:
         // quem passou correndo recebe a lição onde estiver (doc 013: não perder o treino depois de 160).
-        if (v8 && has(sp, ROLL_DONE) && !has(sp, GUARD) && p > 100) {
+        if (road && has(sp, ROLL_DONE) && !has(sp, GUARD) && p > 100) {
             String lesson = guardLesson(sp);
             if (lesson == null) return;
             mark(sp, GUARD);
@@ -190,6 +188,11 @@ public final class Tutorial {
             mark(sp, POTION);
             hint(sp, "ohm.tut.pocao");
         }
+    }
+
+    /** As três passagens foram vencidas? (nos traçados antigos não existem) A curva só começa depois delas. */
+    public static boolean roadLearned(ServerPlayer sp) {
+        return Layout.VERSION < 8 || has(sp, ATTACK_DONE) && has(sp, ROLL_DONE) && has(sp, GUARD_DONE);
     }
 
     /** Bloqueio começou: a lição do contra-ataque, uma vez. */
@@ -263,7 +266,7 @@ public final class Tutorial {
     private static final java.util.Map<java.util.UUID, Integer> missing = new java.util.HashMap<>();
 
     /** Estilo e vida de cada lição: valores do treino, separados da espécie (skill ohm-combate). */
-    private static int styleOf(int done) { return done == ROLL_DONE ? 2 : 1; }
+    private static int styleOf(int done) { return done == ROLL_DONE ? 2 : done == ATTACK_DONE ? 3 : 1; }
     private static float hpOf(int done) { return done == ATTACK_DONE ? 10f : done == ROLL_DONE ? 14f : 16f; }
 
     private static int pendingBit(ServerPlayer sp) {
@@ -274,34 +277,62 @@ public final class Tutorial {
     }
 
     /**
-     * true enquanto uma luta da lição está aberta (nada mais avança). Saves de antes da 0.6.6 não têm o jovem
-     * salvo: a etapa aberta deles é dada por concluída uma vez, sem criar monstro novo.
+     * true enquanto uma luta da lição está aberta (nada mais avança). 0.7.2 (doc 017): a passagem é obrigatória. Morrer,
+     * sair, recarregar ou dar a volta pela mata não fecha a etapa: só a mecânica demonstrada e a morte do Sílex.
      */
     private static boolean pendingFight(ServerLevel lvl, ServerPlayer sp, double x) {
         int bit = pendingBit(sp);
         if (bit == 0) return false;
-        var tag = sp.getPersistentData();
-        if (!tag.hasUUID(TAG_YOUNG) || tag.getInt(TAG_LESSON) != bit) {
-            mark(sp, bit);
+        double p = Layout.pathLen(x);
+        if (Layout.VERSION < 8 || sp.getData(OhmAttachments.JOURNEY).has(JourneyData.F_BLOCK)) {
+            mark(sp, bit); // save que já passou da curva: a lição antiga não volta a prender ninguém
+            Passage.release(lvl, sp, bit);
             return false;
         }
-        var e = lvl.getEntity(tag.getUUID(TAG_YOUNG));
-        if (e != null) { missing.remove(sp.getUUID()); return true; } // vivo, ou morrendo: a morte fecha a etapa
+        Passage.tick(lvl);
+        var tag = sp.getPersistentData();
+        int ridge = Passage.xOf(lvl, sp, bit);
+        Rastejante young = tag.hasUUID(TAG_YOUNG) && tag.getInt(TAG_LESSON) == bit
+                && lvl.getEntity(tag.getUUID(TAG_YOUNG)) instanceof Rastejante r ? r : adopt(lvl, sp, bit);
+        // Deu a volta pela mata: o Sílex cava por baixo e corta a estrada de novo, mais à frente.
+        if (ridge != Integer.MIN_VALUE && x > ridge + 6 && p < 150 && sp.onGround()) {
+            if (young != null) young.discard();
+            Passage.release(lvl, sp, bit);
+            spawnYoung(lvl, sp, x + 10, bit, false);
+            return true;
+        }
+        if (young != null) { missing.remove(sp.getUUID()); return true; } // vivo, ou morrendo: a morte fecha a etapa
+        if (ridge != Integer.MIN_VALUE && x < ridge - 26) return true; // longe: espera o jogador voltar à passagem
         // Fora do mundo carregado: espera 2 s (o trecho pode estar carregando) e traz de volta só este, perto do
         // jogador. O antigo, se reaparecer depois com o trecho, é recusado na entrada (id diferente).
         int m = missing.merge(sp.getUUID(), 5, Integer::sum);
         if (m < 40 || !sp.onGround()) return true;
         missing.remove(sp.getUUID());
-        spawnYoung(lvl, sp, x + 9, bit, false);
+        spawnYoung(lvl, sp, ridge == Integer.MIN_VALUE ? x + 10 : Math.max(x + 3, Math.min(x + 9, ridge - 5)), bit, false);
         OhmMod.LOGGER.info("[OHM] tutorial: jovem da lição {} trazido de volta (não morreu)", bit);
         return true;
+    }
+
+    /** Depois de morrer, o jogador perde o vínculo salvo, mas o Sílex dele pode ainda estar de pé: reata os dois. */
+    private static Rastejante adopt(ServerLevel lvl, ServerPlayer sp, int bit) {
+        for (Rastejante r : lvl.getEntitiesOfClass(Rastejante.class, sp.getBoundingBox().inflate(96, 32, 96))) {
+            var t = r.getPersistentData();
+            if (r.isAlive() && r.young() && t.hasUUID(TAG_OWNER) && t.getUUID(TAG_OWNER).equals(sp.getUUID()) && t.getInt(TAG_DONE) == bit) {
+                sp.getPersistentData().putUUID(TAG_YOUNG, r.getUUID());
+                sp.getPersistentData().putInt(TAG_LESSON, bit);
+                return r;
+            }
+        }
+        return null;
     }
 
     private static void spawnYoung(ServerLevel lvl, ServerPlayer sp, double atX, int done, boolean first) {
         Rastejante r = OhmEntities.RASTEJANTE.get().create(lvl);
         if (r == null) return;
         int style = styleOf(done);
-        Vec3 at = Layout.road(atX, Layout.GROUND).add(0, 0, style == 2 ? 2.5 : -2.5);
+        Vec3 at = Layout.road(atX, Layout.GROUND);
+        // Ao sair, ele ergue uma crista de laje atrás de si: a passagem se abre quando ele cai.
+        Passage.raise(lvl, sp, done, (int) Math.floor(atX) + 8);
         r.moveTo(at.x, at.y, at.z, 90, 0);
         r.getPersistentData().putUUID(TAG_OWNER, sp.getUUID());
         r.getPersistentData().putInt(TAG_DONE, done);
@@ -323,10 +354,12 @@ public final class Tutorial {
         var pt = sp.getPersistentData();
         if (!pt.hasUUID(TAG_YOUNG) || !pt.getUUID(TAG_YOUNG).equals(r.getUUID())) return;
         int done = t.getInt(TAG_DONE);
+        if (!has(sp, demoBit(done))) return; // morte por fora da lição (vazio, comando): a etapa volta, não avança
         pt.remove(TAG_YOUNG);
         pt.remove(TAG_LESSON);
         youngOf.remove(sp.getUUID());
         mark(sp, done);
+        Passage.release(lvl, sp, done);
         if (done == ROLL_DONE && has(sp, ROLL_TAUGHT)) hint(sp, "ohm.tut.vigor");
         if (done == GUARD_DONE && !has(sp, POTION) && Rest.potions(sp) > 0 && sp.getHealth() < sp.getMaxHealth()) {
             mark(sp, POTION | POTION_FIGHT);
@@ -344,16 +377,66 @@ public final class Tutorial {
         return !pt.hasUUID(TAG_YOUNG) || !pt.getUUID(TAG_YOUNG).equals(r.getUUID());
     }
 
-    /**
-     * Ação observada no instante do contato (doc 013: confirmar antes de elogiar). A guarda levantada prova só o
-     * bloqueio, não o aparo; a esquiva só conta se estava em curso quando o golpe chegou.
-     */
-    public static void contact(ServerPlayer sp, Rastejante r, boolean dodging, boolean guarding) {
+    // ------------------------------------------------------------------ demonstração (0.7.2, doc 017)
+    /** Ação da lição demonstrada pelo jogador (salva: a morte dele não desfaz o que aprendeu). */
+    public static final int CUT_DEMO = 1 << 14, ROLL_DEMO = 1 << 15, PARRY_DEMO = 1 << 21;
+    private static final String TAG_HITS = "ohm_tut_hits", TAG_DEFLECT = "ohm_tut_defl";
+
+    private static int demoBit(int done) { return done == ATTACK_DONE ? CUT_DEMO : done == ROLL_DONE ? ROLL_DEMO : PARRY_DEMO; }
+
+    /** O aparo azul já foi demonstrado na estrada? (o Devorador não dá folga extra a quem aprendeu) */
+    public static boolean parryLearned(ServerPlayer sp) { return has(sp, PARRY_DEMO); }
+
+    private static ServerPlayer owner(Rastejante r) {
         var t = r.getPersistentData();
-        if (!t.hasUUID(TAG_OWNER) || !t.getUUID(TAG_OWNER).equals(sp.getUUID())) return;
+        return t.hasUUID(TAG_OWNER) && r.level() instanceof ServerLevel lvl ? lvl.getServer().getPlayerList().getPlayer(t.getUUID(TAG_OWNER)) : null;
+    }
+
+    private static boolean mine(ServerPlayer sp, Rastejante r) {
+        return r.young() && sp == owner(r);
+    }
+
+    /** A carapaça ainda desvia o golpe final? (sem dono presente também: ninguém vence a lição por ele) */
+    public static boolean shielded(Rastejante r) {
+        if (!r.getPersistentData().hasUUID(TAG_OWNER)) return false;
+        ServerPlayer sp = owner(r);
+        return sp == null || !has(sp, demoBit(r.getPersistentData().getInt(TAG_DONE)));
+    }
+
+    /** kind 1 = aparo (resultado PARRIED); 2 = investida evitada (rolamento no instante ou saída da linha). */
+    public static void demonstrated(ServerPlayer sp, Rastejante r, int kind) {
+        if (!mine(sp, r)) return;
+        int done = r.getPersistentData().getInt(TAG_DONE);
+        if (done != (kind == 1 ? GUARD_DONE : ROLL_DONE) || has(sp, demoBit(done))) return;
+        mark(sp, demoBit(done));
+        hint(sp, kind == 1 ? "ohm.tut.guarda.ok" : "ohm.tut.esquiva.ok");
+    }
+
+    /** Corte: acertar enquanto ele se recupera do bote; três acertos também bastam (ninguém fica preso na lição). */
+    public static void struck(ServerPlayer sp, Rastejante r, boolean opening) {
+        var t = r.getPersistentData();
+        if (!mine(sp, r) || t.getInt(TAG_DONE) != ATTACK_DONE || has(sp, CUT_DEMO)) return;
+        t.putInt(TAG_HITS, t.getInt(TAG_HITS) + 1);
+        if (opening || t.getInt(TAG_HITS) >= 3) mark(sp, CUT_DEMO);
+    }
+
+    /** Sem aparo disponível (sem o mod, técnica ou leitura dele), evitar o bote dando um passo atrás é a resposta aceita. */
+    public static void biteAvoided(ServerPlayer sp, Rastejante r) {
+        if (!mine(sp, r) || r.getPersistentData().getInt(TAG_DONE) != GUARD_DONE || has(sp, PARRY_DEMO)) return;
+        if (com.ohm.compat.EpicFightServer.guard(sp) == com.ohm.compat.EpicFightServer.Guard.PARRY) return;
+        mark(sp, PARRY_DEMO);
+        hint(sp, "ohm.tut.recuo.ok");
+    }
+
+    /** O golpe final bateu na carapaça: o objetivo curto diz o que falta (no máximo a cada 3 s). */
+    public static void deflected(ServerPlayer sp, Rastejante r) {
+        if (!mine(sp, r)) return;
+        var t = r.getPersistentData();
+        int now = sp.server.getTickCount();
+        if (t.contains(TAG_DEFLECT) && Math.abs(now - t.getInt(TAG_DEFLECT)) < 60) return;
+        t.putInt(TAG_DEFLECT, now);
         int done = t.getInt(TAG_DONE);
-        String key = sp.getUUID() + ":" + done;
-        if (done == ROLL_DONE && dodging && praised.add(key)) hint(sp, "ohm.tut.esquiva.ok");
-        else if (done == GUARD_DONE && guarding && praised.add(key)) hint(sp, "ohm.tut.guarda.ok");
+        hint(sp, done == ATTACK_DONE ? "ohm.tut.falta.corte" : done == ROLL_DONE ? "ohm.tut.falta.esquiva"
+                : com.ohm.compat.EpicFightServer.guard(sp) == com.ohm.compat.EpicFightServer.Guard.PARRY ? "ohm.tut.falta.aparo" : "ohm.tut.falta.recuo");
     }
 }

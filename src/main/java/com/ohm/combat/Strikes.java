@@ -27,7 +27,11 @@ public final class Strikes {
     /** Quadros de invencibilidade do rolamento contados pelo OHM (0,4 s); o resto da animação é vulnerável. */
     public static final int IFRAMES = 8;
 
-    public enum Result { DODGED, PERFECT_DODGE, PARRIED, BLOCKED, BROKEN, HELD, HIT }
+    /** 0.7.2 (doc 017): contra o vermelho só valem os 4 ticks centrais do rolamento. */
+    private static final int RED_FROM = 2, RED_TO = 5, MISTIME = 20;
+
+    /** MISTIMED = vermelho recebido com a defesa errada (guarda, ou esquiva fora do tempo): dano aumentado. */
+    public enum Result { DODGED, PERFECT_DODGE, PARRIED, BLOCKED, BROKEN, HELD, MISTIMED, HIT }
 
     private Strikes() {}
 
@@ -58,14 +62,35 @@ public final class Strikes {
         // 0.7.1 (doc 016 P1·4): só os quadros válidos do rolamento evitam o golpe (IFRAMES a partir do início);
         // os primeiros ticks dão o bônus de precisão. Fora da janela o contato real é resolvido (guarda ou acerto).
         int dodge = Vigor.sinceDodge(p);
+        if (red) {
+            if (dodge >= RED_FROM && dodge <= RED_TO) return Result.PERFECT_DODGE;
+            boolean tried = dodge >= 0 || Vigor.sinceDodgeStart(p) <= MISTIME || Vigor.guarding(p) || p.isBlocking();
+            return tried ? Result.MISTIMED : Result.HIT;
+        }
         if (dodge >= 0 && dodge <= IFRAMES) return dodge <= perfectDodge ? Result.PERFECT_DODGE : Result.DODGED;
-        if (red) return Result.HIT;
-        boolean guard = (com.ohm.compat.Compat.epicFight() ? Vigor.guarding(p) : p.isBlocking()) && facing(p, attacker) && !Vigor.vulnerable(p);
+        boolean ef = com.ohm.compat.Compat.epicFight();
+        boolean guard = (ef ? Vigor.guarding(p) : p.isBlocking()) && facing(p, attacker) && !Vigor.vulnerable(p);
         if (!guard) return Result.HIT;
-        if (blue) return Vigor.sinceGuardPress(p) <= window ? Result.PARRIED : Result.HELD;
+        // Sem o Epic Fight o toque é o do escudo (que o jogo só considera erguido 5 ticks depois do clique).
+        int press = ef ? Vigor.sinceGuardPress(p) : p.getTicksUsingItem() - 5;
+        if (blue) return press <= window ? Result.PARRIED : Result.HELD;
         if (Vigor.spend(p, Vigor.GUARD)) return Result.BLOCKED;
         Vigor.breakGuard(p); // sem saldo: a guarda quebra (0,6 s vulnerável, sem travar o jogador)
         return Result.BROKEN;
+    }
+
+    /**
+     * 0.7.2 (doc 017, tabela de respostas): cobra o que o erro custa e devolve o multiplicador de dano, uma vez por
+     * golpe. Azul que acerta sem aparo válido zera o vigor; vermelho com defesa errada fere 25% mais.
+     */
+    public static float penalty(ServerPlayer p, Result r, boolean blue) {
+        return switch (r) {
+            case HELD -> { Vigor.breakGuard(p); yield 0.6f; }
+            case BROKEN -> 0.6f;
+            case MISTIMED -> 1.25f;
+            case HIT -> { if (blue) Vigor.drain(p); yield 1f; }
+            default -> 0f;
+        };
     }
 
     /** Efeitos de cada resultado no lugar do contato (som e partículas; a recompensa é de quem chama). */
@@ -84,20 +109,12 @@ public final class Strikes {
                 sl.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, p.getX(), p.getY() + 1, p.getZ(), 10, 0.4, 0.5, 0.4, 0.02);
             }
             case BLOCKED -> sl.playSound(null, p.blockPosition(), SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 1f, 0.8f);
-            case BROKEN -> {
+            case BROKEN, HELD -> {
                 sl.playSound(null, p.blockPosition(), SoundEvents.SHIELD_BREAK, SoundSource.PLAYERS, 1f, 0.7f);
                 sl.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT, at.x, at.y, at.z, 16, 0.3, 0.3, 0.3, 0.2);
             }
-            case HELD -> sl.playSound(null, p.blockPosition(), SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.8f, 0.5f);
+            case MISTIMED -> sl.sendParticles(RED, at.x, at.y, at.z, 14, 0.3, 0.3, 0.3, 0.1);
             default -> { }
         }
-    }
-
-    /** Primeira vez que este jogador vê o sinal: dica com a tecla efetiva (guardada no jogador, uma vez). */
-    public static void teach(ServerPlayer p, boolean blue) {
-        String tag = blue ? "ohm_cue_blue" : "ohm_cue_red";
-        if (p.getPersistentData().getBoolean(tag)) return;
-        p.getPersistentData().putBoolean(tag, true);
-        com.ohm.campaign.Journey.say(p, 2, "", blue ? "ohm.dica.azul" : "ohm.dica.vermelho");
     }
 }

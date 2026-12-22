@@ -46,7 +46,7 @@ import java.util.function.Consumer;
  * investida termina numa pedra) dobra o dano e corta a regeneração por um tempo.
  * As pedras da Agulha são cobertura contra o pulso.
  */
-public class Devorador extends PathfinderMob {
+public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.Attacker {
     // Entrada (sincronizada com a cena do cliente, BOSS_LEN 330).
     /** Relógio da emergência (ticks): garras 14–42, puxada 42–76, raspão 76–102, rugido 102–132, avanço 132–160. */
     // Doc GPT 006: 0–2 s raízes, 2–4 s ganchos, 4–6 s torção e subida, 6–8 s assenta, garganta infla, um rugido.
@@ -84,6 +84,8 @@ public class Devorador extends PathfinderMob {
     /** Sequência em curso (garra → gancho atrasado; no desespero até três golpes), seguida de abertura. */
     private final java.util.ArrayDeque<Integer> chain = new java.util.ArrayDeque<>();
     private boolean chained;
+    /** 0.7.2: pausa mínima antes do próximo golpe depois de zerar o vigor de alguém. */
+    private int mercy;
     private int chainGap;
     /** Investida de arraste (curta): um gancho raspa o chão e a garupa baixa; a longa ergue os dois ganchos. */
     private static final EntityDataAccessor<Boolean> DRAG = SynchedEntityData.defineId(Devorador.class, EntityDataSerializers.BOOLEAN);
@@ -192,6 +194,11 @@ public class Devorador extends PathfinderMob {
         if (state() == INTRO) {
             setState(WAIT, NONE);
             setInvulnerable(false);
+        }
+        if (com.ohm.combat.Lesson.holds(this)) { // lição aberta: o golpe espera no quadro em que estava
+            getNavigation().stop();
+            setDeltaMovement(0, Math.min(0, getDeltaMovement().y), 0);
+            return;
         }
         entityData.set(STATE_TICK, stateTick() + 1);
         entityData.set(EXPOSED, Math.max(0, entityData.get(EXPOSED) - 1));
@@ -449,7 +456,7 @@ public class Devorador extends PathfinderMob {
                         }
                     }
                     if (t % 6 == 0) sound(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, 1.8f, 1.0f + (20 - left) * 0.05f);
-                    if (left == 20) com.ohm.combat.Strikes.teach(p, true);
+                    if (left == 20 && com.ohm.combat.Lesson.begin(p, this, true)) return;
                 }
                 if (atk == CHARGE && left <= 20 && t % 2 == 0) {
                     // 0.7.0: fissura vermelha em V na direção do avanço (travada nos 7 últimos ticks), som grave.
@@ -463,7 +470,7 @@ public class Devorador extends PathfinderMob {
                     }
                     if (left == 20) {
                         sound(OhmSounds.DEVOURER_STEP.get(), 3.0f, 0.5f); // patas se ancoram
-                        com.ohm.combat.Strikes.teach(p, false);
+                        if (com.ohm.combat.Lesson.begin(p, this, false)) return;
                     }
                 }
                 if (atk == CHARGE && shortCharge && t % 3 == 1) {
@@ -528,7 +535,8 @@ public class Devorador extends PathfinderMob {
                 if (t >= timing(attack())[2] + (clawStuck ? 18 : 0)) {
                     clawStuck = false;
                     setState(CHASE, NONE);
-                    cooldown = stage() == 2 ? 8 : phase2 ? 10 : 22;
+                    cooldown = Math.max(mercy, stage() == 2 ? 8 : phase2 ? 10 : 22);
+                    mercy = 0;
                     if (chained) {
                         // Fim da sequência: abertura justa para contra-atacar o órgão.
                         chained = false;
@@ -866,6 +874,20 @@ public class Devorador extends PathfinderMob {
 
     private boolean firstHookParryWindow = true;
 
+    /** Depois da lição o golpe recomeça do início do preparo, com o sinal inteiro. */
+    @Override
+    public void restartWindup() {
+        if (state() != WINDUP || !(level() instanceof ServerLevel sl)) return;
+        int atk = attack();
+        boolean drag = entityData.get(DRAG);
+        chargeDir = null;
+        hitThisAttack.clear();
+        dodgedThisAttack.clear();
+        setState(WINDUP, atk);
+        entityData.set(DRAG, drag);
+        windupCue(sl, atk);
+    }
+
     /**
      * 0.7.0 (doc 015 §2): uma resolução por golpe e por jogador. Garra: guarda custa 22 de vigor (sem saldo quebra);
      * esquiva deixa a garra presa. Gancho azul: novo toque de guarda até 4 ticks antes do contato (8 no primeiro)
@@ -874,7 +896,8 @@ public class Devorador extends PathfinderMob {
      */
     private void resolveHit(ServerPlayer p, int atk, float dmg, double push, double up) {
         if (hitThisAttack.contains(p.getUUID()) || dodgedThisAttack.contains(p.getUUID())) return;
-        var r = com.ohm.combat.Strikes.resolve(p, this, atk == HOOK, atk == CHARGE, firstHookParryWindow ? 8 : 4, 6);
+        var r = com.ohm.combat.Strikes.resolve(p, this, atk == HOOK, atk == CHARGE,
+                firstHookParryWindow && !com.ohm.campaign.Tutorial.parryLearned(p) ? 8 : 4, 6); // 0.7.2: a folga só vale para quem não aprendeu com os Sílex
         com.ohm.combat.Strikes.feedback(p, r);
         switch (r) {
             case DODGED -> dodgedThisAttack.add(p.getUUID());
@@ -898,18 +921,12 @@ public class Devorador extends PathfinderMob {
                 p.push(k.x * push * 0.4, 0.05, k.z * push * 0.4);
                 p.hurtMarked = true;
             }
-            case HELD -> {
-                // 0.7.1 (doc 016): sem os 35 de vigor a guarda quebra e o golpe entra como quebra, não como defesa.
-                if (com.ohm.combat.Vigor.spend(p, 35)) strike(p, dmg * 0.5f, push * 0.6, up * 0.5, true);
-                else {
-                    com.ohm.combat.Vigor.breakGuard(p);
-                    com.ohm.combat.Strikes.feedback(p, com.ohm.combat.Strikes.Result.BROKEN);
-                    strike(p, dmg * 0.6f, push, up, true);
-                }
-            }
-            case BROKEN -> strike(p, dmg * 0.6f, push, up, true);
             // Golpe já resolvido aqui: a guarda do EF não defende de novo (dano que atravessa escudo).
-            default -> strike(p, dmg, push, up, true);
+            default -> {
+                float mul = com.ohm.combat.Strikes.penalty(p, r, atk == HOOK);
+                if (atk == HOOK) { chain.clear(); mercy = 34; } // vigor zerado: sem segundo golpe inevitável
+                strike(p, dmg * mul, push, up, true);
+            }
         }
     }
 

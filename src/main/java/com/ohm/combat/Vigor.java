@@ -81,6 +81,17 @@ public final class Vigor {
         s.vulnerableUntil = now(sp) + BREAK_TICKS;
     }
 
+    /** Zera o vigor sem quebrar guarda (golpe azul recebido de peito aberto). */
+    public static void drain(ServerPlayer sp) {
+        EpicFightServer.setStamina100(sp, 0, REGEN_AWAIT);
+        st(sp).last = 0;
+    }
+
+    /** Ticks desde o último início de esquiva, em curso ou já terminada. */
+    public static int sinceDodgeStart(ServerPlayer sp) {
+        return now(sp) - st(sp).dodgeStart;
+    }
+
     public static boolean vulnerable(ServerPlayer sp) {
         return now(sp) < st(sp).vulnerableUntil;
     }

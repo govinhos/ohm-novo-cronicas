@@ -36,7 +36,7 @@ import net.minecraft.world.phys.Vec3;
  * Três golpes legíveis pelo corpo (Mordida, Investida, Fratura), postura com janela de
  * quebra e uma ripostada, carapaça frontal resistente e membrana exposta após colidir.
  */
-public class Rastejante extends PathfinderMob {
+public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.Attacker {
     // estados
     public static final int IDLE = 0, STALK = 1, PREP = 2, ACTIVE = 3, RECOVER = 4, STUNNED = 5, BROKEN = 6, HOME = 7, FLEE = 8, EMERGE = 9;
     /** Doc 006: 2–3 s saindo de baixo da estrada (sulco, seixos, cristais, barriga arrastando). */
@@ -50,7 +50,7 @@ public class Rastejante extends PathfinderMob {
      * Prólogo (os dois da curva, doc 006): mesma vida (26/30), dano menor e aviso mais longo.
      * Mordida 3 com 0,8 s de aviso; investida 4 com 1,2 s. Depois de errar, uma pausa extra para o contra-ataque.
      */
-    private static final int[][] TIMING_P = {{0, 0, 0, 0}, {16, 3, 13, 40}, {24, 14, 24, 100}, {22, 4, 30, 140}};
+    private static final int[][] TIMING_P = {{0, 0, 0, 0}, {18, 3, 13, 40}, {24, 14, 24, 100}, {22, 4, 30, 140}};
     private static final float[] DAMAGE_P = {0, 3, 4, 5};
     private static final int MISS_PAUSE = 14;
     public static final float MAX_POSTURE = 80;
@@ -303,6 +303,12 @@ public class Rastejante extends PathfinderMob {
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
+        if (com.ohm.combat.Lesson.holds(this)) { // lição aberta: o corpo congela no quadro em que estava
+            getNavigation().stop();
+            setDeltaMovement(0, Math.min(0, getDeltaMovement().y), 0);
+            entityData.set(STATE_TICK, tickCount - stateTime);
+            return;
+        }
         stateTime++;
         sinceHit++;
         for (int i = 0; i < cooldown.length; i++) if (cooldown[i] > 0) cooldown[i]--;
@@ -384,9 +390,17 @@ public class Rastejante extends PathfinderMob {
         getLookControl().setLookAt(prey, 30, 30);
         double d = distanceTo(prey);
         boolean sight = hasLineOfSight(prey);
-        if (d < 2.6 && cooldown[BITE] == 0) { start(BITE); return; }
+        if (young && style == 2) { // lição da investida: não morde, abre distância e risca o chão
+            if (d < 3.8 && ++crowded < 50) {
+                Vec3 away = position().add(position().subtract(prey.position()).multiply(1, 0, 1).normalize().scale(5));
+                if (tickCount % 5 == 0) getNavigation().moveTo(away.x, away.y, away.z, 1.3);
+                return;
+            }
+            if (d < 9.5 && sight && cooldown[CHARGE] == 0) { crowded = 0; start(CHARGE); return; }
+        }
+        if (d < 2.6 && cooldown[BITE] == 0 && !(young && style == 2)) { start(BITE); return; }
         if (style != 1 && d < 3.4 && cooldown[FRACTURE] == 0 && random.nextFloat() < 0.35f && style == 0) { start(FRACTURE); return; }
-        if (style != 1 && d > 3.6 && d < 9.5 && sight && cooldown[CHARGE] == 0) { start(CHARGE); return; }
+        if ((style == 0 || style == 2) && d > 3.6 && d < 9.5 && sight && cooldown[CHARGE] == 0) { start(CHARGE); return; }
         if (tickCount % 5 == 0) getNavigation().moveTo(prey, d > 8 ? 1.25 : 1.0);
         if (tickCount % 40 == 0 && random.nextBoolean()) playSound(OhmSounds.CRAWLER_CLICK.get(), 0.8f, 0.9f + random.nextFloat() * 0.3f);
     }
@@ -415,16 +429,18 @@ public class Rastejante extends PathfinderMob {
         int a = attack();
         // durante a preparação acompanha o alvo, exceto no fim da Investida (direção travada)
         if (prey != null && !(a == CHARGE && stateTime > t(a)[0] - 5)) faceTowards(prey.position());
-        if ((a == BITE || a == CHARGE) && level() instanceof ServerLevel cue && t(a)[0] - stateTime <= 16 && stateTime % 2 == 0) {
+        if ((blue(a) || a == CHARGE) && level() instanceof ServerLevel cue && t(a)[0] - stateTime <= 16 && stateTime % 2 == 0) {
             // 0.7.0: sinal de leitura do golpe (azul aparável, vermelho só esquiva), ~0,8 s antes do contato.
             Vec3 f = Vec3.directionFromRotation(0, getYRot());
             for (int i = 1; i <= 3; i++) {
                 Vec3 c = position().add(f.scale(0.5 * i)).add(0, a == BITE ? 0.6 : 0.08, 0);
                 cue.sendParticles(a == BITE ? com.ohm.combat.Strikes.BLUE : com.ohm.combat.Strikes.RED, c.x, c.y, c.z, 1, 0.15, 0.05, 0.15, 0);
             }
-            if (t(a)[0] - stateTime == 16) {
+            if (t(a)[0] - stateTime == Math.min(16, t(a)[0] - 1)) {
                 playSound(a == BITE ? net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME : OhmSounds.CRAWLER_RUMBLE.get(), 1.2f, a == BITE ? 1.6f : 0.7f);
-                if (prey instanceof net.minecraft.server.level.ServerPlayer sp && distanceTo(sp) < 10) com.ohm.combat.Strikes.teach(sp, a == BITE);
+                // Primeira vez desta cor: o encontro para aqui, antes da janela de reação, e o preparo recomeça depois.
+                if (prey instanceof net.minecraft.server.level.ServerPlayer sp && distanceTo(sp) < 10 && hasLineOfSight(sp)
+                        && com.ohm.combat.Lesson.begin(sp, this, a == BITE)) return;
             }
         }
         if (a == FRACTURE && level() instanceof ServerLevel sl && stateTime % 4 == 0) {
@@ -437,6 +453,8 @@ public class Rastejante extends PathfinderMob {
                 float r = getYRot() * Mth.DEG_TO_RAD;
                 chargeDir = new Vec3(-Mth.sin(r), 0, Mth.cos(r));
                 chargeTravel = 0;
+                chargeFrom = position();
+                dodgedCharge = false;
             }
             enter(ACTIVE, a);
         }
@@ -485,6 +503,16 @@ public class Rastejante extends PathfinderMob {
         if (stateTime >= t(a)[1]) {
             if (a == CHARGE) setDeltaMovement(getDeltaMovement().multiply(0.2, 1, 0.2));
             boolean miss = !hitThisAttack && a != FRACTURE;
+            if (a == CHARGE && prologue() && sidestepped()) {
+                // 0.7.2 (doc 017): saiu da linha ou rolou no instante; ele crava as placas na rocha e expõe o flanco.
+                playSound(OhmSounds.CRAWLER_STUN.get(), 1.8f, 1.0f);
+                if (level() instanceof ServerLevel sl) sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, OhmBlocks.FISSURE_ROCK.get().defaultBlockState()),
+                        getX(), getY() + 0.3, getZ(), 26, 0.7, 0.3, 0.7, 0.15);
+                if (prey instanceof ServerPlayer sp) com.ohm.campaign.Tutorial.demonstrated(sp, this, 2);
+                enter(STUNNED, CHARGE);
+                return;
+            }
+            if (a == BITE && miss && prey instanceof ServerPlayer sp && distanceTo(sp) < 6) com.ohm.campaign.Tutorial.biteAvoided(sp, this);
             enter(RECOVER, a);
             missed = miss && prologue(); // errou: fica aberto um pouco mais (janela de contra-ataque)
         }
@@ -499,26 +527,32 @@ public class Rastejante extends PathfinderMob {
             if (dist > reach) continue;
             Vec3 flat = new Vec3(to.x, 0, to.z).normalize();
             if (Math.toDegrees(Math.acos(Mth.clamp(flat.dot(fwd), -1, 1))) <= coneDeg) {
-                if (young && e instanceof net.minecraft.server.level.ServerPlayer sp) // lição: o que o jogador fez no contato
-                    com.ohm.campaign.Tutorial.contact(sp, this, com.ohm.compat.EpicFightServer.dodging(sp), com.ohm.compat.EpicFightServer.guarding(sp));
                 hitThisAttack = true;
                 any = true;
                 if (e instanceof net.minecraft.server.level.ServerPlayer sp) {
                     // 0.7.0 (doc 015 §2): a mordida é azul (aparável), a investida é vermelha (só esquiva). Sílex ensinam antes do chefe.
-                    var r = com.ohm.combat.Strikes.resolve(sp, this, attack() == BITE, attack() == CHARGE, 5, 5);
+                    var r = com.ohm.combat.Strikes.resolve(sp, this, blue(attack()), attack() == CHARGE, young ? 5 : 4, 5);
                     com.ohm.combat.Strikes.feedback(sp, r);
                     switch (r) {
-                        case PARRIED -> { addPosture(40); enter(RECOVER, attack()); missed = true; com.ohm.combat.Vigor.restore(sp, 8); continue; }
-                        case DODGED, PERFECT_DODGE -> { missed = r == com.ohm.combat.Strikes.Result.PERFECT_DODGE; continue; }
-                        case BLOCKED -> { continue; }
-                        case HELD -> {
-                            if (com.ohm.combat.Vigor.spend(sp, 18)) dmg *= 0.5f;
-                            else { com.ohm.combat.Vigor.breakGuard(sp); dmg *= 0.6f; } // sem saldo: a guarda quebra
+                        case PARRIED -> {
+                            com.ohm.combat.Vigor.restore(sp, 8);
+                            if (young) com.ohm.campaign.Tutorial.demonstrated(sp, this, 1);
+                            addPosture(young ? MAX_POSTURE : 40); // no jovem o aparo parte a placa frontal de uma vez
+                            if (state() != BROKEN) { enter(RECOVER, BITE); missed = true; }
+                            return true;
                         }
-                        case BROKEN -> dmg *= 0.6f;
+                        case DODGED, PERFECT_DODGE -> {
+                            if (attack() == CHARGE) dodgedCharge = true;
+                            else com.ohm.campaign.Tutorial.biteAvoided(sp, this);
+                            continue;
+                        }
+                        case BLOCKED -> { continue; }
                         default -> { }
                     }
-                    strikePlayer(sp, dmg, push, true); // 0.7.1: resolvido aqui; a guarda do EF não defende duas vezes
+                    float mul = com.ohm.combat.Strikes.penalty(sp, r, blue(attack()));
+                    // Vigor zerado: o próximo golpe demora, para não haver um segundo acerto inevitável.
+                    if (blue(attack())) holdAttacks(50);
+                    strikePlayer(sp, dmg * mul, push, true); // 0.7.1: resolvido aqui; a guarda do EF não defende duas vezes
                     continue;
                 }
                 strike(e, dmg, push);
@@ -570,10 +604,54 @@ public class Rastejante extends PathfinderMob {
             level().playSound(null, blockPosition(), OhmSounds.RESONANCE_CUT.get(), SoundSource.HOSTILE, 1.0f, 0.6f);
         }
         sinceHit = 0;
+        if (young && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            if (attacker instanceof ServerPlayer sp) com.ohm.campaign.Tutorial.struck(sp, this, exposed() || state() == RECOVER);
+            // 0.7.2 (doc 017): até a mecânica ser demonstrada, a carapaça desvia o golpe final (à vista, nunca em silêncio).
+            if (com.ohm.campaign.Tutorial.shielded(this) && amount * mult > getHealth() - 1) {
+                deflect(attacker);
+                if (getHealth() <= 1.01f) return false;
+                amount = (getHealth() - 1) / mult;
+            }
+        }
         boolean ok = super.hurt(source, amount * mult);
         if (ok && isAlive()) addPosture(posture);
         return ok;
     }
+
+    private void deflect(Entity by) {
+        playSound(net.minecraft.sounds.SoundEvents.SHIELD_BLOCK, 1.0f, 1.5f);
+        if (level() instanceof ServerLevel sl) {
+            Vec3 f = by == null ? Vec3.directionFromRotation(0, getYRot()) : by.position().subtract(position()).multiply(1, 0, 1).normalize();
+            sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, OhmBlocks.SILEX_VEIN.get().defaultBlockState()),
+                    getX() + f.x * 0.9, getY() + 0.7, getZ() + f.z * 0.9, 16, 0.3, 0.3, 0.3, 0.1);
+            sl.sendParticles(ParticleTypes.CRIT, getX() + f.x * 0.9, getY() + 0.8, getZ() + f.z * 0.9, 8, 0.2, 0.2, 0.2, 0.3);
+        }
+        if (by instanceof ServerPlayer sp) com.ohm.campaign.Tutorial.deflected(sp, this);
+    }
+
+    /** Mordida com sinal azul; a do primeiro jovem (lição do corte) é comum e aceita guarda. */
+    private boolean blue(int attack) {
+        return attack == BITE && !(young && style == 3);
+    }
+
+    /** A investida passou por alguém que saiu da linha dela (rolando no instante ou andando para o lado). */
+    private boolean sidestepped() {
+        if (dodgedCharge) return true;
+        if (hitThisAttack || prey == null || chargeFrom == null) return false;
+        Vec3 to = prey.position().subtract(chargeFrom).multiply(1, 0, 1);
+        double along = to.dot(chargeDir), side = to.subtract(chargeDir.scale(along)).length();
+        return along > 0 && along < 11 && side > 1.0 && side < 7;
+    }
+
+    @Override
+    public void restartWindup() {
+        if (state() != PREP) return;
+        start(attack());
+    }
+
+    private Vec3 chargeFrom;
+    private boolean dodgedCharge;
+    private int crowded;
 
     /** Dano à postura (golpes, Corte de Ressonância). Quebra abre janela de 1,5 s. */
     public void addPosture(float amount) {

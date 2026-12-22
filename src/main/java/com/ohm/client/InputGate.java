@@ -48,7 +48,7 @@ public final class InputGate {
     public static boolean locked() {
         Minecraft mc = Minecraft.getInstance();
         return Cinema.scene() != Cinema.Scene.NONE || Subtitles.lockTarget() >= 0 || Subtitles.inConversation()
-                || mc.screen instanceof com.ohm.client.hud.ChoiceScreen || grace > 0;
+                || mc.screen instanceof com.ohm.client.hud.ChoiceScreen || mc.screen instanceof com.ohm.client.hud.LessonScreen || grace > 0;
     }
 
     /**

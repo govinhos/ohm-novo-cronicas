@@ -14,7 +14,7 @@ public final class OhmNet {
     }
 
     private static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar r = event.registrar("5"); // 5 = 0.7.1: pedido/resposta de conversa (cliente e servidor precisam da mesma versão)
+        PayloadRegistrar r = event.registrar("6"); // 6 = 0.7.2: pausa de lição e papéis das armas (cliente e servidor precisam da mesma versão)
         r.playToServer(Payloads.TalkReq.TYPE, Payloads.TalkReq.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer sp) Journey.talkRequest(sp, p.req(), p.entity());
         }));
