@@ -280,6 +280,45 @@ public final class EpicFightServer {
         return attackAnimType != null ? attackAnimType.isInstance(anim) : anim.getClass().getSimpleName().contains("Attack");
     }
 
+    // ------------------------------------------------------------------ 0.9.0: alcance da lança
+    private static final java.util.Set<Object> tuned = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+    private static boolean reachWarned;
+
+    /**
+     * O tipo de arma em JSON não tem chave para o alcance: o Epic Fight usa 0,2 e o avanço do golpe para perto demais,
+     * onde a ponta já passou do alvo. A lança nativa dele usa 1,0. Aqui o mesmo valor é posto na capacidade da lança do
+     * OHM, uma vez por capacidade. Se o campo mudar de nome, a lança só fica com o alcance de antes (avisado no log).
+     */
+    public static void tuneLance(net.minecraft.world.item.ItemStack lance) {
+        if (reachWarned || !Compat.epicFight()) return;
+        try {
+            Object cap = null;
+            for (Method m : Class.forName("yesman.epicfight.world.capabilities.EpicFightCapabilities").getMethods()) {
+                if (m.getName().equals("getItemStackCapability") && m.getParameterCount() == 1) { cap = m.invoke(null, lance); break; }
+            }
+            if (cap == null || !tuned.add(cap)) return;
+            for (Class<?> c = cap.getClass(); c != null; c = c.getSuperclass()) {
+                for (java.lang.reflect.Field f : c.getDeclaredFields()) {
+                    if (!f.getName().equals("reach") || java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+                    f.setAccessible(true);
+                    if (f.getType() == float.class) f.setFloat(cap, 1f); else if (f.getType() == double.class) f.setDouble(cap, 1); else continue;
+                    OhmMod.LOGGER.info("[OHM] alcance da lança no Epic Fight ajustado para 1,0");
+                    return;
+                }
+            }
+            throw new NoSuchFieldException("reach em " + cap.getClass().getName());
+        } catch (Throwable t) {
+            reachWarned = true;
+            OhmMod.LOGGER.warn("[OHM] alcance da lança no Epic Fight não ajustado ({})", t.toString());
+        }
+    }
+
+    @net.neoforged.bus.api.SubscribeEvent
+    public static void holdLance(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post event) {
+        var held = event.getEntity().getMainHandItem();
+        if (event.getEntity().tickCount % 10 == 0 && com.ohm.combat.Arms.LANCE.is(held)) tuneLance(held);
+    }
+
     // ---- 0.7.1 (doc 016 P1·4): animação corporal do Epic Fight tocada pelo servidor (sincronizada com o cliente)
     private static Object[] animCache;
     private static boolean animBroken;

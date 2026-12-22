@@ -1,0 +1,23 @@
+{
+  "type": "ohm:espada_viagem",
+  "attributes": {
+    "common": {
+      "armor_negation": 0.0,
+      "impact": 0.5,
+      "max_strikes": 1
+    }
+  },
+  "collider": {
+    "number": 3,
+    "center": [
+      0.0,
+      0.0,
+      -0.5
+    ],
+    "size": [
+      0.4,
+      0.4,
+      0.6
+    ]
+  }
+}
