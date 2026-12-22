@@ -10,3 +10,7 @@ Trace em Journey e JourneyData a condição de entrada, a ação, a mudança per
 Ao mover a estrada, alinhe Layout, SceneBuilder, gatilhos, objetivos e retornos. Use distância percorrida pela trilha. Diferencie geometria antiga e nova antes de migrar mundos. Preserve construções existentes.
 
 Na próxima missão, aproveite a forma de registrar escolhas e retomar etapas. Escreva uma consequência própria do local.
+
+## Lição 0.7.2: etapa obrigatória
+- `getPersistentData()` do jogador não sobrevive à morte; anexos com `copyOnDeath` sim. Vínculo perdido não é etapa concluída: reate a entidade viva ou traga-a de volta.
+- Barreira física: causa no mundo, posições salvas, remova só o que pôs. Em mata aberta alguém dará a volta; reposicione o encontro à frente em vez de empurrar.

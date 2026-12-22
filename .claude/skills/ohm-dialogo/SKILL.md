@@ -12,3 +12,6 @@ Siga a interação do clique até Talk.begin, Subtitles.talk e Cinema.talkShot. 
 
 ## Lição 0.7.1: conversa × guarda no mesmo botão
 - Intercepte o botão em `InputEvent.MouseButton.Pre` só com NPC elegível (vivo, visível, perto, sob a mira) e mande um pedido com identificador; o servidor sempre responde e a recusa solta o jogador. Nunca duas esperas, nunca chamada vanilla + pacote paralelo, e a espera não troca o modo do Epic Fight.
+
+## Lição 0.7.2: gesto antes da fala
+- Se a resposta comenta uma ação (pano na roda, madeira erguida), a ação acontece antes dela. Conversa pós-cena só com o controle devolvido, em falas soltas.

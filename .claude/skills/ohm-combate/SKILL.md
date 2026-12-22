@@ -21,3 +21,8 @@ Consulte Journey para o encontro e a entidade para dano e estado. Use Rastejante
 
 ## Lição 0.7.1
 - Cobrança de vigor sem saldo = golpe sem dano no servidor (não basta negar no cliente). Rolamento evita só nos quadros válidos. Chefe: sequências só depois do ensino, cada elo com aviso completo, sempre terminando em abertura; troca de etapa só entre golpes.
+
+## Lição 0.7.2: ensinar antes de vencer
+- Registre a ação pelo **resultado** (PARRIED, saiu da linha), nunca pela tecla. Até lá, um desvio visível segura só o golpe final e diz o que falta; sempre dê uma alternativa a quem não tem a técnica.
+- Pausa de lição: congele o atacante antes da janela de reação e refaça o preparo inteiro. Confira se o aviso cabe no preparo (16 ticks de preparo nunca chegam a "faltam 16").
+- Mudou de estado dentro do golpe (postura quebrada)? Não sobrescreva em seguida com a recuperação.

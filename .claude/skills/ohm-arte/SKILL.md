@@ -15,3 +15,6 @@ Consulte GPT/03-DIRECAO-ARTISTICA/IDENTIDADE.md e a prancha necessária em GPT/1
 
 ## Lição 0.7.0 (doc 015 §4): paleta de interface
 - Carvão azulado no fundo, marfim no texto principal, cinza claro no secundário, ouro só para foco, jade/coral sempre com símbolo (▲/▼) para variação, violeta para inscrições. HUD nos cantos de baixo, chefe pequeno no alto, centro livre para sinais do inimigo.
+
+## Lição 0.7.2: estudo antes do desenho
+- Todo experimento visual registra em `GPT/10-ARTES-CONCEITUAIS/<versão>/`: referência, decisão de interação que ela inspira, desenho próprio e estados (foco, indisponível, compacto). Serifa e enfeites reutilizáveis em `client/ui/Serif`.

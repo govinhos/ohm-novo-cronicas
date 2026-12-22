@@ -1,11 +1,11 @@
-# OHM — As Crônicas de Aevyr · versão 0.7.1-claude
+# OHM — As Crônicas de Aevyr · versão 0.7.2-claude
 
 Fatia jogável da Campanha: **menu → Novo jogo → abertura na carroça → criação do viajante → viagem e
 o ataque → despertar e tutorial → Rastejante de Sílex → luta contra o Devorador de Ecos → portão de Havenfall se abre → cidade viva para explorar**.
 
 ## O que você precisa
 - Minecraft Java **1.21.1** com **NeoForge 21.1.265** (a mesma versão do perfil `OHM-Camera-Teste`).
-- Obrigatório só um mod: `ohm-0.7.1-claude.jar` (pasta `dist/` do repositório). Os mods da seção "Mods opcionais" podem ser acrescentados ou retirados a qualquer momento; saves continuam valendo.
+- Obrigatório só um mod: `ohm-0.7.2-claude.jar` (pasta `dist/` do repositório). Os mods da seção "Mods opcionais" podem ser acrescentados ou retirados a qualquer momento; saves continuam valendo.
 - **Não deixe o `ohm-estrada-*.jar` na mesma pasta `mods`**: os dois usam o id `ohm` e o jogo não abre.
 
 ## Abrir pelo TLauncher (sem mexer nos perfis antigos)
@@ -19,6 +19,16 @@ clonado em `C:\Users\w-jr2\ohm-novo-cronicas`.
 3. Em `mods` deve haver só **um** jar `ohm-*.jar` (o mais novo).
 4. Memória: 4 GB (`-Xmx4G`) bastam; em 8 GB de RAM não passe de 5 GB.
 5. Mundos antigos continuam: ao entrar, a cidade de Havenfall é construída atrás do portão (alguns segundos na primeira entrada).
+
+## Novidades da 0.7.2 — A Estrada do Aprendizado (orientação 017)
+Saves continuam valendo. Cliente e servidor precisam ser 0.7.2 (protocolo de rede 6). Para ver a viagem e as lições do começo, use **Novo Jogo**.
+- Menu com a pintura de Eldhollow.
+- Viagem sem falas; a queda da estrela é vista de cima, com o terreno já montado.
+- Três Sílex fecham a estrada com uma crista de pedra: corte, vermelho e azul. Cada um só cai depois de você mostrar a mecânica.
+- Na primeira vez de cada cor o jogo pausa e explica. Confirme com Enter, Espaço ou o botão. Para rever: ficha, aba Técnicas.
+- Azul que acerta sem aparo zera o vigor. Vermelho com guarda ou esquiva fora do tempo causa 25% a mais de dano.
+- Ficha: clique no espaço **I** ou **II** e depois numa arma. **C** alterna as duas.
+- Tessa entrega um frasco com três doses de Poção de cura.
 
 ## Novidades da 0.7.1 (orientação 016)
 Saves continuam valendo. Cliente e servidor precisam ser 0.7.1 (protocolo de rede 5).

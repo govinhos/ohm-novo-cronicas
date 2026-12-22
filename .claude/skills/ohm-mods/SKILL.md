@@ -21,3 +21,6 @@ Lição da 0.6.5.1 (Epic Fight). Sintoma: a espada da viagem atacava como soco. 
 - A guarda/aparo do EF recusa só `epicfight:unblockable` (constante UNBLOCKALBE) e algumas tags vanilla; `bypasses_shield` é ignorada. Dano já resolvido pelo OHM vai nessa tag.
 - Tipo de arma em `data/<ns>/capabilities/weapons/types/<nome>.json`: `category` e `collider` {number, size[3], center[3], decimais} obrigatórios; `combos` por estilo (`one_hand`...), penúltimo = investida e último = aéreo; erro só aparece quando um item usa o tipo (`Error while deserializing datapack` / `Can't read item capability`).
 - Animações: `yesman.epicfight.gameasset.Animations` (AnimationAccessor) + `LivingEntityPatch.playAnimationSynchronized(accessor, float)` no servidor.
+
+## Lição 0.7.2: estado no item
+- Papel de equipamento fica num componente do próprio item: acompanha o exemplar entre inventários e impede duplicação. Backpacked 3 tem espaço próprio e dispensa Curios.

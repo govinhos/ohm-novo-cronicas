@@ -895,3 +895,59 @@ frasco com o cinto visível em GUI grande; C sob ameaça; G segurado (corpo inte
 azul; esquiva apertada no meio do combo; as três etapas do Devorador; impacto do cometa. No `latest.log`:
 `Error while deserializing datapack`, `Can't read item capability` (tipo de arma), `plano ... reprovado`,
 `câmera de ombro: a lente final difere`, `animação corporal do Epic Fight indisponível`.
+
+## 0.7.2-claude — A Estrada do Aprendizado (orientação GPT 017)
+
+**Validação:** leitura estática de parte do código e **uma** compilação offline, que passou. Nenhum teste, cliente, servidor ou captura.
+Tudo abaixo está **escrito e compilado, sem confirmação em jogo**.
+
+### Completo no código
+- **Menu:** `OhmTitleScreen` refeito com a pintura inteira e botões nativos; mesmas funções de antes. `menu_fundo.png` saiu.
+- **Viagem:** sem falas. Animais, pássaros, cordas calmas; depois a fuga, o vento e as cordas tensas; queda vista de cima; a
+  Agulha só depois do impacto.
+- **Tela cinza da queda:** o jogador viajava sentado a uns 380 blocos da clareira, e o cliente nunca recebia aquele terreno.
+  Agora o servidor leva o assento até lá (`ride_area`) e a imagem fica dentro da carroça até o terreno estar montado.
+- **Diálogos:** 118 falas do roteiro 017 (`tools/falas_017.json`), história do poço removida, pano amarrado antes da resposta,
+  contagem do resgate, botas do Tess na batida, conversa curta em Havenfall depois do controle, "Poção de cura" no lugar do estojo.
+- **Passagens (`campaign/Passage`):** crista de laje por lição, salva no mundo, que só tira os blocos que pôs. Quem dá a volta
+  encontra o Sílex mais à frente. Morte, saída e recarga não concluem a etapa. A curva só começa depois das três.
+- **Demonstração (`campaign/Tutorial`):** corte na recuperação (ou três acertos), vermelho evitado, azul aparado (resultado
+  PARRIED, não a tecla). Até lá a carapaça desvia o golpe final e diz o que falta.
+- **Pausa de lição (`combat/Lesson`, `LessonScreen`):** uma vez por cor e personagem; ao confirmar, o preparo recomeça inteiro.
+- **Penalidades (`Strikes.penalty`):** tabela do doc 017. Rolamento contra vermelho vale nos ticks 2 a 5. A folga do primeiro
+  gancho do Devorador acaba para quem já aparou na estrada.
+- **Armas (`equip/Loadout`):** principal e secundária escolhidas na ficha; troca decidida no servidor (0,3 s; durante golpe, na recuperação).
+
+### Bugs encontrados na leitura
+- O aviso azul da Mordida no prólogo nunca disparava (o preparo tinha 16 ticks e a conta começava em 15).
+- O aparo que quebrava a postura do Sílex era desfeito logo depois pela recuperação.
+- Morrer durante uma lição a dava por vencida.
+
+### Parcial ou pendente
+- Do alto, a carroça não aparece: ela está a cerca de 258 blocos da clareira. A mata não se curva com a onda; só o anel é visto.
+- `epicfight:bypass_dodge` foi posta por nome presumido. Se não existir, o Epic Fight pode anular o vermelho em toda a esquiva,
+  e a janela de 4 ticks não será sentida.
+- Câmera de ombro: o desvio de 2,55 blocos **não foi corrigido**. O log agora mede pedido, colisão, aplicado e final no mesmo quadro.
+- Lições das passagens só existem no traçado 8 (mundos da 0.6.4 em diante). Nos antigos valem os cartões.
+- Acessórios, consumível e mochila: estudo e estrutura, sem interface (`docs/MODS-0.7.2.md`).
+- Em grupo, um jogador atrasado ergue uma crista nova para a lição dele; ela fecha a estrada para todos até ele vencer.
+
+### Saves
+Bits novos no anexo de tutorial (14, 15, 19, 20, 21), `ohm_passagens` no mundo e o componente `ohm:papel` nos itens.
+Voltar para a 0.7.1 perde a escolha das armas.
+
+### Decisão por skill
+- ohm-engenharia: estado novo com dono único (Lesson, Passage, Loadout); protocolo 6.
+- ohm-arte: referência, decisão e estados em `GPT/10-ARTES-CONCEITUAIS/0.7.2/ESTUDOS.md`.
+- ohm-cena: o corte espera o terreno; a carroça cobre a espera.
+- ohm-animacao-3d: cervos e bando próprios; atacante congelado no quadro do preparo durante a lição.
+- ohm-combate: demonstração antes da morte; uma penalidade por golpe.
+- ohm-dialogo: a ação acontece antes da fala que a comenta; conversa da cidade fora de cena.
+- ohm-campanha: etapa pendente sobrevive a morte, distância e recarga.
+- ohm-mods: nada instalado; páginas consultadas antes de planejar.
+- ohm-otimizacao: crista em três passos; verificação de terreno só durante a espera.
+
+### Para observar na próxima partida
+Tempo de espera dentro da carroça antes da queda; se a crista de pedra pode ser pulada; se o cartão abre antes do golpe e o
+golpe recomeça inteiro; se rolar tarde no vermelho machuca; C durante um corte; espaços I e II em GUI grande.
+No `latest.log`: `[OHM] plano aerea`, `câmera de ombro, quadro`, `jovem da lição`.

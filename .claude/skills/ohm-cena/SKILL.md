@@ -22,3 +22,7 @@ Em Cinema e WorldFx procure o trecho da cena e seu gatilho em Journey. Abra apen
 
 ## Lição 0.7.1: um plano por sujeito
 - Plano que exige sujeitos muito distantes entre si (carruagem e impacto a ~250 blocos, mata no meio) reprova sempre. Separe planos por sujeito (trajetória só com a estrela; impacto perto do ponto de contato), valide o intervalo inteiro (`ShotGuard.span`) e registre o motivo por variante e instante (`diagnose`).
+
+## Lição 0.7.2: câmera longe do jogador
+- Sintoma: tela cinza na queda. Causa: chunks e malha são centrados no **jogador**; a câmera estava a centenas de blocos dele.
+- Regra: o servidor leva o jogador (assento) à área antes do corte, e um plano fechado cobre a espera. Só corte quando chunk e malha existirem (`terrainReady`), com limite de tempo e log.
