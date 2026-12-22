@@ -59,7 +59,7 @@ public final class CombatIntent {
         var arm = com.ohm.combat.Arms.of(mc.player.getMainHandItem());
         float st = EpicFightBridge.stamina();
         int ago = mc.player.tickCount - lastClick;
-        float cost = com.ohm.combat.Vigor.nextCost(ago, combo, arm == null ? null : arm.family(), ClientGuild.mastery().has(com.ohm.progress.Node.ESPADA_FIO));
+        float cost = com.ohm.combat.Vigor.nextCost(ago, combo, arm, ClientGuild.mastery().has(com.ohm.progress.Node.ESPADA_FIO));
         if (mc.player.tickCount <= replyUntil) cost = 0; // réplica depois da defesa: o servidor também não cobra
         if (st >= 0 && st * 100f < cost) {
             event.setCanceled(true);

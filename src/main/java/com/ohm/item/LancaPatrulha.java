@@ -1,19 +1,15 @@
 package com.ohm.item;
 
-import com.ohm.OhmMod;
+import com.ohm.combat.Arms;
 import com.ohm.equip.Loadout;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.ItemAttributeModifiers;
 
 import java.util.List;
 
@@ -26,13 +22,8 @@ public class LancaPatrulha extends Item {
         super(p);
     }
 
-    public static ItemAttributeModifiers attributes(boolean tipped) {
-        return ItemAttributeModifiers.builder()
-                .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(BASE_ATTACK_DAMAGE_ID, tipped ? 4.6 : 3.2, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
-                .add(Attributes.ATTACK_SPEED, new AttributeModifier(BASE_ATTACK_SPEED_ID, -2.5, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
-                .add(Attributes.ENTITY_INTERACTION_RANGE, new AttributeModifier(OhmMod.id("lanca_alcance"), 0.8, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
-                .build();
-    }
+    /** Dano com a ponta de ferro; o resto do perfil da lança não muda. */
+    private static final double TIPPED = 4.6;
 
     public static boolean tipped(ItemStack s) {
         return s.getOrDefault(Loadout.TIP.get(), false);
@@ -41,7 +32,7 @@ public class LancaPatrulha extends Item {
     /** Encaixa a ponta de ferro (a mesma lança: durabilidade e papel ficam). */
     public static void fitTip(ItemStack s) {
         s.set(Loadout.TIP.get(), true);
-        s.set(DataComponents.ATTRIBUTE_MODIFIERS, attributes(true));
+        s.set(DataComponents.ATTRIBUTE_MODIFIERS, Arms.LANCE.stats().damage(TIPPED).modifiers());
     }
 
     @Override

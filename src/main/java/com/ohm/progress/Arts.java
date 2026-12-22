@@ -47,7 +47,7 @@ public final class Arts {
     /** Custo do corte {@code idx} (0 a 2) com a arma da mão. Chamado uma vez, no início confirmado do golpe. */
     public static float attackCost(ServerPlayer sp, int idx) {
         Family f = hand(sp);
-        float c = Vigor.cost(f, idx, Progress.has(sp, Node.ESPADA_FIO));
+        float c = Vigor.cost(Arms.of(sp.getMainHandItem()), idx, Progress.has(sp, Node.ESPADA_FIO));
         if (f == Family.ESPADA) {
             Open w = o(sp);
             if (w.reply >= now(sp)) return 0;                                                        // Réplica

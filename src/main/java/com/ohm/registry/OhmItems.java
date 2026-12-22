@@ -13,16 +13,14 @@ public final class OhmItems {
 
     /** Primeira arma: espada leve de viagem com inscrição rúnica (Corte de Ressonância). */
     public static final DeferredItem<EspadaViagem> ESPADA_VIAGEM = ITEMS.register("espada_viagem",
-            () -> new EspadaViagem(new Item.Properties().stacksTo(1).durability(420).rarity(Rarity.UNCOMMON)
-                    .attributes(EspadaViagem.attributes())));
+            () -> new EspadaViagem(weapon(com.ohm.combat.Arms.SWORD)));
 
     /** 0.8.0: segunda arma da campanha (emprestada na fogueira) e a ponta achada no Mirante. */
     public static final DeferredItem<com.ohm.item.LancaPatrulha> LANCA_PATRULHA = ITEMS.register("lanca_patrulha",
-            () -> new com.ohm.item.LancaPatrulha(new Item.Properties().stacksTo(1).durability(420).rarity(Rarity.UNCOMMON)
-                    .attributes(com.ohm.item.LancaPatrulha.attributes(false))));
+            () -> new com.ohm.item.LancaPatrulha(weapon(com.ohm.combat.Arms.LANCE)));
     /** 0.9.0: espada de treino do Garrick (sem inscrição). */
     public static final DeferredItem<com.ohm.item.EspadaTreino> ESPADA_TREINO = ITEMS.register("espada_treino",
-            () -> new com.ohm.item.EspadaTreino(new Item.Properties().stacksTo(1).durability(420).attributes(EspadaViagem.attributes())));
+            () -> new com.ohm.item.EspadaTreino(weapon(com.ohm.combat.Arms.PRACTICE)));
     public static final DeferredItem<Item> PONTA_PATRULHA = ITEMS.registerSimpleItem("ponta_patrulha", new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
 
     // Materiais do Rastejante de Sílex (D-039).
@@ -40,6 +38,11 @@ public final class OhmItems {
         for (var b : OhmBlocks.BLOCKS.getEntries()) {
             ITEMS.registerSimpleBlockItem(b);
         }
+    }
+
+    /** Raridade e atributos vêm do perfil; o item não repete os números. */
+    private static Item.Properties weapon(com.ohm.combat.Arms.Profile p) {
+        return new Item.Properties().stacksTo(1).durability(420).rarity(p.rarity()).attributes(p.stats().modifiers());
     }
 
     private OhmItems() {}

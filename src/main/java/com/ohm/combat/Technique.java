@@ -4,7 +4,6 @@ import com.ohm.campaign.Journey;
 import com.ohm.campaign.JourneyData;
 import com.ohm.entity.Survivor;
 import com.ohm.registry.OhmAttachments;
-import com.ohm.registry.OhmItems;
 import com.ohm.registry.OhmSounds;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -41,7 +40,7 @@ public final class Technique {
     }
 
     public static void onHit(ServerPlayer sp, LivingEntity target) {
-        if (target instanceof Survivor || !sp.getMainHandItem().is(OhmItems.ESPADA_VIAGEM.get()) || !bound(sp, sp.getMainHandItem())) return;
+        if (target instanceof Survivor || Arms.holding(sp, Arms.Art.RESSONANCIA) == null || !bound(sp, sp.getMainHandItem())) return;
         int c = charges(sp);
         if (c < MAX_CHARGES) {
             sp.setData(OhmAttachments.RESONANCE, c + 1);
@@ -104,9 +103,16 @@ public final class Technique {
 
     /** G: a técnica é a da arma que está na mão; as cargas da espada só valem com a espada. */
     public static void use(ServerPlayer sp, boolean channel) {
-        if (sp.isAlive() && Arms.LANCE.is(sp.getMainHandItem())) { Thrust.use(sp); return; }
-        if (sp.isAlive() && Arms.PRACTICE.is(sp.getMainHandItem())) { Counter.use(sp); return; }
-        if (!sp.isAlive() || !sp.getMainHandItem().is(OhmItems.ESPADA_VIAGEM.get())) return;
+        Arms.Profile arm = Arms.of(sp.getMainHandItem());
+        if (arm == null || !sp.isAlive()) return;
+        switch (arm.art()) {
+            case RESSONANCIA -> cut(sp, channel);
+            case ESTOCADA -> Thrust.use(sp, arm.costs());
+            case CONTRAGOLPE -> Counter.use(sp, arm.costs());
+        }
+    }
+
+    private static void cut(ServerPlayer sp, boolean channel) {
         if (com.ohm.campaign.Talk.busy(sp) || Arms.scripted(sp)) return; // nada em diálogo; um gesto por vez
         if (!bound(sp, sp.getMainHandItem())) { Journey.say(sp, 1, "", "ohm.dica.inscricao.outra"); return; }
         long now = sp.level().getGameTime();
@@ -141,7 +147,7 @@ public final class Technique {
             return;
         }
         // Revalida antes do impacto: arma, mundo, vida e diálogo. Cancelado antes do 6º tick = carga e Energia de volta.
-        if (t <= WINDUP && (!sp.isAlive() || !sp.getMainHandItem().is(OhmItems.ESPADA_VIAGEM.get())
+        if (t <= WINDUP && (!sp.isAlive() || Arms.holding(sp, Arms.Art.RESSONANCIA) == null
                 || sp.level().dimension() != c.dim() || com.ohm.campaign.Talk.busy(sp))) {
             pending.remove(sp.getUUID());
             sp.setData(OhmAttachments.RESONANCE, Math.max(charges(sp), c.charges()));

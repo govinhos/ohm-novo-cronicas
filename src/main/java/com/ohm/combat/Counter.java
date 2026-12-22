@@ -27,8 +27,8 @@ import java.util.UUID;
  */
 @EventBusSubscriber(modid = OhmMod.MOD_ID)
 public final class Counter {
-    public static final int COOLDOWN = 50, WINDUP = 5, RECOVER = 9;
-    public static final float COST = 14, DAMAGE = 5, OPENED = 1.6f;
+    public static final int WINDUP = 5, RECOVER = 9;
+    public static final float DAMAGE = 5, OPENED = 1.6f;
     private static final double REACH = 2.8;
 
     private static final Map<UUID, Long> pending = new HashMap<>(), lastUse = new HashMap<>();
@@ -37,17 +37,17 @@ public final class Counter {
 
     static boolean active(ServerPlayer sp) { return pending.containsKey(sp.getUUID()); }
 
-    static void use(ServerPlayer sp) {
+    static void use(ServerPlayer sp, Arms.Costs c) {
         long now = sp.level().getGameTime();
         if (com.ohm.campaign.Talk.busy(sp) || Arms.scripted(sp)) return;
         Long last = lastUse.get(sp.getUUID());
-        if (last != null && now >= last && now - last < COOLDOWN) return;
+        if (last != null && now >= last && now - last < c.cool()) return;
         float v = EpicFightServer.stamina100(sp);
-        if (v >= 0 && v < COST) { Journey.say(sp, 1, "", "ohm.dica.sem_vigor"); return; }
-        Vigor.spend(sp, COST);
+        if (v >= 0 && v < c.art()) { Journey.say(sp, 1, "", "ohm.dica.sem_vigor"); return; }
+        Vigor.spend(sp, c.art());
         lastUse.put(sp.getUUID(), now);
         pending.put(sp.getUUID(), now);
-        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp, new com.ohm.net.Payloads.Cine("espera:" + COOLDOWN));
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp, new com.ohm.net.Payloads.Cine("espera:" + c.cool()));
         EpicFightServer.playAnimation(sp, 0.0f, "SWORD_AUTO3", "SWEEPING_EDGE", "SWORD_DASH");
         sp.level().playSound(null, sp.blockPosition(), SoundEvents.ARMOR_EQUIP_IRON.value(), SoundSource.PLAYERS, 0.8f, 1.3f);
     }
@@ -58,7 +58,7 @@ public final class Counter {
         Long start = pending.get(sp.getUUID());
         if (start == null) return;
         long t = sp.level().getGameTime() - start;
-        if (t < 0 || t > WINDUP + RECOVER || !sp.isAlive() || t <= WINDUP && !Arms.PRACTICE.is(sp.getMainHandItem())) {
+        if (t < 0 || t > WINDUP + RECOVER || !sp.isAlive() || t <= WINDUP && Arms.holding(sp, Arms.Art.CONTRAGOLPE) == null) {
             pending.remove(sp.getUUID());
             return;
         }

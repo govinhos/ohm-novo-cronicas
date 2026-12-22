@@ -28,14 +28,10 @@ import java.util.UUID;
  */
 @EventBusSubscriber(modid = OhmMod.MOD_ID)
 public final class Vigor {
-    public static final float[] ATTACK_COST = {9, 11, 14};
-    /** 0.9.0 (doc 019): a lança paga mais no terceiro golpe, que é a estocada com o corpo todo. */
-    private static final float[] LANCE_COST = {11, 9, 16};
-
-    /** Custo do corte {@code idx} por família; {@code light} = nó Fio curto. Cliente e servidor usam a mesma conta. */
-    public static float cost(com.ohm.progress.Family f, int idx, boolean light) {
-        if (f == com.ohm.progress.Family.LANCA) return LANCE_COST[idx];
-        return ATTACK_COST[idx] - (light && idx == 0 && f == com.ohm.progress.Family.ESPADA ? 3 : 0);
+    /** Custo do corte {@code idx} pelo perfil da arma (sem perfil, o da espada); {@code light} = nó Fio curto. Cliente e servidor usam a mesma conta. */
+    public static float cost(Arms.Profile arm, int idx, boolean light) {
+        float c = (arm == null ? Arms.SWORD : arm).costs().chain().get(idx);
+        return light && idx == 0 && arm != null && arm.family() == com.ohm.progress.Family.ESPADA ? c - 3 : c;
     }
 
     /** Posição (0 a 2) do último corte no encadeamento. */
@@ -185,8 +181,8 @@ public final class Vigor {
     }
 
     /** Custo do próximo corte do encadeamento (o cliente usa a mesma conta para negar o clique antes). */
-    public static float nextCost(int lastAttackEndAgo, int combo, com.ohm.progress.Family f, boolean light) {
-        return cost(f, lastAttackEndAgo <= COMBO_GAP ? Math.min(2, combo + 1) : 0, light);
+    public static float nextCost(int lastAttackEndAgo, int combo, Arms.Profile arm, boolean light) {
+        return cost(arm, lastAttackEndAgo <= COMBO_GAP ? Math.min(2, combo + 1) : 0, light);
     }
 
     /** Golpe do jogador sem vigor pago: o dano é anulado no servidor (a técnica não passa por aqui). */

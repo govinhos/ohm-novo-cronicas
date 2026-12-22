@@ -32,7 +32,6 @@ import java.util.UUID;
 @EventBusSubscriber(modid = OhmMod.MOD_ID)
 public final class Support {
     public static final int WINDOW = 24;
-    public static final float COST = 15;
     private static final int PLAY = 1, HIT = 6, BACK = 15;
 
     private record Move(int start, Arms.Profile arm, Loadout.Loan loan) {}
@@ -43,6 +42,12 @@ public final class Support {
     private Support() {}
 
     public static boolean active(ServerPlayer sp) { return moves.containsKey(sp.getUUID()); }
+
+    /** Vigor do apoio com esta arma da reserva; sem perfil, o da espada (a HUD pergunta antes de haver janela). */
+    public static float cost(net.minecraft.world.item.ItemStack spare) {
+        Arms.Profile p = Arms.of(spare);
+        return (p == null ? Arms.SWORD : p).costs().aid();
+    }
 
     /** Arma da campanha na mão e outra na reserva: sem as duas não há apoio (nem lição dele). */
     public static boolean ready(ServerPlayer sp) {
@@ -94,9 +99,9 @@ public final class Support {
         Arms.Profile arm = slot < 0 ? null : Arms.of(sp.getInventory().items.get(slot));
         if (arm == null || Arms.of(sp.getMainHandItem()) == null) { close(sp); return; }
         float v = EpicFightServer.stamina100(sp);
-        if (v >= 0 && v < COST) { Journey.say(sp, 1, "", "ohm.dica.apoio.vigor"); return; } // a abertura continua valendo
+        if (v >= 0 && v < arm.costs().aid()) { Journey.say(sp, 1, "", "ohm.dica.apoio.vigor"); return; } // a abertura continua valendo
         openUntil.remove(sp.getUUID());
-        Vigor.spend(sp, COST);
+        Vigor.spend(sp, arm.costs().aid());
         moves.put(sp.getUUID(), new Move(sp.server.getTickCount(), arm, Loadout.lend(sp, slot)));
         PacketDistributor.sendToPlayer(sp, new Payloads.Cine("apoio:0"));
         sp.level().playSound(null, sp.blockPosition(), net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_CHAIN.value(), SoundSource.PLAYERS, 0.8f, 1.5f);
@@ -113,7 +118,7 @@ public final class Support {
         if (m == null) return;
         int t = sp.server.getTickCount() - m.start;
         if (t >= BACK || !sp.isAlive() || com.ohm.campaign.Talk.busy(sp) || !m.arm.is(sp.getMainHandItem())) { end(sp); return; }
-        if (t == PLAY) EpicFightServer.playAnimation(sp, 0.0f, m.arm.animations()); // um tick depois: o Epic Fight já leu a arma nova
+        if (t == PLAY) EpicFightServer.playAnimation(sp, 0.0f, m.arm.aid().animations().toArray(String[]::new)); // um tick depois: o Epic Fight já leu a arma nova
         if (t == HIT) strike(sp, m.arm);
     }
 
@@ -124,23 +129,24 @@ public final class Support {
 
     private static void strike(ServerPlayer sp, Arms.Profile arm) {
         ServerLevel lvl = sp.serverLevel();
+        Arms.Aid aid = arm.aid();
         Vec3 look = sp.getLookAngle().multiply(1, 0, 1).normalize(), eye = sp.getEyePosition();
         lvl.playSound(null, sp.blockPosition(), OhmSounds.CLAW_WHOOSH.get(), SoundSource.PLAYERS, 0.9f, 1.3f);
-        for (LivingEntity e : lvl.getEntitiesOfClass(LivingEntity.class, sp.getBoundingBox().inflate(arm.reach() + 1), e -> e != sp && e.isAlive() && !(e instanceof Survivor))) {
+        for (LivingEntity e : lvl.getEntitiesOfClass(LivingEntity.class, sp.getBoundingBox().inflate(aid.reach() + 1), e -> e != sp && e.isAlive() && !(e instanceof Survivor))) {
             Vec3 to = e.position().subtract(sp.position()).multiply(1, 0, 1);
             double gap = to.length() - e.getBbWidth() / 2;
-            if (gap > arm.reach() || Math.abs(e.getY() - sp.getY()) > 2.5) continue;
-            if (gap > 0.6 && to.normalize().dot(look) < arm.cone()) continue;
+            if (gap > aid.reach() || Math.abs(e.getY() - sp.getY()) > 2.5) continue;
+            if (gap > 0.6 && to.normalize().dot(look) < aid.cone()) continue;
             if (!sp.hasLineOfSight(e)) continue;
             Vec3 at = e.getBoundingBox().getCenter();
             lvl.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 10, 0.3, 0.3, 0.3, 0.2);
-            if (Technique.art(sp, e, arm.damage())) {
-                e.knockback(arm.push(), -look.x, -look.z);
+            if (Technique.art(sp, e, aid.damage())) {
+                e.knockback(aid.push(), -look.x, -look.z);
                 com.ohm.campaign.Guild.supported(sp);
                 com.ohm.yard.Yard.supported(sp);
                 com.ohm.progress.Arts.supported(sp, arm.family(), e);
             }
-            if (e instanceof Poised r) r.addPosture(arm.posture());
+            if (e instanceof Poised r) r.addPosture(aid.posture());
         }
     }
 

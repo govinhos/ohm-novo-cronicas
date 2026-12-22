@@ -1,19 +1,14 @@
 package com.ohm.item;
 
-import com.ohm.OhmMod;
 import com.ohm.combat.Technique;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.ItemAttributeModifiers;
 
 import java.util.List;
 
@@ -25,19 +20,6 @@ import java.util.List;
 public class EspadaViagem extends Item {
     public EspadaViagem(Properties p) {
         super(p);
-    }
-
-    /**
-     * 0.6.6 (doc 013 §1): o Epic Fight usa a velocidade de ataque para tocar os cortes. −2,57 (1,43/s) deixava a
-     * espada mais lenta que uma espada comum; −2,2 (1,8/s) acelera o golpe inteiro (pose, contato e recuperação
-     * juntos) e o dano cai de 5 para 4,2 para o dano por segundo subir só ~9% (6×1,43 → 5,2×1,8).
-     */
-    public static ItemAttributeModifiers attributes() {
-        return ItemAttributeModifiers.builder()
-                .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(BASE_ATTACK_DAMAGE_ID, 4.2, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
-                .add(Attributes.ATTACK_SPEED, new AttributeModifier(BASE_ATTACK_SPEED_ID, -2.2, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
-                .add(Attributes.ENTITY_INTERACTION_RANGE, new AttributeModifier(OhmMod.id("espada_alcance"), -0.5, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
-                .build();
     }
 
     @Override

@@ -30,8 +30,7 @@ import java.util.UUID;
  */
 @EventBusSubscriber(modid = OhmMod.MOD_ID)
 public final class Thrust {
-    public static final int COOLDOWN = 70, WINDUP = 7, RECOVER = 12;
-    public static final float COST = 20;
+    public static final int WINDUP = 7, RECOVER = 12;
     private static final double REACH = 6.2, HALF = 0.8;
     private static final DustParticleOptions STEEL = new DustParticleOptions(new Vector3f(0.86f, 0.82f, 0.70f), 0.9f);
 
@@ -41,17 +40,17 @@ public final class Thrust {
 
     static boolean active(ServerPlayer sp) { return pending.containsKey(sp.getUUID()); }
 
-    static void use(ServerPlayer sp) {
+    static void use(ServerPlayer sp, Arms.Costs c) {
         long now = sp.level().getGameTime();
         if (com.ohm.campaign.Talk.busy(sp) || Arms.scripted(sp)) return;
         Long last = lastUse.get(sp.getUUID());
-        if (last != null && now - last < COOLDOWN && now >= last) return;
+        if (last != null && now - last < c.cool() && now >= last) return;
         float v = EpicFightServer.stamina100(sp);
-        if (v >= 0 && v < COST) { Journey.say(sp, 1, "", "ohm.dica.sem_vigor"); return; } // recusado: nada é gasto
-        Vigor.spend(sp, COST);
+        if (v >= 0 && v < c.art()) { Journey.say(sp, 1, "", "ohm.dica.sem_vigor"); return; } // recusado: nada é gasto
+        Vigor.spend(sp, c.art());
         lastUse.put(sp.getUUID(), now);
         pending.put(sp.getUUID(), now);
-        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp, new com.ohm.net.Payloads.Cine("espera:" + COOLDOWN)); // a HUD mostra o tempo até a próxima
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp, new com.ohm.net.Payloads.Cine("espera:" + c.cool())); // a HUD mostra o tempo até a próxima
         EpicFightServer.playAnimation(sp, 0.05f, "HEARTPIERCER", "SPEAR_DASH", "SWORD_DASH");
         sp.level().playSound(null, sp.blockPosition(), SoundEvents.ARMOR_EQUIP_CHAIN.value(), SoundSource.PLAYERS, 0.8f, 0.7f);
     }
@@ -62,7 +61,7 @@ public final class Thrust {
         Long start = pending.get(sp.getUUID());
         if (start == null) return;
         long t = sp.level().getGameTime() - start;
-        if (t < 0 || t > WINDUP + RECOVER || !sp.isAlive() || t <= WINDUP && (!Arms.LANCE.is(sp.getMainHandItem()) || com.ohm.campaign.Talk.busy(sp))) {
+        if (t < 0 || t > WINDUP + RECOVER || !sp.isAlive() || t <= WINDUP && (Arms.holding(sp, Arms.Art.ESTOCADA) == null || com.ohm.campaign.Talk.busy(sp))) {
             pending.remove(sp.getUUID());
             return;
         }
