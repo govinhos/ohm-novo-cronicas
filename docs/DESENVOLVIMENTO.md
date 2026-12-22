@@ -1133,7 +1133,7 @@ servidor, renderização ou captura. **Nada foi confirmado em jogo.**
 ## 0.9.2-claude — Fundamentos de Aevyr (orientação GPT 022)
 
 **Validação:** revisão estática e uma compilação offline sem testes, que **falhou**: `LessonScreen` e `OhmHud` ainda usavam `Support.COST`, removido
-quando o custo foi para o perfil da arma. Corrigido no código. <!-- compilacao -->Uma nova compilação depende da autorização do criador.<!-- /compilacao --> Nenhum cliente, servidor,
+quando o custo foi para o perfil da arma. Corrigido no código. A segunda, autorizada pelo criador, passou e gerou o JAR. Nenhum cliente, servidor,
 renderização ou captura. **Nada foi confirmado em jogo.**
 
 ### Implementado
