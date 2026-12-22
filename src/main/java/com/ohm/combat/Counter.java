@@ -4,7 +4,6 @@ import com.ohm.OhmMod;
 import com.ohm.campaign.Journey;
 import com.ohm.compat.EpicFightServer;
 import com.ohm.entity.Devorador;
-import com.ohm.entity.Rastejante;
 import com.ohm.entity.Survivor;
 import com.ohm.registry.OhmSounds;
 import net.minecraft.core.particles.ParticleTypes;
@@ -70,10 +69,10 @@ public final class Counter {
             Vec3 to = e.position().subtract(sp.position()).multiply(1, 0, 1);
             double gap = to.length() - e.getBbWidth() / 2;
             if (gap > REACH || Math.abs(e.getY() - sp.getY()) > 2.5 || gap > 0.6 && to.normalize().dot(look) < 0.4 || !sp.hasLineOfSight(e)) continue;
-            boolean caught = e instanceof Rastejante r && (r.state() == Rastejante.PREP || r.state() == Rastejante.ACTIVE)
+            boolean caught = e instanceof Poised r && r.winding()
                     || e instanceof Devorador d && (d.state() == Devorador.WINDUP || d.exposed());
             Technique.art(sp, e, caught ? DAMAGE * OPENED : DAMAGE);
-            if (e instanceof Rastejante r) { r.addPosture(caught ? 26 : 14); if (caught) r.interrupt(); }
+            if (e instanceof Poised r) { r.addPosture(caught ? 26 : 14); if (caught) r.interrupt(); }
             Vec3 c = e.getBoundingBox().getCenter();
             sp.serverLevel().sendParticles(caught ? ParticleTypes.ENCHANTED_HIT : ParticleTypes.CRIT, c.x, c.y, c.z, 12, 0.3, 0.3, 0.3, 0.2);
         }

@@ -1,7 +1,6 @@
 package com.ohm.combat;
 
 import com.ohm.OhmMod;
-import com.ohm.campaign.Layout;
 import com.ohm.compat.EpicFightServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -65,7 +64,7 @@ public final class Vigor {
     }
 
     private static boolean applies(ServerPlayer sp) {
-        return sp.level().dimension() == Layout.ELDHOLLOW && com.ohm.compat.Compat.epicFight() && sp.isAlive();
+        return Field.allowed(sp) && com.ohm.compat.Compat.epicFight() && sp.isAlive();
     }
 
     /** Desconta {@code cost} (escala 100) e segura a recuperação. Retorna false se não havia saldo (fica em 0). */
@@ -85,6 +84,16 @@ public final class Vigor {
             EpicFightServer.setStamina100(sp, v + amount, -1);
             st(sp).last = Math.min(100, v + amount);
         }
+    }
+
+    /** Repõe um saldo guardado (escala 100), sem passar do limite de agora. Saldo negativo quer dizer "não havia leitura". */
+    public static void recall(ServerPlayer sp, float saved) {
+        if (saved < 0 || EpicFightServer.stamina100(sp) < 0) return;
+        float v = Math.min(100, saved);
+        EpicFightServer.setStamina100(sp, v, -1);
+        State s = st(sp);
+        s.last = v;
+        s.vulnerableUntil = -100;
     }
 
     /** Guarda quebrada: saldo zerado e 0,6 s em que a guarda não protege. */

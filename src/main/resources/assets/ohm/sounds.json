@@ -1080,5 +1080,13 @@
    }
   ],
   "subtitle": "ohm.som.city_murmur"
+ },
+ "support_ready": {
+  "sounds": [
+   {
+    "name": "ohm:support_ready"
+   }
+  ],
+  "subtitle": "ohm.som.support_ready"
  }
 }

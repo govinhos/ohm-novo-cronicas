@@ -31,6 +31,8 @@ public record Cue(int id, Kind kind, float age, float contact, boolean locked, f
         double[] jaw();
         /** Altura do dorso e largura do V vermelho. */
         double[] back();
+        /** Alturas em que a faixa procura obstáculo; um corpo baixo mede mais perto do chão. */
+        default double[] heights() { return HEIGHTS; }
     }
 
     public static Vec3 dir(float yaw) {
@@ -44,10 +46,16 @@ public record Cue(int id, Kind kind, float age, float contact, boolean locked, f
 
     /** Quanto de um corpo de meia largura {@code half} passa livre em linha reta. O servidor valida e o cliente corta a faixa com a mesma conta. */
     public static double lane(Level lvl, Entity self, Vec3 from, Vec3 dir, double max, double half) {
+        return lane(lvl, self, from, dir, max, half, HEIGHTS);
+    }
+
+    private static final double[] HEIGHTS = {1.1, 2.1};
+
+    public static double lane(Level lvl, Entity self, Vec3 from, Vec3 dir, double max, double half, double[] heights) {
         double best = max;
         Vec3 side = new Vec3(-dir.z, 0, dir.x);
         for (double s : new double[] {0, -half, half}) {
-            for (double y : new double[] {1.1, 2.1}) {
+            for (double y : heights) {
                 Vec3 a = from.add(side.scale(s)).add(0, y, 0);
                 HitResult hr = lvl.clip(new ClipContext(a, a.add(dir.scale(max)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, self));
                 if (hr.getType() != HitResult.Type.MISS) best = Math.min(best, hr.getLocation().distanceTo(a));

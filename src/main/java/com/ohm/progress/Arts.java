@@ -1,13 +1,11 @@
 package com.ohm.progress;
 
 import com.ohm.OhmMod;
-import com.ohm.campaign.Layout;
 import com.ohm.combat.Arms;
 import com.ohm.combat.Strikes;
 import com.ohm.combat.Support;
 import com.ohm.combat.Vigor;
 import com.ohm.entity.Devorador;
-import com.ohm.entity.Rastejante;
 import com.ohm.net.Payloads;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
@@ -127,7 +125,7 @@ public final class Arts {
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void hit(LivingIncomingDamageEvent event) {
         if (event.isCanceled() || !(event.getSource().getEntity() instanceof ServerPlayer sp) || event.getSource().getDirectEntity() != sp
-                || sp.level().dimension() != Layout.ELDHOLLOW) return;
+                || !com.ohm.combat.Field.allowed(sp)) return;
         Family f = hand(sp);
         if (f == null) return;
         LivingEntity e = event.getEntity();
@@ -138,7 +136,7 @@ public final class Arts {
             if (w.finish >= now(sp) && Vigor.combo(sp) == 2 && Progress.has(sp, Node.ESPADA_TALHO)) {
                 w.finish = -1;
                 event.setAmount(event.getAmount() * 1.35f);
-                if (e instanceof Rastejante r) r.addPosture(10);
+                if (e instanceof com.ohm.combat.Poised r) r.addPosture(10);
                 sp.serverLevel().sendParticles(ParticleTypes.SWEEP_ATTACK, e.getX(), e.getY() + e.getBbHeight() * 0.6, e.getZ(), 1, 0, 0, 0, 0);
             }
             long[] m = marked.get(e.getUUID());
@@ -152,11 +150,11 @@ public final class Arts {
             double g = gap(sp, e);
             if (!art && g >= IDEAL && Progress.has(sp, Node.LANCA_PONTA)) Vigor.restore(sp, 4);
             if (g >= TIP && Progress.has(sp, Node.LANCA_FUNDA)) {
-                if (e instanceof Rastejante r) r.addPosture(12);
+                if (e instanceof com.ohm.combat.Poised r) r.addPosture(12);
                 else if (e instanceof Devorador) event.setAmount(event.getAmount() * 1.15f);
             }
             // Contraponta: a ponta segura quem vem de frente. Só leves; a investida vermelha passa por cima.
-            if (e instanceof Rastejante r && Progress.has(sp, Node.LANCA_CONTRA)) r.interrupt();
+            if (e instanceof com.ohm.combat.Poised r && Progress.has(sp, Node.LANCA_CONTRA)) r.interrupt();
         }
     }
 

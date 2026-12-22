@@ -2,9 +2,7 @@ package com.ohm.combat;
 
 import com.ohm.OhmMod;
 import com.ohm.campaign.Journey;
-import com.ohm.campaign.Layout;
 import com.ohm.compat.EpicFightServer;
-import com.ohm.entity.Rastejante;
 import com.ohm.entity.Survivor;
 import com.ohm.equip.Loadout;
 import com.ohm.net.Payloads;
@@ -44,13 +42,46 @@ public final class Support {
 
     private Support() {}
 
-    static boolean active(ServerPlayer sp) { return moves.containsKey(sp.getUUID()); }
+    public static boolean active(ServerPlayer sp) { return moves.containsKey(sp.getUUID()); }
 
-    /** Aparo ou esquiva perfeita: abre a janela, se houver arma da campanha na mão e outra na reserva. */
-    public static void open(ServerPlayer sp) {
-        if (sp.level().dimension() != Layout.ELDHOLLOW || active(sp) || Arms.of(sp.getMainHandItem()) == null) return;
+    /** Arma da campanha na mão e outra na reserva: sem as duas não há apoio (nem lição dele). */
+    public static boolean ready(ServerPlayer sp) {
         int slot = Loadout.reserveSlot(sp.getInventory());
-        if (slot < 0 || Arms.of(sp.getInventory().items.get(slot)) == null) return;
+        return Arms.of(sp.getMainHandItem()) != null && slot >= 0 && Arms.of(sp.getInventory().items.get(slot)) != null;
+    }
+
+    public static void open(ServerPlayer sp) { open(sp, null); }
+
+    /**
+     * Aparo ou esquiva perfeita: abre a janela. Na primeira vez, com o inimigo já exposto, o encontro para e o cartão
+     * explica (0.9.1); a janela inteira só começa quando o jogador confirma e solta a tecla ({@link #grant}).
+     */
+    public static void open(ServerPlayer sp, LivingEntity foe) {
+        if (!Field.allowed(sp) || active(sp) || !ready(sp)) return;
+        if (foe != null && foe.isAlive() && Lesson.begin(sp, foe, Lesson.Topic.APOIO)) return;
+        grant(sp);
+    }
+
+    /** Janela aberta agora, sem golpe em curso. */
+    public static boolean waiting(ServerPlayer sp) {
+        Integer until = openUntil.get(sp.getUUID());
+        return until != null && sp.server.getTickCount() <= until + 2;
+    }
+
+    /** Fecha a abertura (fim do exercício, conversa, reserva perdida). */
+    public static void close(ServerPlayer sp) {
+        if (openUntil.remove(sp.getUUID()) != null) PacketDistributor.sendToPlayer(sp, new Payloads.Cine("apoio:0"));
+    }
+
+    /** Encerra tudo agora: a abertura fecha e a arma da reserva volta ao lugar. */
+    public static void cancel(ServerPlayer sp) {
+        close(sp);
+        end(sp);
+    }
+
+    static void grant(ServerPlayer sp) {
+        if (!sp.isAlive() || active(sp) || !ready(sp)) return;
+        com.ohm.yard.Yard.opened(sp);
         openUntil.put(sp.getUUID(), sp.server.getTickCount() + com.ohm.progress.Arts.supportWindow(sp));
         PacketDistributor.sendToPlayer(sp, new Payloads.Cine("apoio:" + com.ohm.progress.Arts.supportWindow(sp)));
     }
@@ -58,12 +89,12 @@ public final class Support {
     /** Tecla F. Fora da janela não faz nada (e nunca troca a arma de mão). */
     public static void use(ServerPlayer sp) {
         Integer until = openUntil.get(sp.getUUID());
-        if (until == null || sp.server.getTickCount() > until + 2 || !sp.isAlive() || Arms.scripted(sp) || com.ohm.campaign.Talk.busy(sp)) return;
+        if (!Field.allowed(sp) || until == null || sp.server.getTickCount() > until + 2 || !sp.isAlive() || Arms.scripted(sp) || com.ohm.campaign.Talk.busy(sp)) return;
         int slot = Loadout.reserveSlot(sp.getInventory());
         Arms.Profile arm = slot < 0 ? null : Arms.of(sp.getInventory().items.get(slot));
-        if (arm == null) return;
+        if (arm == null || Arms.of(sp.getMainHandItem()) == null) { close(sp); return; }
         float v = EpicFightServer.stamina100(sp);
-        if (v >= 0 && v < COST) { Journey.say(sp, 1, "", "ohm.dica.sem_vigor"); return; } // a abertura continua valendo
+        if (v >= 0 && v < COST) { Journey.say(sp, 1, "", "ohm.dica.apoio.vigor"); return; } // a abertura continua valendo
         openUntil.remove(sp.getUUID());
         Vigor.spend(sp, COST);
         moves.put(sp.getUUID(), new Move(sp.server.getTickCount(), arm, Loadout.lend(sp, slot)));
@@ -73,6 +104,10 @@ public final class Support {
 
     @SubscribeEvent
     public static void tick(PlayerTickEvent.Post event) {
+        if (!openUntil.isEmpty() && event.getEntity() instanceof ServerPlayer o && openUntil.containsKey(o.getUUID())) {
+            if (!waiting(o)) openUntil.remove(o.getUUID());
+            else if (!active(o) && (!ready(o) || !o.isAlive() || com.ohm.campaign.Talk.busy(o))) close(o);
+        }
         if (moves.isEmpty() || !(event.getEntity() instanceof ServerPlayer sp)) return;
         Move m = moves.get(sp.getUUID());
         if (m == null) return;
@@ -102,9 +137,10 @@ public final class Support {
             if (Technique.art(sp, e, arm.damage())) {
                 e.knockback(arm.push(), -look.x, -look.z);
                 com.ohm.campaign.Guild.supported(sp);
+                com.ohm.yard.Yard.supported(sp);
                 com.ohm.progress.Arts.supported(sp, arm.family(), e);
             }
-            if (e instanceof Rastejante r) r.addPosture(arm.posture());
+            if (e instanceof Poised r) r.addPosture(arm.posture());
         }
     }
 

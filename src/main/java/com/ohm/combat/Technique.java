@@ -2,7 +2,6 @@ package com.ohm.combat;
 
 import com.ohm.campaign.Journey;
 import com.ohm.campaign.JourneyData;
-import com.ohm.entity.Rastejante;
 import com.ohm.entity.Survivor;
 import com.ohm.registry.OhmAttachments;
 import com.ohm.registry.OhmItems;
@@ -224,7 +223,7 @@ public final class Technique {
             double off = c.subtract(eye.add(flat.scale(t))).length();
             if (off > 1.1 + e.getBbWidth() / 2) continue;
             art(sp, e, DAMAGE);
-            if (e instanceof Rastejante r) r.addPosture(amp ? CHANNEL_POSTURE : POSTURE);
+            if (e instanceof Poised r) r.addPosture(amp ? CHANNEL_POSTURE : POSTURE);
             if (amp && e instanceof com.ohm.entity.Devorador d) d.breakPosture(CHANNEL_EXPOSE);
         }
         Journey.set(sp, Journey.data(sp).with(JourneyData.F_USED_TECHNIQUE));

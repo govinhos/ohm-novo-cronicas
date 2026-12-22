@@ -36,3 +36,6 @@ import math
 _ring = lambda a0, a1, rx, ry: [(50 + rx*math.cos(math.radians(a)), 32 + ry*math.sin(math.radians(a))) for a in range(a0, a1+1, 4)]
 icon("ambar", (0xFF, 0xC4, 0x6B), [(_ring(-38, 262, 44, 27), 3), (_ring(-30, 254, 27, 16), 2)],
      [[(50, 25), (57, 32), (50, 39), (43, 32)], [(58, 9), (72, 9), (77, 18), (70, 26), (57, 25), (52, 17)]])
+# 0.9.1 (complemento da 021): apoio. Duas lâminas cruzadas, a da frente cheia, e o anel de tempo aberto.
+icon("apoio", (0xE8, 0xC0, 0x60), [(_ring(-60, 210, 30, 30), 2.5), ([(27, 55), (70, 12)], 2)],
+     [[(71, 50), (67, 54), (33, 20), (30, 9), (41, 12)], [(62, 57), (76, 43), (79, 46), (65, 60)], [(66, 10), (74, 6), (71, 15)]])

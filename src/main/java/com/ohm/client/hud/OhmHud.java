@@ -5,6 +5,7 @@ import com.ohm.campaign.JourneyData;
 import com.ohm.client.ClientState;
 import com.ohm.client.OhmClient;
 import com.ohm.client.cinema.Cinema;
+import com.ohm.combat.Poised;
 import com.ohm.combat.Technique;
 import com.ohm.entity.Rastejante;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -14,7 +15,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
@@ -24,7 +24,6 @@ import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
-import java.util.List;
 import java.util.Set;
 
 /**
@@ -42,7 +41,7 @@ public final class OhmHud {
             VanillaGuiLayers.FOOD_LEVEL, VanillaGuiLayers.AIR_LEVEL, VanillaGuiLayers.EXPERIENCE_BAR, VanillaGuiLayers.EXPERIENCE_LEVEL,
             VanillaGuiLayers.HOTBAR, VanillaGuiLayers.VEHICLE_HEALTH, VanillaGuiLayers.JUMP_METER, VanillaGuiLayers.SELECTED_ITEM_NAME);
     private static float shownHp = -1;
-    private static Rastejante focus;
+    private static net.minecraft.world.entity.LivingEntity focus;
     private static long focusSeen;
 
     private OhmHud() {}
@@ -97,8 +96,10 @@ public final class OhmHud {
         int w = g.guiWidth(), h = g.guiHeight();
         float pt = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         composition(g, font, p, w, h, pt);
-        boolean calm = calm(mc, p);
-        int[] box = calm && !com.ohm.client.ClientGuild.inYard() ? objective(g, font, w) : new int[] {w - 6, 6};
+        // 0.9.1: o canto do mapa some durante falas, telas de lição e no pátio (que tem o próprio quadro); em luta vira bússola.
+        boolean quiet = Subtitles.speaking() || Subtitles.inConversation() || mc.screen instanceof LessonScreen || mc.screen instanceof com.ohm.client.map.MapScreen;
+        boolean calm = !quiet && calm(mc, p);
+        int[] box = quiet || com.ohm.client.ClientGuild.inYard() ? new int[] {w - 6, 6} : com.ohm.client.map.MapHud.render(g, font, p, w, h, !calm, pt);
         LanternHud.render(g, font, p, w, h, calm, box[0], box[1], pt);
         enemy(g, font, mc, p, w);
     }
@@ -354,7 +355,7 @@ public final class OhmHud {
         }
         float age = p.tickCount - selectedAt + pt;
         boolean threat = !p.level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(16),
-                e -> e instanceof com.ohm.entity.Devorador || (e instanceof Rastejante r && r.state() != Rastejante.FLEE)).isEmpty();
+                e -> e instanceof com.ohm.entity.Devorador || (e instanceof Poised r && r.state() != Rastejante.FLEE)).isEmpty();
         int s = 16, margin = 8;
         int leftEnd = fx + 27 + margin; // frasco + tecla + margem
         ItemStack off = p.getOffhandItem();
@@ -431,6 +432,29 @@ public final class OhmHud {
         g.pose().popPose();
     }
 
+    /**
+     * 0.9.1: a oportunidade do apoio, acima da reserva e longe do inimigo. Ícone aceso, anel que se fecha com o tempo,
+     * tecla de verdade e a palavra. Sem vigor o anel fica cinza e a janela continua.
+     */
+    private static void support(GuiGraphics g, Font font, ItemStack spare, int cx, int cy, float open, float a, float time) {
+        float st = com.ohm.compat.EpicFightBridge.stamina();
+        boolean tired = st >= 0 && st * 100 < com.ohm.combat.Support.COST;
+        int al = (int) (a * 255) << 24, gold = tired ? 0x9AA0A8 : 0xE8C060;
+        g.setColor(tired ? 0.6f : 0.95f, tired ? 0.62f : 0.78f, tired ? 0.66f : 0.4f, a * (tired ? 0.2f : 0.4f + 0.12f * Mth.sin(time * 0.5f)));
+        img(g, GLOW, cx - 26, cy - 26, 52, 52);
+        g.setColor(1, 1, 1, 1);
+        com.ohm.client.ui.Ink.disc(g, cx, cy, 13, (int) (a * 0xD8) << 24 | 0x0C141E);
+        com.ohm.client.ui.Ink.ring(g, cx, cy, 13, 15.5f, 1, (int) (a * 0x90) << 24 | 0x2A2218);
+        com.ohm.client.ui.Ink.ring(g, cx, cy, 13, 15.5f, open, al | gold);
+        if (a > 0.5f) item(g, spare, cx - 8, cy - 8, 1f);
+        String f = com.ohm.client.QuickSwap.SUPPORT.getTranslatedKeyMessage().getString(), n = Component.translatable("ohm.hud.apoio").getString();
+        int kw = keyCapW(font, f), x = cx - (kw + 4 + font.width(n)) / 2;
+        if (a > 0.5f) {
+            keyCap(g, font, f, x, cy - 31);
+            g.drawString(font, n, x + kw + 4, cy - 29, al | (tired ? 0xB4B8BE : 0xF5ECD8), true);
+        }
+    }
+
     private static com.ohm.combat.Arms.Profile lastArm;
     private static int armAt = -100;
 
@@ -478,20 +502,13 @@ public final class OhmHud {
             if (other != null && other.charges()) charges(g, rx + rs / 2, ry + rs - 1, 2);
             String c = com.ohm.client.QuickSwap.SWAP.getTranslatedKeyMessage().getString();
             keyCap(g, font, c, rx + rs / 2 - keyCapW(font, c) / 2, ty + ts + 4);
-            if (open > 0 && other != null) { // abertura: a reserva acende e o F mostra quanto falta
-                float pulse = 0.75f + 0.25f * Mth.sin(time * 0.9f);
-                int gold = ((int) (255 * pulse) << 24) | 0xE8C060;
-                g.renderOutline(rx - 2, ry - 2, rs + 4, rs + 4, gold);
-                g.renderOutline(rx - 1, ry - 1, rs + 2, rs + 2, gold);
-                String f = com.ohm.client.QuickSwap.SUPPORT.getTranslatedKeyMessage().getString();
-                keyCap(g, font, f, rx + rs / 2 - keyCapW(font, f) / 2, ry - 18);
-                g.fill(rx, ry - 5, rx + Math.round(rs * open), ry - 4, 0xFFE8C060);
-            }
+            float glow = other == null ? 0 : com.ohm.client.QuickSwap.glow(pt);
+            if (glow > 0.03f) support(g, font, spare, rx + rs / 2, ry - 34, open, glow, time);
             left = rx - 6;
         }
         // Nome da arma e da técnica, 1,5 s ao trocar, por cima do bloco.
         float age = p.tickCount + pt - armAt, a = Mth.clamp(age < 24 ? 1 : 1 - (age - 24) / 6f, 0, 1);
-        if (a > 0.05f && com.ohm.client.QuickSwap.opening(pt) <= 0) {
+        if (a > 0.05f && com.ohm.client.QuickSwap.glow(pt) <= 0) {
             String nm = held.getHoverName().getString(), tq = key + " \u00B7 " + Component.translatable(arm.techniqueKey()).getString();
             int right = w - 14;
             g.drawString(font, nm, right - font.width(nm), ty - 25, Subtitles.alpha(0xF5ECD8, a), true);
@@ -516,24 +533,7 @@ public final class OhmHud {
     /** Uma informação por vez: objetivo e guia somem durante falas e quando há inimigo por perto (a barra dele ocupa o alto). */
     private static boolean calm(Minecraft mc, LocalPlayer p) {
         return !Subtitles.speaking() && mc.level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(22),
-                e -> (e instanceof com.ohm.entity.Devorador) || (e instanceof com.ohm.entity.Rastejante r && r.state() != com.ohm.entity.Rastejante.FLEE)).isEmpty();
-    }
-
-    /** Desenha o objetivo; devolve {borda esquerda, y de baixo} para quem vem ao lado. */
-    private static int[] objective(GuiGraphics g, Font font, int w) {
-        String key = com.ohm.client.ClientGuild.objective();
-        if (key == null || key.isEmpty()) return new int[] {w - 6, 6};
-        List<FormattedCharSequence> lines = font.split(Component.translatable(key), 150);
-        int x = w - 162, y = 10;
-        g.fill(x - 6, y - 4, w - 6, y + 12 + lines.size() * 10, 0x70080606);
-        g.fill(w - 8, y - 4, w - 6, y + 12 + lines.size() * 10, 0xFF000000 | GOLD);
-        g.drawString(font, Component.translatable("ohm.hud.objetivo"), x, y, 0xFF000000 | GOLD, false);
-        y += 11;
-        for (FormattedCharSequence s : lines) {
-            g.drawString(font, s, x, y, 0xFF000000 | INK, false);
-            y += 10;
-        }
-        return new int[] {x - 6, y + 1};
+                e -> (e instanceof com.ohm.entity.Devorador) || (e instanceof Poised r && r.state() != Rastejante.FLEE)).isEmpty();
     }
 
     /**
@@ -591,16 +591,14 @@ public final class OhmHud {
 
     private static void enemy(GuiGraphics g, Font font, Minecraft mc, LocalPlayer p, int w) {
         if (boss(g, font, mc, p, w)) return;
-        if (mc.crosshairPickEntity instanceof Rastejante r) {
-            focus = r;
+        if (mc.crosshairPickEntity instanceof Poised) {
+            focus = (net.minecraft.world.entity.LivingEntity) mc.crosshairPickEntity;
             focusSeen = p.tickCount;
         }
         if (focus == null) {
-            for (Rastejante r : mc.level.getEntitiesOfClass(Rastejante.class, p.getBoundingBox().inflate(10))) {
-                if (r.state() != Rastejante.IDLE && r.state() != Rastejante.HOME) {
-                    focus = r;
-                    focusSeen = p.tickCount;
-                }
+            for (var e : mc.level.getEntitiesOfClass(net.minecraft.world.entity.PathfinderMob.class, p.getBoundingBox().inflate(10), e -> e instanceof Poised q && q.roused())) {
+                focus = e;
+                focusSeen = p.tickCount;
             }
         }
         if (focus == null || !focus.isAlive() || focus.isRemoved() || p.tickCount - focusSeen > 200 || focus.distanceTo(p) > 24) {
@@ -613,10 +611,11 @@ public final class OhmHud {
         int bw = Math.min(180, w - 40), x = w / 2 - bw / 2, y = band(w, boxW, 14)[1];
         g.drawString(font, name, w / 2 - font.width(name) / 2, y, 0xFFE0D2B8, true);
         bar(g, x, y + 11, bw, 5, focus.getHealth() / focus.getMaxHealth(), 0, VIDA);
-        float post = focus.posture() / Rastejante.MAX_POSTURE;
-        boolean broken = focus.state() == Rastejante.BROKEN;
+        Poised guard = (Poised) focus;
+        float post = guard.posture() / guard.maxPosture();
+        boolean broken = guard.broken();
         bar(g, x + 20, y + 19, bw - 40, 3, post, 0, broken ? 0xF5ECD8 : POSTURA);
-        if (focus.exposed()) {
+        if (guard.exposed()) {
             Component t = Component.translatable(broken ? "ohm.hud.postura_quebrada" : "ohm.hud.exposto");
             int a = (int) (200 + 55 * Mth.sin(p.tickCount * 0.6f));
             g.drawString(font, t, w / 2 - font.width(t) / 2, y + 25, (a << 24) | 0xC7869E, true);

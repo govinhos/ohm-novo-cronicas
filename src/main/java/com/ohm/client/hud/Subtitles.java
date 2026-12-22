@@ -94,6 +94,7 @@ public final class Subtitles {
              .replace("{apoio}", name(com.ohm.client.QuickSwap.SUPPORT))
              .replace("{ombro}", name(com.ohm.client.ShoulderCam.SWAP))
              .replace("{guia}", name(com.ohm.client.ClientGuild.GUIDE))
+             .replace("{mapa}", name(com.ohm.client.map.Tracker.MAP))
              .replace("{montaria}", name(com.ohm.client.ClientGuild.MOUNT))
              .replace("{ficha}", name(o.keyInventory))
              .replace("{correr}", name(o.keySprint))
@@ -421,7 +422,7 @@ public final class Subtitles {
     // ------------------------------------------------------------------ revelação
     private static void begin(Line d, long t) {
         d.start = t;
-        d.text = Component.translatable(d.key).getString();
+        d.text = keyed(d.key).getString(); // 0.9.1: a fala também cita as teclas do perfil
         d.times = new int[d.text.length()];
         int ms = 0;
         for (int i = 0; i < d.text.length(); i++) {

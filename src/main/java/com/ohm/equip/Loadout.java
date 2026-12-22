@@ -176,7 +176,7 @@ public final class Loadout {
     /** Na campanha a arma não vai para a mão secundária, por nenhuma tecla: o F é do golpe de apoio. */
     @SubscribeEvent
     public static void swapHands(net.neoforged.neoforge.event.entity.living.LivingSwapItemsEvent.Hands event) {
-        if (event.getEntity() instanceof ServerPlayer sp && sp.level().dimension() == com.ohm.campaign.Layout.ELDHOLLOW) event.setCanceled(true);
+        if (event.getEntity() instanceof ServerPlayer sp && com.ohm.combat.Field.allowed(sp)) event.setCanceled(true);
     }
 
     /**

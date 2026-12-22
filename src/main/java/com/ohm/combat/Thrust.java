@@ -3,7 +3,6 @@ package com.ohm.combat;
 import com.ohm.OhmMod;
 import com.ohm.campaign.Journey;
 import com.ohm.compat.EpicFightServer;
-import com.ohm.entity.Rastejante;
 import com.ohm.entity.Survivor;
 import com.ohm.registry.OhmSounds;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -87,7 +86,7 @@ public final class Thrust {
             double along = c.subtract(from).dot(dir), half = e.getBbWidth() / 2;
             if (along < 0 || along > len + half || c.subtract(from.add(dir.scale(along))).multiply(1, 0.5, 1).length() > HALF + half) continue;
             if (Technique.art(sp, e, tip ? 7.5f : 5.5f)) e.knockback(1.1, -dir.x, -dir.z);
-            if (e instanceof Rastejante r) {
+            if (e instanceof Poised r) {
                 r.addPosture(18);
                 if (along >= REACH * 2 / 3) r.interrupt(); // 0.9.0: no terço final a ponta segura os leves
             }

@@ -33,15 +33,15 @@ import java.util.UUID;
  */
 @EventBusSubscriber(modid = OhmMod.MOD_ID)
 public final class Lesson {
-    public static final int BLUE_SEEN = 1 << 19, RED_SEEN = 1 << 20, AMBER_SEEN = 1 << 22;
+    public static final int BLUE_SEEN = 1 << 19, RED_SEEN = 1 << 20, AMBER_SEEN = 1 << 22, SUPPORT_SEEN = 1 << 23;
     private static final int TIMEOUT = 20 * 180;
     /** Em grupo, quem já terminou não espera mais que isto; quem ainda lê continua protegido. */
     private static final int GROUP_HOLD = 20 * 30;
     private static final double AROUND = 24;
 
-    /** Assunto do cartão: aparar, sair da linha, abrigar-se. */
+    /** Assunto do cartão: aparar, sair da linha, abrigar-se e (0.9.1) responder com a reserva. Só acrescente no fim. */
     public enum Topic {
-        AZUL(BLUE_SEEN), VERMELHO(RED_SEEN), AMBAR(AMBER_SEEN);
+        AZUL(BLUE_SEEN), VERMELHO(RED_SEEN), AMBAR(AMBER_SEEN), APOIO(SUPPORT_SEEN);
         public final int bit;
         Topic(int bit) { this.bit = bit; }
         public static Topic of(Cue.Kind kind) { return kind == Cue.Kind.BLUE ? AZUL : kind == Cue.Kind.RED ? VERMELHO : AMBAR; }
@@ -72,8 +72,11 @@ public final class Lesson {
     }
 
     /** Pátio: mostra de novo cada cor no próximo golpe dela ({@code false} cancela o que faltava). */
-    public static void replay(ServerPlayer sp, boolean on) {
-        if (on) again.put(sp.getUUID(), BLUE_SEEN | RED_SEEN | AMBER_SEEN);
+    public static void replay(ServerPlayer sp, boolean on) { replay(sp, on ? BLUE_SEEN | RED_SEEN | AMBER_SEEN : 0); }
+
+    /** Só estes assuntos (a lição do apoio pede o dela). */
+    public static void replay(ServerPlayer sp, int bits) {
+        if (bits != 0) again.put(sp.getUUID(), bits);
         else again.remove(sp.getUUID());
     }
 
@@ -85,11 +88,13 @@ public final class Lesson {
         if (!canRead(sp, topic)) return false;
         List<ServerPlayer> readers = new ArrayList<>(List.of(sp));
         boolean shared = false;
-        if (attacker instanceof Attacker a) for (ServerPlayer o : sp.serverLevel().players()) {
+        if (attacker instanceof Attacker a && topic != Topic.APOIO) for (ServerPlayer o : sp.serverLevel().players()) {
             if (o == sp || o.distanceTo(attacker) > AROUND || !a.engages(o)) continue;
             shared = true;
             if (canRead(o, topic)) readers.add(o);
         }
+        // O apoio é a resposta de quem defendeu: os companheiros não leem, mas o encontro deles também espera pouco.
+        if (topic == Topic.APOIO) for (ServerPlayer o : sp.serverLevel().players()) shared |= o != sp && o.distanceTo(attacker) <= AROUND;
         for (ServerPlayer r : readers) {
             open.put(r.getUUID(), new Open(topic, attacker.getUUID(), sp.server.getTickCount(), shared));
             PacketDistributor.sendToPlayer(r, new Payloads.Cine("licao:" + topic.id()));
@@ -108,6 +113,10 @@ public final class Lesson {
         again.computeIfPresent(sp.getUUID(), (k, v) -> v & ~o.topic.bit);
         sp.setData(OhmAttachments.TUTORIAL.get(), sp.getData(OhmAttachments.TUTORIAL.get()) | o.topic.bit);
         Journey.sync(sp);
+        if (o.topic == Topic.APOIO) { // o inimigo continua exposto como estava; a janela começa inteira agora
+            if (!expired(sp.server.getTickCount(), o)) Support.grant(sp);
+            return;
+        }
         for (Open other : open.values()) if (other.attacker.equals(o.attacker)) return;
         if (!expired(sp.server.getTickCount(), o) && sp.serverLevel().getEntity(o.attacker) instanceof Attacker a) a.restartWindup();
     }

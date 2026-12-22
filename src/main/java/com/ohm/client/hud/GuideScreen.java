@@ -46,7 +46,7 @@ public final class GuideScreen extends Folio {
         foot(0, n, "ohm.patio.fechar", this::onClose);
         foot(1, n, Controls.guideIcon() ? "ohm.guia.icone.sim" : "ohm.guia.icone.nao", () -> { Controls.flipGuideIcon(); rebuildWidgets(); });
         if (n == 3) {
-            if (page.practice() && ClientGuild.q2() >= 2) foot(2, n, "ohm.guia.patio", () -> { ClientGuild.mark(true); minecraft.setScreen(null); });
+            if (page.practice() && ClientGuild.q2() >= 2) foot(2, n, "ohm.guia.patio", () -> { ClientGuild.toYard(); minecraft.setScreen(null); });
             else foot(2, n, "ohm.patio.sinais", () -> minecraft.setScreen(LessonScreen.review(this)));
         }
         seen(page);
@@ -90,6 +90,7 @@ public final class GuideScreen extends Folio {
         JourneyData j = ClientState.journey();
         if (j.crawlerResolved()) y = creature(g, "rastejante", y);
         if (j.has(JourneyData.F_BOSS_DEFEATED)) y = creature(g, "devorador", y);
+        if (ClientGuild.guild().getBoolean("javali")) y = creature(g, "javali", y);
         return y;
     }
 

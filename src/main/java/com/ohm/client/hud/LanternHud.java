@@ -1,6 +1,5 @@
 package com.ohm.client.hud;
 
-import com.ohm.campaign.City;
 import com.ohm.client.ClientGuild;
 import com.ohm.client.Controls;
 import com.ohm.client.ui.Serif;
@@ -13,7 +12,6 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
-import net.minecraft.world.phys.Vec3;
 
 /**
  * Peças da Guilda na HUD (0.9.0): livro do guia, experiência ganha, fôlego da montaria, caminho do pátio e o quadro do
@@ -30,9 +28,8 @@ final class LanternHud {
         if (ClientGuild.inYard()) yard(g, font, w);
         else if (calm) {
             book(g, font, p, edge, pt);
-            if (ClientGuild.marked()) under = way(g, font, p, w, under, pt);
         }
-        gain(g, font, w, ClientGuild.inYard() ? 74 : under + 6);
+        gain(g, font, w, ClientGuild.inYard() ? 122 : under + 6);
         if (p.getVehicle() instanceof Bruma b) breath(g, w, h, b);
     }
 
@@ -61,17 +58,6 @@ final class LanternHud {
             Component n = Component.translatable("ohm.hud.guia");
             g.drawString(font, n, x - 8 - font.width(n), y + 3, col(INK, 1), true);
         }
-    }
-
-    /** Direção e distância até o pátio, em relação ao olhar. */
-    private static int way(GuiGraphics g, Font font, LocalPlayer p, int w, int y, float pt) {
-        Vec3 d = City.garrick().subtract(p.getPosition(pt));
-        float turn = Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(d.z, d.x)) - 90 - p.getViewYRot(pt));
-        String arrow = Math.abs(turn) < 25 ? "\u2191" : Math.abs(turn) > 155 ? "\u2193" : turn > 0 ? "\u2192" : "\u2190";
-        Component t = Component.translatable("ohm.hud.patio.caminho", arrow, (int) d.horizontalDistance());
-        g.fill(w - 18 - font.width(t), y + 2, w - 6, y + 15, 0x70080606);
-        g.drawString(font, t, w - 12 - font.width(t), y + 5, col(GOLD, 1), false);
-        return y + 16;
     }
 
     private static void gain(GuiGraphics g, Font font, int w, int y) {
@@ -103,17 +89,32 @@ final class LanternHud {
         Yard.Mode[] all = Yard.Mode.values();
         Yard.Mode m = all[Math.floorMod(t.getInt("modo"), all.length)];
         int clock = t.getInt("relogio"), bw = 156, x = w - bw - 8, y = 8;
-        g.fill(x - 4, y - 3, w - 6, y + 58, 0x80080606);
-        g.fill(w - 8, y - 3, w - 6, y + 58, col(GOLD, 1));
-        g.drawString(font, Component.translatable("ohm.patio.modo." + m.id()), x, y, col(GOLD, 1), false);
+        String[] contacts = m == Yard.Mode.ARENA && t.contains("contatos") ? t.getString("contatos").split(";") : new String[0];
+        var steps = m == Yard.Mode.APOIO ? font.split(Subtitles.keyed("ohm.patio.apoio.passo." + t.getInt("passo")), bw - 8) : java.util.List.<net.minecraft.util.FormattedCharSequence>of();
+        int tall = Math.max(58, Math.max(contacts.length > 0 ? 54 + contacts.length * 10 : 0, steps.isEmpty() ? 0 : 38 + steps.size() * 10));
+        g.fill(x - 4, y - 3, w - 6, y + tall, 0x80080606);
+        g.fill(w - 8, y - 3, w - 6, y + tall, col(GOLD, 1));
+        Yard.Spec spec = m == Yard.Mode.ARENA ? Yard.Spec.unpack(t.getInt("pedido")) : null;
+        g.drawString(font, Component.translatable(spec == null ? "ohm.patio.modo." + m.id() : "ohm.arena.criatura." + spec.setup().creature().id()), x, y, col(GOLD, 1), false);
         Component line;
-        if (clock < 0) line = Component.translatable("ohm.hud.patio.prepare", (-clock + 19) / 20);
+        if (t.getBoolean("livre")) line = Component.translatable("ohm.hud.patio.livre");
+        else if (clock < 0) line = Component.translatable("ohm.hud.patio.prepare", (-clock + 19) / 20);
         else if (t.contains("espada")) line = Component.translatable("ohm.hud.patio.golpes", t.getInt("espada"), t.getInt("lanca"));
         else if (m == Yard.Mode.POSTURE) line = Component.translatable("ohm.hud.patio.posturas", t.getInt("posturas"), Math.max(0, 60 - clock / 20));
         else if (m == Yard.Mode.SURVIVE) line = Component.translatable("ohm.hud.patio.ataques", Math.min(5, t.getInt("ataques")));
         else if (t.contains("chama")) line = Component.translatable("ohm.hud.patio.chama", Math.max(0, (Yard.LANTERN_TICKS - clock) / 20));
         else line = Component.translatable("ohm.hud.patio.dano", Math.round(t.getFloat("dano")), clock / 20);
-        g.drawString(font, line, x, y + 12, col(INK, 1), false);
+        if (steps.isEmpty() || clock < 0) g.drawString(font, line, x, y + 12, col(INK, 1), false);
+        else for (int i = 0; i < steps.size(); i++) g.drawString(font, steps.get(i), x, y + 12 + i * 10, col(INK, 1), false);
+        if (contacts.length > 0) { // os cinco últimos contatos; o tempo só aparece quando foi medido
+            g.drawString(font, Component.translatable("ohm.hud.patio.contatos"), x, y + 26, col(GOLD, 0.9f), false);
+            for (int i = 0; i < contacts.length; i++) {
+                String[] c = contacts[i].split(":");
+                Component name = Component.translatable("ohm.contato." + c[0]);
+                if (c.length > 1) name = Component.translatable("ohm.contato.antes", name, String.format("%.2f", Integer.parseInt(c[1]) / 20f));
+                g.drawString(font, name, x, y + 37 + i * 10, col(i == 0 ? INK : MUTED, 1), false);
+            }
+        }
         if (t.contains("chama")) {
             float k = t.getFloat("chama");
             g.fill(x, y + 24, x + bw - 8, y + 27, 0xC0101318);
@@ -123,6 +124,6 @@ final class LanternHud {
             Node n = Node.byId(t.getInt("no"));
             if (n != null) g.drawString(font, font.plainSubstrByWidth(Component.translatable("ohm.hud.patio.no", Component.translatable("ohm.no." + n.key)).getString(), bw - 8), x, y + 30, col(MUTED, 1), false);
         }
-        g.drawString(font, Component.translatable("ohm.hud.patio.tecla", ClientGuild.GUIDE.getTranslatedKeyMessage()), x, y + 44, col(MUTED, 1), false);
+        g.drawString(font, Component.translatable("ohm.hud.patio.tecla", ClientGuild.GUIDE.getTranslatedKeyMessage()), x, y + tall - 13, col(MUTED, 1), false);
     }
 }

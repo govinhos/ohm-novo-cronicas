@@ -191,7 +191,7 @@ public final class EpicFightServer {
     @net.neoforged.bus.api.SubscribeEvent
     public static void vanillaAttack(net.neoforged.neoforge.event.entity.player.AttackEntityEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer sp) || !(event.getTarget() instanceof net.minecraft.world.entity.LivingEntity)) return;
-        if (sp.level().dimension() != com.ohm.campaign.Layout.ELDHOLLOW || !Compat.epicFight()) return; // sem o mod: combate próprio
+        if (!com.ohm.combat.Field.allowed(sp) || !Compat.epicFight()) return; // sem o mod: combate próprio
         // 0.7.0 (doc 015 §1): só passa com o modo do Epic Fight confirmado; leitura falha também bloqueia (e avisa uma vez).
         Boolean mode = battleMode(sp);
         if (!Boolean.TRUE.equals(mode)) {

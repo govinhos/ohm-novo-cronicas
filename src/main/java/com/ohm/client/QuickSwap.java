@@ -27,15 +27,33 @@ public final class QuickSwap {
     public static final KeyMapping SWAP = new KeyMapping("ohm.tecla.troca_arma", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, "ohm.tecla.categoria");
     /** 0.8.0: golpe de apoio com a arma da reserva; só responde durante a abertura. */
     public static final KeyMapping SUPPORT = new KeyMapping("ohm.tecla.apoio", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F, "ohm.tecla.categoria");
-    private static float openFrom, openTicks;
+    private static float openFrom, openTicks, closedAt = -100;
+    private static final float FADE = 8;
+
+    /** Brilho do indicador: 1 enquanto a abertura dura e 0,4 s de saída suave depois dela. */
+    public static float glow(float pt) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return 0;
+        if (opening(pt) > 0) return 1;
+        float end = openTicks > 0 ? openFrom + openTicks : closedAt, age = mc.player.tickCount + pt - end;
+        return age < 0 || age > FADE ? 0 : 1 - age / FADE;
+    }
 
     /** O servidor abriu (ticks) ou encerrou (0) a janela do apoio. */
     public static void opening(int ticks) {
         Minecraft mc = Minecraft.getInstance();
+        if (ticks == 0 && opening(0f) > 0) closedAt = mc.player.tickCount; // usado ou cancelado: apaga em vez de sumir
         openTicks = mc.player == null ? 0 : ticks;
         if (mc.player == null || ticks == 0) return;
         openFrom = mc.player.tickCount;
-        mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_CHIME.value(), 1.6f, 0.5f));
+        mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(com.ohm.registry.OhmSounds.SUPPORT_READY.get(), 1f, 0.55f));
+    }
+
+    /** Sair do mundo esquece as janelas: a contagem do jogador recomeça e uma abertura antiga reapareceria. */
+    @SubscribeEvent
+    public static void left(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {
+        openTicks = waitTicks = 0;
+        closedAt = -100;
     }
 
     private static float waitFrom, waitTicks;

@@ -112,7 +112,7 @@ public final class Strikes {
         com.ohm.progress.Progress.defended(p, attacker, r);
         com.ohm.progress.Arts.defended(p, r);
         com.ohm.yard.Report.defended(p, r);
-        if (r == Result.PARRIED || r == Result.PERFECT_DODGE) Support.open(p); // 0.8.0: a defesa certa abre o golpe de apoio
+        if (r == Result.PARRIED || r == Result.PERFECT_DODGE) Support.open(p, attacker); // 0.8.0: a defesa certa abre o golpe de apoio
         ServerLevel sl = p.serverLevel();
         Vec3 at = p.getEyePosition().add(p.getLookAngle().scale(0.8));
         switch (r) {

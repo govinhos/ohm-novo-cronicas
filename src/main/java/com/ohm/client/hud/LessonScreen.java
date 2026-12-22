@@ -74,7 +74,7 @@ public final class LessonScreen extends Screen {
         cardW = Math.min(compact ? 260 : 340, width - 24);
         String key = "ohm.licao." + topic.id() + (com.ohm.compat.Compat.epicFight() ? "" : ".sem");
         body = font.split(Serif.of(Subtitles.keyed(key), Serif.TEXT), textW());
-        cardH = Math.max(compact ? 0 : 118, 44 + body.size() * 12 + 34);
+        cardH = Math.max(compact ? 0 : 118, 44 + body.size() * 12 + (topic == Lesson.Topic.APOIO ? 48 : 34));
         left = width / 2 - cardW / 2;
         top = Math.max(6, height / 2 - cardH / 2);
         btnW = 96;
@@ -95,7 +95,7 @@ public final class LessonScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
         renderBackground(g, mx, my, pt);
-        int accent = topic == Lesson.Topic.AZUL ? BLUE : topic == Lesson.Topic.VERMELHO ? RED : AMBER;
+        int accent = topic == Lesson.Topic.AZUL ? BLUE : topic == Lesson.Topic.VERMELHO ? RED : topic == Lesson.Topic.APOIO ? 0xE8C060 : AMBER;
         g.fill(left - 1, top - 1, left + cardW + 1, top + cardH + 1, 0xFF000000 | GOLD);
         g.fillGradient(left, top, left + cardW, top + cardH, 0xFA152633, 0xFA060D15);
         g.fill(left, top, left + cardW, top + 2, 0xFF000000 | accent);
@@ -117,6 +117,16 @@ public final class LessonScreen extends Screen {
         for (FormattedCharSequence s : body) {
             g.drawString(font, s, tx, y, 0xFF000000 | MUTED, false);
             y += 12;
+        }
+        if (topic == Lesson.Topic.APOIO) { // o custo e o tempo deste personagem, e a arma que vai entrar
+            int ticks = com.ohm.client.ClientGuild.mastery().has(com.ohm.progress.Node.LEITURA_1) ? 30 : com.ohm.combat.Support.WINDOW;
+            Component cost = Component.translatable("ohm.licao.apoio.custo", Math.round(com.ohm.combat.Support.COST), String.format("%.1f", ticks / 20f));
+            g.drawString(font, Serif.of(cost, Serif.TEXT), tx, y + 2, 0xFF000000 | GOLD, false);
+            int slot = minecraft.player == null ? -1 : com.ohm.equip.Loadout.reserveSlot(minecraft.player.getInventory());
+            if (slot >= 0) {
+                g.renderOutline(tx - 1, btnY, 20, 20, 0xFF000000 | GOLD);
+                g.renderItem(minecraft.player.getInventory().items.get(slot), tx + 1, btnY + 2);
+            }
         }
         boolean ready = System.currentTimeMillis() - born > GUARD_MS && !confirmed;
         boolean hover = mx >= btnX && mx < btnX + btnW && my >= btnY && my < btnY + btnH;

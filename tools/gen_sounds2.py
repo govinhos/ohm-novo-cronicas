@@ -383,7 +383,19 @@ def city_murmur():
     return band(out, 150, 2600) * env(len(out), 0.9, 1.4) * 0.8
 
 
+def support_ready():
+    """Abertura do apoio (0.9.1): um fio de lâmina saindo da bainha, curto e seco, sem nota musical."""
+    d = 0.42
+    out = band(noise(d), 3200, 9000) * env(int(SR * d), 0.03, 0.10) * 0.35
+    n = len(out)
+    tt = t(d)[:n]
+    for f, a, dec in ((2480, 0.30, 0.10), (3910, 0.22, 0.07), (5630, 0.12, 0.05)):
+        out[:n] += a * np.sin(2 * np.pi * f * tt) * np.exp(-tt / dec)
+    return out * 0.8
+
+
 NEW = {
+    "support_ready": support_ready,
     "city_murmur": city_murmur,
     "road_strings": road_strings, "tense_strings": tense_strings, "bird_call": bird_call,
     "birds_flee": birds_flee, "high_wind": high_wind,
