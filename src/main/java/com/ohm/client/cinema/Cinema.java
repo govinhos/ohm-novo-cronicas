@@ -49,21 +49,27 @@ public final class Cinema {
     public static final int OPENING_LEN = 320, RIDE_LEN = 460, BOSS_LEN = 340, ARRIVAL_LEN = 300;
     /**
      * 0.7.2 (doc 017): uma linha do tempo só, contada da confirmação do personagem (EXT_START), sem nenhuma fala:
-     * calmaria na estrada → pássaros fogem → um instante dentro da carroça (enquanto o terreno da clareira chega e
-     * ganha malha) → vista aérea → estrela → contato → Agulha → onda → tombamento. Câmera, som, chão, luz e onda
-     * leem estas constantes. O relógio só para dentro da carroça, nunca com a estrela no ar.
+     * rodas na estrada → pássaros fogem → vista aérea → estrela → contato → silêncio → Agulha → onda → tombamento.
+     * Câmera, som, chão, luz e onda leem estas constantes. O relógio nunca para com a estrela no ar.
      */
     private static final int EXT_START = 438;
     /** Os pássaros deixam a copa e a melodia some. */
-    public static final int BIRDS = EXT_START + 62;
-    /** Corte para dentro da carroça; o servidor leva o jogador para a clareira. */
-    private static final int HOLD_AT = EXT_START + 80;
-    /** Corte para a vista aérea (só com chão, floresta e base da Agulha visíveis no cliente). */
-    private static final int AERIAL = EXT_START + 100;
-    public static final int FALL_START = EXT_START + 112, FALL_HIT = EXT_START + 162;
+    public static final int BIRDS = EXT_START + 50;
+    /**
+     * 0.8.0 (doc 018 §4): não há mais espera dentro da carroça. O jogador já viaja perto da clareira desde o editor
+     * (o servidor muda o assento no fim da abertura, com a tela preta), então a mata em volta da Agulha chega e ganha
+     * malha enquanto ele cria o personagem. Aqui começa só a conferência do quadro aéreo.
+     */
+    private static final int HOLD_AT = EXT_START + 66;
+    /** Corte para a vista aérea (só com chão, floresta e clareira visíveis no cliente). */
+    private static final int AERIAL = EXT_START + 78;
+    /** 1,1 s de clareira vazia; descida de 1,8 s; meio segundo de silêncio (CONTACT); e a Agulha sobe. */
+    public static final int FALL_START = AERIAL + 22, FALL_HIT = FALL_START + 46;
+    /** A Agulha termina de subir; as inscrições acendem da base ao topo; o monumento inteiro fica ≥ 0,9 s no quadro. */
+    private static final int RISE = 26, INSCRIBE_FROM = 12, INSCRIBE = 24;
     /** Volta para dentro da carroça: a onda corre pela mata até a estrada. */
-    private static final int BACK_AT = EXT_START + 184;
-    public static final int WAVE_HIT = EXT_START + 210;
+    private static final int BACK_AT = FALL_HIT + 56;
+    public static final int WAVE_HIT = BACK_AT + 26;
     /** Fronteira do interior da carroça: a cena só sai dele quando a última fala é confirmada (sem cronômetro). */
     public static final int INT_LEN = 100_000;
     /** Tick da abertura em que o risco frio passa entre as copas. */
@@ -141,11 +147,6 @@ public final class Cinema {
     // ---- 0.6.4 (doc 010 §3): a cabine é a carruagem real na estrada de Eldhollow
     private static double cabX = Layout.RIDE_START_X, cabXO = Layout.RIDE_START_X;
 
-    /** Ponto da estrada onde o exterior da queda retoma a carruagem (a conversa nunca passa dele). */
-    private static double cabEnd() {
-        return Layout.CRASH_X - WAGON_SPEED * ((WAVE_HIT - 3) - EXT_START) - 2;
-    }
-
     /** Abertura (dentro da lona), editor e conversa: a câmera e os passageiros andam com a carruagem. */
     public static boolean inCabin() {
         return (scene == Scene.OPENING && openInside) || scene == Scene.CREATION || masked();
@@ -171,18 +172,22 @@ public final class Cinema {
 
     /** Distância percorrida pelas rodas (px), para a animação das rodas e do balanço. */
     public static float travelPx(float partial) {
-        if (scene == Scene.OPENING || scene == Scene.CREATION || scene == Scene.RIDE && rtick() < AERIAL) return (float) ((Mth.lerp(partial, cabXO, cabX) - Layout.RIDE_START_X) * 16);
+        if (scene == Scene.OPENING || scene == Scene.CREATION || scene == Scene.RIDE && rtick() < AERIAL) return (float) ((Mth.lerp(partial, cabXO, cabX) - Layout.RIDE_START_X) * 16) % 65536f;
         return time(partial) * 0.12f * 16;
     }
 
     private static void cabinTick() {
         cabXO = cabX;
         if (scene == Scene.OPENING) cabX = Layout.RIDE_START_X + WAGON_SPEED * ticks;
-        else if (scene == Scene.CREATION) cabX = Math.min(cabX + 0.03, cabEnd() - 20);
-        else if (scene == Scene.RIDE && rtick() < AERIAL) {
-            cabX = Math.min(cabEnd(), cabX + WAGON_SPEED);
+        else if (scene == Scene.CREATION) {
+            // 0.8.0: a estrada do editor é o trecho antes da clareira; ao fim dele a carruagem recomeça o trecho
+            // (de dentro, com a lona quase fechada, a mata continua passando sem parar).
+            cabX += 0.03;
+            if (cabX < Layout.stageX() || cabX > Layout.stageX() + 12) cabX = cabXO = Layout.stageX();
+        } else if (scene == Scene.RIDE && rtick() < AERIAL) {
+            if (cabX < Layout.stageX() - 1) cabX = cabXO = Layout.stageX();
+            cabX += WAGON_SPEED;
         }
-        if (cabX < Layout.RIDE_START_X - 1 || cabX > Layout.CRASH_X) cabX = cabXO = Layout.RIDE_START_X + WAGON_SPEED * OPENING_LEN;
     }
 
     /** Tempo da abertura, ou -1 fora dela. */
@@ -213,7 +218,14 @@ public final class Cinema {
         if (scene != Scene.RIDE || Layout.VERSION < 7) return -1;
         float t = rt(partial);
         if (t < FALL_HIT) return -1;
-        return Mth.clamp((t - FALL_HIT) / 20f, 0, 1);
+        return Mth.clamp((t - FALL_HIT) / RISE, 0, 1);
+    }
+
+    /** 0.8.0: altura (0..1) até onde as inscrições da Agulha já acenderam, da base ao topo; −1 antes disso. */
+    public static float inscriptions(float partial) {
+        if (scene != Scene.RIDE) return -1;
+        float t = rt(partial) - FALL_HIT - INSCRIBE_FROM;
+        return t < 0 ? -1 : Mth.clamp(t / INSCRIBE, 0, 1);
     }
 
     /** Linhas de luz abrindo no chão a partir da base (0..1), antes das placas. */
@@ -221,7 +233,7 @@ public final class Cinema {
         if (scene != Scene.RIDE) return 0;
         float t = rt(partial);
         if (t < CONTACT) return 0;
-        return Mth.clamp((t - CONTACT) / 8f, 0, 1) * Mth.clamp(1 - (t - FALL_HIT - 50) / 20f, 0, 1);
+        return Mth.clamp((t - CONTACT - 3) / 12f, 0, 1) * Mth.clamp(1 - (t - FALL_HIT - 50) / 20f, 0, 1);
     }
 
     /** Brilho do risco na abertura: entra já em movimento atrás de um galho e cresce; nada pisca. */
@@ -244,7 +256,7 @@ public final class Cinema {
     /** 0.6.5.1: ao sair do mundo, descarta o traçado recebido (o próximo mundo manda o seu). */
     public static void forgetLayout() {
         lastLayoutSync = -1;
-        if (com.ohm.campaign.Layout.VERSION != 8) com.ohm.campaign.Layout.use(8);
+        if (com.ohm.campaign.Layout.VERSION != com.ohm.campaign.Layout.LATEST) com.ohm.campaign.Layout.use(com.ohm.campaign.Layout.LATEST);
         com.ohm.client.render.WorldFx.layoutChanged();
     }
 
@@ -278,9 +290,18 @@ public final class Cinema {
     public static void play(String name) {
         Minecraft mc = Minecraft.getInstance();
         // 0.6.5.1 (doc 012 P1): "layout:N" é sincronização do traçado, não cena. Aplica antes de qualquer
-        // câmera ser calculada e nunca inicia cena. Só 6, 7 e 8 existem; outro valor é recusado com aviso.
+        // câmera ser calculada e nunca inicia cena. Só os traçados de 6 a Layout.LATEST existem; outro valor é recusado com aviso.
         if (name.startsWith("licao:")) { // 0.7.2: pausa de lição (azul/vermelho); não é cena
-            Minecraft.getInstance().setScreen(new com.ohm.client.hud.LessonScreen(name.endsWith("azul")));
+            Minecraft.getInstance().setScreen(new com.ohm.client.hud.LessonScreen(
+                    com.ohm.combat.Lesson.Topic.valueOf(name.substring(6).toUpperCase(java.util.Locale.ROOT))));
+            return;
+        }
+        if (name.startsWith("espera:")) { // 0.8.0: tempo até a próxima estocada
+            com.ohm.client.QuickSwap.waiting(Integer.parseInt(name.substring(7)));
+            return;
+        }
+        if (name.startsWith("apoio:")) { // 0.8.0: abertura do golpe de apoio (ticks), ou 0 quando já foi usada
+            com.ohm.client.QuickSwap.opening(Integer.parseInt(name.substring(6)));
             return;
         }
         if (name.equals("frasco")) { // não é cena: a HUD chama atenção para o frasco uma vez
@@ -294,7 +315,7 @@ public final class Cinema {
             } catch (NumberFormatException ex) {
                 v = -1;
             }
-            if (v == 6 || v == 7 || v == 8) {
+            if (v >= 6 && v <= com.ohm.campaign.Layout.LATEST) {
                 if (com.ohm.campaign.Layout.VERSION != v) {
                     com.ohm.campaign.Layout.use(v);
                     lastLayoutSync = v;
@@ -347,6 +368,11 @@ public final class Cinema {
         areaAsked = 0;
         holdTicks = 0;
         wheelCut = false;
+        heldMove = 0;
+        veilAt = veilOut = -1;
+        regionSeen = false;
+        if (s == Scene.CREATION) cabX = cabXO = Layout.stageX();
+        if (s == Scene.RIDE && (cabX < Layout.stageX() - 1 || cabX > Layout.stageX() + 13)) cabX = cabXO = Layout.stageX();
         calmX = cabX;
         sentDone = false;
         skipHold = 0;
@@ -611,18 +637,29 @@ public final class Cinema {
                 ui(OhmSounds.STARS_FADE.get(), 1f, 0.6f);
             }
             case AERIAL -> ui(OhmSounds.HIGH_WIND.get(), 1f, 0.8f);
-            case FALL_START -> com.ohm.client.fx.TrackedSound.play(OhmSounds.STAR_WHISTLE.get(), () -> fallPos(0),
+            case FALL_START -> // o assobio nasce com a estrela no quadro
+                com.ohm.client.fx.TrackedSound.play(OhmSounds.STAR_WHISTLE.get(), () -> fallPos(0),
                     () -> scene == Scene.RIDE && rtick() < CONTACT, 9.0, () -> 0.35f + 0.65f * fallFray(0), 1.15f);
             case CONTACT -> {
-                // Contato no chão: um baque grave e curto, luz local e poeira. A Agulha ainda não existe.
-                ui(OhmSounds.QUAKE.get(), 0.5f, 0.9f);
-                shake = 0.5f * comfort();
-                impactDust(mc);
+                // 0.8.0: meio segundo sem som nenhum. Só a luz toca o chão e as fissuras começam a abrir.
+                com.ohm.client.fx.TrackedSound.stopAll();
+                mc.getSoundManager().stop(OhmSounds.HIGH_WIND.get().getLocation(), null);
+                mc.getSoundManager().stop(OhmSounds.FOREST_NIGHT.get().getLocation(), null);
             }
             case FALL_HIT -> {
+                // O chão responde: a construção Aethari acorda e começa a subir.
+                ui(OhmSounds.QUAKE.get(), 0.5f, 1f);
                 ui(OhmSounds.SIGNAL.get(), 1f, 0.5f);
                 shake = 0.8f * comfort();
-                fovKick = 0.5f * comfort();
+                fovKick = 0.4f * comfort();
+                impactDust(mc);
+            }
+            case FALL_HIT + 4, FALL_HIT + 11, FALL_HIT + 18 -> // placas travando, cada vez mais alto
+                ui(net.minecraft.sounds.SoundEvents.GRINDSTONE_USE, 0.5f + (rt - FALL_HIT) * 0.012f, 0.7f);
+            case FALL_HIT + RISE -> { // trava no lugar
+                ui(OhmSounds.WOOD_IMPACT.get(), 0.5f, 0.6f);
+                ui(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_RESONATE, 0.6f, 1f);
+                shake = Math.max(shake, 0.35f * comfort());
             }
             case FALL_HIT + 8 -> ui(OhmSounds.THUNDER_FAR.get(), 1f, 1f);
             case BACK_AT -> com.ohm.client.fx.TrackedSound.play(OhmSounds.WAVE_RUMBLE.get(), Cinema::waveFront,
@@ -639,6 +676,9 @@ public final class Cinema {
             case WAVE_HIT + 32 -> ui(OhmSounds.TINNITUS.get(), 1f, 0.7f);
             default -> { }
         }
+        // Inscrições: uma nota por andar aceso, subindo.
+        if (!held && rt >= FALL_HIT + INSCRIBE_FROM && rt < FALL_HIT + INSCRIBE_FROM + INSCRIBE && (rt - FALL_HIT - INSCRIBE_FROM) % 5 == 0)
+            ui(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, 0.7f + (rt - FALL_HIT - INSCRIBE_FROM) * 0.03f, 0.8f);
         if (!held && rt > WAVE_HIT - 10 && rt < WAVE_HIT) shake = Math.max(shake, 0.35f * comfort());
         boolean skip = skipCheck(mc);
         if (skip) com.ohm.client.fx.TrackedSound.stopAll();
@@ -670,21 +710,32 @@ public final class Cinema {
     /** Ticks de tela da cena, contados mesmo com o relógio da queda parado (balanço, cascos, animais). */
     private static int age, holdTicks, aerialV, areaAsked;
     private static boolean held, aerialOk, wheelCut;
-    private static double calmX;
+    private static double calmX, heldMove;
+    /** 0.8.0: véu curto de transição (idade da cena em que começou a fechar / a abrir), quando a malha se atrasa. */
+    private static int veilAt = -1, veilOut = -1;
+    private static boolean regionSeen;
+    private static final int VEIL = 8;
+
+    /** Opacidade do véu (0..1). */
+    private static float veil(float partial) {
+        if (scene != Scene.RIDE || veilAt < 0) return 0;
+        float in = Mth.clamp((age + partial - veilAt) / VEIL, 0, 1);
+        return veilOut < 0 ? in : in * Mth.clamp(1 - (age + partial - veilOut) / VEIL, 0, 1);
+    }
 
     public static float idle(float partial) {
         return age + partial;
     }
 
     /**
-     * Dentro da carroça, com a paisagem de fora trocando de lugar: a lente verdadeira já está na pose seguinte
-     * (vista aérea, ou sobre o acidente), para o jogo montar a malha daquele trecho, e a cabine é desenhada colada a
+     * 0.8.0: só na volta para a estrada (a ida não precisa mais disto). A lente verdadeira já está sobre o acidente,
+     * para o jogo montar a malha daquele trecho, e a cabine é desenhada colada a
      * ela, fechada, no enquadramento de {@link #maskPose}. Quem assiste só vê o interior.
      */
     public static boolean masked() {
         if (scene != Scene.RIDE) return false;
         int t = rtick();
-        return t >= HOLD_AT && t < AERIAL || t >= BACK_AT && !wheelCut;
+        return t >= BACK_AT && !wheelCut;
     }
 
     /** Lente e olhar do interior (no mundo da carroça) enquanto {@link #masked()}. */
@@ -693,22 +744,23 @@ public final class Cinema {
         ShotGuard.Pose p = talkPose(w, true, 0);
         float bob = Mth.sin(idle(partial) * 0.35f) * 0.03f;
         double jolt = shake * 0.12, a = idle(partial);
-        // O olhar segue o de Tess para a lona da direita quando a luz passa.
-        double k = rtick() < AERIAL ? ease((rt(partial) - HOLD_AT) / 16.0) * 0.2 : 0;
         return new Vec3[] {p.cam().add(Mth.sin((float) a * 2.7f) * jolt, bob + Mth.sin((float) a * 3.9f) * jolt, 0),
-                lerp(p.look(), cabLocal(w, 30, 44, 0), k)};
+                p.look()};
     }
 
     /**
-     * O relógio espera? Só dentro da carroça: antes da vista aérea, até a pose escolhida ter chão com malha no
-     * cliente; antes do tombamento, até o trecho do acidente voltar (no máximo 3 s; sem ele, o tombamento é visto de
-     * dentro). Pede ao servidor a troca de lugar uma vez por trecho.
+     * O relógio espera? Antes da vista aérea, só se o quadro dela ainda não tem chão com malha: a viagem do lado de
+     * fora continua andando; se a demora passar de um segundo, um véu curto fecha (com indicação e opção de pular), a
+     * lente já vai para a clareira e a malha se completa atrás dele. Depois de 3 s de véu, serve também a lente baixa.
+     * Antes do tombamento, até o trecho do acidente voltar (no máximo 3 s; sem ele, o tombamento é visto de dentro).
      */
     private static boolean holding(Minecraft mc) {
         int t = rtick();
-        if (t >= HOLD_AT && areaAsked == 0) {
+        if (t >= EXT_START && areaAsked == 0) {
             areaAsked = 1;
-            PacketDistributor.sendToServer(new Payloads.Action("ride_area", 1));
+            // Normalmente o jogador já está lá desde o editor; o pedido cobre quem confirmou antes de o assento mudar.
+            if (mc.player.position().multiply(1, 0, 1).distanceTo(needleBase().multiply(1, 0, 1)) > 70)
+                PacketDistributor.sendToServer(new Payloads.Action("ride_area", 1));
         }
         if (t >= BACK_AT && areaAsked == 1) {
             areaAsked = 2;
@@ -719,14 +771,21 @@ public final class Cinema {
             holdTicks++;
             boolean ready = aerialReady(mc);
             if (t < AERIAL - 1) return false;
-            if (ready) {
-                shotLog(mc, "aerea", aerialPose(FALL_START, aerialV), "malha pronta", holdTicks);
+            int late = holdTicks - (AERIAL - HOLD_AT);
+            if (!ready && veilAt >= 0 && age - veilAt > 60 && aerialOk && aerialV < 8) {
+                aerialV = 8; // lente baixa da mesma clareira: menos terreno no quadro
+                ready = aerialReady(mc);
+            }
+            if (ready || late > 260) {
+                shotLog(mc, "aerea", aerialPose(FALL_START, aerialV), ready ? "enquadrada, malha pronta" : "tempo esgotado sem malha completa", Math.max(0, late));
+                if (veilAt >= 0) veilOut = age;
                 return false;
             }
-            if (holdTicks > 400) { // 20 s: registra e segue com a pose mais próxima do chão carregado
-                shotLog(mc, "aerea", aerialPose(FALL_START, aerialV), "tempo esgotado sem malha completa", holdTicks);
-                return false;
+            if (veilAt < 0 && late > 20) {
+                veilAt = age;
+                OhmMod.LOGGER.info("[OHM] clareira atrasada: véu de transição (região {})", regionSeen ? "recebida, malha em montagem" : "ainda não recebida");
             }
+            heldMove += WAGON_SPEED;
             return true;
         }
         if (t >= BACK_AT && !wheelCut) {
@@ -783,9 +842,13 @@ public final class Cinema {
 
     /** Escolhe a vista aérea com o terreno real já recebido (contato e estrela desobstruídos) e espera a malha dela. */
     private static boolean aerialReady(Minecraft mc) {
-        if (mc.player.position().multiply(1, 0, 1).distanceTo(needleBase().multiply(1, 0, 1)) > 60) return false; // ainda na estrada
+        if (mc.player.position().multiply(1, 0, 1).distanceTo(needleBase().multiply(1, 0, 1)) > 110) return false; // ainda longe da clareira
         ShotGuard.Pose p = aerialPose(FALL_START, aerialV);
         if (!terrainReady(mc, p.cam(), p.look(), 130, false)) return false;
+        if (!regionSeen) {
+            regionSeen = true;
+            OhmMod.LOGGER.info("[OHM] clareira: região recebida no tick {} da viagem", rtick() - EXT_START);
+        }
         if (!aerialOk) {
             for (int n = 0; n < AERIAL_VARIANTS && !aerialOk; n++) {
                 String why = null;
@@ -1350,19 +1413,21 @@ public final class Cinema {
 
     private static final double EXT_FOV = 62;
 
-    /** 0.7.2 (doc 017): calmaria → (dentro) → vista aérea → (dentro) → tombamento. Nenhuma fala. */
+    /** 0.8.0 (doc 018 §4): rodas e pássaros → vista aérea → (dentro) → tombamento. Nenhuma fala. */
     private static Vec3[] ride(Minecraft mc, float raw) {
         float t = Math.min(raw - INT_LEN + EXT_START, held ? rtick() : Float.MAX_VALUE);
-        if (t < HOLD_AT) {
-            ShotGuard.Pose p = calmPose(t, calmVariant(mc));
+        if (t < AERIAL) {
+            boolean behindVeil = veilAt >= 0 && age - veilAt >= VEIL;
+            ShotGuard.Pose p = behindVeil ? aerialPose(FALL_START, aerialV) : calmPose(t, calmVariant(mc));
             return new Vec3[] {p.cam(), p.look()};
         }
         if (t < BACK_AT) {
             ShotGuard.Pose p = aerialPose(t, aerialV);
-            // Depois da ruptura a lente recua um pouco e acompanha a onda na direção da estrada.
-            double k = ease((t - FALL_HIT) / (double) (BACK_AT - FALL_HIT));
-            Vec3 toRoad = extWagon(BACK_AT).subtract(needleBase()).multiply(1, 0, 1).normalize();
-            return new Vec3[] {p.cam().add(0, 3 * k, 0), p.look().add(toRoad.scale(12 * k))};
+            // 0.8.0: enquanto a Agulha sobe, a lente recua e desce para o monumento inteiro caber no quadro (base, corpo
+            // e coroa entre as tarjas) e fica nele até o corte.
+            Vec3 n = needleBase(), dir = p.cam().subtract(n).multiply(1, 0, 1).normalize();
+            double k = ease((t - FALL_HIT - 1) / 24.0), drift = Math.max(0, t - FALL_HIT - 25) * 0.03;
+            return new Vec3[] {lerp(p.cam(), n.add(dir.scale(68 - drift)).add(0, 35, 0), k), lerp(p.look(), n.add(0, 21, 0), k)};
         }
         Vec3 w = extWagon(t);
         if (!wheelCut) {
@@ -1374,39 +1439,40 @@ public final class Cinema {
         return new Vec3[] {p.cam(), p.look()};
     }
 
-    // ---- 0–4 s: a carroça segue tranquila; um cervo ergue a cabeça na orla
+    // ---- 0–4 s: a roda passa rente à lente e segue para a clareira; o cervo e os pássaros percebem antes
     private static int calmVariant(Minecraft mc) {
-        return ShotGuard.variant(ShotGuard.choose(mc, "viagem", 8, new float[] {EXT_START, EXT_START + 40, HOLD_AT}, EXT_FOV,
+        return ShotGuard.variant(ShotGuard.choose(mc, "viagem", 8, new float[] {EXT_START + 2, EXT_START + 30, HOLD_AT}, EXT_FOV,
                 a -> calmPose(ShotGuard.time(a), a[0])));
     }
 
     private static Vec3 calmWagon(float t) {
-        return Layout.road(calmX + WAGON_SPEED * Math.max(0, t - EXT_START), Layout.GROUND);
+        return Layout.road(calmX + WAGON_SPEED * Math.max(0, t - EXT_START) + heldMove, Layout.GROUND);
     }
 
     /** Onde o cervo pasta (pés), do mesmo lado da lente: primeiro plano com escala, carroça ao fundo. */
     private static Vec3 deerSpot(int v) {
         double side = (v & 1) == 0 ? 1 : -1, off = (v & 2) == 0 ? 7.5 : 6;
-        double x = calmX + 15;
+        double x = calmX + 17;
         double z = Layout.roadZ(x) + side * off;
         return new Vec3(x, Layout.terrain(Mth.floor(x), Mth.floor(z)) + 1, z);
     }
 
     private static ShotGuard.Pose calmPose(float t, int v) {
-        double side = (v & 1) == 0 ? 1 : -1, back = (v & 4) == 0 ? 24 : 21;
+        double side = (v & 1) == 0 ? 1 : -1, off = (v & 4) == 0 ? 4.8 : 5.8;
         Vec3 w = calmWagon(t), deer = deerSpot(v);
-        double k = ease((t - EXT_START) / (double) (HOLD_AT - EXT_START));
-        double x = calmX + back;
-        Vec3 c = new Vec3(x, Layout.GROUND + 1.7 + 0.5 * k, Layout.roadZ(x) + side * 4.2);
-        // Quase parada: abre devagar da orla para a copa por onde os pássaros vão sair.
-        Vec3 look = lerp(w.add(0, 2.2, 0), deer.add(0, 1.4, 0), 0.38).add(0, 1.6 * k, 0);
-        return new ShotGuard.Pose(c, look, new Vec3[] {cabLocal(w, 0, 52, 0), deer.add(0, 1.2, 0)},
-                new net.minecraft.world.phys.AABB[] {ShotGuard.carriage(w)}, null);
+        double u = t - EXT_START, k = ease((u - 12) / 34.0);
+        double x = calmX + 1.5;
+        // Baixa, à beira da estrada: a roda cruza de perto e a lente a acompanha até a copa de onde os pássaros saem.
+        // Olhando para a frente, o jogo também monta a malha da clareira, que fica no mesmo rumo.
+        Vec3 c = new Vec3(x, Layout.GROUND + 0.9 + 0.9 * k, Layout.roadZ(x) + side * off);
+        Vec3 wheel = cabLocal(w, side * 20, 12, 8), ahead = new Vec3(calmX + 34, Layout.GROUND + 5.5, Layout.roadZ(calmX + 34) + side * 3);
+        Vec3 look = lerp(wheel, ahead, k);
+        return new ShotGuard.Pose(c, look, k < 0.5 ? new Vec3[] {wheel} : new Vec3[] {deer.add(0, 1.2, 0)}, null, null);
     }
 
     /** Cervo da orla: {x, y, z, sobressalto 0..1 (cabeça), fuga em ticks ou −1, lado}; null fora da calmaria. */
     public static float[] deer(float partial) {
-        if (scene != Scene.RIDE || rtick() >= HOLD_AT) return null;
+        if (scene != Scene.RIDE || rtick() >= AERIAL) return null;
         int v = calmVariant(Minecraft.getInstance());
         Vec3 d = deerSpot(v);
         float t = rt(partial);
@@ -1416,9 +1482,9 @@ public final class Cinema {
 
     /** Copa de onde o bando sai: {x, y, z, ticks desde a revoada}; null antes dela ou fora do plano. */
     public static float[] flock(float partial) {
-        if (scene != Scene.RIDE || rtick() >= HOLD_AT || rt(partial) < BIRDS) return null;
+        if (scene != Scene.RIDE || rtick() >= AERIAL || rt(partial) < BIRDS) return null;
         int v = calmVariant(Minecraft.getInstance());
-        double x = calmX + 1, z = Layout.roadZ(x) + ((v & 1) == 0 ? 1 : -1) * 13;
+        double x = calmX + 27, z = Layout.roadZ(x) + ((v & 1) == 0 ? 1 : -1) * 9;
         return new float[] {(float) x, Layout.GROUND + 9, (float) z, rt(partial) - BIRDS};
     }
 
@@ -1690,7 +1756,7 @@ public final class Cinema {
         } else if (scene == Scene.RIDE) {
             black = Mth.clamp(1 - (t - EXT_START) / 14f, 0, 1);
             // Clarão do impacto na Agulha e do choque da onda na carroça.
-            if (t >= CONTACT && t < CONTACT + 6) g.fill(0, 0, w, h, Subtitles.alpha(0xF5ECFF, (1 - (t - CONTACT) / 6f) * comfort() * 0.3f));
+            if (t >= CONTACT && t < CONTACT + 8) g.fill(0, 0, w, h, Subtitles.alpha(0xF5ECFF, (1 - (t - CONTACT) / 8f) * comfort() * 0.25f));
             if (t >= WAVE_HIT && t < WAVE_HIT + 6) g.fill(0, 0, w, h, Subtitles.alpha(0xF5ECFF, (1 - (t - WAVE_HIT) / 6f) * comfort() * 0.8f));
             if (t >= WAVE_HIT + 10) black = Mth.clamp((t - WAVE_HIT - 10) / 4f, 0, 1);
             if (t > BACK_AT && t < WAVE_HIT + 12) vignette(g, w, h, (t - BACK_AT) / 26f);
@@ -1729,6 +1795,16 @@ public final class Cinema {
                 g.fill(w / 2 - 70, (int) (h * 0.68f) + 20, w / 2 + 70, (int) (h * 0.68f) + 21, Subtitles.alpha(0xA58AF0, a * 0.8f));
             }
             black = Mth.clamp(1 - t / 12f, 0, 1);
+        }
+        float veil = veil(pt);
+        if (veil > 0) {
+            // Transição curta: noite azulada, uma linha que respira e a dica de pular continuam na tela.
+            g.fill(0, 0, w, h, Subtitles.alpha(0x070A12, veil));
+            Component c = Component.translatable("ohm.cena.clareira");
+            g.drawString(mc.font, c, w / 2 - mc.font.width(c) / 2, h / 2 - 10, Subtitles.alpha(0xC8BBA0, veil * 0.9f), false);
+            int run = (int) ((age + pt) * 3) % 120;
+            g.fill(w / 2 - 60, h / 2 + 6, w / 2 + 60, h / 2 + 7, Subtitles.alpha(0x39404E, veil));
+            g.fill(w / 2 - 60 + Math.max(0, run - 26), h / 2 + 6, w / 2 - 60 + run, h / 2 + 7, Subtitles.alpha(0xC8A766, veil));
         }
         if (black > 0) g.fill(0, 0, w, h, Subtitles.alpha(0x000000, black));
         // Dica de pular (abertura e viagem).

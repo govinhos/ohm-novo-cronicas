@@ -271,7 +271,7 @@ public final class WorldFx {
     }
 
     private static com.ohm.entity.Survivor standIn(Minecraft mc) {
-        if (Cinema.scene() != Cinema.Scene.RIDE) return null;
+        if (Cinema.scene() != Cinema.Scene.RIDE && Cinema.scene() != Cinema.Scene.CREATION) return null;
         if (standIn == null || standIn.level() != mc.level) {
             standIn = com.ohm.registry.OhmEntities.SURVIVOR.get().create(mc.level);
             if (standIn != null) standIn.setup(com.ohm.entity.Survivor.Role.TESS, true);
@@ -537,6 +537,8 @@ public final class WorldFx {
             pose.translate(f.x - cam.x, f.y - cam.y, f.z - cam.z);
             glowCube(pose, vc, 0.5f * scale, 1f, 0.98f, 1f, 0.6f * faint);
             pose.popPose();
+            if (Cinema.scene() == Cinema.Scene.RIDE) groundLight(pose, buf, cam, f);
+            vc = buf.getBuffer(RenderType.lightning());
             if (Cinema.scene() == Cinema.Scene.RIDE) burning(pose, vc, cam, f, dir, side, up2, scale, len, fray, Cinema.time(pt));
         }
         if (imp > 0) {
@@ -600,6 +602,53 @@ public final class WorldFx {
         pose.popPose();
     }
 
+    /**
+     * 0.8.0 (doc 018 §4): o que a estrela faz com o chão enquanto cai. Um lago de luz violeta cresce sob ela e, em
+     * volta, a sombra da mata avança para o centro: as duas chegam ao ponto de contato junto com o núcleo.
+     */
+    private static void groundLight(PoseStack pose, MultiBufferSource.BufferSource buf, Vec3 cam, Vec3 f) {
+        Vec3 n = Cinema.waveCenter();
+        double high = Math.max(0, f.y - n.y);
+        float near = (float) Mth.clamp(1 - high / 65, 0, 1);
+        // Projeção do núcleo no chão, seguindo a trajetória: a luz corre pela copa até a clareira.
+        Vec3 under = new Vec3(Mth.lerp(near, n.x + (f.x - n.x) * 0.6, n.x), n.y - 0.35, Mth.lerp(near, n.z + (f.z - n.z) * 0.6, n.z));
+        pose.pushPose();
+        pose.translate(under.x - cam.x, under.y - cam.y, under.z - cam.z);
+        Matrix4f m = pose.last().pose();
+        VertexConsumer dark = buf.getBuffer(RenderType.debugQuads());
+        float inner = 30 - 24 * near, outer = 40 - 12 * near;
+        disc(m, dark, inner, outer, 0.01f, 0.01f, 0.03f, 0f, 0.5f * near);
+        disc(m, dark, outer, outer + 10, 0.01f, 0.01f, 0.03f, 0.5f * near, 0f);
+        buf.endBatch(RenderType.debugQuads());
+        VertexConsumer vc = buf.getBuffer(RenderType.lightning());
+        disc(m, vc, 0, 5 + 9 * near, 0.92f, 0.88f, 1f, 0.55f * near, 0.18f * near);
+        disc(m, vc, 5 + 9 * near, 26 + 8 * near, 0.6f, 0.46f, 0.95f, 0.18f * near, 0f);
+        pose.popPose();
+        endNoFog(buf);
+        // Troncos e copas da orla acendem do lado da estrela: véus verticais baixos, só onde há mata.
+        vc = buf.getBuffer(RenderType.lightning());
+        for (int i = 0; i < 24; i++) {
+            double a = i * Math.PI / 12, r = 29 + 3 * Math.sin(i * 2.9);
+            Vec3 at = new Vec3(n.x + Math.cos(a) * r, n.y, n.z + Math.sin(a) * r);
+            float lit = near * (0.10f + 0.10f * (float) Math.max(0, -Math.cos(a - Math.atan2(f.z - n.z, f.x - n.x))));
+            strip(pose, vc, cam, at, at.add(0, 17 + 5 * Math.sin(i * 1.7), 0), 7, 0.7f, 0.6f, 1f, lit);
+        }
+        endNoFog(buf);
+    }
+
+    /** Coroa plana no chão entre dois raios, com opacidade de dentro para fora. */
+    private static void disc(Matrix4f m, VertexConsumer vc, float r0, float r1, float cr, float cg, float cb, float a0, float a1) {
+        int seg = 40;
+        for (int i = 0; i < seg; i++) {
+            float t0 = i * Mth.TWO_PI / seg, t1 = (i + 1) * Mth.TWO_PI / seg;
+            float c0 = Mth.cos(t0), s0 = Mth.sin(t0), c1 = Mth.cos(t1), s1 = Mth.sin(t1);
+            vc.addVertex(m, c0 * r0, 0, s0 * r0).setColor(cr, cg, cb, a0);
+            vc.addVertex(m, c1 * r0, 0, s1 * r0).setColor(cr, cg, cb, a0);
+            vc.addVertex(m, c1 * r1, 0, s1 * r1).setColor(cr, cg, cb, a1);
+            vc.addVertex(m, c0 * r1, 0, s0 * r1).setColor(cr, cg, cb, a1);
+        }
+    }
+
     // ------------------------------------------------------------------ a Agulha brota (0.6.2)
     private static java.util.List<Object[]> needleShape;
 
@@ -621,18 +670,33 @@ public final class WorldFx {
         Vec3 b = Cinema.waveCenter();
         if (lines > 0) {
             VertexConsumer vc = buf.getBuffer(RenderType.lightning());
+            // 0.8.0: fissuras quebradas, não raios: cada uma dobra três vezes e abre um ramo.
             for (int i = 0; i < 9; i++) {
                 double a = i * 0.698 + 0.3 * Math.sin(i * 2.3);
-                double len = (6 + 9 * ((i * 37) % 5) / 4.0) * lines;
-                Vec3 d = new Vec3(Math.cos(a), 0, Math.sin(a));
-                strip(pose, vc, cam, b.add(d.scale(1.2)), b.add(d.scale(1.2 + len)).add(0, 0.05, 0), 0.35f, 0.85f, 0.8f, 1f, 0.85f * lines);
+                double seg = (2.6 + 3.2 * ((i * 37) % 5) / 4.0);
+                Vec3 at = b.add(Math.cos(a) * 1.2, -0.45, Math.sin(a) * 1.2);
+                for (int k = 0; k < 4; k++) {
+                    float open = Mth.clamp(lines * 4 - k, 0, 1);
+                    if (open <= 0) break;
+                    a += 0.42 * Math.sin(i * 5.1 + k * 2.7);
+                    Vec3 to = at.add(Math.cos(a) * seg * open, 0, Math.sin(a) * seg * open);
+                    float w0 = 0.55f - 0.11f * k;
+                    strip(pose, vc, cam, at, to.lerp(at, -0.4), w0, 0.86f, 0.82f, 1f, 0.95f * lines);
+                    strip(pose, vc, cam, at, to.lerp(at, -0.4), w0 * 3.4f, 0.55f, 0.42f, 0.95f, 0.28f * lines);
+                    if (k == 1) strip(pose, vc, cam, at, at.add(Math.cos(a + 0.9) * seg * 0.8 * open, 0, Math.sin(a + 0.9) * seg * 0.8 * open), 0.22f, 0.8f, 0.74f, 1f, 0.7f * lines);
+                    at = to;
+                }
             }
             endNoFog(buf);
         }
         if (rise < 0 || mc.level.getBlockState(Layout.NEEDLE.above(8)).isSolid()) return;
         if (needleShape == null) {
             java.util.List<Object[]> l = new java.util.ArrayList<>();
-            com.ohm.campaign.SceneBuilder.needleShape((p, st) -> l.add(new Object[] {p, st}), new java.util.Random(7));
+            com.ohm.campaign.SceneBuilder.needleShape((p, st) -> l.add(new Object[] {p, st}), new java.util.Random(com.ohm.campaign.SceneBuilder.NEEDLE_SEED));
+            // Só a casca: o miolo do fuste nunca aparece e não precisa ser desenhado a cada quadro.
+            java.util.Set<BlockPos> all = new java.util.HashSet<>();
+            for (Object[] o : l) all.add((BlockPos) o[0]);
+            l.removeIf(o -> java.util.Arrays.stream(net.minecraft.core.Direction.values()).allMatch(d -> all.contains(((BlockPos) o[0]).relative(d))));
             needleShape = l;
         }
         BlockRenderDispatcher br = mc.getBlockRenderer();
@@ -656,6 +720,27 @@ public final class WorldFx {
             pose.popPose();
         }
         buf.endBatch();
+        // 0.8.0: as inscrições acendem da base ao topo depois que a placa trava (a frente de luz tem um clarão curto).
+        float ink = Cinema.inscriptions(pt);
+        if (ink < 0) return;
+        VertexConsumer gv = buf.getBuffer(RenderType.lightning());
+        BlockState carved = com.ohm.registry.OhmBlocks.AETHARI_CARVED.get().defaultBlockState();
+        float front = ink * 50;
+        for (Object[] o : needleShape) {
+            BlockState st = (BlockState) o[1];
+            boolean core = st.is(com.ohm.registry.OhmBlocks.AETHARI_CORE.get());
+            if (!core && !st.is(carved.getBlock())) continue;
+            BlockPos p = (BlockPos) o[0];
+            float past = front - (p.getY() - c.getY());
+            if (past < 0) continue;
+            float flare = Math.max(0, 1 - past / 5f);
+            pose.pushPose();
+            pose.translate(p.getX() + 0.5 - cam.x, p.getY() + 0.5 - cam.y, p.getZ() + 0.5 - cam.z);
+            glowCube(pose, gv, 0.52f, 0.72f, 0.6f, 1f, 0.22f + 0.5f * flare);
+            if (core || flare > 0) glowCube(pose, gv, core ? 1.6f : 0.7f + 0.3f * flare, 0.82f, 0.74f, 1f, core ? 0.35f : 0.25f * flare);
+            pose.popPose();
+        }
+        endNoFog(buf);
     }
 
     /** Faixa voltada para a câmera entre dois pontos (rastro fino, sem volume). */
