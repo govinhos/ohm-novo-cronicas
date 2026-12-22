@@ -100,11 +100,14 @@ public final class Journey {
                 if (d.stage() == JourneyData.NONE) {
                     begin(sp);
                 } else if (d.stage() == JourneyData.CREATION) {
-                    seat(sp);
+                    seatStage(sp);
                     PacketDistributor.sendToPlayer(sp, new Payloads.Cine("creation"));
                 }
             }
-            case "opening_done" -> set(sp, d.with(JourneyData.F_OPENING_SEEN));
+            case "opening_done" -> {
+                set(sp, d.with(JourneyData.F_OPENING_SEEN));
+                if (d.stage() == JourneyData.CREATION) seatStage(sp); // tela preta entre a abertura e o editor
+            }
             case "ride_done" -> {
                 if (d.stage() == JourneyData.RIDE) {
                     wake(sp, false);
@@ -114,7 +117,7 @@ public final class Journey {
                 // 0.7.2 (doc 017): a queda acontece a mais de 200 blocos da estrada; sem o jogador lá, o cliente nunca
                 // recebe aquele terreno (era a tela cinza). Ele viaja sentado e fora do quadro, só durante a cena.
                 if (d.stage() == JourneyData.RIDE && sp.getVehicle() instanceof Seat) {
-                    if (arg == 1) seatAt(sp, Vec3.atBottomCenterOf(Layout.NEEDLE).add(0, 146, 0));
+                    if (arg == 1) seatStage(sp);
                     else if (arg == 2) seatAt(sp, Layout.road(Layout.CRASH_X, Layout.GROUND).add(0, 86, 0));
                 }
             }
@@ -129,6 +132,8 @@ public final class Journey {
             case "licao_ok" -> com.ohm.combat.Lesson.confirm(sp);
             case "arma" -> com.ohm.equip.Loadout.assign(sp, arg);
             case "troca" -> com.ohm.equip.Loadout.requestSwap(sp);
+            case "apoio" -> com.ohm.combat.Support.use(sp);
+            case "recuperar" -> com.ohm.equip.Loadout.recover(sp);
             case "sword_mode" -> Tutorial.swordMode(sp);
             case "talk_end" -> Talk.end(sp, arg);
             case "talk_cancel" -> Talk.cancel(sp, arg);
@@ -201,7 +206,7 @@ public final class Journey {
         campaignRules(sp);
         set(sp, data(sp).stage(JourneyData.CREATION));
         sp.setGameMode(GameType.ADVENTURE);
-        seat(sp);
+        if (data(sp).has(JourneyData.F_OPENING_SEEN)) seatStage(sp); else seat(sp);
         PacketDistributor.sendToPlayer(sp, new Payloads.Cine(data(sp).has(JourneyData.F_OPENING_SEEN) ? "creation" : "opening"));
         OhmMod.LOGGER.info("[OHM] Jornada iniciada para {} (cenário {} ms)", sp.getGameProfile().getName(), ms);
     }
@@ -219,6 +224,14 @@ public final class Journey {
     /** Senta o jogador no banco da carroça (interior). */
     private static void seat(ServerPlayer sp) {
         seatAt(sp, Layout.SEAT_PLAYER);
+    }
+
+    /**
+     * 0.8.0 (doc 018 §4): assento alto entre o trecho do editor e a clareira. Dali o cliente recebe os dois terrenos
+     * enquanto o personagem é criado, e a queda da estrela não precisa mais esperar por eles.
+     */
+    private static void seatStage(ServerPlayer sp) {
+        seatAt(sp, Layout.road(Layout.NEEDLE.getX() - 42, Layout.GROUND).add(0, 146, 0));
     }
 
     /** Assento invisível da viagem num ponto da dimensão (leva junto o carregamento do terreno em volta). */
@@ -535,6 +548,8 @@ public final class Journey {
             set(sp, d);
             say(sp, 1, "", "ohm.dica.espada");
         }
+        Mirante.tick(sp);
+        com.ohm.equip.Loadout.offerRecovery(sp);
         Tutorial.tick(lvl, sp, d, x); // 0.6.4: espada, ataque, rolamento, poção (um balão por vez)
         // 0. Primeiro contato: sem falar com Tessa, ela chama (e as pistas do caminho esperam).
         if (!d.has(JourneyData.F_TALKED_TESSA)) {
@@ -955,7 +970,7 @@ public final class Journey {
         sync(sp);
         // Reconexão: nunca repetir a cena inteira nem a confirmação.
         if (d.stage() == JourneyData.CREATION) {
-            seat(sp);
+            seatStage(sp);
             PacketDistributor.sendToPlayer(sp, new Payloads.Cine("creation"));
         } else if (d.stage() == JourneyData.RIDE) {
             wake(sp, true);

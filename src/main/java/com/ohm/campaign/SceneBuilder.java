@@ -36,8 +36,10 @@ import java.util.Random;
  * passagem do Rastejante, clareira e a Agulha Aethari (marco visível acima das copas).
  */
 public final class SceneBuilder {
-    public static final int SCENE_VERSION = 9; // 0.6.4: traçado 8 nos mundos novos (antigos só completam as fogueiras)
+    public static final int SCENE_VERSION = 10; // 0.8.0: traçado 9 só em mundo novo; 9 // 0.6.4: traçado 8 nos mundos novos (antigos só completam as fogueiras)
     // 7 // 0.6.2: traçado 7 (estrada longa, Agulha ativada pela estrela, Havenfall murada)
+    /** Semente da Agulha: a do servidor e as placas que o cliente mostra na queda são a mesma forma. */
+    public static final long NEEDLE_SEED = 7L;
     private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
     private final ServerLevel level;
@@ -52,8 +54,9 @@ public final class SceneBuilder {
     /** Constrói se ainda não existe. Retorna o tempo gasto em ms (0 se já pronto). */
     public static long ensure(ServerLevel level) {
         State st = state(level);
-        if (st.version == 0 && !st.layoutSet) { // mundo novo: traçado 8 (estrada longa); a Agulha nasce no toque da estrela
-            st.layout = 8;
+        if (st.version == 0 && !st.layoutSet) { // mundo novo: traçado mais recente; a Agulha nasce no toque da estrela
+            st.layout = Layout.LATEST;
+            st.outer = 0; // o relevo em volta do vale cresce aos poucos (Outland)
             st.needle = false;
             st.layoutSet = true;
             st.setDirty();
@@ -135,7 +138,7 @@ public final class SceneBuilder {
 
     private void build() {
         for (int cx = Layout.MIN_X >> 4; cx <= Layout.MAX_X >> 4; cx++) {
-            for (int cz = Layout.MIN_Z >> 4; cz <= Layout.MAX_Z >> 4; cz++) {
+            for (int cz = -Layout.band() >> 4; cz <= Layout.band() >> 4; cz++) {
                 level.getChunk(cx, cz, ChunkStatus.FULL, true);
             }
         }
@@ -143,6 +146,10 @@ public final class SceneBuilder {
         road();
         pass();
         clearing();
+        if (Layout.VERSION >= 9) {
+            covers();
+            overlook();
+        }
         if (Layout.VERSION < 7) needle(); // traçado 7: a Agulha nasce na queda (activateNeedle)
         forest();
         undergrowth();
@@ -198,7 +205,7 @@ public final class SceneBuilder {
     // ------------------------------------------------------------------ terreno
     private void terrain() {
         for (int x = Layout.MIN_X; x <= Layout.MAX_X; x++) {
-            for (int z = Layout.MIN_Z; z <= Layout.MAX_Z; z++) {
+            for (int z = -Layout.band(); z <= Layout.band(); z++) {
                 int h = surface(x, z);
                 for (int y = Layout.GROUND - 1; y <= h; y++) {
                     set(x, y, z, y == h ? topSoil(x, z) : Blocks.DIRT.defaultBlockState());
@@ -303,7 +310,20 @@ public final class SceneBuilder {
             return true;
         }
         if (x > Layout.PASS_X - 14 && x < Layout.PASS_X + 20 && Math.abs(z - rz) < 16) return true; // passagem rochosa
+        if (Layout.VERSION >= 9) {
+            if (Mth.square(x - Layout.NEEDLE.getX()) + Mth.square(z - Layout.NEEDLE.getZ()) < 15 * 15) return true;
+            if (onTrail(x, z, 6) || onLedges(x, z) || Layout.viewCorridor(x, z)) return true;
+        }
         return fallCorridor(x, z);
+    }
+
+    private static boolean onTrail(int x, int z, double r) {
+        return Layout.VERSION >= 9 && x > 215 && x < 282 && z < -2 && z > -47 && Layout.trail(x, z)[0] < r;
+    }
+
+    /** Volta do mirante até a fogueira, sem troncos no caminho. */
+    private static boolean onLedges(int x, int z) {
+        return x > 248 && x < 268 && z > -37 && z < 4;
     }
 
     /**
@@ -323,7 +343,7 @@ public final class SceneBuilder {
 
     private void forest() {
         for (int gx = Layout.MIN_X + 4; gx < Layout.MAX_X - 4; gx += 9) {
-            for (int gz = Layout.MIN_Z + 4; gz < Layout.MAX_Z - 4; gz += 9) {
+            for (int gz = 4 - Layout.band(); gz < Layout.band() - 4; gz += 9) {
                 int x = gx + rng.nextInt(6) - 3, z = gz + rng.nextInt(6) - 3;
                 if (reserved(x, z) || rng.nextInt(10) < 2) {
                     continue;
@@ -480,9 +500,9 @@ public final class SceneBuilder {
     private void undergrowth() {
         BlockState lume = OhmBlocks.LUME_BLOOM.get().defaultBlockState();
         for (int x = Layout.MIN_X; x <= Layout.MAX_X; x++) {
-            for (int z = Layout.MIN_Z; z <= Layout.MAX_Z; z++) {
+            for (int z = -Layout.band(); z <= Layout.band(); z++) {
                 double d = Math.abs(z - Layout.roadZ(x));
-                if (d < 3.5) {
+                if (d < 3.5 || onTrail(x, z, 2.4)) {
                     continue;
                 }
                 int y = surface(x, z) + 1;
@@ -613,6 +633,7 @@ public final class SceneBuilder {
 
     // ------------------------------------------------------------------ clareira e marco
     private void clearing() {
+        if (Layout.VERSION >= 9) { arena(); return; }
         int cc = (int) Layout.CLEARING_CENTER_X;
         for (int x = cc - 28; x <= cc + 32; x++) {
             double cz = Layout.roadZ(x);
@@ -636,11 +657,190 @@ public final class SceneBuilder {
     }
 
     /**
+     * 0.8.0 (doc 018 §3): arena própria. Disco central de laje gasta sem nada para prender o pé (raio 14), anel de terra
+     * com mato baixo até 28 e o chão nivelado até a base da Agulha, no fundo. O desenho do piso só usa blocos cheios:
+     * três anéis finos apontam as distâncias (o pulso alcança 10).
+     */
+    private void arena() {
+        int cc = (int) Layout.CLEARING_CENTER_X, cz = (int) Layout.arenaZ(), h = Layout.GROUND - 1;
+        BlockPos nd = Layout.NEEDLE;
+        for (int x = cc - 29; x <= nd.getX() + 14; x++) {
+            for (int z = cz - 29; z <= cz + 29; z++) {
+                double d = Math.hypot(x - cc, z - cz), dn = Math.hypot(x - nd.getX(), z - nd.getZ());
+                if (d > 28 && dn > 13) continue;
+                for (int y = h + 1; y <= h + 8; y++) set(x, y, z, Blocks.AIR.defaultBlockState());
+                BlockState floor;
+                if (d <= Layout.ARENA_FREE + rng.nextDouble() * 1.5) {
+                    boolean ring = Math.abs(d - 5) < 0.55 || Math.abs(d - 10) < 0.55;
+                    floor = (ring ? OhmBlocks.ARENA_SLAB : rng.nextInt(9) == 0 ? OhmBlocks.AEVYR_SLATE_MOSSY : OhmBlocks.WORN_COBBLE).get().defaultBlockState();
+                } else floor = topSoil(x, z);
+                set(x, h, z, floor);
+                if (d > Layout.ARENA_FREE + 2 && dn > 9) {
+                    if (rng.nextInt(16) == 0) set(x, h + 1, z, OhmBlocks.LUME_BLOOM.get());
+                    else if (rng.nextInt(8) == 0) set(x, h + 1, z, Blocks.SHORT_GRASS);
+                }
+            }
+        }
+    }
+
+    /**
+     * Quatro coberturas de pedra Aethari na borda do disco: 3 de largura por 4 de altura, atravessadas em relação ao
+     * centro. Sobra bem mais que a largura do chefe entre elas, e nenhuma fica no eixo entrada–Agulha.
+     */
+    private void covers() {
+        double cx = Layout.CLEARING_CENTER_X, cz = Layout.arenaZ();
+        for (Vec3 c : Layout.covers()) {
+            double a = Math.atan2(c.z - cz, c.x - cx), tx = -Math.sin(a), tz = Math.cos(a);
+            for (double w = -1.5; w <= 1.5; w += 0.5) {
+                for (double k = 0; k <= 0.8; k += 0.4) {
+                    int x = Mth.floor(c.x + tx * w + Math.cos(a) * k), z = Mth.floor(c.z + tz * w + Math.sin(a) * k);
+                    int top = Math.abs(w) > 1 ? 2 : 3;
+                    for (int dy = 0; dy <= top; dy++) {
+                        set(x, Layout.GROUND + dy, z, (dy == 1 && Math.abs(w) < 1 ? OhmBlocks.AETHARI_CARVED
+                                : dy == top && rng.nextInt(3) == 0 ? OhmBlocks.AEVYR_SLATE_MOSSY : OhmBlocks.AETHARI_STONE).get());
+                    }
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ Trilha do Mirante (0.8.0, doc 018 §7)
+    /** Piso da trilha, encosta de pedra, carroça abandonada, sinais da Patrulha e o patamar da vista. */
+    private void overlook() {
+        for (int x = 215; x <= 282; x++) {
+            for (int z = -46; z <= -4; z++) {
+                int y = surface(x, z);
+                double[] t = Layout.trail(x, z);
+                double[] end = Layout.TRAIL[Layout.TRAIL.length - 1];
+                boolean plat = Math.hypot(x - end[0], z - end[1]) <= 4.6;
+                if (t[0] <= 2.3 || plat) {
+                    for (int yy = y + 1; yy <= y + 4; yy++) set(x, yy, z, Blocks.AIR.defaultBlockState());
+                    Block b = plat ? (rng.nextInt(4) == 0 ? OhmBlocks.AEVYR_SLATE_MOSSY.get() : OhmBlocks.AEVYR_SLATE.get())
+                            : t[0] < 1.1 ? OhmBlocks.PACKED_EARTH.get() : rng.nextInt(3) == 0 ? Blocks.MOSS_BLOCK : Blocks.COARSE_DIRT;
+                    set(x, y, z, b);
+                } else {
+                    // Encosta: onde o vizinho é bem mais baixo, aparece a rocha.
+                    int low = Math.min(Math.min(surface(x + 1, z), surface(x - 1, z)), Math.min(surface(x, z + 1), surface(x, z - 1)));
+                    for (int yy = Math.max(Layout.GROUND - 1, low); y - low >= 2 && yy <= y; yy++) {
+                        set(x, yy, z, (yy == y || (yy + x / 3) % 4 == 0 ? OhmBlocks.AEVYR_SLATE_MOSSY : OhmBlocks.AEVYR_SLATE).get());
+                    }
+                }
+            }
+        }
+        // Vegetação própria: abetos novos e samambaias altas (a estrada só tem árvore-cobre e gigantes).
+        for (int i = 0; i < 46; i++) {
+            int x = 217 + rng.nextInt(60), z = -45 + rng.nextInt(38);
+            double d = Layout.trail(x, z)[0];
+            if (d < 4 || d > 13 || onLedges(x, z) || Layout.viewCorridor(x, z)) continue;
+            int y = surface(x, z) + 1;
+            if (!get(x, y, z).isAir()) continue;
+            sapling(x, y, z, 5 + rng.nextInt(5));
+        }
+        // Entrada: marco de pedra com a lanterna apagada da Patrulha e tábuas no chão.
+        int ex = 245, ez = -7, ey = surface(ex, ez) + 1;
+        set(ex, ey, ez, OhmBlocks.AEVYR_SLATE_MOSSY.get());
+        set(ex, ey + 1, ez, OhmBlocks.AEVYR_SLATE_MOSSY.get());
+        set(ex, ey + 2, ez, Blocks.SPRUCE_FENCE);
+        set(ex, ey + 3, ez, Blocks.SOUL_LANTERN);
+        // Carroça abandonada, tombada contra a encosta na segunda curva.
+        BlockPos w = Mirante.wagon();
+        int wx = w.getX(), wy = w.getY(), wz = w.getZ();
+        for (int dx = -2; dx <= 2; dx++) {
+            set(wx + dx, wy, wz, OhmBlocks.WAGON_PLANK.get());
+            if (dx != 1) set(wx + dx, wy + 1, wz, OhmBlocks.WAGON_PLANK.get());
+            if (Math.abs(dx) < 2) set(wx + dx, wy, wz - 1, dx == 0 ? OhmBlocks.WAGON_CANVAS_EMBLEM.get() : OhmBlocks.WAGON_CANVAS.get());
+        }
+        set(wx - 2, wy + 2, wz, OhmBlocks.WAGON_WHEEL.get().defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.Z));
+        set(wx + 3, wy, wz + 1, OhmBlocks.WAGON_WHEEL.get().defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.Y));
+        set(wx - 3, wy, wz + 1, Blocks.BARREL);
+        set(wx + 1, wy + 1, wz, Blocks.VINE.defaultBlockState().setValue(VineBlock.SOUTH, true));
+        // Acampamento da Patrulha: fogueira fria e troncos, no caminho entre a carroça e o patamar.
+        BlockPos camp = Mirante.camp();
+        set(camp.getX(), camp.getY(), camp.getZ(), Blocks.CAMPFIRE.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT, false));
+        set(camp.getX() + 2, camp.getY(), camp.getZ(), Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.Z));
+        // Patamar: haste da lança cravada num monte de pedras, virada para a Agulha.
+        BlockPos sp = Mirante.spear();
+        set(sp.getX(), sp.getY(), sp.getZ(), OhmBlocks.AEVYR_SLATE_MOSSY.get());
+        set(sp.getX(), sp.getY() + 1, sp.getZ(), Blocks.SPRUCE_FENCE);
+        set(sp.getX(), sp.getY() + 2, sp.getZ(), Blocks.LIGHTNING_ROD);
+        set(sp.getX() - 1, sp.getY(), sp.getZ() - 1, Blocks.LANTERN);
+    }
+
+    /** Abeto novo da encosta: tronco fino e saia de folhas em três camadas. */
+    private void sapling(int x, int y, int z, int h) {
+        BlockState leaf = Blocks.SPRUCE_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
+        for (int dy = 0; dy < h; dy++) set(x, y + dy, z, Blocks.SPRUCE_LOG);
+        for (int dy = 2; dy <= h; dy++) {
+            int r = dy == h ? 0 : (h - dy) % 3 == 0 ? 1 : (h - dy) % 3 == 2 ? 2 : 1;
+            for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) {
+                if (Math.abs(dx) + Math.abs(dz) <= r + (r > 1 ? 1 : 0) && get(x + dx, y + dy, z + dz).isAir()) set(x + dx, y + dy, z + dz, leaf);
+            }
+        }
+        set(x, y + h + 1, z, leaf);
+    }
+
+    // ------------------------------------------------------------------ relevo em volta (0.8.0, doc 018 §6)
+    /**
+     * Uma fatia do relevo (2 blocos de largura, um lado do vale). Só escreve em coluna virgem (a camada do chão ainda é
+     * ar): a vila, a estrada e o que o jogador construiu não mudam. {@code trees}: segunda passada, a mata das encostas.
+     */
+    static void outland(ServerLevel level, int x0, int side, boolean trees) {
+        SceneBuilder b = new SceneBuilder(level);
+        b.rng.setSeed(x0 * 31L + side * 7L + (trees ? 1 : 0));
+        int from = x0 < Layout.MIN_X ? 0 : Layout.band() + 1;
+        if (trees) b.outlandTrees(x0, side, from);
+        else for (int x = x0; x < x0 + 2; x++) for (int k = from; k <= Layout.OUTER_Z; k++) b.outlandColumn(x, side * k);
+    }
+
+    private void outlandColumn(int x, int z) {
+        int g = Layout.GROUND - 1;
+        if (!get(x, g, z).isAir()) return;
+        int h = surface(x, z);
+        if (h < g) { // desfiladeiro: cava, reveste e enche de água
+            for (int y = g; y > h; y--) set(x, y, z, y <= Layout.RIVER_Y ? Blocks.WATER.defaultBlockState() : Blocks.AIR.defaultBlockState());
+            for (int y = h; y > h - 2; y--) set(x, y, z, h <= Layout.RIVER_Y ? Blocks.GRAVEL.defaultBlockState() : rock(x, y, z));
+            for (int[] o : new int[][] {{0, 1}, {0, -1}}) // parede do lado mais alto
+                for (int y = surface(x, z + o[1]) - 1; y > h; y--) if (y < g) set(x, y, z + o[1], rock(x, y, z));
+            return;
+        }
+        int low = Math.min(Math.min(surface(x + 1, z), surface(x - 1, z)), Math.min(surface(x, z + 1), surface(x, z - 1)));
+        for (int y = g; y <= h; y++) {
+            boolean top = y == h;
+            set(x, y, z, h - low >= 3 && (!top || rng.nextInt(3) > 0) ? rock(x, y, z) : top ? topSoil(x, z) : y > h - 3 ? Blocks.DIRT.defaultBlockState() : Blocks.STONE.defaultBlockState());
+        }
+        if (h - low < 2 && get(x, h + 1, z).isAir()) {
+            int r = rng.nextInt(20);
+            if (r < 4) set(x, h + 1, z, r < 2 ? Blocks.FERN : Blocks.SHORT_GRASS);
+            else if (r == 5) set(x, h + 1, z, Blocks.MOSS_CARPET);
+        }
+    }
+
+    /** Rocha em camadas horizontais, para o paredão ler como encosta e não como muro. */
+    private BlockState rock(int x, int y, int z) {
+        int band = Math.floorMod(y + (int) Math.round(1.5 * Math.sin((x + z) / 9.0)), 7);
+        return (band == 0 ? OhmBlocks.FISSURE_ROCK : band == 4 ? OhmBlocks.AEVYR_SLATE_MOSSY : OhmBlocks.AEVYR_SLATE).get().defaultBlockState();
+    }
+
+    private void outlandTrees(int x0, int side, int from) {
+        if (Math.floorMod(x0, 8) != 0) return;
+        for (int k = from + 4; k < Layout.OUTER_Z - 4; k += 8) {
+            int x = x0 + rng.nextInt(5), z = side * (k + rng.nextInt(5));
+            int h = surface(x, z);
+            if (h < Layout.GROUND - 1 || Math.abs(surface(x + 2, z) - h) > 3 || Math.abs(surface(x, z + 2) - h) > 3) continue;
+            if (!get(x, h + 1, z).canBeReplaced() || !get(x, h, z).isSolid() || Layout.viewCorridor(x, z)) continue;
+            if (x > Layout.HAVENFALL_X - 22 && Math.abs(z) < 78 || rng.nextInt(8) == 0) continue;
+            if (rng.nextInt(5) < 2) giantTree(x, h + 1, z, false);
+            else sapling(x, h + 1, z, 9 + rng.nextInt(7));
+        }
+    }
+
+    /**
      * Agulha Aethari: obelisco de pedra clara com faixas entalhadas e núcleo violeta no topo.
      * ~46 blocos de altura, acima das copas (≈ y 90), para orientar o caminho desde o acidente.
      */
     private void needle() {
-        needleShape((p, st) -> set(p.getX(), p.getY(), p.getZ(), st), rng);
+        needleShape((p, st) -> set(p.getX(), p.getY(), p.getZ(), st), new Random(NEEDLE_SEED));
     }
 
     /** Forma da Agulha (servidor constrói; o cliente usa a mesma para as placas que brotam na queda, 0.6.2). */
@@ -726,7 +926,7 @@ public final class SceneBuilder {
             for (int dz = -3; dz <= 3; dz++) {
                 if (Math.abs(dx) + Math.abs(dz) == 6 || Math.abs(dx) + Math.abs(dz) == 7) {
                     set(fx + dx, Layout.GROUND - 1, fz + dz, rng.nextBoolean() ? OhmBlocks.FISSURE_ROCK.get() : OhmBlocks.SILEX_VEIN.get());
-                    if (rng.nextInt(3) == 0) {
+                    if (Layout.VERSION < 9 && rng.nextInt(3) == 0) { // traçado 9: nada solto no chão da luta
                         set(fx + dx, Layout.GROUND, fz + dz, OhmBlocks.FISSURE_ROCK.get());
                     }
                 }
@@ -952,6 +1152,8 @@ public final class SceneBuilder {
         boolean layoutSet;
         /** A Agulha já existe (mundos antigos: sim). */
         boolean needle = true;
+        /** Próxima fatia do relevo em volta (Outland); −1 = nada a fazer (mundos antigos e relevo pronto). */
+        int outer = -1;
 
         static State load(CompoundTag tag, HolderLookup.Provider p) {
             State s = new State();
@@ -961,6 +1163,7 @@ public final class SceneBuilder {
                 s.layout = tag.getInt("layout");
                 s.layoutSet = true;
             }
+            if (tag.contains("outer")) s.outer = tag.getInt("outer");
             if (tag.contains("needle")) s.needle = tag.getBoolean("needle");
             return s;
         }
@@ -971,6 +1174,7 @@ public final class SceneBuilder {
             tag.putBoolean("wreck", wreck);
             tag.putInt("layout", layout);
             tag.putBoolean("needle", needle);
+            tag.putInt("outer", outer);
             return tag;
         }
     }

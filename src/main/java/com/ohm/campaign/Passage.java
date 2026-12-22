@@ -39,6 +39,11 @@ public final class Passage extends SavedData {
     }
 
     private final List<Ridge> ridges = new ArrayList<>();
+    /**
+     * 0.8.0 (doc 018 §7): lições cuja passagem já foi aberta por alguém. O progresso é de cada um, a pedra é de todos:
+     * uma vez aberta, a estrada não volta a fechar por causa de quem chegou depois (a lição dele acontece sem crista).
+     */
+    private int opened;
 
     static Passage of(ServerLevel lvl) {
         return lvl.getDataStorage().computeIfAbsent(new Factory<>(Passage::new, Passage::load), "ohm_passagens");
@@ -57,7 +62,7 @@ public final class Passage extends SavedData {
 
     static void raise(ServerLevel lvl, ServerPlayer sp, int bit, int x) {
         Passage p = of(lvl);
-        if (p.find(sp.getUUID(), bit) != null) return;
+        if (p.find(sp.getUUID(), bit) != null || (p.opened & bit) != 0) return;
         for (Ridge r : p.ridges) {
             if (r.bit == bit && r.x > sp.getX() + 4 && r.x < sp.getX() + 30) { r.owners.add(sp.getUUID()); p.setDirty(); return; }
         }
@@ -106,11 +111,12 @@ public final class Passage extends SavedData {
     /** Este jogador venceu (ou o encontro mudou de lugar): sem mais donos, a pedra desaba. */
     static void release(ServerLevel lvl, ServerPlayer sp, int bit) {
         Passage p = of(lvl);
+        if ((p.opened & bit) == 0 && (Tutorial.bits(sp) & bit) != 0) { p.opened |= bit; p.setDirty(); } // venceu de fato
         Ridge r = p.find(sp.getUUID(), bit);
         if (r == null) return;
         r.owners.remove(sp.getUUID());
         p.setDirty();
-        if (!r.owners.isEmpty()) return;
+        if (!r.owners.isEmpty() && (p.opened & bit) == 0) return;
         p.ridges.remove(r);
         int n = 0;
         for (BlockPos at : r.blocks) {
@@ -124,6 +130,7 @@ public final class Passage extends SavedData {
 
     static Passage load(CompoundTag tag, HolderLookup.Provider prov) {
         Passage p = new Passage();
+        p.opened = tag.getInt("opened");
         for (Tag t : tag.getList("ridges", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) t;
             Ridge r = new Ridge();
@@ -152,6 +159,7 @@ public final class Passage extends SavedData {
             list.add(c);
         }
         tag.put("ridges", list);
+        tag.putInt("opened", opened);
         return tag;
     }
 }

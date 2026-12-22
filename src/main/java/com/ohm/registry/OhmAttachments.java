@@ -34,6 +34,9 @@ public final class OhmAttachments {
     /** 0.6.4: recompensas de missão já entregues (bits de campaign/Rewards), por jogador. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> REWARDS = TYPES.register("rewards",
             () -> AttachmentType.builder(() -> 0).serialize(Codec.INT).copyOnDeath().build());
+    /** 0.8.0: o que este jogador já viu e pegou na Trilha do Mirante (bits de campaign/Mirante). */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> MIRANTE = TYPES.register("mirante",
+            () -> AttachmentType.builder(() -> 0).serialize(Codec.INT).copyOnDeath().build());
     /** Retorno escolhido pelo jogador: posição (BlockPos.asLong) e tipo (0 nenhum, 1 fogueira, 2 cama). */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Long>> ANCHOR = TYPES.register("anchor",
             () -> AttachmentType.builder(() -> Long.MIN_VALUE).serialize(Codec.LONG).copyOnDeath().build());

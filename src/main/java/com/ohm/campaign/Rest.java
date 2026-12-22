@@ -188,17 +188,21 @@ public final class Rest {
             Journey.say(sp, 1, "", "ohm.dica.pocao.botica");
             return;
         }
+        if (Mirante.click(sp, event.getPos(), lvl)) { event.setCanceled(true); return; }
         if (!st.is(Blocks.CAMPFIRE) || fireIndex(event.getPos()) < 0) return;
         event.setCanceled(true);
         if (Talk.busy(sp) || !Talk.begin(sp, null, null)) return;
         BlockPos fire = event.getPos().immutable();
+        String extra = Mirante.fireOption(sp); // 0.8.0: lança de treino, ou a ponta para encaixar
         Talk.ask(sp, 10, opt -> {
             // 0.6.4: valida de novo na confirmação (distância, dimensão, fogueira ainda acesa ali).
             if (sp.level().dimension() != Layout.ELDHOLLOW || sp.distanceToSqr(fire.getCenter()) > 36
                     || !sp.level().getBlockState(fire).is(Blocks.CAMPFIRE)) return;
             if (opt == 0) restAt(sp, fire);
             else if (opt == 1) anchorAt(sp, fire);
-        }, "ohm.fogueira.descansar", "ohm.fogueira.retorno", "ohm.escolha.sair");
+            else if (opt == 2 && extra != null) Mirante.fireUse(sp, extra);
+        }, extra == null ? new String[] {"ohm.fogueira.descansar", "ohm.fogueira.retorno", "ohm.escolha.sair"}
+                : new String[] {"ohm.fogueira.descansar", "ohm.fogueira.retorno", extra, "ohm.escolha.sair"});
     }
 
     private static void restAt(ServerPlayer sp, BlockPos fire) {
