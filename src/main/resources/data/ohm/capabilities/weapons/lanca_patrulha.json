@@ -1,0 +1,15 @@
+{
+  "type": "ohm:lanca_patrulha",
+  "attributes": {
+    "common": {
+      "armor_negation": 0.0,
+      "impact": 0.9,
+      "max_strikes": 2
+    }
+  },
+  "collider": {
+    "number": 3,
+    "size": [0.6, 0.6, 1.0],
+    "center": [0.0, 0.0, -1.0]
+  }
+}

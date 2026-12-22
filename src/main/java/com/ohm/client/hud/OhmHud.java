@@ -7,7 +7,6 @@ import com.ohm.client.OhmClient;
 import com.ohm.client.cinema.Cinema;
 import com.ohm.combat.Technique;
 import com.ohm.entity.Rastejante;
-import com.ohm.registry.OhmItems;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -339,42 +338,9 @@ public final class OhmHud {
             g.fill(ax, ay, ax + Math.round(30 * air), ay + 2, 0xFF7FC8E8);
         }
 
-        // ---- inferior direito: a técnica, com três entalhes e a tecla; a canalização enche a faixa de cima.
-        boolean holding = p.getMainHandItem().is(OhmItems.ESPADA_VIAGEM.get());
-        int res = ClientState.resonance();
-        boolean full = res >= Technique.MAX_CHARGES;
-        int ts = 24, tx = w - ts - 14, ty = h - ts - 18;
-        int rightStart = w - 8; // 0.7.1: borda esquerda da caixa da técnica (com a dica de esquiva), reservada antes do cinto
-        if (holding) rightStart = tx - 12;
-        if (holding) {
-            float ch = OhmClient.channelProgress();
-            if (full || ch > 0) {
-                g.setColor(0.65f, 0.54f, 0.94f, ch > 0 ? 0.35f + 0.5f * ch : 0.35f + 0.2f * Mth.sin(time * 0.3f));
-                img(g, GLOW, tx - 10, ty - 10, ts + 20, ts + 20);
-                g.setColor(1, 1, 1, 1);
-            }
-            img(g, full ? TECH_LIT : TECH, tx, ty, ts, ts);
-            for (int i = 0; i < Technique.MAX_CHARGES; i++) { // entalhes integrados na borda inferior do ícone
-                int nx = tx + 3 + i * 7;
-                g.fill(nx, ty + ts - 4, nx + 5, ty + ts - 2, i < res ? 0xFF000000 | AETHR : 0xFF2A2633);
-            }
-            if (ch > 0) g.fill(tx, ty - 3, tx + Math.round(ts * ch), ty - 2, 0xFF7FA8F0); // 0,35 s segurando = canalizado
-            String key = OhmClient.TECHNIQUE.getTranslatedKeyMessage().getString();
-            keyCap(g, font, key, tx + ts / 2 - keyCapW(font, key) / 2, ty + ts + 2);
-            // Esquiva real do Epic Fight, compacta, à esquerda da técnica.
-            if (com.ohm.compat.Compat.epicFight()) {
-                var dk = Subtitles.efMapping("dodge");
-                int kind = (ClientState.tutorial() >> 16) & 7; // 5 = ROLL, 6 = OTHER
-                if (dk != null && (kind == 5 || kind == 6)) {
-                    String k = dk.getTranslatedKeyMessage().getString();
-                    String lab = Component.translatable(kind == 5 ? "ohm.hud.tecla.rolar" : "ohm.hud.tecla.esquivar").getString();
-                    int lx = tx - 10 - (keyCapW(font, k) + 4 + font.width(lab));
-                    rightStart = lx - 4;
-                    keyCap(g, font, k, lx, ty + 8);
-                    g.drawString(font, lab, lx + keyCapW(font, k) + 4, ty + 10, 0xFFB8B4AC, true);
-                }
-            }
-        }
+        // ---- inferior direito (0.8.0, doc 018 §5): arma em uso grande, a da reserva menor à esquerda.
+        int ts = 26, tx = w - ts - 14, ty = h - ts - 18;
+        int rightStart = weapons(g, font, p, w, tx, ty, ts, time, pt); // borda esquerda do bloco, reservada antes do cinto
 
         // ---- 0.7.1 (doc 016 P0·3): cinto sem sobreposição. As caixas do frasco (esquerda) e da técnica (direita) são
         // reservadas antes; a faixa completa só aparece se couber entre elas. Sem espaço: item anterior, ativo e
@@ -435,15 +401,114 @@ public final class OhmHud {
         // Item escolhido: nome curto e quantidade, breve (também em combate, quando a faixa está recolhida).
         ItemStack sel = p.getMainHandItem();
         float a = age < 50 ? 1 : Mth.clamp(1 - (age - 50) / 30f, 0, 1);
-        if (!sel.isEmpty() && a > 0.05f) {
+        if (!sel.isEmpty() && a > 0.05f && com.ohm.combat.Arms.of(sel) == null) { // a arma se apresenta no bloco dela
             String nm = sel.getHoverName().getString();
             if (font.width(nm) > 120) nm = font.plainSubstrByWidth(nm, 112) + "\u2026";
             if (sel.getCount() > 1) nm += " \u00D7" + sel.getCount();
             int ny = (beltA > 0.05f ? y - 3 : h - 20) - 11;
             g.drawString(font, nm, w / 2 - font.width(nm) / 2, ny, Subtitles.alpha(0xE8DCC0, a), true);
         }
-        // Troca rápida (doc 016 P2): faixa breve com o papel do item escolhido.
+        // Troca rápida: faixa breve só para o consumível (0.8.0: a arma se apresenta no bloco da direita).
         com.ohm.client.QuickSwap.render(g, font, w, (beltA > 0.05f ? y - 3 : h - 20) - 24, p.tickCount + pt);
+    }
+
+    /** Entalhes de Ressonância sob a espada, esteja ela na mão ou na reserva. */
+    private static void charges(GuiGraphics g, int cx, int y, int r) {
+        int res = ClientState.resonance(), step = r * 2 + 2, x = cx - step * (Technique.MAX_CHARGES - 1) / 2;
+        for (int i = 0; i < Technique.MAX_CHARGES; i++) {
+            diamond(g, x + i * step, y, r, 0xFF0A0E16);
+            diamond(g, x + i * step, y, r - 1, i < res ? 0xFF000000 | AETHR : 0xFF2A2633);
+        }
+    }
+
+    private static void item(GuiGraphics g, ItemStack st, int x, int y, float scale) {
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0);
+        g.pose().scale(scale, scale, 1);
+        g.renderItem(st, 0, 0);
+        g.pose().popPose();
+    }
+
+    private static com.ohm.combat.Arms.Profile lastArm;
+    private static int armAt = -100;
+
+    /**
+     * 0.8.0 (doc 018 §5): par de armas. Em uso: ícone grande e G embaixo; reserva: ícone menor e C. O F só existe na tela
+     * enquanto a abertura dura. O nome da arma e da técnica aparece 1,5 s ao trocar e some.
+     * @return borda esquerda do bloco (o cinto não passa dela)
+     */
+    private static int weapons(GuiGraphics g, Font font, LocalPlayer p, int w, int tx, int ty, int ts, float time, float pt) {
+        ItemStack held = p.getMainHandItem();
+        var arm = com.ohm.combat.Arms.of(held);
+        if (arm != lastArm) {
+            lastArm = arm;
+            armAt = p.tickCount;
+        }
+        if (arm == null) return w - 8;
+        boolean lit = arm.charges() && ClientState.resonance() >= Technique.MAX_CHARGES;
+        float ch = OhmClient.channelProgress();
+        if (lit || ch > 0) {
+            g.setColor(0.65f, 0.54f, 0.94f, ch > 0 ? 0.35f + 0.5f * ch : 0.35f + 0.2f * Mth.sin(time * 0.3f));
+            img(g, GLOW, tx - 10, ty - 10, ts + 20, ts + 20);
+            g.setColor(1, 1, 1, 1);
+        }
+        g.fill(tx, ty, tx + ts, ty + ts, 0xE00C141E);
+        g.renderOutline(tx, ty, ts, ts, lit ? 0xFF000000 | AETHR : 0xFF5A4A2C);
+        g.fill(tx - 2, ty, tx, ty + ts, 0xFFC8A766); // filete dourado à esquerda, como na prancha 018
+        item(g, held, tx + 3, ty + 2, 1.25f);
+        float wait = arm.charges() ? 0 : com.ohm.client.QuickSwap.waiting(pt);
+        if (wait > 0) g.fill(tx + 1, ty + ts - 1 - Math.round((ts - 2) * wait), tx + ts - 1, ty + ts - 1, 0x90101820);
+        if (arm.charges()) charges(g, tx + ts / 2, ty + ts - 1, 3);
+        if (ch > 0) g.fill(tx, ty - 3, tx + Math.round(ts * ch), ty - 2, 0xFF7FA8F0); // 0,35 s segurando = canalizado
+        String key = OhmClient.TECHNIQUE.getTranslatedKeyMessage().getString();
+        keyCap(g, font, key, tx + ts / 2 - keyCapW(font, key) / 2, ty + ts + 4);
+        int left = tx - 12;
+
+        int slot = com.ohm.equip.Loadout.reserveSlot(p.getInventory());
+        if (slot >= 0) {
+            ItemStack spare = p.getInventory().items.get(slot);
+            var other = com.ohm.combat.Arms.of(spare);
+            int rs = 18, rx = tx - rs - 8, ry = ty + ts - rs;
+            float open = com.ohm.client.QuickSwap.opening(pt);
+            g.fill(rx, ry, rx + rs, ry + rs, 0xC00C141E);
+            g.renderOutline(rx, ry, rs, rs, 0xFF2E3848);
+            item(g, spare, rx + 2, ry + 1, 0.875f);
+            if (other != null && other.charges()) charges(g, rx + rs / 2, ry + rs - 1, 2);
+            String c = com.ohm.client.QuickSwap.SWAP.getTranslatedKeyMessage().getString();
+            keyCap(g, font, c, rx + rs / 2 - keyCapW(font, c) / 2, ty + ts + 4);
+            if (open > 0 && other != null) { // abertura: a reserva acende e o F mostra quanto falta
+                float pulse = 0.75f + 0.25f * Mth.sin(time * 0.9f);
+                int gold = ((int) (255 * pulse) << 24) | 0xE8C060;
+                g.renderOutline(rx - 2, ry - 2, rs + 4, rs + 4, gold);
+                g.renderOutline(rx - 1, ry - 1, rs + 2, rs + 2, gold);
+                String f = com.ohm.client.QuickSwap.SUPPORT.getTranslatedKeyMessage().getString();
+                keyCap(g, font, f, rx + rs / 2 - keyCapW(font, f) / 2, ry - 18);
+                g.fill(rx, ry - 5, rx + Math.round(rs * open), ry - 4, 0xFFE8C060);
+            }
+            left = rx - 6;
+        }
+        // Nome da arma e da técnica, 1,5 s ao trocar, por cima do bloco.
+        float age = p.tickCount + pt - armAt, a = Mth.clamp(age < 24 ? 1 : 1 - (age - 24) / 6f, 0, 1);
+        if (a > 0.05f && com.ohm.client.QuickSwap.opening(pt) <= 0) {
+            String nm = held.getHoverName().getString(), tq = key + " \u00B7 " + Component.translatable(arm.techniqueKey()).getString();
+            int right = w - 14;
+            g.drawString(font, nm, right - font.width(nm), ty - 25, Subtitles.alpha(0xF5ECD8, a), true);
+            g.drawString(font, tq, right - font.width(tq), ty - 15, Subtitles.alpha(0xC8A766, a), true);
+        }
+        // Esquiva real do Epic Fight, compacta, à esquerda do bloco.
+        if (com.ohm.compat.Compat.epicFight()) {
+            var dk = Subtitles.efMapping("dodge");
+            int kind = (ClientState.tutorial() >> 16) & 7; // 5 = ROLL, 6 = OTHER
+            if (dk != null && (kind == 5 || kind == 6)) {
+                String k = dk.getTranslatedKeyMessage().getString();
+                String lab = Component.translatable(kind == 5 ? "ohm.hud.tecla.rolar" : "ohm.hud.tecla.esquivar").getString();
+                int lx = left - 4 - (keyCapW(font, k) + 4 + font.width(lab));
+                keyCap(g, font, k, lx, ty + 10);
+                g.drawString(font, lab, lx + keyCapW(font, k) + 4, ty + 12, 0xFFB8B4AC, true);
+                left = lx - 4;
+            }
+        }
+        return left;
     }
 
     private static void objective(GuiGraphics g, Font font, JourneyData j, int w) {
@@ -498,7 +563,6 @@ public final class OhmHud {
         g.fill(x + bw / 2, y - 1, x + bw / 2 + 1, y + 5, 0x80F5ECD8); // marca da segunda fase
         g.drawString(font, name, cx - font.width(name) / 2, y + 6, IVORY, true);
         y -= 3; // estado da cura/órgão logo abaixo do nome
-        signal(g, mc, p, dv);
         Component st;
         int col;
         if (dv.exposed()) {
@@ -518,33 +582,6 @@ public final class OhmHud {
         g.drawString(font, st, -font.width(st) / 2, 0, col, true);
         g.pose().popPose();
         return true;
-    }
-
-    /**
-     * 0.7.0 (doc 015 §2): sinal no centro livre da tela durante o aviso do Devorador. Losango azul = aparável
-     * (toque a guarda no impacto); fissura vermelha em V = atravessa a guarda (esquive). Cresce até o golpe.
-     */
-    private static void signal(GuiGraphics g, Minecraft mc, LocalPlayer p, com.ohm.entity.Devorador dv) {
-        if (dv.state() != com.ohm.entity.Devorador.WINDUP) return;
-        int atk = dv.attack();
-        boolean blue = atk == com.ohm.entity.Devorador.HOOK, red = atk == com.ohm.entity.Devorador.CHARGE;
-        if (!blue && !red) return;
-        float len = Math.max(1, com.ohm.entity.Devorador.prepOf(atk, dv.phase2()));
-        float u = Mth.clamp(dv.stateTick() / len, 0, 1);
-        if (u < 0.15f) return;
-        int cx = g.guiWidth() / 2, cy = g.guiHeight() / 2 - 28;
-        int alpha = (int) (120 + 135 * u);
-        if (blue) {
-            int r = 4 + Math.round(5 * u);
-            diamond(g, cx, cy, r + 1, (alpha << 24) | 0x1A2A4A);
-            diamond(g, cx, cy, r, (alpha << 24) | 0x6FB8FF);
-        } else {
-            int col = (alpha << 24) | 0xE0403A;
-            for (int i = 0; i < 7; i++) { // V aberto
-                g.fill(cx - 7 + i, cy - 6 + i, cx - 5 + i, cy - 4 + i, col);
-                g.fill(cx + 5 - i, cy - 6 + i, cx + 7 - i, cy - 4 + i, col);
-            }
-        }
     }
 
     private static void enemy(GuiGraphics g, Font font, Minecraft mc, LocalPlayer p, int w) {

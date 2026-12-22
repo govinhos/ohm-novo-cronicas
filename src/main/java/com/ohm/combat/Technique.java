@@ -74,9 +74,23 @@ public final class Technique {
         return sp.getUUID().equals(striking);
     }
 
+    static boolean active(ServerPlayer sp) { return pending.containsKey(sp.getUUID()); }
+
+    /** Dano de um gesto dirigido (técnica, estocada, apoio): sai uma vez e não passa pela conta do corte comum. */
+    static boolean art(ServerPlayer sp, LivingEntity e, float dmg) {
+        striking = sp.getUUID();
+        try {
+            return e.hurt(sp.damageSources().playerAttack(sp), dmg);
+        } finally {
+            striking = null;
+        }
+    }
+
+    /** G: a técnica é a da arma que está na mão; as cargas da espada só valem com a espada. */
     public static void use(ServerPlayer sp, boolean channel) {
+        if (sp.isAlive() && Arms.LANCE.is(sp.getMainHandItem())) { Thrust.use(sp); return; }
         if (!sp.isAlive() || !sp.getMainHandItem().is(OhmItems.ESPADA_VIAGEM.get())) return;
-        if (com.ohm.campaign.Talk.busy(sp) || pending.containsKey(sp.getUUID())) return; // nada em diálogo; um gesto por vez
+        if (com.ohm.campaign.Talk.busy(sp) || Arms.scripted(sp)) return; // nada em diálogo; um gesto por vez
         long now = sp.level().getGameTime();
         Long last = lastUse.get(sp.getUUID());
         if (last != null && now - last < COOLDOWN) return;
@@ -190,12 +204,7 @@ public final class Technique {
             if (t < 0 || t > len + e.getBbWidth() / 2) continue;
             double off = c.subtract(eye.add(flat.scale(t))).length();
             if (off > 1.1 + e.getBbWidth() / 2) continue;
-            striking = sp.getUUID();
-            try {
-                e.hurt(sp.damageSources().playerAttack(sp), DAMAGE);
-            } finally {
-                striking = null;
-            }
+            art(sp, e, DAMAGE);
             if (e instanceof Rastejante r) r.addPosture(amp ? CHANNEL_POSTURE : POSTURE);
             if (amp && e instanceof com.ohm.entity.Devorador d) d.breakPosture(CHANNEL_EXPOSE);
         }

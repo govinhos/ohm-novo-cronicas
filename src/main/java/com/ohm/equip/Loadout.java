@@ -2,7 +2,6 @@ package com.ohm.equip;
 
 import com.ohm.OhmMod;
 import com.ohm.compat.EpicFightServer;
-import com.ohm.registry.OhmItems;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
@@ -44,6 +43,10 @@ public final class Loadout {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> ROLE = COMPONENTS.registerComponentType("papel",
             b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
 
+    /** 0.8.0: a lança tem a ponta de ferro da Patrulha (sem ela é a lança de treino). */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> TIP = COMPONENTS.registerComponentType("ponta",
+            b -> b.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
+
     /** Fora de golpe a troca leva 0,3 s; durante um golpe, uma troca só fica guardada até a recuperação. */
     private static final int SWAP_TICKS = 6, SWAP_LIMIT = 60;
     private static final Map<UUID, int[]> pending = new HashMap<>(); // {pedido em, golpe terminou em}
@@ -56,7 +59,7 @@ public final class Loadout {
 
     public static boolean weapon(ItemStack s) {
         if (s.isEmpty()) return false;
-        if (s.is(OhmItems.ESPADA_VIAGEM.get())) return true;
+        if (com.ohm.combat.Arms.of(s) != null) return true;
         var it = s.getItem();
         return it instanceof net.minecraft.world.item.SwordItem || it instanceof net.minecraft.world.item.AxeItem
                 || it instanceof net.minecraft.world.item.TridentItem || it instanceof net.minecraft.world.item.ProjectileWeaponItem;
@@ -75,6 +78,30 @@ public final class Loadout {
             if (weapon(s) && roleOf(s) == 0 && skip-- == 0) return i; // nunca a que já tem o outro papel
         }
         return -1;
+    }
+
+    /** Lugar da outra arma do par quando uma das duas está na mão; −1 sem par. */
+    public static int reserveSlot(Inventory inv) {
+        int first = slotOf(inv, Role.PRINCIPAL), second = slotOf(inv, Role.SECUNDARIA);
+        return inv.selected == first ? second : inv.selected == second ? first : -1;
+    }
+
+    /** Arma trazida à mão por um instante (golpe de apoio): de onde saiu e o que deu lugar a ela. */
+    public record Loan(int from, int to, ItemStack held) {}
+
+    public static Loan lend(ServerPlayer sp, int to) {
+        Inventory inv = sp.getInventory();
+        Loan l = new Loan(inv.selected, to, inv.getSelected());
+        bring(sp, to);
+        return l;
+    }
+
+    /** Desfaz o empréstimo só se nada mudou de lugar no meio; senão fica como o jogador deixou. */
+    public static void giveBack(ServerPlayer sp, Loan l) {
+        Inventory inv = sp.getInventory();
+        if (Inventory.isHotbarSlot(l.to)) {
+            if (inv.selected == l.to) bring(sp, l.from);
+        } else if (inv.selected == l.from && inv.items.get(l.to) == l.held) bring(sp, l.to);
     }
 
     private static boolean hasRole(Inventory inv, Role role) {
@@ -100,6 +127,7 @@ public final class Loadout {
     /** Tecla C: pede a troca principal ↔ secundária. Um pedido por vez. */
     public static void requestSwap(ServerPlayer sp) {
         if (!sp.isAlive() || sp.isSpectator() || com.ohm.campaign.Talk.busy(sp)) return;
+        if (slotOf(sp.getInventory(), Role.PRINCIPAL) < 0 && weapon(sp.getOffhandItem())) { recover(sp); return; }
         pending.putIfAbsent(sp.getUUID(), new int[] {sp.server.getTickCount(), sp.server.getTickCount()});
     }
 
@@ -121,7 +149,13 @@ public final class Loadout {
         Inventory inv = sp.getInventory();
         int first = slotOf(inv, Role.PRINCIPAL), second = slotOf(inv, Role.SECUNDARIA);
         int to = inv.selected == first && second >= 0 ? second : first >= 0 ? first : second;
-        if (to < 0 || to == inv.selected) return;
+        if (to < 0 || to == inv.selected || com.ohm.combat.Arms.scripted(sp)) return;
+        bring(sp, to);
+        sp.level().playSound(null, sp.blockPosition(), net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_CHAIN.value(), net.minecraft.sounds.SoundSource.PLAYERS, 0.5f, 1.2f);
+    }
+
+    private static void bring(ServerPlayer sp, int to) {
+        Inventory inv = sp.getInventory();
         if (Inventory.isHotbarSlot(to)) {
             inv.selected = to;
             sp.connection.send(new ClientboundSetCarriedItemPacket(to));
@@ -131,7 +165,36 @@ public final class Loadout {
             inv.items.set(to, held);
             sp.inventoryMenu.broadcastChanges();
         }
-        sp.level().playSound(null, sp.blockPosition(), net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_CHAIN.value(), net.minecraft.sounds.SoundSource.PLAYERS, 0.5f, 1.2f);
+    }
+
+    // ------------------------------------------------------------------ mão secundária (0.8.0, doc 018 §5)
+    /** Na campanha a arma não vai para a mão secundária, por nenhuma tecla: o F é do golpe de apoio. */
+    @SubscribeEvent
+    public static void swapHands(net.neoforged.neoforge.event.entity.living.LivingSwapItemsEvent.Hands event) {
+        if (event.getEntity() instanceof ServerPlayer sp && sp.level().dimension() == com.ohm.campaign.Layout.ELDHOLLOW) event.setCanceled(true);
+    }
+
+    /**
+     * Save antigo com a arma na mão secundária: só a pedido do jogador (ficha ou C). Com espaço livre ela vai para lá;
+     * sem espaço, a troca é direta com o que está na mão principal. Nada é apagado, largado ou copiado.
+     */
+    public static void recover(ServerPlayer sp) {
+        Inventory inv = sp.getInventory();
+        ItemStack off = inv.offhand.get(0);
+        if (!weapon(off)) return;
+        int free = inv.getFreeSlot(), to = free >= 0 ? free : inv.selected;
+        inv.offhand.set(0, free >= 0 ? ItemStack.EMPTY : inv.items.get(to));
+        inv.items.set(to, off);
+        if (Inventory.isHotbarSlot(to)) bring(sp, to);
+        sp.inventoryMenu.broadcastChanges();
+        com.ohm.campaign.Journey.say(sp, 1, "", "ohm.dica.mao.recuperada");
+    }
+
+    private static final java.util.Set<UUID> offered = new java.util.HashSet<>();
+
+    /** Uma vez por entrada no mundo: avisa que a arma ficou na outra mão e como trazê-la. */
+    public static void offerRecovery(ServerPlayer sp) {
+        if (weapon(sp.getOffhandItem()) && offered.add(sp.getUUID())) com.ohm.campaign.Journey.say(sp, 1, "", "ohm.dica.mao.oferta");
     }
 
     /** Arma largada deixa de ser a principal ou a secundária de alguém. */
@@ -144,5 +207,6 @@ public final class Loadout {
     @SubscribeEvent
     public static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
         pending.remove(event.getEntity().getUUID());
+        offered.remove(event.getEntity().getUUID());
     }
 }

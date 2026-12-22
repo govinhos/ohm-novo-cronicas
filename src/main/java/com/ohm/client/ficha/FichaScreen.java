@@ -268,6 +268,18 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
             }
             return;
         }
+        // 0.8.0 (doc 018 §5): arma não entra na mão secundária; a que já estava lá sai com um clique, pelo servidor.
+        var swap = net.minecraft.world.inventory.ClickType.SWAP;
+        boolean off = slot != null && slot.index == net.minecraft.world.inventory.InventoryMenu.SHIELD_SLOT;
+        if (type == swap && button == 40 && slot != null && Loadout.weapon(slot.getItem())) return;
+        if (off) {
+            if (type != swap && Loadout.weapon(menu.getCarried())) return;
+            if (type == swap && button >= 0 && button < 9 && Loadout.weapon(player.getInventory().getItem(button))) return;
+            if (Loadout.weapon(slot.getItem()) && menu.getCarried().isEmpty()) {
+                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.ohm.net.Payloads.Action("recuperar", 0));
+                return;
+            }
+        }
         super.slotClicked(slot, id, button, type);
     }
 
@@ -454,6 +466,7 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
                 }
                 key(out, "ohm.tecla.tecnica", OhmClient.TECHNIQUE, null);
                 key(out, "ohm.tecla.troca_arma", com.ohm.client.QuickSwap.SWAP, "ohm.ficha.tecla.troca.desc");
+                key(out, "ohm.tecla.apoio", com.ohm.client.QuickSwap.SUPPORT, "ohm.ficha.tecla.apoio.desc");
                 out.add(new Row(Component.translatable("ohm.ficha.tecla.canalizar"),
                         "[" + OhmClient.TECHNIQUE.getTranslatedKeyMessage().getString() + "] " + tr("ohm.ficha.tecla.segurar"), INK, null));
                 group(out, "ohm.ficha.grupo.sobreviver");

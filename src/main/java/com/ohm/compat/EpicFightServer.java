@@ -283,6 +283,7 @@ public final class EpicFightServer {
     // ---- 0.7.1 (doc 016 P1·4): animação corporal do Epic Fight tocada pelo servidor (sincronizada com o cliente)
     private static Object[] animCache;
     private static boolean animBroken;
+    private static final java.util.Set<String> animMissing = new java.util.HashSet<>();
 
     /**
      * Toca no jogador a primeira animação instalada da lista (campos estáticos de
@@ -304,7 +305,10 @@ public final class EpicFightServer {
                     if (anim != null) break;
                 } catch (NoSuchFieldException ignored) { }
             }
-            if (anim == null) throw new NoSuchFieldException(String.join("/", names));
+            if (anim == null) { // só esta lista não existe nesta versão: os outros gestos continuam com corpo
+                if (animMissing.add(names[0])) com.ohm.OhmMod.LOGGER.warn("[OHM] animações do Epic Fight não encontradas: {}", String.join("/", names));
+                return false;
+            }
             Method play = null;
             for (Class<?> c = patch.getClass(); c != null && play == null; c = c.getSuperclass()) {
                 for (Method m : c.getDeclaredMethods()) {
@@ -320,12 +324,12 @@ public final class EpicFightServer {
             play.invoke(patch, anim, transition);
             if (animCache == null) {
                 animCache = new Object[] {used};
-                com.ohm.OhmMod.LOGGER.info("[OHM] Corte de Ressonância: animação do Epic Fight {} ligada", used);
+                com.ohm.OhmMod.LOGGER.info("[OHM] animação corporal do Epic Fight ligada ({})", used);
             }
             return true;
         } catch (Throwable t) {
             animBroken = true;
-            com.ohm.OhmMod.LOGGER.warn("[OHM] animação corporal do Epic Fight indisponível ({}); o Corte segue só com lâmina e partículas", t.toString());
+            com.ohm.OhmMod.LOGGER.warn("[OHM] animação corporal do Epic Fight indisponível ({}); as técnicas seguem só com lâmina e partículas", t.toString());
             return false;
         }
     }

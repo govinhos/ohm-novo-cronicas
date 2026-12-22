@@ -1,0 +1,33 @@
+{
+  "category": "spear",
+  "collider": {
+    "number": 3,
+    "size": [0.6, 0.6, 1.0],
+    "center": [0.0, 0.0, -1.0]
+  },
+  "combos": {
+    "two_hand": [
+      "epicfight:biped/combat/spear_twohand_auto1",
+      "epicfight:biped/combat/spear_twohand_auto2",
+      "epicfight:biped/combat/spear_dash",
+      "epicfight:biped/combat/spear_twohand_airslash"
+    ]
+  },
+  "innate_skills": {
+    "two_hand": "epicfight:grasping_spire"
+  },
+  "livingmotion_modifier": {
+    "two_hand": {
+      "idle": "epicfight:biped/living/hold_spear",
+      "walk": "epicfight:biped/living/walk_spear",
+      "chase": "epicfight:biped/living/walk_spear",
+      "run": "epicfight:biped/living/run_spear",
+      "swim": "epicfight:biped/living/hold_spear",
+      "block": "epicfight:biped/skill/guard_spear"
+    }
+  },
+  "styles": {
+    "default": "two_hand",
+    "cases": []
+  }
+}

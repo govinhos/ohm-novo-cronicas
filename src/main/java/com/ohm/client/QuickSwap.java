@@ -25,6 +25,43 @@ import org.lwjgl.glfw.GLFW;
 @EventBusSubscriber(modid = OhmMod.MOD_ID, value = Dist.CLIENT)
 public final class QuickSwap {
     public static final KeyMapping SWAP = new KeyMapping("ohm.tecla.troca_arma", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, "ohm.tecla.categoria");
+    /** 0.8.0: golpe de apoio com a arma da reserva; só responde durante a abertura. */
+    public static final KeyMapping SUPPORT = new KeyMapping("ohm.tecla.apoio", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F, "ohm.tecla.categoria");
+    private static float openFrom, openTicks;
+
+    /** O servidor abriu (ticks) ou encerrou (0) a janela do apoio. */
+    public static void opening(int ticks) {
+        Minecraft mc = Minecraft.getInstance();
+        openTicks = mc.player == null ? 0 : ticks;
+        if (mc.player == null || ticks == 0) return;
+        openFrom = mc.player.tickCount;
+        mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_CHIME.value(), 1.6f, 0.5f));
+    }
+
+    private static float waitFrom, waitTicks;
+
+    public static void waiting(int ticks) {
+        Minecraft mc = Minecraft.getInstance();
+        waitTicks = mc.player == null ? 0 : ticks;
+        waitFrom = mc.player == null ? 0 : mc.player.tickCount;
+    }
+
+    /** Quanto falta para a técnica sem cargas voltar (1 → 0). */
+    public static float waiting(float pt) {
+        Minecraft mc = Minecraft.getInstance();
+        if (waitTicks <= 0 || mc.player == null) return 0;
+        float age = mc.player.tickCount + pt - waitFrom;
+        return age < 0 || age >= waitTicks ? 0 : 1 - age / waitTicks;
+    }
+
+    /** Quanto resta da abertura (1 → 0); 0 = fechada. */
+    public static float opening(float pt) {
+        Minecraft mc = Minecraft.getInstance();
+        if (openTicks <= 0 || mc.player == null) return 0;
+        float age = mc.player.tickCount + pt - openFrom;
+        return age < 0 || age >= openTicks ? 0 : 1 - age / openTicks;
+    }
+
     public enum Role { PRINCIPAL, SECUNDARIA, CONSUMIVEL }
 
     private static Role shown;
@@ -46,6 +83,10 @@ public final class QuickSwap {
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
+        boolean support = false;
+        while (SUPPORT.consumeClick()) support = true;
+        if (support && opening(0f) > 0 && mc.screen == null && !Cinema.active() && !InputGate.locked() && ClientState.inCampaign())
+            net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.ohm.net.Payloads.Action("apoio", 0));
         boolean pressed = false;
         while (SWAP.consumeClick()) pressed = true;
         if (!pressed || mc.player == null || mc.screen != null || Cinema.active() || InputGate.locked() || !ClientState.inCampaign()) return;
@@ -60,10 +101,13 @@ public final class QuickSwap {
         int first = Loadout.slotOf(inv, Loadout.Role.PRINCIPAL), second = Loadout.slotOf(inv, Loadout.Role.SECUNDARIA);
         boolean toSecond = second >= 0 && (inv.selected == first || first < 0);
         int to = toSecond ? second : first;
+        if (to < 0 && Loadout.weapon(mc.player.getOffhandItem())) { // 0.8.0: a única arma está na outra mão: o servidor a traz de volta
+            net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.ohm.net.Payloads.Action("troca", 0));
+            return;
+        }
         if (to < 0 || to == inv.selected) return;
         // 0.7.2: quem troca é o servidor (0,3 s fora de golpe; durante um golpe, na recuperação).
         net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.ohm.net.Payloads.Action("troca", 0));
-        show(toSecond ? Role.SECUNDARIA : Role.PRINCIPAL, mc.player.tickCount);
     }
 
     private static void show(Role r, int at) {

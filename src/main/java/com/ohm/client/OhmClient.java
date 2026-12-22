@@ -61,9 +61,17 @@ public final class OhmClient {
         public static void keys(RegisterKeyMappingsEvent event) {
             event.register(TECHNIQUE);
             event.register(QuickSwap.SWAP); // 0.7.1: troca rápida de arma
+            event.register(QuickSwap.SUPPORT); // 0.8.0: golpe de apoio
             event.register(DRINK);
             event.register(com.ohm.client.hud.Subtitles.ADVANCE);
             event.register(ShoulderCam.SWAP);
+        }
+
+        /** 0.8.0: a lança troca de figura quando recebe a ponta de ferro. */
+        @SubscribeEvent
+        public static void setup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
+            event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(com.ohm.registry.OhmItems.LANCA_PATRULHA.get(), OhmMod.id("ponta"),
+                    (stack, level, entity, seed) -> stack.getOrDefault(com.ohm.equip.Loadout.TIP.get(), false) ? 1f : 0f));
         }
 
         @SubscribeEvent
@@ -87,7 +95,7 @@ public final class OhmClient {
             }
             // Dono único do modo do Epic Fight (doc 010 §1): editor, balão, conversa, escolha e cena.
             com.ohm.compat.EpicFightBridge.update(mc.player, InputGate.lockedForMode(),
-                    mc.player.getMainHandItem().is(com.ohm.registry.OhmItems.ESPADA_VIAGEM.get()));
+                    com.ohm.combat.Arms.of(mc.player.getMainHandItem()) != null);
             boolean drinkClash = clashing;
             // 0.7.0 (doc 015 §3): toque = corte básico; segurar 0,35 s (7 ticks) canaliza 20 de Energia.
             // Um gesto = uma ação: o pedido sai uma vez, ao soltar ou ao completar a canalização.
@@ -128,6 +136,9 @@ public final class OhmClient {
             Minecraft mc = Minecraft.getInstance();
             if (mc.options == null) return;
             clashing = drinkClash(mc);
+            // 0.8.0 (doc 018 §5): na campanha a troca com a mão secundária não acontece, em tecla nenhuma. A opção do jogador
+            // não é alterada: fora de Eldhollow ela volta a valer.
+            if (mc.player != null && ClientState.inCampaign()) while (mc.options.keySwapOffhand.consumeClick()) { /* engole */ }
             if (mc.player != null && ClientState.inCampaign() && com.ohm.compat.Compat.epicFight()) {
                 // 0.7.0 (doc 015 §1): a troca de modo do Epic Fight não vale na campanha, mesmo remapeada.
                 com.ohm.compat.EpicFightBridge.swallowSwitch(com.ohm.client.hud.Subtitles.efMapping("mode"));
@@ -147,10 +158,10 @@ public final class OhmClient {
          */
         private static void freeOhmKeys(Minecraft mc) {
             boolean changed = false;
-            for (KeyMapping mine : new KeyMapping[] {TECHNIQUE, ShoulderCam.SWAP, QuickSwap.SWAP}) {
+            for (KeyMapping mine : new KeyMapping[] {TECHNIQUE, ShoulderCam.SWAP, QuickSwap.SWAP, QuickSwap.SUPPORT}) {
                 if (mine.isUnbound()) continue;
                 for (KeyMapping k : mc.options.keyMappings) {
-                    if (k == mine || k == TECHNIQUE || k == ShoulderCam.SWAP || k == QuickSwap.SWAP || k == DRINK || k.isUnbound() || !k.same(mine)) continue;
+                    if (k == mine || k == TECHNIQUE || k == ShoulderCam.SWAP || k == QuickSwap.SWAP || k == QuickSwap.SUPPORT || k == DRINK || k == mc.options.keySwapOffhand || k.isUnbound() || !k.same(mine)) continue;
                     if (k.isDefault()) {
                         int free = freeKey(mc, GLFW.GLFW_KEY_X, GLFW.GLFW_KEY_C, GLFW.GLFW_KEY_B, GLFW.GLFW_KEY_N, GLFW.GLFW_KEY_K, GLFW.GLFW_KEY_J);
                         if (free < 0) continue;
@@ -187,7 +198,7 @@ public final class OhmClient {
             if (DRINK.isUnbound()) return false;
             KeyMapping other = null;
             for (KeyMapping k : mc.options.keyMappings) {
-                if (k != DRINK && !k.isUnbound() && k.same(DRINK)) { other = k; break; }
+                if (k != DRINK && k != mc.options.keySwapOffhand && !k.isUnbound() && k.same(DRINK)) { other = k; break; }
             }
             if (other == null) return false;
             // 0.6.5 (doc 011 §1): só migra do padrão antigo R para uma tecla conferida livre (V primeiro).
@@ -217,6 +228,20 @@ public final class OhmClient {
                 return key;
             }
             return -1;
+        }
+
+        /**
+         * 0.8.0 (doc 018 §6): névoa de distância. A mata se dissolve na cor da noite antes de o relevo carregado acabar,
+         * em qualquer alcance de visão. As cenas mantêm o quadro delas.
+         */
+        @SubscribeEvent
+        public static void haze(net.neoforged.neoforge.client.event.ViewportEvent.RenderFog event) {
+            if (!ClientState.inCampaign() || Cinema.active() || event.getMode() != net.minecraft.client.renderer.FogRenderer.FogMode.FOG_TERRAIN
+                    || event.getType() != net.minecraft.world.level.material.FogType.NONE) return;
+            float far = Math.min(event.getFarPlaneDistance() * 0.96f, 230f);
+            event.setNearPlaneDistance(far * 0.45f);
+            event.setFarPlaneDistance(far);
+            event.setCanceled(true); // é assim que o evento aplica os valores
         }
 
         /** E abre a ficha do viajante na campanha (mesmo contêiner do inventário: o servidor valida). */

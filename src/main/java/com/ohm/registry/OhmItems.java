@@ -16,6 +16,12 @@ public final class OhmItems {
             () -> new EspadaViagem(new Item.Properties().stacksTo(1).durability(420).rarity(Rarity.UNCOMMON)
                     .attributes(EspadaViagem.attributes())));
 
+    /** 0.8.0: segunda arma da campanha (emprestada na fogueira) e a ponta achada no Mirante. */
+    public static final DeferredItem<com.ohm.item.LancaPatrulha> LANCA_PATRULHA = ITEMS.register("lanca_patrulha",
+            () -> new com.ohm.item.LancaPatrulha(new Item.Properties().stacksTo(1).durability(420).rarity(Rarity.UNCOMMON)
+                    .attributes(com.ohm.item.LancaPatrulha.attributes(false))));
+    public static final DeferredItem<Item> PONTA_PATRULHA = ITEMS.registerSimpleItem("ponta_patrulha", new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
+
     // Materiais do Rastejante de Sílex (D-039).
     public static final DeferredItem<Item> FLINT_PLATE = ITEMS.registerSimpleItem("flint_plate");
     public static final DeferredItem<Item> SENSORY_CRYSTAL = ITEMS.registerSimpleItem("sensory_crystal");

@@ -134,7 +134,9 @@ public final class Vigor {
         s.dodging = d;
         Object anim = EpicFightServer.animation(sp);
         if (anim != s.anim) {
-            if (EpicFightServer.isAttack(anim)) {
+            if (EpicFightServer.isAttack(anim) && Arms.scripted(sp)) {
+                s.unpaid = false; // gesto dirigido: o custo já foi cobrado por quem o começou
+            } else if (EpicFightServer.isAttack(anim)) {
                 String n = String.valueOf(anim).toLowerCase();
                 int idx = n.contains("auto1") ? 0 : n.contains("auto2") ? 1 : n.contains("auto3") || n.contains("auto4") ? 2
                         : (t - s.lastAttackEnd <= COMBO_GAP ? Math.min(2, s.combo + 1) : 0);
@@ -167,6 +169,8 @@ public final class Vigor {
     public static void unpaidHit(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {
         if (!(event.getSource().getEntity() instanceof ServerPlayer sp) || event.getSource().getDirectEntity() != sp) return;
         if (com.ohm.combat.Technique.striking(sp)) return;
+        // 0.8.0: a animação do Epic Fight que veste a técnica ou o apoio não fere de novo (dano duplicado).
+        if (applies(sp) && Arms.scripted(sp)) { event.setCanceled(true); return; }
         State s = states.get(sp.getUUID());
         if (s != null && s.unpaid && applies(sp)) event.setCanceled(true);
     }
