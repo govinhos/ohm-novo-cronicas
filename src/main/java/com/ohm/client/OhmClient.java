@@ -65,6 +65,7 @@ public final class OhmClient {
             event.register(ShoulderCam.SWAP);
             event.register(ClientGuild.GUIDE); // 0.9.0
             event.register(ClientGuild.MOUNT);
+            event.register(com.ohm.client.map.Tracker.MAP); // 0.9.1
         }
 
         /** 0.8.0: a lança troca de figura quando recebe a ponta de ferro. */
@@ -157,7 +158,7 @@ public final class OhmClient {
         private static void freeOhmKeys(Minecraft mc) {
             boolean changed = false;
             // 0.9.0: guia e montaria chegaram depois. Se a tecla delas já tem dono, quem muda são elas, nunca o outro comando.
-            for (KeyMapping mine : new KeyMapping[] {ClientGuild.GUIDE, ClientGuild.MOUNT}) {
+            for (KeyMapping mine : new KeyMapping[] {ClientGuild.GUIDE, ClientGuild.MOUNT, com.ohm.client.map.Tracker.MAP}) {
                 if (mine.isUnbound() || !mine.isDefault()) continue;
                 for (KeyMapping k : mc.options.keyMappings) {
                     if (k == mine || k.isUnbound() || !k.same(mine)) continue;
@@ -172,7 +173,7 @@ public final class OhmClient {
             for (KeyMapping mine : new KeyMapping[] {TECHNIQUE, ShoulderCam.SWAP, QuickSwap.SWAP, QuickSwap.SUPPORT}) {
                 if (mine.isUnbound()) continue;
                 for (KeyMapping k : mc.options.keyMappings) {
-                    if (k == mine || k == TECHNIQUE || k == ShoulderCam.SWAP || k == QuickSwap.SWAP || k == QuickSwap.SUPPORT || k == DRINK || k == ClientGuild.GUIDE || k == ClientGuild.MOUNT || k == mc.options.keySwapOffhand || k.isUnbound() || !k.same(mine)) continue;
+                    if (k == mine || k == TECHNIQUE || k == ShoulderCam.SWAP || k == QuickSwap.SWAP || k == QuickSwap.SUPPORT || k == DRINK || k == ClientGuild.GUIDE || k == ClientGuild.MOUNT || k == com.ohm.client.map.Tracker.MAP || k == mc.options.keySwapOffhand || k.isUnbound() || !k.same(mine)) continue;
                     if (k.isDefault()) {
                         int free = freeKey(mc, GLFW.GLFW_KEY_X, GLFW.GLFW_KEY_C, GLFW.GLFW_KEY_B, GLFW.GLFW_KEY_N, GLFW.GLFW_KEY_K, GLFW.GLFW_KEY_J);
                         if (free < 0) continue;

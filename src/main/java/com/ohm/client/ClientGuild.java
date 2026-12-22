@@ -39,8 +39,6 @@ public final class ClientGuild {
     private static long gainAt;
     /** Tela pedida pelo servidor no meio de uma conversa: abre quando o controle volta. */
     private static boolean yardPending;
-    /** O jogador pediu para ser levado ao pátio (marca com distância na HUD). */
-    private static boolean marked;
 
     private ClientGuild() {}
 
@@ -53,8 +51,8 @@ public final class ClientGuild {
     public static boolean hasMount() { return guild.getBoolean(Guild.HALE); }
     public static CompoundTag gain() { return gain; }
     public static long gainAt() { return gainAt; }
-    public static boolean marked() { return marked; }
-    public static void mark(boolean on) { marked = on; }
+    /** Leva ao pátio: o mapa e a HUD passam a seguir o lugar até a chegada (0.9.1). */
+    public static void toYard() { ask("seguir:l" + com.ohm.campaign.Place.PATIO.ordinal(), 0); }
     public static boolean freshPage() { return Guide.fresh(ClientState.journey(), ClientState.tutorial(), guild); }
     public static boolean pageOpen(Guide.Page p) { return Guide.open(p, ClientState.journey(), ClientState.tutorial(), guild); }
 
@@ -65,6 +63,7 @@ public final class ClientGuild {
         switch (kind) {
             case "maestria" -> mastery = new Mastery(tag);
             case "guilda" -> guild = tag;
+            case "atlas" -> com.ohm.client.map.Tracker.atlas(tag);
             case "ganho" -> {
                 long now = System.currentTimeMillis();
                 if (gain != null && now - gainAt < 1200 && gain.getString("de").equals(tag.getString("de"))) {
@@ -85,19 +84,6 @@ public final class ClientGuild {
         }
     }
 
-    /** Objetivo do capítulo da Guilda, ou o do prólogo enquanto ele não começou. */
-    public static String objective() {
-        JourneyData j = ClientState.journey();
-        if (!j.has(JourneyData.F_CITY_DONE)) return j.objectiveKey();
-        return switch (q1()) {
-            case 0 -> "ohm.obj.q01.volta";
-            case 1 -> "";
-            case 2 -> "ohm.obj.q01.serah";
-            case 3 -> hasMount() ? "ohm.obj.q01.garrick" : "ohm.obj.q01.hale";
-            default -> q2() == 0 ? "ohm.obj.q02.prova" : q2() == 1 ? "ohm.obj.q02.volta" : "ohm.obj.q02.fim";
-        };
-    }
-
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
@@ -116,7 +102,6 @@ public final class ClientGuild {
             yardPending = false;
             mc.setScreen(new YardScreen());
         }
-        if (marked && mc.player.distanceToSqr(com.ohm.campaign.City.garrick()) < 64) marked = false;
     }
 
     @SubscribeEvent
@@ -125,6 +110,6 @@ public final class ClientGuild {
         guild = new CompoundTag();
         yard = new CompoundTag();
         gain = null;
-        yardPending = marked = false;
+        yardPending = false;
     }
 }

@@ -48,9 +48,9 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
     /** 0.7.2 (doc 017): papel de arma sendo escolhido (0 = nenhum); o próximo clique numa arma da bolsa o preenche. */
     private int arming;
     /** 0.6.7 (doc 014 §1): linhas da aba atual, foco (mouse ou setas), rolagem do conteúdo e área recortada. */
-    private record Row(Component label, String value, int color, Component detail, boolean head) {
+    private record Row(Component label, String value, int color, Component detail, boolean head, String follow) {
         Row(Component label, String value, int color, Component detail) {
-            this(label, value, color, detail, false);
+            this(label, value, color, detail, false, null);
         }
     }
     private List<Row> rows = List.of();
@@ -107,7 +107,7 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
 
     /** 0.7.0 (doc 015 §4): Teclas ocupa toda a área útil, sem personagem nem bolsa. */
     private boolean wide() {
-        return tab == T_TECLAS || tab == T_TECNICAS;
+        return tab == T_TECLAS || tab == T_TECNICAS || tab == T_JORNADA;
     }
 
     private int listW() {
@@ -461,14 +461,20 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
                         Component.translatable("ohm.tecnica.manifestacao.desc")));
             }
             case T_JORNADA -> {
-                var j = ClientState.journey();
-                String obj = j == null ? null : com.ohm.client.ClientGuild.objective();
-                Component full = Component.translatable(obj == null || obj.isEmpty() ? "ohm.ficha.objetivo.livre" : obj);
-                // Objetivo em até duas linhas; o texto inteiro aparece no foco.
-                List<FormattedCharSequence> two = font.split(full, PANEL - 24);
-                String shown = full.getString();
-                if (two.size() > 2) shown = font.plainSubstrByWidth(shown, (PANEL - 24) * 2 - 12) + "…";
-                out.add(new Row(Component.translatable("ohm.ficha.objetivo"), shown, INK, full));
+                // 0.9.1: diário das missões. O passo em aberto diz o que fazer, por quê e onde; clicar nele escolhe o que seguir.
+                var goal = com.ohm.client.map.Tracker.goal();
+                for (var q : com.ohm.campaign.Quest.diary(ClientState.journey(), com.ohm.client.ClientGuild.guild())) {
+                    var name = Component.translatable("ohm.missao." + q.quest());
+                    out.add(new Row(q.done() ? name.append(" · ").append(Component.translatable("ohm.diario.concluida")) : q.side() ? name.append(" · ").append(Component.translatable("ohm.diario.secundaria")) : name, "", INK, null, true, null));
+                    for (var l : q.lines()) {
+                        if (l.done()) { out.add(new Row(Component.literal("\u2713 ").append(Component.translatable(l.key())), "", JADE_UP, null)); continue; }
+                        boolean on = goal != null && goal.step() != null && goal.step().quest().equals(q.quest());
+                        out.add(new Row(Component.literal("\u25C6 ").append(Component.translatable(l.key())).append(on ? Component.literal(" · ").append(Component.translatable("ohm.mapa.seguindo")) : Component.empty()),
+                                tr(l.key() + ".detalhe"), INK, null, false, on ? "-" : q.quest()));
+                    }
+                }
+                if (out.isEmpty() || com.ohm.client.map.Tracker.steps().isEmpty()) out.add(0, new Row(Component.translatable("ohm.ficha.objetivo.livre"), "", INK, null));
+                group(out, "ohm.ficha.grupo.sobreviver");
                 String k = OhmClient.GameBus.drinkBlocked() ? tr("ohm.ficha.tecla.conflito")
                         : "[" + OhmClient.DRINK.getTranslatedKeyMessage().getString() + "] " + ClientState.potions() + "/3";
                 out.add(new Row(Component.translatable("ohm.ficha.estojo"), k, 0xFFE8A0A0, Component.translatable("ohm.ficha.estojo.desc")));
@@ -498,6 +504,7 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
                 group(out, "ohm.ficha.grupo.guilda");
                 key(out, "ohm.tecla.guia", com.ohm.client.ClientGuild.GUIDE, null);
                 key(out, "ohm.tecla.montaria", com.ohm.client.ClientGuild.MOUNT, null);
+                key(out, "ohm.tecla.mapa", com.ohm.client.map.Tracker.MAP, null);
                 group(out, "ohm.ficha.grupo.conversa");
                 key(out, "ohm.tecla.avancar", com.ohm.client.hud.Subtitles.ADVANCE, null);
                 key(out, "ohm.ficha.tecla.ficha", o.keyInventory, null);
@@ -532,7 +539,7 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
     }
 
     private static void group(List<Row> out, String key) {
-        out.add(new Row(Component.translatable(key), "", INK, null, true));
+        out.add(new Row(Component.translatable(key), "", INK, null, true, null));
     }
 
     private void key(List<Row> out, String label, net.minecraft.client.KeyMapping k, String descKey) {
@@ -726,7 +733,16 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
             }
         }
         if (tab == T_TECNICAS && trees.click(mouseX, mouseY)) return true;
+        if (tab == T_JORNADA && button == 0 && mouseX < leftPos + listW() + 12 && mouseY >= contentTop && mouseY < contentBottom && follow()) return true;
         return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    /** Diário: seguir (ou deixar de seguir) a missão da linha em foco. */
+    private boolean follow() {
+        String f = focus >= 0 && focus < rows.size() ? rows.get(focus).follow() : null;
+        if (f == null) return false;
+        com.ohm.client.map.Tracker.follow(f);
+        return true;
     }
 
     @Override
@@ -750,6 +766,7 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
     public boolean keyPressed(int key, int scan, int mods) {
         if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE && arming > 0) { arming = 0; return true; }
         if (tab == T_TECNICAS && trees.key(key)) return true;
+        if (tab == T_JORNADA && key == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER && follow()) return true;
         if ((key == org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN || key == org.lwjgl.glfw.GLFW.GLFW_KEY_UP) && !rows.isEmpty() && tab != T_EQUIP) {
             keyFocus = true;
             int dir = key == org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN ? 1 : -1;

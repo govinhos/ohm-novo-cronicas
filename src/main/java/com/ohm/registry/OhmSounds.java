@@ -72,6 +72,9 @@ public final class OhmSounds {
     /** 0.9.0: vozes distantes da praça de Havenfall. */
     public static final DeferredHolder<SoundEvent, SoundEvent> CITY_MURMUR = reg("city_murmur");
 
+    /** 0.9.1: a oportunidade do golpe de apoio. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SUPPORT_READY = reg("support_ready");
+
     /** Vozes sem palavras (gen_sounds.py): uma frase = um grupo de 2 a 4 sílabas. "_q" sobe no fim (pergunta). */
     public static final String[] VOICES = {"hale", "tess", "tessa", "grave", "media", "aguda"};
 

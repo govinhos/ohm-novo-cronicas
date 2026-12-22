@@ -42,6 +42,11 @@ public final class OhmEntities {
             () -> EntityType.Builder.of(com.ohm.yard.Boneco::new, MobCategory.MISC).sized(0.8f, 1.9f).clientTrackingRange(8)
                     .noSave().noSummon().build("boneco"));
 
+    /** 0.9.1: Javali do Sulco. Só a Arena do Criador o cria; não existe no mundo nem é salvo. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.ohm.entity.Javali>> JAVALI = TYPES.register("javali_sulco",
+            () -> EntityType.Builder.of(com.ohm.entity.Javali::new, MobCategory.MONSTER).sized(1.55f, 1.45f).clientTrackingRange(10)
+                    .noSave().noSummon().build("javali_sulco"));
+
     private OhmEntities() {}
 
     public static void init(IEventBus bus) {
@@ -53,6 +58,7 @@ public final class OhmEntities {
         event.put(RASTEJANTE.get(), Rastejante.createAttributes().build());
         event.put(DEVORADOR.get(), Devorador.createAttributes().build());
         event.put(SURVIVOR.get(), Survivor.createAttributes().build());
+        event.put(JAVALI.get(), com.ohm.entity.Javali.createAttributes().build());
         event.put(BRUMA.get(), com.ohm.mount.Bruma.createAttributes().build());
         event.put(BONECO.get(), com.ohm.yard.Boneco.createAttributes().build());
         event.put(MORADOR.get(), com.ohm.entity.Morador.createAttributes().build());

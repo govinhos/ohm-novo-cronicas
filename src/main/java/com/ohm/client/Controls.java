@@ -10,11 +10,14 @@ import java.nio.file.Path;
  * <pre>
  * ombro=direito|esquerdo     lado preferido da câmera de ombro (a tecla "Trocar ombro" grava aqui).
  * camera_ombro=sim|nao       desliga a câmera de ombro do OHM (volta a terceira pessoa padrão).
+ * minimapa=auto|sim|nao      o disco no alto da tela (auto: some se outro mapa estiver instalado).
+ * minimapa_alcance=48|96|160 blocos do centro até a borda do disco.
  * </pre>
  * 0.7.0 (doc 015 §1): o seletor de combate saiu. Com o Epic Fight, a campanha fica sempre em combate.
  */
 public final class Controls {
     private static boolean loaded, rightShoulder = true, shoulderOn = true, guideIcon = true;
+    private static int minimap, range = 96;
 
     private Controls() {}
 
@@ -32,6 +35,8 @@ public final class Controls {
                 l = l.trim().toLowerCase();
                 if (l.startsWith("ombro=")) rightShoulder = !l.substring(6).trim().startsWith("e");
                 if (l.startsWith("camera_ombro=")) shoulderOn = !l.substring(13).trim().startsWith("n");
+                if (l.startsWith("minimapa=")) minimap = l.substring(9).trim().startsWith("s") ? 1 : l.substring(9).trim().startsWith("n") ? 2 : 0;
+                if (l.startsWith("minimapa_alcance=")) try { range = nearest(Integer.parseInt(l.substring(17).trim())); } catch (NumberFormatException ignored) { }
                 if (l.startsWith("icone_guia=")) guideIcon = !l.substring(11).trim().startsWith("n");
             }
         } catch (Exception e) {
@@ -47,7 +52,11 @@ public final class Controls {
                     + "# camera_ombro: sim | nao\n"
                     + "camera_ombro=" + (shoulderOn ? "sim" : "nao") + "\n"
                     + "# icone_guia: sim | nao (o livro ao lado do objetivo; a tecla do guia continua valendo)\n"
-                    + "icone_guia=" + (guideIcon ? "sim" : "nao") + "\n");
+                    + "icone_guia=" + (guideIcon ? "sim" : "nao") + "\n"
+                    + "# minimapa: auto | sim | nao (auto: some se outro mapa estiver instalado)\n"
+                    + "minimapa=" + (minimap == 1 ? "sim" : minimap == 2 ? "nao" : "auto") + "\n"
+                    + "# minimapa_alcance: 48 | 96 | 160 blocos\n"
+                    + "minimapa_alcance=" + range + "\n");
         } catch (Exception e) {
             OhmMod.LOGGER.warn("[OHM] não foi possível gravar config/ohm-controles.txt: {}", e.toString());
         }
@@ -85,6 +94,15 @@ public final class Controls {
         guideIcon = !guideIcon;
         save();
     }
+
+    private static int nearest(int r) { return r < 72 ? 48 : r < 128 ? 96 : 160; }
+
+    /** 0 automático, 1 sempre, 2 nunca. */
+    public static int minimap() { load(); return minimap; }
+    public static int mapRange() { load(); return range; }
+
+    public static void nextMinimap() { load(); minimap = (minimap + 1) % 3; save(); }
+    public static void nextRange() { load(); range = range == 48 ? 96 : range == 96 ? 160 : 48; save(); }
 
     public static boolean shoulderOn() {
         load();
