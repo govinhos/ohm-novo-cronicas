@@ -925,8 +925,8 @@ Tudo abaixo está **escrito e compilado, sem confirmação em jogo**.
 
 ### Parcial ou pendente
 - Do alto, a carroça não aparece: ela está a cerca de 258 blocos da clareira. A mata não se curva com a onda; só o anel é visto.
-- `epicfight:bypass_dodge` foi posta por nome presumido. Se não existir, o Epic Fight pode anular o vermelho em toda a esquiva,
-  e a janela de 4 ticks não será sentida.
+- `epicfight:bypass_dodge`: nome conferido no jar do Epic Fight 21.17.3.1 (`DodgeAnimation` deixa o golpe acertar durante a
+  esquiva). A janela de 4 ticks do vermelho ainda precisa ser sentida em jogo.
 - Câmera de ombro: o desvio de 2,55 blocos **não foi corrigido**. O log agora mede pedido, colisão, aplicado e final no mesmo quadro.
 - Lições das passagens só existem no traçado 8 (mundos da 0.6.4 em diante). Nos antigos valem os cartões.
 - Acessórios, consumível e mochila: estudo e estrutura, sem interface (`docs/MODS-0.7.2.md`).
