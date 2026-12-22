@@ -53,3 +53,8 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 - Criatura nova: `Cue.Source` + `Lesson.Attacker` + `Poised`, depois um valor em `yard/Arena.Creature`. Rode a Arena antes de levá-la à campanha.
 - Onde as regras valem: pergunte a `combat/Field`, nunca à dimensão.
 - Golpe com arma emprestada: chame `Support.cancel` **antes** de restaurar ou mexer no inventário.
+
+## Regra 0.9.2: perfis
+- Arma: `combat/Arms.Profile` é a fonte de família, raridade, atributos, custos, G, F e postura. Pergunte `Arms.of(pilha)` ou `Arms.Art`; nunca compare com o item. Passos em `docs/GUIAS/arma.md`.
+- Criatura: números em `creature/Creatures`, comportamento na entidade, passos em `docs/GUIAS/mob.md`. Aviso, corpo e dano leem o mesmo perfil. Contato segue a animação e não é configurável; preparo tem piso.
+- Q00 (Devorador e Sílex do prólogo) fica fora dos arquivos de ajuste.

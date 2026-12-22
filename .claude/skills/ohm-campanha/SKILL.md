@@ -32,3 +32,8 @@ Toda missão tem objetivo claro, NPC ou local rastreável, marcador, explicaçã
 - Passo opcional que o jogador pulou continua aberto como missão secundária, e só paga uma vez.
 - Lugar novo é um valor no fim de `campaign/Place`; descoberta e marcas ficam em `campaign/Atlas`, por mundo.
 - Cenário: o jogador não achou o Pátio na 0.9.0. Lugar jogável precisa de fachada legível de longe, trilha, placa e luz (`City.yardFront`).
+
+## Regra 0.9.2: missão por definição
+- Missão nova é uma `Quest.Def` em `Quest.ALL`; `active`, `diary` e `Atlas.follow` leem a lista. Passos em `docs/GUIAS/missao.md`. A definição só lê o estado.
+- Peça da história entra por `Relics.give` e pela etiqueta `ohm:protegido`. Ausência na bolsa nunca prova que ela não foi entregue: não dê outra.
+- Descoberta é do servidor (`Atlas.tell` = contaram, visita = esteve lá). Marca do jogador não descobre nada.

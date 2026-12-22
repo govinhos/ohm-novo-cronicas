@@ -1,0 +1,13 @@
+# Acrescentar uma habilidade
+
+**Do G.** Um valor em `Arms.Art`, um ramo em `Technique.use` e uma classe no molde de `combat/Thrust`: pedido, custo pelo perfil (`arm.costs()`),
+preparo, contato e recuperação no servidor. Inclua-a em `Arms.scripted`, para a animação que a acompanha não cobrar nem ferir de novo.
+O texto é `ohm.arma.tecnica.<nome>`.
+
+*Caso real: Estocada.* `Technique.use` lê o perfil da mão → `ESTOCADA` → `Thrust.use` confere conversa, espera e 20 de vigor → anima → no tick 7
+fere uma vez com `Technique.art` → a HUD recebe `espera:70`.
+
+**De árvore.** Um valor no **fim** de `progress/Node` (a posição é gravada no save), o efeito em `progress/Arts` e o ícone em `tools/gen_nodes.py`.
+*Caso real: Fio curto* (`ESPADA_FIO`) tira 3 do primeiro corte, em `Vigor.cost`, que cliente e servidor usam.
+
+**Antes de publicar:** cartão no primeiro uso (`Lesson.Topic`), exercício no Pátio (`Yard.Mode`: resta **um** valor livre) e página no Guia.

@@ -18,3 +18,6 @@ Consulte client/Graphics e o chamador do efeito. Separe trabalho por quadro, por
 
 ## Lição 0.9.1: mapa
 - O mapa lê no máximo um pedaço de mundo por tick, só dos que o jogo já carregou, e guarda o desenho em arquivo do cliente. Rota calculada uma vez por objetivo e quando o jogador sai dela.
+
+## Lição 0.9.2
+- Observação de criatura roda a cada 5 ticks, num raio curto, e só envia pacote quando algo novo é visto.

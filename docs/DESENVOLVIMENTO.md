@@ -1130,3 +1130,45 @@ servidor, renderização ou captura. **Nada foi confirmado em jogo.**
 3. Primeiro aparo com duas armas: o cartão do apoio abre? 4. `/ohm arena invocar javali`: desviar contra a porteira.
 5. Entrar no Pátio com pouco vigor e sair: o saldo é o mesmo?
 
+## 0.9.2-claude — Fundamentos de Aevyr (orientação GPT 022)
+
+**Validação:** revisão estática e uma compilação offline sem testes, que **falhou**: `LessonScreen` e `OhmHud` ainda usavam `Support.COST`, removido
+quando o custo foi para o perfil da arma. Corrigido no código. <!-- compilacao -->Uma nova compilação depende da autorização do criador.<!-- /compilacao --> Nenhum cliente, servidor,
+renderização ou captura. **Nada foi confirmado em jogo.**
+
+### Implementado
+| Item da 022 | Onde | Caso que mostra o fluxo |
+|---|---|---|
+| 1. Criaturas | `creature/{Species,Blow,Creatures,Studied}`, `data/ohm/criaturas` | Sílex e Devorador de treino |
+| 2. Armas | `combat/Arms` (`Profile`, `Stats`, `Costs`, `Aid`, `Art`) | duas espadas e a lança |
+| 3. Itens | `equip/{Kind,Relics}`, `data/ohm/tags/item`, `client/ItemNotes` | Núcleo de Eco |
+| 4. Bestiário | `creature/Bestiary`, `client/hud/GuideScreen`, `client/ui/Figure` | Sílex e Devorador; o Javali entra pelo treino |
+| 5. Missões | `campaign/Quest` (`Def`, `Stage`, `Kind`) | Q01, Q02 e Bruma |
+| 6. Exploração | `campaign/{Atlas,Place,Region}`, `client/map/{Tracker,MapScreen}` | Havenfall e os doze lugares |
+| 7. Mods | `docs/MODS-0.9.2.md` | cinco níveis de evidência |
+| 8. Guias | `docs/GUIAS/` | contrato de exemplo, só no papel |
+
+Os números de combate são os da 0.9.1; mudou o lugar onde moram.
+
+### Migração
+- **Sem mundo novo.** Protocolo **10**. Anexos novos: `ohm:bestiario` e `ohm:reliquias`.
+- Bestiário: começa com o que a jornada já prova (Sílex resolvido, Devorador vencido, Javali treinado) e com os materiais que estão na bolsa.
+- Mapa: os bits `lugares` da 0.9.1 viram `descobertas`, por dimensão, a cada entrada, e continuam no save. Guilda, Estábulo e Pátio entram como "contado" até a visita, porque a 0.9.1 não separava os dois.
+- Núcleo: `CORE_PENDING` e `CORE_DONE` iguais. Bolsa cheia manda a peça para a guarda, e não mais ao chão. Quem não a tem recebe só o registro escrito.
+- A cópia do mundo aberta na 0.9.1 ignora Bestiário, guarda e lugares novos. Uma peça que esteja na guarda não aparece lá.
+
+### Pendente
+- As trinta armas, as criaturas em preparo, fragmentos, relicário na Guilda e contratos ativos continuam só como direção.
+- Categorias `armadura` e `acessorio` existem, sem itens. Bundle e recipientes de outros mods não foram conferidos com as peças protegidas.
+- O mapa desenha só Eldhollow; as descobertas já guardam a dimensão.
+
+### Decisão por skill
+- ohm-combate: um perfil responde por aviso, corpo e custo. · ohm-animacao-3d: contato segue a pose e não é ajustável por arquivo.
+- ohm-campanha: definição lê, servidor grava. · ohm-arte: a página cresce com o que foi visto. · ohm-dialogo: textos curtos, sem spoiler.
+- ohm-engenharia: ler o lint antes de compilar. · ohm-mods: cinco níveis. · ohm-otimizacao: observar em raio curto.
+
+### Para observar na próxima partida
+1. Continuar o save: **H** → Criaturas mostra Sílex e Devorador? 2. Os três cortes, o G e o F de cada arma gastam como antes?
+3. Largar o Núcleo e depois deixá-lo num baú: ele volta? 4. Ficha → Jornada: Q01 e Q02 com recompensa e o que mudou?
+5. Mapa: as marcas antigas continuam no lugar?
+

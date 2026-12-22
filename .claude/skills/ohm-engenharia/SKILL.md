@@ -23,3 +23,9 @@ Comece pelo sintoma e localize a menor cadeia de chamadas que o explica. Siga de
 - Ao copiar e devolver um jogador, inclua saldos de outros mods (vigor do Epic Fight), com limite atual e ausência do mod tratados. Encerre ações em curso antes de devolver.
 - Janela contada por `tickCount` do cliente precisa ser zerada em `LoggingOut`; o contador recomeça e a janela antiga volta.
 - O ordinal de enum que viaja em pacote ou save só cresce no fim. `Yard.Mode` tem quatro bits: resta um valor.
+
+## Lição 0.9.2
+- Sintoma: a única compilação permitida falhou por uma constante removida que duas telas ainda usavam. Causa: lint e compilação foram encadeados no mesmo comando, sem ler o resultado do lint. Regra: rode a checagem estática, leia, corrija e só então gaste a compilação. Ao remover um membro público, procure o nome no projeto inteiro, inclusive em nomes completos.
+- Dado que muda sinal ou pose vai do servidor ao cliente ao entrar e a cada recarga; arquivo inválido cai no original com aviso no log.
+- `ItemTossEvent` cancelado apaga a pilha: devolva uma cópia e reenvie o inventário ao cliente.
+- Formato novo de save soma o antigo a cada entrada e não o apaga.

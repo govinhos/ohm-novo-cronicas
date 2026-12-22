@@ -1,11 +1,11 @@
-# OHM — As Crônicas de Aevyr · versão 0.9.1-claude
+# OHM — As Crônicas de Aevyr · versão 0.9.2-claude
 
 Fatia jogável da Campanha: **menu → Novo jogo → abertura na carroça → criação do viajante → viagem e
 o ataque → despertar e tutorial → Rastejante de Sílex → luta contra o Devorador de Ecos → portão de Havenfall se abre → Q01 "Os nomes da estrada" → Q02 "Sem apagar a chama"**.
 
 ## O que você precisa
 - Minecraft Java **1.21.1** com **NeoForge 21.1.265** (a mesma versão do perfil `OHM-Camera-Teste`).
-- Obrigatório só um mod: `ohm-0.9.1-claude.jar` (pasta `dist/` do repositório). Os mods da seção "Mods opcionais" podem ser acrescentados ou retirados a qualquer momento; saves continuam valendo.
+- Obrigatório só um mod: `ohm-0.9.2-claude.jar` (pasta `dist/` do repositório). Os mods da seção "Mods opcionais" podem ser acrescentados ou retirados a qualquer momento; saves continuam valendo.
 - **Não deixe o `ohm-estrada-*.jar` na mesma pasta `mods`**: os dois usam o id `ohm` e o jogo não abre.
 
 ## Abrir pelo TLauncher (sem mexer nos perfis antigos)
@@ -19,6 +19,18 @@ clonado em `C:\Users\w-jr2\ohm-novo-cronicas`.
 3. Em `mods` deve haver só **um** jar `ohm-*.jar` (o mais novo).
 4. Memória: 4 GB (`-Xmx4G`) bastam; em 8 GB de RAM não passe de 5 GB.
 5. Mundos antigos continuam: ao entrar, a cidade de Havenfall é construída atrás do portão (alguns segundos na primeira entrada).
+
+## Novidades da 0.9.2 — Fundamentos de Aevyr (orientação 022)
+**Não precisa de mundo novo.** Cliente e servidor precisam ser 0.9.2 (protocolo 10). Sem teclas nem comandos novos; os da Arena continuam na seção da 0.9.1.
+
+- **Bestiário:** **H** → Criaturas. Basta ver a criatura de perto; não é preciso lutar. A página mostra só os golpes, a fraqueza e os materiais que você já viu.
+- **Arena:** as criaturas liberadas para treino saem do Bestiário. O Devorador ainda pede a vitória na campanha.
+- **Itens:** o nome mostra a categoria. O Núcleo de Eco e a ponta da Patrulha não se perdem: voltam se forem largados, deixados num baú ou na morte.
+- **Diário:** diz o tipo da missão e, ao terminar, a recompensa e o que mudou.
+- **Mapa:** separa lugar visitado de lugar que só contaram a você e lista as regiões visitadas.
+- **Para criar conteúdo:** `docs/GUIAS/`. Mods e situação de cada um: `docs/MODS-0.9.2.md`.
+
+**As duas versões ficam em `dist/`.** Para voltar à 0.9.1, troque o jar em `mods` (só um por vez) e use uma cópia do mundo feita antes da 0.9.2.
 
 ## Novidades da 0.9.1 — A Guilda, a Arena e a Exploração (orientação 021)
 **Não precisa de mundo novo.** Cliente e servidor precisam ser 0.9.1 (protocolo 9). Na primeira entrada, o Pátio da Lanterna ganha

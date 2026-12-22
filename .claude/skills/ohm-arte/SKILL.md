@@ -25,3 +25,6 @@ Consulte GPT/03-DIRECAO-ARTISTICA/IDENTIDADE.md e a prancha necessária em GPT/1
 ## Lição 0.9.1: sinal e escala
 - Sinal de missão muda a forma junto com a cor (`Quest.Mark`, ícones em `tools/gen_marks.py`). Nunca use as formas nem as três cores dos golpes.
 - Sintoma: povo pequeno aparecia com altura normal. Causa, lida no Epic Fight 21.17.3.1: ele desenha o corpo dentro de `RenderLivingEvent.Pre` e cancela o resto, então `PlayerRenderer.scale` nunca roda. Regra: tamanho e postura do jogador entram na pilha em `AvatarHooks`, antes de `render`, e em um lugar só. Colisão e altura dos olhos ficam iguais para todos.
+
+## Regra 0.9.2: página que cresce
+- O livro mostra só o que foi visto e diz que falta algo, sem dizer o quê. Retrato de criatura em `client/ui/Figure`, nunca um segundo desenho.
