@@ -52,13 +52,20 @@ public final class AvatarHooks {
                 return;
             }
             if (inside || renderer == null || !(event.getEntity() instanceof AbstractClientPlayer pl)) return;
-            if (ClientState.profileOf(pl.getUUID()) == null) return;
+            var profile = ClientState.profileOf(pl.getUUID());
+            if (profile == null) return;
             event.setCanceled(true);
             inside = true;
+            // 0.9.1: povo e altura escalam a pilha a partir dos pés, por fora do modelo. Vale para o corpo do jogo e para o
+            // do Epic Fight, que troca o modelo no meio do desenho. A caixa de colisão continua a mesma para todos.
+            float w = com.ohm.profile.Catalog.widthScale(profile), h = com.ohm.profile.Catalog.heightScale(profile);
+            event.getPoseStack().pushPose();
+            event.getPoseStack().scale(w, h, w);
             try {
                 float yaw = Mth.lerp(event.getPartialTick(), pl.yRotO, pl.getYRot());
                 renderer.render(pl, yaw, event.getPartialTick(), event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight());
             } finally {
+                event.getPoseStack().popPose();
                 inside = false;
             }
         }
