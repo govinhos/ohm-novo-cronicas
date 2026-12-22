@@ -45,3 +45,11 @@ O tutorial de combate e a apresentação dos ataques da 0.8.0 foram aprovados. *
 
 ## Lição 0.9.0: categoria da arma decide se há guarda
 - Sintoma: a lança não defendia. Causa: a guarda do Epic Fight 21.17.3.1 não tem entrada para a categoria `spear`. Regra: arma que precisa defender usa categoria presente em `guardMotions` (sword, longsword, tachi, uchigatana, greatsword, axe) e guarda as animações próprias no estilo.
+
+## Regra permanente: mecânica completa (decisão do criador, 22/12/2026)
+Toda mecânica importante tem apresentação visual, explicação objetiva, demonstração, prática, registro no Guia e possibilidade de rever.
+- Sintoma da 0.9.0: o apoio (F) foi descoberto por acaso. Prevenção: `Lesson.Topic` novo pausa no primeiro uso possível, `Yard.Mode` próprio treina, `Guide.Page` registra e o jogador pode dispensar ou refazer.
+- Tempo parado de leitura não gasta a janela: ela só começa quando o cartão fecha.
+- Criatura nova: `Cue.Source` + `Lesson.Attacker` + `Poised`, depois um valor em `yard/Arena.Creature`. Rode a Arena antes de levá-la à campanha.
+- Onde as regras valem: pergunte a `combat/Field`, nunca à dimensão.
+- Golpe com arma emprestada: chame `Support.cancel` **antes** de restaurar ou mexer no inventário.

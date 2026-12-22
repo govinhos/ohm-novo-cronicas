@@ -18,3 +18,8 @@ Comece pelo sintoma e localize a menor cadeia de chamadas que o explica. Siga de
 ## Lição 0.9.0
 - Lugar temporário (pátio, sonho, prova): copie o jogador inteiro para um anexo antes da primeira mudança e devolva a cópia em toda saída, inclusive reconexão. Não desfaça efeito por efeito.
 - Montaria guiada pelo cliente tem velocidade zero no servidor (`getDeltaMovement`). Decida galope ou parada no servidor pelo comando do cavaleiro ou pela diferença de posição.
+
+## Lição 0.9.1: cópia completa
+- Ao copiar e devolver um jogador, inclua saldos de outros mods (vigor do Epic Fight), com limite atual e ausência do mod tratados. Encerre ações em curso antes de devolver.
+- Janela contada por `tickCount` do cliente precisa ser zerada em `LoggingOut`; o contador recomeça e a janela antiga volta.
+- O ordinal de enum que viaja em pacote ou save só cresce no fim. `Yard.Mode` tem quatro bits: resta um valor.

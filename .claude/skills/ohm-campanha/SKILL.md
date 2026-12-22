@@ -25,3 +25,10 @@ Na próxima missão, aproveite a forma de registrar escolhas e retomar etapas. E
 ## Lição 0.9.0: capítulo novo em mundo antigo
 - Complete o cenário por versão própria (`City.CITY_VERSION`), no traçado que o mundo já tem. O gatilho da missão nasce de um fato salvo (`F_CITY_DONE`), não da cena que acabou de tocar.
 - Grave a etapa e a recompensa no fim da conversa, com chave única por personagem.
+
+## Regra permanente: missão completa (decisão do criador, 22/12/2026)
+Toda missão tem objetivo claro, NPC ou local rastreável, marcador, explicação natural no diálogo, diário atualizado e próximo passo. O jogador nunca depende de documento de fora.
+- Fonte única: `campaign/Quest`. Diário, mapa, HUD, sinal sobre o NPC e conversa leem dali. Missão nova acrescenta passos em `active` e `diary` e os textos `ohm.missao.*`; não guarde objetivo em outro lugar.
+- Passo opcional que o jogador pulou continua aberto como missão secundária, e só paga uma vez.
+- Lugar novo é um valor no fim de `campaign/Place`; descoberta e marcas ficam em `campaign/Atlas`, por mundo.
+- Cenário: o jogador não achou o Pátio na 0.9.0. Lugar jogável precisa de fachada legível de longe, trilha, placa e luz (`City.yardFront`).

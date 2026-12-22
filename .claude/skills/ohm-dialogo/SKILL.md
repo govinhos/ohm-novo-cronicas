@@ -15,3 +15,8 @@ Siga a interação do clique até Talk.begin, Subtitles.talk e Cinema.talkShot. 
 
 ## Lição 0.7.2: gesto antes da fala
 - Se a resposta comenta uma ação (pano na roda, madeira erguida), a ação acontece antes dela. Conversa pós-cena só com o controle devolvido, em falas soltas.
+
+## Regra permanente: fala que orienta (0.9.1)
+- Sintoma: diálogos vagos, sem dizer para onde ir. Regra: quem dá a tarefa diz quem procurar, onde fica com um ponto de referência e por quê, em frases curtas. Metáfora no máximo uma por conversa, nunca no lugar da instrução.
+- Antes de uma prova, diga o que vence, o que perde e quanto dura, e pergunte. Ofereça voltar depois.
+- Use `{mapa}`, `{apoio}` e os outros marcadores de tecla; nunca escreva a letra.

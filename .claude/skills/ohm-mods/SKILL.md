@@ -27,3 +27,6 @@ Lição da 0.6.5.1 (Epic Fight). Sintoma: a espada da viagem atacava como soco. 
 
 ## Lição 0.9.0: tecla própria também cede
 - Ao entrar uma tecla nova, a do OHM é que muda se houver conflito com a escolha do jogador. Página de mod confirma publicação, não convivência: registre a diferença em `docs/MODS-<versão>.md`.
+
+## Lição 0.9.1: dois mapas
+- O minimapa é nativo e some sozinho se houver JourneyMap, Xaero ou VoxelMap; objetivo e bússola continuam. Função que outro mod popular também faz precisa dessa saída.

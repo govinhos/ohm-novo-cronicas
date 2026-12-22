@@ -1085,3 +1085,48 @@ Texto: `tools/textos_090.py` + `tools/gen_lang.py`.
 4. Bruma: chega andando, não trava em cerca, galope e fôlego?
 5. Fichas e telas com GUI grande.
 6. No `latest.log`: `[OHM] Havenfall completada`, `animações do Epic Fight`, avisos da lança.
+
+## 0.9.1-claude — A Guilda, a Arena e a Exploração (orientações GPT 020 e 021)
+
+**Validação:** revisão estática e compilação offline sem testes. A primeira tentativa parou num erro de tipo em `QuickSwap`; depois foi compilada
+de novo com esse conserto, com a altura dos povos e, por fim, com os cinco pontos de fechamento pedidos na 022. Nenhum cliente,
+servidor, renderização ou captura. **Nada foi confirmado em jogo.**
+
+### Implementado
+| Prioridade | Onde |
+|---|---|
+| 1. Minimapa, mapa grande, rota, marcas, bússola | `campaign/{Quest,Place,Atlas}`, `client/map/*`, anexo `ohm:atlas` |
+| 2. Sinais sobre NPCs | `client/render/QuestMarks`, `tools/gen_marks.py` |
+| 3. Diálogos e diário | `campaign/Guild`, `tools/textos_091.py`, ficha → Jornada |
+| 4. Lição e anel do apoio | `combat/{Support,Lesson}`, `client/QuickSwap`, `client/hud/{LessonScreen,OhmHud}`, `Yard.Mode.APOIO` |
+| 5. Pátio visível e painel novo | `City.yardFront`, `client/yard/YardScreen` |
+| 6. Arena do Criador | `yard/Arena`, `/ohm arena` |
+| 7. Javali do Sulco | `entity/Javali`, `client/render/Javali*`, só na Arena |
+| Altura dos povos | `client/avatar/AvatarHooks` |
+
+**Altura dos povos.** O Epic Fight 21.17.3.1 desenha o corpo dentro de `RenderLivingEvent.Pre` e cancela o resto, então
+`PlayerRenderer.scale`, onde a escala morava, nunca rodava. Agora ela entra na pilha antes do desenho.
+
+### Fechamento pedido na orientação 022
+- Hale continua como missão secundária quando a Q01 fecha antes da égua, inclusive em saves antigos (`Quest.active`); a recompensa é única.
+- O Pátio guarda e devolve o vigor do Epic Fight, no limite atual; sem o mod, não faz nada (`Vigor.recall`).
+- `Support.cancel` roda ao trocar exercício, reiniciar, terminar, sair e desconectar, antes de a bolsa ser restaurada. A HUD fecha junto.
+- `Yard.Spec` cabe nos quatro bits de `Mode` (15 usados, resta um). Permissão, criatura, fase, golpe e sala são conferidos em `Arena.request` e `Setup.unpack`. Protocolo **9**.
+- `combat/Field` responde onde as regras de combate valem (campanha, treino, nenhum). Mundos comuns continuam de fora.
+
+### Pendente
+- Garça-foice, Dorso de Cobre, Devorador das galerias, Quebra-Rodas e Último Badalo aparecem "em preparo".
+- O Javali não está na campanha. JourneyMap não foi integrado; o mapa é do OHM.
+- Primeira pessoa e colisão não acompanham a altura do povo, por decisão de equidade.
+
+### Decisão por skill
+- ohm-campanha: um estado só para diário, mapa, HUD, sinal e fala. · ohm-dialogo: quem dá a tarefa diz onde fica e por quê.
+- ohm-combate: o cartão do apoio não gasta a janela; postura comum às criaturas em `Poised`. · ohm-animacao-3d: o Javali anuncia o arado com a cabeça baixa e a pata.
+- ohm-arte: o sinal muda de forma junto com a cor. · ohm-engenharia: a cópia do jogador inclui o vigor do outro mod.
+- ohm-otimizacao: o mapa só lê terreno já carregado. · ohm-mods: o minimapa cede lugar a outro mapa instalado.
+
+### Para observar na próxima partida
+1. Miri ou Durnai em terceira pessoa, com a espada em modo de combate e fora dele. 2. Seguir os sinais de Serah até o Pátio sem ajuda.
+3. Primeiro aparo com duas armas: o cartão do apoio abre? 4. `/ohm arena invocar javali`: desviar contra a porteira.
+5. Entrar no Pátio com pouco vigor e sair: o saldo é o mesmo?
+

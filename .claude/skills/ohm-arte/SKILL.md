@@ -21,3 +21,7 @@ Consulte GPT/03-DIRECAO-ARTISTICA/IDENTIDADE.md e a prancha necessária em GPT/1
 
 ## Referência permanente dos ataques
 - Siga `ohm-combate`, seção "Referência permanente". Azul, vermelho e âmbar, com as formas da 0.8.0, são reservados aos golpes. Espécie nova muda silhueta e matéria, não o código visual; cenário e interface não usam essas formas.
+
+## Lição 0.9.1: sinal e escala
+- Sinal de missão muda a forma junto com a cor (`Quest.Mark`, ícones em `tools/gen_marks.py`). Nunca use as formas nem as três cores dos golpes.
+- Sintoma: povo pequeno aparecia com altura normal. Causa, lida no Epic Fight 21.17.3.1: ele desenha o corpo dentro de `RenderLivingEvent.Pre` e cancela o resto, então `PlayerRenderer.scale` nunca roda. Regra: tamanho e postura do jogador entram na pilha em `AvatarHooks`, antes de `render`, e em um lugar só. Colisão e altura dos olhos ficam iguais para todos.

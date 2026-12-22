@@ -15,3 +15,6 @@ Consulte client/Graphics e o chamador do efeito. Separe trabalho por quadro, por
 
 ## Lição 0.9.0
 - Rotina, som e luz de uma cidade saem de um relógio só, calculado sob demanda. Sem jogador perto, nada roda.
+
+## Lição 0.9.1: mapa
+- O mapa lê no máximo um pedaço de mundo por tick, só dos que o jogo já carregou, e guarda o desenho em arquivo do cliente. Rota calculada uma vez por objetivo e quando o jogador sai dela.

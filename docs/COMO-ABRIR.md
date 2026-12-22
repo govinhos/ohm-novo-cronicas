@@ -1,11 +1,11 @@
-# OHM — As Crônicas de Aevyr · versão 0.9.0-claude
+# OHM — As Crônicas de Aevyr · versão 0.9.1-claude
 
 Fatia jogável da Campanha: **menu → Novo jogo → abertura na carroça → criação do viajante → viagem e
 o ataque → despertar e tutorial → Rastejante de Sílex → luta contra o Devorador de Ecos → portão de Havenfall se abre → Q01 "Os nomes da estrada" → Q02 "Sem apagar a chama"**.
 
 ## O que você precisa
 - Minecraft Java **1.21.1** com **NeoForge 21.1.265** (a mesma versão do perfil `OHM-Camera-Teste`).
-- Obrigatório só um mod: `ohm-0.9.0-claude.jar` (pasta `dist/` do repositório). Os mods da seção "Mods opcionais" podem ser acrescentados ou retirados a qualquer momento; saves continuam valendo.
+- Obrigatório só um mod: `ohm-0.9.1-claude.jar` (pasta `dist/` do repositório). Os mods da seção "Mods opcionais" podem ser acrescentados ou retirados a qualquer momento; saves continuam valendo.
 - **Não deixe o `ohm-estrada-*.jar` na mesma pasta `mods`**: os dois usam o id `ohm` e o jogo não abre.
 
 ## Abrir pelo TLauncher (sem mexer nos perfis antigos)
@@ -19,6 +19,36 @@ clonado em `C:\Users\w-jr2\ohm-novo-cronicas`.
 3. Em `mods` deve haver só **um** jar `ohm-*.jar` (o mais novo).
 4. Memória: 4 GB (`-Xmx4G`) bastam; em 8 GB de RAM não passe de 5 GB.
 5. Mundos antigos continuam: ao entrar, a cidade de Havenfall é construída atrás do portão (alguns segundos na primeira entrada).
+
+## Novidades da 0.9.1 — A Guilda, a Arena e a Exploração (orientação 021)
+**Não precisa de mundo novo.** Cliente e servidor precisam ser 0.9.1 (protocolo 9). Na primeira entrada, o Pátio da Lanterna ganha
+fachada, trilha e placas. Guarde uma cópia do mundo antes: a 0.9.0 não conhece o mapa nem as marcas.
+
+| Ação | Tecla |
+|---|---|
+| Mapa grande: arrastar, aproximar, clicar num sinal para seguir, botão direito para pôr marca | **N** |
+| Guia da Lanterna (dentro do pátio: painel do exercício) | **H** |
+| Golpe de apoio, quando o anel dourado aparece perto da mira | **F** |
+
+- **Minimapa** no canto superior direito com a missão seguida embaixo. Em luta vira uma bússola. Some se JourneyMap, Xaero ou VoxelMap estiver instalado; opções no mapa grande.
+- **Missões:** o sinal sobre o NPC, o mapa, a HUD e o diário (ficha, **E** → Jornada) mostram o mesmo passo. No diário dá para escolher qual seguir.
+- **Bruma:** se você falou com Garrick antes de Hale, a égua continua como missão secundária.
+- **Apoio:** fale com Garrick e escolha aprender. Pode dispensar e rever depois, no Pátio ou no Guia.
+- **Povos:** altura e largura agora valem também em modo de combate. A colisão e a altura da visão continuam iguais para todos.
+
+**Arena do Criador** (painel do Pátio, aba "Montar encontro", ou comandos)
+
+| Comando | O que faz |
+|---|---|
+| `/ohm arena entrar [patio\|piso\|galeria]` | Abre a sala |
+| `/ohm arena invocar <boneco\|silex\|devorador\|javali> [1-3]` | Começa o encontro |
+| `/ohm arena golpe <0-5>` | Repete um golpe só (0 = luta normal) |
+| `/ohm arena fase <0-3>` | Trava a fase do Devorador (0 = luta inteira) |
+| `/ohm arena repetir` · `limpar` · `sair` | Recomeça, esvazia, devolve tudo como estava |
+
+Os comandos liberados para tudo pedem **o dono do mundo solo** (não precisa ligar trapaças) ou **operador nível 2** no servidor. Outros jogadores usam a
+Arena depois da Q02, perto do Pátio, só com criaturas já enfrentadas. Em modo **Criativo** os inimigos ignoram você: use Sobrevivência
+com a imunidade do painel. Nada ali rende experiência, item ou missão.
 
 ## Novidades da 0.9.0 — A Guilda da Lanterna (orientação 019)
 **Não precisa de mundo novo.** Quem terminou o prólogo na 0.8.0 usa **Continuar**, entra em Havenfall e espera alguns segundos: a manhã da
