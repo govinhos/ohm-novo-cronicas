@@ -24,3 +24,6 @@ Lição da 0.6.5.1 (Epic Fight). Sintoma: a espada da viagem atacava como soco. 
 
 ## Lição 0.7.2: estado no item
 - Papel de equipamento fica num componente do próprio item: acompanha o exemplar entre inventários e impede duplicação. Backpacked 3 tem espaço próprio e dispensa Curios.
+
+## Lição 0.9.0: tecla própria também cede
+- Ao entrar uma tecla nova, a do OHM é que muda se houver conflito com a escolha do jogador. Página de mod confirma publicação, não convivência: registre a diferença em `docs/MODS-<versão>.md`.

@@ -18,3 +18,6 @@ Consulte GPT/03-DIRECAO-ARTISTICA/IDENTIDADE.md e a prancha necessária em GPT/1
 
 ## Lição 0.7.2: estudo antes do desenho
 - Todo experimento visual registra em `GPT/10-ARTES-CONCEITUAIS/<versão>/`: referência, decisão de interação que ela inspira, desenho próprio e estados (foco, indisponível, compacto). Serifa e enfeites reutilizáveis em `client/ui/Serif`.
+
+## Referência permanente dos ataques
+- Siga `ohm-combate`, seção "Referência permanente". Azul, vermelho e âmbar, com as formas da 0.8.0, são reservados aos golpes. Espécie nova muda silhueta e matéria, não o código visual; cenário e interface não usam essas formas.

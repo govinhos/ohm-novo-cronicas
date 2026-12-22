@@ -13,7 +13,7 @@ criativas que ainda aguardam aprovação estão em `PROPOSTAS.md`.
 | NeoForge | 21.1.265 |
 | Java | 21 |
 | Mapeamentos | Mojang (mojmap) + Parchment 2024.11.17 |
-| Dependências de outros mods | nenhuma nesta fase (Epic Fight entra na próxima, ver "Roteiro") |
+| Dependências de outros mods | nenhuma obrigatória; Epic Fight 21.17.3.1 é opcional (`com.ohm.compat`) |
 
 O mod usa o id `ohm` e o pacote `com.ohm`. Por isso não pode ficar na mesma pasta `mods` do antigo
 `ohm-estrada`, que usa o mesmo id.
@@ -63,6 +63,7 @@ O mod usa o id `ohm` e o pacote `com.ohm`. Por isso não pode ficar na mesma pas
 | `hud/OhmHud` | HUD própria (doc 19), com cinco elementos: núcleo de vida (gema facetada, rastro de dano, clarão, brilho de cura, bordas vermelhas), núcleo de energia (antes do despertar mostra a inscrição), cinto de 9 espaços, 4 técnicas e faixa de vigor. Inclui também a barra do chefe, a barra do inimigo e o painel de objetivo. Esconde as barras do Minecraft dentro da campanha. |
 | `hud/Subtitles` | Falas e avisos com quebra de linha. |
 | `ficha/FichaScreen` | Ficha do viajante (tecla E). Os espaços são os do inventário do jogador, mas reposicionados enquanto a ficha está aberta, e voltam ao lugar ao fechar. |
+| **progress/** · **yard/** · **mount/** · `client/sky` · `client/ui` · `client/yard` | Progressão, Pátio da Lanterna, Bruma, luz da cidade e telas da Guilda. Mapa na seção 0.9.0, no fim deste arquivo. |
 | `AutoTest` | Ensaio automático completo (ver abaixo). Só roda com `-Dohm.autotest=true`. |
 
 ### Fluxo da campanha
@@ -1012,3 +1013,75 @@ para a 0.7.2 apaga a lança e a ponta do inventário: guarde uma cópia do mundo
 Mira nos dois ombros e encostado em parede; se a faixa vermelha termina onde a investida termina; se a pedra protege onde o anel
 some; se o Devorador se solta das coberturas; se a lança tem corpo no Epic Fight; F depois do aparo; quedas de quadros nos
 primeiros minutos do mundo novo. No `latest.log`: `[OHM] clareira`, `câmera de ombro`, `animações do Epic Fight`, `Relevo em volta`.
+
+## 0.9.0-claude — A Guilda da Lanterna (orientação GPT 019)
+
+**Validação:** revisão estática (leitura dos diffs, conferência de textos, referências e assinaturas) e **uma** compilação offline,
+que passou de primeira. Nenhum teste, cliente, servidor, renderização ou captura. Tudo abaixo está **escrito e compilado, sem
+confirmação em jogo**.
+
+### Correção da 0.8.0: lança de treino
+- **Não defendia:** causa confirmada no jar do Epic Fight 21.17.3.1: a guarda não tem animação para a categoria `spear`. A lança passou
+  para `longsword`, que tem, e manteve os próprios golpes.
+- **Alcance:** a causa exata do erro de contato **não foi provada**. O volume do golpe foi alongado até a ponta, a distância passou de 0,2
+  (padrão de quem não informa) para 1,0 (a da lança nativa), com até três alvos. Golpe anulado por falta de vigor agora sai no log.
+
+### Implementado
+| Sistema | Onde |
+|---|---|
+| Q01 e Q02, estado por personagem | `campaign/Guild`, anexo `ohm:guilda` |
+| Cidade viva: sala da Guilda, estábulo, elenco, rotina e quatro momentos do dia | `campaign/City`, `client/sky/CityLight`, `client/sky/Ambience` |
+| Nível de jornada, experiência por família, cinco graus | `progress/Progress`, `Mastery`, `Family`, anexo `ohm:maestria` |
+| Árvores de Espadas, Lanças e Viajante | `progress/Node`, `Arts`, `client/ficha/TreeView` |
+| Contra-ataque comum às armas | `combat/Counter` |
+| Pátio, boneco e relatório | `yard/*`, `client/yard/*` |
+| Guia da Lanterna (**H**) | `campaign/Guide`, `client/hud/GuideScreen` |
+| Bruma (**M**) | `mount/*`, `client/render/BrumaRenderer` |
+| Regiões | `campaign/Region` |
+
+- **Experiência:** vem do encontro resolvido, com chave única por personagem. Repetir, recarregar ou lutar no pátio não rende. Em
+  grupo, cada um recebe pela própria participação (dano e defesas), na família que estava na mão.
+- **Refazer:** em lugar seguro, com dois conjuntos guardados.
+- **Pátio:** a entrada copia o jogador para `ohm:patio_volta` antes de qualquer mudança; saída, queda ou reconexão devolvem a cópia.
+  As criaturas, sinais e lições são os da campanha. Não existe versão de treino de golpe.
+- **Referência permanente (decisão do criador, 22/12/2026):** o tutorial e a apresentação dos ataques da 0.8.0 valem para todo
+  inimigo futuro. Está em `ohm-combate` e é citada em `ohm-animacao-3d`, `ohm-arte` e `ohm-campanha`. `Lesson` não conhece mais
+  espécies: qualquer `Lesson.Attacker` pausa, e só param o atacante e quem persegue o leitor.
+
+### Parcial ou pendente
+- Trilhas do Viajante têm três nós cada; a orientação cita quatro.
+- Pátio só individual; sem convite para grupo.
+- Alforjes da Bruma são decoração, sem inventário.
+- Estrada para Merrow: só a saída, a barreira e o plano dos trechos em `Region`. Nada de Q03 em diante.
+- O guia indica o pátio por direção e distância na HUD; não há mapa.
+- Luz da cidade com shaders não foi conferida: um pacote pode ignorá-la.
+- Nenhum mod novo. Motivos em `docs/MODS-0.9.0.md`.
+
+### Saves
+Quem terminou o prólogo na 0.8.0 entra em Havenfall e a manhã da Q01 começa sozinha, no mesmo mundo. A cidade é completada uma vez, no
+traçado que o mundo já tem (6 a 9). Anexos novos: `guilda`, `maestria`, `patio_volta`. Protocolo de rede **8**: cliente e servidor
+juntos. **Voltar para a 0.8.0 perde maestria, Q01/Q02, a lança e a espada de treino emprestada:** guarde uma cópia do mundo antes.
+
+### Onde reaproveitar
+Família de arma: uma linha em `Family`, nós em `Node`, perfil em `Arms`; a aba aparece sozinha. Exercício: um valor em `Yard.Mode`.
+Tela: estender `client/ui/Folio`. Página do guia: um valor em `Guide.Page`. Montaria: outra `especie` no registro de `Mounts`.
+Texto: `tools/textos_090.py` + `tools/gen_lang.py`.
+
+### Decisão por skill
+- ohm-engenharia: o pátio copia o jogador inteiro antes de mudar algo, em vez de desfazer cada efeito na saída.
+- ohm-arte: estado do nó por forma e símbolo; estudos em `GPT/10-ARTES-CONCEITUAIS/0.9.0/ESTUDOS.md`.
+- ohm-cena: a manhã é curta, pode ser pulada e devolve o controle diante da porta azul.
+- ohm-animacao-3d: Bruma usa o modelo dos cavalos da caravana com passo e galope próprios.
+- ohm-combate: a árvore muda respostas já ensinadas, sem criar um quarto sinal de ataque.
+- ohm-campanha: o estado das missões é de cada personagem; a cidade é de todos e soma as consequências.
+- ohm-dialogo: a recompensa é gravada no fim da conversa; cair no meio repete a fala, nunca o prêmio.
+- ohm-mods: nenhum mod novo; um mod só entra se não duplicar tela, tecla ou regra já ensinada.
+- ohm-otimizacao: rotina e luz derivam de um relógio só; nada é simulado com a cidade descarregada.
+
+### Para observar na próxima partida
+1. Save da 0.8.0: a Q01 começa ao entrar em Havenfall? A porta da Guilda está livre?
+2. Lança: defende, apara o azul e acerta à distância que parece acertar?
+3. Garrick: a prova devolve vida, doses, armas e lugares ao sair? E ao fechar o jogo dentro do pátio?
+4. Bruma: chega andando, não trava em cerca, galope e fôlego?
+5. Fichas e telas com GUI grande.
+6. No `latest.log`: `[OHM] Havenfall completada`, `animações do Epic Fight`, avisos da lança.

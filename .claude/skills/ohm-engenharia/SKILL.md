@@ -14,3 +14,7 @@ Comece pelo sintoma e localize a menor cadeia de chamadas que o explica. Siga de
 - Sintoma: golpe fora do tempo depois de recarregar. Causa: o cliente subtraía o `tickCount` do servidor do próprio. Regra: envie número do estado, idade e pausa; cada lado conta com o próprio relógio a partir da chegada (`onSyncedDataUpdated`).
 - Sintoma: lente fora do lugar pedido. Causa: `ComputeCameraAngles` sai no começo de `Camera.setup`, que reposiciona a câmera depois. Regra: posicione em `ComputeFov`, com a câmera pronta e antes do recorte.
 - Reflexão em lista de nomes: a falta de um nome não desliga os outros gestos.
+
+## Lição 0.9.0
+- Lugar temporário (pátio, sonho, prova): copie o jogador inteiro para um anexo antes da primeira mudança e devolva a cópia em toda saída, inclusive reconexão. Não desfaça efeito por efeito.
+- Montaria guiada pelo cliente tem velocidade zero no servidor (`getDeltaMovement`). Decida galope ou parada no servidor pelo comando do cavaleiro ou pela diferença de posição.

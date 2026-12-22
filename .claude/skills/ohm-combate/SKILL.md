@@ -33,3 +33,15 @@ Consulte Journey para o encontro e a entidade para dano e estado. Use Rastejante
 - Animação do Epic Fight usada só como corpo de uma técnica também fere e cobra vigor. Marque o gesto como dirigido (`Arms.scripted`) e cancele o dano dela.
 - Erro defensivo só vale contra o golpe que o provocou: limite a janela ao começo do aviso.
 - Área (âmbar) usa `ohm:golpe_area`: a guarda não segura, a esquiva evita.
+
+## Referência permanente (decisão do criador, 22/12/2026)
+O tutorial de combate e a apresentação dos ataques da 0.8.0 foram aprovados. **Preserve-os e use-os como base de todo inimigo e chefe futuro.** Não crie um segundo sistema de sinais, de lição ou de defesa, e não mude o que já foi aprovado sem pedido dele.
+- **Sinal:** a criatura implementa `Cue.Source`; `client/render/Telegraph` desenha. Azul = aparar, vermelho = sair da linha, âmbar = abrigar-se ou esquivar. A forma repete o que a cor diz.
+- **Sincronização:** um relógio só, o estado do atacante, para corpo, sinal, som, lição e contato.
+- **Aprendizado:** implemente `Lesson.Attacker` (`restartWindup`, `sinceWindup`) e chame `Lesson.begin` cedo no preparo. Chefe que luta com o grupo sobrescreve `engages`.
+- **Defesa:** todo golpe passa por `combat/Strikes`.
+- **Pausa por encontro:** param o atacante e quem persegue o leitor. Participantes que não conheciam a cor leem juntos; o golpe recomeça na última resposta. Quem luta ao lado contra outra criatura não para.
+- **Pátio da Lanterna:** mesmas criaturas, sinais e lições (`Lesson.replay` mostra as cores de novo). Nunca faça uma versão de treino de um golpe.
+
+## Lição 0.9.0: categoria da arma decide se há guarda
+- Sintoma: a lança não defendia. Causa: a guarda do Epic Fight 21.17.3.1 não tem entrada para a categoria `spear`. Regra: arma que precisa defender usa categoria presente em `guardMotions` (sword, longsword, tachi, uchigatana, greatsword, axe) e guarda as animações próprias no estilo.

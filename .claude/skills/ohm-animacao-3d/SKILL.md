@@ -12,3 +12,6 @@ Em client/render procure DevoradorModel, RastejanteModel ou art/CarriageModel. L
 
 ## Lição 0.8.0
 - O fim do preparo precisa de uma parada legível: recolha a cabeça e segure nos últimos 28% antes do bote.
+
+## Referência permanente dos ataques
+- Siga `ohm-combate`, seção "Referência permanente". O corpo lê o mesmo `Cue` do sinal: preparo, parada legível e bote das criaturas da 0.8.0 são o padrão para toda espécie nova.

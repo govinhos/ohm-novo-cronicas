@@ -1,17 +1,17 @@
-# OHM — As Crônicas de Aevyr · versão 0.8.0-claude
+# OHM — As Crônicas de Aevyr · versão 0.9.0-claude
 
 Fatia jogável da Campanha: **menu → Novo jogo → abertura na carroça → criação do viajante → viagem e
-o ataque → despertar e tutorial → Rastejante de Sílex → luta contra o Devorador de Ecos → portão de Havenfall se abre → cidade viva para explorar**.
+o ataque → despertar e tutorial → Rastejante de Sílex → luta contra o Devorador de Ecos → portão de Havenfall se abre → Q01 "Os nomes da estrada" → Q02 "Sem apagar a chama"**.
 
 ## O que você precisa
 - Minecraft Java **1.21.1** com **NeoForge 21.1.265** (a mesma versão do perfil `OHM-Camera-Teste`).
-- Obrigatório só um mod: `ohm-0.8.0-claude.jar` (pasta `dist/` do repositório). Os mods da seção "Mods opcionais" podem ser acrescentados ou retirados a qualquer momento; saves continuam valendo.
+- Obrigatório só um mod: `ohm-0.9.0-claude.jar` (pasta `dist/` do repositório). Os mods da seção "Mods opcionais" podem ser acrescentados ou retirados a qualquer momento; saves continuam valendo.
 - **Não deixe o `ohm-estrada-*.jar` na mesma pasta `mods`**: os dois usam o id `ohm` e o jogo não abre.
 
 ## Abrir pelo TLauncher (sem mexer nos perfis antigos)
 A pasta do jogo já existe fora do OneDrive: `C:\Users\w-jr2\OHM-Claude-Campanha`
 (versions, libraries e assets copiados do OHM-Camera-Teste; o jar fica em `mods`).
-O código e o jar pronto ficam no repositório privado `govinhos/ohm-novo-cronicas` (pasta `dist`),
+O código e o jar pronto ficam no repositório `govinhos/ohm-novo-cronicas` (pasta `dist`),
 clonado em `C:\Users\w-jr2\ohm-novo-cronicas`.
 1. No TLauncher: engrenagem (Configurações) → **Pasta do jogo / Diretório** → `C:\Users\w-jr2\OHM-Claude-Campanha`.
    (Para voltar ao teste antigo, aponte de novo para `OHM-Camera-Teste`.)
@@ -19,6 +19,31 @@ clonado em `C:\Users\w-jr2\ohm-novo-cronicas`.
 3. Em `mods` deve haver só **um** jar `ohm-*.jar` (o mais novo).
 4. Memória: 4 GB (`-Xmx4G`) bastam; em 8 GB de RAM não passe de 5 GB.
 5. Mundos antigos continuam: ao entrar, a cidade de Havenfall é construída atrás do portão (alguns segundos na primeira entrada).
+
+## Novidades da 0.9.0 — A Guilda da Lanterna (orientação 019)
+**Não precisa de mundo novo.** Quem terminou o prólogo na 0.8.0 usa **Continuar**, entra em Havenfall e espera alguns segundos: a manhã da
+Q01 começa sozinha. Na primeira vez a cidade recebe a sala da Guilda e o estábulo. Cliente e servidor precisam ser 0.9.0 (protocolo 8).
+Guarde uma cópia do mundo antes de atualizar: voltar para a 0.8.0 perde o progresso novo.
+
+| Ação | Tecla |
+|---|---|
+| Guia da Lanterna (dentro do pátio: opções do exercício) | **H** |
+| Chamar ou dispensar Bruma, depois que Hale a entregar | **M** |
+| Troca, apoio, técnica, poção, ombro, mira travada | **C F G V Z** e a tecla de sempre, sem mudança |
+
+As duas teclas podem ser trocadas em Opções → Controles.
+
+**Ordem para jogar**
+1. **Q01:** depois da manhã, entre pela porta azul da Guilda e fale com **Serah**. Depois fale com **Garrick**, no pátio atrás da forja.
+   A sala muda conforme o que você fez com o ferido na estrada.
+2. **Bruma:** depois do registro, fale com **Hale** no estábulo.
+3. **Q02:** fale com Garrick de novo e aceite a prova. Mantenha a lanterna acesa. Fale com ele no fim para receber o resultado.
+4. **Árvores:** ficha (**E**) → aba **Técnicas**: Espadas, Lanças e Viajante (graus e experiência ficam em **Maestrias**). Cada técnica diz como executar, quanto custa e o que muda.
+   Refazer só em lugar seguro.
+5. **Pátio livre:** depois da Q02, Garrick abre os exercícios: boneco, azul, vermelho, dois juntos, Devorador inteiro ou por parte
+   e três desafios. Nada ali rende experiência e nada do que você gasta é perdido.
+
+**Lança de treino:** agora deve defender e alcançar até a ponta. Ainda precisa da sua confirmação em jogo.
 
 ## Novidades da 0.8.0 — A Estrada Além da Clareira (orientação 018)
 Saves continuam valendo. Cliente e servidor precisam ser 0.8.0 (protocolo de rede 7).

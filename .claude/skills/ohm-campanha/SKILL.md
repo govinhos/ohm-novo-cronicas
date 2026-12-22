@@ -18,3 +18,10 @@ Na próxima missão, aproveite a forma de registrar escolhas e retomar etapas. E
 ## Lição 0.8.0: progresso de cada um, cenário de todos
 - Barreira de lição aberta por um jogador fica aberta (`Passage.opened`); quem chega depois aprende sem fechar a estrada.
 - Geometria nova só em traçado novo (`Layout.LATEST`). Relevo grande cresce em fatias salvas, só em coluna virgem.
+
+## Referência permanente dos ataques
+- Siga `ohm-combate`, seção "Referência permanente". Missão nova apresenta cada golpe com sinal e lição já existentes, num encontro pequeno antes do difícil, e respeita os participantes de cada encontro.
+
+## Lição 0.9.0: capítulo novo em mundo antigo
+- Complete o cenário por versão própria (`City.CITY_VERSION`), no traçado que o mundo já tem. O gatilho da missão nasce de um fato salvo (`F_CITY_DONE`), não da cena que acabou de tocar.
+- Grave a etapa e a recompensa no fim da conversa, com chave única por personagem.

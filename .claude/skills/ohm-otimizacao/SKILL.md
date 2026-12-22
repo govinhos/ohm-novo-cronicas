@@ -12,3 +12,6 @@ Consulte client/Graphics e o chamador do efeito. Separe trabalho por quadro, por
 
 ## Lição 0.8.0
 - Sinais no chão: faça os raios contra blocos uma vez por tick e só anime por quadro. Estrutura desenhada bloco a bloco: guarde apenas a casca visível.
+
+## Lição 0.9.0
+- Rotina, som e luz de uma cidade saem de um relógio só, calculado sob demanda. Sem jogador perto, nada roda.

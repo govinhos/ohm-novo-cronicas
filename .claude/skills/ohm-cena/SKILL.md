@@ -30,3 +30,6 @@ Em Cinema e WorldFx procure o trecho da cena e seu gatilho em Journey. Abra apen
 ## Lição 0.8.0: prepare o lugar antes da cena
 - Esperar terreno dentro da cena alonga o plano. Mova o jogador durante uma tela que já é parada (o editor) e deixe na cena só a conferência, com véu curto e limite de tempo.
 - Forma gerada nos dois lados (Agulha) precisa da mesma semente em uma constante só (`SceneBuilder.NEEDLE_SEED`).
+
+## Lição 0.9.0: som reservado
+- `ANVIL_PLACE` agudo é o som do aparo. Ambiente, forja e interface não usam som que já ensina uma resposta de combate.
