@@ -1,0 +1,197 @@
+package com.ohm.creature;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.ohm.OhmMod;
+import com.ohm.entity.Javali;
+import com.ohm.net.Payloads;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
+import net.minecraft.util.GsonHelper;
+import net.minecraft.util.profiling.ProfilerFiller;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Espécies do OHM (0.9.2). Os originais estão aqui, com os números que a campanha já usava; se faltar arquivo, ou se ele
+ * vier errado, vale o original e o log diz o motivo. O servidor lê os arquivos e manda o resultado aos clientes, porque o
+ * sinal e o corpo contam os mesmos ticks.
+ *
+ * <p>Chefe da campanha ({@code devorador}) e Sílex do prólogo ficam travados: a cena e o ensino dependem dos tempos deles.</p>
+ */
+@EventBusSubscriber(modid = OhmMod.MOD_ID)
+public final class Creatures {
+    public static final String SILEX = "silex", SILEX_PROLOGUE = "silex_prologo", DEVOURER = "devorador", DEVOURER_YARD = "devorador_treino", BOAR = "javali";
+
+    private static final List<Species.Reward> FLINT = List.of(new Species.Reward("ohm:flint_plate", 1, 3, 1f),
+            new Species.Reward("ohm:sensory_crystal", 1, 1, 0.35f), new Species.Reward("ohm:vibrational_membrane", 1, 1, 0.25f));
+
+    private static final Map<String, Species> ORIGINAL = originals();
+    /** Espécies que aceitam arquivo. */
+    private static final java.util.Set<String> OPEN = java.util.Set.of(SILEX, DEVOURER_YARD);
+    private static volatile Map<String, Species> live = ORIGINAL;
+
+    private Creatures() {}
+
+    private static Map<String, Species> originals() {
+        Map<String, Species> m = new LinkedHashMap<>();
+        // Rastejante de Sílex (cânone 09).
+        put(m, new Species(SILEX, SILEX, 48, 80, 0.24, 28, List.of(), Species.Access.SEEN, FLINT, List.of(
+                Blow.of("mordida", Blow.Sign.BLUE, 2.0, 5, 40, 9, 3, 13),
+                Blow.of("investida", Blow.Sign.RED, 1.6, 9, 100, 17, 14, 24),
+                Blow.of("fratura", Blow.Sign.RING, 3.6, 7, 140, 22, 4, 30))));
+        // Os da estrada: aviso mais longo e dano menor (doc 006). A vida é dada por quem os põe em cena.
+        put(m, new Species(SILEX_PROLOGUE, SILEX, 48, 80, 0.24, 28, List.of(), Species.Access.SEEN, FLINT, List.of(
+                Blow.of("mordida", Blow.Sign.BLUE, 2.0, 3, 40, 18, 3, 13),
+                Blow.of("investida", Blow.Sign.RED, 1.6, 4, 100, 24, 14, 24),
+                Blow.of("fratura", Blow.Sign.RING, 3.6, 5, 140, 22, 4, 30))));
+        // Devorador de Ecos (docs 03 e 20): segunda linha de tempos a partir da Pressão.
+        Species boss = new Species(DEVOURER, DEVOURER, 150, 0, 0.24, 26, List.of(0.65f, 0.30f), Species.Access.BEATEN,
+                List.of(new Species.Reward("ohm:nucleo_eco", 1, 1, 1f)), List.of(
+                Blow.of("garra", Blow.Sign.COMMON, 5.2, 3, 0, 18, 6, 22, 18, 6, 14),
+                Blow.of("investida", Blow.Sign.RED, 0.6, 4, 0, 32, 26, 30, 28, 26, 26),
+                Blow.of("pulso", Blow.Sign.RING, 10, 5, 0, 54, 10, 20),
+                Blow.of("eco", Blow.Sign.FAN, 9, 2.5f, 0, 24, 40, 24),
+                Blow.of("gancho", Blow.Sign.BLUE, 5.2, 3.5f, 0, 20, 6, 24, 18, 6, 18)));
+        put(m, boss);
+        // A lembrança do Pátio: mesmos golpes, sem recompensa. É ela que os arquivos podem ajustar.
+        put(m, new Species(DEVOURER_YARD, DEVOURER, boss.health(), 0, boss.speed(), boss.territory(), boss.turns(), Species.Access.BEATEN, List.of(), boss.blows()));
+        // Javali do Sulco: os números continuam na própria classe, que o modelo também lê.
+        put(m, new Species(BOAR, BOAR, Javali.HEALTH, Javali.MAX_POSTURE, 0.25, 34, List.of(), Species.Access.SEEN, List.of(), List.of(
+                Blow.of("cabecada", Blow.Sign.COMMON, 1.3, Javali.DAMAGE[1], Javali.COOL[1], Javali.PREP_T[1], 4, Javali.OPENING[1]),
+                Blow.of("arado", Blow.Sign.RED, 0.9, Javali.DAMAGE[2], Javali.COOL[2], Javali.PREP_T[2], 17, Javali.OPENING[2]))));
+        return Map.copyOf(m);
+    }
+
+    private static void put(Map<String, Species> m, Species s) { m.put(s.id(), s); }
+
+    /** Perfil em vigor. Nome desconhecido é erro de código, então falha alto. */
+    public static Species of(String id) {
+        Species s = live.get(id);
+        if (s == null) throw new IllegalArgumentException("espécie desconhecida: " + id);
+        return s;
+    }
+
+    public static boolean exists(String id) { return ORIGINAL.containsKey(id); }
+
+    // ------------------------------------------------------------------ arquivos
+    /**
+     * Aplica um arquivo sobre o original. Campos aceitos: vida, postura, velocidade, territorio, fases (frações de vida) e
+     * golpes.&lt;id&gt;.{dano, alcance, espera, preparo[], recuperacao[]}. Valor fora do limite recusa o arquivo inteiro.
+     */
+    static Species read(Species base, JsonObject j) {
+        List<Float> turns = base.turns();
+        if (j.has("fases")) {
+            JsonArray a = GsonHelper.getAsJsonArray(j, "fases");
+            if (a.size() != turns.size()) throw new IllegalArgumentException("fases: esperadas " + turns.size());
+            List<Float> l = new ArrayList<>();
+            float last = 1;
+            for (JsonElement e : a) {
+                float v = e.getAsFloat();
+                if (!(v > 0 && v < last)) throw new IllegalArgumentException("fases: use frações de vida em ordem decrescente");
+                l.add(last = v);
+            }
+            turns = List.copyOf(l);
+        }
+        List<Blow> blows = new ArrayList<>(base.blows());
+        if (j.has("golpes")) for (var e : GsonHelper.getAsJsonObject(j, "golpes").entrySet()) {
+            int i = 0;
+            while (i < blows.size() && !blows.get(i).id().equals(e.getKey())) i++;
+            if (i == blows.size()) throw new IllegalArgumentException("golpe desconhecido: " + e.getKey());
+            JsonObject g = GsonHelper.convertToJsonObject(e.getValue(), e.getKey());
+            Blow b = blows.get(i);
+            String at = b.id() + ".";
+            int[] prep = beats(g, "preparo", b, true), rec = beats(g, "recuperacao", b, false);
+            List<Blow.Beat> beats = new ArrayList<>();
+            for (int k = 0; k < b.beats().size(); k++) beats.add(new Blow.Beat(prep[k], b.beats().get(k).active(), rec[k]));
+            blows.set(i, new Blow(b.id(), b.sign(), num(g, "alcance", b.reach(), b.reach() * 0.8, b.reach() * 1.25, at), (float) num(g, "dano", b.damage(), 0, 20, at),
+                    (int) num(g, "espera", b.cool(), 0, 600, at), List.copyOf(beats)));
+        }
+        return new Species(base.id(), base.page(), (float) num(j, "vida", base.health(), 1, 1000, ""),
+                base.posture() == 0 ? 0 : (float) num(j, "postura", base.posture(), 1, 500, ""), num(j, "velocidade", base.speed(), 0.05, 0.6, ""),
+                num(j, "territorio", base.territory(), 8, 48, ""), turns, base.access(), base.rewards(), List.copyOf(blows));
+    }
+
+    private static double num(JsonObject j, String key, double old, double min, double max, String at) {
+        if (!j.has(key)) return old;
+        double v = GsonHelper.getAsDouble(j, key);
+        if (!(v >= min && v <= max)) throw new IllegalArgumentException(at + key + ": " + v + " fora de " + min + " a " + max);
+        return v;
+    }
+
+    /** Um valor por fase. O preparo nunca cai abaixo de 60% do original: o aviso precisa caber, com a trava e a lição dentro dele. */
+    private static int[] beats(JsonObject g, String key, Blow b, boolean prep) {
+        int n = b.beats().size();
+        int[] out = new int[n];
+        JsonArray a = g.has(key) ? GsonHelper.getAsJsonArray(g, key) : null;
+        if (a != null && a.size() != n) throw new IllegalArgumentException(b.id() + "." + key + ": esperados " + n + " valores");
+        for (int i = 0; i < n; i++) {
+            int old = prep ? b.beats().get(i).prep() : b.beats().get(i).recover();
+            out[i] = a == null ? old : a.get(i).getAsInt();
+            int min = prep ? (int) Math.ceil(old * 0.6) : 4;
+            if (out[i] < min || out[i] > 200) throw new IllegalArgumentException(b.id() + "." + key + ": " + out[i] + " fora de " + min + " a 200");
+        }
+        return out;
+    }
+
+    private static final class Files extends SimpleJsonResourceReloadListener {
+        Files() { super(new Gson(), "criaturas"); }
+
+        @Override
+        protected void apply(Map<ResourceLocation, JsonElement> found, ResourceManager rm, ProfilerFiller prof) {
+            Map<String, Species> m = new LinkedHashMap<>(ORIGINAL);
+            source.clear();
+            found.forEach((id, e) -> {
+                if (!id.getNamespace().equals(OhmMod.MOD_ID)) return;
+                String k = id.getPath();
+                try {
+                    if (!OPEN.contains(k)) throw new IllegalArgumentException(ORIGINAL.containsKey(k) ? "espécie travada no código" : "espécie desconhecida");
+                    JsonObject j = GsonHelper.convertToJsonObject(e, k);
+                    m.put(k, read(ORIGINAL.get(k), j));
+                    source.put(k, j.toString());
+                } catch (RuntimeException ex) {
+                    OhmMod.LOGGER.warn("[OHM] criaturas/{}.json ignorado, vale o original: {}", k, ex.getMessage());
+                }
+            });
+            live = Map.copyOf(m);
+            OhmMod.LOGGER.info("[OHM] criaturas com perfil em arquivo: {}", source.keySet());
+        }
+    }
+
+    // ------------------------------------------------------------------ servidor → cliente
+    /** Arquivos aceitos, como texto: o cliente aplica sobre os mesmos originais. */
+    private static final Map<String, String> source = new java.util.concurrent.ConcurrentHashMap<>();
+
+    @SubscribeEvent
+    public static void listener(AddReloadListenerEvent event) { event.addListener(new Files()); }
+
+    @SubscribeEvent
+    public static void send(OnDatapackSyncEvent event) {
+        CompoundTag t = new CompoundTag();
+        source.forEach(t::putString);
+        event.getRelevantPlayers().forEach(p -> PacketDistributor.sendToPlayer(p, new Payloads.State("especies", t)));
+    }
+
+    /** No cliente. Num mundo solo o servidor é o mesmo processo e já deixou tudo pronto; repetir dá no mesmo. */
+    public static void receive(CompoundTag t) {
+        Map<String, Species> m = new LinkedHashMap<>(ORIGINAL);
+        for (String k : t.getAllKeys()) if (OPEN.contains(k)) try {
+            m.put(k, read(ORIGINAL.get(k), GsonHelper.parse(t.getString(k))));
+        } catch (RuntimeException ex) {
+            OhmMod.LOGGER.warn("[OHM] perfil de {} recebido com erro: {}", k, ex.getMessage());
+        }
+        live = Map.copyOf(m);
+    }
+}

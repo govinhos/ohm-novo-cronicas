@@ -36,24 +36,22 @@ import net.minecraft.world.phys.Vec3;
  * Três golpes legíveis pelo corpo (Mordida, Investida, Fratura), postura com janela de
  * quebra e uma ripostada, carapaça frontal resistente e membrana exposta após colidir.
  */
-public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.Attacker, com.ohm.combat.Cue.Source, com.ohm.combat.Poised {
+public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.Attacker, com.ohm.combat.Cue.Source, com.ohm.combat.Poised, com.ohm.creature.Studied {
     // estados
     public static final int IDLE = 0, STALK = 1, PREP = 2, ACTIVE = 3, RECOVER = 4, STUNNED = 5, BROKEN = 6, HOME = 7, FLEE = 8, EMERGE = 9;
     /** Doc 006: 2–3 s saindo de baixo da estrada (sulco, seixos, cristais, barriga arrastando). */
     public static final int EMERGE_TICKS = 50;
     // golpes
     public static final int NONE = 0, BITE = 1, CHARGE = 2, FRACTURE = 3;
-    /** prep, ativo, recuperação, recarga (ticks) — doc 09 arredondado para 20 t/s. */
-    private static final int[][] TIMING = {{0, 0, 0, 0}, {9, 3, 13, 40}, {17, 14, 24, 100}, {22, 4, 30, 140}};
-    private static final float[] DAMAGE = {0, 5, 9, 7};
     /**
-     * Prólogo (os dois da curva, doc 006): mesma vida (26/30), dano menor e aviso mais longo.
-     * Mordida 3 com 0,8 s de aviso; investida 4 com 1,2 s. Depois de errar, uma pausa extra para o contra-ataque.
+     * 0.9.2: tempos, dano, alcance, vida e postura vêm do perfil ({@link com.ohm.creature.Creatures}). Os dois da curva e os
+     * jovens usam o perfil do prólogo (doc 006): mesmos golpes, aviso mais longo, dano menor e uma pausa extra quando erram.
      */
-    private static final int[][] TIMING_P = {{0, 0, 0, 0}, {18, 3, 13, 40}, {24, 14, 24, 100}, {22, 4, 30, 140}};
-    private static final float[] DAMAGE_P = {0, 3, 4, 5};
+    @Override
+    public com.ohm.creature.Species species() {
+        return com.ohm.creature.Creatures.of(prologue() ? com.ohm.creature.Creatures.SILEX_PROLOGUE : com.ohm.creature.Creatures.SILEX);
+    }
     private static final int MISS_PAUSE = 14;
-    public static final float MAX_POSTURE = 80;
     private static final int STUN_TICKS = 40, BREAK_TICKS = 30;
 
     private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(Rastejante.class, EntityDataSerializers.INT);
@@ -134,7 +132,10 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
         setPersistenceRequired();
     }
 
-    @Override public float maxPosture() { return MAX_POSTURE; }
+    @Override public float maxPosture() { return species().posture(); }
+    @Override public int showing() { int s = state(); return s == PREP || s == ACTIVE ? attack() : NONE; }
+    @Override public boolean opened() { return exposed(); }
+    @Override public boolean present() { return !held && !isInvisible() && state() != EMERGE; }
     @Override public void postureRegen(float perTick) { regen = perTick; }
     @Override public boolean roused() { int s = state(); return s != IDLE && s != HOME && s != FLEE; }
 
@@ -239,11 +240,12 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
     public Rastejante(EntityType<? extends Rastejante> type, Level level) {
         super(type, level);
         this.xpReward = 8;
+        if (!level.isClientSide) species().shape(this);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
         return PathfinderMob.createMobAttributes()
-                .add(Attributes.MAX_HEALTH, 48)
+                .add(Attributes.MAX_HEALTH, 48) // o perfil decide no nascimento (Species.shape)
                 .add(Attributes.MOVEMENT_SPEED, 0.24)
                 .add(Attributes.ATTACK_DAMAGE, 5)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.5)
@@ -304,24 +306,20 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
             case 2 -> {
                 double done = s == ACTIVE ? Math.min(activeOf(a), age - prep) * CHARGE_SPEED : 0; // a faixa encurta enquanto ele corre
                 yield new com.ohm.combat.Cue(id, com.ohm.combat.Cue.Kind.RED, age, prep, age >= prep - CHARGE_LOCK, getYRot(),
-                        getPosition(pt), activeOf(a) * CHARGE_SPEED + 1.6 - done, 1.0, prep + activeOf(a));
+                        getPosition(pt), activeOf(a) * CHARGE_SPEED + species().reach(CHARGE) - done, 1.0, prep + activeOf(a));
             }
-            default -> new com.ohm.combat.Cue(id, com.ohm.combat.Cue.Kind.AMBER_RING, age, prep, true, getYRot(), position().add(0, 1.2, 0), 3.6, 0, prep + 1);
+            default -> new com.ohm.combat.Cue(id, com.ohm.combat.Cue.Kind.AMBER_RING, age, prep, true, getYRot(), position().add(0, 1.2, 0), species().reach(FRACTURE), 0, prep + 1);
         };
     }
 
     @Override public double[] jaw() { return new double[] {0.62, 1.25, 0.42}; }
     @Override public double[] back() { return new double[] {1.15, 1.0}; }
-    public static int prepTicks(int attack) { return TIMING[attack][0]; }
-    public static int activeTicks(int attack) { return TIMING[attack][1]; }
-    public static int recoverTicks(int attack) { return TIMING[attack][2]; }
     public boolean exposed() { int s = state(); return s == STUNNED || s == BROKEN; }
     public boolean prologue() { return entityData.get(PROLOGUE); }
-    private int[] t(int attack) { return (prologue() ? TIMING_P : TIMING)[attack]; }
-    private float dmg(int attack) { return (prologue() ? DAMAGE_P : DAMAGE)[attack]; }
-    public int prepOf(int attack) { return t(attack)[0]; }
-    public int activeOf(int attack) { return t(attack)[1]; }
-    public int recoverOf(int attack) { return t(attack)[2] + (missed ? MISS_PAUSE : 0); }
+    private float dmg(int attack) { return species().damage(attack); }
+    public int prepOf(int attack) { return species().beat(attack, 0).prep(); }
+    public int activeOf(int attack) { return species().beat(attack, 0).active(); }
+    public int recoverOf(int attack) { return species().beat(attack, 0).recover() + (missed ? MISS_PAUSE : 0); }
     /** Quanto ainda está sob a estrada (0 inteiro fora, 1 todo enterrado), para o renderizador. */
     public float buried(float pt) {
         if (isInvisible()) return 1;
@@ -395,7 +393,7 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
         if (sinceHit > 60 && posture() > 0 && state() != BROKEN) {
             entityData.set(POSTURE, Math.max(0, posture() - regen)); // 6/s
         }
-        if (prey != null && (!prey.isAlive() || distanceTo(prey) > 28 || (prey instanceof Player p && (p.isCreative() || p.isSpectator())))) {
+        if (prey != null && (!prey.isAlive() || distanceTo(prey) > species().territory() || (prey instanceof Player p && (p.isCreative() || p.isSpectator())))) {
             prey = null;
         }
         switch (state()) {
@@ -405,7 +403,7 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
             case ACTIVE -> active();
             case RECOVER -> { if (stateTime >= recoverOf(attack())) { missed = false; enter(STALK, NONE); } }
             case STUNNED -> { if (stateTime >= STUN_TICKS) enter(RECOVER, attack()); }
-            case BROKEN -> { if (stateTime >= BREAK_TICKS) { entityData.set(POSTURE, MAX_POSTURE * 0.4f); enter(STALK, NONE); } }
+            case BROKEN -> { if (stateTime >= BREAK_TICKS) { entityData.set(POSTURE, maxPosture() * 0.4f); enter(STALK, NONE); } }
             case HOME -> goingHome();
             case FLEE -> fleeing();
             case EMERGE -> emerging();
@@ -490,7 +488,7 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
     private void start(int attack) {
         getNavigation().stop();
         enter(PREP, attack);
-        cooldown[attack] = t(attack)[3];
+        cooldown[attack] = species().blow(attack).cool();
         entityData.set(SIGN, blue(attack) ? 1 : attack == CHARGE ? 2 : attack == FRACTURE ? 3 : 0);
         if (prey != null) faceTowards(prey.position());
         switch (attack) {
@@ -510,7 +508,7 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
 
     private void prep() {
         int a = attack();
-        int left = t(a)[0] - stateTime, sign = entityData.get(SIGN);
+        int left = prepOf(a) - stateTime, sign = entityData.get(SIGN);
         // Acompanha o alvo até a trava; depois dela a direção é a que a faixa mostra.
         boolean locked = a == CHARGE && left < CHARGE_LOCK;
         if (prey != null && !locked) faceTowards(prey.position());
@@ -531,7 +529,7 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
             sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ground.isAir() ? Blocks.STONE.defaultBlockState() : ground),
                     getX(), getY() + 0.1, getZ(), 12, 1.4, 0.05, 1.4, 0.05);
         }
-        if (stateTime >= t(a)[0]) {
+        if (stateTime >= prepOf(a)) {
             if (a == CHARGE) {
                 float r = getYRot() * Mth.DEG_TO_RAD;
                 chargeDir = new Vec3(-Mth.sin(r), 0, Mth.cos(r));
@@ -547,7 +545,7 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
         int a = attack();
         switch (a) {
             case BITE -> {
-                if (!hitThisAttack) hitInFront(2.0, 70, dmg(BITE), 0.4);
+                if (!hitThisAttack) hitInFront(species().reach(BITE), 70, dmg(BITE), 0.4);
             }
             case FRACTURE -> {
                 if (stateTime == 1) {
@@ -557,8 +555,8 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
                         sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ground.isAir() ? Blocks.STONE.defaultBlockState() : ground),
                                 getX(), getY() + 0.2, getZ(), 60, 2.0, 0.2, 2.0, 0.15);
                     }
-                    for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(3.0, 1.0, 3.0), e -> e != this && !(e instanceof Rastejante))) {
-                        if (e.distanceTo(this) > 3.6 || !e.onGround() || e instanceof Survivor) continue;
+                    for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(species().reach(FRACTURE), 1.0, species().reach(FRACTURE)), e -> e != this && !(e instanceof Rastejante))) {
+                        if (e.distanceTo(this) > species().reach(FRACTURE) || !e.onGround() || e instanceof Survivor) continue;
                         // 0.8.0: golpe de área (âmbar): a guarda não segura, a esquiva no contato evita.
                         if (e instanceof ServerPlayer sp) {
                             if (com.ohm.combat.Strikes.rolledThrough(sp)) continue;
@@ -576,7 +574,7 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
                 setDeltaMovement(v.x, getDeltaMovement().y, v.z);
                 chargeTravel++;
                 if (tickCount % 3 == 0) playSound(OhmSounds.CRAWLER_STEP.get(), 1.0f, 1.3f);
-                if (!hitThisAttack && hitInFront(1.6, 80, dmg(CHARGE), 1.1)) playSound(OhmSounds.CRAWLER_CHARGE_HIT.get(), 1.4f, 1.0f);
+                if (!hitThisAttack && hitInFront(species().reach(CHARGE), 80, dmg(CHARGE), 1.1)) playSound(OhmSounds.CRAWLER_CHARGE_HIT.get(), 1.4f, 1.0f);
                 if (horizontalCollision && chargeTravel > 2) {
                     // colisão com parede: atordoado, membrana dorsal exposta
                     setDeltaMovement(Vec3.ZERO);
@@ -590,7 +588,7 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
             }
             default -> { }
         }
-        if (stateTime >= t(a)[1]) {
+        if (stateTime >= activeOf(a)) {
             if (a == CHARGE) setDeltaMovement(getDeltaMovement().multiply(0.2, 1, 0.2));
             boolean miss = !hitThisAttack && a != FRACTURE;
             if (a == CHARGE && prologue() && sidestepped()) {
@@ -627,7 +625,7 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
                         case PARRIED -> {
                             com.ohm.combat.Vigor.restore(sp, 8);
                             if (young) com.ohm.campaign.Tutorial.demonstrated(sp, this, 1);
-                            addPosture(young ? MAX_POSTURE : 40); // no jovem o aparo parte a placa frontal de uma vez
+                            addPosture(young ? maxPosture() : 40); // no jovem o aparo parte a placa frontal de uma vez
                             if (state() != BROKEN) { enter(RECOVER, BITE); missed = true; }
                             return true;
                         }
@@ -682,9 +680,8 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
             if (state() == STUNNED) mult = 1.75f;                // membrana exposta
             else if (frontal && state() != BROKEN) mult = 0.60f; // carapaça frontal
             ItemStack held = le.getMainHandItem();
-            if (held.is(OhmItems.ESPADA_VIAGEM.get())) posture = 8f;
-            else if (com.ohm.combat.Arms.PRACTICE.is(held)) posture = 8f;
-            else if (com.ohm.combat.Arms.LANCE.is(held)) posture = 7f;
+            var arm = com.ohm.combat.Arms.of(held);
+            if (arm != null) posture = arm.posture();
             if (source.getDirectEntity() == le && le instanceof ServerPlayer sp && !calm && !passive) {
                 prey = sp;
                 if (state() == IDLE || state() == HOME) enter(STALK, NONE);
@@ -759,8 +756,8 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
         if (state() == BROKEN || level().isClientSide) return;
         sinceHit = 0;
         float p = posture() + amount;
-        if (p >= MAX_POSTURE) {
-            entityData.set(POSTURE, MAX_POSTURE);
+        if (p >= maxPosture()) {
+            entityData.set(POSTURE, maxPosture());
             riposteUsed = false;
             getNavigation().stop();
             setDeltaMovement(Vec3.ZERO);

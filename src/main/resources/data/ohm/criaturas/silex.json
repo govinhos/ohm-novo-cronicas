@@ -1,0 +1,11 @@
+{
+  "vida": 48,
+  "postura": 80,
+  "velocidade": 0.24,
+  "territorio": 28,
+  "golpes": {
+    "mordida": { "dano": 5, "alcance": 2.0, "espera": 40, "preparo": [9], "recuperacao": [13] },
+    "investida": { "dano": 9, "alcance": 1.6, "espera": 100, "preparo": [17], "recuperacao": [24] },
+    "fratura": { "dano": 7, "alcance": 3.6, "espera": 140, "preparo": [22], "recuperacao": [30] }
+  }
+}

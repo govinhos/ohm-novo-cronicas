@@ -400,8 +400,7 @@ public final class Yard {
                 else if (!alive && ++s.respawn >= 20) { s.respawn = 0; crawler(s, lvl, 0, 6, 0); }
             }
             case BOSS_P1, BOSS_P2 -> {
-                float stop = Devorador.MAX_HP * (m == Mode.BOSS_P1 ? Devorador.PRESSURE_AT : Devorador.DESPAIR_AT);
-                if (!alive || s.foes.get(0).getHealth() < stop) end(sp, true);
+                if (!alive || s.foes.get(0) instanceof Devorador d && d.getHealth() < d.turnAt(m == Mode.BOSS_P1 ? 1 : 2)) end(sp, true);
             }
             default -> { if (!alive) end(sp, true); }
         }
@@ -439,7 +438,7 @@ public final class Yard {
         CompoundTag keep = t.copy();
         keep.remove("anterior");
         s.before = keep;
-        if (s.spec.mode == Mode.ARENA && s.setup().creature() == Arena.Creature.JAVALI) Guild.met(sp, "javali");
+        if (s.spec.mode == Mode.ARENA && s.setup().creature().species() != null) com.ohm.creature.Bestiary.trained(sp, s.setup().creature().species());
         PacketDistributor.sendToPlayer(sp, new Payloads.State("relatorio", t));
         if (won && s.spec.mode.trial()) Guild.trialDone(sp);
     }

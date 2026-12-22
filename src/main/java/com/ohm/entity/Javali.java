@@ -40,7 +40,7 @@ import net.minecraft.world.phys.Vec3;
  * <p>Usa os sistemas da 0.8.0 sem exceção: {@link Cue} (faixa vermelha), {@link Lesson} (pausa da primeira vez),
  * {@link Strikes} (resposta) e {@link Vigor}. O corpo é baixo, então a faixa é medida na altura dele.</p>
  */
-public class Javali extends PathfinderMob implements Lesson.Attacker, Cue.Source, Poised {
+public class Javali extends PathfinderMob implements Lesson.Attacker, Cue.Source, Poised, com.ohm.creature.Studied {
     public static final int IDLE = 0, STALK = 1, PREP = 2, ACTIVE = 3, RECOVER = 4, STUNNED = 5, BROKEN = 6;
     public static final int NONE = 0, BUTT = 1, PLOUGH = 2;
     public static final int[] PREP_T = {0, 16, 26}, OPENING = {0, 16, 24};
@@ -49,8 +49,9 @@ public class Javali extends PathfinderMob implements Lesson.Attacker, Cue.Source
     public static final double RANGE = 9;
     private static final double SPEED = 0.62, HALF = 0.85;
     private static final int BUTT_ACTIVE = 4, RUN_MAX = (int) Math.ceil(RANGE / SPEED) + 2, BREAK_TICKS = 34;
-    private static final int[] COOL = {0, 34, 70};
-    private static final float[] DAMAGE = {0, 5, 10};
+    public static final int[] COOL = {0, 34, 70};
+    public static final float[] DAMAGE = {0, 5, 10};
+    public static final float HEALTH = 72;
     /** Alturas da faixa: acima do degrau que ele sobe e no alto do dorso. */
     private static final double[] HEIGHTS = {1.1, 1.4};
     public static final float MAX_POSTURE = 90;
@@ -76,7 +77,7 @@ public class Javali extends PathfinderMob implements Lesson.Attacker, Cue.Source
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return PathfinderMob.createMobAttributes().add(Attributes.MAX_HEALTH, 72).add(Attributes.MOVEMENT_SPEED, 0.25)
+        return PathfinderMob.createMobAttributes().add(Attributes.MAX_HEALTH, HEALTH).add(Attributes.MOVEMENT_SPEED, 0.25)
                 .add(Attributes.ATTACK_DAMAGE, 5).add(Attributes.KNOCKBACK_RESISTANCE, 0.7).add(Attributes.FOLLOW_RANGE, 32)
                 .add(Attributes.ARMOR, 2).add(Attributes.STEP_HEIGHT, 1.0);
     }
@@ -101,6 +102,9 @@ public class Javali extends PathfinderMob implements Lesson.Attacker, Cue.Source
     @Override public float posture() { return entityData.get(POSTURE); }
     @Override public float maxPosture() { return MAX_POSTURE; }
     @Override public boolean exposed() { int s = state(); return s == STUNNED || s == BROKEN; }
+    @Override public com.ohm.creature.Species species() { return com.ohm.creature.Creatures.of(com.ohm.creature.Creatures.BOAR); }
+    @Override public int showing() { int s = state(); return s == PREP || s == ACTIVE ? attack() : NONE; }
+    @Override public boolean opened() { return exposed(); }
     @Override public boolean roused() { return state() != IDLE; }
     @Override public void postureRegen(float perTick) { regen = perTick; }
 
@@ -328,7 +332,8 @@ public class Javali extends PathfinderMob implements Lesson.Attacker, Cue.Source
             double front = Cue.dir(getYRot()).dot(to);
             if (exposed()) mult = front < 0.5 ? 1.6f : 1.25f; // aberto: o flanco rende mais
             else if (front > 0.6) mult = 0.75f;               // testa dura
-            if (Arms.of(sp.getMainHandItem()) != null) posture = Arms.LANCE.is(sp.getMainHandItem()) ? 7 : 8;
+            Arms.Profile arm = Arms.of(sp.getMainHandItem());
+            if (arm != null) posture = arm.posture();
             if (!passive && prey == null) { prey = sp; if (state() == IDLE) enter(STALK, NONE); }
         }
         sinceHit = 0;

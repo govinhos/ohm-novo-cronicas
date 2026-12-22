@@ -355,7 +355,7 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
             case Devorador.WINDUP -> {
                 // 0.6.5 (doc 011 §2, pranchas gestos/devorador/luta): o aviso dura o mesmo que no servidor.
                 // Antecipação (o peso vai para trás), carga e um tremor de esforço no fim: lê-se pela silhueta.
-                float len = Math.max(1, Devorador.prepOf(atk, p2));
+                float len = Math.max(1, e.prepOf(atk, p2));
                 float u = Mth.clamp(t / len, 0, 1);
                 k = ease(u);
                 float strain = u > 0.75f ? Mth.sin(ageInTicks * 2.4f) * (u - 0.75f) * 0.25f : 0; // músculos no limite
@@ -441,7 +441,7 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
                 }
             }
             case Devorador.ACTIVE -> {
-                float len = Math.max(1, Devorador.activeOf(atk, p2));
+                float len = Math.max(1, e.activeOf(atk, p2));
                 float u = Mth.clamp(t / len, 0, 1);
                 if (atk == Devorador.CLAW) {
                     // Contato: o gancho desce no mesmo arco do dano em ~3 ticks, com o tórax indo junto e um tranco.

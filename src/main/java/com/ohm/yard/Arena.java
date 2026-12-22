@@ -8,9 +8,10 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.ohm.OhmMod;
 import com.ohm.campaign.City;
 import com.ohm.campaign.Guild;
-import com.ohm.campaign.Journey;
-import com.ohm.campaign.JourneyData;
 import com.ohm.campaign.Layout;
+import com.ohm.creature.Bestiary;
+import com.ohm.creature.Creatures;
+import com.ohm.creature.Species;
 import com.ohm.entity.Devorador;
 import com.ohm.entity.Javali;
 import com.ohm.entity.Rastejante;
@@ -49,10 +50,15 @@ import java.util.Locale;
 public final class Arena {
     /** Espécies que existem no jogo. Só acrescente no fim: o ordinal viaja no pedido. */
     public enum Creature {
-        BONECO(3, 0, 1), SILEX(3, 3, 1), DEVORADOR(1, 5, 3), JAVALI(3, 2, 1);
-        /** Quantos cabem na sala, quantos golpes se repetem e quantas fases tem. */
-        public final int max, attacks, phases;
-        Creature(int max, int attacks, int phases) { this.max = max; this.attacks = attacks; this.phases = phases; }
+        BONECO(3, null), SILEX(3, Creatures.SILEX), DEVORADOR(1, Creatures.DEVOURER_YARD), JAVALI(3, Creatures.BOAR);
+        /** Quantos cabem na sala. */
+        public final int max;
+        private final String profile;
+        Creature(int max, String profile) { this.max = max; this.profile = profile; }
+        /** Perfil da espécie (0.9.2): golpes que se repetem, fases e acesso saem dele. Nulo no boneco. */
+        public Species species() { return profile == null ? null : Creatures.of(profile); }
+        public int attacks() { return profile == null ? 0 : Math.min(5, species().blows().size()); } // o pedido leva até 5
+        public int phases() { return profile == null ? 1 : species().phases(); }
         public String id() { return name().toLowerCase(Locale.ROOT); }
     }
 
@@ -85,7 +91,7 @@ public final class Arena {
         }
 
         public Setup fit() {
-            int n = Math.max(1, Math.min(creature.max, count)), f = phase > creature.phases || creature.phases == 1 ? 0 : phase;
+            int n = Math.max(1, Math.min(creature.max, count)), f = phase > creature.phases() || creature.phases() == 1 ? 0 : phase;
             // O pulso do Devorador precisa de pedra para se abrigar; o piso seco não tem nenhuma.
             Terrain t = creature == Creature.DEVORADOR && terrain == Terrain.PISO ? Terrain.PATIO : terrain;
             return new Setup(creature, n, t, f, passive, immune, posture);
@@ -108,20 +114,14 @@ public final class Arena {
 
     /** O jogador comum monta encontros só com o que já enfrentou na campanha. */
     public static boolean known(ServerPlayer sp, Creature c) {
-        JourneyData j = Journey.data(sp);
-        return switch (c) {
-            case BONECO -> true;
-            case SILEX -> j.crawlerResolved();
-            case DEVORADOR -> j.has(JourneyData.F_BOSS_DEFEATED);
-            case JAVALI -> Guild.knows(sp, "javali");
-        };
+        return c.species() == null || Bestiary.trains(sp, c.species());
     }
 
     /** Porta única do painel e dos comandos. Devolve a chave do motivo da recusa, ou nulo se o encontro começou. */
     static String request(ServerPlayer sp, Yard.Spec spec, boolean empty) {
         if (sp.level().dimension() != Layout.ELDHOLLOW) return "ohm.arena.fora";
         Setup s = Setup.unpack(spec.extra());
-        if (s == null || spec.repeat() > s.creature.attacks) return "ohm.arena.invalido";
+        if (s == null || spec.repeat() > s.creature.attacks()) return "ohm.arena.invalido";
         if (!creator(sp)) {
             if (Guild.q2(sp) < 2) return "ohm.arena.fechada";
             if (!Yard.in(sp) && !City.nearYard(sp)) return "ohm.patio.longe";
@@ -175,7 +175,7 @@ public final class Arena {
         if (a.creature == Creature.BONECO) return false;
         if (!alive) return true;
         if (a.creature != Creature.DEVORADOR || a.phase == 0 || a.phase == 3) return false;
-        return s.foes.get(0).getHealth() < Devorador.MAX_HP * (a.phase == 1 ? Devorador.PRESSURE_AT : Devorador.DESPAIR_AT);
+        return s.foes.get(0) instanceof Devorador d && d.getHealth() < d.turnAt(a.phase);
     }
 
     // ------------------------------------------------------------------ porteira de treino
@@ -324,7 +324,7 @@ public final class Arena {
                     int n = IntegerArgumentType.getInteger(c, "numero");
                     return change(c, s -> {
                         Setup a = Setup.unpack(s.extra());
-                        return a == null || n > a.creature.phases || a.creature.phases == 1 && n > 0 ? null
+                        return a == null || n > a.creature.phases() || a.creature.phases() == 1 && n > 0 ? null
                                 : with(s, new Setup(a.creature, a.count, a.terrain, n, a.passive, a.immune, a.posture));
                     });
                 })))

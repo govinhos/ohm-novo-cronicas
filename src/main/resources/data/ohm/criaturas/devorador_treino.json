@@ -1,0 +1,13 @@
+{
+  "vida": 150,
+  "velocidade": 0.24,
+  "territorio": 26,
+  "fases": [0.65, 0.30],
+  "golpes": {
+    "garra": { "dano": 3, "alcance": 5.2, "preparo": [18, 18], "recuperacao": [22, 14] },
+    "investida": { "dano": 4, "alcance": 0.6, "preparo": [32, 28], "recuperacao": [30, 26] },
+    "pulso": { "dano": 5, "alcance": 10, "preparo": [54], "recuperacao": [20] },
+    "eco": { "dano": 2.5, "alcance": 9, "preparo": [24], "recuperacao": [24] },
+    "gancho": { "dano": 3.5, "alcance": 5.2, "preparo": [20, 18], "recuperacao": [24, 18] }
+  }
+}
