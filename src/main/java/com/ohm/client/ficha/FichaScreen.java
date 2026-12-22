@@ -37,12 +37,14 @@ import java.util.List;
  */
 public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
     // 0.6.5: marcadores laterais. 0.6.5.1 (doc 012 P1): aba Equipamentos explícita, com os espaços reais.
-    private static final String[] TABS = {"equipamentos", "povo", "atributos", "tecnicas", "jornada", "teclas"};
-    private static final int T_EQUIP = 0, T_JORNADA = 4, T_TECLAS = 5;
+    private static final String[] TABS = {"equipamentos", "maestrias", "tecnicas", "jornada", "guia", "povo", "teclas"};
+    private static final int T_EQUIP = 0, T_MAESTRIAS = 1, T_TECNICAS = 2, T_JORNADA = 3, T_GUIA = 4, T_POVO = 5, T_TECLAS = 6;
     /** Tela estreita (GUI grande): abas no alto e uma página de cada vez (texto OU equipamento), nada sai da tela. */
     private boolean compact;
     private static final int RIGHT = 174, GAP = 6, TAB_W = 58, TAB_H = 18;
     private net.minecraft.client.gui.components.Button replay, controls, lessons;
+    /** 0.9.0 (doc 019): árvores de técnicas, na área larga. */
+    private final TreeView trees = new TreeView();
     /** 0.7.2 (doc 017): papel de arma sendo escolhido (0 = nenhum); o próximo clique numa arma da bolsa o preenche. */
     private int arming;
     /** 0.6.7 (doc 014 §1): linhas da aba atual, foco (mouse ou setas), rolagem do conteúdo e área recortada. */
@@ -105,7 +107,7 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
 
     /** 0.7.0 (doc 015 §4): Teclas ocupa toda a área útil, sem personagem nem bolsa. */
     private boolean wide() {
-        return tab == T_TECLAS;
+        return tab == T_TECLAS || tab == T_TECNICAS;
     }
 
     private int listW() {
@@ -152,6 +154,8 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
                 b -> minecraft.setScreen(com.ohm.client.hud.LessonScreen.review(this)))
                 .bounds(leftPos + 8, fy, PANEL - 16, 18).build());
         replay.visible = controls.visible = lessons.visible = false;
+        trees.init(this::addRenderableWidget, leftPos + 8, topPos + 26, imageWidth - 16, imageHeight - 34);
+        trees.visible(tab == T_TECNICAS);
         inventoryLabelX = -9999;
         layoutSlots();
     }
@@ -296,6 +300,7 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
         // 0.7.0: o título fica dentro da margem do painel (cabeçalho da aba); nada desenhado fora do quadro.
         tabs(g, x, y);
         tip = null;
+        trees.visible(tab == T_TECNICAS);
         if (showInv) { inventoryView(g, x, y); sockets(g, mouseX, mouseY); }
         if (!showPanel) {
             replay.visible = controls.visible = lessons.visible = false;
@@ -307,7 +312,7 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
         g.fill(tx, y + 21, x + listW() + 12, y + 22, RULE);
         replay.visible = tab == T_JORNADA;
         controls.visible = tab == T_TECLAS;
-        lessons.visible = tab == 3;
+        lessons.visible = tab == T_MAESTRIAS;
         boolean footer = replay.visible || controls.visible || lessons.visible;
         // Rodapé fixo para ações; acima dele, o painel de detalhe do foco; o resto é a lista, recortada e rolável.
         int bottom = y + imageHeight - (footer ? 30 : 8);
@@ -316,6 +321,11 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
             contentBottom = bottom;
             detailTop = bottom;
             equipFocus(g, tx + 2, contentTop, bottom);
+            return;
+        }
+        if (tab == T_TECNICAS) {
+            rows = List.of();
+            trees.render(g, font, mouseX, mouseY);
             return;
         }
         rows = rows(tab);
@@ -411,7 +421,7 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
     private List<Row> rows(int t) {
         List<Row> out = new java.util.ArrayList<>();
         switch (t) {
-            case 1 -> {
+            case T_POVO -> {
                 OhmProfile p = ClientState.profileOf(player.getUUID());
                 if (p == null) p = OhmProfile.DEFAULT;
                 String race = "ohm.povo." + p.race().id;
@@ -421,8 +431,7 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
                 field(out, "antecedente", "ohm.antecedente." + Catalog.BACKGROUNDS[p.get(OhmProfile.BACKGROUND)]);
                 field(out, "predisposicao", "ohm.predisposicao." + Catalog.PREDISPOSITIONS[p.get(OhmProfile.PREDISPOSITION)]);
                 field(out, "motivacao", "ohm.motivacao." + Catalog.MOTIVATIONS[p.get(OhmProfile.MOTIVATION)]);
-            }
-            case 2 -> {
+                group(out, "ohm.ficha.aba.atributos");
                 out.add(stat("vida", String.format("%.0f / %.0f", player.getHealth(), player.getMaxHealth()), Attributes.MAX_HEALTH));
                 out.add(stat("ataque", fmt(Attributes.ATTACK_DAMAGE), Attributes.ATTACK_DAMAGE));
                 out.add(stat("cadencia", fmt(Attributes.ATTACK_SPEED) + "/s", Attributes.ATTACK_SPEED));
@@ -432,7 +441,18 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
                 out.add(new Row(Component.translatable("ohm.ficha.atributo.energia"), ClientState.energy() + " / 60", 0xFF7FA8F0,
                         Component.translatable("ohm.ficha.energia")));
             }
-            case 3 -> {
+            case T_MAESTRIAS -> {
+                var m = com.ohm.client.ClientGuild.mastery();
+                int lv = m.level(), per = com.ohm.progress.Mastery.PER_LEVEL;
+                out.add(new Row(Component.translatable("ohm.ficha.nivel"), lv >= com.ohm.progress.Mastery.MAX_LEVEL ? String.valueOf(lv)
+                        : lv + " · " + m.journeyXp() % per + "/" + per, GOLD, Component.translatable("ohm.ficha.nivel.desc")));
+                for (var f : com.ohm.progress.Family.values()) {
+                    int gr = m.grade(f);
+                    boolean top = gr >= com.ohm.progress.Family.GRADES.length;
+                    out.add(new Row(Component.translatable("ohm.familia." + f.id), top ? TreeView.roman(gr) : TreeView.roman(gr) + " · " + m.xp(f) + "/" + com.ohm.progress.Family.GRADES[gr], INK,
+                            Component.translatable("ohm.ficha.maestria.desc")));
+                }
+                group(out, "ohm.ficha.grupo.combate");
                 String k = "[" + OhmClient.TECHNIQUE.getTranslatedKeyMessage().getString() + "]";
                 int res = ClientState.resonance();
                 out.add(new Row(Component.translatable("ohm.tecnica.corte"), k + " " + res + "/" + Technique.MAX_CHARGES, VIOLET,
@@ -442,8 +462,8 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
             }
             case T_JORNADA -> {
                 var j = ClientState.journey();
-                String obj = j == null ? null : j.objectiveKey();
-                Component full = Component.translatable(obj == null ? "ohm.ficha.objetivo.livre" : obj);
+                String obj = j == null ? null : com.ohm.client.ClientGuild.objective();
+                Component full = Component.translatable(obj == null || obj.isEmpty() ? "ohm.ficha.objetivo.livre" : obj);
                 // Objetivo em até duas linhas; o texto inteiro aparece no foco.
                 List<FormattedCharSequence> two = font.split(full, PANEL - 24);
                 String shown = full.getString();
@@ -475,6 +495,9 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
                 group(out, "ohm.ficha.grupo.camera");
                 key(out, "ohm.tecla.ombro", com.ohm.client.ShoulderCam.SWAP, null);
                 key(out, "ohm.ficha.tecla.perspectiva", o.keyTogglePerspective, null);
+                group(out, "ohm.ficha.grupo.guilda");
+                key(out, "ohm.tecla.guia", com.ohm.client.ClientGuild.GUIDE, null);
+                key(out, "ohm.tecla.montaria", com.ohm.client.ClientGuild.MOUNT, null);
                 group(out, "ohm.ficha.grupo.conversa");
                 key(out, "ohm.tecla.avancar", com.ohm.client.hud.Subtitles.ADVANCE, null);
                 key(out, "ohm.ficha.tecla.ficha", o.keyInventory, null);
@@ -580,6 +603,7 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
             int[] r = tabRect(i);
             int bx = compact || sel ? r[0] : r[0] + 4, by = r[1], ex = r[2], ey = r[3];
             g.fill(bx, by, ex, ey, sel ? 0xF0262D3A : 0xE0141820);
+            if (i == T_GUIA && com.ohm.client.ClientGuild.freshPage()) com.ohm.client.ui.Serif.diamond(g, ex - 5, by + 5, 2, GOLD);
             if (compact) g.fill(bx, ey - 2, ex, ey, sel ? GOLD : 0xFF3A4252);
             else g.fill(bx, by, bx + 2, ey, sel ? GOLD : 0xFF3A4252);
             g.fill(bx, by, ex, by + 1, RULE);
@@ -670,6 +694,20 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
     }
 
+    /** Muda de aba. O guia é uma tela própria: abre por cima e devolve à aba de onde saiu. */
+    private void turn(int i) {
+        if (i == T_GUIA) {
+            if (menu.getCarried().isEmpty()) minecraft.setScreen(new com.ohm.client.hud.GuideScreen(this));
+            return;
+        }
+        tab = i;
+        focus = -1;
+        scroll = 0;
+        keyFocus = false;
+        arming = 0;
+        layoutSlots(); // na tela estreita os espaços entram/saem com a página
+    }
+
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         int sock = menu.getCarried().isEmpty() ? socketAt(mouseX, mouseY) : 0;
@@ -683,22 +721,17 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
         for (int i = 0; i < TABS.length; i++) {
             int[] r = tabRect(i);
             if (mouseX >= r[0] && mouseX < r[2] && mouseY >= r[1] && mouseY < r[3]) {
-                if (tab != i) {
-                    tab = i;
-                    focus = -1;
-                    scroll = 0;
-                    keyFocus = false;
-                    arming = 0;
-                    layoutSlots(); // na tela estreita os espaços entram/saem com a página
-                }
+                if (tab != i) turn(i);
                 return true;
             }
         }
+        if (tab == T_TECNICAS && trees.click(mouseX, mouseY)) return true;
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double dx, double dy) {
+        if (tab == T_TECNICAS) return trees.scroll(mouseX, mouseY, dy);
         if (mouseX >= leftPos && mouseX < leftPos + listW() + 18 && mouseY >= contentTop && mouseY < contentBottom && !(compact && tab == T_EQUIP)) {
             scroll = Math.max(0, scroll - (int) Math.round(dy * 12));
             return true;
@@ -716,6 +749,7 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
         if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE && arming > 0) { arming = 0; return true; }
+        if (tab == T_TECNICAS && trees.key(key)) return true;
         if ((key == org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN || key == org.lwjgl.glfw.GLFW.GLFW_KEY_UP) && !rows.isEmpty() && tab != T_EQUIP) {
             keyFocus = true;
             int dir = key == org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN ? 1 : -1;
@@ -729,10 +763,8 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
             return true;
         }
         if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_TAB) {
-            tab = (tab + ((mods & org.lwjgl.glfw.GLFW.GLFW_MOD_SHIFT) != 0 ? TABS.length - 1 : 1)) % TABS.length;
-            focus = -1;
-            scroll = 0;
-            layoutSlots();
+            int step = (mods & org.lwjgl.glfw.GLFW.GLFW_MOD_SHIFT) != 0 ? TABS.length - 1 : 1, next = (tab + step) % TABS.length;
+            turn(next == T_GUIA ? (next + step) % TABS.length : next);
             return true;
         }
         return super.keyPressed(key, scan, mods);

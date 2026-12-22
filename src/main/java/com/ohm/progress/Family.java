@@ -1,0 +1,22 @@
+package com.ohm.progress;
+
+/**
+ * Família de arma (0.9.0, doc 019): o conhecimento é da família, não do objeto. A espada de viagem e a de treino são
+ * a mesma família e dividem maestria e árvore. Adaga e martelo entram com uma linha aqui, os nós deles em {@link Node}
+ * e o perfil da arma em combat/Arms. A ordem é gravada no save: só acrescentar no fim.
+ */
+public enum Family {
+    ESPADA("espada"), LANCA("lanca");
+
+    /** XP acumulado que abre cada grau (I a V). */
+    public static final int[] GRADES = {0, 40, 120, 240, 400};
+    public final String id;
+
+    Family(String id) { this.id = id; }
+
+    public static int grade(int xp) {
+        int g = 1;
+        while (g < GRADES.length && xp >= GRADES[g]) g++;
+        return g;
+    }
+}
