@@ -34,6 +34,7 @@ public final class EntityRenderers {
         event.registerLayerDefinition(DevoradorModel.LAYER, DevoradorModel::create);
         event.registerLayerDefinition(com.ohm.client.render.art.GearLayer.LAYER, com.ohm.client.render.art.GearLayer::create);
         event.registerLayerDefinition(BonecoRenderer.LAYER, BonecoRenderer::create);
+        event.registerLayerDefinition(JavaliModel.LAYER, JavaliModel::create);
     }
 
     @SubscribeEvent
@@ -45,6 +46,7 @@ public final class EntityRenderers {
         event.registerEntityRenderer(OhmEntities.SEAT.get(), NoopRenderer::new);
         event.registerEntityRenderer(OhmEntities.BRUMA.get(), BrumaRenderer::new);
         event.registerEntityRenderer(OhmEntities.BONECO.get(), BonecoRenderer::new);
+        event.registerEntityRenderer(OhmEntities.JAVALI.get(), JavaliRenderer::new);
     }
 
     /** Camada emissiva: cristais e sensores acendem conforme o estado. */

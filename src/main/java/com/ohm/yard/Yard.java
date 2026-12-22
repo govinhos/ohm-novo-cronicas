@@ -34,7 +34,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -69,24 +68,26 @@ import java.util.UUID;
 public final class Yard {
     /** Só acrescente no fim: o ordinal viaja no pedido e no relatório. */
     public enum Mode {
-        DUMMY, BLUE, RED, PAIR, BOSS_FULL, BOSS_P1, BOSS_P2, BOSS_P3, LANTERN, POSTURE, SURVIVE, TRIAL, TRIAL_SHORT;
+        DUMMY, BLUE, RED, PAIR, BOSS_FULL, BOSS_P1, BOSS_P2, BOSS_P3, LANTERN, POSTURE, SURVIVE, TRIAL, TRIAL_SHORT, APOIO, ARENA;
         public boolean boss() { return this == BOSS_FULL || this == BOSS_P1 || this == BOSS_P2 || this == BOSS_P3; }
         public boolean trial() { return this == TRIAL || this == TRIAL_SHORT; }
         public String id() { return name().toLowerCase(java.util.Locale.ROOT); }
     }
 
-    /** Pedido do cliente num inteiro: modo 4 · armadura 2 · ritmo 2 · golpe repetido 3 · arma emprestada 1 · lições 1. */
-    public record Spec(Mode mode, int plate, int pace, int repeat, boolean loan, boolean lessons) {
-        public int pack() { return mode.ordinal() | plate << 4 | pace << 6 | repeat << 8 | (loan ? 1 << 11 : 0) | (lessons ? 1 << 12 : 0); }
+    /** Pedido do cliente num inteiro: modo 4 · armadura 2 · ritmo 2 · golpe repetido 3 · arma emprestada 1 · lições 1 · encontro da Arena 13. */
+    public record Spec(Mode mode, int plate, int pace, int repeat, boolean loan, boolean lessons, int extra) {
+        public Spec(Mode mode, int plate, int pace, int repeat, boolean loan, boolean lessons) { this(mode, plate, pace, repeat, loan, lessons, 0); }
+        public int pack() { return mode.ordinal() | plate << 4 | pace << 6 | repeat << 8 | (loan ? 1 << 11 : 0) | (lessons ? 1 << 12 : 0) | extra << 13; }
+        public Arena.Setup setup() { Arena.Setup a = mode == Mode.ARENA ? Arena.Setup.unpack(extra) : null; return a == null ? Arena.Setup.FIRST : a; }
         public static Spec unpack(int v) {
             int m = v & 15;
             return m >= Mode.values().length ? null : new Spec(Mode.values()[m], Math.min(2, v >> 4 & 3), Math.min(2, v >> 6 & 3),
-                    Math.min(5, v >> 8 & 7), (v >> 11 & 1) != 0, (v >> 12 & 1) != 0);
+                    Math.min(5, v >> 8 & 7), (v >> 11 & 1) != 0, (v >> 12 & 1) != 0, v >>> 13 & 0x1FFF);
         }
     }
 
     private static final String FOE = "ohm_patio";
-    public static final int SIZE = 18, COUNTDOWN = 40, LANTERN_TICKS = 600;
+    public static final int COUNTDOWN = 40, LANTERN_TICKS = 600;
     private static final int ROOM_X = 4000, ROOM_GAP = 256;
 
     static final class Session {
@@ -100,10 +101,18 @@ public final class Yard {
         float flame = 1;
         boolean over, flameStage;
         Node preview;
+        /** Arena: sala vazia à espera de um encontro, volta da porteira e os últimos cinco contatos (atravessam as repetições). */
+        boolean idle;
+        int gateBack = -1;
+        final java.util.ArrayDeque<String> contacts = new java.util.ArrayDeque<>();
+        /** Lição do apoio: passo, abertura dada e ainda não usada, e a última defesa certa. */
+        int step;
+        boolean opened, dodged;
 
         Session(int slot, Spec spec) { this.slot = slot; this.spec = spec; }
         boolean running() { return clock >= 0 && !over; }
-        Vec3 centre() { return new Vec3(ROOM_X + slot * ROOM_GAP + 0.5, Layout.GROUND, 0.5); }
+        Vec3 centre() { return new Vec3(ROOM_X + slot * ROOM_GAP + 0.5, Layout.GROUND, setup().terrain().z() + 0.5); }
+        Arena.Setup setup() { return spec.setup(); }
     }
 
     private static final Map<UUID, Session> open = new HashMap<>();
@@ -116,17 +125,50 @@ public final class Yard {
     /** Nó emprestado pelo "Experimentar" (null fora dele). */
     public static Node preview(ServerPlayer sp) { Session s = session(sp); return s == null ? null : s.preview; }
 
+    static Spec spec(ServerPlayer sp) { Session s = session(sp); return s == null ? null : s.spec; }
+    /** Sala em que esta criatura foi criada. */
+    static Session hosting(LivingEntity e) {
+        for (Session s : open.values()) if (s.foes.contains(e)) return s;
+        return null;
+    }
+
+    /** Sala sem encontro (Arena): o jogador fica, os inimigos somem. */
+    public static void empty(ServerPlayer sp) {
+        Session s = session(sp);
+        if (s == null) return;
+        clear(s);
+        Lesson.replay(sp, false);
+        s.idle = true;
+        s.over = false;
+        hud(sp, s);
+    }
+
     // ------------------------------------------------------------------ entrada
     /** Pedido da tela do pátio. Perto do Garrick para entrar; de dentro, troca de exercício. */
     public static void request(ServerPlayer sp, int packed) {
         Spec spec = Spec.unpack(packed);
-        if (spec == null || spec.mode.trial() || Guild.q2(sp) < 2) return;
+        if (spec == null) return;
+        if (spec.mode == Mode.ARENA) {
+            String no = Arena.request(sp, spec, false);
+            if (no != null) Journey.say(sp, 1, "", no);
+            return;
+        }
+        if (spec.mode.trial() || Guild.q2(sp) < 2) return;
         if (spec.mode.boss() && !Journey.data(sp).has(JourneyData.F_BOSS_DEFEATED)) return;
         if (!in(sp) && !City.nearYard(sp)) { Journey.say(sp, 1, "", "ohm.patio.longe"); return; }
         start(sp, spec, null);
     }
 
-    public static void enter(ServerPlayer sp, Mode mode) { start(sp, new Spec(mode, 0, 1, 0, true, false), null); }
+    public static void enter(ServerPlayer sp, Mode mode) { start(sp, new Spec(mode, 0, 1, 0, mode != Mode.APOIO || !com.ohm.combat.Support.ready(sp), false), null); }
+
+    /** Lição do apoio encerrada pelo jogador: segue para a prova, se ela ainda não foi feita, ou sai. */
+    public static void proceed(ServerPlayer sp) {
+        Session s = session(sp);
+        if (s == null || s.spec.mode != Mode.APOIO) return;
+        if (!Guild.learned(sp)) Guild.mark(sp, Guild.SKIPPED);
+        if (Guild.q2(sp) == 0) enter(sp, Guild.basics(sp) ? Mode.TRIAL_SHORT : Mode.TRIAL);
+        else leave(sp);
+    }
 
     /** "Experimentar" na árvore: o nó vale só aqui dentro, com a arma da família na mão. */
     public static void tryNode(ServerPlayer sp, int id) {
@@ -138,7 +180,7 @@ public final class Yard {
         start(sp, new Spec(needsFoe ? Mode.BLUE : Mode.DUMMY, 0, 1, 0, true, false), n);
     }
 
-    private static void start(ServerPlayer sp, Spec spec, Node preview) {
+    static void start(ServerPlayer sp, Spec spec, Node preview) {
         if (!sp.isAlive() || sp.isSpectator() || sp.level().dimension() != Layout.ELDHOLLOW) return;
         Session s = session(sp);
         if (s == null) {
@@ -149,11 +191,16 @@ public final class Yard {
             int slot = 0;
             while (taken(slot)) slot++;
             s = new Session(slot, spec);
+            com.ohm.combat.Support.cancel(sp);
             sp.setData(OhmAttachments.YARD, snapshot(sp)); // primeiro a cópia, depois qualquer mudança
             open.put(sp.getUUID(), s);
-            room(sp.serverLevel(), s.centre());
+        } else {
+            clear(s);
+            com.ohm.combat.Support.cancel(sp); // antes de mexer na bolsa: um golpe em curso está com a arma da reserva na mão
         }
         s.spec = spec;
+        s.step = 0;
+        Arena.room(sp.serverLevel(), s.centre(), s.setup().terrain());
         s.preview = preview;
         if (spec.loan) loan(sp, preview == null ? null : preview.tree.family);
         restart(sp);
@@ -195,7 +242,9 @@ public final class Yard {
         s.clock = -COUNTDOWN;
         s.respawn = s.swordHits = s.lanceHits = 0;
         s.flame = 1;
-        s.over = false;
+        s.over = s.idle = s.opened = s.dodged = false;
+        s.gateBack = -1;
+        com.ohm.combat.Support.cancel(sp);
         s.flameStage = s.spec.mode == Mode.LANTERN || s.spec.mode == Mode.TRIAL_SHORT;
         sp.removeAllEffects();
         sp.clearFire();
@@ -205,9 +254,11 @@ public final class Yard {
         Rest.refill(sp);
         com.ohm.combat.Vigor.restore(sp, 100);
         Lesson.replay(sp, s.spec.lessons);
+        if (s.spec.mode == Mode.APOIO && s.step == 0) Lesson.replay(sp, Lesson.SUPPORT_SEEN); // o cartão abre de novo no primeiro aparo
         Vec3 c = s.centre();
         sp.teleportTo(sp.serverLevel(), c.x - 7, c.y, c.z, Set.of(), -90, 0);
         lamp(sp.serverLevel(), c, s.flameStage);
+        Arena.gate(sp.serverLevel(), c, s.spec.mode == Mode.ARENA && s.setup().creature() == Arena.Creature.JAVALI);
         Journey.sync(sp);
         hud(sp, s);
     }
@@ -218,7 +269,7 @@ public final class Yard {
         s.states.clear();
     }
 
-    private static <T extends Mob> T foe(Session s, ServerLevel lvl, T e, double dx, double dz) {
+    static <T extends Mob> T foe(Session s, T e, double dx, double dz) {
         if (e == null) return null;
         Vec3 c = s.centre();
         e.getPersistentData().putBoolean(FOE, true);
@@ -230,7 +281,7 @@ public final class Yard {
     }
 
     private static void crawler(Session s, ServerLevel lvl, int style, double dx, double dz) {
-        Rastejante r = foe(s, lvl, OhmEntities.RASTEJANTE.get().create(lvl), dx, dz);
+        Rastejante r = foe(s, OhmEntities.RASTEJANTE.get().create(lvl), dx, dz);
         if (r == null) return;
         r.asTrial(style);
         lvl.addFreshEntity(r);
@@ -239,15 +290,17 @@ public final class Yard {
     private static void spawn(ServerPlayer sp, Session s) {
         ServerLevel lvl = sp.serverLevel();
         switch (s.spec.mode) {
-            case DUMMY -> dummy(s, lvl);
-            case TRIAL -> { if (s.flameStage) crawler(s, lvl, 1, 9, 0); else dummy(s, lvl); }
+            case ARENA -> Arena.spawn(s, lvl);
+            case APOIO -> crawler(s, lvl, s.step == 0 ? 1 : s.step == 1 ? 2 : 0, 6 + Math.min(1, s.step), 0);
+            case DUMMY -> dummy(s, lvl, 0, 0);
+            case TRIAL -> { if (s.flameStage) crawler(s, lvl, 1, 9, 0); else dummy(s, lvl, 0, 0); }
             case BLUE, SURVIVE -> crawler(s, lvl, s.spec.mode == Mode.BLUE ? 1 : 0, 6, 0);
             case RED -> crawler(s, lvl, 2, 7, 0);
             case PAIR -> { crawler(s, lvl, 1, 6, -5); crawler(s, lvl, 2, 7, 5); }
             case LANTERN, TRIAL_SHORT -> crawler(s, lvl, 1, 9, 0);
             case POSTURE -> crawler(s, lvl, 0, 6, 0);
             default -> {
-                Devorador d = foe(s, lvl, OhmEntities.DEVORADOR.get().create(lvl), 8, 0);
+                Devorador d = foe(s, OhmEntities.DEVORADOR.get().create(lvl), 8, 0);
                 if (d == null) return;
                 d.asMemory(BlockPos.containing(s.centre()), Math.max(0, s.spec.mode.ordinal() - Mode.BOSS_P1.ordinal()), s.spec.repeat, s.spec.pace);
                 lvl.addFreshEntity(d);
@@ -255,8 +308,8 @@ public final class Yard {
         }
     }
 
-    private static void dummy(Session s, ServerLevel lvl) {
-        Boneco b = foe(s, lvl, OhmEntities.BONECO.get().create(lvl), 0, 0);
+    static void dummy(Session s, ServerLevel lvl, double dx, double dz) {
+        Boneco b = foe(s, OhmEntities.BONECO.get().create(lvl), dx, dz);
         if (b == null) return;
         b.plate(s.spec.plate);
         lvl.addFreshEntity(b);
@@ -268,15 +321,17 @@ public final class Yard {
         Session s = session(sp);
         if (s == null) return;
         Vec3 c = s.centre();
-        if (sp.level().dimension() != Layout.ELDHOLLOW || Math.abs(sp.getX() - c.x) > SIZE + 3 || Math.abs(sp.getZ() - c.z) > SIZE + 3 || sp.getY() < c.y - 4) {
+        if (sp.level().dimension() != Layout.ELDHOLLOW || Math.abs(sp.getX() - c.x) > s.setup().terrain().hx + 4 || Math.abs(sp.getZ() - c.z) > s.setup().terrain().hz + 3 || sp.getY() < c.y - 4) {
             // Fora da sala por qualquer motivo (comando, outro mod): encerra pelo caminho seguro.
             leave(sp);
             return;
         }
-        if (s.over) return;
+        if (Arena.leaving(sp, c, s.setup().terrain())) { leave(sp); return; } // atravessou a porta azul
+        if (s.over || s.idle) return;
         // Um cartão de lição aberto para este exercício inteiro, inclusive o relógio.
         for (LivingEntity f : s.foes) if (Lesson.holds(f)) return;
         s.clock++;
+        Arena.tick(sp.serverLevel(), s);
         if (s.clock == 0) spawn(sp, s);
         if (s.clock < 0) { if (s.clock % 10 == 0) hud(sp, s); return; }
         count(s);
@@ -287,7 +342,7 @@ public final class Yard {
     /** Golpes que chegaram ao fim, contados pelo estado da criatura: vale mesmo quando ninguém foi atingido. */
     private static void count(Session s) {
         for (LivingEntity f : s.foes) {
-            int now = f instanceof Rastejante r ? r.state() : f instanceof Devorador d ? 100 + d.state() : -1;
+            int now = f instanceof com.ohm.combat.Poised r ? r.state() : f instanceof Devorador d ? 100 + d.state() : -1;
             Integer was = s.states.put(f.getUUID(), now);
             if (was == null || was == now) continue;
             if (was == Rastejante.ACTIVE || was == 100 + Devorador.ACTIVE) s.report.attacks++;
@@ -326,6 +381,14 @@ public final class Yard {
         }
         switch (m) {
             case DUMMY -> { }
+            case ARENA -> { if (Arena.finished(s, alive)) end(sp, true); }
+            case APOIO -> {
+                if (s.opened && !com.ohm.combat.Support.waiting(sp) && !com.ohm.combat.Support.active(sp)) { // passou sem usar: outra chance no próximo golpe
+                    s.opened = false;
+                    if (s.step < 2) Journey.say(sp, 1, "", "ohm.patio.apoio.perdeu");
+                }
+                if (!alive && ++s.respawn >= 24) { s.respawn = 0; clear(s); spawn(sp, s); }
+            }
             case POSTURE -> {
                 if (s.report.breaks >= 3) end(sp, true);
                 else if (s.clock >= 1200) end(sp, false);
@@ -344,12 +407,30 @@ public final class Yard {
         }
     }
 
+    /** A abertura do apoio começou a contar. */
+    public static void opened(ServerPlayer sp) { Session s = session(sp); if (s != null) s.opened = true; }
+
+    /** Golpe de apoio acertado na lição: aparo no primeiro passo, esquiva perfeita no segundo, depois treino livre. */
+    public static void supported(ServerPlayer sp) {
+        Session s = session(sp);
+        if (s == null || s.spec.mode != Mode.APOIO || !s.running()) return;
+        s.opened = false;
+        if (s.step > 1 || s.dodged != (s.step == 1)) return;
+        s.step++;
+        Journey.say(sp, 3, "ohm.npc.garrick", "ohm.fala.garrick.apoio.b" + s.step);
+        if (s.step == 2) Guild.mark(sp, Guild.LEARNED);
+        s.respawn = -30; // tempo de ouvir antes do próximo
+        for (LivingEntity e : s.foes) e.discard();
+        hud(sp, s);
+    }
+
     /** Fecha o exercício e mostra o relatório; o jogador continua na sala para repetir, trocar ou sair. */
     private static void end(ServerPlayer sp, boolean won) {
         Session s = session(sp);
         if (s == null || s.over) return;
         s.over = true;
         clear(s);
+        com.ohm.combat.Support.cancel(sp);
         sp.setHealth(sp.getMaxHealth());
         sp.clearFire();
         CompoundTag t = s.report.tag(s.spec.mode, Math.max(0, s.clock), won);
@@ -358,6 +439,7 @@ public final class Yard {
         CompoundTag keep = t.copy();
         keep.remove("anterior");
         s.before = keep;
+        if (s.spec.mode == Mode.ARENA && s.setup().creature() == Arena.Creature.JAVALI) Guild.met(sp, "javali");
         PacketDistributor.sendToPlayer(sp, new Payloads.State("relatorio", t));
         if (won && s.spec.mode.trial()) Guild.trialDone(sp);
     }
@@ -373,7 +455,17 @@ public final class Yard {
         t.putInt("ataques", s.report.attacks);
         t.putFloat("dano", s.report.dealt);
         if (s.preview != null) t.putInt("no", s.preview.ordinal());
+        if (s.idle) t.putBoolean("livre", true);
+        if (s.spec.mode == Mode.APOIO) t.putInt("passo", s.step);
+        if (!s.contacts.isEmpty()) t.putString("contatos", String.join(";", s.contacts));
         PacketDistributor.sendToPlayer(sp, new Payloads.State("patio", t));
+    }
+
+    /** Imunidade do modo criador: o golpe é resolvido e medido, mas não fere. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void immune(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {
+        if (open.isEmpty() || !(event.getEntity() instanceof ServerPlayer sp) || !in(sp) || !session(sp).setup().immune()) return;
+        if (!event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) event.setCanceled(true);
     }
 
     // ------------------------------------------------------------------ saída e proteção do progresso
@@ -384,6 +476,7 @@ public final class Yard {
         t.putFloat("vida", sp.getHealth());
         t.putFloat("absorcao", sp.getAbsorptionAmount());
         t.putInt("fome", sp.getFoodData().getFoodLevel());
+        t.putFloat("vigor", com.ohm.compat.EpicFightServer.stamina100(sp)); // −1 sem o Epic Fight
         t.putInt("doses", sp.getData(OhmAttachments.POTIONS));
         t.putInt("energia", sp.getData(OhmAttachments.ENERGY));
         t.putInt("carga", sp.getData(OhmAttachments.RESONANCE));
@@ -413,6 +506,12 @@ public final class Yard {
         sp.setData(OhmAttachments.POTIONS, t.getInt("doses"));
         sp.setData(OhmAttachments.ENERGY, t.getInt("energia"));
         sp.setData(OhmAttachments.RESONANCE, t.getInt("carga"));
+        if (t.contains("vigor")) {
+            float vigor = t.getFloat("vigor");
+            com.ohm.combat.Vigor.recall(sp, vigor);
+            // Ao entrar no mundo o Epic Fight ainda está montando o jogador: repete um instante depois.
+            if (online && !in(sp)) sp.server.tell(new net.minecraft.server.TickTask(sp.server.getTickCount(), () -> { if (!in(sp)) com.ohm.combat.Vigor.recall(sp, vigor); }));
+        }
         double x = t.getDouble("x"), y = t.getDouble("y"), z = t.getDouble("z");
         float yaw = t.getFloat("giro");
         sp.setData(OhmAttachments.YARD, new CompoundTag());
@@ -429,6 +528,7 @@ public final class Yard {
         Session s = open.remove(sp.getUUID());
         if (s == null) return;
         clear(s);
+        com.ohm.combat.Support.cancel(sp); // a arma emprestada ao apoio volta antes de a cópia ser devolvida
         Lesson.replay(sp, false);
         sp.closeContainer();
         restore(sp, true);
@@ -442,6 +542,7 @@ public final class Yard {
         Session s = open.remove(sp.getUUID());
         if (s == null) return;
         clear(s);
+        com.ohm.combat.Support.cancel(sp); // a ordem importa: primeiro a arma volta, depois a cópia substitui a bolsa
         restore(sp, false);
     }
 
@@ -516,32 +617,5 @@ public final class Yard {
         set(x, y, z, lit ? Blocks.POLISHED_DEEPSLATE_WALL : Blocks.AIR);
         set(x, y + 1, z, lit ? Blocks.LANTERN : Blocks.AIR);
         w = null;
-    }
-
-    /** Pátio coberto de 37 × 37: laje escura, quatro pilares que servem de abrigo do pulso, lanternas e estandartes. */
-    private static void room(ServerLevel lvl, Vec3 c) {
-        int cx = (int) Math.floor(c.x), cz = (int) Math.floor(c.z), g = Layout.GROUND - 1, h = 9;
-        if (lvl.getBlockState(new BlockPos(cx, g - 1, cz)).is(Blocks.CHISELED_DEEPSLATE)) return;
-        for (int x = cx - SIZE - 1 >> 4; x <= cx + SIZE + 1 >> 4; x++) for (int z = cz - SIZE - 1 >> 4; z <= cz + SIZE + 1 >> 4; z++) lvl.getChunk(x, z);
-        w = lvl;
-        for (int dx = -SIZE - 1; dx <= SIZE + 1; dx++) for (int dz = -SIZE - 1; dz <= SIZE + 1; dz++) {
-            int x = cx + dx, z = cz + dz, e = Math.max(Math.abs(dx), Math.abs(dz));
-            boolean wall = e == SIZE + 1;
-            set(x, g - 1, z, Blocks.DEEPSLATE);
-            boolean ring = Math.abs(Math.hypot(dx, dz) - 9) < 0.5;
-            set(x, g, z, ring ? Blocks.CUT_COPPER : (dx * 7 + dz * 3 & 15) == 0 ? Blocks.CRACKED_DEEPSLATE_TILES : Blocks.DEEPSLATE_TILES);
-            for (int k = 1; k <= h; k++) set(x, g + k, z, !wall ? Blocks.AIR : k == 1 || k == h ? Blocks.POLISHED_DEEPSLATE : (dx + dz) % 6 == 0 ? Blocks.DARK_OAK_LOG : Blocks.BLUE_TERRACOTTA);
-            set(x, g + h + 1, z, (dx % 6 == 0 || dz % 6 == 0) ? Blocks.DARK_OAK_PLANKS : Blocks.DEEPSLATE_TILES);
-            if (!wall && dx % 6 == 0 && dz % 6 == 0) {
-                set(x, g + h, z, Blocks.LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true));
-                set(x, g + 4, z, Blocks.LIGHT.defaultBlockState().setValue(BlockStateProperties.LEVEL, 13));
-            }
-        }
-        for (int sx = -1; sx <= 1; sx += 2) for (int sz = -1; sz <= 1; sz += 2)
-            for (int dx = 0; dx < 2; dx++) for (int dz = 0; dz < 2; dz++) for (int k = 1; k <= 5; k++)
-                set(cx + sx * 9 + dx, g + k, cz + sz * 9 + dz, k == 5 ? Blocks.CHISELED_DEEPSLATE : Blocks.POLISHED_DEEPSLATE);
-        set(cx, g - 1, cz, Blocks.CHISELED_DEEPSLATE); // marca de sala pronta (por último)
-        w = null;
-        OhmMod.LOGGER.info("[OHM] sala do pátio montada em {} {}", cx, cz);
     }
 }

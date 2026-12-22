@@ -24,10 +24,17 @@ public final class Report {
     public static void swing(ServerPlayer sp) { Report r = of(sp); if (r != null) r.swings++; }
     public static void drank(ServerPlayer sp) { Report r = of(sp); if (r != null) r.doses++; }
 
+    /** Resultado de um contato, já decidido por Strikes. */
     public static void defended(ServerPlayer sp, Strikes.Result res) {
         Report r = of(sp);
         if (r == null) return;
         int press = Vigor.sinceGuardPress(sp);
+        Yard.Session s = Yard.session(sp);
+        if (res == Strikes.Result.PARRIED || res == Strikes.Result.PERFECT_DODGE) s.dodged = res == Strikes.Result.PERFECT_DODGE;
+        // Só o toque de guarda é medido em ticks; os outros contatos ficam sem tempo, em vez de um palpite.
+        boolean timed = (res == Strikes.Result.PARRIED || res == Strikes.Result.HELD) && press >= 0 && press < 60;
+        s.contacts.addFirst(res.name().toLowerCase(java.util.Locale.ROOT) + (timed ? ":" + press : ""));
+        while (s.contacts.size() > 5) s.contacts.removeLast();
         switch (res) {
             case PARRIED -> { r.parried++; if (press >= 0 && press < 40) { r.leadSum += press; r.leadCount++; } }
             case HELD -> { r.held++; if (press >= 0 && press < 60) { r.earlySum += press; r.earlyCount++; } }

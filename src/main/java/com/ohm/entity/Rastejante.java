@@ -36,7 +36,7 @@ import net.minecraft.world.phys.Vec3;
  * Três golpes legíveis pelo corpo (Mordida, Investida, Fratura), postura com janela de
  * quebra e uma ripostada, carapaça frontal resistente e membrana exposta após colidir.
  */
-public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.Attacker, com.ohm.combat.Cue.Source {
+public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.Attacker, com.ohm.combat.Cue.Source, com.ohm.combat.Poised {
     // estados
     public static final int IDLE = 0, STALK = 1, PREP = 2, ACTIVE = 3, RECOVER = 4, STUNNED = 5, BROKEN = 6, HOME = 7, FLEE = 8, EMERGE = 9;
     /** Doc 006: 2–3 s saindo de baixo da estrada (sulco, seixos, cristais, barriga arrastando). */
@@ -118,14 +118,25 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
     public boolean young() { return young; }
     public int style() { return style; }
 
-    /** 0.9.0: Sílex do pátio de treinamento. style 1 = só mordida azul, 2 = só investida vermelha, 0 = todos os golpes. */
+    /** 0.9.0: Sílex do pátio de treinamento. style 1 = só mordida azul, 2 = só investida vermelha, 4 = só a fratura âmbar, 0 = todos os golpes. */
     public void asTrial(int style) {
         this.style = style;
         this.trial = true;
         setPersistenceRequired();
         beginEmerge();
     }
-    private boolean trial;
+    private boolean trial, passive;
+    private float regen = 0.3f;
+
+    /** 0.9.1 (Arena do Criador): já de pé, não percebe ninguém e não responde. */
+    public void asTarget() {
+        trial = passive = true;
+        setPersistenceRequired();
+    }
+
+    @Override public float maxPosture() { return MAX_POSTURE; }
+    @Override public void postureRegen(float perTick) { regen = perTick; }
+    @Override public boolean roused() { int s = state(); return s != IDLE && s != HOME && s != FLEE; }
 
     /** 0.6.6 (doc 013 §2): segura os botes por alguns ticks (tempo de ler a dica antes do primeiro dano). */
     public void holdAttacks(int ticks) {
@@ -343,7 +354,7 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
     private boolean senses(Player p) {
         if (p.isSpectator() || p.isCreative() || !p.isAlive()) return false;
         double d = distanceTo(p);
-        if (held) return false;
+        if (held || passive) return false;
         if (trial) return d < 40;
         if (p instanceof ServerPlayer lp && com.ohm.progress.Progress.has(lp, com.ohm.progress.Node.EXPEDICAO_3)) d /= 0.8; // Pisada leve
         if (blocker) return d < 13;
@@ -382,7 +393,7 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
         sinceHit++;
         for (int i = 0; i < cooldown.length; i++) if (cooldown[i] > 0) cooldown[i]--;
         if (sinceHit > 60 && posture() > 0 && state() != BROKEN) {
-            entityData.set(POSTURE, Math.max(0, posture() - 0.3f)); // 6/s
+            entityData.set(POSTURE, Math.max(0, posture() - regen)); // 6/s
         }
         if (prey != null && (!prey.isAlive() || distanceTo(prey) > 28 || (prey instanceof Player p && (p.isCreative() || p.isSpectator())))) {
             prey = null;
@@ -467,7 +478,9 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
             }
             if (d < 9.5 && sight && cooldown[CHARGE] == 0) { crowded = 0; start(CHARGE); return; }
         }
-        if (d < 2.6 && cooldown[BITE] == 0 && !((young || trial) && style == 2)) { start(BITE); return; }
+        if (style == 4) { // só a fratura (Arena do Criador)
+            if (d < 3.4 && cooldown[FRACTURE] == 0) { start(FRACTURE); return; }
+        } else if (d < 2.6 && cooldown[BITE] == 0 && !((young || trial) && style == 2)) { start(BITE); return; }
         if (style != 1 && d < 3.4 && cooldown[FRACTURE] == 0 && random.nextFloat() < 0.35f && style == 0) { start(FRACTURE); return; }
         if ((style == 0 || style == 2) && d > 3.6 && d < 9.5 && sight && cooldown[CHARGE] == 0) { start(CHARGE); return; }
         if (tickCount % 5 == 0) getNavigation().moveTo(prey, d > 8 ? 1.25 : 1.0);
@@ -672,7 +685,7 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
             if (held.is(OhmItems.ESPADA_VIAGEM.get())) posture = 8f;
             else if (com.ohm.combat.Arms.PRACTICE.is(held)) posture = 8f;
             else if (com.ohm.combat.Arms.LANCE.is(held)) posture = 7f;
-            if (source.getDirectEntity() == le && le instanceof ServerPlayer sp && !calm) {
+            if (source.getDirectEntity() == le && le instanceof ServerPlayer sp && !calm && !passive) {
                 prey = sp;
                 if (state() == IDLE || state() == HOME) enter(STALK, NONE);
             }

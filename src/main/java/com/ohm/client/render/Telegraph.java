@@ -70,7 +70,7 @@ public final class Telegraph {
             s.who = le;
             s.source = src;
             switch (c.kind()) {
-                case RED -> s.free = Cue.lane(mc.level, e, c.origin(), Cue.dir(c.yaw()), c.reach(), c.half());
+                case RED -> s.free = Cue.lane(mc.level, e, c.origin(), Cue.dir(c.yaw()), c.reach(), c.half(), src.heights());
                 case AMBER_RING -> {
                     s.ringFree = new double[RING_STEPS + 1];
                     for (int i = 0; i <= RING_STEPS; i++)

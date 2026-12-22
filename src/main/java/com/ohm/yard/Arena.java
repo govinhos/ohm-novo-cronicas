@@ -1,0 +1,392 @@
+package com.ohm.yard;
+
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.ohm.OhmMod;
+import com.ohm.campaign.City;
+import com.ohm.campaign.Guild;
+import com.ohm.campaign.Journey;
+import com.ohm.campaign.JourneyData;
+import com.ohm.campaign.Layout;
+import com.ohm.entity.Devorador;
+import com.ohm.entity.Javali;
+import com.ohm.entity.Rastejante;
+import com.ohm.registry.OhmEntities;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+
+import java.util.Arrays;
+import java.util.Locale;
+
+/**
+ * Arena do Criador (0.9.1, orientação 021): montar um encontro no Pátio da Lanterna. O painel de Garrick e os comandos
+ * {@code /ohm arena} chegam pelo mesmo caminho, {@link #request}, que confere permissão, sala, espécie e quantidade.
+ * A sala, a cópia do jogador e a limpeza continuam sendo do {@link Yard}.
+ */
+@EventBusSubscriber(modid = OhmMod.MOD_ID)
+public final class Arena {
+    /** Espécies que existem no jogo. Só acrescente no fim: o ordinal viaja no pedido. */
+    public enum Creature {
+        BONECO(3, 0, 1), SILEX(3, 3, 1), DEVORADOR(1, 5, 3), JAVALI(3, 2, 1);
+        /** Quantos cabem na sala, quantos golpes se repetem e quantas fases tem. */
+        public final int max, attacks, phases;
+        Creature(int max, int attacks, int phases) { this.max = max; this.attacks = attacks; this.phases = phases; }
+        public String id() { return name().toLowerCase(Locale.ROOT); }
+    }
+
+    /** Previstas na orientação 021, ainda sem corpo: o painel mostra o nome e diz que estão em preparo. */
+    public static final String[] FUTURE = {"garca", "dorso", "eco", "roda", "badalo"};
+
+    public enum Terrain {
+        PATIO(18, 18), PISO(16, 16), GALERIA(20, 16);
+        public final int hx, hz;
+        Terrain(int hx, int hz) { this.hx = hx; this.hz = hz; }
+        public String id() { return name().toLowerCase(Locale.ROOT); }
+        int z() { return ordinal() * 96; }
+    }
+
+    /** Escolhas do encontro em 13 bits: espécie 3 · quantidade 2 · terreno 2 · fase 2 · passivo 1 · imune 1 · postura 2. */
+    public record Setup(Creature creature, int count, Terrain terrain, int phase, boolean passive, boolean immune, int posture) {
+        public static final Setup FIRST = new Setup(Creature.SILEX, 1, Terrain.PATIO, 0, false, false, 0);
+
+        public int pack() {
+            return creature.ordinal() | count - 1 << 3 | terrain.ordinal() << 5 | phase << 7 | (passive ? 1 << 9 : 0) | (immune ? 1 << 10 : 0) | posture << 11;
+        }
+
+        /** Valor de fora: nada inválido passa, e o que não combina com a espécie volta ao padrão dela. */
+        public static Setup unpack(int v) {
+            Creature[] cs = Creature.values();
+            Terrain[] ts = Terrain.values();
+            int c = v & 7, t = v >> 5 & 3;
+            if (c >= cs.length || t >= ts.length) return null;
+            return new Setup(cs[c], (v >> 3 & 3) + 1, ts[t], v >> 7 & 3, (v >> 9 & 1) != 0, (v >> 10 & 1) != 0, Math.min(2, v >> 11 & 3)).fit();
+        }
+
+        public Setup fit() {
+            int n = Math.max(1, Math.min(creature.max, count)), f = phase > creature.phases || creature.phases == 1 ? 0 : phase;
+            // O pulso do Devorador precisa de pedra para se abrigar; o piso seco não tem nenhuma.
+            Terrain t = creature == Creature.DEVORADOR && terrain == Terrain.PISO ? Terrain.PATIO : terrain;
+            return new Setup(creature, n, t, f, passive, immune, posture);
+        }
+
+        public boolean creatorOnly() { return passive || immune || posture != 0; }
+    }
+
+    private static final int CREATOR = 2;
+    /** A porteira de treino volta sozinha. */
+    private static final int GATE_BACK = 200;
+
+    private Arena() {}
+
+    // ------------------------------------------------------------------ permissão e pedido
+    /** Operador do servidor ou dono do mundo de um jogador. Nome de usuário não conta. */
+    public static boolean creator(ServerPlayer sp) {
+        return sp.hasPermissions(CREATOR) || sp.server.isSingleplayerOwner(sp.getGameProfile());
+    }
+
+    /** O jogador comum monta encontros só com o que já enfrentou na campanha. */
+    public static boolean known(ServerPlayer sp, Creature c) {
+        JourneyData j = Journey.data(sp);
+        return switch (c) {
+            case BONECO -> true;
+            case SILEX -> j.crawlerResolved();
+            case DEVORADOR -> j.has(JourneyData.F_BOSS_DEFEATED);
+            case JAVALI -> Guild.knows(sp, "javali");
+        };
+    }
+
+    /** Porta única do painel e dos comandos. Devolve a chave do motivo da recusa, ou nulo se o encontro começou. */
+    static String request(ServerPlayer sp, Yard.Spec spec, boolean empty) {
+        if (sp.level().dimension() != Layout.ELDHOLLOW) return "ohm.arena.fora";
+        Setup s = Setup.unpack(spec.extra());
+        if (s == null || spec.repeat() > s.creature.attacks) return "ohm.arena.invalido";
+        if (!creator(sp)) {
+            if (Guild.q2(sp) < 2) return "ohm.arena.fechada";
+            if (!Yard.in(sp) && !City.nearYard(sp)) return "ohm.patio.longe";
+            if (s.creatorOnly()) return "ohm.arena.criador";
+            if (!known(sp, s.creature)) return "ohm.arena.desconhecida";
+        }
+        Yard.start(sp, new Yard.Spec(Yard.Mode.ARENA, spec.plate(), spec.pace(), spec.repeat(), spec.loan(), spec.lessons(), s.pack()), null);
+        if (!Yard.in(sp)) return "ohm.patio.luta";
+        if (empty) Yard.empty(sp);
+        return null;
+    }
+
+    // ------------------------------------------------------------------ encontro
+    static void spawn(Yard.Session s, ServerLevel lvl) {
+        Setup a = s.setup();
+        int hit = s.spec.repeat();
+        float regen = a.posture == 0 ? 0.3f : a.posture == 1 ? 0.08f : 0;
+        for (int i = 0; i < a.count; i++) {
+            double z = a.count == 1 ? 0 : (i - (a.count - 1) / 2.0) * 5, x = 8;
+            switch (a.creature) {
+                case BONECO -> Yard.dummy(s, lvl, 0, z);
+                case SILEX -> {
+                    Rastejante r = Yard.foe(s, OhmEntities.RASTEJANTE.get().create(lvl), x, z);
+                    if (r == null) return;
+                    if (a.passive) r.asTarget();
+                    else r.asTrial(hit == 3 ? 4 : hit);
+                    r.postureRegen(regen);
+                    lvl.addFreshEntity(r);
+                }
+                case JAVALI -> {
+                    Javali j = Yard.foe(s, OhmEntities.JAVALI.get().create(lvl), x, z);
+                    if (j == null) return;
+                    j.asTrial(hit, a.passive);
+                    j.postureRegen(regen);
+                    lvl.addFreshEntity(j);
+                }
+                case DEVORADOR -> {
+                    Devorador d = Yard.foe(s, OhmEntities.DEVORADOR.get().create(lvl), x, 0);
+                    if (d == null) return;
+                    d.asMemory(BlockPos.containing(s.centre()), Math.max(0, a.phase - 1), hit, s.spec.pace());
+                    d.setNoAi(a.passive);
+                    lvl.addFreshEntity(d);
+                }
+            }
+        }
+    }
+
+    /** Fase escolhida termina no limiar de vida dela; alvo parado e boneco só terminam quando o jogador quer. */
+    static boolean finished(Yard.Session s, boolean alive) {
+        Setup a = s.setup();
+        if (a.creature == Creature.BONECO) return false;
+        if (!alive) return true;
+        if (a.creature != Creature.DEVORADOR || a.phase == 0 || a.phase == 3) return false;
+        return s.foes.get(0).getHealth() < Devorador.MAX_HP * (a.phase == 1 ? Devorador.PRESSURE_AT : Devorador.DESPAIR_AT);
+    }
+
+    // ------------------------------------------------------------------ porteira de treino
+    private static final int GATE_X = -2, GATE_HALF = 2;
+
+    /** Monta ou retira a porteira: mourões nas pontas e dois vãos de porteira no meio, entre o jogador e o animal. */
+    static void gate(ServerLevel lvl, Vec3 c, boolean on) {
+        int x = (int) Math.floor(c.x) + GATE_X, z = (int) Math.floor(c.z), y = Layout.GROUND;
+        for (int dz = -GATE_HALF - 1; dz <= GATE_HALF + 1; dz++) {
+            boolean post = Math.abs(dz) == GATE_HALF + 1;
+            put(lvl, x, y, z + dz, !on ? Blocks.AIR.defaultBlockState() : post ? Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState()
+                    : Blocks.SPRUCE_FENCE_GATE.defaultBlockState().setValue(FenceGateBlock.FACING, Direction.EAST));
+            put(lvl, x, y + 1, z + dz, on && post ? Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState() : Blocks.AIR.defaultBlockState());
+        }
+    }
+
+    private static void put(ServerLevel lvl, int x, int y, int z, BlockState b) { lvl.setBlock(new BlockPos(x, y, z), b, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE); }
+
+    /** O Arado bateu. Só a porteira da própria sala parte; cerca, parede e casa nunca. */
+    public static boolean breakGate(ServerLevel lvl, LivingEntity by, Vec3 dir) {
+        Yard.Session s = Yard.hosting(by);
+        if (s == null) return false;
+        AABB reach = by.getBoundingBox().expandTowards(dir.scale(0.8));
+        int gx = (int) Math.floor(s.centre().x) + GATE_X, gz = (int) Math.floor(s.centre().z);
+        boolean broke = false;
+        for (int dz = -GATE_HALF; dz <= GATE_HALF; dz++) {
+            BlockPos p = new BlockPos(gx, Layout.GROUND, gz + dz);
+            BlockState b = lvl.getBlockState(p);
+            if (!b.is(Blocks.SPRUCE_FENCE_GATE) || !reach.intersects(new AABB(p))) continue;
+            put(lvl, p.getX(), p.getY(), p.getZ(), Blocks.AIR.defaultBlockState());
+            lvl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, b), p.getX() + 0.5, p.getY() + 0.6, p.getZ() + 0.5, 22, 0.3, 0.3, 0.3, 0.12);
+            broke = true;
+        }
+        if (broke) s.gateBack = s.clock + GATE_BACK;
+        return broke;
+    }
+
+    static void tick(ServerLevel lvl, Yard.Session s) {
+        if (s.gateBack < 0 || s.clock < s.gateBack) return;
+        int gx = (int) Math.floor(s.centre().x) + GATE_X, gz = (int) Math.floor(s.centre().z);
+        AABB box = new AABB(gx, Layout.GROUND, gz - 3, gx + 1, Layout.GROUND + 2, gz + 4);
+        if (!lvl.getEntitiesOfClass(LivingEntity.class, box).isEmpty()) return; // alguém no vão: espera sair
+        s.gateBack = -1;
+        gate(lvl, s.centre(), true);
+    }
+
+    // ------------------------------------------------------------------ salas
+    private static ServerLevel w;
+    private static void set(int x, int y, int z, Block b) { set(x, y, z, b.defaultBlockState()); }
+    private static void set(int x, int y, int z, BlockState b) { w.setBlock(new BlockPos(x, y, z), b, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE); }
+    private static final Block READY = Blocks.CHISELED_POLISHED_BLACKSTONE;
+
+    /** Monta a sala uma vez por lugar. A marca sob o centro é posta por último: sala pela metade se refaz. */
+    static void room(ServerLevel lvl, Vec3 c, Terrain t) {
+        int cx = (int) Math.floor(c.x), cz = (int) Math.floor(c.z), g = Layout.GROUND - 1, h = 9, hx = t.hx + 1, hz = t.hz + 1;
+        if (lvl.getBlockState(new BlockPos(cx, g - 1, cz)).is(READY)) return;
+        for (int x = cx - hx - 3 >> 4; x <= cx + hx >> 4; x++) for (int z = cz - hz >> 4; z <= cz + hz >> 4; z++) lvl.getChunk(x, z);
+        w = lvl;
+        for (int dx = -hx; dx <= hx; dx++) for (int dz = -hz; dz <= hz; dz++) {
+            int x = cx + dx, z = cz + dz;
+            boolean wall = Math.abs(dx) == hx || Math.abs(dz) == hz;
+            set(x, g - 1, z, Blocks.DEEPSLATE);
+            set(x, g, z, floor(t, dx, dz));
+            for (int k = 1; k <= h; k++) set(x, g + k, z, !wall ? Blocks.AIR : k == 1 || k == h ? Blocks.POLISHED_DEEPSLATE : (dx + dz) % 6 == 0 ? Blocks.DARK_OAK_LOG
+                    : t == Terrain.GALERIA ? Blocks.TUFF_BRICKS : t == Terrain.PISO ? Blocks.STRIPPED_SPRUCE_LOG : Blocks.BLUE_TERRACOTTA);
+            set(x, g + h + 1, z, dx % 6 == 0 || dz % 6 == 0 ? Blocks.DARK_OAK_PLANKS : Blocks.DEEPSLATE_TILES);
+            if (!wall && dx % 6 == 0 && dz % 6 == 0) {
+                set(x, g + h, z, Blocks.LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true));
+                set(x, g + 4, z, Blocks.LIGHT.defaultBlockState().setValue(BlockStateProperties.LEVEL, 13));
+            }
+        }
+        if (t == Terrain.PATIO) for (int sx = -1; sx <= 1; sx += 2) for (int sz = -1; sz <= 1; sz += 2) pillar(cx + sx * 9, g, cz + sz * 9, 5, Blocks.POLISHED_DEEPSLATE);
+        if (t == Terrain.GALERIA) gallery(cx, cz, g, h);
+        door(cx - hx, cz, g);
+        set(cx, g - 1, cz, READY);
+        w = null;
+        OhmMod.LOGGER.info("[OHM] sala {} montada em {} {}", t.id(), cx, cz);
+    }
+
+    private static Block floor(Terrain t, int dx, int dz) {
+        double r = Math.hypot(dx, dz);
+        boolean worn = (dx * 7 + dz * 3 & 15) == 0;
+        return switch (t) {
+            case PATIO -> Math.abs(r - 9) < 0.5 ? Blocks.CUT_COPPER : worn ? Blocks.CRACKED_DEEPSLATE_TILES : Blocks.DEEPSLATE_TILES;
+            // Linhas de distância a 3, 6 e 9 blocos do centro, sobre areia batida.
+            case PISO -> Math.abs(r - 3) < 0.5 || Math.abs(r - 6) < 0.5 ? Blocks.CUT_COPPER : Math.abs(r - 9) < 0.5 ? Blocks.CUT_SANDSTONE : worn ? Blocks.COARSE_DIRT : Blocks.PACKED_MUD;
+            case GALERIA -> worn ? Blocks.CRACKED_STONE_BRICKS : (dx + dz & 7) == 0 ? Blocks.COBBLESTONE : Blocks.STONE_BRICKS;
+        };
+    }
+
+    private static void pillar(int x, int g, int z, int h, Block b) {
+        for (int dx = 0; dx < 2; dx++) for (int dz = 0; dz < 2; dz++) for (int k = 1; k <= h; k++) set(x + dx, g + k, z + dz, k == 5 && h == 5 ? Blocks.CHISELED_DEEPSLATE : b);
+    }
+
+    /** Dois pilares até o teto e uma varanda de pedra ao norte, dois blocos acima, com escada nas duas pontas. */
+    private static void gallery(int cx, int cz, int g, int h) {
+        pillar(cx - 6, g, cz + 3, h, Blocks.TUFF_BRICKS);
+        pillar(cx + 6, g, cz + 3, h, Blocks.TUFF_BRICKS);
+        for (int dx = -14; dx <= 14; dx++) for (int dz = -16; dz <= -11; dz++) for (int k = 1; k <= 2; k++) set(cx + dx, g + k, cz + dz, k == 2 ? Blocks.POLISHED_TUFF : Blocks.TUFF_BRICKS);
+        for (int dx = -12; dx <= 12; dx++) if (dx % 4 != 0) set(cx + dx, g + 3, cz - 11, Blocks.SPRUCE_FENCE.defaultBlockState()
+                .setValue(BlockStateProperties.EAST, (dx + 1) % 4 != 0).setValue(BlockStateProperties.WEST, (dx - 1) % 4 != 0));
+        for (int side = -1; side <= 1; side += 2) for (int dz = -15; dz <= -12; dz++) {
+            Direction up = side < 0 ? Direction.EAST : Direction.WEST;
+            set(cx + side * 16, g + 1, cz + dz, Blocks.STONE_BRICK_STAIRS.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, up));
+            set(cx + side * 15, g + 1, cz + dz, Blocks.STONE_BRICKS);
+            set(cx + side * 15, g + 2, cz + dz, Blocks.STONE_BRICK_STAIRS.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, up));
+        }
+    }
+
+    /** Saída: vão de três blocos na parede oeste, moldura azul e duas lanternas. Passar por ele encerra o treino. */
+    private static void door(int wx, int cz, int g) {
+        for (int dz = -2; dz <= 2; dz++) for (int k = 0; k <= 4; k++) {
+            boolean open = Math.abs(dz) <= 1 && k >= 1 && k <= 3;
+            set(wx, g + k, cz + dz, open ? Blocks.AIR : k == 0 ? Blocks.BLUE_GLAZED_TERRACOTTA : Blocks.BLUE_CONCRETE);
+            for (int d = 1; d <= 2; d++) set(wx - d, g + k, cz + dz, open && d == 1 ? Blocks.AIR : k == 0 ? Blocks.BLUE_GLAZED_TERRACOTTA : Blocks.POLISHED_DEEPSLATE);
+            set(wx - 1, g - 1, cz + dz, Blocks.DEEPSLATE);
+        }
+        for (int dz = -2; dz <= 2; dz += 4) {
+            set(wx + 1, g + 1, cz + dz, Blocks.DARK_OAK_FENCE);
+            set(wx + 1, g + 2, cz + dz, Blocks.LANTERN);
+        }
+        set(wx + 1, g + 4, cz, Blocks.LIGHT.defaultBlockState().setValue(BlockStateProperties.LEVEL, 14));
+    }
+
+    static boolean leaving(ServerPlayer sp, Vec3 c, Terrain t) { return sp.getX() < c.x - t.hx - 0.9 && Math.abs(sp.getZ() - c.z) < 1.6; }
+
+    // ------------------------------------------------------------------ comandos
+    @SubscribeEvent
+    public static void commands(RegisterCommandsEvent event) { register(event.getDispatcher()); }
+
+    private static void register(CommandDispatcher<CommandSourceStack> d) {
+        var species = Arrays.stream(Creature.values()).map(Creature::id).toList();
+        var places = Arrays.stream(Terrain.values()).map(Terrain::id).toList();
+        d.register(Commands.literal("ohm").then(Commands.literal("arena").requires(CommandSourceStack::isPlayer)
+                .then(Commands.literal("entrar").executes(c -> enter(c, null))
+                        .then(Commands.argument("terreno", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(places, b))
+                                .executes(c -> enter(c, StringArgumentType.getString(c, "terreno")))))
+                .then(Commands.literal("invocar").then(Commands.argument("criatura", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(species, b))
+                        .executes(c -> summon(c, 1))
+                        .then(Commands.argument("quantidade", IntegerArgumentType.integer(1, 3)).executes(c -> summon(c, IntegerArgumentType.getInteger(c, "quantidade"))))))
+                .then(Commands.literal("golpe").then(Commands.argument("numero", IntegerArgumentType.integer(0, 5)).executes(c -> {
+                    int n = IntegerArgumentType.getInteger(c, "numero");
+                    return change(c, s -> new Yard.Spec(s.mode(), s.plate(), s.pace(), n, s.loan(), s.lessons(), s.extra()));
+                })))
+                .then(Commands.literal("fase").then(Commands.argument("numero", IntegerArgumentType.integer(0, 3)).executes(c -> {
+                    int n = IntegerArgumentType.getInteger(c, "numero");
+                    return change(c, s -> {
+                        Setup a = Setup.unpack(s.extra());
+                        return a == null || n > a.creature.phases || a.creature.phases == 1 && n > 0 ? null
+                                : with(s, new Setup(a.creature, a.count, a.terrain, n, a.passive, a.immune, a.posture));
+                    });
+                })))
+                .then(Commands.literal("repetir").executes(c -> change(c, s -> s)))
+                .then(Commands.literal("limpar").executes(c -> {
+                    ServerPlayer sp = inside(c);
+                    if (sp == null) return 0;
+                    Yard.empty(sp);
+                    return told(c, "ohm.arena.limpa");
+                }))
+                .then(Commands.literal("sair").executes(c -> {
+                    ServerPlayer sp = inside(c);
+                    if (sp == null) return 0;
+                    Yard.leave(sp);
+                    return told(c, "ohm.arena.saiu");
+                }))));
+    }
+
+    private static Yard.Spec with(Yard.Spec s, Setup a) { return new Yard.Spec(Yard.Mode.ARENA, s.plate(), s.pace(), s.repeat(), s.loan(), s.lessons(), a.pack()); }
+
+    private static <E> E find(E[] all, java.util.function.Function<E, String> id, String want) {
+        for (E e : all) if (id.apply(e).equals(want.toLowerCase(Locale.ROOT))) return e;
+        return null;
+    }
+
+    private static int enter(CommandContext<CommandSourceStack> c, String place) throws CommandSyntaxException {
+        ServerPlayer sp = c.getSource().getPlayerOrException();
+        Terrain t = place == null ? Terrain.PATIO : find(Terrain.values(), Terrain::id, place);
+        if (t == null) return refused(c, "ohm.arena.terreno");
+        Setup a = new Setup(Creature.BONECO, 1, t, 0, false, false, 0);
+        return answer(c, request(sp, new Yard.Spec(Yard.Mode.ARENA, 0, 1, 0, false, false, a.pack()), true), "ohm.arena.entrou");
+    }
+
+    private static int summon(CommandContext<CommandSourceStack> c, int n) throws CommandSyntaxException {
+        ServerPlayer sp = c.getSource().getPlayerOrException();
+        String want = StringArgumentType.getString(c, "criatura");
+        Creature k = find(Creature.values(), Creature::id, want);
+        if (k == null) return refused(c, Arrays.asList(FUTURE).contains(want.toLowerCase(Locale.ROOT)) ? "ohm.arena.futura" : "ohm.arena.invalido");
+        if (n > k.max) return refused(c, "ohm.arena.lotada");
+        Yard.Spec now = Yard.spec(sp);
+        Setup a = now == null ? Setup.FIRST : now.setup(), next = new Setup(k, n, a.terrain, 0, a.passive, a.immune, a.posture).fit();
+        // Invocar troca o encontro: nunca soma aos que já estão na sala.
+        return answer(c, request(sp, new Yard.Spec(Yard.Mode.ARENA, 0, now == null ? 1 : now.pace(), 0, now != null && now.loan(), now != null && now.lessons(), next.pack()), false), "ohm.arena.invocou");
+    }
+
+    private static int change(CommandContext<CommandSourceStack> c, java.util.function.UnaryOperator<Yard.Spec> edit) throws CommandSyntaxException {
+        ServerPlayer sp = inside(c);
+        if (sp == null) return 0;
+        Yard.Spec now = Yard.spec(sp);
+        if (now.mode() != Yard.Mode.ARENA) return refused(c, "ohm.arena.exercicio");
+        Yard.Spec s = edit.apply(now);
+        return answer(c, s == null ? "ohm.arena.invalido" : request(sp, s, false), "ohm.arena.mudou");
+    }
+
+    private static ServerPlayer inside(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer sp = c.getSource().getPlayerOrException();
+        if (Yard.in(sp)) return sp;
+        refused(c, "ohm.arena.nao_esta");
+        return null;
+    }
+
+    private static int answer(CommandContext<CommandSourceStack> c, String no, String yes) { return no == null ? told(c, yes) : refused(c, no); }
+    private static int refused(CommandContext<CommandSourceStack> c, String key) { c.getSource().sendFailure(Component.translatable(key)); return 0; }
+    private static int told(CommandContext<CommandSourceStack> c, String key) { c.getSource().sendSuccess(() -> Component.translatable(key), false); return 1; }
+}

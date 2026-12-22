@@ -35,6 +35,8 @@ public class Survivor extends PathfinderMob {
 
     private static final EntityDataAccessor<Byte> ROLE = SynchedEntityData.defineId(Survivor.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Boolean> SITTING = SynchedEntityData.defineId(Survivor.class, EntityDataSerializers.BOOLEAN);
+    /** Figurante de cena (0.9.1): o cliente não põe sinal de missão nele. */
+    private static final EntityDataAccessor<Boolean> BRIEF = SynchedEntityData.defineId(Survivor.class, EntityDataSerializers.BOOLEAN);
 
     public Survivor(EntityType<? extends Survivor> type, Level level) {
         super(type, level);
@@ -51,6 +53,7 @@ public class Survivor extends PathfinderMob {
         super.defineSynchedData(b);
         b.define(ROLE, (byte) 0);
         b.define(SITTING, false);
+        b.define(BRIEF, false);
     }
 
     @Override
@@ -67,6 +70,9 @@ public class Survivor extends PathfinderMob {
     public Role role() {
         return Role.values()[Math.floorMod(entityData.get(ROLE), Role.values().length)];
     }
+
+    public void brief(boolean on) { entityData.set(BRIEF, on); }
+    public boolean brief() { return entityData.get(BRIEF); }
 
     public boolean sitting() {
         return entityData.get(SITTING);
