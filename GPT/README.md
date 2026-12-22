@@ -1,6 +1,10 @@
 # OHM — Direção narrativa e artística
 
-**Claude, implemente a [orientação 018 · 0.8.0 · A Estrada Além da Clareira](09-DECISOES-APROVADAS/018-OHM-0.8.0.md). USE AS SKILLS DO PROJETO. NÃO RODE TESTES AUTOMÁTICOS.** Consulte os [quatro protótipos visuais](10-ARTES-CONCEITUAIS/018-INTERFACE/018-Estudos.html). Priorize a mira, os sinais e o dano de área. Entregue também a queda do cometa, as armas complementares, a arena e a Trilha do Mirante.
+**Claude, conclua a 0.8.0 antes de iniciar a [orientação 019 · 0.9.0 · A Guilda da Lanterna](09-DECISOES-APROVADAS/019-OHM-0.9.0.md). USE AS SKILLS DO PROJETO. NÃO RODE TESTES AUTOMÁTICOS.**
+
+[Armas e maestrias](09-DECISOES-APROVADAS/019-Armas-e-Maestrias.md) · [Havenfall e estradas](09-DECISOES-APROVADAS/019-Havenfall-e-estradas.md) · [Pesquisa de mods](09-DECISOES-APROVADAS/019-Mods.md) · [Protótipo interativo do pátio](10-ARTES-CONCEITUAIS/019-INTERFACE/019-Patio-da-Lanterna.html)
+
+Para fechar a versão anterior, consulte a [orientação 018 · 0.8.0 · A Estrada Além da Clareira](09-DECISOES-APROVADAS/018-OHM-0.8.0.md) e os [quatro protótipos visuais](10-ARTES-CONCEITUAIS/018-INTERFACE/018-Estudos.html).
 
 Histórico da [orientação 017 · 0.7.2 · A Estrada do Aprendizado](09-DECISOES-APROVADAS/017-OHM-0.7.2.md). Preserve o menu, as falas e a HUD aprovados.
 

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OHM · Pátio da Lanterna</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 68% 12%,#1c3743,transparent 64%),#081118;color:#eee7d6;font:16px/1.52 system-ui;min-height:100vh}
+main{max-width:1080px;margin:auto;padding:22px clamp(15px,4vw,48px) 60px}header,.row,nav,.actions{display:flex;flex-wrap:wrap;gap:9px;align-items:center}header,.row{justify-content:space-between}
+h1,h2,h3,.logo{font:normal 33px Georgia;margin:10px 0}.logo{letter-spacing:.13em;color:#ffe9b8}h1{font-size:clamp(29px,4vw,44px)}h2{font-size:26px}h3{font-size:21px}small,.eyebrow{color:#e5c48b;letter-spacing:.12em;text-transform:uppercase;font-size:12px}p{margin:8px 0 16px;color:#c3d1d8}button,select{font:inherit;color:#e3ebef;background:#0a161fee;padding:10px 14px;border:1px solid #4b616e;cursor:pointer;min-height:44px;border-radius:3px}button:disabled{opacity:.51;cursor:default}button:hover:enabled,button[aria-pressed=true],.gold{background:#392e21;color:#ffe5ac;border-color:#d4ac69}button:focus-visible,select:focus-visible{outline:2px solid #9ad6ff;outline-offset:2px}nav{border-block:1px solid #806e4f;margin:16px 0 24px;gap:0}nav button{flex:1;border:none;border-bottom:2px solid transparent;background:none;border-radius:0;white-space:nowrap}nav button[aria-pressed=true]{background:linear-gradient(0deg,#b07d373d,transparent)}
+.panel{background:linear-gradient(130deg,#182732dc,#0a151df7);border:1px solid #435865;padding:clamp(14px,2.4vw,25px);border-radius:5px}.grid{display:grid;grid-template-columns:1.15fr 1fr;gap:14px;margin-top:16px}.hint{font-size:14px;color:#b6c5ce}label{display:block;color:#dbbf8a;font-size:14px}select{display:block;max-width:100%;margin-top:4px;width:100%}.pick{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pick label{min-width:0}.tree{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:20px 10px;margin:16px auto}.tree button{padding:7px 4px;position:relative;min-height:64px;font-size:15px}.tree button:nth-child(1),.tree button:last-child{grid-column:1/3;width:62%;margin:auto}.tree button:before{content:"◇";color:#e6c381;display:block}.tree .on:before{content:"◆";color:#87e7c6}.tree .off:before{content:"×";color:#adb7c4}.tree svg{position:absolute;width:100%;height:100%;z-index:0}.tree .off{color:#a4b1ba}.note{border-left:2px solid #d6b477;padding-left:14px;margin:16px 0;color:#ffe0a8}.bar{height:7px;background:#31404a;margin:6px 0 11px}.bar i{display:block;height:100%}b{color:#fff2d1}.tip{display:block;min-height:1.55em;color:#ffdb9a}.arena{display:flex;align-items:center;gap:18px;background:#09131ccc;border-block:1px solid #48545e;padding:14px;margin:12px 0}.arena svg{width:85px;flex-shrink:0}.arena p{margin:4px 0}.actions button{flex:1 1 120px}.actions{margin-top:10px}details{border-top:1px solid #425461;padding:12px 0}summary{cursor:pointer;color:#f5d298}article[hidden]{display:none}footer{margin-top:24px;border-top:1px solid #435765;padding:16px 0}.rune{width:80px;height:80px}#result{padding:12px;color:#ffda95}em{color:#9ee2d6;font-style:normal}.status{background:#08131c;padding:10px 13px;border-left:2px solid #92cebc}
+@media(max-width:720px){.grid{grid-template-columns:1fr}nav{display:grid;grid-template-columns:1fr 1fr}nav button{padding:10px 4px}.pick{grid-template-columns:1fr}.arena svg{width:55px}header small{font-size:10px}.tree{gap:14px 8px}.tree button{min-height:55px}.actions button{flex-basis:100px;padding:9px 5px}.rune{width:54px}.panel{padding:14px}}
+</style>
+<main><header><div class="logo">OHM</div><small>Havenfall　/　Pátio da Lanterna</small></header>
+<nav><button>Maestrias</button><button>Treinar</button><button>Guia de campo</button><button>Estábulo</button></nav>
+<article><small>01　/　Oficina de Garrick</small><h1>Escolha seu par de armas</h1><p>Experimente uma família, distribua até quatro pontos e leve a combinação ao pátio. As mudanças ficam só nesta página.</p>
+<div class="pick"><label>Principal · árvore em edição<select id="one"></select></label><label>Reserva · golpe de apoio<select id="two"></select></label></div>
+<div class="grid"><section class="panel"><div class="row"><small id="family"></small><span id="points"></span></div><div class="tree" id="tree"></div><div class="hint">◆ Ativa　◇ Disponível　× Requer aprendizado</div></section>
+<section class="panel"><div id="details"></div><div id="node"></div><div class="row"><button id="buy">Aprender</button><button id="reset">Redistribuir</button></div><div class="note" id="pair"></div><button class="gold" id="practice">Levar ao pátio →</button></section></div></article>
+<article hidden><small>02　/　Simulação tática por turnos</small><h1>O pátio de Garrick</h1><p>Leia a intenção do adversário e escolha uma resposta. Após cada ação, o inimigo resolve o sinal atual. Aqui você testa decisões e custos. O tempo real do Epic Fight fica para o jogo.</p>
+<div class="pick"><label>Oponente<select id="enemy"><option>Manequim de palha</option><option>Sílex · azul</option><option>Sílex · vermelho</option><option>Devorador de Ecos</option></select></label><label>Fase do chefe<select id="phase"><option>Reconhecimento · 100%</option><option>Pressão · 65%</option><option>Desespero · 30%</option></select></label></div>
+<div class="grid"><div class="panel"><div id="enemybar"></div><div class="arena" id="signal"></div><div class="status" aria-live="polite" id="event"></div><div class="hint" id="stats"></div></div><div class="panel"><div id="player"></div><div class="actions" id="actions"></div><div id="result"></div></div></div><div class="row" style="margin-top:14px"><button id="restart">Reiniciar encontro</button><button id="back">Editar o par</button></div></article>
+<article hidden><small>03　/　Fora de combate · H sugerido</small><h1>Guia de campo</h1><p>Na campanha, toque no livro junto ao objetivo ou use o atalho remapeável. A página abre no assunto mais recente. O indicador desaparece durante luta, conversa e cena.</p><section class="panel" id="guide"></section></article>
+<article hidden><small>04　/　Posto da Patrulha</small><h1>Qual trilha você vai seguir?</h1><p>Uma montaria por vez. Cada viajante recebe sua primeira égua na Guilda. As outras são descobertas nas estradas.</p><div id="mounts" class="actions"></div><div class="panel" id="mount" style="margin-top:16px"></div></article>
+<footer class="hint">Estudo de design 019 · Valores experimentais · Sem conexão com Minecraft, sem XP, saques ou alterações no seu mundo. Recarregar zera a sessão.</footer></main>
+<script>
+const $=s=>document.getElementById(s), tabs=[...document.querySelectorAll('nav button')];
+function page(i){tabs.forEach((b,n)=>b.setAttribute('aria-pressed',n===i));document.querySelectorAll('article').forEach((a,n)=>a.hidden=i!==n);window.scrollTo(0,0)}
+tabs.forEach((b,i)=>b.onclick=()=>page(i));page(0);
+const arms=[
+['Espada de viagem','Espadas','Equilíbrio e resposta','Corte de Ressonância','Corte lateral',16,10,33,14,'Fio curto','Réplica','Talho limpo','Volta da guarda','Dança do aço'],
+['Lança da Patrulha','Lanças','Alcance e controle','Estocada longa','Estocada de recuo',19,15,36,16,'Ponta leve','Contraponta','Estocada funda','Passo atrás','Linha de frente'],
+['Facas de Merrow','Lâminas curtas','Frequência e flanco','Tesoura de cobre','Corte pelo flanco',11,8,26,17,'Pulso leve','Desvio curto','Fio duplo','Recuo curto','Fenda estreita'],
+['Martelo de Haldrik','Martelos','Ruptura e compromisso','Queda da bigorna','Golpe de cunha',27,23,48,22,'Balanço','Cabo firme','Quina de ferro','Peso de volta','Rachar a placa']];
+let first=0,second=1,index=1,learn=arms.map(()=>new Set([0])), paths=['Fundamento','Ofensiva I','Defesa I','Ofensiva II','Defesa II','Convergência'];
+const req=[[],[0],[0],[1],[2],[1,2]], cost=[0,1,1,1,1,1],effects=['Disponível ao equipar a família. G usa a técnica da arma ativa.','Cada ataque básico custa 2 a menos de vigor.','Aparo ou esquiva correta devolve mais 5 de vigor.','Durante uma abertura, o ataque básico causa mais 7 de dano.','Depois de um aparo ou esquiva, C troca e recupera 12 de vigor.','O apoio F desta reserva também concede 10 de Energia. Exige o primeiro nó das duas rotas.'];
+const edge=['Fio de retorno','Guarda da rota','Duas sombras','Rebote da forja'];
+function nodeName(i,n){return n===0?arms[i][3]:n===5?edge[i]:arms[i][8+n]}
+function setOptions(){for(const [id,i] of [['one',first],['two',second]]){$(id).innerHTML=arms.map((a,j)=>'<option value="'+j+'">'+a[0]+'</option>').join('');$(id).value=i}}
+function change(a,b){if(a===b){if(a===first)a=second;else b=first}first=a;second=b;index=1;tree();start()}
+$('one').onchange=e=>change(+e.target.value,second);$('two').onchange=e=>change(first,+e.target.value);
+function tree(){setOptions();let a=arms[first],u=learn[first],points=5-u.size,n=index;
+$('family').textContent=a[1]+' · Grau 5';$('points').textContent=points+' pontos livres';
+$('tree').innerHTML='<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 12L25 37V63L50 88 75 63V37Z" stroke="#947445" stroke-width=".6" fill="none"/></svg>'+paths.map((_,i)=>'<button aria-pressed="'+(i===n)+'" class="'+(u.has(i)?'on':req[i].every(k=>u.has(k))?'':'off')+'">'+nodeName(first,i)+'</button>').join('');
+$('tree').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{index=i;tree();$('tree').querySelectorAll('button')[i].focus({preventScroll:true})});
+$('details').innerHTML='<small>'+a[2]+'</small><h2>'+a[0]+'</h2><p>Básico · '+a[5]+' dano / '+(a[6]-(u.has(1)?2:0))+' vigor<br>G · '+a[3]+' / '+a[7]+' dano</p>';
+let missing=req[n].filter(k=>!u.has(k));$('node').innerHTML='<small>'+paths[n]+'</small><h3>'+nodeName(first,n)+'</h3><p>'+effects[n]+'</p><p class="hint">'+(missing.length?'Requer '+missing.map(k=>nodeName(first,k)).join(' e '):u.has(n)?'Já aprendida':points?'Custa 1 ponto':'Redistribua um ponto para aprender')+'</p>';
+$('buy').disabled=u.has(n)||!!missing.length||points===0;$('buy').textContent=u.has(n)?'Aprendida':'Aprender';
+$('pair').textContent='F · '+arms[second][4]+' com '+arms[second][0].toLowerCase()+'. Mantém '+a[0].toLowerCase()+' na mão.';
+}
+$('buy').onclick=()=>{learn[first].add(index);tree();start()};$('reset').onclick=()=>{learn[first]=new Set([0]);tree();start()};tree();
+
+const seq=[[0],[1,0,1,0],[2,0,2,0],[3,0,1,0,2,0],[1,3,0,2,4,0],[2,1,0,4,3,0]];
+const cues=[
+['Abertura','Ataque, beba uma dose ou recupere vigor.','#c8ad73','M16 40H64M40 16V64'],
+['Mordida azul','Apare de frente no contato.','#93d6ff','M31 9Q0 40 31 71M49 9Q80 40 49 71M40 24L44 36 55 40 44 44 40 56 36 44 25 40 36 36Z'],
+['Investida vermelha','Role lateralmente no contato.','#ff9381','M8 15L40 67 72 15 40 46Z M28 8L40 26 52 8'],
+['Garra','Guarda normal ou esquiva lateral.','#f5ead5','M12 61L43 14 M25 66L56 19 M38 71L69 24'],
+['Pulso âmbar','Procure cobertura. A guarda não segura.','#ffb35a','M8 59Q40 23 72 59M8 40Q40 4 72 40M22 67Q40 48 58 67']];
+let w,mob,phase,route,turn,hp,max,life,vig,energy,flasks,charges,opening,damage,errs,log;
+const names=['Atacar','Aparar','Esquivar','Guardar','Cobertura','G · Técnica','F · Apoio','C · Trocar','V · Beber','Respirar'];
+function start(){mob=$('enemy').selectedIndex;$('phase').disabled=mob!==3;phase=mob===3?$('phase').selectedIndex:0;route=seq[mob+phase];turn=damage=errs=0;life=vig=100;energy=60;flasks=3;w=first;opening=false;charges=[0,0,0,0];max=[280,90,105,320][mob];hp=Math.round(max*[1,.65,.3][phase]);log='Armas de treino prontas. '+(mob===3?'Repita a fase escolhida.':'Sem custo de campanha.');paint()}
+function bar(label,v,max,color){return '<div class="row"><span>'+label+'</span><b>'+v+' / '+max+'</b></div><div class="bar"><i style="width:'+v/max*100+'%;background:'+color+'"></i></div>'}
+function ready(){return life>0&&hp>0}
+function costs(){return [arms[w][6]-(learn[w].has(1)?2:0),0,18,22,0,0,15,0,0,0]}
+function allowed(i){return ready()&&costs()[i]<=vig&&(i!==5||(w===0?charges[0]===3:energy>=20))&&(i!==6||opening)&&(i!==8||flasks>0&&life<100)}
+function other(){return w===first?second:first}
+function paint(){let [name,desc,c,path]=cues[route[turn%route.length]],a=arms[w],b=arms[other()];
+$('enemybar').innerHTML=bar($('enemy').selectedOptions[0].text,hp,max,'#dc865c');
+$('signal').innerHTML=ready()?'<svg viewBox="0 0 80 80"><path fill="none" stroke="'+c+'" stroke-width="4" d="'+path+'"/></svg><div><b style="color:'+c+'">'+name+'</b><p>'+desc+'</p></div>':'<h3>'+(life?'Exercício concluído':'Tente outra abordagem')+'</h3>';
+$('event').textContent=log;$('stats').textContent=turn+' ações · '+damage+' dano causado · '+errs+' erros de defesa';
+$('player').innerHTML='<small>Em mãos · '+a[0]+'</small><h3>'+a[3]+'</h3>'+bar('Vida',life,100,'#dc6e6e')+bar('Vigor',vig,100,'#73c5a8')+bar('Energia',energy,60,'#78addd')+'<div class="hint">C · '+b[0]+'　 V · '+flasks+' doses<br>G · '+(w===0?'Espada '+charges[0]+'/3 cargas':'20 de Energia')+'　 F · '+b[4]+'</div>';
+$('actions').innerHTML=names.map((n,i)=>'<button '+(allowed(i)?'':'disabled')+' class="'+(i===6&&opening?'gold':'')+'">'+n+(costs()[i]?' −'+costs()[i]:'')+'</button>').join('');
+$('actions').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>act(i));
+$('result').textContent=opening&&ready()?'Abertura conquistada · use F, C ou ataque.':''
+}
+function act(i){if(!allowed(i))return;let t=route[turn%route.length],a=arms[w],u=learn[w],d=0,loss=0,bonus=0,text=names[i],saved=false;
+vig-=costs()[i];
+if(i===0){d=a[5]+(u.has(3)&&(opening||t===0)?7:0);if(w===0)charges[0]=Math.min(3,charges[0]+1)}
+if(i===5){d=a[7];text=a[3];if(w===0)charges[0]=0;else energy-=20}
+if(i===6){let r=other();d=arms[r][8];text=arms[r][4];if(learn[r].has(5))energy=Math.min(60,energy+10)}
+if(i===7){if(opening&&u.has(4))bonus+=12;w=other();text='Em mãos · '+arms[w][0]}
+if(i===8){flasks--;life=Math.min(100,life+25)}
+if(i===9)bonus+=36;
+damage+=Math.min(hp,d);hp=Math.max(0,hp-d);
+let precise=(i===1&&t===1)||(i===2&&t===2);
+saved=precise||t===0||(t===3&&(i===3||i===2))||(t===4&&i===4)||!hp;
+if(!saved){errs++;loss=[0,i===3?12:20,30,15,26][t];life=Math.max(0,life-loss)}
+if(precise)bonus+=(t===1?8:0)+(u.has(2)?5:0);
+vig=Math.min(100,vig+bonus+6);if(!saved&&t===1)vig=0;
+opening=precise;turn++;log=text+(d?' · '+d+' de dano':'')+(loss?' · Você perdeu '+loss+' de vida.':precise?' · Defesa perfeita!':t&&hp?' · Golpe evitado.':'');paint()}
+$('enemy').onchange=$('phase').onchange=$('restart').onclick=start;
+$('practice').onclick=()=>{start();page(1)};$('back').onclick=()=>page(0);start();
+const guides=[
+['Como usar Maestrias','Escolha a arma principal para ver sua árvore. Selecione um losango para ler o efeito. Cada família tem quatro pontos de treino, independentes da outra. Aprenda as duas bases para abrir a convergência ou aprofunde um ramo. Redistribuir afeta só a família em edição.'],
+['Aparo, esquiva e cobertura','Arcos azuis pedem aparo. O V vermelho pede esquiva lateral. Ondas âmbar pedem cobertura. A garra simples aceita guarda. Aqui as respostas são por turno. No jogo, valem o alcance e o instante do contato.'],
+['Ataque, troca e apoio','C troca as armas. G ativa a técnica da arma em mãos. F usa a reserva após defesa perfeita e custa 15 de vigor. Na simulação a janela dura uma ação. A arma ativa permanece na mão.'],
+['Doses, vigor e Energia','V usa uma das três doses e recupera 25 de vida. Na campanha, descanse numa fogueira ou visite a botica. O ensaio restaura 6 de vigor por ação e Respirar acrescenta 36. A falha azul esgota o vigor.'],
+['Inscrição e Manifestação','A espada de viagem acumula até três cargas por cortes. G as consome. Outras armas desta demonstração usam 20 de Energia para comparar técnicas. A canalização e os poderes pessoais de Elar ficam fora deste ensaio.'],
+['Como repetir um chefe','Selecione Devorador de Ecos, escolha uma fase e use Reiniciar encontro. O ensaio repete os padrões da fase selecionada. Vitória, derrota e itens ficam fora da campanha.'],
+['Como ler o estábulo','Selecione o terreno pela sua montaria. Raridade indica origem e dificuldade de obtenção. A égua da caravana é a melhor escolha para a estrada aberta. Esta página só demonstra a seleção.']];
+$('guide').innerHTML=guides.map(([t,p],i)=>'<details '+(i===0?'open':'')+'><summary>'+t+'</summary><p>'+p+'</p></details>').join('');
+const herd=[['Bruma','Companheira · Q01','Uma égua baia que reconhece o assobio de Hale. Recupera fôlego nas estradas.','Estradas e correio'],['Mula de Merrow','Incomum · Q03','Carrega um fardo de carga de missão sem reduzir o passo.','Transporte e escolta'],['Cabra de Haldrik','Rara · Q04','Encontra apoios em rampas sinalizadas na serra. Não salta barreiras da história.','Encostas e atalhos'],['Cervo do Campanário','Excepcional · Q08','Ouve sinos distantes e revela trilhas já abertas sob a névoa.','Orientação em Bellmoor']];
+function horse(i){$('mount').innerHTML='<small>'+herd[i][1]+'</small><h2>'+herd[i][0]+'</h2><p>'+herd[i][2]+'</p><div class="note">'+herd[i][3]+'</div><p>Assobio fora de combate. Diante de perigo grave, a montaria foge e volta quando você estiver em segurança. O vínculo permanece.</p>';$('mounts').querySelectorAll('button').forEach((b,n)=>b.setAttribute('aria-pressed',n===i))}
+$('mounts').innerHTML=herd.map(a=>'<button>'+a[0]+'</button>').join('');$('mounts').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>horse(i));horse(0);
+</script></html>
