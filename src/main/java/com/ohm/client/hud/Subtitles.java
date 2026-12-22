@@ -87,6 +87,7 @@ public final class Subtitles {
         if (s.indexOf('{') < 0) return Component.literal(s);
         net.minecraft.client.Options o = net.minecraft.client.Minecraft.getInstance().options;
         s = s.replace("{pocao}", name(com.ohm.client.OhmClient.DRINK))
+             .replace("{troca}", name(com.ohm.client.QuickSwap.SWAP))
              .replace("{ataque}", name(o.keyAttack))
              .replace("{usar}", name(o.keyUse))
              .replace("{guarda}", efMapping("guard") != null ? name(efMapping("guard")) : name(o.keyUse))
@@ -215,10 +216,8 @@ public final class Subtitles {
      * (0.7.1: fora disso o botão direito continua sendo a guarda).
      */
     private static int talkableUnderCrosshair(Minecraft mc) {
-        if (mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult eh && mc.player != null
-                && (eh.getEntity() instanceof com.ohm.entity.Survivor || eh.getEntity() instanceof com.ohm.entity.Morador)
-                && eh.getEntity().isAlive() && eh.getEntity().distanceTo(mc.player) < 6 && mc.player.hasLineOfSight(eh.getEntity()))
-            return eh.getEntity().getId();
+        var who = com.ohm.client.Aim.npcUnder(); // 0.8.0: o mesmo alvo do balão e do contorno
+        if (who != null && mc.player != null && who.distanceTo(mc.player) < 6 && mc.player.hasLineOfSight(who)) return who.getId();
         return -1;
     }
 

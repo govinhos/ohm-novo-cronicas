@@ -1,14 +1,12 @@
 package com.ohm.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.ohm.OhmMod;
 import com.ohm.client.cinema.Cinema;
 import net.minecraft.client.Camera;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
@@ -18,11 +16,8 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
-import org.joml.Vector3f;
 import org.lwjgl.glfw.GLFW;
 
 import java.lang.reflect.Method;
@@ -39,8 +34,11 @@ import java.lang.reflect.Method;
  *   <li>Parede ou túnel: testa a lateral cheia, a metade e zero, e fica com a primeira que preserva o recuo; só então
  *       encurta o recuo. Encolher é imediato (a lente nunca entra no bloco); voltar é gradual. O lado preferido nunca
  *       troca sozinho.</li>
- *   <li>Mira: com a lente fora do eixo, a mira desenhada passa a ser a projeção do ponto que o personagem alcança de
- *       fato ({@code mc.hitResult}), inclusive atrás de esquinas.</li>
+ *   <li>0.8.0 (doc 018 §1): a mira é fixa no centro ({@link Aim}); o alvo é que é recalculado a partir da lente final.</li>
+ *   <li>0.8.0: a lente é posta DEPOIS de {@code Camera.setup}. O evento ComputeCameraAngles sai no começo desse método,
+ *       e o próprio Minecraft reposiciona a câmera em seguida: tudo o que era aplicado ali se perdia (era essa a
+ *       divergência de 1,9 a 2,6 blocos do registro, e não o Epic Fight). ComputeFov é o primeiro evento do quadro com a
+ *       câmera pronta e ainda antes do recorte de visão.</li>
  *   <li>Suspensa em cenas, conversas, qualquer tela (editor, retrato, ficha, escolhas) e primeira pessoa; ao sair,
  *       a preferência volta sozinha, também quando a cena é pulada. Não depende de entrar ou sair do combate.</li>
  * </ul>
@@ -72,10 +70,9 @@ public final class ShoulderCam {
     private static long lastNanos;
     private static Method setPos;
     private static boolean broken;
-    // Última lente desenhada, para projetar a mira.
     private static Vec3 camPos;
-    private static Vector3f look = new Vector3f(), left = new Vector3f(), up = new Vector3f();
-    private static float projX = 1, projY = 1;
+    /** A câmera deste quadro já foi montada pelo jogo e ainda não recebeu a lente do OHM. */
+    private static boolean pending;
 
     private ShoulderCam() {}
 
@@ -123,8 +120,24 @@ public final class ShoulderCam {
         return Mth.clamp(best / len, 0, 1);
     }
 
+    /** Começo da montagem da câmera: só marca o quadro (a posição é aplicada em {@link #fov}, com ela pronta). */
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void place(ViewportEvent.ComputeCameraAngles event) {
+    public static void begin(ViewportEvent.ComputeCameraAngles event) {
+        pending = event.getCamera() == Minecraft.getInstance().gameRenderer.getMainCamera();
+    }
+
+    /** Primeiro FOV do quadro: câmera montada, matriz e recorte ainda por fazer. Aqui a lente vale de verdade. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void fov(ViewportEvent.ComputeFov event) {
+        if (!pending) return;
+        pending = false;
+        fovDeg = Mth.clamp(event.getFOV(), 30, 120);
+        float partial = (float) event.getPartialTick();
+        place(event.getCamera(), partial);
+        Aim.compute(Minecraft.getInstance(), event.getCamera(), partial);
+    }
+
+    private static void place(Camera cam, float partial) {
         Minecraft mc = Minecraft.getInstance();
         long now = System.nanoTime();
         float dt = lastNanos == 0 ? 0 : Math.min(0.1f, (now - lastNanos) / 1e9f);
@@ -138,11 +151,9 @@ public final class ShoulderCam {
             debugState(mc, reason(mc), 0, 0);
             return;
         }
-        Camera cam = event.getCamera();
-        float partial = (float) event.getPartialTick();
         double scale = Math.max(0.5, Math.min(2, mc.player.getScale()));
         Vec3 pivot = mc.player.getEyePosition(partial).add(0, LIFT * scale, 0);
-        float yaw = event.getYaw(), pitch = event.getPitch();
+        float yaw = cam.getYRot(), pitch = cam.getXRot();
         Vec3 fwd = Vec3.directionFromRotation(pitch, yaw);
         Vec3 right = Vec3.directionFromRotation(0, yaw + 90);
         // Lado suavizado (smoothstep) para a passagem de 0,22 s não começar nem parar seco.
@@ -187,28 +198,12 @@ public final class ShoulderCam {
         }
         camPos = pos;
         debugState(mc, "ativo", wantLat, curLat);
-        Vec3 l = right.scale(-1), u = fwd.cross(right).scale(-1);
-        look.set((float) fwd.x, (float) fwd.y, (float) fwd.z);
-        left.set((float) l.x, (float) l.y, (float) l.z);
-        up.set((float) u.x, (float) u.y, (float) u.z);
     }
 
-    /** FOV efetivo do quadro (com efeitos e o próprio Epic Fight), usado no cálculo da lateral. */
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void fov(ViewportEvent.ComputeFov event) {
-        if (event.usedConfiguredFov()) fovDeg = Mth.clamp(event.getFOV(), 30, 120);
-    }
-
-    /**
-     * Guarda a projeção do quadro para projetar a mira e confere a posição FINAL da lente: se outro mod (Epic Fight)
-     * moveu a câmera depois de nós, o fato fica no log uma vez, com o deslocamento encontrado.
-     */
+    /** Confere a posição FINAL da lente: se algo ainda a mover depois de nós, o fato fica no log (até três vezes). */
     @SubscribeEvent
     public static void stage(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_SKY) return;
-        var p = event.getProjectionMatrix();
-        projX = p.m00();
-        projY = p.m11();
         // Só compara se o OHM posicionou a lente neste mesmo quadro (antes comparava com o quadro anterior nas trocas).
         if (active && camPos != null && placedFrame == frame && samples < 3) {
             Vec3 real = event.getCamera().getPosition();
@@ -244,31 +239,5 @@ public final class ShoulderCam {
         if (st.equals(lastState)) return;
         lastState = st;
         OhmMod.LOGGER.info("[OHM] ombro: {}", st);
-    }
-
-    /** Mira na projeção do ponto que o personagem alcança (a lente está fora do eixo da cabeça). */
-    @SubscribeEvent(priority = EventPriority.LOW)
-    public static void crosshair(RenderGuiLayerEvent.Pre event) {
-        if (!active || camPos == null || !event.getName().equals(VanillaGuiLayers.CROSSHAIR)) return;
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.options.hideGui) return;
-        Vec3 aim = mc.hitResult != null && mc.hitResult.getType() != HitResult.Type.MISS ? mc.hitResult.getLocation()
-                : mc.player.getEyePosition().add(mc.player.getViewVector(1).scale(24));
-        Vec3 d = aim.subtract(camPos);
-        double z = d.x * look.x + d.y * look.y + d.z * look.z;
-        if (z < 0.05) return; // atrás da lente: mantém a mira padrão
-        double x = -(d.x * left.x + d.y * left.y + d.z * left.z), y = d.x * up.x + d.y * up.y + d.z * up.z;
-        int w = event.getGuiGraphics().guiWidth(), h = event.getGuiGraphics().guiHeight();
-        int sx = Math.round((float) (w / 2.0 + (x / z) * projX * w / 2.0));
-        int sy = Math.round((float) (h / 2.0 - (y / z) * projY * h / 2.0));
-        if (sx < 0 || sy < 0 || sx > w || sy > h) return;
-        event.setCanceled(true);
-        RenderSystem.blendFuncSeparate(com.mojang.blaze3d.platform.GlStateManager.SourceFactor.ONE_MINUS_DST_COLOR,
-                com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE_MINUS_SRC_COLOR,
-                com.mojang.blaze3d.platform.GlStateManager.SourceFactor.ONE, com.mojang.blaze3d.platform.GlStateManager.DestFactor.ZERO);
-        RenderSystem.enableBlend();
-        event.getGuiGraphics().blitSprite(ResourceLocation.withDefaultNamespace("hud/crosshair"), sx - 7, sy - 7, 15, 15);
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.disableBlend();
     }
 }

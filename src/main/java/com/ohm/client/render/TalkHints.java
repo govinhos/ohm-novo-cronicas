@@ -52,6 +52,7 @@ public final class TalkHints {
         Vec3 look = mc.player.getLookAngle();
         Entity best = null;
         double bestScore = 0;
+        Entity aimed = com.ohm.client.Aim.npcUnder();
         if (!blocked) {
             for (Entity e : mc.level.getEntities(mc.player, new AABB(eye, eye).inflate(RANGE), TalkHints::talkable)) {
                 Vec3 to = e.getEyePosition().subtract(eye);
@@ -59,7 +60,7 @@ public final class TalkHints {
                 if (d > RANGE) continue;
                 double facing = to.normalize().dot(look);
                 if (facing < 0.55) continue;
-                double score = facing * 2 - d / RANGE;
+                double score = facing * 2 - d / RANGE + (e == aimed ? 10 : 0);
                 if (best == null || score > bestScore) {
                     best = e;
                     bestScore = score;
@@ -83,12 +84,14 @@ public final class TalkHints {
         pose.scale(0.024f, -0.024f, 0.024f);
         Font font = mc.font;
         Component text = Component.translatable("ohm.dica.falar", mc.options.keyUse.getTranslatedKeyMessage());
+        // 0.8.0: o convite só aparece quando o clique realmente abre a conversa; antes disso fica só a ponta do balão.
+        boolean open = target == aimed;
         float x = -font.width(text) / 2f;
         int a = (int) (fade * 255);
         int bg = ((int) (fade * 0.62f * 255) << 24) | 0x0B0E14;
         Matrix4f m = pose.last().pose();
         MultiBufferSource.BufferSource buf = mc.renderBuffers().bufferSource();
-        font.drawInBatch(text, x, 0, (a << 24) | 0xF5E6C3, false, m, buf, Font.DisplayMode.SEE_THROUGH, bg, LightTexture.FULL_BRIGHT);
+        if (open) font.drawInBatch(text, x, 0, (a << 24) | 0xF5E6C3, false, m, buf, Font.DisplayMode.SEE_THROUGH, bg, LightTexture.FULL_BRIGHT);
         // Ponta do balão: um pequeno triângulo abaixo do texto.
         font.drawInBatch(Component.literal("▾"), -font.width("▾") / 2f, 9, (a << 24) | 0xC5904B, false, m, buf, Font.DisplayMode.SEE_THROUGH, 0, LightTexture.FULL_BRIGHT);
         buf.endBatch();
