@@ -341,6 +341,14 @@ public final class VillageBuilder {
             {108, 28, 6, 5, 0, 2, 20},
     };
 
+    /** Interior de uma casa pela semente do morador (rotina da noite). */
+    static BlockPos home(int seed) {
+        int[] h = HOUSES[seed % HOUSES.length];
+        int hi = -99;
+        for (int u = h[0]; u < h[0] + h[2]; u++) for (int v = h[1]; v < h[1] + h[3]; v++) hi = Math.max(hi, lift(u, v));
+        return new BlockPos(Layout.HAVENFALL_X + h[0] + h[2] / 2, Layout.GROUND + hi + (h[6] % 4 == 2 ? 1 : 0), Havenfall.cz() + h[1] + h[3] / 2);
+    }
+
     private void houses() {
         for (int[] h : HOUSES) {
             Direction front = switch (h[4]) { case 0 -> Direction.NORTH; case 1 -> Direction.SOUTH; case 2 -> Direction.EAST; default -> Direction.WEST; };

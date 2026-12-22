@@ -24,7 +24,7 @@ import net.minecraft.world.level.Level;
  */
 public class Survivor extends PathfinderMob {
     public enum Role {
-        TESSA("tessa"), HALE("hale"), HALE_RIDE("hale"), TESS("tess"), FERIDO("ferido");
+        TESSA("tessa"), HALE("hale"), HALE_RIDE("hale"), TESS("tess"), FERIDO("ferido"), SERAH("serah"), GARRICK("garrick");
 
         public final String id;
 

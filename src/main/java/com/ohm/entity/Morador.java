@@ -33,6 +33,15 @@ public class Morador extends PathfinderMob {
     private static final EntityDataAccessor<Integer> SEED = SynchedEntityData.defineId(Morador.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Byte> JOB = SynchedEntityData.defineId(Morador.class, EntityDataSerializers.BYTE);
     private int talkCooldown;
+    /** 0.9.0: lugar e raio do dia (a rotina troca a restrição, este não muda). */
+    private BlockPos day;
+    private int dayRadius;
+
+    public BlockPos dayHome() {
+        if (day == null && hasRestriction()) { day = getRestrictCenter(); dayRadius = (int) getRestrictRadius(); }
+        return day;
+    }
+    public int dayRadius() { return dayRadius; }
 
     public Morador(EntityType<? extends Morador> type, Level level) {
         super(type, level);
@@ -82,6 +91,7 @@ public class Morador extends PathfinderMob {
     public void tick() {
         super.tick();
         if (talkCooldown > 0) talkCooldown--;
+        if (level() instanceof net.minecraft.server.level.ServerLevel sl && (tickCount + getId()) % 100 == 0) com.ohm.campaign.City.routine(this, sl);
         // Crianças correm um pouco mais rápido.
         if (!level().isClientSide && tickCount == 1 && job() == Job.CRIANCA) {
             getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.3);
@@ -122,6 +132,10 @@ public class Morador extends PathfinderMob {
         super.addAdditionalSaveData(tag);
         tag.putInt("ohm_seed", seed());
         tag.putByte("ohm_job", entityData.get(JOB));
+        if (dayHome() != null) {
+            tag.putLong("ohm_dia", day.asLong());
+            tag.putInt("ohm_dia_raio", dayRadius);
+        }
         if (hasRestriction()) {
             tag.putLong("ohm_home", getRestrictCenter().asLong());
             tag.putInt("ohm_radius", (int) getRestrictRadius());
@@ -133,6 +147,7 @@ public class Morador extends PathfinderMob {
         super.readAdditionalSaveData(tag);
         entityData.set(SEED, tag.getInt("ohm_seed"));
         entityData.set(JOB, tag.getByte("ohm_job"));
+        if (tag.contains("ohm_dia")) { day = BlockPos.of(tag.getLong("ohm_dia")); dayRadius = tag.getInt("ohm_dia_raio"); }
         if (tag.contains("ohm_home")) restrictTo(BlockPos.of(tag.getLong("ohm_home")), tag.getInt("ohm_radius"));
     }
 }

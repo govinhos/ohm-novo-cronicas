@@ -55,6 +55,7 @@ public final class Journey {
     }
 
     private static void near(Entity e, java.util.function.Consumer<ServerPlayer> f) {
+        if (com.ohm.yard.Yard.owns(e)) return; // a lembrança do pátio não chama as falas da campanha
         if (e.level() instanceof ServerLevel lvl) {
             for (ServerPlayer sp : lvl.getPlayers(p -> p.distanceTo(e) < 64)) f.accept(sp);
         }
@@ -133,6 +134,17 @@ public final class Journey {
             case "arma" -> com.ohm.equip.Loadout.assign(sp, arg);
             case "troca" -> com.ohm.equip.Loadout.requestSwap(sp);
             case "apoio" -> com.ohm.combat.Support.use(sp);
+            case "manha_fim" -> Guild.morningDone(sp);
+            case "guia_lida" -> Guild.read(sp, arg);
+            case "aprender" -> com.ohm.progress.Progress.learn(sp, arg);
+            case "refazer" -> com.ohm.progress.Progress.respec(sp, arg);
+            case "conjunto_salvar" -> com.ohm.progress.Progress.saveSet(sp, arg);
+            case "conjunto_usar" -> com.ohm.progress.Progress.useSet(sp, arg);
+            case "experimentar" -> com.ohm.yard.Yard.tryNode(sp, arg);
+            case "patio" -> com.ohm.yard.Yard.request(sp, arg);
+            case "patio_repetir" -> com.ohm.yard.Yard.restart(sp);
+            case "patio_sair" -> com.ohm.yard.Yard.leave(sp);
+            case "montaria" -> com.ohm.mount.Mounts.call(sp);
             case "recuperar" -> com.ohm.equip.Loadout.recover(sp);
             case "sword_mode" -> Tutorial.swordMode(sp);
             case "talk_end" -> Talk.end(sp, arg);
@@ -307,6 +319,8 @@ public final class Journey {
         if (transition(d)) return false;
         // Chegada a Havenfall: até o fim da cena, nenhuma conversa, voz ou balão (doc 008 §5).
         if (d.has(JourneyData.F_HAVENFALL) && !d.has(JourneyData.F_CITY_DONE)) return false;
+        Boolean guild = Guild.talk(sp, who); // 0.9.0: o elenco da cidade responde pelo capítulo da Guilda
+        if (guild != null) return guild;
         // Uma conversa por vez: cliques repetidos ou em outro NPC durante a sessão são descartados.
         Runnable onEnd = null;
         Runnable ask = null; // escolha aberta depois das falas (perguntas opcionais, decisão, sair)
@@ -922,6 +936,7 @@ public final class Journey {
 
     @SubscribeEvent
     public static void bossDeath(LivingDeathEvent event) {
+        if (com.ohm.yard.Yard.owns(event.getEntity())) return;
         if (!(event.getEntity() instanceof Devorador dv) || !(dv.level() instanceof ServerLevel lvl)) {
             return;
         }

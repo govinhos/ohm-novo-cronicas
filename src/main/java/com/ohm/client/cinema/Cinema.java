@@ -44,7 +44,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 @EventBusSubscriber(modid = OhmMod.MOD_ID, value = Dist.CLIENT)
 public final class Cinema {
-    public enum Scene { NONE, OPENING, CREATION, RIDE, BOSS, ARRIVAL, CITY, TALK }
+    public enum Scene { NONE, OPENING, CREATION, RIDE, BOSS, ARRIVAL, CITY, TALK, MORNING }
 
     public static final int OPENING_LEN = 320, RIDE_LEN = 460, BOSS_LEN = 340, ARRIVAL_LEN = 300;
     /**
@@ -304,6 +304,10 @@ public final class Cinema {
             com.ohm.client.QuickSwap.opening(Integer.parseInt(name.substring(6)));
             return;
         }
+        if (name.startsWith("replica:")) { // 0.9.0: o próximo corte sai mais barato (Réplica)
+            if (mc.player != null) com.ohm.client.CombatIntent.replyUntil = mc.player.tickCount + Integer.parseInt(name.substring(8));
+            return;
+        }
         if (name.equals("frasco")) { // não é cena: a HUD chama atenção para o frasco uma vez
             com.ohm.client.hud.OhmHud.flaskAt = System.currentTimeMillis();
             return;
@@ -345,6 +349,7 @@ public final class Cinema {
             case "boss" -> start(Scene.BOSS);
             case "arrival" -> start(Scene.ARRIVAL);
             case "city" -> start(Scene.CITY);
+            case "manha" -> start(Scene.MORNING);
             default -> OhmMod.LOGGER.warn("[OHM] cena desconhecida: {}", name);
         }
     }
@@ -494,6 +499,7 @@ public final class Cinema {
             case RIDE -> rideTick(mc);
             case BOSS -> bossTick(mc);
             case CITY -> cityTick(mc);
+            case MORNING -> morningTick(mc);
             case ARRIVAL -> {
                 if (ticks == 1) ui(OhmSounds.MOTIF_WAGON.get(), 1f, 0.7f);
                 if (ticks == 150) Subtitles.say(3, "ohm.npc.hale", "ohm.fala.hale.fim");
@@ -566,6 +572,14 @@ public final class Cinema {
             mc.level.playLocalSound(mc.player.getX(), mc.player.getY() - 0.5, mc.player.getZ(), OhmSounds.QUAKE.get(),
                     net.minecraft.sounds.SoundSource.AMBIENT, 0.9f, 0.4f, false);
             shake = Math.max(shake, 0.18f * comfort());
+            return;
+        }
+        if ((m.equals("vidro") || m.equals("terceira")) && mc.level != null) {
+            // Duas batidas no vidro da janela; a terceira vem de trás da parede do fundo.
+            var h = com.ohm.campaign.City.hall();
+            boolean wall = m.equals("terceira");
+            mc.level.playLocalSound(h.cx() + (wall ? -2 : 5), h.base() + 2.5, wall ? h.z0() - 1.5 : h.z1(), wall ? net.minecraft.sounds.SoundEvents.WOOD_HIT : net.minecraft.sounds.SoundEvents.GLASS_HIT,
+                    net.minecraft.sounds.SoundSource.AMBIENT, wall ? 1.6f : 1.2f, wall ? 0.55f : 0.9f, false);
             return;
         }
         if (m.equals("titulo")) {
@@ -923,6 +937,57 @@ public final class Cinema {
         }
     }
 
+    /**
+     * Manhã da Q01 (0.9.0, doc 019): quatro planos de gente começando o dia. O menino descalço (0–3,5 s), Tessa com a
+     * palha (3,5–7 s), a égua que responde ao assobio (7–11 s) e a voz de Serah na porta azul (11–15 s).
+     */
+    public static final int MORNING_LEN = 300;
+
+    private static void morningTick(Minecraft mc) {
+        Vec3 stable = com.ohm.campaign.City.stable();
+        if (cross(1)) ui(OhmSounds.MOTIF_WAGON.get(), 1.05f, 0.45f);
+        if (cross(10) || cross(16) || cross(22) || cross(28)) ui(net.minecraft.sounds.SoundEvents.STONE_STEP, 1.4f, 0.5f); // meias na pedra
+        if (cross(18)) Subtitles.say(3, "ohm.npc.velha", "ohm.fala.manha.velha");
+        if (cross(46)) Subtitles.say(3, "ohm.npc.menino", "ohm.fala.manha.menino");
+        if (cross(78)) ui(net.minecraft.sounds.SoundEvents.GRASS_BREAK, 1.2f, 0.5f);
+        if (cross(92)) Subtitles.say(3, "ohm.npc.tessa", "ohm.fala.manha.tessa");
+        if (cross(146)) ui(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_FLUTE.value(), 1.6f, 0.6f);
+        if (cross(156)) ui(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_FLUTE.value(), 1.9f, 0.6f);
+        if (cross(168)) mc.level.playLocalSound(stable.x, stable.y + 1, stable.z + 3, net.minecraft.sounds.SoundEvents.HORSE_AMBIENT, net.minecraft.sounds.SoundSource.NEUTRAL, 1f, 0.95f, false);
+        if (cross(178)) Subtitles.say(3, "ohm.npc.hale", "ohm.fala.manha.hale");
+        if (cross(236)) Subtitles.say(3, "ohm.npc.serah", "ohm.fala.manha.serah");
+        if (ticks > 20 && skipCheck(mc) || ticks >= MORNING_LEN) {
+            PacketDistributor.sendToServer(new Payloads.Action("manha_fim", 0));
+            Subtitles.clear();
+            stop();
+        }
+    }
+
+    private static Vec3[] morning(Minecraft mc, float t) {
+        Vec3 plaza = com.ohm.campaign.Havenfall.plaza();
+        double g = Layout.GROUND;
+        if (t < 70) { // rua principal, na altura do menino
+            double k = ease(t / 70.0);
+            Vec3 look = new Vec3(plaza.x - 20 + 18 * k, g + 0.9, com.ohm.campaign.Havenfall.cz() + 1 + (plaza.z - com.ohm.campaign.Havenfall.cz() - 4) * k);
+            return new Vec3[] {unblocked(mc, look, new Vec3(plaza.x + 1, g + 1.5, plaza.z - 8), new Vec3(plaza.x - 4, g + 2.6, plaza.z - 2), new Vec3(plaza.x, g + 6, plaza.z)), look};
+        }
+        if (t < 140) { // Tessa, à luz da padaria
+            Vec3 at = plaza.add(4, 0, -6);
+            double k = (t - 70) / 70.0;
+            Vec3 look = new Vec3(at.x, g + 1.45, at.z);
+            return new Vec3[] {unblocked(mc, look, look.add(-3.0 + 0.5 * k, 0.2, 2.4), look.add(-3, 0.4, -2.4), look.add(-2, 2, 2)), look};
+        }
+        if (t < 220) { // estábulo: do Hale para a égua
+            Vec3 s = com.ohm.campaign.City.stable();
+            double k = ease((t - 140) / 60.0);
+            Vec3 look = lerp(s.add(-2, 1.5, 0), com.ohm.campaign.City.stall().add(0, 1.5, 0), k);
+            return new Vec3[] {unblocked(mc, look, s.add(2.4 - 0.8 * k, 1.7, -4.2), s.add(0, 2.4, -5), s.add(0, 4, -4)), look};
+        }
+        Vec3 d = com.ohm.campaign.City.door();
+        double k = ease((t - 220) / 80.0);
+        return new Vec3[] {new Vec3(d.x + 1.5 * (1 - k), d.y + 3.2 - 1.4 * k, d.z + 7 - 6 * k), new Vec3(d.x, d.y + 3.4 - 1.8 * k, d.z - 4)};
+    }
+
     /** O Devorador em cena (ou null). */
     private static com.ohm.entity.Devorador devourer(Minecraft mc) {
         var dv = mc.level.getEntitiesOfClass(com.ohm.entity.Devorador.class,
@@ -977,6 +1042,7 @@ public final class Cinema {
             case BOSS -> boss(mc, t);
             case ARRIVAL -> arrival(t);
             case CITY -> city(t);
+            case MORNING -> morning(mc, t);
             case TALK -> talkShot(mc, t);
             default -> new Vec3[] {mc.player.getEyePosition(), mc.player.getEyePosition().add(mc.player.getLookAngle())};
         };
@@ -1781,6 +1847,8 @@ public final class Cinema {
                 title(g, w, h, Mth.clamp(Math.min(u / 16f, (len - u) / 14f), 0, 1));
             }
             black = Math.max(Mth.clamp(1 - t / 20f, 0, 1), cityEndAt >= 0 ? Mth.clamp((t - cityEndAt + 14) / 14f, 0, 1) : 0);
+        } else if (scene == Scene.MORNING) {
+            black = Math.max(Mth.clamp(1 - t / 24f, 0, 1), Mth.clamp((t - MORNING_LEN + 12) / 12f, 0, 1));
         } else if (scene == Scene.BOSS) {
             float ba = bossAge(mc, pt);
             if (ba >= com.ohm.entity.Devorador.ROAR_AT && ba < com.ohm.entity.Devorador.ROAR_AT + 16) {
@@ -1808,7 +1876,7 @@ public final class Cinema {
         }
         if (black > 0) g.fill(0, 0, w, h, Subtitles.alpha(0x000000, black));
         // Dica de pular (abertura e viagem).
-        if ((scene == Scene.OPENING || scene == Scene.CITY || scene == Scene.BOSS || (scene == Scene.RIDE && t > 30 && t < WAVE_HIT)) && black < 0.9f) {
+        if ((scene == Scene.OPENING || scene == Scene.CITY || scene == Scene.MORNING || scene == Scene.BOSS || (scene == Scene.RIDE && t > 30 && t < WAVE_HIT)) && black < 0.9f) {
             Component c = Component.translatable("ohm.cena.pular");
             int a = skipHold > 0 ? 220 : 110;
             g.drawString(mc.font, c, w - mc.font.width(c) - 10, h - 10 - (bars ? h / 9 - 4 : 6), (a << 24) | 0xC8BBA0, false);

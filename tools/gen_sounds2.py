@@ -366,7 +366,25 @@ def high_wind():
     return x * env(len(tt), 0.35, 1.2) * 0.8
 
 
+def city_murmur():
+    # 0.9.0: vozes sem palavra, longe: ruído em formantes de vogal, em sílabas de tamanhos diferentes, e louça ao fundo.
+    d = 8.0
+    out = np.zeros(int(SR * d))
+    for k in range(46):
+        n = 0.10 + rng.random() * 0.16
+        f1, f2 = rng.choice([(420, 1100), (560, 950), (330, 1900), (480, 1500)])
+        s = band(noise(n), f1 * 0.85, f1 * 1.15) + 0.5 * band(noise(n), f2 * 0.9, f2 * 1.1)
+        tt = t(n)
+        s *= 0.6 + 0.4 * np.sign(np.sin(2 * np.pi * (95 + rng.random() * 110) * tt))
+        place(out, s * env(len(s), 0.03, 0.06) * (0.15 + 0.35 * rng.random()), rng.random() * (d - 0.4))
+    for k in range(5):
+        c = crack(0.10, 1800, 4200) * 0.10
+        place(out, c, rng.random() * (d - 0.3))
+    return band(out, 150, 2600) * env(len(out), 0.9, 1.4) * 0.8
+
+
 NEW = {
+    "city_murmur": city_murmur,
     "road_strings": road_strings, "tense_strings": tense_strings, "bird_call": bird_call,
     "birds_flee": birds_flee, "high_wind": high_wind,
     "star_whistle": star_whistle, "thunder_far": thunder_far, "wave_rumble": wave_rumble,

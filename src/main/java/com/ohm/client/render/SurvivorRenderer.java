@@ -23,6 +23,10 @@ public class SurvivorRenderer extends HumanoidMobRenderer<Survivor, PlayerModel<
     public static final OhmProfile FERIDO = new OhmProfile("Ferido", List.of(1, 0, 1, 2, 1, 1, 2, 1, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0), true);
     public static final OhmProfile HALE = new OhmProfile("Hale", List.of(0, 2, 2, 2, 2, 1, 1, 6, 3, 0, 3, 2, 4, 3, 3, 1, 0, 0), true);
 
+    /** 0.9.0: Serah, registradora da Guilda (cabelo preso, casaco azul-petróleo); Garrick, mestre de armas grisalho. */
+    public static final OhmProfile SERAH = new OhmProfile("Serah", List.of(1, 0, 2, 0, 3, 1, 5, 0, 0, 0, 1, 1, 0, 2, 2, 1, 0, 0), true);
+    public static final OhmProfile GARRICK = new OhmProfile("Garrick", List.of(0, 0, 2, 2, 2, 4, 1, 6, 3, 2, 2, 1, 0, 4, 2, 0, 1, 0), true);
+
     public SurvivorRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new PlayerModel<>(ctx.bakeLayer(ModelLayers.PLAYER), false) {
             @Override
@@ -42,6 +46,9 @@ public class SurvivorRenderer extends HumanoidMobRenderer<Survivor, PlayerModel<
                     com.ohm.client.render.art.GearLayer.Piece.SATCHEL);
             case TESSA -> java.util.EnumSet.of(com.ohm.client.render.art.GearLayer.Piece.BRAID, com.ohm.client.render.art.GearLayer.Piece.BRACERS);
             case FERIDO -> java.util.EnumSet.of(com.ohm.client.render.art.GearLayer.Piece.CAP);
+            case SERAH -> java.util.EnumSet.of(com.ohm.client.render.art.GearLayer.Piece.TEAL_CLOAK, com.ohm.client.render.art.GearLayer.Piece.SATCHEL);
+            case GARRICK -> java.util.EnumSet.of(com.ohm.client.render.art.GearLayer.Piece.APRON, com.ohm.client.render.art.GearLayer.Piece.BRACERS,
+                    com.ohm.client.render.art.GearLayer.Piece.BEARD);
             // Hale: capuz e manto azul-petróleo, barba, luvas (prancha caravana) — o mesmo do banco da carruagem.
             default -> java.util.EnumSet.of(com.ohm.client.render.art.GearLayer.Piece.TEAL_HOOD, com.ohm.client.render.art.GearLayer.Piece.TEAL_CLOAK,
                     com.ohm.client.render.art.GearLayer.Piece.BEARD);
@@ -53,6 +60,8 @@ public class SurvivorRenderer extends HumanoidMobRenderer<Survivor, PlayerModel<
             case TESSA -> TESSA;
             case TESS -> TESS;
             case FERIDO -> FERIDO;
+            case SERAH -> SERAH;
+            case GARRICK -> GARRICK;
             default -> HALE;
         };
     }

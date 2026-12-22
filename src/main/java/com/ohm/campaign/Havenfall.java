@@ -42,6 +42,12 @@ public final class Havenfall {
         return new Vec3(gateX() + u, Layout.GROUND + y, cz() + v);
     }
 
+    /** Dentro da cidade (muralha ou, no traçado antigo, a faixa das casas). */
+    public static boolean contains(double x, double z) {
+        if (x < gateX() + 1 || x > farX() + 2) return false;
+        return Math.abs(z - cz()) < (walled() ? VillageBuilder.HALF_W + 1 : HavenfallBuilder.HALF);
+    }
+
     /** Ponto seguro logo depois do portão, na rua. */
     public static Vec3 inside() {
         return walled() ? uv(12.5, VillageBuilder.mainStreetV(12) + 0.5, 0) : new Vec3(gateX() + 12.5, Layout.GROUND, cz() + 0.5);
