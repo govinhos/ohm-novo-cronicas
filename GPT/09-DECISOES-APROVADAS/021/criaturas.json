@@ -1,0 +1,243 @@
+{
+  "formato": "ohm-estudo-021",
+  "ticksPorSegundo": 20,
+  "criaturas": [
+    {
+      "id": "silex",
+      "nome": "Rastejante de Sílex",
+      "regiao": "Eldhollow",
+      "tipo": "Comum",
+      "hp": 42,
+      "item": "flint_plate",
+      "dica": "Fecha as pinças. Treine o aparo e depois a saída da faixa.",
+      "golpes": [
+        {
+          "nome": "Mordida",
+          "sinal": "azul",
+          "preparo": 22,
+          "abertura": 18,
+          "dano": 18,
+          "fase": 1
+        },
+        {
+          "nome": "Escavação",
+          "sinal": "vermelho",
+          "preparo": 26,
+          "abertura": 20,
+          "dano": 22,
+          "fase": 1
+        }
+      ]
+    },
+    {
+      "id": "garca",
+      "nome": "Garça-foice",
+      "regiao": "Vau de Merrow",
+      "tipo": "Territorial",
+      "hp": 52,
+      "item": "pena",
+      "dica": "O bico se arma atrás da asa. A abertura depois do aparo é longa.",
+      "golpes": [
+        {
+          "nome": "Bico de anzol",
+          "sinal": "azul",
+          "preparo": 20,
+          "abertura": 18,
+          "dano": 20,
+          "fase": 1
+        },
+        {
+          "nome": "Asa baixa",
+          "sinal": "comum",
+          "preparo": 16,
+          "abertura": 14,
+          "dano": 12,
+          "fase": 1
+        }
+      ]
+    },
+    {
+      "id": "javali",
+      "nome": "Javali do Sulco",
+      "regiao": "Pomares",
+      "tipo": "Territorial",
+      "hp": 72,
+      "item": "presa",
+      "dica": "Espere a direção fixar antes de sair da faixa.",
+      "golpes": [
+        {
+          "nome": "Arado",
+          "sinal": "vermelho",
+          "preparo": 26,
+          "abertura": 24,
+          "dano": 25,
+          "fase": 1
+        },
+        {
+          "nome": "Cabeçada",
+          "sinal": "comum",
+          "preparo": 16,
+          "abertura": 16,
+          "dano": 13,
+          "fase": 1
+        }
+      ]
+    },
+    {
+      "id": "dorso",
+      "nome": "Dorso de Cobre",
+      "regiao": "Haldrik",
+      "tipo": "Elite",
+      "hp": 96,
+      "item": "cobre",
+      "dica": "As placas sobem em sequência. Esquive no impacto da onda.",
+      "golpes": [
+        {
+          "nome": "Sino de mina",
+          "sinal": "anel",
+          "preparo": 32,
+          "abertura": 30,
+          "dano": 28,
+          "fase": 1
+        },
+        {
+          "nome": "Cinzel",
+          "sinal": "leque",
+          "preparo": 24,
+          "abertura": 20,
+          "dano": 19,
+          "fase": 1
+        }
+      ]
+    },
+    {
+      "id": "eco",
+      "nome": "Devorador de Ecos",
+      "regiao": "Galerias",
+      "tipo": "Minichefe",
+      "hp": 132,
+      "item": "fragmento",
+      "dica": "Garganta aberta indica pulso. Cuidado com o segundo eco após meia vida.",
+      "golpes": [
+        {
+          "nome": "Gancho",
+          "sinal": "azul",
+          "preparo": 22,
+          "abertura": 22,
+          "dano": 22,
+          "fase": 1
+        },
+        {
+          "nome": "Arrancada",
+          "sinal": "vermelho",
+          "preparo": 24,
+          "abertura": 19,
+          "dano": 28,
+          "fase": 1
+        },
+        {
+          "nome": "Pulso",
+          "sinal": "anel",
+          "preparo": 30,
+          "abertura": 24,
+          "dano": 26,
+          "fase": 1
+        },
+        {
+          "nome": "Eco tardio",
+          "sinal": "anel",
+          "preparo": 18,
+          "abertura": 30,
+          "dano": 19,
+          "fase": 2
+        }
+      ]
+    },
+    {
+      "id": "roda",
+      "nome": "Quebra-Rodas",
+      "regiao": "Açude de Merrow",
+      "tipo": "Chefe opcional",
+      "hp": 168,
+      "item": "eixo",
+      "dica": "A pinça grande cai em arco. A pequena é aparável. Mire nas juntas.",
+      "golpes": [
+        {
+          "nome": "Pinça de anzol",
+          "sinal": "azul",
+          "preparo": 22,
+          "abertura": 18,
+          "dano": 24,
+          "fase": 1
+        },
+        {
+          "nome": "Roda solta",
+          "sinal": "vermelho",
+          "preparo": 30,
+          "abertura": 26,
+          "dano": 32,
+          "fase": 1
+        },
+        {
+          "nome": "Vazante",
+          "sinal": "leque",
+          "preparo": 26,
+          "abertura": 22,
+          "dano": 24,
+          "fase": 1
+        },
+        {
+          "nome": "Rebote",
+          "sinal": "azul",
+          "preparo": 17,
+          "abertura": 24,
+          "dano": 23,
+          "fase": 2
+        }
+      ]
+    },
+    {
+      "id": "badalo",
+      "nome": "O Último Badalo",
+      "regiao": "Bellmoor",
+      "tipo": "Chefe de capítulo",
+      "hp": 198,
+      "item": "bronze",
+      "dica": "Leia o pêndulo. Depois da primeira fase ele acorrenta uma investida ao toque.",
+      "golpes": [
+        {
+          "nome": "Contrapeso",
+          "sinal": "vermelho",
+          "preparo": 28,
+          "abertura": 22,
+          "dano": 30,
+          "fase": 1
+        },
+        {
+          "nome": "Corda tensa",
+          "sinal": "azul",
+          "preparo": 21,
+          "abertura": 22,
+          "dano": 24,
+          "fase": 1
+        },
+        {
+          "nome": "Dobre",
+          "sinal": "anel",
+          "preparo": 30,
+          "abertura": 18,
+          "dano": 30,
+          "fase": 1
+        },
+        {
+          "nome": "Corda partida",
+          "sinal": "vermelho",
+          "preparo": 22,
+          "abertura": 28,
+          "dano": 30,
+          "fase": 2
+        }
+      ]
+    }
+  ]
+}

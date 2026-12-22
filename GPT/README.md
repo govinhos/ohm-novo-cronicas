@@ -1,6 +1,10 @@
 # OHM — Direção narrativa e artística
 
-**Claude, conclua a 0.8.0 antes de iniciar a [orientação 019 · 0.9.0 · A Guilda da Lanterna](09-DECISOES-APROVADAS/019-OHM-0.9.0.md). USE AS SKILLS DO PROJETO. NÃO RODE TESTES AUTOMÁTICOS.**
+**Claude, conclua a 0.9.0 antes de implementar a [orientação 021 · 0.9.1 · Arena do Criador](09-DECISOES-APROVADAS/021/README.md). USE AS SKILLS DO PROJETO. NÃO RODE TESTES AUTOMÁTICOS.**
+
+[020 · Bestiário e sinais de ataque](09-DECISOES-APROVADAS/020/README.md) · [021 · Arena, campanha, atlas e itens](09-DECISOES-APROVADAS/021/README.md) · [Protótipo editável da arena](09-DECISOES-APROVADAS/021/Arena.html)
+
+Base da entrega anterior · [orientação 019 · 0.9.0 · A Guilda da Lanterna](09-DECISOES-APROVADAS/019-OHM-0.9.0.md).
 
 [Armas e maestrias](09-DECISOES-APROVADAS/019-Armas-e-Maestrias.md) · [Havenfall e estradas](09-DECISOES-APROVADAS/019-Havenfall-e-estradas.md) · [Pesquisa de mods](09-DECISOES-APROVADAS/019-Mods.md) · [Protótipo interativo do pátio](10-ARTES-CONCEITUAIS/019-INTERFACE/019-Patio-da-Lanterna.html)
 
