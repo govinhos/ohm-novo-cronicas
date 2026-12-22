@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OHM · A estrada de Eldhollow — estudo de interface</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ivory:#f4ebd6;--gold:#e9c687;--muted:#c1c8ce}
+body{margin:0;color:var(--ivory);background:#07121c;font:18px Georgia,serif}
+main{min-height:100svh;display:flex;flex-direction:column;padding:0 5vw 0 8vw;position:relative;isolation:isolate}
+main:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(0deg,#040b12ea,transparent 15%),linear-gradient(90deg,#04090f90,transparent 60%),url(eldhollow.png) 63% 50%/cover no-repeat}
+section{margin:auto 0;padding:4vh 0;width:clamp(260px,27vw,520px)}
+h1{color:var(--ivory);font-size:clamp(72px,min(9vw,15vh),172px);font-weight:400;line-height:1;letter-spacing:.08em;margin:0;text-shadow:0 3px 20px #030608}
+header{text-align:center;width:fit-content}
+header p,.label,small{font:normal clamp(11px,1vw,16px) system-ui;text-transform:uppercase;letter-spacing:.21em}
+header p{color:var(--gold);margin:.5em 0 0}
+.rule{display:flex;align-items:center;gap:10px;color:var(--gold);margin-top:1.2vh;font-size:12px}
+.rule:before,.rule:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,#b79860)}
+.rule:after{transform:rotate(180deg)}
+nav{margin-top:5vh}
+button{background:none;border:none;display:block;font:inherit;color:inherit;cursor:pointer;text-align:left;min-height:40px}
+nav button{width:100%;font-size:clamp(18px,min(1.65vw,3.3vh),32px);padding:0 0 0 1.45em;position:relative;min-height:clamp(38px,5.9vh,76px);color:#e2e1da;line-height:1.2;border-block:1px solid transparent}
+nav button:nth-of-type(2){margin-bottom:1.8vh}
+nav button:focus,nav button:hover{color:#ffe6b9;outline:none;border-image:linear-gradient(90deg,#ceb37b,transparent) 1;background:linear-gradient(90deg,#bd8e4447,transparent)}
+nav button:focus:before,nav button:hover:before{content:"✧";position:absolute;left:.28em;color:var(--gold)}
+footer{display:flex;align-items:center;justify-content:space-between;gap:6px 20px;flex-wrap:wrap;padding:10px 0 2.4vh;color:var(--muted);font:14px system-ui}
+footer button:hover,footer button:focus{color:var(--gold);text-decoration:underline}
+footer small{margin-right:auto;letter-spacing:.12em}
+dialog{--accent:var(--gold);color:var(--ivory);background:linear-gradient(140deg,#152633f7,#060d15fa);border:1px solid #ac9668;width:min(90vw,540px);padding:clamp(22px,4vw,48px);box-shadow:0 14px 80px #0009;text-align:center}
+dialog::backdrop{background:#010610b8}
+dialog h2{font-size:clamp(26px,4vw,38px);margin:.5em 0;font-weight:400}
+dialog p{font:17px/1.55 system-ui;color:#e3e8ee}
+dialog .label{color:var(--accent)}
+dialog button{padding:.6em 1em;text-align:center;margin:1em auto 0;border:1px solid var(--accent);color:var(--accent)}
+dialog svg{display:block;width:100px;margin:0 auto 24px;color:var(--accent)}
+[hidden]{display:none!important}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media(max-aspect-ratio:1/1){main:before{background:linear-gradient(0deg,#03090f 0%,#050d16c9 50%,transparent 90%),linear-gradient(90deg,#04090fca,transparent 80%),url(eldhollow.png) 78% 45%/cover no-repeat}section{padding-top:7vh}nav{margin-top:10vh}nav button{min-height:46px}footer{font-size:13px;gap:4px 8px}footer small{width:100%}}
+@media(max-height:590px) and (orientation:landscape){h1{font-size:52px}header p{font-size:10px}.rule{display:none}nav{margin-top:2vh}nav button{min-height:32px;font-size:16px}footer{font-size:12px;padding:0}section{padding:2vh 0}}
+</style>
+<main>
+<section>
+<header><h1>OHM</h1><p>As Crônicas de Aevyr</p><div class="rule" aria-hidden="true">✦</div></header>
+<nav aria-label="Menu principal">
+<button id="continue">Continuar</button><button>Novo jogo</button><button>Meus mundos</button><button>Jogar com amigos</button><button>Opções</button><button>Mods</button><button>Sair</button>
+</nav>
+</section>
+<footer><small>0.7.2 · Estudo de interface</small><button id="save">Simular sem campanha</button><button id="lessons">Prévia das lições</button><button id="classic">Menu clássico</button></footer>
+</main>
+<dialog aria-labelledby="title">
+<svg hidden viewBox="0 0 100 64" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+<path id="blue" d="M36 4 Q0 32 36 60 M64 4 Q100 32 64 60 M50 9 L55 27 68 32 55 37 50 55 45 37 32 32 45 27Z"/>
+<path id="red" d="M10 6L50 58 90 6 50 39Z M36 5L50 22 64 5"/>
+</svg>
+<div class="label"></div><h2 id="title"></h2><p></p><button>Voltar</button>
+</dialog>
+<script>
+const $=q=>document.querySelector(q), nav=$('nav'), modal=$('dialog'), cont=$('#continue'), exit=$('dialog button');
+let step=-1;
+function buttons(){return [...nav.querySelectorAll('button:not([hidden])')]}
+function show(i,title,desc){
+ step=i;
+ modal.style.setProperty('--accent',['#ff9381','#93d6ff'][i]||'#ebce95');
+ $('svg').toggleAttribute('hidden',i<0);
+ $('#red').style.display=i===0?'':'none';$('#blue').style.display=i===1?'':'none';
+ $('.label').textContent=['Vermelho · Investida','Azul · Aparo'][i]||'Prévia do menu';
+ $('#title').textContent=title;$('dialog p').textContent=desc;
+ exit.textContent=i===0?'Próxima lição':'Voltar ao menu';
+ if(!modal.open)modal.showModal();exit.focus()
+}
+nav.onkeydown=e=>{
+ if(!['ArrowUp','ArrowDown','Home','End'].includes(e.key))return;
+ e.preventDefault();const b=buttons(), n=b.length;
+ b[e.key==='Home'?0:e.key==='End'?n-1:(b.indexOf(document.activeElement)+(e.key==='ArrowUp'?-1:1)+n)%n].focus()
+};
+const notes=['Retoma a última campanha disponível.','Começa uma nova viagem pela estrada de Eldhollow.','Abre a seleção de mundos salvos.','Abre a lista de servidores.','Abre os controles e ajustes do jogo.','Mostra os mods instalados.','Fecha o jogo.','Volta à tela original do Minecraft.'];
+[...nav.children,$('#classic')].forEach((b,i)=>{b.onclick=()=>show(-1,b.textContent,notes[i]+' Esta prévia é visual e não altera seus mundos.');b.onpointermove=e=>{if(e.pointerType==='mouse')b.focus({preventScroll:true})}});
+$('#save').onclick=e=>{cont.hidden=!cont.hidden;e.currentTarget.textContent=cont.hidden?'Simular com campanha':'Simular sem campanha';buttons()[0].focus()};
+$('#lessons').onclick=()=>show(0,'Saia da linha','A guarda não segura a investida. Quando a criatura avançar, role para o lado com Alt ou saia da faixa marcada. Se o golpe acertar você, o dano será maior.');
+exit.onclick=()=>step===0?show(1,'Apare o golpe','Quando os arcos se fecharem, toque o botão direito de frente para a criatura. Se o golpe acertar sem um aparo válido, você perde todo o vigor.'):modal.close();
+cont.focus({preventScroll:true});
+</script>
+</html>
