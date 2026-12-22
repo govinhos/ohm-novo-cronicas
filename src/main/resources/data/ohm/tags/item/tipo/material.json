@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "ohm:flint_plate",
+    "ohm:sensory_crystal",
+    "ohm:vibrational_membrane"
+  ]
+}

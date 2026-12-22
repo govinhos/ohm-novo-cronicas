@@ -46,6 +46,10 @@ public final class OhmAttachments {
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<CompoundTag>> YARD = tag("patio_volta");
     /** 0.9.1: lugares descobertos, marcas pessoais e o que o jogador segue no mapa (campaign/Atlas). */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<CompoundTag>> ATLAS = tag("atlas");
+    /** 0.9.2: criaturas que este personagem observou (creature/Bestiary). */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<CompoundTag>> BESTIARY = tag("bestiario");
+    /** 0.9.2: peças protegidas à espera de espaço na bolsa (equip/Relics). */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<CompoundTag>> RELICS = tag("reliquias");
 
     private static DeferredHolder<AttachmentType<?>, AttachmentType<CompoundTag>> tag(String id) {
         return TYPES.register(id, () -> AttachmentType.builder(() -> new CompoundTag()).serialize(CompoundTag.CODEC).copyOnDeath().build());
