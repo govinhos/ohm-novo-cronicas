@@ -1329,7 +1329,7 @@ Skills usadas: ohm-combate, ohm-animacao-3d, ohm-engenharia.
 
 Skills usadas: ohm-combate, ohm-animacao-3d, ohm-arte, ohm-engenharia, ohm-otimizacao.
 
-- **Três instrumentos:** `cajado_vidro` (Arcanista), `grimorio_margens` (Escriba) e `foco_lanterna` (Sacerdote). Perfil em `combat/Arms`, tudo o que é feitiço em `combat/Spells`. Os nomes dos instrumentos são proposta do Claude.
+- **Três instrumentos:** `cajado_vidro` (Arcanista), `grimorio_margens` (Escriba) e `foco_lanterna` (Sacerdote). Perfil em `combat/Arms`, tudo o que é feitiço em `combat/Spells`..
 - **Ataque básico:** a animação do golpe manda; o feitiço sai no contato (`Spells.CONTACT`). Golpe interrompido não solta nada. Sem vigor, sai com metade da força. A batida do objeto não fere.
 - **G:** Prisma (18 de Energia), Entrelinhas (16) e Abrigo (20). Prisma e Entrelinhas miram com a tecla apertada e saem ao soltar. Gesto recusado ou desfeito antes do efeito não custa.
 - **Energia:** três acertos básicos na mesma luta devolvem 4, no máximo uma vez a cada 3 s. Boneco não devolve.
