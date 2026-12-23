@@ -104,7 +104,7 @@ public final class Subtitles {
              .replace("{correr}", name(o.keySprint))
              .replace("{descer}", name(o.keyShift))
              .replace("{pular}", name(o.keyJump))
-             .replace("{alvo}", efKey("lock_on", "ohm.tecla.sem_alvo"))
+             .replace("{alvo}", com.ohm.compat.Compat.epicFight() ? name(com.ohm.client.LockOn.TARGET) : net.minecraft.network.chat.Component.translatable("ohm.tecla.sem_alvo").getString())
              .replace("{esquerda}", name(net.minecraft.client.Minecraft.getInstance().options.keyLeft))
              .replace("{direita}", name(net.minecraft.client.Minecraft.getInstance().options.keyRight))
              .replace("{tecnica}", name(com.ohm.client.OhmClient.TECHNIQUE))

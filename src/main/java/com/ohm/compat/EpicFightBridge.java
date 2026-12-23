@@ -227,4 +227,50 @@ public final class EpicFightBridge {
     public static boolean tpsMode() {
         return cameraFlag("isTPSMode");
     }
+
+    // ------------------------------------------------------------------ 0.10.3 (doc 025 §2): a trava é do Epic Fight, a escolha é do OHM
+    private static Method focusM, sendM;
+
+    /**
+     * Fixa este alvo (ou libera, com null) na câmera do Epic Fight e avisa o servidor dele. A busca própria do mod pega
+     * qualquer ser vivo, inclusive morador; por isso o alvo entra antes de {@code setLockOn}, que só procura quando não há um.
+     * @return a trava ficou como pedido
+     */
+    public static boolean lock(net.minecraft.world.entity.LivingEntity target) {
+        if (!Compat.epicFight()) return false;
+        try {
+            Object c = camera();
+            if (c == null) return false;
+            if (focusM == null) {
+                sendM = c.getClass().getDeclaredMethod("sendTargeting", net.minecraft.world.entity.LivingEntity.class);
+                sendM.setAccessible(true);
+                focusM = c.getClass().getDeclaredMethod("setFocusingEntity", net.minecraft.world.entity.LivingEntity.class);
+                focusM.setAccessible(true);
+            }
+            Method on = c.getClass().getMethod("setLockOn", boolean.class);
+            if (target == null) on.invoke(c, false);
+            focusM.invoke(c, target);
+            sendM.invoke(c, target);
+            if (target != null) on.invoke(c, true);
+            return lockingOn() == (target != null);
+        } catch (Throwable t) {
+            if (!lockWarned) {
+                lockWarned = true;
+                OhmMod.LOGGER.warn("[OHM] trava de alvo do Epic Fight indisponível ({})", t.toString());
+            }
+            return false;
+        }
+    }
+
+    private static boolean lockWarned;
+
+    /** Alcance em que o Epic Fight mantém a trava (config dele); 20 sem leitura. */
+    public static int lockRange() {
+        try {
+            Object c = camera();
+            return c == null ? 20 : ((Number) Calls.call(c, "getFocusingEntityPickRange")).intValue();
+        } catch (Throwable t) {
+            return 20;
+        }
+    }
 }

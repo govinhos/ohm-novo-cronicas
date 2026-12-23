@@ -65,6 +65,8 @@ public final class OhmClient {
         public static void keys(RegisterKeyMappingsEvent event) {
             event.register(TECHNIQUE);
             event.register(QuickSwap.SWAP); // 0.7.1: troca rápida de arma
+            event.register(LockOn.TARGET); // 0.10.3: fixar e alternar alvo
+            event.register(LockOn.NEXT);
             event.register(QuickSwap.SUPPORT); // 0.8.0: golpe de apoio
             event.register(DRINK);
             event.register(com.ohm.client.hud.Subtitles.ADVANCE);
@@ -177,10 +179,17 @@ public final class OhmClient {
                     break;
                 }
             }
-            for (KeyMapping mine : new KeyMapping[] {TECHNIQUE, ShoulderCam.SWAP, QuickSwap.SWAP, QuickSwap.SUPPORT}) {
+            // 0.10.3: a trava do Epic Fight na mesma tecla da nossa ligaria e desligaria no mesmo toque.
+            KeyMapping native_ = com.ohm.client.hud.Subtitles.efMapping("lock_on");
+            if (native_ != null && !native_.isUnbound() && native_.same(LockOn.TARGET)) {
+                native_.setKey(InputConstants.UNKNOWN);
+                changed = true;
+                OhmMod.LOGGER.info("[OHM] a trava do Epic Fight cedeu a tecla a {}", LockOn.TARGET.getName());
+            }
+            for (KeyMapping mine : new KeyMapping[] {TECHNIQUE, ShoulderCam.SWAP, QuickSwap.SWAP, QuickSwap.SUPPORT, LockOn.TARGET}) {
                 if (mine.isUnbound()) continue;
                 for (KeyMapping k : mc.options.keyMappings) {
-                    if (k == mine || k == TECHNIQUE || k == ShoulderCam.SWAP || k == QuickSwap.SWAP || k == QuickSwap.SUPPORT || k == DRINK || k == ClientGuild.GUIDE || k == ClientGuild.MOUNT || k == com.ohm.client.map.Tracker.MAP || k == mc.options.keySwapOffhand || k.isUnbound() || !k.same(mine)) continue;
+                    if (k == mine || k == TECHNIQUE || k == ShoulderCam.SWAP || k == QuickSwap.SWAP || k == QuickSwap.SUPPORT || k == LockOn.TARGET || k == LockOn.NEXT || k == DRINK || k == ClientGuild.GUIDE || k == ClientGuild.MOUNT || k == com.ohm.client.map.Tracker.MAP || k == mc.options.keySwapOffhand || k.isUnbound() || !k.same(mine)) continue;
                     if (k.isDefault()) {
                         int free = freeKey(mc, GLFW.GLFW_KEY_X, GLFW.GLFW_KEY_C, GLFW.GLFW_KEY_B, GLFW.GLFW_KEY_N, GLFW.GLFW_KEY_K, GLFW.GLFW_KEY_J);
                         if (free < 0) continue;
