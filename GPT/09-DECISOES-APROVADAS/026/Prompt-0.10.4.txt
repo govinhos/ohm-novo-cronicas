@@ -1,0 +1,10 @@
+Implemente a 0.10.4 sobre 3eb832b ou descendente. A 0.10.3 instalada já foi compilada. Se faltar a 026 na sua branch, consulte GPT/09-DECISOES-APROVADAS/026 na main sem substituir seu código pelo da main.
+
+Leia CLAUDE.md e use as skills pertinentes por etapa. Abra somente os trechos e a prancha necessários. Sem releitura geral, PDF, logs extensos, agentes paralelos ou versões intermediárias. NÃO RODE TESTES AUTOMÁTICOS. Mantenha ohm.autotest desligado. Sem Minecraft, servidor, capturas, renderizadores, simulações ou benchmarks. Revisão estática. Para o JAR final, no máximo uma compilação incremental sem testes, limitada a 5 minutos. Se falhar, preserve o último JAR válido.
+
+1. README.md da 026, seção Correções. Corrija C no servidor, Mão Firme, Rebite, alvos inválidos e a leitura dos botes azuis. Use ohm-engenharia, ohm-combate e ohm-mods.
+2. Arsenal.md. Prioridade audiovisual. Dê identidade aos golpes, técnicas, apoios e maestrias de TODAS as armas. Melhore os sons das armas físicas. PRESERVE integralmente o áudio atual do grimório, do cajado e do Foco da Lanterna, inclusive por caminhos compartilhados. Melhore os visuais dos três. Use ohm-arte, ohm-animacao-3d e ohm-otimizacao.
+3. Arco-e-Aethr.md. Entregue o Arco da Mata, três armas colossais e Aethr nas teclas 1–3 da Arena. Use ohm-campanha no suporte e na separação entre treino e campanha. Preserve Elar.
+4. Maestrias.md. Faça a tela comparar os ramos e mostre a diferença no gesto e no efeito em jogo. Preserve saves. Integre tudo à Arena e a Ver golpes.
+
+Trabalhe em commits pequenos na branch de desenvolvimento, sem perder alterações de outras frentes. Se precisar parar, registre último commit e próxima tarefa em poucas linhas. Não recomece do zero. Entregue um resumo curto com commits, referências e skills aplicadas, estado do JAR e pendências para minha avaliação manual. Não avance à 0.10.5.
