@@ -159,6 +159,7 @@ public final class Vigor {
         boolean scripted = Arms.scripted(sp);
         if (!scripted) s.dressed = false;
         else if (!s.dressed) s.own = false; // o gesto acabou de começar: vale a regra dele
+        if (scripted && !s.dressed && EpicFightServer.gesture(anim)) { s.dressed = true; s.own = false; } // 0.10.0: corpo próprio do G, que não é um ataque do Epic Fight
         if (anim != s.anim) {
             if (EpicFightServer.isAttack(anim) && scripted && !s.dressed) {
                 s.dressed = true;

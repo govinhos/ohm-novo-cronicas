@@ -15,11 +15,11 @@
   },
   "combos": {
     "two_hand": [
-      "epicfight:biped/combat/longsword_auto1",
-      "epicfight:biped/combat/longsword_auto2",
-      "epicfight:biped/combat/longsword_auto3",
-      "epicfight:biped/combat/longsword_dash",
-      "epicfight:biped/combat/longsword_airslash"
+      "ohm:biped/combat/fio_vigilia_1",
+      "ohm:biped/combat/fio_vigilia_2",
+      "ohm:biped/combat/fio_vigilia_3",
+      "ohm:biped/combat/fio_vigilia_corrida",
+      "ohm:biped/combat/fio_vigilia_ar"
     ]
   },
   "innate_skills": {

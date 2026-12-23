@@ -15,3 +15,8 @@ Em client/render procure DevoradorModel, RastejanteModel ou art/CarriageModel. L
 
 ## Referência permanente dos ataques
 - Siga `ohm-combate`, seção "Referência permanente". O corpo lê o mesmo `Cue` do sinal: preparo, parada legível e bote das criaturas da 0.8.0 são o padrão para toda espécie nova.
+
+## Regra 0.10.0: golpe próprio no Epic Fight
+- Fonte em `tools/anim/golpes.py`; nunca edite o JSON. Rode `--medir` e corrija mão fora do cabo, pé solto e lâmina no corpo antes de gravar.
+- Golpe de combo é `ComboAttackAnimation`; corpo de técnica é `ActionAnimation`, que não fere nem cobra. O dano fica no servidor, no tick do contato (`Gestures.Move`, `Arms.Aid.hit`), que inclui a ligação.
+- Não copie animações do Epic Fight: são de uso reservado.

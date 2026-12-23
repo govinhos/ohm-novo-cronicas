@@ -15,11 +15,11 @@
   },
   "combos": {
     "two_hand": [
-      "epicfight:biped/combat/uchigatana_auto1",
-      "epicfight:biped/combat/uchigatana_auto2",
-      "epicfight:biped/combat/uchigatana_auto3",
-      "epicfight:biped/combat/uchigatana_dash",
-      "epicfight:biped/combat/uchigatana_airslash"
+      "ohm:biped/combat/horizonte_partido_1",
+      "ohm:biped/combat/horizonte_partido_2",
+      "ohm:biped/combat/horizonte_partido_3",
+      "ohm:biped/combat/horizonte_partido_corrida",
+      "ohm:biped/combat/horizonte_partido_ar"
     ]
   },
   "innate_skills": {

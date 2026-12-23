@@ -15,11 +15,11 @@
   },
   "combos": {
     "two_hand": [
-      "epicfight:biped/combat/fist_auto1",
-      "epicfight:biped/combat/fist_auto2",
-      "epicfight:biped/combat/fist_auto3",
-      "epicfight:biped/combat/fist_dash",
-      "epicfight:biped/combat/fist_airslash"
+      "ohm:biped/combat/punhos_fundidor_1",
+      "ohm:biped/combat/punhos_fundidor_2",
+      "ohm:biped/combat/punhos_fundidor_3",
+      "ohm:biped/combat/punhos_fundidor_corrida",
+      "ohm:biped/combat/punhos_fundidor_ar"
     ]
   },
   "innate_skills": {

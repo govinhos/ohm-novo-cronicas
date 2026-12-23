@@ -256,6 +256,13 @@ public final class EpicFightServer {
     private static Class<?> attackAnimType;
     private static boolean attackTypeLooked;
 
+    /** Corpo de uma técnica do OHM (assets/ohm/animmodels/animations/biped/skill): não fere nem cobra por conta própria. */
+    public static boolean gesture(Object anim) {
+        if (anim == null) return false;
+        String n = String.valueOf(anim);
+        return n.contains("ohm:") && n.contains("biped/skill/");
+    }
+
     /** A animação é um golpe (AttackAnimation do Epic Fight)? */
     public static boolean isAttack(Object anim) {
         if (anim == null) return false;
@@ -315,7 +322,7 @@ public final class EpicFightServer {
      * Toca no jogador a primeira animação instalada da lista (campos estáticos de
      * {@code yesman.epicfight.gameasset.Animations}), por {@code playAnimationSynchronized}. Tudo por reflexão: se o
      * nome ou a assinatura não existirem nesta versão do EF, registra uma vez e devolve false (o golpe segue sem
-     * animação corporal, avisado no log).
+     * animação corporal, avisado no log). 0.10.0: nome com ":" é uma animação própria (assets/ohm/animmodels), pelo id.
      */
     public static boolean playAnimation(ServerPlayer sp, float transition, String... names) {
         if (animBroken || !Compat.epicFight()) return false;
@@ -326,7 +333,8 @@ public final class EpicFightServer {
             String used = null;
             for (String n : names) {
                 try {
-                    anim = anims.getField(n).get(null);
+                    anim = n.indexOf(':') < 0 ? anims.getField(n).get(null)
+                            : Class.forName("yesman.epicfight.api.animation.AnimationManager").getMethod("byKey", String.class).invoke(null, n);
                     used = n;
                     if (anim != null) break;
                 } catch (NoSuchFieldException ignored) { }

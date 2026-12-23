@@ -5,7 +5,9 @@ import com.ohm.client.ClientGuild;
 import com.ohm.client.Controls;
 import com.ohm.client.ui.Figure;
 import com.ohm.client.ui.Folio;
+import com.ohm.client.ui.Plate;
 import com.ohm.client.ui.Serif;
+import com.ohm.combat.Arms;
 import com.ohm.creature.Bestiary;
 import com.ohm.creature.Blow;
 import com.ohm.creature.Creatures;
@@ -50,7 +52,9 @@ public final class GuideScreen extends Folio {
         }
         tx = left + lw + 20;
         tw = left + w - 14 - tx;
+        racks.clear();
         if (page == Guide.Page.CRIATURAS) beasts();
+        if (page == Guide.Page.ARMAS) rack();
         int n = page == Guide.Page.ATAQUES || page.practice() && ClientGuild.q2() >= 2 ? 3 : 2;
         foot(0, n, "ohm.patio.fechar", this::onClose);
         foot(1, n, Controls.guideIcon() ? "ohm.guia.icone.sim" : "ohm.guia.icone.nao", () -> { Controls.flipGuideIcon(); rebuildWidgets(); });
@@ -83,17 +87,67 @@ public final class GuideScreen extends Folio {
     public void renderBackground(GuiGraphics g, int mx, int my, float pt) {
         super.renderBackground(g, mx, my, pt);
         if (pages.isEmpty()) return;
-        int a = top + (page == Guide.Page.CRIATURAS ? 51 : 33), b = top + h - 30, y = a - scroll;
+        int a = top + (page == Guide.Page.CRIATURAS ? 51 : page == Guide.Page.ARMAS ? 56 : 33), b = top + h - 30, y = a - scroll;
         g.enableScissor(tx - 2, a, left + w, b);
-        if (page != Guide.Page.CRIATURAS) {
+        if (page != Guide.Page.CRIATURAS && page != Guide.Page.ARMAS) {
             g.drawString(font, Serif.of(Component.translatable("ohm.guia." + page.id()), Serif.TITLE), tx, y, INK, false);
             y += 18;
         }
         if (page == Guide.Page.CRIATURAS) y = creatures(g, y);
+        else if (page == Guide.Page.ARMAS) y = arm(g, y);
         else for (String part : new String[] {"faz", "usar", "falha", "praticar"}) y = section(g, part, y);
         g.disableScissor();
         limit(y, a, b);
         bar(g, left + w - 6);
+    }
+
+    // ------------------------------------------------------------------ armas (0.10.0)
+    private record Rack(int x, int y, ItemStack stack) {}
+    private static final List<Arms.Profile> SHOWN = Arms.ALL.stream().filter(a -> a != Arms.PRACTICE).toList();
+    private static Arms.Profile arm = Arms.DENTES;
+    private final List<Rack> racks = new ArrayList<>();
+
+    /** Abre direto na arma dada; fechar volta para {@code back}. */
+    public static GuideScreen weapon(Screen back, Arms.Profile a) {
+        page = Guide.Page.ARMAS;
+        if (a != null && SHOWN.contains(a)) arm = a;
+        return new GuideScreen(back);
+    }
+
+    private void rack() {
+        int step = Math.min(24, tw / SHOWN.size()), x = tx;
+        for (Arms.Profile a : SHOWN) {
+            Plate p = plate(x, top + 32, step - 2, 20, "", () -> { arm = a; scroll = 0; rebuildWidgets(); }).chosen(a == arm);
+            p.setMessage(Component.empty());
+            racks.add(new Rack(x + (step - 2 - 16) / 2, top + 34, new ItemStack(a.item().get())));
+            x += step;
+        }
+    }
+
+    @Override
+    public void render(GuiGraphics g, int mx, int my, float pt) {
+        super.render(g, mx, my, pt);
+        for (Rack r : racks) g.renderItem(r.stack, r.x, r.y);
+        for (Rack r : racks) if (mx >= r.x && mx < r.x + 16 && my >= r.y && my < r.y + 16) g.renderTooltip(font, r.stack.getHoverName(), mx, my);
+    }
+
+    /** Três gestos por arma: tocar o G, segurar o G e o apoio pela reserva. Os custos vêm do perfil. */
+    private int arm(GuiGraphics g, int y) {
+        String k = "ohm.guia.armas." + arm.id();
+        g.drawString(font, Serif.of(new ItemStack(arm.item().get()).getHoverName(), Serif.TITLE), tx, y, INK, false);
+        y = para(g, Subtitles.keyed(k + ".golpes"), tx, y + 16, tw, MUTED) + 6;
+        String key = com.ohm.client.OhmClient.TECHNIQUE.getTranslatedKeyMessage().getString();
+        g.drawString(font, Component.literal(key + " \u00B7 ").append(Component.translatable(arm.art().key())), tx, y, GOLD, false);
+        y = para(g, Subtitles.keyed(k + ".tecnica"), tx, y + 11, tw, INK);
+        y = para(g, arm.charges() ? Component.translatable("ohm.guia.armas.custo.carga") : Component.translatable("ohm.guia.armas.custo.vigor", (int) arm.costs().art()), tx, y, tw, MUTED) + 6;
+        if (arm.art().power() != null) {
+            g.drawString(font, Component.translatable("ohm.arma.segurar", key, Component.translatable(arm.art().power())), tx, y, VIOLET, false);
+            y = para(g, Subtitles.keyed(k + ".poder"), tx, y + 11, tw, INK);
+            y = para(g, Component.translatable("ohm.guia.armas.custo.energia", com.ohm.combat.Energy.CHANNEL), tx, y, tw, MUTED) + 6;
+        }
+        g.drawString(font, Component.translatable("ohm.guia.armas.apoio"), tx, y, GOLD, false);
+        y = para(g, Subtitles.keyed(k + ".apoio"), tx, y + 11, tw, INK) + 6;
+        return para(g, Subtitles.keyed("ohm.guia.armas.praticar"), tx, y, tw, DIM) + 4;
     }
 
     // ------------------------------------------------------------------ bestiário (0.9.2)

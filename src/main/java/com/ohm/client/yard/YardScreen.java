@@ -225,9 +225,10 @@ public final class YardScreen extends Folio {
             plate(suitX, y, nw, row - 1, "", () -> pick(Arsenal.SUIT + k)).left().chosen(all).setMessage(suits.get(i).title());
             y += row;
         }
-        foot(0, 3, "ohm.arsenal.encontro", () -> { tab = 2; rebuildWidgets(); });
-        foot(1, 3, "ohm.arsenal.tirar", () -> dress(Arsenal.BARE));
-        foot(2, 3, quitKey(), YardScreen::quit);
+        foot(0, 4, "ohm.arsenal.encontro", () -> { tab = 2; rebuildWidgets(); });
+        foot(1, 4, "ohm.arsenal.tecnica", () -> minecraft.setScreen(com.ohm.client.hud.GuideScreen.weapon(this, com.ohm.combat.Arms.of(minecraft.player.getMainHandItem()))));
+        foot(2, 4, "ohm.arsenal.tirar", () -> dress(Arsenal.BARE));
+        foot(3, 4, quitKey(), YardScreen::quit);
     }
 
     // ------------------------------------------------------------------ corpo (0.9.8)

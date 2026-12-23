@@ -511,8 +511,14 @@ public final class OhmHud {
         if (a > 0.05f && com.ohm.client.QuickSwap.glow(pt) <= 0) {
             String nm = held.getHoverName().getString(), tq = key + " \u00B7 " + Component.translatable(arm.art().key()).getString();
             int right = w - 14;
-            g.drawString(font, nm, right - font.width(nm), ty - 25, Subtitles.alpha(0xF5ECD8, a), true);
-            g.drawString(font, tq, right - font.width(tq), ty - 15, Subtitles.alpha(0xC8A766, a), true);
+            int up = ty - 15;
+            if (arm.art().power() != null) { // 0.10.0: o que a arma faz com Energia, segurando a mesma tecla
+                String pw = Component.translatable("ohm.arma.segurar", key, Component.translatable(arm.art().power())).getString();
+                g.drawString(font, pw, right - font.width(pw), up, Subtitles.alpha(AETHR, a), true);
+                up -= 10;
+            }
+            g.drawString(font, tq, right - font.width(tq), up, Subtitles.alpha(0xC8A766, a), true);
+            g.drawString(font, nm, right - font.width(nm), up - 10, Subtitles.alpha(0xF5ECD8, a), true);
         }
         // Esquiva real do Epic Fight, compacta, à esquerda do bloco.
         if (com.ohm.compat.Compat.epicFight()) {

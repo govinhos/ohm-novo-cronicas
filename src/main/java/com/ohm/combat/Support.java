@@ -32,7 +32,7 @@ import java.util.UUID;
 @EventBusSubscriber(modid = OhmMod.MOD_ID)
 public final class Support {
     public static final int WINDOW = 24;
-    private static final int PLAY = 1, HIT = 6, BACK = 15;
+    private static final int PLAY = 1, BACK = 9;
 
     private record Move(int start, Arms.Profile arm, Loadout.Loan loan) {}
 
@@ -82,6 +82,7 @@ public final class Support {
     public static void cancel(ServerPlayer sp) {
         close(sp);
         end(sp);
+        Gestures.cancel(sp); // 0.10.0: e o que uma técnica deixou no chão some junto
     }
 
     static void grant(ServerPlayer sp) {
@@ -117,9 +118,9 @@ public final class Support {
         Move m = moves.get(sp.getUUID());
         if (m == null) return;
         int t = sp.server.getTickCount() - m.start;
-        if (t >= BACK || !sp.isAlive() || com.ohm.campaign.Talk.busy(sp) || !m.arm.is(sp.getMainHandItem())) { end(sp); return; }
+        if (t >= m.arm.aid().hit() + BACK || !sp.isAlive() || com.ohm.campaign.Talk.busy(sp) || !m.arm.is(sp.getMainHandItem())) { end(sp); return; }
         if (t == PLAY) EpicFightServer.playAnimation(sp, 0.0f, m.arm.aid().animations().toArray(String[]::new)); // um tick depois: o Epic Fight já leu a arma nova
-        if (t == HIT) strike(sp, m.arm);
+        if (t == m.arm.aid().hit()) strike(sp, m.arm);
     }
 
     private static void end(ServerPlayer sp) {

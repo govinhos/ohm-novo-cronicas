@@ -76,3 +76,7 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 ## Lição 0.9.8: golpe próprio de cada arma
 - Sintoma: a lança parecia golpear como a espada. Ela já tocava animações de lança, mas `spear_twohand_auto1/2` são cortes laterais. Regra: escolha a animação pelo movimento (corte ou estocada), não pelo nome.
 - Nos `combos` do Epic Fight os dois últimos são investida e golpe no ar. Com quatro entradas, só dois golpes saem no clique, e o terceiro nunca aparece nem é cobrado nele.
+
+## Regra 0.10.0: técnica por arma
+- Tocar o G é o corpo da arma; segurar gasta Energia e muda a **forma** do mesmo gesto, não só o número. Siga `docs/GUIAS/habilidade.md` e reutilize `combat/Gestures`.
+- Efeito que fere depois do gesto se desenha no lugar exato antes de pegar e espera ao menos 12 ticks do golpe anterior, senão a criatura ainda está invulnerável.

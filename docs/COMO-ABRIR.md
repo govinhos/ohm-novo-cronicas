@@ -1,11 +1,11 @@
-# OHM — As Crônicas de Aevyr · versão 0.9.9-claude
+# OHM — As Crônicas de Aevyr · versão 0.10.0-claude
 
 Fatia jogável da Campanha: **menu → Novo jogo → abertura na carroça → criação do viajante → viagem e
 o ataque → despertar e tutorial → Rastejante de Sílex → luta contra o Devorador de Ecos → portão de Havenfall se abre → Q01 "Os nomes da estrada" → Q02 "Sem apagar a chama"**.
 
 ## O que você precisa
 - Minecraft Java **1.21.1** com **NeoForge 21.1.265** (a mesma versão do perfil `OHM-Camera-Teste`).
-- Obrigatório só um mod: `ohm-0.9.9-claude.jar` (pasta `dist/` do repositório). Os mods da seção "Mods opcionais" podem ser acrescentados ou retirados a qualquer momento; saves continuam valendo.
+- Obrigatório só um mod: `ohm-0.10.0-claude.jar` (pasta `dist/` do repositório). Os mods da seção "Mods opcionais" podem ser acrescentados ou retirados a qualquer momento; saves continuam valendo.
 - **Não deixe o `ohm-estrada-*.jar` na mesma pasta `mods`**: os dois usam o id `ohm` e o jogo não abre.
 
 ## Abrir pelo TLauncher (sem mexer nos perfis antigos)
@@ -30,6 +30,13 @@ Em ordem de efeito esperado:
 3. **Gráficos: Rápidos**, sombras de entidades desligadas, partículas em Reduzidas, transição de biomas desligada.
 4. **`config/ohm-graficos.txt`**: `qualidade=baixa`. Se ainda pesar, `decoracao=nao`. Vale ao reabrir o jogo.
 5. **Feche navegador e outros programas**: na queda analisada restavam 586 MB livres de 8 GB.
+
+## Novidades da 0.10.0 — Golpes e poderes de cada arma
+**Não precisa de mundo novo.** Menu → Arena de testes → **Arsenal**.
+- **Golpes próprios** nas oito armas aprovadas: combo, golpe correndo e golpe no ar.
+- **G, tocado:** a técnica da arma, com vigor. **G, segurado:** a mesma técnica com Energia, em outra forma. Na Arena a Energia volta sozinha.
+- **F:** cada arma, na reserva, dá o próprio golpe de apoio.
+- **Técnica da arma** (botão do Arsenal) ou a página **Armas** do Guia explicam cada uma. Ao trocar de arma, a tela mostra o nome das duas formas.
 
 ## Novidades da 0.9.9 — Armaduras e armas aprovadas
 **Não precisa de mundo novo.** Tudo na Arena de testes, aba **Arsenal**; use a roda do mouse para ver a lista inteira.

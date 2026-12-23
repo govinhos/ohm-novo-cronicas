@@ -42,8 +42,15 @@ public final class Energy {
 
     @SubscribeEvent
     public static void tick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer sp) || sp.tickCount % REGEN_EVERY != 0 || !sp.isAlive()) return;
+        if (!(event.getEntity() instanceof ServerPlayer sp) || sp.tickCount % 10 != 0 || !sp.isAlive()) return;
         int e = get(sp);
+        // 0.10.0: na Arena do criador a reserva volta em segundos, para repetir a forma com Energia (o saldo real volta na saída).
+        if (e < MAX && com.ohm.yard.Yard.in(sp) && com.ohm.yard.Arena.creator(sp)) {
+            sp.setData(OhmAttachments.ENERGY, Math.min(MAX, e + 2));
+            Journey.sync(sp);
+            return;
+        }
+        if (sp.tickCount % REGEN_EVERY != 0) return;
         if (e >= MAX || Rest.inCombat(sp)) return;
         sp.setData(OhmAttachments.ENERGY, e + 1);
         Journey.sync(sp);

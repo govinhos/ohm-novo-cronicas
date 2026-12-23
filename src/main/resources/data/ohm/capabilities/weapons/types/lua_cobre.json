@@ -15,11 +15,11 @@
   },
   "combos": {
     "two_hand": [
-      "epicfight:biped/combat/spear_twohand_auto1",
-      "epicfight:biped/combat/spear_twohand_auto2",
-      "epicfight:biped/combat/tachi_auto3",
-      "epicfight:biped/combat/tachi_dash",
-      "epicfight:biped/combat/spear_twohand_airslash"
+      "ohm:biped/combat/lua_cobre_1",
+      "ohm:biped/combat/lua_cobre_2",
+      "ohm:biped/combat/lua_cobre_3",
+      "ohm:biped/combat/lua_cobre_corrida",
+      "ohm:biped/combat/lua_cobre_ar"
     ]
   },
   "innate_skills": {

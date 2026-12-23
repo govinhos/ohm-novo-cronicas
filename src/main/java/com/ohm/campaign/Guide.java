@@ -9,7 +9,7 @@ import net.minecraft.nbt.CompoundTag;
 public final class Guide {
     /** Só acrescente no fim: o ordinal é gravado nas páginas lidas. */
     public enum Page {
-        CONTROLES, COMBATE, ATAQUES, EQUIPAMENTOS, POCOES, MAESTRIAS, HABILIDADES, MONTARIA, EXPLORACAO, CRIATURAS, APOIO, MAPA;
+        CONTROLES, COMBATE, ATAQUES, EQUIPAMENTOS, POCOES, MAESTRIAS, HABILIDADES, MONTARIA, EXPLORACAO, CRIATURAS, APOIO, MAPA, ARMAS;
         public String id() { return name().toLowerCase(java.util.Locale.ROOT); }
         /** Esta página tem exercício no pátio? */
         public boolean practice() { return this == APOIO || this == COMBATE || this == ATAQUES || this == HABILIDADES; }
@@ -28,6 +28,7 @@ public final class Guide {
             case MAESTRIAS -> q1 >= 4;
             case HABILIDADES -> q2 >= 2;
             case MONTARIA -> guild.getBoolean(Guild.HALE);
+            case ARMAS -> guild.getBoolean("criador"); // 0.10.0: as oito armas ainda só existem na Arena
             case CRIATURAS -> guild.getBoolean("bestiario") || d.crawlerResolved();
         };
     }

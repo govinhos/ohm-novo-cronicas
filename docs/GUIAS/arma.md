@@ -28,5 +28,13 @@ O vigor sai de um saldo só (`combat/Vigor`); a energia do G segurado é de `com
 
 Ao abrir o mundo, o log avisa `[OHM] arma <id>: …` se o arquivo do Epic Fight faltar ou apontar para outro tipo. Sem ele a arma vira soco.
 
+## Golpes próprios (0.10.0)
+As oito armas aprovadas usam animações do OHM, não do Epic Fight. A fonte é `tools/anim/golpes.py` (poses e tempos) sobre `tools/anim/corpo.py` (esqueleto, mãos no cabo, pés no chão).
+- `python3 tools/anim/golpes.py --medir` confere mãos, pés, lâmina e saltos sem gravar; sem `--medir`, grava os JSON em `assets/ohm/animmodels/animations/biped/`.
+- No tipo do Epic Fight, o golpe é `ohm:biped/combat/<arma>_<n>`; os dois últimos são `_corrida` e `_ar`. Em `Costs.cuts`, só `<arma>_<n>` (veja `Arms.own`).
+- Apoio do F: `Arms.aid(<golpe>)` e o tick do contato em `Aid.hit`. Mudou o tempo do golpe, mude o tick.
+- Cor do rastro: `assets/ohm/item_skins/<item>.json`.
+- As animações do Epic Fight não podem ser copiadas nem alteradas (todos os direitos reservados). Só chame as instaladas pelo nome.
+
 ## Conferir em jogo
 Os três cortes gastam o que o perfil diz? O G sai uma vez? O F funciona com ela na reserva? A guarda levanta?

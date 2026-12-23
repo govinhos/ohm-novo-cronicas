@@ -15,11 +15,11 @@
   },
   "combos": {
     "two_hand": [
-      "epicfight:biped/combat/spear_onehand_auto",
-      "epicfight:biped/combat/trident_auto1",
-      "epicfight:biped/combat/spear_dash",
-      "epicfight:biped/combat/spear_dash",
-      "epicfight:biped/combat/spear_onehand_airslash"
+      "ohm:biped/combat/farol_submerso_1",
+      "ohm:biped/combat/farol_submerso_2",
+      "ohm:biped/combat/farol_submerso_3",
+      "ohm:biped/combat/farol_submerso_corrida",
+      "ohm:biped/combat/farol_submerso_ar"
     ]
   },
   "innate_skills": {

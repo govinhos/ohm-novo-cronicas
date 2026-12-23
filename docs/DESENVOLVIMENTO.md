@@ -1296,3 +1296,17 @@ O criador pediu as três coisas feitas no Blockbench, sem dizer quais. Escolha d
 - **Arsenal:** as listas rolam com a roda do mouse. O estojo inicial da Arena leva só conjuntos inteiros que cabem.
 - **Fora da campanha:** nada entrega essas peças fora da Arena e do `/ohm armadura`.
 - **Só por leitura ou conta:** aparência, posição na mão, alcance dos golpes e par de armas.
+
+## 0.10.0-claude — Golpes e poderes por arma (pedido do criador, 23/12/2026)
+
+Skills usadas: ohm-combate, ohm-animacao-3d, ohm-engenharia.
+
+- **47 animações autorais** geradas por `tools/anim`. Nada foi copiado do Epic Fight: só as medidas de repouso do esqueleto servem de encaixe.
+- **Técnica do G (`combat/Gestures`):** Mergulho, Reverberação, Refração, Outra margem, Luz de guarda, Comporta, Anel mudo e Molde partido (nomes da orientação 022). O corpo é uma `ActionAnimation`, que não fere; o servidor fere no tick do contato.
+- **Forma com Energia (segurar G, 20 de Energia):** Intervalo, Eco duplo, Três faróis, Ponto de retorno, Luz acesa, Cheia, Silêncio e Têmpera. **Nomes e efeitos são proposta do Claude.** É poder da arma; a manifestação pessoal continua reservada para Elar (Q06).
+- **Defesa:** a Luz de guarda passa por `Strikes.resolve`. Comum: para golpe comum. Com Energia: também o azul. Nunca vermelho nem área.
+- **Arena:** a Energia volta a cada meio segundo só na sala do criador; o saldo real volta na saída.
+- **Provisório:** família da maestria e poses de espera e de andar (Epic Fight); dano, postura e custos são valores de teste.
+- **Só por leitura ou conta:** aparência, encaixe das mãos, ritmo, rastros e leitura dos efeitos no chão.
+
+**Observar:** 1. As mãos ficam no cabo? 2. O dano sai no momento em que a arma encosta? 3. Dá para prever onde o eco, a faixa e o anel vão pegar? 4. A diferença entre tocar e segurar o G é clara? 5. Algum golpe parece lento ou curto demais?

@@ -15,10 +15,10 @@
   },
   "combos": {
     "two_hand": [
-      "epicfight:biped/combat/greatsword_auto2",
-      "epicfight:biped/combat/greatsword_auto1",
-      "epicfight:biped/combat/greatsword_dash",
-      "epicfight:biped/combat/greatsword_airslash"
+      "ohm:biped/combat/decima_batida_1",
+      "ohm:biped/combat/decima_batida_2",
+      "ohm:biped/combat/decima_batida_corrida",
+      "ohm:biped/combat/decima_batida_ar"
     ]
   },
   "innate_skills": {

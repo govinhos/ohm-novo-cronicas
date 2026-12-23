@@ -15,11 +15,11 @@
   },
   "combos": {
     "two_hand": [
-      "epicfight:biped/combat/dagger_dual_auto1",
-      "epicfight:biped/combat/dagger_dual_auto2",
-      "epicfight:biped/combat/dagger_dual_auto3",
-      "epicfight:biped/combat/dagger_dual_dash",
-      "epicfight:biped/combat/dagger_dual_airslash"
+      "ohm:biped/combat/dentes_vau_1",
+      "ohm:biped/combat/dentes_vau_2",
+      "ohm:biped/combat/dentes_vau_3",
+      "ohm:biped/combat/dentes_vau_corrida",
+      "ohm:biped/combat/dentes_vau_ar"
     ]
   },
   "innate_skills": {
