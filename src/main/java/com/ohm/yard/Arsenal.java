@@ -122,7 +122,7 @@ public final class Arsenal {
         Inventory inv = sp.getInventory();
         inv.clearContent();
         List<ItemStack> all = weapons();
-        for (Suit s : suits()) all.addAll(s.pieces);
+        for (Suit s : suits()) if (all.size() + s.pieces.size() <= inv.items.size()) all.addAll(s.pieces); // o resto está na aba Arsenal
         for (int i = 0; i < all.size() && i < inv.items.size(); i++) inv.items.set(i, all.get(i));
         inv.selected = 0;
         sp.connection.send(new ClientboundSetCarriedItemPacket(0));

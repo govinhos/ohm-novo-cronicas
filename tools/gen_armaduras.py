@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""0.9.7: ícones 16×16 das seis armaduras e a etiqueta de tipo. O corpo vestido vem do Blockbench. Rodar da raiz do projeto."""
+"""0.9.7: ícones 16×16 das armaduras e a etiqueta de tipo. O corpo vestido vem do Blockbench. Rodar da raiz do projeto."""
 import json, pathlib
 from PIL import Image
 R = pathlib.Path(__file__).resolve().parent.parent / "src/main/resources"
@@ -13,8 +13,16 @@ COR = {
  "haldrik": dict(zip("12345og", ("#5C5C68", "#3C3C48", "#262630", "#E07A45", "#B4532E", "#F0A066", "#FFC48A"))),
  "arquivo": dict(zip("12345og", ("#8258A8", "#5E3B82", "#3F285C", "#2A2446", "#1B1830", "#DDB462", "#4FD8D0"))),
  "vigilia": dict(zip("12345og", ("#F4EBD0", "#D8CCAA", "#AFA284", "#9C2A4A", "#6E1A34", "#DDA94E", "#F06A3C"))),
+ "cacador_sulco": dict(zip("12345og", ("#7A5E44", "#5A4330", "#3B2B1F", "#5E6B3B", "#3F4A28", "#E3D3AC", "#D9862B"))),
+ "sineiro_bellmoor": dict(zip("12345og", ("#D9A857", "#B9853F", "#96682E", "#7A3450", "#5A2438", "#E8C47A", "#4F9281"))),
+ "mergulhador_farol": dict(zip("12345og", ("#D0794A", "#B8663B", "#97502D", "#2E6676", "#22505E", "#DDB568", "#F09A32"))),
+ "errante_constelacao": dict(zip("12345og", ("#39406E", "#1E2347", "#151836", "#5D4BA0", "#4A3A86", "#DAD7C9", "#8E6CF0"))),
 }
 CABECA = {
+ "cacador_sulco": ["   k        k", "  k1k kkkk k1k", "  k22k3333k22k", "   k11111122k", "  k1gg1111gg2k", "  o11122221112o", " ko2k1BBBB2k2ok", " koo2kkkkkk2ook", "  ko2ffffff2ok", "  k23ffffff32k", "  k23ffffff32k", "  k23ffffff32k", "   kk      kk"],
+ "sineiro_bellmoor": ["      kook", "      koook", "     kkkkkk", "    k111122k", "    k112223k", "   kooooooook", "   k11111223k", "   k11g11223k", "  k112kookg23k", "  k12ffoof2g3k", "  k12ffffff23k", " k111ffffff223k", " k333kkkkkk333k", "  kkk      kkk"],
+ "mergulhador_farol": ["     kooook", "      koook", "    kkkkkkkk", "   k11111122k", "  k1111111223k", "  k1oooooooo2k", " kookffffffkook", " kgokffffffkogk", " kgokffffffkogk", " kookffffffkook", "  k2oooooooo3k", "  k1112222233k", "  k3333333333k", "   kkkkkkkkkk"],
+ "errante_constelacao": ["   o  kook  o", "  o  kkggkk  o", " o  k111122k", " o k11111122k  o", "o k1111o11222k o", "o k111ogo1222k o", "o koooooooooo3k", " ok2offffffo3ko", " ok2offffffo3ko", "  k2offffffo3k", "  k2offffffo3k", "  k2offffffo3k", "   kk      kk"],
  "estrada": ["", "", "    kkkkkkkk", "   k11111122k", "  k1ooookoooook", "  k2oggokoggo2k", "  k2ooookoooo2k", "  k3333333333k", "  k23ffffff32k", "  k23ffffff32k", "  k2offffffo2k", "  k23ffffff32k", "  k23ffffff32k", "   kk      kk"],
  "cais":    ["", "", "    kkkkkkkk", "   k11111122k", "  k1111111222k", "  k44444444444k", "  k5555555555okk", "  k23ffffff32k4k", "  k23ffffff32k4k", "  k2offffffo2k4k", "  k23ffffff32kk", "  k23ffffff32k", "   kk      kk"],
  "guarda":  ["       kk", "      k44kkk", "    kkk44445k", "   k112oo2245k", "  k1112oo2223k", "  k1112oo2223k", "  koooooooooo3k", "  k13ffffff32k", "  k13ffffff32k", "  k1offffffo2k", "  k13ffffff32k", "  k13ffffff32k", "   kk      kk"],
@@ -30,7 +38,8 @@ SAIA = ["", "   kkkkkkkkkk", "   kbbboobbBk", "   k114oo422k", "  k1144114422k",
 BOTA = ["", "", "", "  kkkkk  kkkkk", "  kooook kooook", "  kbbBk  kbbBk", "  kbbBk  kbbBk", "  kbbBk  kbbBk", "  kbBBk  kbBBk", " kbbbBk kbbbBk", "kbbbBBkkbbbBBk", "kkkkkkkkkkkkkk"]
 GREVA = ["", "", "  kkkkk  kkkkk", "  k112k  k112k", "  k122k  k122k", "  k223k  k223k", "  k112k  k112k", "  k122k  k122k", "  k123k  k123k", " k1122k k1122k", "kooo23kkooo23k", "k33333kk33333k", "kkkkkkkkkkkkkk"]
 troca = lambda f, de, para: [l.translate(str.maketrans(de, para)) for l in f]
-FORMA = {"estrada": (TUNICA, CALCA, BOTA), "cais": (TUNICA, CALCA, BOTA), "guarda": (PLACA, troca(SAIA, "124", "445"), GREVA), "haldrik": (PLACA, troca(CALCA, "45", "23"), GREVA), "arquivo": (MANTO, SAIA, BOTA), "vigilia": (MANTO, SAIA, BOTA)}
+FORMA = {"estrada": (TUNICA, CALCA, BOTA), "cais": (TUNICA, CALCA, BOTA), "guarda": (PLACA, troca(SAIA, "124", "445"), GREVA), "haldrik": (PLACA, troca(CALCA, "45", "23"), GREVA), "arquivo": (MANTO, SAIA, BOTA), "vigilia": (MANTO, SAIA, BOTA),
+         "cacador_sulco": (TUNICA, CALCA, BOTA), "sineiro_bellmoor": (PLACA, SAIA, GREVA), "mergulhador_farol": (PLACA, CALCA, GREVA), "errante_constelacao": (MANTO, SAIA, GREVA)}
 def ids(s): return ("capuz_estrada", "gibao_estrada", "calca_estrada", "botas_estrada") if s == "estrada" else (f"cabeca_{s}", f"peito_{s}", f"pernas_{s}", f"botas_{s}")
 
 todos = []

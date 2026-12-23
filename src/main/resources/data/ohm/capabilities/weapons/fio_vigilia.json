@@ -1,0 +1,23 @@
+{
+  "type": "ohm:fio_vigilia",
+  "attributes": {
+    "common": {
+      "armor_negation": 0.0,
+      "impact": 0.8,
+      "max_strikes": 2
+    }
+  },
+  "collider": {
+    "number": 3,
+    "size": [
+      0.3,
+      0.4,
+      0.9
+    ],
+    "center": [
+      0.0,
+      0.0,
+      -0.9
+    ]
+  }
+}

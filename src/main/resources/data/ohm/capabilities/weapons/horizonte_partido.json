@@ -1,0 +1,23 @@
+{
+  "type": "ohm:horizonte_partido",
+  "attributes": {
+    "common": {
+      "armor_negation": 0.0,
+      "impact": 0.6,
+      "max_strikes": 2
+    }
+  },
+  "collider": {
+    "number": 3,
+    "size": [
+      0.4,
+      0.4,
+      0.91
+    ],
+    "center": [
+      0.0,
+      0.0,
+      -0.91
+    ]
+  }
+}

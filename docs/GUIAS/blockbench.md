@@ -6,7 +6,7 @@ O arquivo que manda é o `.bbmodel` de `arte/blockbench/`. O jogo recebe o que `
 |---|---|---|
 | `espada_viagem`, `espada_treino`, `lanca_patrulha` | Java Block/Item | `models/item/<item>.json` e a textura `_3d` |
 | `garca_foice` · `javali_sulco` | Modded Entity · Free | `client/render/bb/<Nome>Malha.java` (malha e movimentos) e a textura |
-| `couro_estrada`, `cais`, `guarda`, `haldrik`, `arquivo`, `vigilia` | Free | `client/render/bb/<Nome>Malha.java` (uma malha por peça) e a textura |
+| `couro_estrada`, `cais`, `guarda`, `haldrik`, `arquivo`, `vigilia`, `cacador_sulco`, `sineiro_bellmoor`, `mergulhador_farol`, `errante_constelacao` | Free | `client/render/bb/<Nome>Malha.java` (uma malha por peça) e a textura |
 
 ## Mudar uma peça
 1. Abra o `.bbmodel` no Blockbench, mude forma, textura ou movimento e salve **por cima**. A textura fica dentro do arquivo.
@@ -36,4 +36,6 @@ O arquivo que manda é o `.bbmodel` de `arte/blockbench/`. O jogo recebe o que `
 - Quadros de animação com número, não com fórmula.
 
 ## Peça nova
+Arma em par: `PARES` no exportador (um grupo por mão), o item `<id>_copia` e uma linha em `equip/Pair`.
+
 Arma: uma linha em `ARMAS`, no exportador, e os passos de [arma.md](arma.md). Criatura: `CRIATURAS`, uma classe que estende `entity/Fera` e os passos de [mob.md](mob.md); `entity/Garca` é o caso real. Armadura: `ARMADURAS`, uma linha em `OhmArmor.SUITS`, uma em `ArmorModels.MESH`, `tools/gen_armaduras.py` e os textos.

@@ -21,6 +21,17 @@ public final class OhmItems {
     /** 0.9.0: espada de treino do Garrick (sem inscrição). */
     public static final DeferredItem<com.ohm.item.EspadaTreino> ESPADA_TREINO = ITEMS.register("espada_treino",
             () -> new com.ohm.item.EspadaTreino(weapon(com.ohm.combat.Arms.PRACTICE)));
+    /** 0.9.9: armas aprovadas no Blockbench. O comportamento de cada uma está no perfil, não na classe. */
+    public static final DeferredItem<Item> DENTES_VAU = arm("dentes_vau", () -> com.ohm.combat.Arms.DENTES);
+    public static final DeferredItem<Item> DECIMA_BATIDA = arm("decima_batida", () -> com.ohm.combat.Arms.BATIDA);
+    public static final DeferredItem<Item> FAROL_SUBMERSO = arm("farol_submerso", () -> com.ohm.combat.Arms.FAROL);
+    public static final DeferredItem<Item> HORIZONTE_PARTIDO = arm("horizonte_partido", () -> com.ohm.combat.Arms.HORIZONTE);
+    public static final DeferredItem<Item> FIO_VIGILIA = arm("fio_vigilia", () -> com.ohm.combat.Arms.VIGILIA);
+    public static final DeferredItem<Item> COSTELA_ACUDE = arm("costela_acude", () -> com.ohm.combat.Arms.COSTELA);
+    public static final DeferredItem<Item> LUA_COBRE = arm("lua_cobre", () -> com.ohm.combat.Arms.LUA);
+    public static final DeferredItem<Item> PUNHOS_FUNDIDOR = arm("punhos_fundidor", () -> com.ohm.combat.Arms.PUNHOS);
+    /** Peça da mão esquerda das armas em par: {@code equip/Pair} a põe e a tira; nunca é do jogador. */
+    public static final DeferredItem<Item> DENTES_VAU_COPIA = copy("dentes_vau_copia"), PUNHOS_FUNDIDOR_COPIA = copy("punhos_fundidor_copia");
     public static final DeferredItem<Item> PONTA_PATRULHA = ITEMS.registerSimpleItem("ponta_patrulha", new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
 
     // Materiais do Rastejante de Sílex (D-039).
@@ -44,6 +55,12 @@ public final class OhmItems {
     private static Item.Properties weapon(com.ohm.combat.Arms.Profile p) {
         return new Item.Properties().stacksTo(1).durability(420).rarity(p.rarity()).attributes(p.stats().modifiers());
     }
+
+    private static DeferredItem<Item> arm(String id, java.util.function.Supplier<com.ohm.combat.Arms.Profile> profile) {
+        return ITEMS.register(id, () -> new com.ohm.item.ArmaOhm(weapon(profile.get())));
+    }
+
+    private static DeferredItem<Item> copy(String id) { return ITEMS.register(id, () -> new Item(new Item.Properties().stacksTo(1))); }
 
     private OhmItems() {}
 

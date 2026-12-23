@@ -24,6 +24,22 @@
     "ohm:cabeca_vigilia",
     "ohm:peito_vigilia",
     "ohm:pernas_vigilia",
-    "ohm:botas_vigilia"
+    "ohm:botas_vigilia",
+    "ohm:cabeca_cacador_sulco",
+    "ohm:peito_cacador_sulco",
+    "ohm:pernas_cacador_sulco",
+    "ohm:botas_cacador_sulco",
+    "ohm:cabeca_sineiro_bellmoor",
+    "ohm:peito_sineiro_bellmoor",
+    "ohm:pernas_sineiro_bellmoor",
+    "ohm:botas_sineiro_bellmoor",
+    "ohm:cabeca_mergulhador_farol",
+    "ohm:peito_mergulhador_farol",
+    "ohm:pernas_mergulhador_farol",
+    "ohm:botas_mergulhador_farol",
+    "ohm:cabeca_errante_constelacao",
+    "ohm:peito_errante_constelacao",
+    "ohm:pernas_errante_constelacao",
+    "ohm:botas_errante_constelacao"
   ]
 }

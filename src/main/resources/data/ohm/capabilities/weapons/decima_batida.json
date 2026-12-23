@@ -1,0 +1,23 @@
+{
+  "type": "ohm:decima_batida",
+  "attributes": {
+    "common": {
+      "armor_negation": 0.0,
+      "impact": 2.6,
+      "max_strikes": 2
+    }
+  },
+  "collider": {
+    "number": 3,
+    "size": [
+      0.5,
+      0.6,
+      0.96
+    ],
+    "center": [
+      0.0,
+      0.0,
+      -0.96
+    ]
+  }
+}

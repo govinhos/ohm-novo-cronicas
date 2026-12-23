@@ -1,0 +1,44 @@
+{
+  "category": "uchigatana",
+  "collider": {
+    "number": 3,
+    "size": [
+      0.4,
+      0.4,
+      0.91
+    ],
+    "center": [
+      0.0,
+      0.0,
+      -0.91
+    ]
+  },
+  "combos": {
+    "two_hand": [
+      "epicfight:biped/combat/uchigatana_auto1",
+      "epicfight:biped/combat/uchigatana_auto2",
+      "epicfight:biped/combat/uchigatana_auto3",
+      "epicfight:biped/combat/uchigatana_dash",
+      "epicfight:biped/combat/uchigatana_airslash"
+    ]
+  },
+  "innate_skills": {
+    "two_hand": "epicfight:sweeping_edge"
+  },
+  "livingmotion_modifier": {
+    "two_hand": {
+      "idle": "epicfight:biped/living/hold_uchigatana",
+      "kneel": "epicfight:biped/living/hold_uchigatana",
+      "sneak": "epicfight:biped/living/hold_uchigatana",
+      "swim": "epicfight:biped/living/hold_uchigatana",
+      "walk": "epicfight:biped/living/walk_uchigatana",
+      "chase": "epicfight:biped/living/walk_uchigatana",
+      "run": "epicfight:biped/living/run_uchigatana",
+      "block": "epicfight:biped/skill/guard_uchigatana"
+    }
+  },
+  "styles": {
+    "default": "two_hand",
+    "cases": []
+  }
+}

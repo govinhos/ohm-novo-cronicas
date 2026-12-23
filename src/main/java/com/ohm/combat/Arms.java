@@ -112,7 +112,38 @@ public final class Arms {
             SWORD_STATS, 8, new Costs(SWORD_CHAIN, 14, 0, 50, 15), Art.CONTRAGOLPE,
             new Aid(3.4, 0.45, 4f, 0.35, 12f, SWORD_AID.animations()));
 
-    public static final List<Profile> ALL = List.of(SWORD, LANCE, PRACTICE);
+    /**
+     * Armas aprovadas pelo criador em 23/12/2026 (0.9.9): por ora só na Arena. Vigor por golpe e custo do G vêm do caderno da
+     * orientação 022; dano, velocidade, alcance e postura são valores de teste. Família e técnica são provisórias: a mais
+     * próxima das que existem, até cada arma ter as próprias.
+     */
+    public static final Profile DENTES = new Profile("dentes_vau", Family.ESPADA, Rarity.UNCOMMON, OhmItems.DENTES_VAU, "ohm:dentes_vau",
+            new Stats(2.6, -1.8, -0.6, "dentes_vau_alcance"), 5, new Costs(List.of(7f, 8f, 12f), 13, 0, 40, 15), Art.CONTRAGOLPE,
+            new Aid(2.9, 0.35, 4f, 0.2, 9f, SWORD_AID.animations()));
+    public static final Profile BATIDA = new Profile("decima_batida", Family.ESPADA, Rarity.EPIC, OhmItems.DECIMA_BATIDA, "ohm:decima_batida",
+            new Stats(8, -3.1, 0.0, "decima_batida_alcance"), 18, new Costs(List.of(17f, 25f, 25f), List.of("greatsword_auto2", "greatsword_auto1"), 30, 0, 90, 15), Art.CONTRAGOLPE,
+            new Aid(3.4, 0.4, 3f, 0.6, 26f, SWORD_AID.animations()));
+    public static final Profile FAROL = new Profile("farol_submerso", Family.LANCA, Rarity.EPIC, OhmItems.FAROL_SUBMERSO, "ohm:farol_submerso",
+            new Stats(4.2, -2.5, 0.8, "farol_submerso_alcance"), 7, new Costs(List.of(11f, 9f, 16f), LANCE_CUTS, 26, 0, 80, 15), Art.ESTOCADA,
+            new Aid(5.4, 0.9, 5.5f, 1.0, 16f, LANCE.aid().animations()));
+    public static final Profile HORIZONTE = new Profile("horizonte_partido", Family.ESPADA, Rarity.EPIC, OhmItems.HORIZONTE_PARTIDO, "ohm:horizonte_partido",
+            new Stats(4.4, -2.2, 0.0, "horizonte_partido_alcance"), 8, new Costs(List.of(8f, 12f, 13f), 25, 0, 70, 15), Art.CONTRAGOLPE,
+            new Aid(3.6, 0.45, 5f, 0.35, 12f, SWORD_AID.animations()));
+    public static final Profile VIGILIA = new Profile("fio_vigilia", Family.ESPADA, Rarity.RARE, OhmItems.FIO_VIGILIA, "ohm:fio_vigilia",
+            new Stats(4.8, -2.4, 0.2, "fio_vigilia_alcance"), 9, new Costs(List.of(9f, 11f, 14f), 18, 0, 60, 15), Art.CONTRAGOLPE,
+            new Aid(3.6, 0.45, 5f, 0.35, 14f, SWORD_AID.animations()));
+    public static final Profile COSTELA = new Profile("costela_acude", Family.ESPADA, Rarity.RARE, OhmItems.COSTELA_ACUDE, "ohm:costela_acude",
+            new Stats(7, -2.9, 0.3, "costela_acude_alcance"), 14, new Costs(List.of(18f, 22f, 22f), 26, 0, 80, 15), Art.CONTRAGOLPE,
+            new Aid(3.8, 0.2, 5f, 0.9, 20f, SWORD_AID.animations()));
+    public static final Profile LUA = new Profile("lua_cobre", Family.LANCA, Rarity.RARE, OhmItems.LUA_COBRE, "ohm:lua_cobre",
+            new Stats(5, -2.7, 0.5, "lua_cobre_alcance"), 9, new Costs(List.of(12f, 10f, 16f), List.of("spear_twohand_auto1", "spear_twohand_auto2", "tachi_auto3"), 27, 0, 80, 15), Art.ESTOCADA,
+            new Aid(4.2, 0.3, 5f, -0.4, 14f, LANCE.aid().animations()));
+    public static final Profile PUNHOS = new Profile("punhos_fundidor", Family.ESPADA, Rarity.RARE, OhmItems.PUNHOS_FUNDIDOR, "ohm:punhos_fundidor",
+            new Stats(2.4, -1.6, -0.8, "punhos_fundidor_alcance"), 8, new Costs(List.of(6f, 9f, 14f), 24, 0, 60, 15), Art.CONTRAGOLPE,
+            new Aid(2.8, 0.5, 3.5f, 0.5, 20f, SWORD_AID.animations()));
+
+    /** Só acrescente no fim. */
+    public static final List<Profile> ALL = List.of(SWORD, LANCE, PRACTICE, DENTES, BATIDA, FAROL, HORIZONTE, VIGILIA, COSTELA, LUA, PUNHOS);
 
     private Arms() {}
 

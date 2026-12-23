@@ -1286,3 +1286,13 @@ O criador pediu as três coisas feitas no Blockbench, sem dizer quais. Escolha d
 - **Risco:** as duas primeiras estocadas são de uma mão, e a esquerda pode soltar a haste. Alternativa: animação própria do OHM.
 
 **Observar:** 1. Os três golpes são estocadas diferentes entre si e da espada? 2. A ponta fica virada para a frente nos três? 3. A mão esquerda solta a haste? 4. O terceiro golpe avança demais?
+
+## 0.9.9-claude — Quatro armaduras e oito armas aprovadas (pedido do criador, 23/12/2026)
+
+- **Armaduras:** `cacador_sulco`, `sineiro_bellmoor`, `mergulhador_farol`, `errante_constelacao` em `OhmArmor.SUITS`. Protegem o mesmo que o Couro.
+- **Armas:** `dentes_vau`, `decima_batida`, `farol_submerso`, `horizonte_partido`, `fio_vigilia`, `costela_acude`, `lua_cobre`, `punhos_fundidor`. Perfil em `combat/Arms`, tipo próprio em `capabilities/weapons/types`. Os combos são do Epic Fight e servem de ponto de partida; família e técnica do G são provisórias.
+- **Guarda:** no Epic Fight, `dagger`, `fist` e `spear` não guardam. Por isso as adagas e os punhos usam a categoria `sword`, e a lança e a foice usam `longsword`.
+- **Par (`equip/Pair`):** um item só na bolsa. O servidor mantém a peça da esquerda (`<id>_copia`) na mão livre e a apaga em qualquer outro lugar. O modelo mostra as duas no menu e uma em cada mão.
+- **Arsenal:** as listas rolam com a roda do mouse. O estojo inicial da Arena leva só conjuntos inteiros que cabem.
+- **Fora da campanha:** nada entrega essas peças fora da Arena e do `/ohm armadura`.
+- **Só por leitura ou conta:** aparência, posição na mão, alcance dos golpes e par de armas.

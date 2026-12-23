@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Estudos para aprovação do criador (23/12/2026): quatro armaduras e oito armas, só para ver no Blockbench.
+"""Primeira versão de quatro armaduras e oito armas aprovadas pelo criador em 23/12/2026. Quem manda depois é o .bbmodel.
 
-Saem em arte/blockbench/estudos, que o exportador não lê: nada daqui entra no jogo. Peça aprovada sobe uma pasta e ganha
-as linhas de docs/GUIAS/blockbench.md. Desenho próprio; do Epic Fight vem só o tipo de movimento pensado para cada arma,
+As matérias e a classe Armadura servem aos estudos seguintes. Desenho próprio; do Epic Fight vem só o tipo de movimento,
 porque os modelos e texturas dele não podem ser redistribuídos.
 
 Uso: python3 tools/bb/cria024.py             escreve só os que ainda não existem
@@ -12,7 +11,6 @@ import json, math, sys
 import modelo
 from modelo import Projeto, rgb, tom
 
-modelo.FONTE = modelo.FONTE / "estudos"
 REFAZER = "--refazer" in sys.argv
 CIMA, BAIXO = ("up", "cima"), ("down", "baixo")
 
@@ -334,11 +332,15 @@ def errante():
     p.salva(REFAZER)
 
 # ==================================================================== armas (Java Block/Item, 2 pixels por unidade, giros de 22,5 ou 45)
-def exibe(p, mao, s3=0.85, gui=0.55, desloca=(0, 0)):
-    """@param mao altura da empunhadura: cai no mesmo ponto da mão da Espada de viagem. Provisório até a peça ser aprovada."""
+def exibe(p, mao, s3=0.85, gui=0.55, desloca=(0, 0), vira=False, haste=False):
+    """@param mao altura da empunhadura: cai no mesmo ponto da mão da Espada de viagem. 
+    @param vira  o fio ou a boca do martelo está em +x: gira meia-volta para ele sair à frente
+    @param haste segura abaixo do couro, como a Lança da Patrulha"""
     s = lambda rot, tr, k: {"rotation": list(rot), "translation": [round(v, 2) for v in tr], "scale": [k, k, k]}
-    t3, t1 = (0, -1.44 - (mao - 8) * s3, 0.5), (1.13, -1.15 - (mao - 8) * 0.6, 1.13)
-    p.display = {"thirdperson_righthand": s((0, -90, 10), t3, s3), "thirdperson_lefthand": s((0, 90, -10), t3, s3), "firstperson_righthand": s((0, -90, -20), t1, 0.6), "firstperson_lefthand": s((0, 90, 20), t1, 0.6),
+    t3, t1 = (0, (6.2 if haste else -1.44) - (mao - 8) * s3, 0.5), (1.13, -1.15 - (mao - 8) * 0.6, 1.13)
+    a, b = ((0, -90, 10), (0, 90, -10))[::-1 if vira else 1]
+    c, d = ((0, -90, -20), (0, 90, 20))[::-1 if vira else 1]
+    p.display = {"thirdperson_righthand": s(a, t3, s3), "thirdperson_lefthand": s(b, t3, s3), "firstperson_righthand": s(c, t1, 0.6), "firstperson_lefthand": s(d, t1, 0.6),
                  "gui": s((0, 0, -45), (*desloca, 0), gui), "ground": s((0, 0, -45), (0, 2, 0), gui * 0.6), "fixed": s((0, 180, -45), (-desloca[0], desloca[1], 0), gui)}
 
 def arma(nome, tex=256): return Projeto(nome, "java_block", (tex, tex), sum(map(ord, nome)))
@@ -360,7 +362,7 @@ def fio_vigilia():
     p.bloco("ricasso", (6.7, 4, 7.35), (9.3, 8, 8.65), aco, osso=l); p.bloco("nervura", (7.35, 8, 7.45), (8.65, 27.4, 8.55), aco, osso=l)
     p.bloco("gume_e", (6.2, 8, 7.7), (7.35, 27.4, 8.3), gume, osso=l); p.bloco("gume_d", (8.65, 8, 7.7), (9.8, 27.4, 8.3), gume, osso=l); ponta(p, "bico", 8, 27.4, 3.6, 0.58, gume, l)
     for k in range(9): p.bloco(f"nome_{k}", (7.6 - (k % 3) * 0.1, 9 + k * 1.7, 7.35), (8.3 + (k % 2) * 0.15, 9.6 + k * 1.7, 8.65), ouro, osso=l)
-    exibe(p, -3, 0.95, 0.5); p.salva(REFAZER)
+    exibe(p, -3, 0.85, 0.5); p.salva(REFAZER)
 
 def farol_submerso():
     p = arma("farol_submerso")
@@ -376,7 +378,7 @@ def farol_submerso():
     for n, s in (("e", -1), ("d", 1)):
         a, b = sorted((8 + s * 1.1, 8 + s * 4.6)); p.bloco("braco_" + n, (a, 23.5, 7.6), (b, 24.4, 8.4), latao, osso=t)
         a, b = sorted((8 + s * 3.7, 8 + s * 4.7)); p.bloco("dente_" + n, (a, 23.9, 7.7), (b, 28, 8.3), metal("#B9D3D6"), ("z", -s * 22.5, (8 + s * 4.2, 24, 8)), t)
-    exibe(p, 5, 1.0, 0.48); p.salva(REFAZER)
+    exibe(p, 5, 1.0, 0.48, haste=True); p.salva(REFAZER)
 
 def dentes_vau():
     p = arma("dentes_vau")
@@ -409,7 +411,7 @@ def decima_batida():
         z = 4.25 if q < 5 else 11.55; x = 5.5 + (q % 5) * 0.65
         p.bloco(f"batida_{q}", (x, 21.6, z), (x + 0.3, 24.4, z + 0.2), brilho("#7FE0C8", "#FFFFFF") if q == 9 else couro("#3A2415"), osso=k_)
     p.bloco("remate", (7, 29.4, 7), (9, 31, 9), bronze, osso=c)
-    exibe(p, -3, 0.95, 0.46); p.salva(REFAZER)
+    exibe(p, -3, 0.85, 0.46, vira=True); p.salva(REFAZER)
 
 def costela_acude():
     p = arma("costela_acude")
@@ -423,7 +425,7 @@ def costela_acude():
     p.bloco("aro_roda", (4.1, 4, 7), (5.1, 25.4, 9), roda, osso=d)
     for k in range(7): p.bloco(f"dente_{k}", (2.4, 4.6 + k * 3, 7.1), (4.2, 6.2 + k * 3, 8.9), roda, ("z", 22.5, (4, 5.4 + k * 3, 8)), d)
     for k in range(3): p.bloco(f"rebite_{k}", (5.6, 6 + k * 7, 6.95), (6.5, 6.9 + k * 7, 9.05), latao, osso=l)
-    exibe(p, -5, 1.0, 0.46); p.salva(REFAZER)
+    exibe(p, -5, 0.85, 0.46, vira=True); p.salva(REFAZER)
 
 def horizonte_partido():
     p = arma("horizonte_partido")
@@ -439,7 +441,7 @@ def horizonte_partido():
     for k, (cx, cy, m) in enumerate(((5.3, 21.9, 0.28), (7.9, 22.3, 0.22), (4.7, 23.4, 0.18))): p.bloco(f"caco_{k}", (cx - m, cy - m, 8 - m), (cx + m, cy + m, 8 + m), luzv, ("z", 45, (cx, cy, 8)), s)
     p.bloco("solta_dorso", (5.2, 22.6, 7.6), (6.5, 25.8, 8.4), aco, osso=s); p.bloco("solta_fio", (6.5, 22.4, 7.8), (7.3, 25.6, 8.2), gume, osso=s); p.bloco("solta_dorso_b", (4.3, 25.8, 7.62), (5.5, 28, 8.38), aco, osso=s); p.bloco("solta_fio_b", (5.5, 25.6, 7.82), (6.3, 27.8, 8.18), gume, osso=s)
     p.bloco("solta_bico", (3.5, 28, 7.7), (5, 29.6, 8.3), gume, osso=s); p.bloco("solta_luz", (5.1, 22.1, 7.72), (7.2, 22.6, 8.28), luzv, osso=s)
-    exibe(p, -3, 0.95, 0.52); p.salva(REFAZER)
+    exibe(p, -3, 0.85, 0.52, vira=True); p.salva(REFAZER)
 
 def lua_cobre():
     p = arma("lua_cobre")

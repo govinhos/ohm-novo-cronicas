@@ -162,6 +162,8 @@ public final class YardScreen extends Folio {
     private static long waiting;
     private int wearing;
     private int suitX, suitW;
+    /** Primeira linha à mostra nas listas do Arsenal; a roda do mouse anda. */
+    private static int shelf;
 
     /** Chegada ao mundo da Arena: a tela já abre nas armas e armaduras. */
     public static void openArsenal() {
@@ -196,8 +198,9 @@ public final class YardScreen extends Folio {
         List<ItemStack> arms = Arsenal.weapons();
         List<Arsenal.Suit> suits = Arsenal.suits();
         int y0 = top + 62, room = top + h - 28 - y0, body = Math.min(96, w / 4), lw = (w - 24 - body) * 2 / 5;
-        int row = Math.min(19, room / Math.max(1, arms.size())), y = y0;
-        for (int i = 0; i < arms.size(); i++) {
+        int row = 19, fit = Math.max(1, room / row), y = y0;
+        shelf = Math.max(0, Math.min(shelf, Math.max(arms.size(), suits.size()) - fit)); // 0.9.9: a coleção rola em vez de encolher
+        for (int i = Math.min(shelf, Math.max(0, arms.size() - fit)), end = Math.min(arms.size(), i + fit); i < end; i++) {
             int k = i;
             ItemStack s = arms.get(i);
             Plate p = plate(left + 8, y, lw, row - 1, "", () -> pick(k)).left().chosen(Arsenal.same(minecraft.player.getMainHandItem(), s));
@@ -206,9 +209,8 @@ public final class YardScreen extends Folio {
         }
         suitX = left + 8 + lw + 6;
         suitW = left + w - 8 - body - 6 - suitX;
-        row = Math.min(19, room / Math.max(1, suits.size()));
         y = y0;
-        for (int i = 0; i < suits.size(); i++) {
+        for (int i = Math.min(shelf, Math.max(0, suits.size() - fit)), end = Math.min(suits.size(), i + fit); i < end; i++) {
             int k = i, n = suits.get(i).pieces().size(), nw = suitW - n * 19;
             boolean all = true;
             for (int j = 0; j < n; j++) {
@@ -300,6 +302,14 @@ public final class YardScreen extends Folio {
     private boolean overBody(double mx, double my) {
         int frame = Math.min(96, w / 4), x = left + w - 8 - frame;
         return tab >= 3 && !guided() && mx >= x && mx < x + frame && my >= top + 50 && my < top + h - 28;
+    }
+
+    @Override
+    public boolean mouseScrolled(double mx, double my, double dx, double dy) {
+        if (tab != 3 || guided() || dy == 0) return super.mouseScrolled(mx, my, dx, dy);
+        shelf = Math.max(0, shelf - (int) Math.signum(dy));
+        rebuildWidgets();
+        return true;
     }
 
     @Override

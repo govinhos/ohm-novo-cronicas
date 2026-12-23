@@ -2,10 +2,14 @@ package com.ohm.client.render;
 
 import com.ohm.OhmMod;
 import com.ohm.client.render.bb.ArquivoMalha;
+import com.ohm.client.render.bb.CacadorMalha;
 import com.ohm.client.render.bb.CaisMalha;
 import com.ohm.client.render.bb.CouroMalha;
+import com.ohm.client.render.bb.ErranteMalha;
 import com.ohm.client.render.bb.GuardaMalha;
 import com.ohm.client.render.bb.HaldrikMalha;
+import com.ohm.client.render.bb.MergulhadorMalha;
+import com.ohm.client.render.bb.SineiroMalha;
 import com.ohm.client.render.bb.VigiliaMalha;
 import com.ohm.registry.OhmArmor;
 import net.minecraft.client.Minecraft;
@@ -33,10 +37,14 @@ import java.util.function.Function;
 public final class ArmorModels {
     /** Na ordem das peças de {@link OhmArmor.Suit}: cabeça, peito, pernas, botas. */
     private static final String[] PIECES = {"capuz", "gibao", "calca", "bota"};
-    private static final Map<String, Function<String, LayerDefinition>> MESH = Map.of("couro_estrada", CouroMalha::create, "cais", CaisMalha::create,
-            "guarda", GuardaMalha::create, "haldrik", HaldrikMalha::create, "arquivo", ArquivoMalha::create, "vigilia", VigiliaMalha::create);
+    private static final Map<String, Function<String, LayerDefinition>> MESH = Map.ofEntries(mesh("couro_estrada", CouroMalha::create), mesh("cais", CaisMalha::create),
+            mesh("guarda", GuardaMalha::create), mesh("haldrik", HaldrikMalha::create), mesh("arquivo", ArquivoMalha::create), mesh("vigilia", VigiliaMalha::create),
+            mesh("cacador_sulco", CacadorMalha::create), mesh("sineiro_bellmoor", SineiroMalha::create), mesh("mergulhador_farol", MergulhadorMalha::create),
+            mesh("errante_constelacao", ErranteMalha::create));
 
     private ArmorModels() {}
+
+    private static Map.Entry<String, Function<String, LayerDefinition>> mesh(String suit, Function<String, LayerDefinition> create) { return Map.entry(suit, create); }
 
     private static ModelLayerLocation layer(String suit, String piece) { return new ModelLayerLocation(OhmMod.id(suit), piece); }
 

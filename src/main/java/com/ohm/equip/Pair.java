@@ -1,0 +1,49 @@
+package com.ohm.equip;
+
+import com.ohm.OhmMod;
+import com.ohm.combat.Arms;
+import com.ohm.registry.OhmItems;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
+/**
+ * Armas em par (0.9.9): um item só na bolsa, duas peças nas mãos. Enquanto a arma está na mão principal e a outra está
+ * livre, o servidor mantém nela a peça da esquerda, que não pode ser guardada, largada nem perdida: fora dali ela some.
+ * Mão esquerda ocupada (tocha, escudo) é respeitada; a arma fica com uma peça só.
+ */
+@EventBusSubscriber(modid = OhmMod.MOD_ID)
+public final class Pair {
+    private Pair() {}
+
+    private static Item copyOf(ItemStack main) {
+        if (Arms.DENTES.is(main)) return OhmItems.DENTES_VAU_COPIA.get();
+        return Arms.PUNHOS.is(main) ? OhmItems.PUNHOS_FUNDIDOR_COPIA.get() : null;
+    }
+
+    public static boolean copy(ItemStack s) { return s.is(OhmItems.DENTES_VAU_COPIA.get()) || s.is(OhmItems.PUNHOS_FUNDIDOR_COPIA.get()); }
+
+    @SubscribeEvent
+    public static void tick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer sp) || !sp.isAlive()) return;
+        Inventory inv = sp.getInventory();
+        for (int i = 0; i < inv.items.size(); i++) if (copy(inv.items.get(i))) inv.items.set(i, ItemStack.EMPTY);
+        if (copy(sp.containerMenu.getCarried())) sp.containerMenu.setCarried(ItemStack.EMPTY);
+        ItemStack off = inv.offhand.get(0);
+        Item want = copyOf(sp.getMainHandItem());
+        if (copy(off) && !(want != null && off.is(want))) inv.offhand.set(0, off = ItemStack.EMPTY);
+        if (want != null && off.isEmpty()) inv.offhand.set(0, new ItemStack(want));
+    }
+
+    @SubscribeEvent
+    public static void toss(ItemTossEvent event) { if (copy(event.getEntity().getItem())) event.setCanceled(true); }
+
+    @SubscribeEvent
+    public static void drops(LivingDropsEvent event) { event.getDrops().removeIf(e -> copy(e.getItem())); }
+}

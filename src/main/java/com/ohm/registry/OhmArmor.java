@@ -39,7 +39,10 @@ public final class OhmArmor {
     public static final Suit COURO = suit("couro_estrada", SoundEvents.ARMOR_EQUIP_LEATHER, "capuz_estrada", "gibao_estrada", "calca_estrada", "botas_estrada");
     /** Só acrescente no fim. */
     public static final List<Suit> SUITS = List.of(COURO, suit("cais", SoundEvents.ARMOR_EQUIP_LEATHER), suit("guarda", SoundEvents.ARMOR_EQUIP_IRON),
-            suit("haldrik", SoundEvents.ARMOR_EQUIP_NETHERITE), suit("arquivo", SoundEvents.ARMOR_EQUIP_LEATHER), suit("vigilia", SoundEvents.ARMOR_EQUIP_CHAIN));
+            suit("haldrik", SoundEvents.ARMOR_EQUIP_NETHERITE), suit("arquivo", SoundEvents.ARMOR_EQUIP_LEATHER), suit("vigilia", SoundEvents.ARMOR_EQUIP_CHAIN),
+            // 0.9.9: estudos aprovados pelo criador em 23/12/2026
+            suit("cacador_sulco", SoundEvents.ARMOR_EQUIP_LEATHER), suit("sineiro_bellmoor", SoundEvents.ARMOR_EQUIP_GOLD),
+            suit("mergulhador_farol", SoundEvents.ARMOR_EQUIP_IRON), suit("errante_constelacao", SoundEvents.ARMOR_EQUIP_ELYTRA));
 
     private OhmArmor() {}
 

@@ -20,11 +20,20 @@ ARMAS = {
     "espada_treino": ("espada_treino", (), {}),
     "lanca_patrulha": ("lanca_patrulha", ("ponta_ferro",), {"overrides": [{"predicate": {"ohm:ponta": 1}, "model": "ohm:item/lanca_ponta"}]}),
     "lanca_ponta": ("lanca_patrulha", ("ponta_madeira",), {}),
+    **{a: (a, (), {}) for a in ("decima_batida", "farol_submerso", "horizonte_partido", "fio_vigilia", "costela_acude", "lua_cobre")},
+}
+LUVA = {"rotation": [-90, -90, 0], "translation": [0, -2, 2.26], "scale": [0.9, 0.55, 0.9]} # veste a mão: dedos para baixo, dorso para fora
+# Par (0.9.9): cada mão leva um grupo do projeto, centrado; no menu e no chão aparecem os dois.
+# item → (grupo da mão direita, da esquerda, quanto anda em x, exibição própria nas mãos)
+PARES = {
+    "dentes_vau": ("adaga_e", "adaga_e", 5, None),
+    "punhos_fundidor": ("punho_e", "punho_d", 5, {"thirdperson_righthand": LUVA, "firstperson_righthand": LUVA}),
 }
 CRIATURAS = {"garca_foice": "GarcaMalha", "javali_sulco": "JavaliMalha"}
 PECAS = ("capuz", "gibao", "calca", "bota")
 ARMADURAS = {"couro_estrada": ("CouroMalha", PECAS), "cais": ("CaisMalha", PECAS), "guarda": ("GuardaMalha", PECAS), "haldrik": ("HaldrikMalha", PECAS),
-             "arquivo": ("ArquivoMalha", PECAS), "vigilia": ("VigiliaMalha", PECAS)}
+             "arquivo": ("ArquivoMalha", PECAS), "vigilia": ("VigiliaMalha", PECAS), "cacador_sulco": ("CacadorMalha", PECAS), "sineiro_bellmoor": ("SineiroMalha", PECAS),
+             "mergulhador_farol": ("MergulhadorMalha", PECAS), "errante_constelacao": ("ErranteMalha", PECAS)}
 HUMANOIDE = {"head": (0, 0, 0), "hat": (0, 0, 0), "body": (0, 0, 0), "right_arm": (-5, 2, 0), "left_arm": (5, 2, 0), "right_leg": (-1.9, 12, 0), "left_leg": (1.9, 12, 0)}
 
 class Projeto:
@@ -103,7 +112,7 @@ def n(v):
 def f(v): v = n(v); return f"{v}f" if isinstance(v, float) else str(v)
 
 # ==================================================================== armas
-def arma(item, projeto, sem, mais):
+def arma(item, projeto, sem, mais, anda_x=0, exibe=None):
     p = Projeto(projeto)
     p.textura(A / f"textures/item/{projeto}_3d.png")
     kx, ky = 16 / p.uv[0], 16 / p.uv[1]
@@ -114,20 +123,36 @@ def arma(item, projeto, sem, mais):
             for c in no["filhos"]: anda(c)
             return
         if fora(no): return
-        e = {"name": no["name"], "from": [n(v) for v in no["from"]], "to": [n(v) for v in no["to"]]}
+        leva = lambda v: [n(v[0] + anda_x), n(v[1]), n(v[2])]
+        e = {"name": no["name"], "from": leva(no["from"]), "to": leva(no["to"])}
         if any(not -16 <= v <= 32 for v in e["from"] + e["to"]): raise SystemExit(f"{projeto}/{no['name']}: passa do limite -16..32 do jogo")
         g = no.get("rotation") or [0, 0, 0]
         eixos = [i for i in range(3) if g[i]]
         if len(eixos) > 1 or eixos and abs(g[eixos[0]]) not in (22.5, 45): raise SystemExit(f"{projeto}/{no['name']}: a arma só aceita um eixo, em 22,5 ou 45 graus")
-        if eixos: e["rotation"] = {"angle": n(g[eixos[0]]), "axis": "xyz"[eixos[0]], "origin": [n(v) for v in no["origin"]]}
+        if eixos: e["rotation"] = {"angle": n(g[eixos[0]]), "axis": "xyz"[eixos[0]], "origin": leva(no["origin"])}
         e["faces"] = {k: {"uv": [n(q * (kx if i % 2 == 0 else ky)) for i, q in enumerate(v["uv"])], **({"rotation": v["rotation"]} if v.get("rotation") else {}), "texture": "#0"}
                       for k, v in no["faces"].items() if v.get("texture") is not None}
         els.append(e)
     for r in p.raizes: anda(r)
     t = f"ohm:item/{projeto}_3d"
-    d = {"credit": "Blockbench: arte/blockbench/" + projeto + ".bbmodel", "gui_light": "front", "textures": {"0": t, "particle": t}, "elements": els, "display": p.d.get("display", {}), **mais}
+    d = {"credit": "Blockbench: arte/blockbench/" + projeto + ".bbmodel", "gui_light": "front", "textures": {"0": t, "particle": t}, "elements": els, "display": {**p.d.get("display", {}), **exibe} if exibe else p.d.get("display", {}), **mais}
     (A / f"models/item/{item}.json").write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"{item}: {len(els)} cubos, textura {p.lado[0]}x{p.lado[1]}")
+
+def par(item, dir_, esq, dx, exibe):
+    """Três modelos inteiros e um que escolhe: na mão, uma peça (outra se for a cópia da mão esquerda); no resto, as duas."""
+    p = Projeto(item)
+    grupos = [r["name"] for r in p.raizes]
+    sinal = lambda g: dx if g.endswith("_e") else -dx
+    if exibe: exibe = {**exibe, "thirdperson_lefthand": exibe["thirdperson_righthand"], "firstperson_lefthand": exibe["firstperson_righthand"]}
+    arma(item + "_par", item, (), {})
+    for nome, g in ((item + "_direita", dir_), (item + "_esquerda", esq)): arma(nome, item, tuple(q for q in grupos if q != g), {}, sinal(g), exibe)
+    def escolhe(alvo, mao):
+        m = {"parent": f"ohm:item/{mao}"}
+        d = {"parent": "neoforge:item/default", "loader": "neoforge:separate_transforms", "gui_light": "front", "base": {"parent": f"ohm:item/{item}_par"},
+             "perspectives": {k: m for k in ("thirdperson_righthand", "thirdperson_lefthand", "firstperson_righthand", "firstperson_lefthand")}}
+        (A / f"models/item/{alvo}.json").write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    escolhe(item, item + "_direita"); escolhe(item + "_copia", item + "_esquerda") # a cópia da mão esquerda é um item à parte: equip/Pair
 
 # ==================================================================== malhas em Java
 CAB = """package com.ohm.client.render.bb;
@@ -240,5 +265,6 @@ def armadura(nome, classe, pecas):
 
 if __name__ == "__main__":
     for item, (proj, sem, mais) in ARMAS.items(): arma(item, proj, sem, mais)
+    for item, x in PARES.items(): par(item, *x)
     for nome, classe in CRIATURAS.items(): criatura(nome, classe)
     for nome, (classe, pecas) in ARMADURAS.items(): armadura(nome, classe, pecas)

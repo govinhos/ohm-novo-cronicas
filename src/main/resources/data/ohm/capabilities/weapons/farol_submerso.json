@@ -1,0 +1,23 @@
+{
+  "type": "ohm:farol_submerso",
+  "attributes": {
+    "common": {
+      "armor_negation": 0.0,
+      "impact": 0.9,
+      "max_strikes": 3
+    }
+  },
+  "collider": {
+    "number": 3,
+    "size": [
+      0.6,
+      0.7,
+      1.12
+    ],
+    "center": [
+      0.0,
+      0.0,
+      -1.12
+    ]
+  }
+}

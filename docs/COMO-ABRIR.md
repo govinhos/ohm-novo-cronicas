@@ -1,11 +1,11 @@
-# OHM — As Crônicas de Aevyr · versão 0.9.8-claude
+# OHM — As Crônicas de Aevyr · versão 0.9.9-claude
 
 Fatia jogável da Campanha: **menu → Novo jogo → abertura na carroça → criação do viajante → viagem e
 o ataque → despertar e tutorial → Rastejante de Sílex → luta contra o Devorador de Ecos → portão de Havenfall se abre → Q01 "Os nomes da estrada" → Q02 "Sem apagar a chama"**.
 
 ## O que você precisa
 - Minecraft Java **1.21.1** com **NeoForge 21.1.265** (a mesma versão do perfil `OHM-Camera-Teste`).
-- Obrigatório só um mod: `ohm-0.9.8-claude.jar` (pasta `dist/` do repositório). Os mods da seção "Mods opcionais" podem ser acrescentados ou retirados a qualquer momento; saves continuam valendo.
+- Obrigatório só um mod: `ohm-0.9.9-claude.jar` (pasta `dist/` do repositório). Os mods da seção "Mods opcionais" podem ser acrescentados ou retirados a qualquer momento; saves continuam valendo.
 - **Não deixe o `ohm-estrada-*.jar` na mesma pasta `mods`**: os dois usam o id `ohm` e o jogo não abre.
 
 ## Abrir pelo TLauncher (sem mexer nos perfis antigos)
@@ -30,6 +30,11 @@ Em ordem de efeito esperado:
 3. **Gráficos: Rápidos**, sombras de entidades desligadas, partículas em Reduzidas, transição de biomas desligada.
 4. **`config/ohm-graficos.txt`**: `qualidade=baixa`. Se ainda pesar, `decoracao=nao`. Vale ao reabrir o jogo.
 5. **Feche navegador e outros programas**: na queda analisada restavam 586 MB livres de 8 GB.
+
+## Novidades da 0.9.9 — Armaduras e armas aprovadas
+**Não precisa de mundo novo.** Tudo na Arena de testes, aba **Arsenal**; use a roda do mouse para ver a lista inteira.
+- **Armaduras:** Caçador do Sulco, Sineiro de Bellmoor, Mergulhador do Farol e Errante da Constelação. Na campanha: `/ohm armadura cacador_sulco` (ou `sineiro_bellmoor`, `mergulhador_farol`, `errante_constelacao`).
+- **Armas:** Dentes do Vau e Punhos do Fundidor (em par), Décima Batida, Farol Submerso, Horizonte Partido, Fio da Vigília, Costela do Açude e Lua de Cobre.
 
 ## Novidades da 0.9.8 — Corpo na Arena e golpes da lança
 **Não precisa de mundo novo.** Inclui tudo da 0.9.7.
