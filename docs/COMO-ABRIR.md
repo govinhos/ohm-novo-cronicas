@@ -1,11 +1,11 @@
-# OHM — As Crônicas de Aevyr · versão 0.9.6-claude
+# OHM — As Crônicas de Aevyr · versão 0.9.7-claude
 
 Fatia jogável da Campanha: **menu → Novo jogo → abertura na carroça → criação do viajante → viagem e
 o ataque → despertar e tutorial → Rastejante de Sílex → luta contra o Devorador de Ecos → portão de Havenfall se abre → Q01 "Os nomes da estrada" → Q02 "Sem apagar a chama"**.
 
 ## O que você precisa
 - Minecraft Java **1.21.1** com **NeoForge 21.1.265** (a mesma versão do perfil `OHM-Camera-Teste`).
-- Obrigatório só um mod: `ohm-0.9.6-claude.jar` (pasta `dist/` do repositório). Os mods da seção "Mods opcionais" podem ser acrescentados ou retirados a qualquer momento; saves continuam valendo.
+- Obrigatório só um mod: `ohm-0.9.7-claude.jar` (pasta `dist/` do repositório). Os mods da seção "Mods opcionais" podem ser acrescentados ou retirados a qualquer momento; saves continuam valendo.
 - **Não deixe o `ohm-estrada-*.jar` na mesma pasta `mods`**: os dois usam o id `ohm` e o jogo não abre.
 
 ## Abrir pelo TLauncher (sem mexer nos perfis antigos)
@@ -30,6 +30,13 @@ Em ordem de efeito esperado:
 3. **Gráficos: Rápidos**, sombras de entidades desligadas, partículas em Reduzidas, transição de biomas desligada.
 4. **`config/ohm-graficos.txt`**: `qualidade=baixa`. Se ainda pesar, `decoracao=nao`. Vale ao reabrir o jogo.
 5. **Feche navegador e outros programas**: na queda analisada restavam 586 MB livres de 8 GB.
+
+## Novidades da 0.9.7 — Armaduras, lança e Javali da orientação 023
+**Não precisa de mundo novo.** Inclui tudo da 0.9.6. Sem mod obrigatório novo.
+- **Seis conjuntos em 3D:** Couro da Estrada (o que você já tem muda de aparência), Traje do Cais, Guarda de Havenfall, Forja de Haldrik, Vestes do Arquivo e Vestes da Vigília. Por enquanto protegem o mesmo.
+  - Na Arena de testes, aba **Arsenal**. Para levar à campanha: `/ohm armadura cais` (ou `guarda`, `haldrik`, `arquivo`, `vigilia`, `couro_estrada`).
+- **Lança da Patrulha** com o desenho aprovado, com e sem ponta. Dano e custos iguais.
+- **Javali do Sulco** com corpo e movimentos novos: Arena → Montar encontro → Javali, ou `/ohm arena invocar javali`. `/ohm arena golpe 2` repete a investida; `golpe 1`, a cabeçada.
 
 ## Novidades da 0.9.6 — Arena de testes no menu e treino do Garrick
 **Não precisa de mundo novo.** Inclui tudo da 0.9.5.

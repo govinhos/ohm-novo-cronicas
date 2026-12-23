@@ -272,7 +272,7 @@ public final class Guild {
     private static void leather(ServerPlayer sp) {
         if (tag(sp).getBoolean(LEATHER)) return;
         tag(sp).putBoolean(LEATHER, true);
-        com.ohm.registry.OhmArmor.give(sp);
+        com.ohm.registry.OhmArmor.give(sp, com.ohm.registry.OhmArmor.COURO);
         Journey.say(sp, 1, "", "ohm.dica.couro");
     }
 

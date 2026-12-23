@@ -34,7 +34,7 @@ public final class EntityRenderers {
         event.registerLayerDefinition(DevoradorModel.LAYER, DevoradorModel::create);
         event.registerLayerDefinition(com.ohm.client.render.art.GearLayer.LAYER, com.ohm.client.render.art.GearLayer::create);
         event.registerLayerDefinition(BonecoRenderer.LAYER, BonecoRenderer::create);
-        event.registerLayerDefinition(JavaliModel.LAYER, JavaliModel::create);
+        event.registerLayerDefinition(JavaliModel.LAYER, com.ohm.client.render.bb.JavaliMalha::create);
         event.registerLayerDefinition(GarcaModel.LAYER, com.ohm.client.render.bb.GarcaMalha::create);
     }
 

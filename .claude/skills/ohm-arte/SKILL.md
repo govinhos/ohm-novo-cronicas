@@ -31,3 +31,8 @@ Consulte GPT/03-DIRECAO-ARTISTICA/IDENTIDADE.md e a prancha necessária em GPT/1
 
 ## Regra 0.9.5: peça do Blockbench
 - O `.bbmodel` de `arte/blockbench` manda; nunca edite `client/render/bb` nem o JSON da arma à mão. Passos em `docs/GUIAS/blockbench.md`. Confira por conta antes de compilar: pés no chão, alcance do golpe e medidas inteiras.
+
+## Regra 0.9.7: modelo que chega pronto
+- Confira de que lado está a direita do personagem antes de importar: no Blockbench e no jogo, com a frente em −z, ela é o x positivo. Compare com as vistas pela bolsa ou pelo livro.
+- Armadura precisa passar da segunda camada da pele. Dois cubos de cor diferente a menos de 0,02 no mesmo plano piscam: afaste um deles.
+- Pano longo preso ao tronco termina no quadril; o resto pertence a cada perna.

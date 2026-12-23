@@ -1251,3 +1251,17 @@ O criador pediu as três coisas feitas no Blockbench, sem dizer quais. Escolha d
 ### Para observar na próxima partida
 1. No save atual, a prova do Garrick vai até o fim e é paga uma vez? 2. A Arena abre pelo menu direto na aba Arsenal? 3. As peças vestem no clique e aparecem no boneco da tela?
 4. Rolamento e aparo do Epic Fight já funcionam na primeira entrada da Arena? 5. "Voltar ao menu" e abrir de novo funcionam?
+
+## 0.9.7-claude — Seis armaduras, Lança da Patrulha e Javali do Sulco (orientação 023, 23/12/2026)
+
+- **Fonte:** `tools/bb/adapta023.py` lê os originais do GPT, que nunca são escritos, e cria as adaptações em `arte/blockbench`. Depois disso quem manda é o `.bbmodel` de lá.
+- **Exportador:** `tools/bb/exporta.py` aceita cubo de medida quebrada com UV por face. A caixa vira inteira, a diferença vai para `CubeDeformation` por eixo e a textura é remontada. Grupos e cubos `REF_` nunca saem.
+- **Armaduras:** `OhmArmor.SUITS` é a lista única (material, peças, comando, etiqueta). Conjunto novo: `ARMADURAS` no exportador, uma linha em `SUITS`, uma em `ArmorModels.MESH`, cor e forma em `tools/gen_armaduras.py` e os textos. A proteção é igual em todos até haver decisão sobre os números.
+- **Lança:** a empunhadura cai no mesmo ponto da mão da 0.9.5. Dano, colisor e custos não mudaram.
+- **Javali:** `JavaliModel` só escolhe o movimento pelo relógio da criatura; raspada, trava (18) e partida (26) seguem o mesmo relógio do sinal e do dano. No servidor mudaram a poeira, que sai da pata que raspa, e a hora do som. Trava, corrida sem perseguição, fim no obstáculo e abertura já existiam e foram conferidos por leitura.
+- **Skills e decisão de cada uma:** ohm-engenharia (lista única `SUITS` em vez de copiar a classe do Couro), ohm-campanha (ids e entrega do Couro iguais; conjuntos novos fora da campanha), ohm-arte (três traços por conjunto legíveis de costas: manto, mochila ou espaldar), ohm-animacao-3d (preparo segura a pose do tick 18 ao 26; a investida nasce dessa pose), ohm-combate (nenhum sinal novo; o corpo lê o mesmo `Cue`), ohm-mods (armadura com as partes humanas do jogo, que o conversor do Epic Fight reconhece), ohm-otimizacao (uma textura de 128 de largura por conjunto, sem camada extra por quadro).
+- **Só por leitura ou conta:** aparência, encaixe na mão, sobreposição em movimento e modo de combate do Epic Fight.
+
+### Para observar na próxima partida
+1. De costas, na câmera de ombro, os seis conjuntos se distinguem? 2. No rolamento e correndo, alguma peça atravessa o corpo, sobretudo as abas do manto e a mochila? 3. A mão segura a lança no couro da empunhadura, em pé e na estocada?
+4. As patas do Javali raspam junto com o som e a poeira? 5. A corrida parece ter peso ou desliza? 6. A armadura continua igual ao entrar no modo de combate?

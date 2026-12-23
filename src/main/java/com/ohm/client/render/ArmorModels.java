@@ -1,11 +1,17 @@
 package com.ohm.client.render;
 
 import com.ohm.OhmMod;
+import com.ohm.client.render.bb.ArquivoMalha;
+import com.ohm.client.render.bb.CaisMalha;
 import com.ohm.client.render.bb.CouroMalha;
+import com.ohm.client.render.bb.GuardaMalha;
+import com.ohm.client.render.bb.HaldrikMalha;
+import com.ohm.client.render.bb.VigiliaMalha;
 import com.ohm.registry.OhmArmor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -16,27 +22,33 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 
+import java.util.Map;
+import java.util.function.Function;
+
 /**
  * Corpo das armaduras (0.9.5). Cada peça tem malha própria com as partes comuns do corpo humano: o jogo copia a pose do
- * viajante para elas, e o Epic Fight encontra o formato que sabe converter.
+ * viajante para elas, e o Epic Fight encontra o formato que sabe converter. Conjunto novo: uma linha em {@link #MESH}.
  */
 @EventBusSubscriber(modid = OhmMod.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
 public final class ArmorModels {
-    /** Na ordem de {@link OhmArmor#couro()}. */
-    private static final String[] COURO = {"capuz", "gibao", "calca", "bota"};
+    /** Na ordem das peças de {@link OhmArmor.Suit}: cabeça, peito, pernas, botas. */
+    private static final String[] PIECES = {"capuz", "gibao", "calca", "bota"};
+    private static final Map<String, Function<String, LayerDefinition>> MESH = Map.of("couro_estrada", CouroMalha::create, "cais", CaisMalha::create,
+            "guarda", GuardaMalha::create, "haldrik", HaldrikMalha::create, "arquivo", ArquivoMalha::create, "vigilia", VigiliaMalha::create);
 
     private ArmorModels() {}
 
-    private static ModelLayerLocation layer(String piece) { return new ModelLayerLocation(OhmMod.id("couro_estrada"), piece); }
+    private static ModelLayerLocation layer(String suit, String piece) { return new ModelLayerLocation(OhmMod.id(suit), piece); }
 
     @SubscribeEvent
     public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
-        for (String p : COURO) event.registerLayerDefinition(layer(p), () -> CouroMalha.create(p));
+        MESH.forEach((suit, mesh) -> { for (String p : PIECES) event.registerLayerDefinition(layer(suit, p), () -> mesh.apply(p)); });
     }
 
     @SubscribeEvent
     public static void items(RegisterClientExtensionsEvent event) {
-        for (int i = 0; i < COURO.length; i++) event.registerItem(new Worn(layer(COURO[i])), OhmArmor.couro().get(i).get());
+        for (OhmArmor.Suit s : OhmArmor.SUITS)
+            for (int i = 0; i < PIECES.length; i++) event.registerItem(new Worn(layer(s.id(), PIECES[i])), s.pieces().get(i).get());
     }
 
     private static final class Worn implements IClientItemExtensions {

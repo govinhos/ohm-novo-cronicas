@@ -5,9 +5,11 @@ Arma      → models/item/<item>.json e textures/item/<projeto>_3d.png
 Criatura  → client/render/bb/<Classe>.java (malha e movimentos) e textures/entity/<projeto>.png
 Armadura  → client/render/bb/<Classe>.java (uma malha por peça) e textures/models/armor/<projeto>_layer_{1,2}.png
 
-O tipo de Java gerado não se edita: muda-se o .bbmodel. Só usa a biblioteca padrão do Python.
+O tipo de Java gerado não se edita: muda-se o .bbmodel. Cubo com UV por face (projeto Free) também serve: a textura é
+remontada no formato de caixa do jogo, que exige medidas inteiras, e a diferença de tamanho vira ajuste da caixa.
 """
-import base64, json, pathlib
+import base64, io, json, math, pathlib
+from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 FONTE, A, J = ROOT / "arte/blockbench", ROOT / "src/main/resources/assets/ohm", ROOT / "src/main/java/com/ohm/client/render/bb"
@@ -19,8 +21,10 @@ ARMAS = {
     "lanca_patrulha": ("lanca_patrulha", ("ponta_ferro",), {"overrides": [{"predicate": {"ohm:ponta": 1}, "model": "ohm:item/lanca_ponta"}]}),
     "lanca_ponta": ("lanca_patrulha", ("ponta_madeira",), {}),
 }
-CRIATURAS = {"garca_foice": "GarcaMalha"}
-ARMADURAS = {"couro_estrada": ("CouroMalha", ("capuz", "gibao", "calca", "bota"))}
+CRIATURAS = {"garca_foice": "GarcaMalha", "javali_sulco": "JavaliMalha"}
+PECAS = ("capuz", "gibao", "calca", "bota")
+ARMADURAS = {"couro_estrada": ("CouroMalha", PECAS), "cais": ("CaisMalha", PECAS), "guarda": ("GuardaMalha", PECAS), "haldrik": ("HaldrikMalha", PECAS),
+             "arquivo": ("ArquivoMalha", PECAS), "vigilia": ("VigiliaMalha", PECAS)}
 HUMANOIDE = {"head": (0, 0, 0), "hat": (0, 0, 0), "body": (0, 0, 0), "right_arm": (-5, 2, 0), "left_arm": (5, 2, 0), "right_leg": (-1.9, 12, 0), "left_leg": (1.9, 12, 0)}
 
 class Projeto:
@@ -49,23 +53,67 @@ class Projeto:
         r = self.d.get("resolution", {})
         self.uv = t.get("uv_width") or r["width"], t.get("uv_height") or r["height"]
 
+def fora(no): return no.get("export") is False or no["name"].startswith("REF_") # REF_: manequim, nunca vai para o jogo
+
+# cantos de cada face numa caixa w×h×d, na ordem do uv do Blockbench
+def cantos(w, h, d):
+    return {"east": (0, d, d, d + h), "north": (d, d, d + w, d + h), "west": (d + w, d, 2 * d + w, d + h), "south": (2 * d + w, d, 2 * (d + w), d + h),
+            "up": (d + w, d, d, 0), "down": (d + 2 * w, 0, d + w, d)}
+
+def encaixota(p, *alvos):
+    """Projeto com UV por face: dá a cada cubo uma caixa inteira e copia as seis faces para uma textura nova."""
+    t = Image.open(io.BytesIO(base64.b64decode(p.d["textures"][0]["source"].split(",", 1)[1]))).convert("RGBA")
+    kx, ky = t.width / p.uv[0], t.height / p.uv[1]
+    usados = []
+    def anda(no):
+        if fora(no): return
+        if "filhos" in no:
+            for c in no["filhos"]: anda(c)
+        else: usados.append(no)
+    for r in p.raizes: anda(r)
+    for c in usados: c["caixa"] = [max(1, math.ceil(c["to"][i] - c["from"][i] - 0.02)) for i in range(3)]
+    larg, x, y, linha = 128, 0, 0, 0
+    for c in sorted(usados, key=lambda c: -(c["caixa"][1] + c["caixa"][2])):
+        w, h, d = c["caixa"]
+        if x + 2 * (w + d) > larg: x, y, linha = 0, y + linha, 0
+        c["uv_offset"] = [x, y]; x += 2 * (w + d); linha = max(linha, d + h)
+    alto = 32
+    while alto < y + linha: alto *= 2
+    im = Image.new("RGBA", (larg, alto), (0, 0, 0, 0))
+    for c in usados:
+        for face, (a, b, e, g) in cantos(*c["caixa"]).items():
+            fc = c["faces"][face]
+            if fc.get("texture") is None: continue
+            if fc.get("rotation"): raise SystemExit(f"{p.nome}/{c['name']}: face girada; desfaça o giro do UV")
+            u = fc["uv"]
+            for py in range(min(b, g), max(b, g)):
+                for px in range(min(a, e), max(a, e)):
+                    fx, fy = u[0] + (u[2] - u[0]) * (px + 0.5 - a) / (e - a), u[1] + (u[3] - u[1]) * (py + 0.5 - b) / (g - b)
+                    im.putpixel((c["uv_offset"][0] + px, c["uv_offset"][1] + py), t.getpixel((min(t.width - 1, int(fx * kx)), min(t.height - 1, int(fy * ky)))))
+    for a in alvos: a.parent.mkdir(parents=True, exist_ok=True); im.save(a)
+    p.uv = p.lado = im.size
+
+def pinta(p, *alvos):
+    p.textura(*alvos)
+    if not all(c.get("box_uv") for c in p.elementos.values() if not fora(c)): encaixota(p, *alvos)
+
 def n(v):
     v = round(float(v), 4) + 0.0
     return int(v) if v == int(v) else v
 def f(v): v = n(v); return f"{v}f" if isinstance(v, float) else str(v)
 
 # ==================================================================== armas
-def arma(item, projeto, fora, mais):
+def arma(item, projeto, sem, mais):
     p = Projeto(projeto)
     p.textura(A / f"textures/item/{projeto}_3d.png")
     kx, ky = 16 / p.uv[0], 16 / p.uv[1]
     els = []
     def anda(no):
         if "filhos" in no:
-            if no["name"] in fora or no.get("export") is False: return
+            if no["name"] in sem or fora(no): return
             for c in no["filhos"]: anda(c)
             return
-        if no.get("export") is False: return
+        if fora(no): return
         e = {"name": no["name"], "from": [n(v) for v in no["from"]], "to": [n(v) for v in no["to"]]}
         if any(not -16 <= v <= 32 for v in e["from"] + e["to"]): raise SystemExit(f"{projeto}/{no['name']}: passa do limite -16..32 do jogo")
         g = no.get("rotation") or [0, 0, 0]
@@ -97,6 +145,12 @@ ANI = ["net.minecraft.client.animation.AnimationChannel", "net.minecraft.client.
 def caixa(c, piv):
     ox, oy, oz = piv
     a, b = c["from"], c["to"]
+    if "caixa" in c:                                       # UV por face: caixa inteira no centro e o ajuste de cada eixo
+        w = c["caixa"]
+        m = [(a[i] + b[i]) / 2 for i in range(3)]
+        g = [(b[i] - a[i] - w[i]) / 2 for i in range(3)]
+        return (f".texOffs({c['uv_offset'][0]}, {c['uv_offset'][1]}).addBox({f(ox - m[0] - w[0] / 2)}, {f(oy - m[1] - w[1] / 2)}, {f(m[2] - w[2] / 2 - oz)}, {w[0]}, {w[1]}, {w[2]}"
+                f", new CubeDeformation({f(g[0])}, {f(g[1])}, {f(g[2])}))")
     tam = [b[i] - a[i] for i in range(3)]
     if any(abs(t - round(t)) > 1e-4 for t in tam): raise SystemExit(f"{c['name']}: a caixa precisa de medidas inteiras (use Inflar para o resto)")
     u, v = c.get("uv_offset", [0, 0])
@@ -113,10 +167,10 @@ def pose(piv, pai, g):
 
 def ossos(no, pai, var, linhas, cont, filtro=None):
     """Escreve um grupo e os filhos. Cubo girado sozinho vira um osso próprio, como o Blockbench exporta."""
-    if no.get("export") is False: return
+    if fora(no): return
     if filtro and not filtro(no["name"]): return
     piv = no["origin"]
-    cubos = [c for c in no["filhos"] if "filhos" not in c and c.get("export") is not False]
+    cubos = [c for c in no["filhos"] if "filhos" not in c and not fora(c)]
     retos = [c for c in cubos if not any(c.get("rotation") or [0])]
     filhos = [c for c in no["filhos"] if "filhos" in c]
     tortos = [c for c in cubos if c not in retos]
@@ -157,7 +211,7 @@ def escreve(classe, nome, imports, corpo):
 
 def criatura(nome, classe):
     p = Projeto(nome)
-    p.textura(A / f"textures/entity/{nome}.png")
+    pinta(p, A / f"textures/entity/{nome}.png")
     l, cont = [], [0]
     for r in p.raizes: ossos(r, (0, 24, 0), "raiz", l, cont)
     corpo = "    public static LayerDefinition create() {\n        MeshDefinition malha = new MeshDefinition();\n        PartDefinition raiz = malha.getRoot();\n" + "\n".join(l)
@@ -167,7 +221,7 @@ def criatura(nome, classe):
 
 def armadura(nome, classe, pecas):
     p = Projeto(nome)
-    p.textura(*(A / f"textures/models/armor/{nome}_layer_{i}.png" for i in (1, 2)))
+    pinta(p, *(A / f"textures/models/armor/{nome}_layer_{i}.png" for i in (1, 2)))
     corpo = "    /** @param peca " + ", ".join(pecas) + " */\n    public static LayerDefinition create(String peca) {\n        MeshDefinition malha = new MeshDefinition();\n        PartDefinition raiz = malha.getRoot();\n"
     for parte, (x, y, z) in HUMANOIDE.items(): corpo += f"        PartDefinition {parte} = raiz.addOrReplaceChild(\"{parte}\", CubeListBuilder.create(), PartPose.offset({f(x)}, {f(y)}, {f(z)}));\n"
     corpo += "        switch (peca) {\n"
@@ -176,6 +230,7 @@ def armadura(nome, classe, pecas):
         for r in p.raizes:
             if r["name"] not in HUMANOIDE: raise SystemExit(f"{nome}: grupo de fora {r['name']} não é parte do corpo")
             for g in r["filhos"]:
+                if fora(g): continue
                 if "filhos" not in g: raise SystemExit(f"{nome}: cubo solto em {r['name']}; coloque-o num grupo {'_, '.join(pecas)}_")
                 if g["name"].startswith(q + "_"): ossos(g, r["origin"], r["name"], l, cont)
         corpo += f"            case \"{q}\" -> {{\n" + "\n".join("        " + x.replace("\n", "\n        ") for x in l) + "\n            }\n"
@@ -184,6 +239,6 @@ def armadura(nome, classe, pecas):
     print(f"{nome}: {len(p.elementos)} cubos em {len(pecas)} peças")
 
 if __name__ == "__main__":
-    for item, (proj, fora, mais) in ARMAS.items(): arma(item, proj, fora, mais)
+    for item, (proj, sem, mais) in ARMAS.items(): arma(item, proj, sem, mais)
     for nome, classe in CRIATURAS.items(): criatura(nome, classe)
     for nome, (classe, pecas) in ARMADURAS.items(): armadura(nome, classe, pecas)

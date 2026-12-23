@@ -4,6 +4,26 @@
     "ohm:capuz_estrada",
     "ohm:gibao_estrada",
     "ohm:calca_estrada",
-    "ohm:botas_estrada"
+    "ohm:botas_estrada",
+    "ohm:cabeca_cais",
+    "ohm:peito_cais",
+    "ohm:pernas_cais",
+    "ohm:botas_cais",
+    "ohm:cabeca_guarda",
+    "ohm:peito_guarda",
+    "ohm:pernas_guarda",
+    "ohm:botas_guarda",
+    "ohm:cabeca_haldrik",
+    "ohm:peito_haldrik",
+    "ohm:pernas_haldrik",
+    "ohm:botas_haldrik",
+    "ohm:cabeca_arquivo",
+    "ohm:peito_arquivo",
+    "ohm:pernas_arquivo",
+    "ohm:botas_arquivo",
+    "ohm:cabeca_vigilia",
+    "ohm:peito_vigilia",
+    "ohm:pernas_vigilia",
+    "ohm:botas_vigilia"
   ]
 }

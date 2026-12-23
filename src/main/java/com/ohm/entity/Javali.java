@@ -48,7 +48,8 @@ public class Javali extends PathfinderMob implements Lesson.Attacker, Cue.Source
     public static final int LOCK_AT = 18;
     public static final double RANGE = 9;
     private static final double SPEED = 0.62, HALF = 0.85;
-    private static final int BUTT_ACTIVE = 4, RUN_MAX = (int) Math.ceil(RANGE / SPEED) + 2, BREAK_TICKS = 34;
+    public static final int BUTT_ACTIVE = 4, BREAK_TICKS = 34;
+    private static final int RUN_MAX = (int) Math.ceil(RANGE / SPEED) + 2;
     public static final int[] COOL = {0, 34, 70};
     public static final float[] DAMAGE = {0, 5, 10};
     public static final float HEALTH = 72;
@@ -240,10 +241,10 @@ public class Javali extends PathfinderMob implements Lesson.Attacker, Cue.Source
         int a = attack(), left = PREP_T[a] - stateTime;
         if (a == PLOUGH) {
             if (stateTime < LOCK_AT && prey != null) face(prey.position());
-            if (stateTime == 1 || stateTime == 8) { // duas raspadas: som e barro saem para trás
-                playSound(OhmSounds.CRAWLER_SCRATCH.get(), 1.3f, stateTime == 1 ? 0.75f : 0.85f);
-                dust(12, 0.5);
-            }
+            if (stateTime == 2 || stateTime == 10) playSound(OhmSounds.CRAWLER_SCRATCH.get(), 1.3f, stateTime == 2 ? 0.75f : 0.85f);
+            // Duas raspadas, uma de cada dianteira (movimento "prepara"): o barro sai da pata enquanto ela puxa para trás.
+            if (stateTime >= 4 && stateTime <= 6) dust(0.45 - (stateTime - 4) * 0.2, 0.31, 5);
+            if (stateTime >= 12 && stateTime <= 14) dust(0.45 - (stateTime - 12) * 0.2, -0.31, 5);
             if (stateTime == LOCK_AT) {
                 turn(Cue.netYaw(getYRot()));
                 playSound(SoundEvents.HOGLIN_ANGRY, 1.6f, 0.6f); // ronco grave: travou
@@ -270,7 +271,7 @@ public class Javali extends PathfinderMob implements Lesson.Attacker, Cue.Source
         gone += position().subtract(last).multiply(1, 0, 1).length();
         last = position();
         if (!landed) hit(PLOUGH, 0.9, 65);
-        if (tickCount % 3 == 0) { playSound(SoundEvents.HOGLIN_STEP, 1.0f, 0.8f); dust(5, 0.3); }
+        if (tickCount % 3 == 0) { playSound(SoundEvents.HOGLIN_STEP, 1.0f, 0.8f); dust(-0.5, (stateTime / 3 & 1) == 0 ? 0.31 : -0.31, 4); }
         // O primeiro obstáculo encerra a corrida: a porteira do pátio parte, o resto segura.
         if (stateTime > 1 && (horizontalCollision || gone >= run - getBbWidth() / 2 - 0.1 && run < RANGE - 0.01)) {
             setDeltaMovement(Vec3.ZERO);
@@ -312,11 +313,15 @@ public class Javali extends PathfinderMob implements Lesson.Attacker, Cue.Source
         e.hurtMarked = true;
     }
 
-    private void dust(int n, double spread) {
+    /** Barro jogado para trás por uma pata. @param ahead blocos à frente do meio do corpo; @param right blocos para a direita dele */
+    private void dust(double ahead, double right, int n) {
         if (!(level() instanceof ServerLevel sl)) return;
         BlockState g = level().getBlockState(blockPosition().below());
-        Vec3 back = Cue.dir(getYRot()).scale(0.4);
-        sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, g.isAir() ? Blocks.ROOTED_DIRT.defaultBlockState() : g), getX() + back.x, getY() + 0.1, getZ() + back.z, n, spread, 0.05, spread, 0.1);
+        BlockParticleOption mud = new BlockParticleOption(ParticleTypes.BLOCK, g.isAir() ? Blocks.ROOTED_DIRT.defaultBlockState() : g);
+        Vec3 f = Cue.dir(getYRot());
+        double x = getX() + f.x * ahead - f.z * right, z = getZ() + f.z * ahead + f.x * right;
+        for (int i = 0; i < n; i++) // contagem 0: os três valores seguintes são a direção
+            sl.sendParticles(mud, x, getY() + 0.1, z, 0, -f.x + (random.nextDouble() - 0.5) * 0.5, 0.5, -f.z + (random.nextDouble() - 0.5) * 0.5, 0.25);
     }
 
     @Override

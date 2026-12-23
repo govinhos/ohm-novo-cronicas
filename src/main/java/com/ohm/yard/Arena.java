@@ -18,6 +18,7 @@ import com.ohm.entity.Devorador;
 import com.ohm.entity.Garca;
 import com.ohm.entity.Javali;
 import com.ohm.entity.Rastejante;
+import com.ohm.registry.OhmArmor;
 import com.ohm.registry.OhmEntities;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -360,13 +361,22 @@ public final class Arena {
                     Yard.leave(sp);
                     return told(c, "ohm.arena.saiu");
                 })))
-                // 0.9.5: o criador veste a armadura nova sem depender da prova.
-                .then(Commands.literal("couro").requires(CommandSourceStack::isPlayer).executes(c -> {
-                    ServerPlayer sp = c.getSource().getPlayerOrException();
-                    if (!creator(sp)) return refused(c, "ohm.couro.criador");
-                    com.ohm.registry.OhmArmor.give(sp);
-                    return told(c, "ohm.couro.entregue");
-                })));
+                // 0.9.5: o criador recebe a armadura sem depender da prova; 0.9.7: qualquer conjunto. No Arsenal ela só vale na sala.
+                .then(Commands.literal("couro").requires(CommandSourceStack::isPlayer).executes(c -> suit(c, OhmArmor.COURO.id())))
+                .then(Commands.literal("armadura").requires(CommandSourceStack::isPlayer)
+                        .then(Commands.argument("conjunto", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(OhmArmor.SUITS.stream().map(OhmArmor.Suit::id), b))
+                                .executes(c -> suit(c, StringArgumentType.getString(c, "conjunto"))))));
+    }
+
+    private static int suit(CommandContext<CommandSourceStack> c, String id) throws CommandSyntaxException {
+        ServerPlayer sp = c.getSource().getPlayerOrException();
+        if (!creator(sp)) return refused(c, "ohm.couro.criador");
+        for (OhmArmor.Suit s : OhmArmor.SUITS)
+            if (s.id().equals(id)) {
+                OhmArmor.give(sp, s);
+                return told(c, "ohm.armadura.entregue");
+            }
+        return refused(c, "ohm.armadura.desconhecida");
     }
 
     private static Yard.Spec with(Yard.Spec s, Setup a) { return new Yard.Spec(Yard.Mode.ARENA, s.plate(), s.pace(), s.repeat(), s.loan(), s.lessons(), a.pack()); }
