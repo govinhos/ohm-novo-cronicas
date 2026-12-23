@@ -69,3 +69,6 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 - O que falta fazer fica na tela enquanto a etapa está aberta (`client/hud/LessonHud`), lido do progresso salvo. Balão serve só para apresentar.
 - A deixa "Agora!" segue o `Cue` do golpe e acende antes da janela, com o tempo de reação somado (7 ticks para uma janela de 5).
 - Todo erro numa lição responde com a causa. Ajuda por repetição mexe só no inimigo da lição, nunca na espécie.
+
+## Regra 0.9.5: criatura comum nova
+- Estenda `entity/Fera`; a espécie só escolhe o golpe e o contato. Movimento do Blockbench toca pelo relógio da criatura e se estica até o tempo do golpe (`GarcaModel.part`).

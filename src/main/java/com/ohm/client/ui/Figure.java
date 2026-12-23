@@ -22,6 +22,7 @@ public final class Figure {
         LivingEntity e = profile == null ? OhmEntities.BONECO.get().create(level) : switch (profile) {
             case Creatures.SILEX, Creatures.SILEX_PROLOGUE -> OhmEntities.RASTEJANTE.get().create(level);
             case Creatures.BOAR -> OhmEntities.JAVALI.get().create(level);
+            case Creatures.HERON -> OhmEntities.GARCA.get().create(level);
             case Creatures.DEVOURER, Creatures.DEVOURER_YARD -> OhmEntities.DEVORADOR.get().create(level);
             default -> null;
         };

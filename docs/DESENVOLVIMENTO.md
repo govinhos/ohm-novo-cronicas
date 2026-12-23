@@ -1222,3 +1222,17 @@ O criador pediu um tutorial mais intuitivo e didático, sem dizer o ponto. As ca
 ### Para observar na próxima partida (exige Novo Jogo para rever as três lições)
 1. A tecla sob a mira atrapalha a visão do Sílex? 2. Dá tempo de aparar quando ela acende? 3. A causa do erro bate com o que você fez?
 4. O quadro cabe na sua escala de interface, sem cobrir o balão?
+
+## 0.9.5-claude — Armas, criatura e armadura no Blockbench (pedido do criador, 23/12/2026)
+
+O criador pediu as três coisas feitas no Blockbench, sem dizer quais. Escolha do Claude, a partir do que já existia no cânone: as três armas da campanha, a Garça-foice (021, "em preparo") e o Couro da Estrada (nome do laboratório da 022).
+
+- **Fonte e exportação:** `arte/blockbench/*.bbmodel` manda; `tools/bb/exporta.py` escreve JSON, texturas e `client/render/bb/*.java`. `tools/bb/cria.py` só fez a primeira versão. O exportador lê os arquivos do Blockbench 4 e 5 (o 5 mudou grupos e sinais dos movimentos); o caminho do 5 ainda não foi exercitado com um arquivo salvo por ele.
+- **Armas:** os giros de mão foram calculados para manter a linha dos desenhos diagonais antigos. `gen_arms`, `gen_assets` e `gen_nodes` não escrevem mais esses modelos.
+- **Garça-foice:** `entity/Fera` reúne o que Rastejante e Javali repetiam; os dois não foram mexidos. Bico azul 20/4/12, asa comum 16/4/14, bico preso 18 depois do aparo. Vida 52 e postura 70. O dano (8 e 5) segue a redução já usada no Javali. Só na Arena; ajuste em `data/ohm/criaturas/garca.json`.
+- **Couro da Estrada:** primeira armadura do mod (`registry/OhmArmor`, `client/render/ArmorModels`). Proteção 1/3/2/1, hipótese a confirmar. Garrick entrega uma vez (`Guild.leather`); `/ohm couro` é do criador.
+- **Só por leitura:** aparência em jogo, posição na mão com o Epic Fight e a conversão da armadura para o corpo dele em combate.
+
+### Para observar na próxima partida
+1. As armas ficam bem na mão, parado e em combate? 2. O bico da garça chega em você quando o dano entra? 3. A armadura aparece também no modo de combate do Epic Fight?
+4. Capuz com chifres, orelhas ou ramos: atravessa bem ou incomoda?

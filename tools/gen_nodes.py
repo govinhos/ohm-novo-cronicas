@@ -80,5 +80,5 @@ put(2, 29, "c"); put(2, 28, "c"); put(3, 29, "d")
 im.save(A / "textures/item/espada_treino.png")
 base = json.loads((A / "models/item/espada_viagem.json").read_text())
 base.setdefault("textures", {})["layer0"] = "ohm:item/espada_treino"
-(A / "models/item/espada_treino.json").write_text(json.dumps(base, indent=1))
+# 0.9.5: o modelo da espada de treino é 3D e sai de tools/bb/exporta.py.
 print("ok", len(list(OUT.glob("*.png"))))

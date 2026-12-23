@@ -1,0 +1,10 @@
+{
+  "vida": 52,
+  "postura": 70,
+  "velocidade": 0.27,
+  "territorio": 24,
+  "golpes": {
+    "bico": { "dano": 8, "alcance": 2.0, "espera": 60, "preparo": [20], "recuperacao": [12] },
+    "asa": { "dano": 5, "alcance": 1.1, "espera": 44, "preparo": [16], "recuperacao": [14] }
+  }
+}

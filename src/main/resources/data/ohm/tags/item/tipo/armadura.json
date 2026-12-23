@@ -1,4 +1,9 @@
 {
   "replace": false,
-  "values": []
+  "values": [
+    "ohm:capuz_estrada",
+    "ohm:gibao_estrada",
+    "ohm:calca_estrada",
+    "ohm:botas_estrada"
+  ]
 }

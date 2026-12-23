@@ -265,6 +265,16 @@ public final class Guild {
         return true;
     }
 
+    private static final String LEATHER = "couro";
+
+    /** Couro da Estrada (0.9.5): uma vez por personagem, junto com o fim da prova. */
+    private static void leather(ServerPlayer sp) {
+        if (tag(sp).getBoolean(LEATHER)) return;
+        tag(sp).putBoolean(LEATHER, true);
+        com.ohm.registry.OhmArmor.give(sp);
+        Journey.say(sp, 1, "", "ohm.dica.couro");
+    }
+
     private static boolean garrick(ServerPlayer sp, Survivor who) {
         String g = "ohm.npc.garrick";
         if (q1(sp) < 3) return lines(sp, who, null, "ohm.fala.garrick.registro");
@@ -286,8 +296,10 @@ public final class Guild {
                 Progress.trial(sp, favourite(sp));
                 Progress.milestone(sp, "q02", 50);
                 Journey.say(sp, 1, "", "ohm.dica.arvores");
-            }, "ohm.fala.garrick.fim.1", "%ohm.fala.garrick.fim.j", "ohm.fala.garrick.fim.2", "ohm.fala.garrick.fim.3");
+                leather(sp);
+            }, "ohm.fala.garrick.fim.1", "%ohm.fala.garrick.fim.j", "ohm.fala.garrick.fim.2", "ohm.fala.garrick.fim.3", "ohm.fala.garrick.couro");
         }
+        if (!tag(sp).getBoolean(LEATHER)) return lines(sp, who, () -> leather(sp), "ohm.fala.garrick.couro"); // prova vencida antes da 0.9.5
         Runnable panel = () -> PacketDistributor.sendToPlayer(sp, new Payloads.State("patio_abrir", new CompoundTag()));
         if (tag(sp).getInt(SUPPORT) == 0) { // campanha começada antes da 0.9.1: a lição é oferecida uma vez
             if (!lines(sp, who, null, "ohm.fala.garrick.apoio.oferta")) return false;

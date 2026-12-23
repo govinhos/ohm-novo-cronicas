@@ -1,11 +1,11 @@
-# OHM — As Crônicas de Aevyr · versão 0.9.4-claude
+# OHM — As Crônicas de Aevyr · versão 0.9.5-claude
 
 Fatia jogável da Campanha: **menu → Novo jogo → abertura na carroça → criação do viajante → viagem e
 o ataque → despertar e tutorial → Rastejante de Sílex → luta contra o Devorador de Ecos → portão de Havenfall se abre → Q01 "Os nomes da estrada" → Q02 "Sem apagar a chama"**.
 
 ## O que você precisa
 - Minecraft Java **1.21.1** com **NeoForge 21.1.265** (a mesma versão do perfil `OHM-Camera-Teste`).
-- Obrigatório só um mod: `ohm-0.9.4-claude.jar` (pasta `dist/` do repositório). Os mods da seção "Mods opcionais" podem ser acrescentados ou retirados a qualquer momento; saves continuam valendo.
+- Obrigatório só um mod: `ohm-0.9.5-claude.jar` (pasta `dist/` do repositório). Os mods da seção "Mods opcionais" podem ser acrescentados ou retirados a qualquer momento; saves continuam valendo.
 - **Não deixe o `ohm-estrada-*.jar` na mesma pasta `mods`**: os dois usam o id `ohm` e o jogo não abre.
 
 ## Abrir pelo TLauncher (sem mexer nos perfis antigos)
@@ -30,6 +30,13 @@ Em ordem de efeito esperado:
 3. **Gráficos: Rápidos**, sombras de entidades desligadas, partículas em Reduzidas, transição de biomas desligada.
 4. **`config/ohm-graficos.txt`**: `qualidade=baixa`. Se ainda pesar, `decoracao=nao`. Vale ao reabrir o jogo.
 5. **Feche navegador e outros programas**: na queda analisada restavam 586 MB livres de 8 GB.
+
+## Novidades da 0.9.5 — Peças do Blockbench
+**Não precisa de mundo novo.** Inclui tudo da 0.9.4. Sem mod obrigatório novo.
+- **Armas em 3D:** Espada de viagem, Espada de treino e Lança da Patrulha, com e sem ponta. Dano e alcance iguais.
+- **Garça-foice:** `/ohm arena invocar garca`, ou a tela do Pátio. `/ohm arena golpe 1` repete o bico; `golpe 2`, a asa.
+- **Couro da Estrada:** Garrick entrega depois da prova da lanterna (quem já passou, basta falar com ele). O dono do mundo pode usar `/ohm couro`. Vista na ficha.
+- **Para editar:** `arte/blockbench/*.bbmodel` e `docs/GUIAS/blockbench.md`.
 
 ## Novidades da 0.9.4 — Tutorial mais didático
 **Mundos antigos continuam; para rever as três lições da estrada, comece um Novo Jogo.** Inclui tudo da 0.9.3.

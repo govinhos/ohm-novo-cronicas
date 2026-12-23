@@ -28,3 +28,6 @@ Consulte GPT/03-DIRECAO-ARTISTICA/IDENTIDADE.md e a prancha necessária em GPT/1
 
 ## Regra 0.9.2: página que cresce
 - O livro mostra só o que foi visto e diz que falta algo, sem dizer o quê. Retrato de criatura em `client/ui/Figure`, nunca um segundo desenho.
+
+## Regra 0.9.5: peça do Blockbench
+- O `.bbmodel` de `arte/blockbench` manda; nunca edite `client/render/bb` nem o JSON da arma à mão. Passos em `docs/GUIAS/blockbench.md`. Confira por conta antes de compilar: pés no chão, alcance do golpe e medidas inteiras.
