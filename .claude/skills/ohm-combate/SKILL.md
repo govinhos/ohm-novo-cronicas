@@ -92,3 +92,9 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 - O efeito sai no contato da animação, não no clique. Gesto recusado ou desfeito antes do efeito devolve o que cobrou.
 - O que fica no mundo usa `Spells.Mark`: some com a morte, a saída e a troca de sala. Lentidão é modificador transitório com prazo no servidor.
 - Magia usa marfim, violeta e latão claro. Azul, vermelho e âmbar são dos ataques inimigos.
+
+## Regra 025: azul, vigor e magia
+- Sintoma: andar de lado evitava o azul sem defesa. Regra: todo azul usa `combat/Lunge`: acompanha, trava nos 4 últimos ticks, avança e fere no fim do preparo. O `Cue` leva alcance com o avanço que falta e a abertura.
+- Aparo azul perfeito paga uma vez, em `Strikes.feedback`. Criatura, nó e encaixe não somam outra recompensa ao mesmo contato (`Strikes.repaid`).
+- Magia cobra só Energia, no contato. Sem saldo, avise e não deixe o corpo socar.
+- Texto de arma mora no Guia. Outra tela que precise dele abre `GuideScreen.weapon`.

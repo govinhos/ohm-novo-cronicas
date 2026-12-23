@@ -63,7 +63,8 @@ public final class PathScreen extends Folio {
         fx = left + 8 + lw + 6;
         fy = y0;
         fw = Math.min(100, w / 4);
-        fh = room;
+        fh = room - 19;
+        plate(fx, fy + fh + 3, fw, 16, "ohm.golpes.ver", () -> minecraft.setScreen(com.ohm.client.hud.GuideScreen.weapon(this, arm())));
         tx = fx + fw + 8;
         tw = left + w - 12 - tx;
         if (ClientGuild.inYard()) {
@@ -105,7 +106,7 @@ public final class PathScreen extends Folio {
     public void renderBackground(GuiGraphics g, int mx, int my, float pt) {
         super.renderBackground(g, mx, my, pt);
         figure(g);
-        int a = fy, b = fy + fh, y = a - scroll;
+        int a = fy, b = fy + fh + 19, y = a - scroll;
         g.enableScissor(tx, a, left + w - 6, b);
         y = card(g, y);
         g.disableScissor();

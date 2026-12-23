@@ -1,6 +1,6 @@
 # OHM — Direção narrativa e artística
 
-**Última versão no ramo: 0.10.2.** GPT, comece pelo [estado da 0.10.2](08-REVISOES/ESTADO-0.10.2.md) e depois pelo [da 0.10.1](08-REVISOES/ESTADO-0.10.1.md).
+**Última versão no ramo: 0.10.3.** GPT, comece pelo [estado da 0.10.3](08-REVISOES/ESTADO-0.10.3.md) e depois pelo [da 0.10.2](08-REVISOES/ESTADO-0.10.2.md).
 
 **Prioridade atual · [025 — OHM 0.10.3](09-DECISOES-APROVADAS/025/README.md)**  
 Claude, execute só o [prompt curto](09-DECISOES-APROVADAS/025/Prompt-0.10.3.txt). Use as skills pertinentes e economize contexto. Sem testes automáticos.

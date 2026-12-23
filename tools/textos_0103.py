@@ -1,0 +1,20 @@
+# Textos da 0.10.3 (orientação 025): alvo, vigor da troca, Energia das magias e "Ver golpes".
+L.update({
+ "ohm.tecla.alvo": "Fixar alvo", "ohm.tecla.alvo_proximo": "Próximo alvo",
+ "ohm.ficha.tecla.alvo.desc": "Fixa o inimigo perto da mira. Toque de novo para soltar.",
+ "ohm.ficha.tecla.proximo.desc": "Em combate, passa ao próximo inimigo à vista. Com Shift, volta. Fora dele, mostra os jogadores.",
+ "ohm.dica.alvo.nenhum": "Nenhum inimigo à vista para fixar.",
+ "ohm.golpes.ver": "Ver golpes", "ohm.golpes.tecla": "{tecnica}: ver golpes",
+ "ohm.guia.armas.custo.basico": "Cada golpe custa %s de Energia.",
+ "ohm.guia.armas.custo.combo": "Vigor de cada golpe: %s.",
+ "ohm.guia.armas.custo.apoio.energia": "Custa %s de Energia.",
+ "ohm.guia.armas.espera": "Recarga de %s s.",
+ "ohm.guia.armas.maestria": "O que a maestria muda",
+ "ohm.guia.armas.troca": "{troca} troca de arma. Se forem armas diferentes, a troca enche o vigor, uma vez a cada 12 segundos.",
+ "ohm.licao.apoio.custo.energia": "Custa %s de Energia · a abertura dura %s s",
+ "ohm.som.magia_faisca": "Vidro dispara", "ohm.som.magia_faisca_contato": "Vidro estala",
+ "ohm.som.magia_prisma_preparo": "Cristal se forma", "ohm.som.magia_prisma_fixa": "Cristal fixo no ar", "ohm.som.magia_prisma_feixe": "Luz atravessa o vidro",
+ "ohm.som.magia_prisma_contato": "Luz acerta", "ohm.som.magia_prisma_dissipa": "Cristal se desfaz",
+ "ohm.som.magia_folha": "Folha corta o ar", "ohm.som.magia_folha_corte": "Papel rasga", "ohm.som.magia_folha_solta": "Folha cai",
+ "ohm.som.magia_selo_preparo": "Páginas viram", "ohm.som.magia_selo_escreve": "Pena escreve", "ohm.som.magia_selo_arma": "Selo pronto", "ohm.som.magia_selo_fecha": "Livro se fecha",
+})

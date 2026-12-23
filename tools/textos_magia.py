@@ -7,9 +7,8 @@ def _magia(id, nome, desc, art, tecnica, golpes, faz, apoio, dica):
 L.update({
  "ohm.caminho.cajado_vidro": "Arcanista", "ohm.caminho.grimorio_margens": "Escriba", "ohm.caminho.foco_lanterna": "Sacerdote",
  "ohm.hud.custo.energia": "%s de Energia",
- "ohm.guia.armas.custo.magia": "Custa %s de Energia. Três acertos do ataque básico na mesma luta devolvem 4. Na Arena a Energia também volta sozinha.",
- "ohm.dica.feitico.cansado": "Sem vigor, o feitiço sai fraco: metade do dano. Pare de atacar um instante para recuperar.",
- "ohm.dica.feitico.sem_energia": "Energia insuficiente. Acerte ataques básicos para recuperar um pouco.",
+ "ohm.guia.armas.custo.magia": "Custa %s de Energia. Ela volta sozinha, 5 por segundo, depois de um segundo sem lançar com o instrumento na mão.",
+ "ohm.dica.feitico.sem_energia": "Energia insuficiente. Pare de lançar por um segundo e ela volta.",
  "ohm.dica.feitico.sem_chao": "O selo precisa de chão. Mire no piso, a até oito blocos.",
 })
 _magia("cajado_vidro", "Cajado de Vidro Fosco", "Instrumento do Arcanista. O cristal inclina antes de cada pulso.", "prisma", "Prisma",

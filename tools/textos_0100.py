@@ -6,7 +6,7 @@ def _arma(id, art, tecnica, poder, golpes, faz, energia, apoio):
 
 L.update({
  "ohm.arma.segurar": "Segurar %s \u00b7 %s",
- "ohm.arsenal.tecnica": "Técnica da arma",
+ "ohm.arsenal.tecnica": "Ver golpes",
  "ohm.dica.sem_energia.gesto": "Sem Energia para canalizar: saiu a técnica comum.",
  "ohm.guia.armas": "Armas",
  "ohm.guia.armas.custo.vigor": "Custa %s de vigor.",

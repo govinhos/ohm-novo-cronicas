@@ -42,7 +42,7 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
     /** Tela estreita (GUI grande): abas no alto e uma página de cada vez (texto OU equipamento), nada sai da tela. */
     private boolean compact;
     private static final int RIGHT = 174, GAP = 6, TAB_W = 58, TAB_H = 18;
-    private net.minecraft.client.gui.components.Button replay, controls, lessons;
+    private net.minecraft.client.gui.components.Button replay, controls, lessons, moves;
     /** 0.9.0 (doc 019): árvores de técnicas, na área larga. */
     private final TreeView trees = new TreeView();
     /** 0.7.2 (doc 017): papel de arma sendo escolhido (0 = nenhum); o próximo clique numa arma da bolsa o preenche. */
@@ -153,7 +153,10 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
         lessons = addRenderableWidget(net.minecraft.client.gui.components.Button.builder(Component.translatable("ohm.ficha.licoes"),
                 b -> minecraft.setScreen(com.ohm.client.hud.LessonScreen.review(this)))
                 .bounds(leftPos + 8, fy, PANEL - 16, 18).build());
-        replay.visible = controls.visible = lessons.visible = false;
+        moves = addRenderableWidget(net.minecraft.client.gui.components.Button.builder(Component.translatable("ohm.golpes.ver"),
+                b -> minecraft.setScreen(com.ohm.client.hud.GuideScreen.weapon(this, com.ohm.combat.Arms.of(player.getMainHandItem()))))
+                .bounds(leftPos + 8, fy, PANEL - 16, 18).build());
+        replay.visible = controls.visible = lessons.visible = moves.visible = false;
         trees.init(this::addRenderableWidget, leftPos + 8, topPos + 26, imageWidth - 16, imageHeight - 34);
         trees.visible(tab == T_TECNICAS);
         inventoryLabelX = -9999;
@@ -303,7 +306,7 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
         trees.visible(tab == T_TECNICAS);
         if (showInv) { inventoryView(g, x, y); sockets(g, mouseX, mouseY); }
         if (!showPanel) {
-            replay.visible = controls.visible = lessons.visible = false;
+            replay.visible = controls.visible = lessons.visible = moves.visible = false;
             return;
         }
         int tx = x + 6;
@@ -313,7 +316,8 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
         replay.visible = tab == T_JORNADA;
         controls.visible = tab == T_TECLAS;
         lessons.visible = tab == T_MAESTRIAS;
-        boolean footer = replay.visible || controls.visible || lessons.visible;
+        moves.visible = tab == T_EQUIP && com.ohm.combat.Arms.of(player.getMainHandItem()) != null;
+        boolean footer = moves.visible || replay.visible || controls.visible || lessons.visible;
         // Rodapé fixo para ações; acima dele, o painel de detalhe do foco; o resto é a lista, recortada e rolável.
         int bottom = y + imageHeight - (footer ? 30 : 8);
         contentTop = y + 28;
@@ -497,7 +501,8 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
                 if (ef) {
                     key(out, "ohm.ficha.tecla.guarda", com.ohm.client.hud.Subtitles.efMapping("guard"), null);
                     key(out, "ohm.ficha.tecla.esquiva", com.ohm.client.hud.Subtitles.efMapping("dodge"), null);
-                    key(out, "ohm.ficha.tecla.alvo", com.ohm.client.hud.Subtitles.efMapping("lock_on"), null);
+                    key(out, "ohm.ficha.tecla.alvo", com.ohm.client.LockOn.TARGET, "ohm.ficha.tecla.alvo.desc");
+                    key(out, "ohm.tecla.alvo_proximo", com.ohm.client.LockOn.NEXT, "ohm.ficha.tecla.proximo.desc");
                 }
                 key(out, "ohm.tecla.tecnica", OhmClient.TECHNIQUE, null);
                 key(out, "ohm.tecla.troca_arma", com.ohm.client.QuickSwap.SWAP, "ohm.ficha.tecla.troca.desc");
@@ -577,6 +582,7 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
             if (!t.isEmpty() && !t.endsWith(":")) { main = lines.get(i); break; }
         }
         if (main != null) y = para(g, main, x, y, w, MUTED) + 3;
+        if (com.ohm.combat.Arms.of(st) != null) y = para(g, com.ohm.client.hud.Subtitles.keyed("ohm.golpes.tecla"), x, y, w, GOLD) + 3;
         var es = player.getEquipmentSlotForItem(st);
         ItemStack worn = player.getItemBySlot(es);
         if (!worn.isEmpty() && worn != st) {
@@ -664,6 +670,7 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
         }
         List<Component> lines = st.getTooltipLines(Item.TooltipContext.of(player.level()), player, TooltipFlag.NORMAL);
         int maxY = topPos + imageHeight - 10;
+        if (com.ohm.combat.Arms.of(st) != null) y = para(g, com.ohm.client.hud.Subtitles.keyed("ohm.golpes.tecla"), x, y, RIGHT - 12, GOLD) + 2;
         for (int i = 0; i < lines.size() && y < maxY; i++) {
             y = para(g, lines.get(i), x, y, RIGHT - 12, i == 0 ? INK : MUTED) + (i == 0 ? 3 : 0);
         }
@@ -775,6 +782,10 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
     public boolean keyPressed(int key, int scan, int mods) {
         if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE && arming > 0) { arming = 0; return true; }
         if (tab == T_TECNICAS && trees.key(key)) return true;
+        if (tab == T_EQUIP && OhmClient.TECHNIQUE.matches(key, scan) && hoveredSlot != null && com.ohm.combat.Arms.of(hoveredSlot.getItem()) != null) { // a arma sob o cursor
+            minecraft.setScreen(com.ohm.client.hud.GuideScreen.weapon(this, com.ohm.combat.Arms.of(hoveredSlot.getItem())));
+            return true;
+        }
         if (tab == T_JORNADA && key == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER && follow()) return true;
         if ((key == org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN || key == org.lwjgl.glfw.GLFW.GLFW_KEY_UP) && !rows.isEmpty() && tab != T_EQUIP) {
             keyFocus = true;

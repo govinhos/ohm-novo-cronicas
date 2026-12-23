@@ -131,28 +131,62 @@ public final class GuideScreen extends Folio {
         for (Rack r : racks) if (mx >= r.x && mx < r.x + 16 && my >= r.y && my < r.y + 16) g.renderTooltip(font, r.stack.getHoverName(), mx, my);
     }
 
-    /** Três gestos por arma: tocar o G, segurar o G e o apoio pela reserva. Os custos vêm do perfil. */
+    /**
+     * "Ver golpes" (0.10.3): a página inteira de uma arma, a mesma no Guia, no Arsenal, na ficha e na escolha de caminho.
+     * Combo, G, G segurado, F, ponto fraco e maestria, com as teclas em uso. Custos e esperas vêm do perfil da arma.
+     */
     private int arm(GuiGraphics g, int y) {
-        String k = "ohm.guia.armas." + arm.id();
+        String k = "ohm.guia.armas." + arm.id(), key = com.ohm.client.OhmClient.TECHNIQUE.getTranslatedKeyMessage().getString();
+        boolean magic = arm.art().energy() > 0;
         g.drawString(font, Serif.of(new ItemStack(arm.item().get()).getHoverName(), Serif.TITLE), tx, y, INK, false);
-        y = para(g, Subtitles.keyed(k + ".golpes"), tx, y + 16, tw, MUTED) + 6;
-        String key = com.ohm.client.OhmClient.TECHNIQUE.getTranslatedKeyMessage().getString();
-        g.drawString(font, Component.literal(key + " \u00B7 ").append(Component.translatable(arm.art().key())), tx, y, GOLD, false);
-        y = para(g, Subtitles.keyed(k + ".tecnica"), tx, y + 11, tw, INK);
-        y = para(g, arm.charges() ? Component.translatable("ohm.guia.armas.custo.carga") : arm.art().energy() > 0 ? Component.translatable("ohm.guia.armas.custo.magia", arm.art().energy()) : Component.translatable("ohm.guia.armas.custo.vigor", (int) arm.costs().art()), tx, y, tw, MUTED) + 6;
+        y = move(g, key(minecraft.options.keyAttack, "ohm.caminho.golpes"), k + ".golpes", y + 17, GOLD);
+        y = note(g, magic ? Component.translatable("ohm.guia.armas.custo.basico", com.ohm.combat.Spells.BASIC)
+                : Component.translatable("ohm.guia.armas.custo.combo", String.join(" · ", arm.costs().chain().stream().map(c -> String.valueOf(c.intValue())).toList())), y);
+        y = move(g, Component.literal(key + " \u00B7 ").append(Component.translatable(arm.art().key())), k + ".tecnica", y, GOLD);
+        y = para(g, arm.charges() ? Component.translatable("ohm.guia.armas.custo.carga") : magic ? Component.translatable("ohm.guia.armas.custo.magia", arm.art().energy())
+                : Component.translatable("ohm.guia.armas.custo.vigor", (int) arm.costs().art()), tx, y, tw, MUTED);
+        y = arm.costs().cool() > 0 ? note(g, Component.translatable("ohm.guia.armas.espera", seconds(arm.costs().cool())), y) : y + 6;
         if (arm.power() != null) {
-            g.drawString(font, Component.translatable("ohm.arma.segurar", key, Component.translatable(arm.power())), tx, y, VIOLET, false);
-            y = para(g, Subtitles.keyed(k + ".poder"), tx, y + 11, tw, INK);
-            y = para(g, Component.translatable("ohm.guia.armas.custo.energia", com.ohm.combat.Energy.CHANNEL), tx, y, tw, MUTED) + 6;
+            y = move(g, Component.translatable("ohm.arma.segurar", key, Component.translatable(arm.power())), k + ".poder", y, VIOLET);
+            y = note(g, Component.translatable("ohm.guia.armas.custo.energia", com.ohm.combat.Energy.CHANNEL), y);
         }
-        g.drawString(font, Component.translatable("ohm.guia.armas.apoio"), tx, y, GOLD, false);
-        y = para(g, Subtitles.keyed(k + ".apoio"), tx, y + 11, tw, INK) + 6;
-        if (net.minecraft.client.resources.language.I18n.exists(k + ".limite")) {
-            g.drawString(font, Component.translatable("ohm.guia.armas.limite"), tx, y, GOLD, false);
-            y = para(g, Subtitles.keyed(k + ".limite"), tx, y + 11, tw, INK) + 6;
-        }
+        y = move(g, key(com.ohm.client.QuickSwap.SUPPORT, "ohm.guia.armas.apoio"), k + ".apoio", y, GOLD);
+        y = note(g, magic ? Component.translatable("ohm.guia.armas.custo.apoio.energia", com.ohm.combat.Spells.AID)
+                : Component.translatable("ohm.guia.armas.custo.vigor", (int) arm.costs().aid()), y);
+        if (I18n.exists(k + ".limite")) y = move(g, Component.translatable("ohm.guia.armas.limite"), k + ".limite", y, CORAL) + 6;
+        y = mastery(g, y);
+        y = para(g, Subtitles.keyed("ohm.guia.armas.troca"), tx, y, tw, MUTED) + 6;
         return para(g, Subtitles.keyed("ohm.guia.armas.praticar"), tx, y, tw, DIM) + 4;
     }
+
+    /** Nós da família desta arma: o que cada um muda, aceso se já é seu. */
+    private int mastery(GuiGraphics g, int y) {
+        var tree = com.ohm.progress.Node.Tree.of(arm.family());
+        if (tree == null) return y;
+        var m = ClientGuild.mastery();
+        g.drawString(font, Component.translatable("ohm.guia.armas.maestria"), tx, y, JADE, false);
+        y += 11;
+        for (var n : tree.nodes()) {
+            if (n.free()) continue;
+            boolean has = m.has(n);
+            Component line = Component.literal(has ? "\u2713 " : "\u00B7 ").append(Component.translatable("ohm.no." + n.key)).append(": ").append(Subtitles.keyed("ohm.no." + n.key + ".depois"));
+            y = para(g, line, tx, y, tw, has ? INK : DIM) + 1;
+        }
+        return y + 6;
+    }
+
+    private static Component key(net.minecraft.client.KeyMapping k, String name) {
+        return Component.literal(k.getTranslatedKeyMessage().getString() + " \u00B7 ").append(Component.translatable(name));
+    }
+
+    private int move(GuiGraphics g, Component head, String text, int y, int color) {
+        y = para(g, head, tx, y, tw, color) + 1;
+        return para(g, Subtitles.keyed(text), tx, y, tw, INK);
+    }
+
+    private int note(GuiGraphics g, Component c, int y) { return para(g, c, tx, y, tw, MUTED) + 6; }
+
+    private static String seconds(int ticks) { return ticks % 20 == 0 ? String.valueOf(ticks / 20) : String.format(java.util.Locale.ROOT, "%.1f", ticks / 20f).replace('.', ','); }
 
     // ------------------------------------------------------------------ bestiário (0.9.2)
     private static String beast = Creatures.SILEX;

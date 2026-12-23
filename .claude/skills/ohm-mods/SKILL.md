@@ -33,3 +33,7 @@ Lição da 0.6.5.1 (Epic Fight). Sintoma: a espada da viagem atacava como soco. 
 
 ## Regra 0.9.2: cinco níveis
 - Pesquisado, arquivo localizado, detectado, integrado, confirmado em partida. Só o relato do criador leva ao último. Dado que ninguém leu é "não conferido".
+
+## Lição 0.10.3: corpo e trava do Epic Fight
+- Sintoma: traços do povo sumiam em combate. Causa: o Epic Fight só repete `RenderLayer` de classe registrada, e camada anônima cai na genérica. Regra: camada do jogador tem classe própria e entra em `compat/EpicFightLooks`, presa à articulação.
+- A trava dele aceita qualquer ser vivo. Quem escolhe o alvo é `client/LockOn`: a entidade entra antes de `setLockOn`.
