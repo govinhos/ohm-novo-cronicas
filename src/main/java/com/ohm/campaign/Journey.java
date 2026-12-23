@@ -149,6 +149,11 @@ public final class Journey {
             case "patio_seguir" -> com.ohm.yard.Yard.proceed(sp);
             case "patio_limpar" -> { if (com.ohm.yard.Yard.in(sp)) com.ohm.yard.Yard.empty(sp); }
             case "patio_sair" -> com.ohm.yard.Yard.leave(sp);
+            case "caminho_levar" -> Stand.take(sp, arg);
+            case "caminho_provar" -> Stand.trial(sp, arg);
+            case "caminho_ver" -> Stand.demo(sp, arg);
+            case "caminho_depois" -> Stand.later(sp);
+            case "caminho_alvo" -> com.ohm.yard.Yard.pathFoe(sp, arg == 1);
             case "montaria" -> com.ohm.mount.Mounts.call(sp);
             case "recuperar" -> com.ohm.equip.Loadout.recover(sp);
             case "sword_mode" -> Tutorial.swordMode(sp);

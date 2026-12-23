@@ -9,7 +9,8 @@ import net.minecraft.world.phys.Vec3;
 public enum Place {
     GUILDA(Kind.CASA, Quest.Mark.GUILD, 12), PATIO(Kind.CASA, Quest.Mark.TRAIN, 14), ESTABULO(Kind.CASA, Quest.Mark.STABLE, 10), FORJA(Kind.CASA, Quest.Mark.SMITH, 9),
     BOTICA(Kind.CASA, Quest.Mark.APOTHECARY, 9), TEMPLO(Kind.CASA, Quest.Mark.TEMPLE, 14), PRACA(Kind.PONTO, Quest.Mark.SQUARE, 14), PORTAO(Kind.PONTO, Quest.Mark.GATE, 12),
-    MERROW(Kind.PONTO, Quest.Mark.ROAD, 9), CLAREIRA(Kind.PONTO, Quest.Mark.STAR, 18), MIRANTE(Kind.PONTO, Quest.Mark.CAMP, 8), DESTROCO(Kind.PONTO, Quest.Mark.FLAG, 12);
+    MERROW(Kind.PONTO, Quest.Mark.ROAD, 9), CLAREIRA(Kind.PONTO, Quest.Mark.STAR, 18), MIRANTE(Kind.PONTO, Quest.Mark.CAMP, 8), DESTROCO(Kind.PONTO, Quest.Mark.FLAG, 12),
+    SUPORTE(Kind.PONTO, Quest.Mark.TRAIN, 6);
 
     /** Estabelecimento (há alguém ou um serviço) ou ponto de interesse. */
     public enum Kind { CASA, PONTO }
@@ -43,6 +44,7 @@ public enum Place {
             case MERROW -> walled ? new Vec3(Layout.HAVENFALL_X + 35, Layout.GROUND, cz + 52) : null;
             case CLAREIRA -> Layout.road(Layout.CLEARING_CENTER_X, Layout.GROUND);
             case MIRANTE -> Layout.VERSION >= 9 ? Vec3.atBottomCenterOf(Mirante.camp()) : null;
+            case SUPORTE -> City.rack();
             case DESTROCO -> Layout.road(Layout.CRASH_X, Layout.GROUND);
         };
     }
