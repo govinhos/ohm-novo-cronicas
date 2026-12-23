@@ -3,7 +3,6 @@
 <<<<<<< HEAD
 **Última versão publicada: 0.10.0.** GPT, comece pelo [estado da 0.10.0](08-REVISOES/ESTADO-0.10.0.md) e depois pelo [estado anterior](08-REVISOES/ESTADO-0.9.7.md).
 =======
-**Última versão publicada: 0.9.10.** GPT, comece pelo [estado da 0.9.6 à 0.9.10](08-REVISOES/ESTADO-0.9.7.md).
 >>>>>>> origin/claude/project-thread-ubt3cd
 
 **Prioridade atual · [023 — Corrigir o treino e integrar os modelos do Blockbench](09-DECISOES-APROVADAS/023-OHM-Blockbench.md)**  
