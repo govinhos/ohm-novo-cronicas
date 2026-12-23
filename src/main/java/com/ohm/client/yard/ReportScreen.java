@@ -31,6 +31,8 @@ public final class ReportScreen extends Folio {
             float dps = t.getFloat("dano") * 20 / t.getInt("tempo"), old = old().getInt("tempo") > 0 ? old().getFloat("dano") * 20 / old().getInt("tempo") : Float.NaN;
             lines.add(new Line("dps", num(dps), dps - old, 1, ""));
         }
+        if (t.getFloat("postura") > 0) add("postura", t.getFloat("postura"), "postura", 1, 1, "");
+        lines.add(new Line("custos", num(t.getFloat("vigor")) + " / " + t.getInt("energia"), Float.NaN, 0, ""));
         add("recebido", t.getFloat("recebido"), "recebido", 1, -1, "");
         int sw = t.getInt("golpes");
         if (sw > 0) {

@@ -103,7 +103,7 @@ public final class GuideScreen extends Folio {
 
     // ------------------------------------------------------------------ armas (0.10.0)
     private record Rack(int x, int y, ItemStack stack) {}
-    private static final List<Arms.Profile> SHOWN = Arms.ALL.stream().filter(a -> a != Arms.PRACTICE).toList();
+    private static final List<Arms.Profile> SHOWN = Arms.ALL.stream().filter(a -> net.minecraft.client.resources.language.I18n.exists("ohm.guia.armas." + a.id() + ".golpes")).toList();
     private static Arms.Profile arm = Arms.DENTES;
     private final List<Rack> racks = new ArrayList<>();
 
@@ -147,6 +147,8 @@ public final class GuideScreen extends Folio {
         }
         g.drawString(font, Component.translatable("ohm.guia.armas.apoio"), tx, y, GOLD, false);
         y = para(g, Subtitles.keyed(k + ".apoio"), tx, y + 11, tw, INK) + 6;
+        g.drawString(font, Component.translatable("ohm.guia.armas.limite"), tx, y, GOLD, false);
+        y = para(g, Subtitles.keyed(k + ".limite"), tx, y + 11, tw, INK) + 6;
         return para(g, Subtitles.keyed("ohm.guia.armas.praticar"), tx, y, tw, DIM) + 4;
     }
 

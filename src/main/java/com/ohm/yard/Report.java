@@ -10,7 +10,8 @@ import net.minecraft.server.level.ServerPlayer;
  * aqui; fora do pátio cada chamada sai na primeira linha. Nada é estimado: o que não foi medido não aparece.
  */
 public final class Report {
-    float dealt, taken, vigor;
+    float dealt, taken, vigor, posture;
+    int energy;
     int swings, hits, doses, parried, held, perfect, dodged, blocked, broken, struck, attacks, breaks, firstBreak = -1;
     /** Soma e quantidade de aparos medidos: ticks entre o toque da guarda e o contato. */
     int leadSum, leadCount, earlySum, earlyCount;
@@ -21,6 +22,7 @@ public final class Report {
     }
 
     public static void vigor(ServerPlayer sp, float v) { Report r = of(sp); if (r != null) r.vigor += v; }
+    public static void energy(ServerPlayer sp, int n) { Report r = of(sp); if (r != null) r.energy += n; }
     public static void swing(ServerPlayer sp) { Report r = of(sp); if (r != null) r.swings++; }
     public static void drank(ServerPlayer sp) { Report r = of(sp); if (r != null) r.doses++; }
 
@@ -54,6 +56,8 @@ public final class Report {
         t.putFloat("dano", dealt);
         t.putFloat("recebido", taken);
         t.putFloat("vigor", vigor);
+        t.putFloat("postura", posture);
+        t.putInt("energia", energy);
         t.putInt("golpes", swings);
         t.putInt("acertos", hits);
         t.putInt("doses", doses);
