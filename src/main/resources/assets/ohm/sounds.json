@@ -1296,5 +1296,117 @@
    }
   ],
   "subtitle": "ohm.som.onda_volta"
+ },
+ "magia_faisca": {
+  "sounds": [
+   {
+    "name": "ohm:magia_faisca"
+   }
+  ],
+  "subtitle": "ohm.som.magia_faisca"
+ },
+ "magia_faisca_contato": {
+  "sounds": [
+   {
+    "name": "ohm:magia_faisca_contato"
+   }
+  ],
+  "subtitle": "ohm.som.magia_faisca_contato"
+ },
+ "magia_prisma_preparo": {
+  "sounds": [
+   {
+    "name": "ohm:magia_prisma_preparo"
+   }
+  ],
+  "subtitle": "ohm.som.magia_prisma_preparo"
+ },
+ "magia_prisma_fixa": {
+  "sounds": [
+   {
+    "name": "ohm:magia_prisma_fixa"
+   }
+  ],
+  "subtitle": "ohm.som.magia_prisma_fixa"
+ },
+ "magia_prisma_feixe": {
+  "sounds": [
+   {
+    "name": "ohm:magia_prisma_feixe"
+   }
+  ],
+  "subtitle": "ohm.som.magia_prisma_feixe"
+ },
+ "magia_prisma_contato": {
+  "sounds": [
+   {
+    "name": "ohm:magia_prisma_contato"
+   }
+  ],
+  "subtitle": "ohm.som.magia_prisma_contato"
+ },
+ "magia_prisma_dissipa": {
+  "sounds": [
+   {
+    "name": "ohm:magia_prisma_dissipa"
+   }
+  ],
+  "subtitle": "ohm.som.magia_prisma_dissipa"
+ },
+ "magia_folha": {
+  "sounds": [
+   {
+    "name": "ohm:magia_folha"
+   }
+  ],
+  "subtitle": "ohm.som.magia_folha"
+ },
+ "magia_folha_corte": {
+  "sounds": [
+   {
+    "name": "ohm:magia_folha_corte"
+   }
+  ],
+  "subtitle": "ohm.som.magia_folha_corte"
+ },
+ "magia_folha_solta": {
+  "sounds": [
+   {
+    "name": "ohm:magia_folha_solta"
+   }
+  ],
+  "subtitle": "ohm.som.magia_folha_solta"
+ },
+ "magia_selo_preparo": {
+  "sounds": [
+   {
+    "name": "ohm:magia_selo_preparo"
+   }
+  ],
+  "subtitle": "ohm.som.magia_selo_preparo"
+ },
+ "magia_selo_escreve": {
+  "sounds": [
+   {
+    "name": "ohm:magia_selo_escreve"
+   }
+  ],
+  "subtitle": "ohm.som.magia_selo_escreve"
+ },
+ "magia_selo_arma": {
+  "sounds": [
+   {
+    "name": "ohm:magia_selo_arma"
+   }
+  ],
+  "subtitle": "ohm.som.magia_selo_arma"
+ },
+ "magia_selo_fecha": {
+  "sounds": [
+   {
+    "name": "ohm:magia_selo_fecha"
+   }
+  ],
+  "subtitle": "ohm.som.magia_selo_fecha"
  }
 }

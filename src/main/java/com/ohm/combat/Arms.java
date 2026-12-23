@@ -182,14 +182,14 @@ public final class Arms {
      * {@link Spells}, e o do item só vale sem o Epic Fight. O tick do F é 1 + 2 de ligação + o contato da animação.
      */
     public static final Profile CAJADO = new Profile("cajado_vidro", Family.CAJADO, Rarity.UNCOMMON, OhmItems.CAJADO_VIDRO, "ohm:cajado_vidro",
-            new Stats(1, -2.4, 0, "cajado_vidro_alcance"), 5, new Costs(List.of(7f, 7f, 7f), own("cajado_vidro", 3), 0, 0, 30, 15), Art.PRISMA,
+            new Stats(1, -2.4, 0, "cajado_vidro_alcance"), 5, new Costs(List.of(0f, 0f, 0f), own("cajado_vidro", 3), 0, 0, 30, 0), Art.PRISMA,
             new Aid(5, 0.9, 3f, 0.7, 10f, aid("cajado_vidro_1"), 7));
     public static final Profile GRIMORIO = new Profile("grimorio_margens", Family.GRIMORIO, Rarity.UNCOMMON, OhmItems.GRIMORIO_MARGENS, "ohm:grimorio_margens",
-            new Stats(1, -2.3, 0, "grimorio_margens_alcance"), 5, new Costs(List.of(8f, 8f, 8f), own("grimorio_margens", 3), 0, 0, 40, 15), Art.ENTRELINHAS,
+            new Stats(1, -2.3, 0, "grimorio_margens_alcance"), 5, new Costs(List.of(0f, 0f, 0f), own("grimorio_margens", 3), 0, 0, 40, 0), Art.ENTRELINHAS,
             new Aid(2.5, 0.5, 0f, 0, 8f, aid("grimorio_margens_2"), 7));
     /** Foco da Lanterna; o nome não é FOCO para não se confundir com a família. */
     public static final Profile SINO = new Profile("foco_lanterna", Family.FOCO, Rarity.UNCOMMON, OhmItems.FOCO_LANTERNA, "ohm:foco_lanterna",
-            new Stats(1, -2.3, 0, "foco_lanterna_alcance"), 5, new Costs(List.of(7f, 7f, 7f), own("foco_lanterna", 3), 0, 0, 100, 15), Art.ABRIGO,
+            new Stats(1, -2.3, 0, "foco_lanterna_alcance"), 5, new Costs(List.of(0f, 0f, 0f), own("foco_lanterna", 3), 0, 0, 100, 0), Art.ABRIGO,
             new Aid(8, 0.5, 0f, 0, 0f, aid("foco_lanterna_1"), 7));
 
     /**

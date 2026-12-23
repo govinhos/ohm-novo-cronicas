@@ -98,6 +98,14 @@ public final class OhmSounds {
         return ARMS.getOrDefault(kind + id, ARMS.get(kind + "espada_viagem")).get();
     }
 
+    /** 0.10.3 (doc 025 §5): vidro e papel. Cada magia tem preparo, saída, contato e dissipação próprios (gen_sounds2.py, MAGIAS). */
+    private static final java.util.Map<String, DeferredHolder<SoundEvent, SoundEvent>> SPELLS = new java.util.HashMap<>();
+    static {
+        for (String m : new String[] {"faisca", "faisca_contato", "prisma_preparo", "prisma_fixa", "prisma_feixe", "prisma_contato", "prisma_dissipa",
+                "folha", "folha_corte", "folha_solta", "selo_preparo", "selo_escreve", "selo_arma", "selo_fecha"}) SPELLS.put(m, reg("magia_" + m));
+    }
+    public static SoundEvent spell(String name) { return SPELLS.get(name).get(); }
+
     /** Vozes sem palavras (gen_sounds.py): uma frase = um grupo de 2 a 4 sílabas. "_q" sobe no fim (pergunta). */
     public static final String[] VOICES = {"hale", "tess", "tessa", "grave", "media", "aguda"};
 

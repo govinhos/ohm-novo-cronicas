@@ -47,6 +47,8 @@ public final class SpellAim {
     private static void aim(Minecraft mc) {
         HitResult at = Aim.result();
         Vec3 eye = mc.player.getEyePosition(), d = at == null ? mc.player.getLookAngle() : at.getLocation().subtract(eye);
+        // 0.10.3: com alvo fixado, a magia vai para ele; a câmera no ombro deixaria a mira ao lado.
+        if (com.ohm.compat.EpicFightBridge.lockTarget() instanceof net.minecraft.world.entity.LivingEntity e && e.isAlive()) d = e.getBoundingBox().getCenter().subtract(eye);
         if (d.lengthSqr() < 0.25) d = mc.player.getLookAngle();
         int p = Spells.pack(d.normalize());
         if (sent && p == last) return;

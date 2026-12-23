@@ -468,8 +468,177 @@ ARMAS = {
     "laminas_cruzam": laminas_cruzam, "martelo_eco": martelo_eco, "lente_feixe": lente_feixe, "onda_volta": onda_volta,
 }
 
+# ---------------------------------------------------------------- 0.10.3 (doc 025): vidro e papel
+def vidro(f0, d, brilho=1.0, cauda=0.18, bate=0.004):
+    """Vidro tocado: modos de uma peça livre, fora de harmonia, com dois tons vizinhos que batem."""
+    tt = t(d)
+    x = np.zeros(len(tt))
+    for k, (m, a) in enumerate(((1, 1.0), (2.76, 0.62), (5.40, 0.34), (8.93, 0.16))):
+        f = f0 * m
+        if f > 11000:
+            continue
+        dec = np.exp(-tt / (cauda / (1 + 0.55 * k)))
+        x += a * (brilho ** k) * (np.sin(2 * np.pi * f * tt) + 0.5 * np.sin(2 * np.pi * f * (1 + bate) * tt)) * dec
+    x[: int(SR * 0.002)] *= np.linspace(0, 1, int(SR * 0.002))
+    return x * 0.5
+
+
+def cacos(d, n, lo=2300, hi=6200, ate=0.35):
+    x = np.zeros(int(SR * d))
+    for _ in range(n):
+        at = ate * rng.random() ** 1.7
+        place(x, vidro(lo + (hi - lo) * rng.random(), 0.22, 0.7, 0.03 + 0.05 * rng.random()) * (0.55 - 0.9 * at if at < 0.5 else 0.1), at)
+    return x
+
+
+def papel(d, lo=1100, hi=7600, dobras=5, corpo=0.0):
+    """Folha que se move: chiado partido em estalos curtos, como a fibra cedendo."""
+    n = int(SR * d)
+    tt = t(d)[:n]
+    g = np.zeros(n)
+    for k in range(dobras):
+        c = d * (0.12 + 0.76 * (k + 0.6 * rng.random()) / dobras)
+        g += (0.5 + 0.5 * rng.random()) * np.exp(-((tt - c) / (0.012 + 0.02 * rng.random())) ** 2)
+    x = band(noise(d), lo, hi)[:n] * (0.22 * np.sin(np.pi * tt / d) ** 1.5 + g)
+    if corpo:
+        x += corpo * band(noise(d), 130, 520)[:n] * np.sin(np.pi * tt / d) ** 2
+    return x
+
+
+def m_faisca():
+    x = np.zeros(int(SR * 0.42))
+    place(x, vidro(1480, 0.4, 0.9, 0.10), 0)
+    place(x, balanco(0.16, 2600, 8800) * 0.5, 0)
+    return x
+
+
+def m_faisca_contato():
+    x = np.zeros(int(SR * 0.6))
+    place(x, crack(0.05, 2200, 9500) * 0.9, 0)
+    place(x, thump(210, 0.14, 0.5, 0.2) * 0.8, 0)
+    place(x, vidro(1960, 0.5, 0.95, 0.09) * 0.8, 0.004)
+    place(x, cacos(0.5, 7, ate=0.14), 0.03)
+    return x
+
+
+def m_prisma_preparo():
+    # O cristal cresce: tons que sobem e se apertam, com um fio de ar.
+    d = 0.75
+    tt = t(d)
+    x = np.zeros(len(tt))
+    for k, f in enumerate((415, 622, 932, 1398)):
+        ph = 2 * np.pi * np.cumsum(f * (1 + 0.5 * (tt / d) ** 2)) / SR
+        x += np.sin(ph) * np.clip((tt - 0.09 * k) / 0.25, 0, 1) * 0.22 * (0.85 + 0.15 * np.sin(2 * np.pi * (7 + 3 * k) * tt))
+    x += band(noise(d), 3500, 9000) * 0.10 * (tt / d) ** 2
+    return x * env(len(tt), 0.05, 0.16)
+
+
+def m_prisma_fixa():
+    x = np.zeros(int(SR * 0.7))
+    place(x, crack(0.03, 1800, 7000) * 0.5, 0)
+    place(x, vidro(1108, 0.65, 0.9, 0.24), 0.002)
+    place(x, vidro(1662, 0.5, 0.8, 0.16) * 0.6, 0.05)
+    return x
+
+
+def m_prisma_feixe():
+    # Ataque imediato, corpo grave e o segundo trecho um passo depois, meio tom acima: ouve-se a luz dobrar.
+    d = 0.95
+    x = np.zeros(int(SR * d))
+    place(x, thump(120, 0.28, 0.55, 0.2) * 1.0, 0)
+    place(x, crack(0.05, 1500, 9000) * 0.7, 0)
+    for at, f0, a in ((0.0, 740, 1.0), (0.075, 1108, 0.9)):
+        n = d - at
+        tt = t(n)
+        ph = 2 * np.pi * np.cumsum(f0 * (1.35 - 0.35 * np.minimum(1, tt / 0.09))) / SR
+        s = np.sin(ph + 2.2 * np.sin(ph * 2.01) * np.exp(-tt / 0.16)) * np.exp(-tt / 0.17)
+        place(x, s * a * 0.6, at)
+        place(x, vidro(f0 * 2, min(0.6, n), 0.95, 0.14) * 0.5 * a, at)
+    return G.reverb(x, 0.35, 0.18)
+
+
+def m_prisma_contato():
+    x = np.zeros(int(SR * 1.0))
+    place(x, thump(82, 0.32, 0.5, 0.35) * 1.25, 0)
+    place(x, crack(0.08, 1400, 9000) * 1.0, 0)
+    place(x, vidro(1245, 0.7, 1.0, 0.13) * 0.7, 0.003)
+    place(x, cacos(0.9, 18, ate=0.42), 0.02)
+    return x
+
+
+def m_prisma_dissipa():
+    x = np.zeros(int(SR * 0.8))
+    place(x, cacos(0.75, 9, 1700, 3800, 0.4) * 0.8, 0)
+    place(x, (vidro(880, 0.6, 0.6, 0.16) * 0.5)[::-1][: int(SR * 0.25)] * 0.4, 0)
+    return x
+
+
+def m_folha():
+    x = np.zeros(int(SR * 0.4))
+    place(x, papel(0.12, 1400, 7000, 2) * 1.2, 0)
+    place(x, balanco(0.28, 1300, 6400, 0.0, 0.05), 0.05)
+    return x
+
+
+def m_folha_corte():
+    x = np.zeros(int(SR * 0.42))
+    place(x, band(noise(0.07), 2600, 10500) * env(int(SR * 0.07), 0.002, 0.05) * 0.9, 0)
+    place(x, thump(190, 0.13, 0.5, 0.3) * 0.9, 0.012)
+    place(x, papel(0.26, 1500, 6500, 4) * 0.7, 0.05)
+    return x
+
+
+def m_folha_solta():
+    return papel(0.6, 900, 5200, 6) * env(int(SR * 0.6), 0.03, 0.4)
+
+
+def m_selo_preparo():
+    x = np.zeros(int(SR * 0.6))
+    place(x, papel(0.5, 700, 5600, 5, 0.25), 0)
+    place(x, thump(150, 0.10, 0.4, 0.3) * 0.35, 0)
+    return x
+
+
+def m_selo_escreve():
+    # Pena: riscos curtos que apressam e terminam num ponto.
+    x = np.zeros(int(SR * 0.62))
+    at = 0.0
+    for k in range(8):
+        dk = 0.075 - 0.005 * k
+        s = band(noise(dk), 1900 + 180 * k, 5600 + 250 * k)
+        place(x, s * np.sin(np.pi * np.arange(len(s)) / len(s)) ** 0.7 * 0.7, at)
+        at += dk * 0.92
+    place(x, thump(230, 0.09, 0.4, 0.4) * 0.8, at)
+    return x
+
+
+def m_selo_arma():
+    x = np.zeros(int(SR * 0.8))
+    for at, f in ((0, 392), (0.05, 587)):
+        tt = t(0.7)
+        place(x, (np.sin(2 * np.pi * f * tt) + 0.3 * np.sin(2 * np.pi * f * 2.01 * tt)) * np.exp(-tt / 0.18) * 0.5, at)
+    place(x, papel(0.2, 1500, 6000, 2) * 0.5, 0)
+    return x
+
+
+def m_selo_fecha():
+    # As folhas sobem (0,15 s, três ticks) e o livro bate: a batida cai no tick do contato.
+    x = np.zeros(int(SR * 1.0))
+    sobe = papel(0.17, 500, 6800, 3, 0.4)
+    place(x, sobe * np.linspace(0.3, 1.0, len(sobe)), 0)
+    place(x, thump(68, 0.36, 0.45, 0.5) * 1.5, 0.15)
+    place(x, crack(0.05, 350, 3200) * 1.1, 0.15)
+    place(x, thump(140, 0.16, 0.5, 0.6) * 0.8, 0.152)
+    place(x, papel(0.45, 900, 5200, 5) * 0.45, 0.22)
+    return G.reverb(x, 0.3, 0.12)
+
+
+MAGIAS = {"magia_" + f.__name__[2:]: f for f in (
+    m_faisca, m_faisca_contato, m_prisma_preparo, m_prisma_fixa, m_prisma_feixe, m_prisma_contato, m_prisma_dissipa,
+    m_folha, m_folha_corte, m_folha_solta, m_selo_preparo, m_selo_escreve, m_selo_arma, m_selo_fecha)}
+
 NEW = {
-    **ARMAS,
+    **ARMAS, **MAGIAS,
     "support_ready": support_ready,
     "city_murmur": city_murmur,
     "road_strings": road_strings, "tense_strings": tense_strings, "bird_call": bird_call,

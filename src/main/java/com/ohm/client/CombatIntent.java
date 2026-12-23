@@ -62,6 +62,15 @@ public final class CombatIntent {
         float cost = com.ohm.combat.Vigor.nextCost(ago, combo, arm, ClientGuild.mastery().has(com.ohm.progress.Node.ESPADA_FIO));
         int next = ago <= com.ohm.combat.Vigor.COMBO_GAP ? Math.min(2, combo + 1) : 0;
         cost += com.ohm.equip.Fittings.extra(mc.player.getMainHandItem(), next, mc.player.isSprinting()); // 0.10.0: encaixe da arma
+        if (com.ohm.combat.Spells.wields(arm)) { // 0.10.3: magia gasta Energia, nunca vigor; sem ela o clique não vira soco
+            if (ClientState.energy() < com.ohm.combat.Spells.BASIC) {
+                event.setCanceled(true);
+                event.setSwingHand(false);
+                com.ohm.client.hud.Subtitles.say(1, "", "ohm.dica.feitico.sem_energia");
+                return;
+            }
+            cost = 0;
+        }
         if (mc.player.tickCount <= replyUntil) cost = 0; // réplica depois da defesa: o servidor também não cobra
         if (st >= 0 && st * 100f < cost) {
             event.setCanceled(true);

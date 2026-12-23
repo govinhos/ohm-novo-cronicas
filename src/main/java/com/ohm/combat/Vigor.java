@@ -185,11 +185,12 @@ public final class Vigor {
                 s.combo = idx;
                 // Sem saldo nada é cobrado e o corte fere pela metade (0.9.3; antes não feria).
                 float cost = com.ohm.progress.Arts.attackCost(sp, idx); // 0.9.0: por família e pelos nós aprendidos
+                if (Spells.wields(arm) && v >= 0 && s.last > v) { restore(sp, s.last - v); v = s.last; } // 0.10.3: magia não cansa o corpo, nem pelo Epic Fight
                 float more = com.ohm.equip.Fittings.begin(sp, idx, n);
                 if (cost > 0) cost += more; // a réplica continua de graça
                 s.unpaid = v >= 0 && v < cost;
                 if (!s.unpaid && cost > 0) spend(sp, cost);
-                Spells.swing(sp, anim, idx, s.unpaid); // catalisador: o feitiço sai no contato deste golpe
+                Spells.swing(sp, anim, idx); // catalisador: o feitiço sai no contato deste golpe
                 com.ohm.yard.Report.swing(sp);
                 v = EpicFightServer.stamina100(sp);
             } else if (EpicFightServer.isAttack(s.anim)) {

@@ -25,11 +25,23 @@ public final class Energy {
         return sp.getData(OhmAttachments.ENERGY);
     }
 
+    /** 0.10.3 (doc 025 §5): com um catalisador na mão, 5 por segundo depois de 1 s sem lançar. Não soma com a regra comum. */
+    private static final int QUIET = 20, FLOW = 5;
+    private static final java.util.Map<java.util.UUID, Integer> cast = new java.util.HashMap<>();
+
+    /** Gasta numa forma ou no G: conta como canalizar para o traje. */
     public static boolean spend(ServerPlayer sp, int n) {
+        if (!pay(sp, n)) return false;
+        if (n > 0) com.ohm.equip.Suits.channelled(sp, false);
+        return true;
+    }
+
+    /** Gasta num ataque básico ou no apoio. Falso, sem cobrar, quando falta. */
+    public static boolean pay(ServerPlayer sp, int n) {
         int e = get(sp);
         if (e < n) return false;
         sp.setData(OhmAttachments.ENERGY, e - n);
-        if (n > 0) com.ohm.equip.Suits.channelled(sp, false);
+        if (n > 0) cast.put(sp.getUUID(), sp.server.getTickCount());
         com.ohm.yard.Report.energy(sp, n);
         Journey.sync(sp);
         return true;
@@ -51,12 +63,22 @@ public final class Energy {
     }
 
     @SubscribeEvent
+    public static void logout(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) { cast.remove(event.getEntity().getUUID()); }
+
+    @SubscribeEvent
     public static void tick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer sp) || sp.tickCount % 10 != 0 || !sp.isAlive()) return;
         int e = get(sp);
         // 0.10.0: na Arena do criador, e ao experimentar um caminho ou um nó, a reserva volta em segundos, para repetir a forma com Energia (o saldo real volta na saída).
         if (e < MAX && com.ohm.yard.Yard.in(sp) && (com.ohm.yard.Arena.creator(sp) || com.ohm.yard.Yard.trying(sp) || com.ohm.yard.Yard.preview(sp) != null)) {
             sp.setData(OhmAttachments.ENERGY, Math.min(MAX, e + 2));
+            Journey.sync(sp);
+            return;
+        }
+        if (Spells.wields(Arms.of(sp.getMainHandItem()))) {
+            int quiet = sp.server.getTickCount() - cast.getOrDefault(sp.getUUID(), -QUIET);
+            if (e >= MAX || quiet >= 0 && quiet < QUIET || Spells.active(sp)) return;
+            sp.setData(OhmAttachments.ENERGY, Math.min(MAX, e + (sp.tickCount % 20 == 0 ? FLOW / 2 + 1 : FLOW / 2))); // 3 e 2: cinco por segundo
             Journey.sync(sp);
             return;
         }

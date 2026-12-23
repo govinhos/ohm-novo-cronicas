@@ -150,7 +150,8 @@ public final class LessonScreen extends Screen {
             int ticks = com.ohm.client.ClientGuild.mastery().has(com.ohm.progress.Node.LEITURA_1) ? 30 : com.ohm.combat.Support.WINDOW;
             int slot = minecraft.player == null ? -1 : com.ohm.equip.Loadout.reserveSlot(minecraft.player.getInventory());
             var spare = slot < 0 ? net.minecraft.world.item.ItemStack.EMPTY : minecraft.player.getInventory().items.get(slot);
-            Component cost = Component.translatable("ohm.licao.apoio.custo", Math.round(com.ohm.combat.Support.cost(spare)), String.format("%.1f", ticks / 20f));
+            boolean magic = com.ohm.combat.Spells.wields(com.ohm.combat.Arms.of(spare));
+            Component cost = Component.translatable(magic ? "ohm.licao.apoio.custo.energia" : "ohm.licao.apoio.custo", magic ? com.ohm.combat.Spells.AID : Math.round(com.ohm.combat.Support.cost(spare)), String.format("%.1f", ticks / 20f));
             g.drawString(font, Serif.of(cost, Serif.TEXT), tx, y + 2, 0xFF000000 | GOLD, false);
             if (slot >= 0) {
                 g.renderOutline(tx - 1, btnY, 20, 20, 0xFF000000 | GOLD);

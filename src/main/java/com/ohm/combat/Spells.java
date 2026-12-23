@@ -13,7 +13,6 @@ import com.ohm.net.Payloads;
 import com.ohm.progress.Arts;
 import com.ohm.progress.Family;
 import com.ohm.registry.OhmSounds;
-import com.ohm.yard.Boneco;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
@@ -62,7 +61,8 @@ import java.util.UUID;
  * Magias dos três instrumentos (doc 024, 02-Caminhos): cajado (Prisma), grimório (Entrelinhas) e foco (Abrigo). A forma do
  * feitiço é da inscrição do instrumento e o viajante só fornece a {@link Energy}; a Manifestação pessoal continua em Elar (Q06).
  *
- * <p><b>Ataque básico.</b> É a cadeia de golpes do próprio instrumento: o Epic Fight cuida do clique, do ritmo e do vigor, e
+ * <p><b>Ataque básico.</b> É a cadeia de golpes do próprio instrumento: o Epic Fight cuida do clique e do ritmo, a Energia paga
+ * ({@link #BASIC}; o vigor do corpo não entra na conta, doc 025 §5), e
  * {@link #swing} é chamado quando a animação começa. O feitiço sai quando a animação chega ao contato ({@link #CONTACT}); se
  * ela for interrompida antes, nada sai. A batida do objeto em si não fere ({@link #mute}).</p>
  *
@@ -88,8 +88,10 @@ public final class Spells {
     public static final double BELL_REACH = 4.5, BELL_CONE = 0.6, SHELTER_RADIUS = 3;
     public static final float BELL = 3.5f, SHELTER_KEEP = 0.7f, SHELTER_VIGOR = 5;
     public static final int SHELTER_LIFE = 80, WARD_LIFE = 60;
-    /** Três acertos básicos do mesmo encontro devolvem Energia, no máximo uma vez a cada 3 s. */
-    public static final int CREDIT_HITS = 3, CREDIT = 4, CREDIT_EVERY = 60, ENCOUNTER_GAP = 200;
+    /** Energia de cada ataque básico e do golpe de apoio. O G está em {@link Arms.Art#energy}. */
+    public static final int BASIC = 3, AID = 6;
+    /** Ticks entre as folhas do selo se erguerem e se encontrarem: é aí que ferem. */
+    public static final int SEAL_SHUT = 3;
 
     /** Instante do contato de cada golpe básico, em segundos da animação. Mudou em tools/anim/feiticos.py, mude aqui. */
     private static final Map<String, Float> CONTACT = Map.ofEntries(
@@ -102,7 +104,7 @@ public final class Spells {
     /** Ticks até o efeito e até o corpo ficar livre, contados do gesto que conjura (ligação + contato no gerador). */
     private static final int PRISM_HIT = 4, PRISM_FREE = 9, SEAL_HIT = 4, SEAL_FREE = 11, SHELTER_HIT = 10, SHELTER_FREE = 15;
 
-    private static final DustParticleOptions IVORY = dust(0xF5ECD8, 0.9f), VIOLET = dust(0xB79AF0, 1.1f), INK = dust(0x8E6CD8, 1f), BRASS = dust(0xE6D3A0, 1.1f);
+    private static final DustParticleOptions IVORY = dust(0xF5ECD8, 0.9f), INK = dust(0x8E6CD8, 1f), BRASS = dust(0xE6D3A0, 1.1f);
     private static final ResourceLocation STEP = OhmMod.id("feitico_passo"), AIMING = OhmMod.id("feitico_mira");
 
     private static DustParticleOptions dust(int c, float size) {
@@ -160,22 +162,28 @@ public final class Spells {
     private static Vec3 tip(ServerPlayer sp, Vec3 d) { return sp.getEyePosition().add(d.scale(0.9)).add(right(d).scale(0.3)).add(0, -0.2, 0); }
 
     // ------------------------------------------------------------------ ataque básico
-    private record Swing(Object anim, int start, Arms.Profile arm, int idx, float contact, float power) {}
+    private record Swing(Object anim, int start, Arms.Profile arm, int idx, float contact) {}
     private static final Map<UUID, Swing> swings = new HashMap<>();
 
-    /** Começou um golpe da cadeia. Sem vigor pago, o feitiço sai com metade da força (a regra dos cortes). Chamado por {@link Vigor}. */
-    static void swing(ServerPlayer sp, Object anim, int idx, boolean unpaid) {
+    /** Começou um golpe da cadeia. Sem Energia nada sai, e a batida do objeto também não fere. Chamado por {@link Vigor}. */
+    static void swing(ServerPlayer sp, Object anim, int idx) {
         Arms.Profile arm = Arms.of(sp.getMainHandItem());
         if (!wields(arm)) return;
         Cast c = casts.get(sp.getUUID());
         if (c != null && c.fired >= 0) return; // o gesto do G já saiu: o clique não solta outro feitiço por cima
         if (c != null) drop(sp);               // atacar desfaz a mira, sem custo
+        if (Energy.get(sp) < BASIC) { empty(sp); return; }
         String name = String.valueOf(anim).toLowerCase(java.util.Locale.ROOT);
         for (var e : CONTACT.entrySet()) if (name.contains(e.getKey())) {
-            swings.put(sp.getUUID(), new Swing(anim, now(sp), arm, idx, e.getValue(), unpaid ? Vigor.TIRED : 1f));
-            if (unpaid) Journey.say(sp, 1, "", "ohm.dica.feitico.cansado");
+            swings.put(sp.getUUID(), new Swing(anim, now(sp), arm, idx, e.getValue()));
             return;
         }
+    }
+
+    /** Sem Energia: avisa e estala seco. Nada é gasto. */
+    private static void empty(ServerPlayer sp) {
+        Journey.say(sp, 1, "", "ohm.dica.feitico.sem_energia");
+        sound(sp.serverLevel(), sp.position(), SoundEvents.AMETHYST_BLOCK_HIT, 0.6f, 0.6f);
     }
 
     /** A batida do cajado, do livro ou do sino não é o ataque: quem fere é o feitiço. */
@@ -188,6 +196,7 @@ public final class Spells {
         float at = EpicFightServer.elapsed(sp);
         if (at >= 0 ? at < s.contact : now(sp) - s.start < Math.round(s.contact * 20)) return;
         swings.remove(sp.getUUID());
+        if (!Energy.pay(sp, BASIC)) { empty(sp); return; }
         switch (s.arm.art()) {
             case PRISMA -> spark(sp, s);
             case ENTRELINHAS -> page(sp, s);
@@ -204,31 +213,40 @@ public final class Spells {
         LivingEntity second = hit.size() > 1 && Arts.way(sp, Family.CAJADO) == 2 ? hit.get(1) : null; // a faísca atravessa o primeiro
         if (second != null) end = eye.add(d.scale(Math.max(0.6, second.getBoundingBox().getCenter().subtract(eye).dot(d))));
         else if (!hit.isEmpty()) end = eye.add(d.scale(Math.max(0.6, hit.get(0).getBoundingBox().getCenter().subtract(eye).dot(d))));
-        line(lvl, IVORY, tip(sp, d), end, 0.4);
-        put(lvl, ParticleTypes.END_ROD, end, 3, 0.05);
-        sound(lvl, eye, SoundEvents.AMETHYST_BLOCK_CHIME, 1f, 1.5f + s.idx * 0.15f);
-        if (hit.isEmpty()) return;
-        sound(lvl, end, SoundEvents.GLASS_BREAK, 0.35f, 1.8f);
-        if (wound(sp, hit.get(0), SPARK * s.power, s.arm.posture(), d, 0)) credit(sp, hit.get(0));
-        if (second != null) wound(sp, second, SPARK * s.power * 0.5f, s.arm.posture() * 0.5f, d, 0);
+        SpellFx.send(lvl, end, SpellFx.SPARK, SpellFx.next(), tip(sp, d), end, hit.isEmpty() ? 0 : 1);
+        sound(lvl, eye, OhmSounds.spell("faisca"), 0.9f, 0.94f + s.idx * 0.08f);
+        if (hit.isEmpty()) { SpellFx.send(lvl, end, SpellFx.FADE, SpellFx.next(), end, 0); return; }
+        sound(lvl, end, OhmSounds.spell("faisca_contato"), 1f, 0.96f + s.idx * 0.06f);
+        glass(lvl, hit.get(0), end, 0.7);
+        wound(sp, hit.get(0), SPARK, s.arm.posture(), d, 0.12);
+        if (second != null) { glass(lvl, second, second.getBoundingBox().getCenter(), 0.5); wound(sp, second, SPARK * 0.5f, s.arm.posture() * 0.5f, d, 0); }
     }
 
     /** Página cortante: a folha sai de um lado, faz um arco curto e volta à linha da mira no fim do alcance. */
     private static void page(ServerPlayer sp, Swing s) {
         Vec3 d = dir(sp), from = sp.getEyePosition().add(d.scale(0.5)).add(0, -0.25, 0), side = right(d).scale(s.idx % 2 == 0 ? -0.6 : 0.6);
-        sound(sp.serverLevel(), from, SoundEvents.BOOK_PAGE_TURN, 1.2f, 1.3f + s.idx * 0.1f);
+        int id = SpellFx.next();
+        sound(sp.serverLevel(), from, OhmSounds.spell("folha"), 0.9f, 0.96f + s.idx * 0.07f);
+        SpellFx.send(sp.serverLevel(), from, SpellFx.PAGE, id, from, d, side, PAGE_REACH - 0.5, 6);
         marks.add(new Mark(sp, 6) {
             Vec3 at(double k) { return from.add(d.scale((PAGE_REACH - 0.5) * k)).add(side.scale(Math.sin(Math.PI * k))); }
             @Override boolean tick(ServerPlayer own, int age) {
                 Vec3 a = at(age / 6.0), b = at((age + 1) / 6.0), c = wall(own, a, b);
-                line(level, IVORY, a, c, 0.35);
-                put(level, leaf(), c, 2, 0.05);
                 List<LivingEntity> hit = along(own, a, c, 0.45);
                 if (!hit.isEmpty()) {
-                    sound(level, c, SoundEvents.BOOK_PUT, 0.9f, 1.5f);
-                    if (wound(own, hit.get(0), PAGE * s.power, s.arm.posture(), d, 0)) credit(own, hit.get(0));
+                    LivingEntity e = hit.get(0);
+                    Vec3 on = touch(e, a, c);
+                    SpellFx.send(level, on, SpellFx.END, id);
+                    SpellFx.send(level, on, SpellFx.CUT, SpellFx.next(), on, 0.75);
+                    sound(level, on, OhmSounds.spell("folha_corte"), 1f, 0.96f + s.idx * 0.06f);
+                    wound(own, e, PAGE, s.arm.posture(), d, 0.12);
+                    return false;
                 }
-                return hit.isEmpty() && c.distanceToSqr(b) < 1e-4;
+                if (c.distanceToSqr(b) < 1e-4 && age < 5) return true;
+                SpellFx.send(level, c, SpellFx.END, id); // parede ou fim do alcance: a folha se desfaz
+                SpellFx.send(level, c, SpellFx.FADE, SpellFx.next(), c, 1);
+                sound(level, c, OhmSounds.spell("folha_solta"), 0.6f, 1f);
+                return false;
             }
         });
     }
@@ -239,36 +257,12 @@ public final class Spells {
         Vec3 h = flat(dir(sp)).lengthSqr() < 1e-4 ? heading(sp) : flat(dir(sp)).normalize(), c = sp.position().add(0, 1.1, 0);
         for (double r = 1.4; r <= BELL_REACH; r += 1.4) arc(lvl, BRASS, c, h, r, 0.9);
         sound(lvl, c, SoundEvents.BELL_BLOCK, 0.7f, 1.4f + s.idx * 0.12f);
-        LivingEntity first = null;
         for (LivingEntity e : near(sp, sp.position(), BELL_REACH + 1)) {
             Vec3 to = flat(e.position().subtract(sp.position()));
             double gap = to.length() - e.getBbWidth() / 2;
             if (gap > BELL_REACH || Math.abs(e.getY() - sp.getY()) > 2.5 || gap > 0.5 && to.normalize().dot(h) < BELL_CONE || !sp.hasLineOfSight(e)) continue;
-            if (wound(sp, e, BELL * s.power, s.arm.posture(), h, 0.15) && first == null && creditable(e)) first = e;
+            wound(sp, e, BELL, s.arm.posture(), h, 0.15);
         }
-        if (first != null) credit(sp, first);
-    }
-
-    // ------------------------------------------------------------------ Energia devolvida pelos básicos
-    private static final class Tally { int hits, last = -10000, gain = -10000; }
-    private static final Map<UUID, Tally> tallies = new HashMap<>();
-
-    /** Boneco, companheiro e bicho manso não devolvem Energia. */
-    private static boolean creditable(LivingEntity e) {
-        return !(e instanceof Boneco) && (e instanceof Poised || e instanceof Devorador || e instanceof net.minecraft.world.entity.monster.Enemy);
-    }
-
-    private static void credit(ServerPlayer sp, LivingEntity e) {
-        if (!creditable(e)) return;
-        Tally t = tallies.computeIfAbsent(sp.getUUID(), k -> new Tally());
-        int now = now(sp);
-        t.hits = now - t.last > ENCOUNTER_GAP ? 1 : Math.min(CREDIT_HITS, t.hits + 1);
-        t.last = now;
-        if (t.hits < CREDIT_HITS || now - t.gain < CREDIT_EVERY) return;
-        t.hits = 0;
-        t.gain = now;
-        Energy.gain(sp, CREDIT);
-        put(sp.serverLevel(), ParticleTypes.ENCHANT, sp.position().add(0, 1.4, 0), 8, 0.3);
     }
 
     // ------------------------------------------------------------------ G
@@ -308,17 +302,13 @@ public final class Spells {
         Arms.Profile arm = Arms.of(sp.getMainHandItem());
         if (!wields(arm) || !sp.isAlive() || !Field.allowed(sp) || com.ohm.campaign.Talk.busy(sp) || Arms.scripted(sp)) return;
         if (now(sp) < readyAt.getOrDefault(sp.getUUID(), 0)) return;
-        if (Energy.get(sp) < cost(sp.getMainHandItem())) { // recusado antes do gesto: nada é gasto
-            Journey.say(sp, 1, "", "ohm.dica.feitico.sem_energia");
-            sound(sp.serverLevel(), sp.position(), SoundEvents.AMETHYST_BLOCK_HIT, 0.6f, 0.6f);
-            return;
-        }
+        if (Energy.get(sp) < cost(sp.getMainHandItem())) { empty(sp); return; } // recusado antes do gesto: nada é gasto
         swings.remove(sp.getUUID());
         c = new Cast(sp, arm);
         casts.put(sp.getUUID(), c);
         if (arm.art() == Arms.Art.ABRIGO) { conjure(sp, c); return; }
         EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/" + arm.id() + "_mira");
-        sound(sp.serverLevel(), sp.position(), arm.art() == Arms.Art.PRISMA ? OhmSounds.RESONANCE_CHARGE.get() : SoundEvents.BOOK_PAGE_TURN, 0.8f, arm.art() == Arms.Art.PRISMA ? 1.4f : 0.8f);
+        sound(sp.serverLevel(), sp.position(), OhmSounds.spell(arm.art() == Arms.Art.PRISMA ? "prisma_preparo" : "selo_preparo"), 0.8f, 1f);
         slow(sp, true);
     }
 
@@ -351,7 +341,7 @@ public final class Spells {
                 aimPrism(sp, c, t);
                 if (t >= PRISM_FIX + PRISM_AIM) conjure(sp, c);
             } else {
-                if (t % 2 == 0) { Vec3 p = place(sp); if (p != null) circle(sp.serverLevel(), IVORY, p, sealRadius(sp), 1); }
+                if (t % 2 == 0) { Vec3 p = place(sp); if (p != null) SpellFx.send(sp.serverLevel(), p, SpellFx.PLACE, SpellFx.preview(sp), p, sealRadius(sp)); }
                 if (t >= SEAL_AIM) conjure(sp, c);
             }
             return;
@@ -371,6 +361,12 @@ public final class Spells {
     private static void drop(ServerPlayer sp) {
         Cast c = casts.remove(sp.getUUID());
         slow(sp, false);
+        if (c != null && c.fired < 0 && c.arm.art() != Arms.Art.ABRIGO) { // a mira se desfaz à vista de quem mirava
+            Vec3 at = c.prism != null ? c.prism : tip(sp, dir(sp));
+            SpellFx.send(sp.serverLevel(), at, SpellFx.END, SpellFx.preview(sp));
+            SpellFx.send(sp.serverLevel(), at, SpellFx.FADE, SpellFx.next(), at, c.arm.art() == Arms.Art.PRISMA ? 0 : 1);
+            sound(sp.serverLevel(), at, OhmSounds.spell(c.arm.art() == Arms.Art.PRISMA ? "prisma_dissipa" : "folha_solta"), 0.6f, 1.1f);
+        }
         if (c == null || c.fired < 0 || now(sp) - c.fired >= c.hit()) return;
         Energy.gain(sp, c.paid);
         com.ohm.equip.Suits.channelled(sp, true);
@@ -393,14 +389,11 @@ public final class Spells {
             Vec3 d = dir(sp), end = wall(sp, eye, eye.add(d.scale(PRISM_AT)));
             c.prism = end.subtract(d.scale(Math.min(0.4, end.distanceTo(eye) / 2)));
             c.toPrism = d;
-            sound(lvl, c.prism, SoundEvents.AMETHYST_CLUSTER_PLACE, 1f, 1.3f);
-            put(lvl, ParticleTypes.END_ROD, c.prism, 6, 0.1);
+            sound(lvl, c.prism, OhmSounds.spell("prisma_fixa"), 1f, 1f);
         }
         if (c.prism == null || t % 2 != 0) return;
-        put(lvl, VIOLET, c.prism, 5, 0.12);
-        dots(lvl, tip(sp, c.toPrism), c.prism);
         Vec3 d = second(sp, c);
-        dots(lvl, c.prism, wall(sp, c.prism, c.prism.add(d.scale(rest(sp, c)))));
+        SpellFx.send(lvl, c.prism, SpellFx.PRISM, SpellFx.preview(sp), c.prism, tip(sp, c.toPrism), wall(sp, c.prism, c.prism.add(d.scale(rest(sp, c)))));
     }
 
     /** O que sobra do alcance total depois do primeiro trecho. */
@@ -426,21 +419,29 @@ public final class Spells {
         double length = prismLength(sp.getMainHandItem());
         Vec3 want = c.prism == null ? eye.add(first.scale(length)) : c.prism, end = wall(sp, eye, want);
         Set<Integer> struck = new HashSet<>();
-        ray(sp, eye, tip(sp, first), end, first, struck);
-        if (c.prism != null && end.distanceToSqr(want) < 0.01) { // o caminho até o prisma está livre: a luz dobra nele
-            Vec3 last = wall(sp, c.prism, c.prism.add(c.aim.scale(rest(sp, c))));
-            ray(sp, c.prism, c.prism, last, c.aim, struck);
-            put(lvl, ParticleTypes.END_ROD, c.prism, 10, 0.15);
-            sound(lvl, c.prism, SoundEvents.GLASS_BREAK, 0.7f, 1.4f);
-        }
-        sound(lvl, eye, OhmSounds.RESONANCE_CUT.get(), 1f, 1.35f);
+        boolean bent = c.prism != null && end.distanceToSqr(want) < 0.01; // o caminho até o prisma está livre: a luz dobra nele
+        Vec3 last = bent ? wall(sp, c.prism, c.prism.add(c.aim.scale(rest(sp, c)))) : end;
+        SpellFx.send(lvl, eye, SpellFx.END, SpellFx.preview(sp));
+        SpellFx.send(lvl, eye, SpellFx.BEAM, SpellFx.next(), tip(sp, first), bent ? c.prism : end, last, bent ? 1 : 0);
+        sound(lvl, eye, OhmSounds.spell("prisma_feixe"), 1.1f, bent ? 1f : 1.12f);
+        ray(sp, eye, end, first, struck);
+        if (bent) ray(sp, c.prism, last, c.aim, struck);
+        if (struck.isEmpty()) { SpellFx.send(lvl, last, SpellFx.FADE, SpellFx.next(), last, 0); sound(lvl, last, OhmSounds.spell("prisma_dissipa"), 0.8f, 1f); }
     }
 
-    private static void ray(ServerPlayer sp, Vec3 a, Vec3 drawn, Vec3 b, Vec3 d, Set<Integer> struck) {
-        line(sp.serverLevel(), VIOLET, drawn, b, 0.3);
-        line(sp.serverLevel(), IVORY, drawn, b, 0.45);
-        for (LivingEntity e : along(sp, a, b, 0.4)) if (struck.add(e.getId())) wound(sp, e, PRISM, 18, d, 0.3);
+    private static void ray(ServerPlayer sp, Vec3 a, Vec3 b, Vec3 d, Set<Integer> struck) {
+        for (LivingEntity e : along(sp, a, b, 0.4)) if (struck.add(e.getId())) {
+            Vec3 on = touch(e, a, b);
+            if (struck.size() <= 3) sound(sp.serverLevel(), on, OhmSounds.spell("prisma_contato"), 1.1f, 1.06f - struck.size() * 0.06f);
+            glass(sp.serverLevel(), e, on, 1.2);
+            wound(sp, e, PRISM, 18, d, 0.45);
+        }
     }
+
+    /** Onde a linha toca o corpo, para o desenho do contato. */
+    private static Vec3 touch(LivingEntity e, Vec3 a, Vec3 b) { return e.getBoundingBox().inflate(0.1).clip(a, b).orElse(e.getBoundingBox().getCenter()); }
+
+    private static void glass(ServerLevel lvl, LivingEntity e, Vec3 on, double size) { SpellFx.send(lvl, on, SpellFx.SHARD, SpellFx.next(), on, Math.min(1.8, size * (0.8 + 0.25 * e.getBbWidth()))); }
 
     // ------------------------------------------------------------------ Entrelinhas
     /** O chão sob a mira, a até oito blocos; null se ali não há chão. */
@@ -456,34 +457,49 @@ public final class Spells {
     /** Um selo por vez: o novo apaga o anterior. Antes de armar as letras fecham de fora para dentro e nada acontece a quem sai. */
     private static void seal(ServerPlayer sp, Vec3 at) {
         clear(sp, "selo");
-        sound(sp.serverLevel(), at, SoundEvents.ENCHANTMENT_TABLE_USE, 1f, 1.2f);
+        sound(sp.serverLevel(), at, OhmSounds.spell("selo_escreve"), 1f, 1f);
         int arm = Arts.way(sp, Family.GRIMORIO) == 1 ? SEAL_ARM / 2 : SEAL_ARM;
         double wide = sealRadius(sp);
-        marks.add(new Mark(sp, arm + (Arts.refined(sp, Family.GRIMORIO) ? SEAL_LIFE + 60 : SEAL_LIFE)) {
+        int life = arm + (Arts.refined(sp, Family.GRIMORIO) ? SEAL_LIFE + 60 : SEAL_LIFE), id = SpellFx.next();
+        Vec3 way = heading(sp);
+        SpellFx.send(sp.serverLevel(), at, SpellFx.END, SpellFx.preview(sp));
+        SpellFx.send(sp.serverLevel(), at, SpellFx.SEAL, id, at, wide, arm, life);
+        marks.add(new Mark(sp, life + SEAL_SHUT + 1) {
+            /** Tick em que as folhas começaram a se erguer (−1: ninguém pisou ainda). */
+            int up = -1;
             @Override String kind() { return "selo"; }
             @Override boolean tick(ServerPlayer own, int age) {
-                if (age < arm) {
-                    circle(level, INK, at, wide + 0.9 * (arm - age) / arm, 1);
-                    put(level, ParticleTypes.ENCHANT, at.add(0, 0.6, 0), 6, 0.9);
+                if (age < arm) return true;
+                if (age == arm) sound(level, at, OhmSounds.spell("selo_arma"), 0.8f, 1f);
+                if (up < 0) {
+                    if (age >= life) return false;
+                    if (inside(own, at, wide).isEmpty()) return true;
+                    up = age;
+                    SpellFx.send(level, at, SpellFx.END, id);
+                    SpellFx.send(level, at, SpellFx.FOLD, SpellFx.next(), at, wide, way.x, way.z, SEAL_SHUT);
+                    sound(level, at, OhmSounds.spell("selo_fecha"), 1.3f, 1f); // o som ergue as folhas e bate no tick do contato
                     return true;
                 }
-                if (age == arm) sound(level, at, SoundEvents.AMETHYST_BLOCK_RESONATE, 0.8f, 1.5f);
-                if (age % 5 == 0) { circle(level, VIOLET, at, wide, 1); circle(level, INK, at, wide * 0.55, 1); }
-                List<LivingEntity> in = inside(own, at, wide);
-                if (in.isEmpty()) return true;
-                fold(own, level, at, wide, in);
+                if (age - up < SEAL_SHUT) return true;
+                fold(own, level, at, wide + 0.4); // quem estava na borda ao fechar ainda é pego
+                up = Integer.MAX_VALUE;
                 return false;
+            }
+            @Override void gone() {
+                if (up >= 0) return;
+                SpellFx.send(level, at, SpellFx.END, id);
+                SpellFx.send(level, at, SpellFx.FADE, SpellFx.next(), at.add(0, 0.3, 0), 1);
+                sound(level, at, OhmSounds.spell("folha_solta"), 0.8f, 0.8f);
             }
         });
     }
 
-    private static void fold(ServerPlayer sp, ServerLevel lvl, Vec3 at, double wide, List<LivingEntity> in) {
-        put(lvl, leaf(), at.add(0, 0.4, 0), 40, 0.8);
-        circle(lvl, IVORY, at.add(0, 0.5, 0), wide * 0.7, 1);
-        sound(lvl, at, SoundEvents.BOOK_PAGE_TURN, 1.6f, 0.6f);
-        sound(lvl, at, OhmSounds.PULSE_MUFFLED.get(), 0.8f, 1.4f);
-        for (LivingEntity e : in) {
+    /** As duas folhas se encontraram: fere quem ainda está entre elas. */
+    private static void fold(ServerPlayer sp, ServerLevel lvl, Vec3 at, double wide) {
+        put(lvl, leaf(), at.add(0, 0.6, 0), 14, 0.6);
+        for (LivingEntity e : inside(sp, at, wide)) {
             boolean big = heavy(e);
+            SpellFx.send(lvl, e.position(), SpellFx.CUT, SpellFx.next(), e.getBoundingBox().getCenter(), Math.min(1.8, 0.9 + 0.3 * e.getBbWidth()));
             wound(sp, e, SEAL, big ? SEAL_POSTURE : 12, Vec3.ZERO, 0);
             if (big) continue;
             if (e instanceof Poised p) p.interrupt(); // o vermelho não para
@@ -574,12 +590,14 @@ public final class Spells {
     private static void cutOff(ServerPlayer sp, Arms.Profile arm) {
         ServerLevel lvl = sp.serverLevel();
         Vec3 d = dir(sp), eye = sp.getEyePosition(), end = wall(sp, eye, eye.add(d.scale(arm.aid().reach()))), off = right(d).scale(0.18), a = tip(sp, d);
-        line(lvl, IVORY, a.add(off), end.add(off), 0.3);
-        line(lvl, IVORY, a.subtract(off), end.subtract(off), 0.3);
-        sound(lvl, eye, SoundEvents.AMETHYST_CLUSTER_BREAK, 1f, 1.6f);
         List<LivingEntity> hit = along(sp, eye, end, 0.5);
+        for (int s = -1; s <= 1; s += 2) SpellFx.send(lvl, end, SpellFx.SPARK, SpellFx.next(), a.add(off.scale(s)), end.add(off.scale(s)), hit.isEmpty() ? 0 : 1);
+        sound(lvl, eye, OhmSounds.spell("faisca"), 1f, 1.25f);
         if (hit.isEmpty()) return;
         LivingEntity e = hit.get(0);
+        Vec3 on = touch(e, eye, end);
+        glass(lvl, e, on, 0.9);
+        sound(lvl, on, OhmSounds.spell("faisca_contato"), 1.1f, 0.85f);
         wound(sp, e, arm.aid().damage(), arm.aid().posture(), d, arm.aid().push());
         if (!heavy(e)) { if (e instanceof Poised p) p.interrupt(); bind(e, 0.6, 15); }
         com.ohm.progress.Arts.supported(sp, arm.family(), e);
@@ -589,16 +607,19 @@ public final class Spells {
     private static void margin(ServerPlayer sp) {
         clear(sp, "linha");
         Vec3 h = heading(sp), mid = sp.position().add(h.scale(1.4)).add(0, 0.08, 0), a = mid.add(right(h).scale(2.5)), b = mid.subtract(right(h).scale(2.5));
-        sound(sp.serverLevel(), mid, SoundEvents.BOOK_PAGE_TURN, 1.2f, 0.9f);
+        sound(sp.serverLevel(), mid, OhmSounds.spell("selo_escreve"), 0.9f, 1.25f);
+        int id = SpellFx.next();
+        SpellFx.send(sp.serverLevel(), mid, SpellFx.LINE, id, a, b, 60);
         Set<Integer> crossed = new HashSet<>();
         marks.add(new Mark(sp, 60) {
             @Override String kind() { return "linha"; }
+            @Override void gone() { SpellFx.send(level, mid, SpellFx.END, id); }
             @Override boolean tick(ServerPlayer own, int age) {
-                if (age % 4 == 0) line(level, INK, a, b, 0.35);
                 for (LivingEntity e : near(own, mid, 4)) {
                     Vec3 to = e.position().subtract(mid);
                     if (Math.abs(to.dot(h)) > 0.5 + e.getBbWidth() / 2 || Math.abs(to.dot(right(h))) > 2.5 + e.getBbWidth() / 2 || Math.abs(to.y) > 1.6 || !crossed.add(e.getId())) continue;
-                    put(level, leaf(), e.position().add(0, 0.4, 0), 10, 0.3);
+                    SpellFx.send(level, e.position(), SpellFx.CUT, SpellFx.next(), e.position().add(0, 0.5, 0), 0.6);
+                    sound(level, e.position(), OhmSounds.spell("folha_corte"), 0.8f, 0.85f);
                     if (e instanceof Poised p) p.addPosture(8);
                     if (!heavy(e)) bind(e, 0.6, 40);
                 }
@@ -636,13 +657,19 @@ public final class Spells {
         String kind() { return ""; }
         /** Falso: acabou antes da hora. */
         abstract boolean tick(ServerPlayer own, int age);
+        /** Saiu do mundo: apaga o próprio desenho se ainda não o fez. */
+        void gone() {}
     }
 
     private static final List<Mark> marks = new ArrayList<>();
     /** Criaturas com o passo preso ou atrasado, e até quando. Fica fora dos donos: quem saiu do jogo não deixa ninguém parado. */
     private static final Map<LivingEntity, Integer> bound = new HashMap<>();
 
-    private static void clear(ServerPlayer sp, String kind) { marks.removeIf(m -> m.owner.equals(sp.getUUID()) && m.kind().equals(kind)); }
+    private static void clear(ServerPlayer sp, String kind) { sweep(m -> m.owner.equals(sp.getUUID()) && m.kind().equals(kind)); }
+
+    private static void sweep(java.util.function.Predicate<Mark> which) {
+        for (Mark m : new ArrayList<>(marks)) if (which.test(m)) { marks.remove(m); m.gone(); }
+    }
 
     /** Tira {@code part} do passo por alguns ticks (1 = parado). O mais forte vale enquanto durar. */
     private static void bind(LivingEntity e, double part, int ticks) {
@@ -677,7 +704,7 @@ public final class Spells {
             if (!marks.contains(m)) continue;
             ServerPlayer own = server.getPlayerList().getPlayer(m.owner);
             int age = now - m.born;
-            if (own == null || !own.isAlive() || own.level() != m.level || age >= m.life || !m.tick(own, Math.max(0, age))) marks.remove(m);
+            if (own == null || !own.isAlive() || own.level() != m.level || age >= m.life || !m.tick(own, Math.max(0, age))) { marks.remove(m); m.gone(); }
         }
     }
 
@@ -702,7 +729,7 @@ public final class Spells {
         drop(sp);
         swings.remove(sp.getUUID());
         wards.remove(sp.getUUID());
-        marks.removeIf(m -> m.owner.equals(sp.getUUID()));
+        sweep(m -> m.owner.equals(sp.getUUID()));
     }
 
     @SubscribeEvent
@@ -711,7 +738,6 @@ public final class Spells {
         if (event.getEntity() instanceof ServerPlayer sp) cancel(sp);
         aims.remove(id);
         readyAt.remove(id);
-        tallies.remove(id);
         plain.remove(id);
         met.removeIf(k -> k.startsWith(id.toString()));
     }
@@ -783,9 +809,6 @@ public final class Spells {
         int n = Math.max(1, (int) Math.ceil(a.distanceTo(b) / step));
         for (int i = 0; i <= n; i++) put(lvl, p, a.lerp(b, i / (double) n), 1, 0.01);
     }
-
-    /** Prévia: pontos soltos, para não se confundir com o raio. */
-    private static void dots(ServerLevel lvl, Vec3 a, Vec3 b) { line(lvl, IVORY, a, b, 0.9); }
 
     private static void circle(ServerLevel lvl, ParticleOptions p, Vec3 c, double r, double part) {
         int all = Math.max(8, (int) Math.round(r * 10));

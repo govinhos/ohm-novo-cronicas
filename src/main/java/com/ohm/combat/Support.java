@@ -104,8 +104,9 @@ public final class Support {
         if (arm == null || Arms.of(sp.getMainHandItem()) == null) { close(sp); return; }
         float v = EpicFightServer.stamina100(sp);
         if (v >= 0 && v < arm.costs().aid()) { Journey.say(sp, 1, "", "ohm.dica.apoio.vigor"); return; } // a abertura continua valendo
+        if (Spells.wields(arm) && !Energy.pay(sp, Spells.AID)) { Journey.say(sp, 1, "", "ohm.dica.feitico.sem_energia"); return; } // 0.10.3: apoio mágico gasta só Energia
         openUntil.remove(sp.getUUID());
-        Vigor.spend(sp, arm.costs().aid());
+        if (arm.costs().aid() > 0) Vigor.spend(sp, arm.costs().aid());
         moves.put(sp.getUUID(), new Move(sp.server.getTickCount(), arm, Loadout.lend(sp, slot)));
         PacketDistributor.sendToPlayer(sp, new Payloads.Cine("apoio:0"));
         sp.level().playSound(null, sp.blockPosition(), net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_CHAIN.value(), SoundSource.PLAYERS, 0.8f, 1.5f);
