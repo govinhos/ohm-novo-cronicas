@@ -33,7 +33,11 @@ public enum Node {
         public final Family family;
         Tree(Family f) { family = f; }
         public List<Node> nodes() { return java.util.Arrays.stream(Node.values()).filter(n -> n.tree == this).toList(); }
-        public static Tree of(Family f) { return f == Family.LANCA ? LANCA : ESPADA; }
+        /** Árvore da família, ou null se ela ainda não tem nós. */
+        public static Tree of(Family f) {
+            for (Tree t : values()) if (t.family == f && f != null) return t;
+            return null;
+        }
     }
 
     public final Tree tree;

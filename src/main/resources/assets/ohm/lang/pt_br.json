@@ -1555,5 +1555,15 @@
  "ohm.guia.armas.punhos_fundidor.golpes": "Três socos rápidos de curto alcance.",
  "ohm.guia.armas.punhos_fundidor.tecnica": "As duas mãos batem juntas. Dano baixo, mas tira muita postura.",
  "ohm.guia.armas.punhos_fundidor.poder": "O golpe deixa o alvo em brasa. Logo depois a brasa se parte e tira postura outra vez.",
- "ohm.guia.armas.punhos_fundidor.apoio": "Um soco pesado que tira postura."
+ "ohm.guia.armas.punhos_fundidor.apoio": "Um soco pesado que tira postura.",
+ "ohm.familia.adaga": "Adagas",
+ "ohm.familia.martelo": "Martelos",
+ "ohm.familia.montante": "Espadas grandes",
+ "ohm.familia.curva": "Lâminas curvas",
+ "ohm.familia.foice": "Foices",
+ "ohm.familia.manopla": "Manoplas",
+ "ohm.familia.arco": "Arcos",
+ "ohm.familia.cajado": "Cajados",
+ "ohm.familia.grimorio": "Grimórios",
+ "ohm.familia.foco": "Focos"
 }

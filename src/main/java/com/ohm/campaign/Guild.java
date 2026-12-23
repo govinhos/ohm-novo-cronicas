@@ -377,8 +377,9 @@ public final class Guild {
     private static Family favourite(ServerPlayer sp) {
         Mastery m = Progress.of(sp);
         Arms.Profile hand = Arms.of(sp.getMainHandItem());
-        if (m.xp(Family.LANCA) == m.xp(Family.ESPADA) && hand != null) return hand.family();
-        return m.xp(Family.LANCA) > m.xp(Family.ESPADA) ? Family.LANCA : Family.ESPADA;
+        Family best = hand == null ? Family.ESPADA : hand.family(); // empate: a que está na mão
+        for (Family f : Family.values()) if (m.xp(f) > m.xp(best)) best = f;
+        return best;
     }
 
     /** A chama ficou acesa os trinta segundos. O resultado só vira recompensa na conversa com o Garrick. */
