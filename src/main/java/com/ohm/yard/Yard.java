@@ -100,6 +100,7 @@ public final class Yard {
         CompoundTag before;
         final List<LivingEntity> foes = new ArrayList<>();
         final Map<UUID, Integer> states = new HashMap<>();
+        final Map<UUID, Float> postures = new HashMap<>();
         int clock = -COUNTDOWN, respawn, swordHits, lanceHits;
         float flame = 1;
         boolean over, flameStage;
@@ -335,6 +336,7 @@ public final class Yard {
         for (LivingEntity e : s.foes) if (!e.isRemoved()) e.discard();
         s.foes.clear();
         s.states.clear();
+        s.postures.clear();
     }
 
     static <T extends Mob> T foe(Session s, T e, double dx, double dz) {
@@ -410,6 +412,12 @@ public final class Yard {
     /** Golpes que chegaram ao fim, contados pelo estado da criatura: vale mesmo quando ninguém foi atingido. */
     private static void count(Session s) {
         for (LivingEntity f : s.foes) {
+            if (f instanceof com.ohm.combat.Poised q) { // só o que subiu desde o tick anterior; a recuperação dele não desconta
+                float v = q.posture(), old = s.postures.getOrDefault(f.getUUID(), 0f);
+                if (v > old) s.report.posture += v - old;
+                else if (q.broken() && s.states.getOrDefault(f.getUUID(), 6) != 6) s.report.posture += Math.max(0, q.maxPosture() - old); // quebrou: a barra zera no mesmo tick
+                s.postures.put(f.getUUID(), v);
+            }
             int now = f instanceof com.ohm.combat.Poised r ? r.state() : f instanceof Devorador d ? 100 + d.state() : -1;
             Integer was = s.states.put(f.getUUID(), now);
             if (was == null || was == now) continue;
@@ -526,6 +534,9 @@ public final class Yard {
         t.putInt("posturas", s.report.breaks);
         t.putInt("ataques", s.report.attacks);
         t.putFloat("dano", s.report.dealt);
+        t.putFloat("postura", s.report.posture);
+        t.putFloat("vigor", s.report.vigor);
+        t.putInt("energia", s.report.energy);
         if (s.preview != null) t.putInt("no", s.preview.ordinal());
         if (s.idle) t.putBoolean("livre", true);
         if (s.spec.mode == Mode.APOIO) t.putInt("passo", s.step);

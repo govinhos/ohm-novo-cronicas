@@ -2,16 +2,24 @@
   "category": "sword",
   "collider": {
     "number": 3,
-    "size": [0.4, 0.4, 0.6],
-    "center": [0.0, 0.0, -0.5]
+    "size": [
+      0.4,
+      0.4,
+      0.6
+    ],
+    "center": [
+      0.0,
+      0.0,
+      -0.5
+    ]
   },
   "combos": {
     "one_hand": [
-      "epicfight:biped/combat/sword_auto1",
-      "epicfight:biped/combat/sword_auto2",
-      "epicfight:biped/combat/sword_auto4",
-      "epicfight:biped/combat/sword_dash",
-      "epicfight:biped/combat/sword_airslash"
+      "ohm:biped/combat/espada_viagem_1",
+      "ohm:biped/combat/espada_viagem_2",
+      "ohm:biped/combat/espada_viagem_3",
+      "ohm:biped/combat/espada_viagem_corrida",
+      "ohm:biped/combat/espada_viagem_ar"
     ]
   },
   "innate_skills": {
@@ -25,5 +33,7 @@
   "styles": {
     "default": "one_hand",
     "cases": []
-  }
+  },
+  "swing_sound": "ohm:golpe_espada_viagem",
+  "hit_sound": "ohm:impacto_espada_viagem"
 }

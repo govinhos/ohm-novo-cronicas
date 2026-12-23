@@ -128,7 +128,7 @@ public final class Journey {
                     wake(sp, true);
                 }
             }
-            case "technique" -> Technique.use(sp, arg == 1); // 0.7.0: arg 1 = canalizado (G segurado 0,35 s)
+            case "technique" -> Technique.use(sp, (arg & 1) != 0, (arg & 2) != 0 ? -1 : (arg & 4) != 0 ? 1 : 0); // bit 1: canalizado (G segurado 0,35 s); bits 2 e 4: flanco esquerdo ou direito
             case "drink" -> Rest.drink(sp);
             case "tutorial" -> Tutorial.replay(sp);
             case "licao_ok" -> com.ohm.combat.Lesson.confirm(sp);

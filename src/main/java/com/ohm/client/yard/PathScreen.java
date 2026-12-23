@@ -144,8 +144,8 @@ public final class PathScreen extends Folio {
         y = part(g, Component.literal(key + " \u00B7 ").append(Component.translatable(arm.art().key())), Subtitles.keyed(k + ".tecnica"), y - 5);
         y = para(g, cost(arm), tx, y - 5, tw, MUTED) + 5;
         y = part(g, Component.translatable("ohm.guia.armas.apoio"), Subtitles.keyed(k + ".apoio"), y);
-        g.drawString(font, Component.translatable("ohm.caminho.cuidado"), tx, y, CORAL, false);
-        y = para(g, Component.translatable(path.key() + ".cuidado"), tx, y + 11, tw, INK) + 6;
+        g.drawString(font, Component.translatable("ohm.guia.armas.limite"), tx, y, CORAL, false);
+        y = para(g, Subtitles.keyed(k + ".limite"), tx, y + 11, tw, INK) + 6;
         boolean own = path.own(minecraft.player.getInventory()) >= 0;
         return para(g, Component.translatable(own ? "ohm.caminho.sua" : "ohm.caminho.emprestada"), tx, y, tw, DIM) + 4;
     }

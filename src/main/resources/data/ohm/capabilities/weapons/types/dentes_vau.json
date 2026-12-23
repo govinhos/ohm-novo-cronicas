@@ -20,10 +20,18 @@
       "ohm:biped/combat/dentes_vau_3",
       "ohm:biped/combat/dentes_vau_corrida",
       "ohm:biped/combat/dentes_vau_ar"
+    ],
+    "one_hand": [
+      "ohm:biped/combat/dentes_vau_1_so",
+      "ohm:biped/combat/dentes_vau_2",
+      "ohm:biped/combat/dentes_vau_3_so",
+      "ohm:biped/combat/dentes_vau_corrida",
+      "ohm:biped/combat/dentes_vau_ar"
     ]
   },
   "innate_skills": {
-    "two_hand": "epicfight:blade_rush"
+    "two_hand": "epicfight:blade_rush",
+    "one_hand": "epicfight:blade_rush"
   },
   "livingmotion_modifier": {
     "two_hand": {
@@ -35,11 +43,24 @@
       "chase": "epicfight:biped/living/hold_dual",
       "run": "epicfight:biped/living/run_dual",
       "block": "epicfight:biped/skill/guard_dualsword"
+    },
+    "one_hand": {
+      "block": "epicfight:biped/skill/guard_sword"
     }
   },
   "styles": {
-    "default": "two_hand",
-    "cases": []
+    "default": "one_hand",
+    "cases": [
+      {
+        "conditions": [
+          {
+            "predicate": "epicfight:offhand_item_category",
+            "category": "sword"
+          }
+        ],
+        "style": "two_hand"
+      }
+    ]
   },
   "usable_in_offhand": true,
   "offhand_item_compatible_predicate": [
@@ -47,5 +68,7 @@
       "predicate": "epicfight:offhand_item_category",
       "category": "sword"
     }
-  ]
+  ],
+  "swing_sound": "ohm:golpe_dentes_vau",
+  "hit_sound": "ohm:impacto_dentes_vau"
 }

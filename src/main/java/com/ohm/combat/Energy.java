@@ -29,6 +29,7 @@ public final class Energy {
         int e = get(sp);
         if (e < n) return false;
         sp.setData(OhmAttachments.ENERGY, e - n);
+        com.ohm.yard.Report.energy(sp, n);
         Journey.sync(sp);
         return true;
     }

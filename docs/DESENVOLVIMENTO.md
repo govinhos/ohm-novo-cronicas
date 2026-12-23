@@ -1324,3 +1324,18 @@ Skills usadas: ohm-combate, ohm-animacao-3d, ohm-engenharia.
 - **Só por leitura ou conta:** aparência, encaixe das mãos, ritmo, rastros e leitura dos efeitos no chão.
 
 **Observar:** 1. As mãos ficam no cabo? 2. O dano sai no momento em que a arma encosta? 3. Dá para prever onde o eco, a faixa e o anel vão pegar? 4. A diferença entre tocar e segurar o G é clara? 5. Algum golpe parece lento ou curto demais?
+
+## 0.10.1-claude — Identidade das armas (orientação 024)
+
+Skills usadas: ohm-combate (tempos, defesa, cores e alcance), ohm-animacao-3d (poses, espelho, apoio dos pés), ohm-engenharia (transferência da peça do par, direção no pedido do G), ohm-arte (paleta dos efeitos), ohm-mods (tipos, estilos e sons do Epic Fight), ohm-otimizacao (menos partículas por contato).
+
+- **Três primeiras:** Mergulho escolhe o lado e usa contato 4 a 7; Reverberação bate no 12 e ecoa no 22 (65% e 35%); Refração cresce 1,5 bloco do 7 ao 9, com direção travada.
+- **Demais:** na Outra Margem só a onda volta, no arco parado; Luz de Guarda dura 4 ticks, pune o erro e não apara azul; Anel Mudo recolhe; Molde Partido pede a sequência; Costela tem arrasto, varredura e ombrada.
+- **Espada de Viagem, de treino e Lança da Patrulha** têm golpes, corpo do G e apoio próprios. A Estocada Longa caiu de 6,2 para 3,6 blocos e o colisor da lança para a ponta visível.
+- **Sons:** balanço e impacto de cada uma das onze e quatro sons de técnica, sintetizados por `tools/gen_sounds2.py`.
+- **Pares:** a peça da esquerda some antes de abrir baú, funil ou outra tela. Com a outra mão ocupada, sem segundo acerto.
+- **Arena:** a HUD e o resumo mostram postura tirada, vigor e Energia gastos.
+- **Substitui a 0.10.0:** a Luz acesa não para mais o azul.
+- **Só por leitura ou conta:** tudo o que se vê, ouve e sente; o dano por tempo (90 a 110 por conta).
+
+**Observar:** 1. O Mergulho sai para o lado da tecla e para na parede? 2. O eco do martelo fere quem ficou? 3. A luz do Farol pega só onde aparece? 4. A lança fere na ponta e fica ruim colada? 5. Os sons distinguem as armas de olhos fechados?

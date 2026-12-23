@@ -17,6 +17,7 @@
     "two_hand": [
       "ohm:biped/combat/costela_acude_1",
       "ohm:biped/combat/costela_acude_2",
+      "ohm:biped/combat/costela_acude_3",
       "ohm:biped/combat/costela_acude_corrida",
       "ohm:biped/combat/costela_acude_ar"
     ]
@@ -39,5 +40,7 @@
   "styles": {
     "default": "two_hand",
     "cases": []
-  }
+  },
+  "swing_sound": "ohm:golpe_costela_acude",
+  "hit_sound": "ohm:impacto_costela_acude"
 }

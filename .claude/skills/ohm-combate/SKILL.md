@@ -79,4 +79,10 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 
 ## Regra 0.10.0: técnica por arma
 - Tocar o G é o corpo da arma; segurar gasta Energia e muda a **forma** do mesmo gesto, não só o número. Siga `docs/GUIAS/habilidade.md` e reutilize `combat/Gestures`.
-- Efeito que fere depois do gesto se desenha no lugar exato antes de pegar e espera ao menos 12 ticks do golpe anterior, senão a criatura ainda está invulnerável.
+- Efeito que fere depois do gesto se desenha no lugar exato antes de pegar. O contato zera `invulnerableTime` antes de ferir (`Gestures.wound`): sem isso a folga de 10 ticks do jogo engole o eco.
+
+## Regra 0.10.1: identidade da arma (doc 024)
+- Arma nova muda trajetória, ritmo, alcance, som e risco. Trocar partícula ou número não basta. Escreva o ponto fraco no Guia (`ohm.guia.armas.<arma>.limite`).
+- Cor de efeito do jogador: marfim, âmbar terroso ou violeta. Azul, vermelho e âmbar vivo são sinais do inimigo.
+- Técnica que apara nunca resolve o golpe azul pelo jogador, nem gastando Energia.
+- Alcance do servidor igual ao da ponta desenhada. Golpe que segue depois do gesto fica preso ao lugar em que nasceu.

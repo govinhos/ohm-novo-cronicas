@@ -38,5 +38,7 @@
   "styles": {
     "default": "two_hand",
     "cases": []
-  }
+  },
+  "swing_sound": "ohm:golpe_farol_submerso",
+  "hit_sound": "ohm:impacto_farol_submerso"
 }

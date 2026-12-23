@@ -75,6 +75,29 @@ public final class OhmSounds {
     /** 0.9.1: a oportunidade do golpe de apoio. */
     public static final DeferredHolder<SoundEvent, SoundEvent> SUPPORT_READY = reg("support_ready");
 
+    // 0.10.1 (doc 024): técnicas
+    public static final DeferredHolder<SoundEvent, SoundEvent> BLADES_CROSS = reg("laminas_cruzam");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HAMMER_ECHO = reg("martelo_eco");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LENS_BEAM = reg("lente_feixe");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WAVE_BACK = reg("onda_volta");
+
+    /** 0.10.1: balanço e impacto de cada tipo de arma (tools/gen_sounds2.py, ARMAS). O tipo do Epic Fight cita os mesmos ids. */
+    private static final java.util.Map<String, DeferredHolder<SoundEvent, SoundEvent>> ARMS = new java.util.HashMap<>();
+    static {
+        for (String a : new String[] {"espada_viagem", "espada_treino", "lanca_patrulha", "dentes_vau", "decima_batida", "farol_submerso",
+                "horizonte_partido", "fio_vigilia", "costela_acude", "lua_cobre", "punhos_fundidor"}) {
+            ARMS.put("golpe_" + a, reg("golpe_" + a));
+            ARMS.put("impacto_" + a, reg("impacto_" + a));
+        }
+    }
+    /** Som do tipo de arma (Arms.Profile.preset, com ou sem "ohm:"); o da espada de viagem se o tipo não tem o seu. */
+    public static SoundEvent swing(String preset) { return arm("golpe_", preset); }
+    public static SoundEvent impact(String preset) { return arm("impacto_", preset); }
+    private static SoundEvent arm(String kind, String preset) {
+        String id = preset.substring(preset.indexOf(':') + 1);
+        return ARMS.getOrDefault(kind + id, ARMS.get(kind + "espada_viagem")).get();
+    }
+
     /** Vozes sem palavras (gen_sounds.py): uma frase = um grupo de 2 a 4 sílabas. "_q" sobe no fim (pergunta). */
     public static final String[] VOICES = {"hale", "tess", "tessa", "grave", "media", "aguda"};
 

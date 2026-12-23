@@ -67,18 +67,21 @@ public final class Gestures {
         DustParticleOptions dust(float size) { return new DustParticleOptions(new Vector3f((color >> 16 & 255) / 255f, (color >> 8 & 255) / 255f, (color & 255) / 255f), size); }
     }
 
+    /** Marfim, âmbar terroso e violeta: azul, vermelho e âmbar vivo são dos sinais do inimigo ({@code Telegraph}). */
     private static final Map<Arms.Art, Move> MOVES = Map.of(
-            Arms.Art.MERGULHO, new Move("dentes_vau_g", 5, 11, 0x96CED6),
-            Arms.Art.REVERBERACAO, new Move("decima_batida_g", 14, 24, 0xE2AA5C),
-            Arms.Art.REFRACAO, new Move("farol_submerso_g", 9, 16, 0x7AE2DC),
-            Arms.Art.OUTRA_MARGEM, new Move("horizonte_partido_g", 6, 20, 0xC496F0),
-            Arms.Art.LUZ_DE_GUARDA, new Move("fio_vigilia_g", 3, 14, 0xFFE296),
-            Arms.Art.COMPORTA, new Move("costela_acude_g", 10, 18, 0x78B0CE),
-            Arms.Art.ANEL_MUDO, new Move("lua_cobre_g", 7, 20, 0xE88E60),
-            Arms.Art.MOLDE_PARTIDO, new Move("punhos_fundidor_g", 8, 14, 0xFF8A46));
+            Arms.Art.MERGULHO, new Move("dentes_vau_g", 4, 14, 0xE8E0C8),
+            Arms.Art.REVERBERACAO, new Move("decima_batida_g", 12, 25, 0xB89A78),
+            Arms.Art.REFRACAO, new Move("farol_submerso_g", 7, 17, 0xF0E6BE),
+            Arms.Art.OUTRA_MARGEM, new Move("horizonte_partido_g", 6, 16, 0xC496F0),
+            Arms.Art.LUZ_DE_GUARDA, new Move("fio_vigilia_g", 3, 16, 0xFFF0CC),
+            Arms.Art.COMPORTA, new Move("costela_acude_g", 10, 18, 0xDCD0B2),
+            Arms.Art.ANEL_MUDO, new Move("lua_cobre_g", 7, 20, 0xC08468),
+            Arms.Art.MOLDE_PARTIDO, new Move("punhos_fundidor_g", 8, 14, 0xD8A070));
 
-    /** Luz de guarda: até quando a lâmina apara, com e sem Energia, e o tick do contato da resposta. */
-    private static final int GUARD = 13, LIGHT = 54, ANSWER = 5, ANSWER_END = 10;
+    /** Luz de guarda: último tick em que a lâmina apara, com e sem Energia, e o tick do contato da resposta. */
+    private static final int GUARD = 6, LIGHT = 54, ANSWER = 5, ANSWER_END = 10;
+    /** Eco da batida e volta da onda, contados do contato. */
+    private static final int ECHO = 10, RETURN = 8, SWEEP = 4;
 
     private static final class Run {
         final Arms.Profile arm;
@@ -89,6 +92,11 @@ public final class Gestures {
         /** Lugar e direção do começo: o corpo não vira durante o gesto, então o golpe também não. */
         final Vec3 from, dir;
         final Set<Integer> struck = new HashSet<>();
+        /** Mergulho: 1 pela direita, −1 pela esquerda. Molde Partido: veio logo depois do terceiro golpe. */
+        int side = 1;
+        boolean chained;
+        /** Direção travada no disparo (Refração) e o lugar do primeiro arco (Outra Margem). */
+        Vec3 aim, at;
         int answer = -1;
 
         Run(ServerPlayer sp, Arms.Profile arm, Move move, boolean power) {
@@ -125,7 +133,7 @@ public final class Gestures {
     }
 
     // ------------------------------------------------------------------ começo
-    static void use(ServerPlayer sp, Arms.Profile arm, boolean channel) {
+    static void use(ServerPlayer sp, Arms.Profile arm, boolean channel, int side) {
         Move m = MOVES.get(arm.art());
         if (m == null || com.ohm.campaign.Talk.busy(sp) || Arms.scripted(sp)) return;
         if (now(sp) < readyAt.getOrDefault(sp.getUUID(), 0)) return;
@@ -134,11 +142,15 @@ public final class Gestures {
         channel &= arm.power() != null; // arma de treino: segurar é o mesmo que tocar
         boolean power = channel && Energy.spend(sp, Energy.CHANNEL);
         if (channel && !power) Journey.say(sp, 1, "", "ohm.dica.sem_energia.gesto"); // sai a técnica do corpo, avisada
+        boolean chained = Vigor.finished(sp); // antes de a animação do G encerrar o terceiro golpe
         Vigor.spend(sp, arm.costs().art());
         readyAt.put(sp.getUUID(), now(sp) + arm.costs().cool());
-        runs.put(sp.getUUID(), new Run(sp, arm, m, power));
+        Run r = new Run(sp, arm, m, power);
+        r.side = side < 0 ? -1 : 1;
+        r.chained = chained;
+        runs.put(sp.getUUID(), r);
         PacketDistributor.sendToPlayer(sp, new Payloads.Cine("espera:" + arm.costs().cool()));
-        EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/" + m.clip, "SWORD_AUTO3");
+        EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/" + m.clip + (r.side < 0 && arm.art() == Arms.Art.MERGULHO ? "_esq" : ""), "SWORD_AUTO3");
         sound(sp.serverLevel(), sp.position(), SoundEvents.ARMOR_EQUIP_IRON.value(), 0.8f, 0.9f);
         if (power) sound(sp.serverLevel(), sp.position(), OhmSounds.RESONANCE_CHARGE.get(), 0.9f, 0.8f);
     }
@@ -201,10 +213,9 @@ public final class Gestures {
                 if (t == hit + 4 && r.power) interval(sp, r, sp.position());
             }
             case REVERBERACAO -> { if (t == hit) slam(sp, lvl, r); }
-            case REFRACAO -> { if (t == hit) refract(sp, lvl, r); }
+            case REFRACAO -> refract(sp, lvl, r, t - hit);
             case OUTRA_MARGEM -> {
-                if (t == hit) { shore(sp, lvl, r, 6f, 12, 3.6, true); announce(sp, r); }
-                if (t == hit + 10) { r.struck.clear(); back(sp, lvl, r); }
+                if (t == hit) { r.at = sp.position(); shore(sp, lvl, r); }
             }
             case LUZ_DE_GUARDA -> guardTick(sp, lvl, r, t);
             case COMPORTA -> { if (t == hit) gate(sp, lvl, r); }
@@ -215,12 +226,15 @@ public final class Gestures {
     }
 
     // ------------------------------------------------------------------ Dentes do Vau
-    /** O corpo passa rente: fere uma vez quem estiver no caminho, e termina do outro lado. */
+    /** O corpo passa baixo pelo flanco escolhido e as lâminas se cruzam na saída: fere uma vez quem estiver ao lado do caminho. */
     private static void dive(ServerPlayer sp, ServerLevel lvl, Run r) {
-        if (r.struck.isEmpty()) sound(lvl, sp.position(), OhmSounds.CLAW_WHOOSH.get(), 0.9f, 1.6f);
+        if (r.struck.isEmpty()) sound(lvl, sp.position(), OhmSounds.swing(r.arm.preset()), 0.9f, 0.8f);
         Vec3 c = sp.position().add(0, 0.7, 0);
-        put(lvl, r.move.dust(1f), c, 4, 0.25);
-        for (LivingEntity e : near(sp, c, 1.7)) if (once(r, e)) wound(sp, r, e, 5f, 10, r.right(), 0.15);
+        put(lvl, r.move.dust(0.9f), c, 3, 0.25);
+        for (LivingEntity e : near(sp, c, 1.7)) if (sp.hasLineOfSight(e) && once(r, e)) {
+            wound(sp, r, e, 5f, 10, r.right().scale(-r.side), 0.15);
+            sound(lvl, e.position(), OhmSounds.BLADES_CROSS.get(), 1f, 1f); // o metal cruzado só soa no acerto
+        }
     }
 
     /** Intervalo: a distância atravessada se fecha de uma vez, e tudo o que ainda está nela é ferido. */
@@ -236,76 +250,133 @@ public final class Gestures {
     }
 
     // ------------------------------------------------------------------ Décima Batida
-    /** A queda fere em volta do ponto do martelo; o chão responde no mesmo lugar. Com Energia responde duas vezes, mais largo. */
+    /**
+     * A cabeça do martelo fere no chão, e {@link #ECHO} ticks depois um anel de pó se fecha no mesmo solo: 65% e 35% do dano.
+     * O eco não segue ninguém. Com Energia, um segundo eco vem mais largo.
+     */
     private static void slam(ServerPlayer sp, ServerLevel lvl, Run r) {
         Vec3 at = ground(lvl, sp.position().add(r.dir.scale(1.7)));
-        quake(sp, lvl, r, at, 2.4, 9f, 30);
+        quake(sp, lvl, r, at, 2.4, 9.1f, 28, false);
         for (int n = 1; n <= (r.power ? 2 : 1); n++) {
-            double wide = r.power ? 2.4 + n * 0.9 : 2.4;
-            int due = n * 16;
-            for (int k = 10; k >= 2; k -= 2) later(sp, due - k, (p, l) -> circle(l, r.move.dust(0.9f), at, wide));
-            later(sp, due, (p, l) -> quake(p, l, r, at, wide, r.power ? 5f : 4f, 16));
+            double wide = n == 1 ? 2.4 : 3.4;
+            int due = n * ECHO;
+            for (int k = ECHO - 1; k >= 1; k -= 2) { // o anel anda para dentro: diz onde e quando
+                double w = 0.5 + (wide - 0.5) * k / (ECHO - 1);
+                later(sp, due - k, (p, l) -> { circle(l, r.move.dust(1f), at, w); circle(l, r.move.dust(0.6f), at, wide); });
+            }
+            later(sp, due, (p, l) -> quake(p, l, r, at, wide, 4.9f, 14, true));
         }
     }
 
-    private static void quake(ServerPlayer sp, ServerLevel lvl, Run r, Vec3 at, double wide, float damage, float posture) {
-        sound(lvl, at, OhmSounds.GROUND_SLAM.get(), 1f, damage > 6 ? 0.9f : 1.25f);
-        circle(lvl, r.move.dust(1.5f), at, wide);
-        put(lvl, ParticleTypes.CLOUD, at.add(0, 0.1, 0), 12, wide / 3);
+    private static void quake(ServerPlayer sp, ServerLevel lvl, Run r, Vec3 at, double wide, float damage, float posture, boolean echo) {
+        if (echo) sound(lvl, at, OhmSounds.HAMMER_ECHO.get(), 1.1f, 1f);
+        else {
+            sound(lvl, at, OhmSounds.GROUND_SLAM.get(), 1f, 0.8f);
+            circle(lvl, r.move.dust(1.5f), at, wide);
+        }
+        put(lvl, ParticleTypes.CLOUD, at.add(0, 0.1, 0), echo ? 6 : 12, echo ? 0.3 : wide / 3);
         for (LivingEntity e : near(sp, at, wide + 1)) {
             if (flat(e.position().subtract(at)).length() > wide + e.getBbWidth() / 2 || Math.abs(e.getY() - at.y) > 1.6) continue;
-            wound(sp, r, e, damage, posture, flat(e.position().subtract(at)), 0.35);
+            wound(sp, r, e, damage, posture, flat(e.position().subtract(at)), echo ? 0 : 0.35);
         }
     }
 
     // ------------------------------------------------------------------ Farol Submerso
-    /** A ponta de luz segue depois da de metal, em linha. Com Energia ela se abre em três e mostra quem foi tocado. */
-    private static void refract(ServerPlayer sp, ServerLevel lvl, Run r) {
-        sound(lvl, sp.position(), OhmSounds.CLAW_WHOOSH.get(), 1f, 1.4f);
-        sound(lvl, sp.position(), SoundEvents.AMETHYST_BLOCK_RESONATE, 0.9f, 1.5f);
-        ray(sp, lvl, r, r.dir, 7, 7f, 16);
-        if (r.power) for (double a : new double[] {-0.32, 0.32}) ray(sp, lvl, r, turn(r.dir, a), 6, 4f, 10);
+    /** Ponta da haste, contada do olho no braço estendido, e o quanto a luz passa dela. */
+    private static final double TIP = 2.7, EXTRA = 1.5;
+
+    /**
+     * A fita estica e uma ponta translúcida cresce em linha por 1,5 bloco além do metal, em três ticks. A direção trava no
+     * disparo e a luz para no primeiro obstáculo. Depois recolhe pela haste. Com Energia ela se abre em três e marca quem tocou.
+     */
+    private static void refract(ServerPlayer sp, ServerLevel lvl, Run r, int step) {
+        if (step < 0) return;
+        if (step == 0) {
+            double pitch = Math.max(-0.4, Math.min(0.3, sp.getLookAngle().y));
+            r.aim = r.dir.add(0, pitch, 0).normalize();
+            sound(lvl, sp.position(), OhmSounds.swing(r.arm.preset()), 1f, 0.9f);
+            sound(lvl, sp.position(), OhmSounds.LENS_BEAM.get(), 0.9f, r.power ? 0.85f : 1f);
+        }
+        Vec3 side = new Vec3(0, r.aim.y, 0);
+        if (step <= 2) {
+            double reach = TIP + EXTRA * (step + 1) / 3;
+            ray(sp, lvl, r, r.aim, reach, 8f, 16);
+            if (r.power) for (double a : new double[] {-0.32, 0.32}) ray(sp, lvl, r, turn(flat(r.aim), a).add(side).normalize(), reach, 4f, 10);
+        } else if (step <= 8) { // a luz recolhe
+            Vec3 a = eyes(sp), b = stop(sp, lvl, a, a.add(r.aim.scale(TIP + EXTRA * (8 - step) / 6)));
+            put(lvl, r.move.dust(0.8f), b, 2, 0.04);
+        }
     }
 
-    private static void ray(ServerPlayer sp, ServerLevel lvl, Run r, Vec3 flatDir, double reach, float damage, float posture) {
-        double pitch = Math.max(-0.4, Math.min(0.3, sp.getLookAngle().y));
-        Vec3 dir = flatDir.add(0, pitch, 0).normalize(), a = sp.getEyePosition().add(0, -0.35, 0);
-        Vec3 b = lvl.clip(new ClipContext(a, a.add(dir.scale(reach)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, sp)).getLocation();
-        line(lvl, r.move.dust(1.1f), a.add(dir.scale(1.2)), b, 0.03);
-        put(lvl, ParticleTypes.END_ROD, b, 6, 0.1);
-        for (LivingEntity e : near(sp, a.add(b).scale(0.5), a.distanceTo(b) / 2 + 1.5)) {
-            if (off(e, a, b) > 0.55 + e.getBbWidth() / 2 || !once(r, e)) continue;
-            wound(sp, r, e, damage, posture, r.dir, 0.5);
-            if (e.distanceTo(sp) > reach * 0.6 && e instanceof Poised p) p.interrupt(); // no fim da haste a ponta segura os leves
+    private static Vec3 eyes(ServerPlayer sp) { return sp.getEyePosition().add(0, -0.35, 0); }
+    private static Vec3 stop(ServerPlayer sp, ServerLevel lvl, Vec3 a, Vec3 b) {
+        return lvl.clip(new ClipContext(a, b, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, sp)).getLocation();
+    }
+
+    private static void ray(ServerPlayer sp, ServerLevel lvl, Run r, Vec3 dir, double reach, float damage, float posture) {
+        Vec3 a = eyes(sp), b = stop(sp, lvl, a, a.add(dir.scale(reach)));
+        double len = a.distanceTo(b);
+        if (len > 1.2) line(lvl, r.move.dust(1f), a.add(dir.scale(1.2)), b, 0.03);
+        put(lvl, ParticleTypes.END_ROD, b, 2, 0.05);
+        for (LivingEntity e : near(sp, a.add(b).scale(0.5), len / 2 + 1.5)) {
+            if (off(e, a, b) > 0.5 + e.getBbWidth() / 2 || !once(r, e)) continue;
+            boolean tip = e.getBoundingBox().getCenter().distanceTo(a) - e.getBbWidth() / 2 > TIP - 0.6;
+            wound(sp, r, e, damage, posture, r.dir, 0.4);
+            if (tip && e instanceof Poised p) p.interrupt(); // só a ponta segura os leves
             if (r.power) e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 100, 0, false, false));
         }
     }
 
     // ------------------------------------------------------------------ Horizonte Partido
-    private static void shore(ServerPlayer sp, ServerLevel lvl, Run r, float damage, float posture, double reach, boolean leftToRight) {
-        sound(lvl, sp.position(), OhmSounds.CLAW_WHOOSH.get(), 1f, leftToRight ? 1.5f : 1.2f);
-        arc(lvl, r.move.dust(1.2f), sp.position().add(0, 1, 0), r.dir, reach - 0.6, 1.25);
-        for (LivingEntity e : near(sp, sp.position(), reach + 1)) {
-            Vec3 to = flat(e.position().subtract(sp.position()));
-            double gap = to.length() - e.getBbWidth() / 2;
-            if (gap > reach || Math.abs(e.getY() - sp.getY()) > 2.5 || gap > 0.6 && to.normalize().dot(r.dir) < 0.25 || !sp.hasLineOfSight(e) || !once(r, e)) continue;
-            wound(sp, r, e, damage, posture, r.right().scale(leftToRight ? 1 : -1), 0.25);
+    private static final double SHORE = 3.6, HALF = 1.25;
+
+    /**
+     * O arco sai com o corpo avançando. {@link #RETURN} ticks depois só a lâmina de luz volta, pelo mesmo arco, no lugar em que
+     * ele foi desenhado: não segue o jogador nem o alvo. Com Energia ela volta ao ponto de partida ({@link #back}).
+     */
+    private static void shore(ServerPlayer sp, ServerLevel lvl, Run r) {
+        Vec3 at = r.at.add(0, 1, 0);
+        sound(lvl, at, OhmSounds.swing(r.arm.preset()), 1f, 0.9f);
+        arc(lvl, r.move.dust(1.2f), at, r.dir, SHORE - 0.6, HALF);
+        for (LivingEntity e : near(sp, r.at, SHORE + 1)) if (inArc(e, r, -HALF - 0.15, HALF + 0.15) && sp.hasLineOfSight(e)) wound(sp, r, e, 6f, 12, r.right(), 0.2);
+        if (r.power) {
+            for (int k = 2; k < RETURN; k += 2) later(sp, k, (p, l) -> circle(l, r.move.dust(0.9f), r.from.add(0, 0.1, 0), 4));
+            later(sp, RETURN + 2, (p, l) -> back(p, l, r));
+            return;
+        }
+        for (int k = 2; k < RETURN; k += 2) later(sp, k, (p, l) -> arc(l, r.move.dust(0.6f), at, r.dir, SHORE - 0.6, HALF)); // o arco espera, fino
+        later(sp, RETURN, (p, l) -> sound(l, at, OhmSounds.WAVE_BACK.get(), 1f, 1f));
+        Set<Integer> hit = new HashSet<>();
+        for (int k = 0; k < SWEEP; k++) {
+            double b = HALF - k * 2 * HALF / SWEEP, a = b - 2 * HALF / SWEEP;
+            later(sp, RETURN + k, (p, l) -> {
+                for (double x = a; x <= b; x += 0.12) for (double d = 1.4; d <= SHORE - 0.4; d += 0.6) put(l, r.move.dust(1.1f), at.add(turn(r.dir, x).scale(d)), 1, 0.03);
+                for (LivingEntity e : near(p, r.at, SHORE + 1)) if (inArc(e, r, a - 0.12, b + 0.12) && !hit.contains(e.getId()) && seen(l, at, e)) {
+                    hit.add(e.getId());
+                    wound(p, r, e, 5f, 12, r.right().scale(-1), 0.2);
+                }
+            });
         }
     }
 
-    /** Entre a ida e a volta, o arco fica desenhado onde o corte vai passar outra vez. */
-    private static void announce(ServerPlayer sp, Run r) {
-        for (int k = 2; k <= 8; k += 3) later(sp, k, (p, l) -> {
-            if (r.power) circle(l, r.move.dust(0.9f), r.from.add(0, 0.1, 0), 4);
-            else arc(l, r.move.dust(0.7f), p.position().add(0, 1, 0), r.dir, 3, 1.25);
-        });
+    /** Dentro do setor do arco parado, entre dois ângulos contados da direção do gesto (positivo = direita). */
+    private static boolean inArc(LivingEntity e, Run r, double a, double b) {
+        Vec3 to = flat(e.position().subtract(r.at));
+        double gap = to.length() - e.getBbWidth() / 2;
+        if (gap > SHORE || Math.abs(e.getY() - r.at.y) > 2.5) return false;
+        double w = Math.atan2(to.dot(r.right()), to.dot(r.dir)), half = Math.atan2(e.getBbWidth() / 2, Math.max(0.3, to.length()));
+        return w + half >= a && w - half <= b;
     }
 
-    /** O corte volta. Com Energia, volta ao ponto de partida: fecha um círculo em volta de onde o gesto começou. */
+    /** Nenhum bloco entre o ponto e o meio da criatura. */
+    private static boolean seen(ServerLevel lvl, Vec3 from, LivingEntity e) {
+        return lvl.clip(new ClipContext(from, e.getBoundingBox().getCenter(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, e)).getType() == net.minecraft.world.phys.HitResult.Type.MISS;
+    }
+
+    /** Ponto de retorno: a onda fecha um círculo em volta de onde o gesto começou. */
     private static void back(ServerPlayer sp, ServerLevel lvl, Run r) {
-        if (!r.power) { shore(sp, lvl, r, 5f, 12, 3.6, false); return; }
         Vec3 at = r.from;
-        sound(lvl, at, OhmSounds.RESONANCE_CUT.get(), 1f, 1.1f);
+        sound(lvl, at, OhmSounds.WAVE_BACK.get(), 1.1f, 0.8f);
         circle(lvl, r.move.dust(1.5f), at.add(0, 0.9, 0), 4);
         circle(lvl, r.move.dust(1.2f), at.add(0, 0.9, 0), 2.4);
         for (LivingEntity e : near(sp, at, 5)) {
@@ -317,12 +388,12 @@ public final class Gestures {
 
     // ------------------------------------------------------------------ Fio da Vigília
     /**
-     * Este golpe para na lâmina? Sem Energia, só o golpe comum de frente. Com Energia a luz fica acesa depois do gesto e
-     * segura também o azul. O vermelho e o de área nunca param aqui. Chamado por {@link Strikes#resolve}.
+     * Este golpe para na lâmina? Só um golpe comum, de frente, em quatro ticks. Com Energia a luz fica acesa depois do gesto
+     * e espera mais. O azul continua pedindo o aparo do jogador (doc 024); o vermelho e o de área nunca param aqui. Chamado por {@link Strikes#resolve}.
      */
     static boolean guards(ServerPlayer sp, LivingEntity attacker, boolean blue) {
         Run r = runs.get(sp.getUUID());
-        if (r == null || !r.guard() || r.answer >= 0 || blue && !r.power) return false;
+        if (r == null || !r.guard() || r.answer >= 0 || blue) return false;
         int t = now(sp) - r.start;
         if (t < r.move.hit || t > (r.power ? LIGHT : GUARD) || !r.arm.is(sp.getMainHandItem()) || !Strikes.facing(sp, attacker)) return false;
         if (!r.holds(t) && Arms.scripted(sp)) return false; // o corpo já está em outro gesto
@@ -341,8 +412,9 @@ public final class Gestures {
     }
 
     private static void guardTick(ServerPlayer sp, ServerLevel lvl, Run r, int t) {
+        if (r.answer < 0 && !r.power && t == GUARD + 1) Vigor.expose(sp, r.move.free - GUARD); // errou: o flanco fica aberto e a guarda não segura
         if (r.answer < 0) {
-            if (t >= r.move.hit && t <= (r.power ? LIGHT : GUARD) && t % (r.power ? 3 : 2) == 0) { // a luz na frente do corpo dura exatamente o que a guarda dura
+            if (t >= r.move.hit && t <= (r.power ? LIGHT : GUARD) && (!r.power || t % 3 == 0)) { // a luz na frente do corpo dura exatamente o que a guarda dura
                 Vec3 f = Vec3.directionFromRotation(0, sp.getYRot()), c = sp.position().add(f.scale(0.75));
                 for (double h = 0.4; h <= 1.9; h += r.power ? 0.25 : 0.4) put(lvl, r.move.dust(r.power ? 1.1f : 0.8f), c.add(0, h, 0), 1, r.power ? 0.22 : 0.05);
             }
@@ -351,7 +423,7 @@ public final class Gestures {
         if (t != r.answer + ANSWER) return;
         Vec3 look = Vec3.directionFromRotation(0, sp.getYRot());
         double reach = r.power ? 4.8 : 3.4;
-        sound(lvl, sp.position(), OhmSounds.CLAW_WHOOSH.get(), 1f, 1.3f);
+        sound(lvl, sp.position(), OhmSounds.swing(r.arm.preset()), 1f, 1.1f);
         if (r.power) sound(lvl, sp.position(), OhmSounds.RESONANCE_CUT.get(), 0.9f, 1.4f);
         arc(lvl, r.move.dust(1.3f), sp.position().add(0, 1, 0), look, reach - 0.8, 0.8);
         for (LivingEntity e : near(sp, sp.position(), reach + 1)) {
@@ -370,7 +442,8 @@ public final class Gestures {
         sound(lvl, a, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 0.9f, 0.8f);
         band(lvl, r, a, ParticleTypes.SPLASH, 6);
         for (LivingEntity e : inBand(sp, r, a)) {
-            wound(sp, r, e, 6f, 24, r.dir, 0);
+            boolean heavy = e instanceof Devorador || e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) >= 0.8;
+            wound(sp, r, e, 6f, heavy ? 36 : 20, r.dir, 0); // quem não sai do lugar paga em postura
             aside(e, r, a, 0.85);
         }
         if (r.power) for (int k = 5; k <= 60; k += 5) later(sp, k, (p, l) -> {
@@ -411,16 +484,17 @@ public final class Gestures {
     }
 
     // ------------------------------------------------------------------ Lua de Cobre
-    /** Uma volta inteira afasta quem está perto. Com Energia o anel fica: dentro dele o golpe comum em preparo se cala. */
+    /** A foice gira pela borda do grupo e recolhe os leves; o centro é fraco e a volta acaba com a ponta baixa. Com Energia o anel fica: dentro dele o golpe comum em preparo se cala. */
     private static void ring(ServerPlayer sp, ServerLevel lvl, Run r, int step) {
         Vec3 c = sp.position();
         double turnAt = step / 6.0 * Math.PI * 2;
         for (int i = 0; i < 6; i++) put(lvl, r.move.dust(1.2f), c.add(turn(r.dir, turnAt + i * 0.17).scale(2.8)).add(0, 0.9, 0), 1, 0.04);
-        if (step == 0) sound(lvl, c, OhmSounds.CLAW_WHOOSH.get(), 1f, 0.9f);
+        if (step == 0) sound(lvl, c, OhmSounds.swing(r.arm.preset()), 1f, 0.85f);
         for (LivingEntity e : near(sp, c, 4.2)) {
             Vec3 to = flat(e.position().subtract(c));
-            if (to.length() - e.getBbWidth() / 2 > 3.2 || Math.abs(e.getY() - c.y) > 2 || !once(r, e)) continue;
-            wound(sp, r, e, 6f, 14, to, 0.9);
+            if (to.length() - e.getBbWidth() / 2 > 3.2 || Math.abs(e.getY() - c.y) > 2 || !sp.hasLineOfSight(e) || !once(r, e)) continue;
+            boolean edge = to.length() > 1.7; // quem está colado ao cabo mal sente
+            wound(sp, r, e, edge ? 7f : 3f, edge ? 18 : 6, to.scale(-1), edge ? 0.25 + 0.16 * to.length() : 0); // a resistência do chefe anula o puxão
         }
         if (step != 5 || !r.power) return;
         sound(lvl, c, OhmSounds.PULSE_MUFFLED.get(), 1f, 0.7f);
@@ -436,17 +510,20 @@ public final class Gestures {
     }
 
     // ------------------------------------------------------------------ Punhos do Fundidor
-    /** As duas mãos juntas: pouca ferida, muita postura. Com Energia o golpe assenta como metal quente e parte logo depois. */
+    /**
+     * Os punhos vêm de lados opostos num choque só: pouca ferida, uma cobrança, alcance mínimo. A postura cheia só sai logo
+     * depois do terceiro golpe da sequência. Com Energia o golpe assenta como metal quente e parte logo depois.
+     */
     private static void mould(ServerPlayer sp, ServerLevel lvl, Run r) {
         Vec3 at = sp.position().add(r.dir.scale(1.4)).add(0, 1.1, 0);
-        sound(lvl, at, SoundEvents.ANVIL_LAND, 0.5f, 1.3f);
-        put(lvl, ParticleTypes.LAVA, at, 4, 0.2);
+        sound(lvl, at, OhmSounds.swing(r.arm.preset()), 1f, 0.7f);
+        if (r.chained) { sound(lvl, at, SoundEvents.ANVIL_LAND, 0.5f, 1.3f); put(lvl, ParticleTypes.LAVA, at, 6, 0.2); }
         put(lvl, r.move.dust(1.3f), at, 14, 0.35);
         for (LivingEntity e : near(sp, sp.position(), 3.6)) {
             Vec3 to = flat(e.position().subtract(sp.position()));
             double gap = to.length() - e.getBbWidth() / 2;
-            if (gap > 2.5 || Math.abs(e.getY() - sp.getY()) > 2 || gap > 0.5 && to.normalize().dot(r.dir) < 0.6 || !sp.hasLineOfSight(e)) continue;
-            wound(sp, r, e, 5f, 40, r.dir, 0.3);
+            if (gap > 1.9 || Math.abs(e.getY() - sp.getY()) > 2 || gap > 0.5 && to.normalize().dot(r.dir) < 0.6 || !sp.hasLineOfSight(e)) continue;
+            wound(sp, r, e, 5f, r.chained ? 45 : 20, r.dir, 0.3);
             if (!r.power) continue;
             for (int k = 3; k <= 12; k += 3) later(sp, k, (p, l) -> { if (e.isAlive()) put(l, r.move.dust(1f), e.getBoundingBox().getCenter(), 5, 0.3); });
             later(sp, 15, (p, l) -> {
@@ -464,7 +541,9 @@ public final class Gestures {
     private static boolean once(Run r, LivingEntity e) { return r.struck.add(e.getId()); }
 
     private static void wound(ServerPlayer sp, Run r, LivingEntity e, float damage, float posture, Vec3 away, double push) {
+        e.invulnerableTime = 0; // o gesto já fere uma vez por contato: a folga do jogo engoliria o eco
         if (Technique.art(sp, e, damage) && push > 0) shove(e, away, push);
+        sound(sp.serverLevel(), e.position(), OhmSounds.impact(r.arm.preset()), 0.9f, 1f);
         if (e instanceof Poised p) p.addPosture(posture);
         put(sp.serverLevel(), ParticleTypes.CRIT, e.getBoundingBox().getCenter(), 8, 0.3);
     }

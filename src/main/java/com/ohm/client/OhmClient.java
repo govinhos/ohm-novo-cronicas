@@ -45,6 +45,12 @@ public final class OhmClient {
         return techHeld > 0 ? Math.min(1f, techHeld / (float) CHANNEL_TICKS) : 0f;
     }
 
+    /** Lado para onde o jogador está andando, para a técnica que escolhe o flanco: 2 esquerda, 4 direita. */
+    private static int flank(Minecraft mc) {
+        float side = mc.player.input.leftImpulse;
+        return side > 0.01f ? 2 : side < -0.01f ? 4 : 0;
+    }
+
     public static final KeyMapping TECHNIQUE = new KeyMapping("ohm.tecla.tecnica", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, "ohm.tecla.categoria");
     /** Beber uma dose do estojo (0.6.3, doc 009); remapeável. */
     public static final KeyMapping DRINK = new KeyMapping("ohm.tecla.pocao", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, "ohm.tecla.categoria");
@@ -104,11 +110,11 @@ public final class OhmClient {
             boolean free = !Cinema.active() && mc.screen == null && !InputGate.locked();
             if (TECHNIQUE.isDown() && free) {
                 if (techHeld >= 0 && ++techHeld == CHANNEL_TICKS) {
-                    PacketDistributor.sendToServer(new Payloads.Action("technique", 1));
+                    PacketDistributor.sendToServer(new Payloads.Action("technique", 1 | flank(mc)));
                     techHeld = -1; // consumido: só volta após soltar
                 }
             } else {
-                if (techHeld > 0 && free) PacketDistributor.sendToServer(new Payloads.Action("technique", 0));
+                if (techHeld > 0 && free) PacketDistributor.sendToServer(new Payloads.Action("technique", flank(mc)));
                 techHeld = 0;
             }
             while (DRINK.consumeClick()) {

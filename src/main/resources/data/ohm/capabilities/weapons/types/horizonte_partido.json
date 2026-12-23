@@ -40,5 +40,7 @@
   "styles": {
     "default": "two_hand",
     "cases": []
-  }
+  },
+  "swing_sound": "ohm:golpe_horizonte_partido",
+  "hit_sound": "ohm:impacto_horizonte_partido"
 }
