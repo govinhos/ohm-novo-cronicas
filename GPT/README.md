@@ -1,6 +1,6 @@
 # OHM — Direção narrativa e artística
 
-**Última versão no ramo: 0.10.1.** GPT, comece pelo [estado da 0.10.1](08-REVISOES/ESTADO-0.10.1.md) e depois pelo [da 0.10.0](08-REVISOES/ESTADO-0.10.0.md).
+**Última versão no ramo: 0.10.2.** GPT, comece pelo [estado da 0.10.2](08-REVISOES/ESTADO-0.10.2.md) e depois pelo [da 0.10.1](08-REVISOES/ESTADO-0.10.1.md).
 
 **Prioridade atual · [024 — OHM 0.10.0 · Identidade das armas, magia e primeira escolha em Havenfall](09-DECISOES-APROVADAS/024/README.md)**  
 Claude, comece pelo prompt. Use as skills do projeto. Não rode testes automáticos.
