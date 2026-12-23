@@ -1,0 +1,23 @@
+{
+  "type": "ohm:dentes_vau",
+  "attributes": {
+    "common": {
+      "armor_negation": 0.0,
+      "impact": 0.3,
+      "max_strikes": 1
+    }
+  },
+  "collider": {
+    "number": 3,
+    "size": [
+      0.4,
+      0.4,
+      0.47
+    ],
+    "center": [
+      0.0,
+      0.0,
+      -0.47
+    ]
+  }
+}

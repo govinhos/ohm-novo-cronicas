@@ -512,8 +512,8 @@ public final class OhmHud {
             String nm = held.getHoverName().getString(), tq = key + " \u00B7 " + Component.translatable(arm.art().key()).getString();
             int right = w - 14;
             int up = ty - 15;
-            if (arm.art().power() != null) { // 0.10.0: o que a arma faz com Energia, segurando a mesma tecla
-                String pw = Component.translatable("ohm.arma.segurar", key, Component.translatable(arm.art().power())).getString();
+            if (arm.power() != null) { // 0.10.0: o que a arma faz com Energia, segurando a mesma tecla
+                String pw = Component.translatable("ohm.arma.segurar", key, Component.translatable(arm.power())).getString();
                 g.drawString(font, pw, right - font.width(pw), up, Subtitles.alpha(AETHR, a), true);
                 up -= 10;
             }

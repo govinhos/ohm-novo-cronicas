@@ -96,10 +96,24 @@ public final class Arms {
     public record Profile(String id, Family family, Rarity rarity, Supplier<? extends Item> item, String preset,
                           Stats stats, float posture, Costs costs, Art art, Aid aid) {
         public boolean is(ItemStack s) { return s.is(item.get()); }
+        /** Arma de treino da Guilda: a mecânica central de uma arma rara, sem inscrição e com números menores. */
+        public boolean training() { return rarity == Rarity.COMMON; }
+        /** O que segurar o G faz nesta arma, ou null: sem inscrição não há forma com Energia. */
+        public String power() { return training() ? null : art.power(); }
+        /** Arma que explica esta no guia: a de treino aponta para a original. */
+        public String guide() { for (Profile p : ALL) if (!p.training() && p.art == art) return p.id; return id; }
         /** A técnica gasta cargas da inscrição (senão, só vigor e espera). */
         public boolean charges() { return costs.charges > 0; }
         /** Modelo do item, no lugar em que o jogo já procura: assets/&lt;ns&gt;/models/item/&lt;nome&gt;.json. */
         public ResourceLocation model() { return BuiltInRegistries.ITEM.getKey(item.get()).withPrefix("item/"); }
+    }
+
+    private static final double SOFT = 0.8;
+    private static Profile training(String id, Profile of, Supplier<? extends Item> item) {
+        Stats s = of.stats;
+        Aid a = of.aid;
+        return new Profile(id, of.family, Rarity.COMMON, item, of.preset, new Stats(s.damage * SOFT, s.speed, s.reach, id + "_alcance"), (float) (of.posture * SOFT), of.costs, of.art,
+                new Aid(a.reach, a.cone, (float) (a.damage * SOFT), a.push, (float) (a.posture * SOFT), a.animations, a.hit));
     }
 
     private static final Aid SWORD_AID = new Aid(3.4, 0.45, 5f, 0.35, 14f, List.of("SWORD_AUTO3", "SWORD_AUTO2", "SWEEPING_EDGE"));
@@ -154,8 +168,17 @@ public final class Arms {
             new Stats(2.4, -1.6, -0.8, "punhos_fundidor_alcance"), 8, new Costs(List.of(6f, 9f, 14f), own("punhos_fundidor", 3), 24, 0, 60, 15), Art.MOLDE_PARTIDO,
             new Aid(2.8, 0.5, 3.5f, 0.5, 20f, aid("punhos_fundidor_3"), 7));
 
+    /**
+     * Armas de treino da Guilda (024, 02-Caminhos): mesmos golpes, G, F e família da arma de origem, com {@link #SOFT} do dano e
+     * da postura e sem a forma com Energia. Modelo e arquivos saem de tools/gen_treino.py. Números de teste.
+     */
+    public static final Profile ADAGAS = training("adagas_treino", DENTES, OhmItems.ADAGAS_TREINO), MARTELO = training("martelo_pratica", BATIDA, OhmItems.MARTELO_PRATICA),
+            MONTANTE = training("montante_treino", COSTELA, OhmItems.MONTANTE_TREINO), LAMINA = training("lamina_treino", HORIZONTE, OhmItems.LAMINA_TREINO),
+            FOICE = training("foice_treino", LUA, OhmItems.FOICE_TREINO), MANOPLAS = training("manoplas_treino", PUNHOS, OhmItems.MANOPLAS_TREINO);
+
     /** Só acrescente no fim. */
-    public static final List<Profile> ALL = List.of(SWORD, LANCE, PRACTICE, DENTES, BATIDA, FAROL, HORIZONTE, VIGILIA, COSTELA, LUA, PUNHOS);
+    public static final List<Profile> ALL = List.of(SWORD, LANCE, PRACTICE, DENTES, BATIDA, FAROL, HORIZONTE, VIGILIA, COSTELA, LUA, PUNHOS,
+            ADAGAS, MARTELO, MONTANTE, LAMINA, FOICE, MANOPLAS);
 
     private Arms() {}
 

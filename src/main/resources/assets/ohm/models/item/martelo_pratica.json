@@ -1,0 +1,8 @@
+{
+  "parent": "ohm:item/decima_batida",
+  "gui_light": "front",
+  "textures": {
+    "0": "ohm:item/martelo_pratica_3d",
+    "particle": "ohm:item/martelo_pratica_3d"
+  }
+}

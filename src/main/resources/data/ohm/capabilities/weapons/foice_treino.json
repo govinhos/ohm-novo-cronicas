@@ -1,0 +1,23 @@
+{
+  "type": "ohm:lua_cobre",
+  "attributes": {
+    "common": {
+      "armor_negation": 0.0,
+      "impact": 1.0,
+      "max_strikes": 4
+    }
+  },
+  "collider": {
+    "number": 3,
+    "size": [
+      0.4,
+      0.9,
+      0.91
+    ],
+    "center": [
+      0.0,
+      0.0,
+      -0.91
+    ]
+  }
+}

@@ -131,6 +131,7 @@ public final class Gestures {
         if (now(sp) < readyAt.getOrDefault(sp.getUUID(), 0)) return;
         float v = EpicFightServer.stamina100(sp);
         if (v >= 0 && v < arm.costs().art()) { Journey.say(sp, 1, "", "ohm.dica.sem_vigor"); return; } // recusado: nada é gasto
+        channel &= arm.power() != null; // arma de treino: segurar é o mesmo que tocar
         boolean power = channel && Energy.spend(sp, Energy.CHANNEL);
         if (channel && !power) Journey.say(sp, 1, "", "ohm.dica.sem_energia.gesto"); // sai a técnica do corpo, avisada
         Vigor.spend(sp, arm.costs().art());
@@ -140,6 +141,14 @@ public final class Gestures {
         EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/" + m.clip, "SWORD_AUTO3");
         sound(sp.serverLevel(), sp.position(), SoundEvents.ARMOR_EQUIP_IRON.value(), 0.8f, 0.9f);
         if (power) sound(sp.serverLevel(), sp.position(), OhmSounds.RESONANCE_CHARGE.get(), 0.9f, 0.8f);
+    }
+
+    /** Esta arma tem um gesto que se pode mostrar parado, sem ferir. */
+    public static boolean shows(Arms.Profile arm) { return arm != null && MOVES.containsKey(arm.art()); }
+
+    /** Só o corpo da técnica (tela de caminhos): nada é gasto, e a animação de técnica não fere por si. */
+    public static void show(ServerPlayer sp, Arms.Profile arm) {
+        if (shows(arm) && !Arms.scripted(sp)) EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/" + MOVES.get(arm.art()).clip);
     }
 
     /** Encerra o gesto e apaga o que ele deixou (fim do exercício, troca pela Arena, saída da sala). */

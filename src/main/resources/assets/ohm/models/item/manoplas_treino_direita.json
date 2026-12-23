@@ -1,0 +1,8 @@
+{
+  "parent": "ohm:item/punhos_fundidor_direita",
+  "gui_light": "front",
+  "textures": {
+    "0": "ohm:item/manoplas_treino_3d",
+    "particle": "ohm:item/manoplas_treino_3d"
+  }
+}

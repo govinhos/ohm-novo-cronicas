@@ -1,0 +1,23 @@
+{
+  "type": "ohm:costela_acude",
+  "attributes": {
+    "common": {
+      "armor_negation": 0.0,
+      "impact": 1.8,
+      "max_strikes": 4
+    }
+  },
+  "collider": {
+    "number": 3,
+    "size": [
+      0.35,
+      0.5,
+      1.03
+    ],
+    "center": [
+      0.0,
+      0.0,
+      -1.03
+    ]
+  }
+}

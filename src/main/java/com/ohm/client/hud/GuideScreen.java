@@ -103,14 +103,14 @@ public final class GuideScreen extends Folio {
 
     // ------------------------------------------------------------------ armas (0.10.0)
     private record Rack(int x, int y, ItemStack stack) {}
-    private static final List<Arms.Profile> SHOWN = Arms.ALL.stream().filter(a -> a != Arms.PRACTICE).toList();
+    private static final List<Arms.Profile> SHOWN = Arms.ALL.stream().filter(a -> !a.training()).toList();
     private static Arms.Profile arm = Arms.DENTES;
     private final List<Rack> racks = new ArrayList<>();
 
     /** Abre direto na arma dada; fechar volta para {@code back}. */
     public static GuideScreen weapon(Screen back, Arms.Profile a) {
         page = Guide.Page.ARMAS;
-        if (a != null && SHOWN.contains(a)) arm = a;
+        if (a != null) for (Arms.Profile p : SHOWN) if (p.id().equals(a.guide())) arm = p; // a de treino abre a página da original
         return new GuideScreen(back);
     }
 
@@ -140,8 +140,8 @@ public final class GuideScreen extends Folio {
         g.drawString(font, Component.literal(key + " \u00B7 ").append(Component.translatable(arm.art().key())), tx, y, GOLD, false);
         y = para(g, Subtitles.keyed(k + ".tecnica"), tx, y + 11, tw, INK);
         y = para(g, arm.charges() ? Component.translatable("ohm.guia.armas.custo.carga") : Component.translatable("ohm.guia.armas.custo.vigor", (int) arm.costs().art()), tx, y, tw, MUTED) + 6;
-        if (arm.art().power() != null) {
-            g.drawString(font, Component.translatable("ohm.arma.segurar", key, Component.translatable(arm.art().power())), tx, y, VIOLET, false);
+        if (arm.power() != null) {
+            g.drawString(font, Component.translatable("ohm.arma.segurar", key, Component.translatable(arm.power())), tx, y, VIOLET, false);
             y = para(g, Subtitles.keyed(k + ".poder"), tx, y + 11, tw, INK);
             y = para(g, Component.translatable("ohm.guia.armas.custo.energia", com.ohm.combat.Energy.CHANNEL), tx, y, tw, MUTED) + 6;
         }

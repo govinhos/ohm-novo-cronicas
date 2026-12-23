@@ -1,0 +1,22 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "gui_light": "front",
+  "base": {
+    "parent": "ohm:item/adagas_treino_par"
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "ohm:item/adagas_treino_direita"
+    },
+    "thirdperson_lefthand": {
+      "parent": "ohm:item/adagas_treino_direita"
+    },
+    "firstperson_righthand": {
+      "parent": "ohm:item/adagas_treino_direita"
+    },
+    "firstperson_lefthand": {
+      "parent": "ohm:item/adagas_treino_direita"
+    }
+  }
+}
