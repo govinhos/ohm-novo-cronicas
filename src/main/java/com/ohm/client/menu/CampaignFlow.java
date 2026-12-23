@@ -2,6 +2,7 @@ package com.ohm.client.menu;
 
 import com.ohm.OhmMod;
 import com.ohm.client.cinema.Cinema;
+import com.ohm.client.ClientGuild;
 import com.ohm.client.ClientState;
 import com.ohm.net.Payloads;
 import net.minecraft.client.Minecraft;
@@ -47,15 +48,19 @@ import java.nio.file.Path;
  */
 @EventBusSubscriber(modid = OhmMod.MOD_ID, value = Dist.CLIENT)
 public final class CampaignFlow {
-    public enum Mode { NONE, NEW, CONTINUE }
+    public enum Mode { NONE, NEW, CONTINUE, ARENA }
 
     static final String PREFIX = "ohm-campanha";
+    /** 0.9.6: save único da Arena de testes. Nunca é lembrado como campanha. */
+    private static final String ARENA = "ohm-arena";
     private static final int TIMEOUT = 600;
     private static final int CONTINUE_SETTLE = 30, CONTINUE_WAIT_PROLOGUE = 80;
 
     private static Mode mode = Mode.NONE;
     private static int ticksInWorld = -1;
     private static boolean sent;
+    /** Ticks já dentro da sala da Arena. */
+    private static int inRoom;
     private static long veilStart;
     private static long lastWheel;
 
@@ -114,9 +119,44 @@ public final class CampaignFlow {
         });
     }
 
+    /** A opção da Arena só existe para quem desenvolve: basta haver um arquivo config/ohm-dev.txt neste computador. */
+    static boolean dev() {
+        return Files.exists(file().resolveSibling("ohm-dev.txt"));
+    }
+
+    /** Arena de testes: direto para a sala, sem abertura. O mundo é criado na primeira vez e reaproveitado depois. */
+    static void arena(Screen parent) {
+        Minecraft mc = Minecraft.getInstance();
+        begin(Mode.ARENA);
+        if (mc.getLevelSource().levelExists(ARENA)) {
+            mc.createWorldOpenFlows().openWorld(ARENA, () -> {
+                end();
+                mc.setScreen(parent);
+            });
+            return;
+        }
+        LevelSettings settings = new LevelSettings(Component.translatable("ohm.menu.arena").getString(), GameType.SURVIVAL, false, Difficulty.NORMAL, true,
+                new GameRules(), WorldDataConfiguration.DEFAULT);
+        // Mundo plano: ninguém pisa nele, e assim ele nasce depressa.
+        mc.createWorldOpenFlows().createFreshLevel(ARENA, settings, WorldOptions.defaultWithRandomSeed(),
+                registries -> registries.registryOrThrow(net.minecraft.core.registries.Registries.WORLD_PRESET)
+                        .getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), parent);
+    }
+
+    /** Fecha o mundo e volta ao menu do OHM. */
+    public static void toMenu() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null) mc.level.disconnect();
+        mc.disconnect(new net.minecraft.client.gui.screens.GenericMessageScreen(Component.translatable("menu.savingLevel")));
+        mc.setScreen(new OhmTitleScreen());
+    }
+
+    private static String request() { return mode == Mode.ARENA ? "arena_mundo" : "start"; }
+
     private static void begin(Mode m) {
         mode = m;
         ticksInWorld = -1;
+        inRoom = 0;
         sent = false;
         veilStart = System.currentTimeMillis();
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.ARMOR_EQUIP_LEATHER.value(), 1.0f, 0.9f));
@@ -131,10 +171,10 @@ public final class CampaignFlow {
 
     /** Tentar novamente: pede ao servidor a viagem de novo (ele só aceita se ela não abriu). */
     static void retry() {
-        mode = Mode.NEW;
+        if (mode != Mode.ARENA) mode = Mode.NEW;
         ticksInWorld = 0;
         sent = true;
-        PacketDistributor.sendToServer(new Payloads.Action("start", 0));
+        PacketDistributor.sendToServer(new Payloads.Action(request(), 0));
     }
 
     // ------------------------------------------------------------------ prontidão
@@ -148,23 +188,30 @@ public final class CampaignFlow {
             return;
         }
         if (mc.screen instanceof JourneyFailScreen) {
-            if (Cinema.active()) {
+            if (Cinema.active() || mode == Mode.ARENA && ClientGuild.inYard()) {
                 mc.setScreen(null); // a resposta chegou atrasada: segue a abertura
             }
             return;
         }
         ticksInWorld++;
-        if (mode == Mode.NEW && !sent && mc.hasSingleplayerServer()) {
+        if ((mode == Mode.NEW || mode == Mode.ARENA) && !sent && mc.hasSingleplayerServer()) {
             // Sem espera fixa: o pedido sai no primeiro tick com conexão; o servidor monta a cena.
             sent = true;
             OhmMod.LOGGER.info("[OHM] pedindo início da jornada");
-            PacketDistributor.sendToServer(new Payloads.Action("start", 0));
+            PacketDistributor.sendToServer(new Payloads.Action(request(), 0));
         }
         if (Cinema.active()) {
             // A jornada começou: só falta o terreno em volta da câmera carregar. Isso nunca é
             // "falha"; em máquinas lentas pode levar mais, mas a passagem espera por ele.
             if (Cinema.ready() || ticksInWorld > TIMEOUT * 3) {
                 end(); // a passagem assume a tela (preto até o primeiro quadro pronto)
+            }
+            return;
+        }
+        if (mode == Mode.ARENA && ClientGuild.inYard() && ClientState.inCampaign()) {
+            if (mc.level.hasChunk(mc.player.getBlockX() >> 4, mc.player.getBlockZ() >> 4) && ++inRoom >= 10) {
+                end();
+                com.ohm.client.yard.YardScreen.openArsenal();
             }
             return;
         }
@@ -189,7 +236,7 @@ public final class CampaignFlow {
      */
     @SubscribeEvent
     public static void skipExperimentalWarning(ScreenEvent.Opening event) {
-        if (mode != Mode.CONTINUE || !(event.getNewScreen() instanceof net.minecraft.client.gui.screens.BackupConfirmScreen sc)) {
+        if (mode != Mode.CONTINUE && mode != Mode.ARENA || !(event.getNewScreen() instanceof net.minecraft.client.gui.screens.BackupConfirmScreen sc)) {
             return;
         }
         try {
@@ -285,12 +332,13 @@ public final class CampaignFlow {
             g.fill(cx - r * 2, cy - r * 2, cx + r * 2, cy + r * 2, (al << 24) | 0xFFBD56);
         }
         g.fill(cx - 1, cy - 1, cx + 2, cy + 2, 0xFFFFE0A0);
-        Component sub = Component.translatable("ohm.prologo.capitulo.sub");
+        Component sub = Component.translatable(mode == Mode.ARENA ? "ohm.menu.arena" : "ohm.prologo.capitulo.sub");
         int a = (int) (110 * Mth.clamp(t / 1.5f, 0f, 1f));
         if (a > 8) {
             g.drawString(mc.font, sub, (w - mc.font.width(sub)) / 2, cy + 18, (a << 24) | 0xF5E6C3, false);
         }
         g.pose().popPose();
+        if (mode == Mode.ARENA) return; // ninguém viaja para a Arena
         // Rodas e cascos ao longe desde o clique.
         long now = System.currentTimeMillis();
         if (now - lastWheel > 640) {

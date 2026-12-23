@@ -29,3 +29,6 @@ Comece pelo sintoma e localize a menor cadeia de chamadas que o explica. Siga de
 - Dado que muda sinal ou pose vai do servidor ao cliente ao entrar e a cada recarga; arquivo inválido cai no original com aviso no log.
 - `ItemTossEvent` cancelado apaga a pilha: devolva uma cópia e reenvie o inventário ao cliente.
 - Formato novo de save soma o antigo a cada entrada e não o apaga.
+
+## Lição 0.9.6: sala temporária na dimensão da campanha
+- Sintoma: o treino devolvia o jogador ao último chão firme. Causa: `Outland.guard` media a sala do Pátio, a 4000 blocos, como fora do relevo. Regra: todo evento por posição em Eldhollow (limite, gatilho, entrega) pergunta antes `Yard.in(sp)`. Ao criar uma regra dessas, procure os outros `PlayerTickEvent` da dimensão.

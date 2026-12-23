@@ -1362,5 +1362,14 @@
  "ohm.fala.garrick.couro": "Leva este couro. É da Guilda, já rodou muita estrada e não pesa na hora de rolar.",
  "ohm.dica.couro": "Você recebeu o Couro da Estrada. Vista as quatro peças na ficha, em Equipamentos.",
  "ohm.couro.entregue": "Couro da Estrada entregue.",
- "ohm.couro.criador": "Este comando é do modo criador."
+ "ohm.couro.criador": "Este comando é do modo criador.",
+ "ohm.menu.arena": "Arena de testes",
+ "ohm.patio.aba.arsenal": "Arsenal",
+ "ohm.arsenal.armas": "Armas",
+ "ohm.arsenal.armaduras": "Armaduras",
+ "ohm.arsenal.encontro": "Escolher inimigo",
+ "ohm.arsenal.tirar": "Tirar armadura",
+ "ohm.arsenal.conjunto.couro_estrada": "Couro da Estrada",
+ "ohm.arena.menu": "Voltar ao menu",
+ "ohm.arena.cedo": "A Arena só abre depois que você acorda na estrada."
 }

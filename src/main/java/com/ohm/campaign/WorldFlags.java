@@ -11,6 +11,8 @@ import net.minecraft.world.level.saveddata.SavedData;
  */
 public final class WorldFlags extends SavedData {
     private boolean bossDefeated;
+    /** 0.9.6: este save é o da Arena (yard/TestWorld), não uma campanha. */
+    private boolean arena;
 
     private static final SavedData.Factory<WorldFlags> FACTORY = new SavedData.Factory<>(WorldFlags::new, WorldFlags::load, null);
 
@@ -21,13 +23,22 @@ public final class WorldFlags extends SavedData {
     private static WorldFlags load(CompoundTag tag, HolderLookup.Provider lookup) {
         WorldFlags f = new WorldFlags();
         f.bossDefeated = tag.getBoolean("devorador_vencido");
+        f.arena = tag.getBoolean("arena");
         return f;
     }
 
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider lookup) {
         tag.putBoolean("devorador_vencido", bossDefeated);
+        if (arena) tag.putBoolean("arena", true);
         return tag;
+    }
+
+    public boolean arena() { return arena; }
+
+    public void setArena() {
+        arena = true;
+        setDirty();
     }
 
     public boolean bossDefeated() {

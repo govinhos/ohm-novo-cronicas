@@ -89,6 +89,8 @@ public final class Yard {
     private static final String FOE = "ohm_patio";
     public static final int COUNTDOWN = 40, LANTERN_TICKS = 600;
     private static final int ROOM_X = 4000, ROOM_GAP = 256;
+    /** Onde se entra na primeira sala. */
+    static final double DOOR_X = ROOM_X + 0.5 - 7;
 
     static final class Session {
         final int slot;
@@ -124,6 +126,15 @@ public final class Yard {
     public static boolean owns(Entity e) { return e != null && e.getPersistentData().getBoolean(FOE); }
     /** Nó emprestado pelo "Experimentar" (null fora dele). */
     public static Node preview(ServerPlayer sp) { Session s = session(sp); return s == null ? null : s.preview; }
+
+    /** O jogador escolheu a própria arma: os próximos encontros não a trocam pela emprestada. */
+    static void ownArms(ServerPlayer sp) {
+        Session s = session(sp);
+        if (s == null || !s.spec.loan) return;
+        Spec p = s.spec;
+        s.spec = new Spec(p.mode, p.plate, p.pace, p.repeat, false, p.lessons, p.extra);
+        hud(sp, s);
+    }
 
     static Spec spec(ServerPlayer sp) { Session s = session(sp); return s == null ? null : s.spec; }
     /** Sala em que esta criatura foi criada. */
@@ -524,6 +535,8 @@ public final class Yard {
     }
 
     public static void leave(ServerPlayer sp) {
+        // No mundo da Arena não há para onde voltar: a porta leva ao meio da sala, vazia.
+        if (in(sp) && TestWorld.is(sp.server) && Arena.creator(sp) && Arena.open(sp) == null) return;
         Session s = open.remove(sp.getUUID());
         if (s == null) return;
         clear(s);

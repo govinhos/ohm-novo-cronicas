@@ -66,6 +66,7 @@ public final class Guild {
         CompoundTag t = tag(sp).copy();
         if (sp.server.getLevel(Layout.ELDHOLLOW) instanceof ServerLevel lvl && q1(sp) > 0) t.putLong("origem", City.of(lvl).origin());
         t.putBoolean("criador", com.ohm.yard.Arena.creator(sp));
+        if (com.ohm.yard.TestWorld.is(sp.server)) t.putBoolean("arena", true);
         PacketDistributor.sendToPlayer(sp, new Payloads.State("guilda", t));
     }
 

@@ -67,7 +67,7 @@ public final class ReportScreen extends Folio {
         if (ClientGuild.inYard()) {
             foot(0, 3, "ohm.patio.repetir", () -> { ClientGuild.ask("patio_repetir", 0); minecraft.setScreen(null); });
             foot(1, 3, "ohm.patio.outro", () -> minecraft.setScreen(new YardScreen()));
-            foot(2, 3, "ohm.patio.sair", () -> { ClientGuild.ask("patio_sair", 0); minecraft.setScreen(null); });
+            foot(2, 3, YardScreen.quitKey(), YardScreen::quit);
         } else foot(0, 3, "ohm.patio.fechar", this::onClose);
     }
 

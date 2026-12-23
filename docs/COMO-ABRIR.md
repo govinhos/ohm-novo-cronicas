@@ -1,11 +1,11 @@
-# OHM — As Crônicas de Aevyr · versão 0.9.5-claude
+# OHM — As Crônicas de Aevyr · versão 0.9.6-claude
 
 Fatia jogável da Campanha: **menu → Novo jogo → abertura na carroça → criação do viajante → viagem e
 o ataque → despertar e tutorial → Rastejante de Sílex → luta contra o Devorador de Ecos → portão de Havenfall se abre → Q01 "Os nomes da estrada" → Q02 "Sem apagar a chama"**.
 
 ## O que você precisa
 - Minecraft Java **1.21.1** com **NeoForge 21.1.265** (a mesma versão do perfil `OHM-Camera-Teste`).
-- Obrigatório só um mod: `ohm-0.9.5-claude.jar` (pasta `dist/` do repositório). Os mods da seção "Mods opcionais" podem ser acrescentados ou retirados a qualquer momento; saves continuam valendo.
+- Obrigatório só um mod: `ohm-0.9.6-claude.jar` (pasta `dist/` do repositório). Os mods da seção "Mods opcionais" podem ser acrescentados ou retirados a qualquer momento; saves continuam valendo.
 - **Não deixe o `ohm-estrada-*.jar` na mesma pasta `mods`**: os dois usam o id `ohm` e o jogo não abre.
 
 ## Abrir pelo TLauncher (sem mexer nos perfis antigos)
@@ -30,6 +30,15 @@ Em ordem de efeito esperado:
 3. **Gráficos: Rápidos**, sombras de entidades desligadas, partículas em Reduzidas, transição de biomas desligada.
 4. **`config/ohm-graficos.txt`**: `qualidade=baixa`. Se ainda pesar, `decoracao=nao`. Vale ao reabrir o jogo.
 5. **Feche navegador e outros programas**: na queda analisada restavam 586 MB livres de 8 GB.
+
+## Novidades da 0.9.6 — Arena de testes no menu e treino do Garrick
+**Não precisa de mundo novo.** Inclui tudo da 0.9.5.
+- **Treino do Garrick corrigido:** o jogo não devolve mais quem treina ao último chão firme. Fale com ele de novo no mesmo save.
+- **Arena de testes:** opção no menu principal, logo abaixo de Novo jogo. Abre direto na sala, sem cinemática. É um mundo separado (`ohm-arena`); não mexe nas campanhas.
+  - **Arsenal:** todas as armas e armaduras do mod. Um clique põe na mão ou veste; outro clique na peça tira.
+  - **Montar encontro:** todos os inimigos, com quantidade, golpe repetido, fase, alvo parado e imunidade.
+  - A tecla do guia (**H**) reabre a tela. "Voltar ao menu" salva e sai.
+- **Só para quem desenvolve:** a opção aparece se existir o arquivo `config/ohm-dev.txt` na pasta do jogo (pode estar vazio). Sem ele, o menu fica como antes.
 
 ## Novidades da 0.9.5 — Peças do Blockbench
 **Não precisa de mundo novo.** Inclui tudo da 0.9.4. Sem mod obrigatório novo.

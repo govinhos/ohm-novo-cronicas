@@ -1236,3 +1236,18 @@ O criador pediu as três coisas feitas no Blockbench, sem dizer quais. Escolha d
 ### Para observar na próxima partida
 1. As armas ficam bem na mão, parado e em combate? 2. O bico da garça chega em você quando o dano entra? 3. A armadura aparece também no modo de combate do Epic Fight?
 4. Capuz com chifres, orelhas ou ramos: atravessa bem ou incomoda?
+
+## 0.9.6-claude — Arena de testes no menu e treino do Garrick (pedido do criador, 23/12/2026)
+
+- **Treino (doc 023, P0):** `Outland.guard` não vale para quem tem sessão no `Yard`; `Journey.tick` espera a saída da sala antes de avaliar gatilhos e entregar itens. Commits próprios, antes da Arena.
+- **Mundo da Arena:** `client/menu/CampaignFlow.arena` cria ou reabre o save `ohm-arena` (plano, comandos ligados) e pede `arena_mundo`. `yard/TestWorld` marca o save em `WorldFlags`, prepara o personagem e abre a sala do `Yard`. Não monta estrada nem cidade. Só um mundo sem jornada pode virar Arena.
+- **Opção só do criador:** o menu a mostra se houver `config/ohm-dev.txt`. O servidor continua conferindo com `Arena.creator`.
+- **Arsenal:** `yard/Arsenal` lista o registro de itens (`Loadout.weapon` e `ArmorItem`, agrupado por material). Peça nova aparece sozinha; o conjunto só pede o texto `ohm.arsenal.conjunto.<material>`. Inimigo novo entra em `Arena.Creature`.
+- **Reutilização:** a aba também existe no Pátio da campanha para o criador. A cópia de entrada do `Yard` devolve bolsa e roupa na saída.
+- `Arena.request` recusa quem ainda está na carroça ou na criação.
+- **Skills:** ohm-engenharia (regra no ponto que a detém, estado da campanha separado do da sessão), ohm-combate (mesmas criaturas, sinais e lições).
+- **Só por leitura:** toda a parte visual, a criação do mundo plano e a entrada automática. Nada foi aberto em jogo.
+
+### Para observar na próxima partida
+1. No save atual, a prova do Garrick vai até o fim e é paga uma vez? 2. A Arena abre pelo menu direto na aba Arsenal? 3. As peças vestem no clique e aparecem no boneco da tela?
+4. Rolamento e aparo do Epic Fight já funcionam na primeira entrada da Arena? 5. "Voltar ao menu" e abrir de novo funcionam?

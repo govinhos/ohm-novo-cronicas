@@ -60,6 +60,8 @@ public class OhmTitleScreen extends Screen {
         List<Object[]> items = new ArrayList<>();
         if (last != null) items.add(new Object[] {"ohm.menu.continuar", (Runnable) () -> CampaignFlow.continueGame(this, last), true});
         items.add(new Object[] {"ohm.menu.novo_jogo", (Runnable) () -> CampaignFlow.newGame(this), true});
+        String lastGame = "ohm.menu.novo_jogo";
+        if (CampaignFlow.dev()) items.add(new Object[] {lastGame = "ohm.menu.arena", (Runnable) () -> CampaignFlow.arena(this), true});
         items.add(new Object[] {"ohm.menu.mundos", (Runnable) () -> mc.setScreen(new SelectWorldScreen(this)), false});
         items.add(new Object[] {"ohm.menu.multijogador", (Runnable) () -> mc.setScreen(new JoinMultiplayerScreen(this)), false});
         items.add(new Object[] {"ohm.menu.opcoes", (Runnable) () -> mc.setScreen(new OptionsScreen(this, mc.options)), false});
@@ -92,7 +94,7 @@ public class OhmTitleScreen extends Screen {
             Object[] it = items.get(i);
             Row r = new Row(left, y, rowW, rowH, Component.translatable((String) it[0]), (Runnable) it[1], (Boolean) it[2]);
             rows.add(addRenderableWidget(r));
-            y += rowH + (it[0].equals("ohm.menu.novo_jogo") ? split : 0);
+            y += rowH + (it[0].equals(lastGame) ? split : 0);
         }
         Component classic = Component.translatable("ohm.menu.classico");
         int cw = font.width(Serif.of(classic, Serif.TEXT)) + 8;

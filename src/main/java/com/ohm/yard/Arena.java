@@ -8,6 +8,8 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.ohm.OhmMod;
 import com.ohm.campaign.City;
 import com.ohm.campaign.Guild;
+import com.ohm.campaign.Journey;
+import com.ohm.campaign.JourneyData;
 import com.ohm.campaign.Layout;
 import com.ohm.creature.Bestiary;
 import com.ohm.creature.Creatures;
@@ -121,6 +123,7 @@ public final class Arena {
     /** Porta única do painel e dos comandos. Devolve a chave do motivo da recusa, ou nulo se o encontro começou. */
     static String request(ServerPlayer sp, Yard.Spec spec, boolean empty) {
         if (sp.level().dimension() != Layout.ELDHOLLOW) return "ohm.arena.fora";
+        if (Journey.data(sp).stage() < JourneyData.FREE) return "ohm.arena.cedo"; // na carroça ou na criação não há como sair e voltar
         Setup s = Setup.unpack(spec.extra());
         if (s == null || spec.repeat() > s.creature.attacks()) return "ohm.arena.invalido";
         if (!creator(sp)) {
@@ -133,6 +136,14 @@ public final class Arena {
         if (!Yard.in(sp)) return "ohm.patio.luta";
         if (empty) Yard.empty(sp);
         return null;
+    }
+
+    /** Entra na sala vazia; de dentro, esvazia e volta ao começo dela. Nulo se deu certo. */
+    static String open(ServerPlayer sp) { return open(sp, Terrain.PATIO); }
+
+    private static String open(ServerPlayer sp, Terrain t) {
+        Setup a = new Setup(Creature.BONECO, 1, t, 0, false, false, 0);
+        return request(sp, new Yard.Spec(Yard.Mode.ARENA, 0, 1, 0, false, false, a.pack()), true);
     }
 
     // ------------------------------------------------------------------ encontro
@@ -369,8 +380,7 @@ public final class Arena {
         ServerPlayer sp = c.getSource().getPlayerOrException();
         Terrain t = place == null ? Terrain.PATIO : find(Terrain.values(), Terrain::id, place);
         if (t == null) return refused(c, "ohm.arena.terreno");
-        Setup a = new Setup(Creature.BONECO, 1, t, 0, false, false, 0);
-        return answer(c, request(sp, new Yard.Spec(Yard.Mode.ARENA, 0, 1, 0, false, false, a.pack()), true), "ohm.arena.entrou");
+        return answer(c, open(sp, t), "ohm.arena.entrou");
     }
 
     private static int summon(CommandContext<CommandSourceStack> c, int n) throws CommandSyntaxException {

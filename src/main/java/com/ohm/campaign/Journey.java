@@ -142,6 +142,8 @@ public final class Journey {
             case "conjunto_salvar" -> com.ohm.progress.Progress.saveSet(sp, arg);
             case "conjunto_usar" -> com.ohm.progress.Progress.useSet(sp, arg);
             case "experimentar" -> com.ohm.yard.Yard.tryNode(sp, arg);
+            case "arena_mundo" -> com.ohm.yard.TestWorld.found(sp);
+            case "arsenal" -> com.ohm.yard.Arsenal.take(sp, arg);
             case "patio" -> com.ohm.yard.Yard.request(sp, arg);
             case "patio_repetir" -> com.ohm.yard.Yard.restart(sp);
             case "patio_seguir" -> com.ohm.yard.Yard.proceed(sp);
@@ -969,7 +971,7 @@ public final class Journey {
             PacketDistributor.sendToAllPlayers(new Payloads.ProfileSync(sp.getUUID(), mine));
         }
         JourneyData d = data(sp);
-        if (d.stage() >= JourneyData.CREATION) {
+        if (d.stage() >= JourneyData.CREATION && !com.ohm.yard.TestWorld.is(sp.server)) { // o mundo da Arena não tem estrada nem cidade
             ServerLevel lvl = eldhollow(sp);
             if (lvl != null) {
                 SceneBuilder.ensure(lvl); // acrescenta o que versões novas trouxerem ao cenário e fixa o traçado

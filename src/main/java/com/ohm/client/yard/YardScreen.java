@@ -7,12 +7,16 @@ import com.ohm.client.hud.LessonScreen;
 import com.ohm.client.hud.Subtitles;
 import com.ohm.client.ui.Folio;
 import com.ohm.client.ui.Plate;
+import com.ohm.item.LancaPatrulha;
 import com.ohm.yard.Arena;
+import com.ohm.yard.Arsenal;
 import com.ohm.yard.Yard;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 
@@ -23,7 +27,7 @@ import java.util.List;
 public final class YardScreen extends Folio {
     private static final List<Yard.Mode> LEARN = List.of(Yard.Mode.DUMMY, Yard.Mode.BLUE, Yard.Mode.RED, Yard.Mode.APOIO),
             DUEL = List.of(Yard.Mode.PAIR, Yard.Mode.BOSS_FULL, Yard.Mode.BOSS_P1, Yard.Mode.BOSS_P2, Yard.Mode.BOSS_P3, Yard.Mode.LANTERN, Yard.Mode.POSTURE, Yard.Mode.SURVIVE);
-    private static final String[] TABS = {"aprender", "duelo", "encontro"};
+    private static final String[] TABS = {"aprender", "duelo", "encontro", "arsenal"};
     /** Golpes do Devorador que o pátio sabe repetir, na ordem do número do golpe (1 a 5). */
     private static final int REPEATS = 6;
     private static int tab;
@@ -38,7 +42,7 @@ public final class YardScreen extends Folio {
     public YardScreen() { super(Component.translatable("ohm.patio.titulo"), null, 420, 240); }
 
     /** Dentro do pátio o exercício espera enquanto a tela está aberta (mundo de um jogador). */
-    @Override public boolean isPauseScreen() { return ClientGuild.inYard(); }
+    @Override public boolean isPauseScreen() { return ClientGuild.inYard() && System.currentTimeMillis() > waiting; }
 
     public static void use(Yard.Spec s) {
         if (s == null || s.mode().trial()) return;
@@ -72,17 +76,19 @@ public final class YardScreen extends Folio {
         super.init();
         portrait = null;
         if (guided()) { lesson(); return; }
-        if (!open()) tab = 2;
-        int tw = (w - 16 - 8) / 3;
-        for (int i = 0; i < 3; i++) {
+        if (!open() && tab < 2 || tab == 3 && !creator()) tab = 2;
+        icons.clear();
+        int tabs = creator() ? 4 : 3, tw = (w - 16 - (tabs - 1) * 4) / tabs;
+        for (int i = 0; i < tabs; i++) {
             int k = i;
             Plate p = plate(left + 8 + i * (tw + 4), top + 28, tw, 15, "ohm.patio.aba." + TABS[i], () -> { tab = k; rebuildWidgets(); }).chosen(tab == i);
-            p.active = i == 2 || open();
+            p.active = i >= 2 || open();
         }
         int lw = Math.min(150, w * 2 / 5);
         rx = left + lw + 18;
         rw = left + w - 10 - rx;
-        if (tab == 2) arena(lw);
+        if (tab == 3) arsenal();
+        else if (tab == 2) arena(lw);
         else drill(lw);
     }
 
@@ -126,12 +132,103 @@ public final class YardScreen extends Folio {
         foot(0, n, in ? "ohm.patio.trocar" : "ohm.patio.comecar", () -> send("patio", new Yard.Spec(mode, plate, pace, repeat, loan, lessons).pack()));
         if (in) foot(1, n, "ohm.patio.repetir", () -> send("patio_repetir", 0));
         foot(in ? 2 : 1, n, "ohm.patio.sinais", () -> minecraft.setScreen(LessonScreen.review(this)));
-        foot(in ? 3 : 2, n, in ? "ohm.patio.sair" : "ohm.patio.fechar", this::quit);
+        foot(in ? 3 : 2, n, quitKey(), YardScreen::quit);
     }
 
-    private void quit() {
+    /** Sair da sala; no mundo da Arena, sair é voltar ao menu principal. */
+    static void quit() {
+        if (testWorld()) { com.ohm.client.menu.CampaignFlow.toMenu(); return; }
         if (ClientGuild.inYard()) ClientGuild.ask("patio_sair", 0);
-        minecraft.setScreen(null);
+        net.minecraft.client.Minecraft.getInstance().setScreen(null);
+    }
+
+    static String quitKey() { return testWorld() ? "ohm.arena.menu" : ClientGuild.inYard() ? "ohm.patio.sair" : "ohm.patio.fechar"; }
+    private static boolean testWorld() { return ClientGuild.guild().getBoolean("arena"); }
+
+    // ------------------------------------------------------------------ arsenal (0.9.6)
+    private record Icon(int x, int y, ItemStack stack) {}
+    private final List<Icon> icons = new java.util.ArrayList<>();
+    /** Até quando a tela não pausa: o servidor precisa de um instante para entregar a peça pedida. */
+    private static long waiting;
+    private int wearing;
+    private int suitX, suitW;
+
+    /** Chegada ao mundo da Arena: a tela já abre nas armas e armaduras. */
+    public static void openArsenal() {
+        tab = 3;
+        net.minecraft.client.Minecraft.getInstance().setScreen(new YardScreen());
+    }
+
+    private void pick(int code) {
+        waiting = System.currentTimeMillis() + 600;
+        loan = false; // a arma escolhida é a que vai para o encontro
+        ClientGuild.ask("arsenal", code);
+    }
+
+    /** Muda quando a mão ou a roupa mudam. */
+    private int worn() {
+        int k = 1;
+        for (EquipmentSlot e : EquipmentSlot.values()) {
+            ItemStack s = minecraft.player.getItemBySlot(e);
+            k = k * 31 + net.minecraft.world.item.Item.getId(s.getItem()) * 2 + (LancaPatrulha.tipped(s) ? 1 : 0);
+        }
+        return k;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (tab == 3 && !guided() && worn() != wearing) rebuildWidgets();
+    }
+
+    private void arsenal() {
+        wearing = worn();
+        List<ItemStack> arms = Arsenal.weapons();
+        List<Arsenal.Suit> suits = Arsenal.suits();
+        int y0 = top + 62, room = top + h - 28 - y0, body = Math.min(96, w / 4), lw = (w - 24 - body) * 2 / 5;
+        int row = Math.min(19, room / Math.max(1, arms.size())), y = y0;
+        for (int i = 0; i < arms.size(); i++) {
+            int k = i;
+            ItemStack s = arms.get(i);
+            Plate p = plate(left + 8, y, lw, row - 1, "", () -> pick(k)).left().chosen(Arsenal.same(minecraft.player.getMainHandItem(), s));
+            p.setMessage(s.getHoverName());
+            y += row;
+        }
+        suitX = left + 8 + lw + 6;
+        suitW = left + w - 8 - body - 6 - suitX;
+        row = Math.min(19, room / Math.max(1, suits.size()));
+        y = y0;
+        for (int i = 0; i < suits.size(); i++) {
+            int k = i, n = suits.get(i).pieces().size(), nw = suitW - n * 19;
+            boolean all = true;
+            for (int j = 0; j < n; j++) {
+                int c = Arsenal.PIECE + i * 8 + j;
+                ItemStack s = suits.get(i).pieces().get(j);
+                boolean on = Arsenal.worn(minecraft.player, s);
+                all &= on;
+                int x = suitX + nw + j * 19 + 1;
+                plate(x, y, 18, row - 1, "", () -> pick(c)).chosen(on).setMessage(Component.empty());
+                icons.add(new Icon(x + 1, y + (row - 17) / 2, s));
+            }
+            plate(suitX, y, nw, row - 1, "", () -> pick(Arsenal.SUIT + k)).left().chosen(all).setMessage(suits.get(i).title());
+            y += row;
+        }
+        foot(0, 3, "ohm.arsenal.encontro", () -> { tab = 2; rebuildWidgets(); });
+        foot(1, 3, "ohm.arsenal.tirar", () -> pick(Arsenal.BARE));
+        foot(2, 3, quitKey(), YardScreen::quit);
+    }
+
+    @Override
+    public void render(GuiGraphics g, int mx, int my, float pt) {
+        super.render(g, mx, my, pt);
+        if (tab != 3 || guided()) return;
+        for (Icon i : icons) g.renderItem(i.stack, i.x, i.y);
+        int body = Math.min(96, w / 4), x = left + w - 8 - body, y = top + 50, b = top + h - 28;
+        g.fill(x, y, x + body, b, 0x90080A10);
+        g.renderOutline(x, y, body, b - y, RULE);
+        net.minecraft.client.gui.screens.inventory.InventoryScreen.renderEntityInInventoryFollowsMouse(g, x + 1, y + 1, x + body - 1, b - 1,
+                Math.max(10, Math.min(body / 2, (b - y) * 2 / 5)), 0.0625f, mx, my, minecraft.player);
+        for (Icon i : icons) if (mx >= i.x - 1 && mx < i.x + 17 && my >= i.y - 1 && my < i.y + 17) g.renderTooltip(font, i.stack, mx, my);
     }
 
     private static String arms() { return loan ? "ohm.patio.arma.emprestada" : "ohm.patio.arma.minha"; }
@@ -187,7 +284,7 @@ public final class YardScreen extends Folio {
             foot(2, n, "ohm.arena.limpar", () -> send("patio_limpar", 0));
         }
         foot(in ? 3 : 1, n, "ohm.patio.sinais", () -> minecraft.setScreen(LessonScreen.review(this)));
-        foot(in ? 4 : 2, n, in ? "ohm.patio.sair" : "ohm.patio.fechar", this::quit);
+        foot(in ? 4 : 2, n, quitKey(), YardScreen::quit);
         portrait = com.ohm.client.ui.Figure.of(c.species() == null ? null : c.species().id());
     }
 
@@ -228,6 +325,11 @@ public final class YardScreen extends Folio {
             return;
         }
         if (tab == 2) { summary(g); return; }
+        if (tab == 3) {
+            g.drawString(font, Component.translatable("ohm.arsenal.armas"), left + 10, top + 50, GOLD, false);
+            g.drawString(font, Component.translatable("ohm.arsenal.armaduras"), suitX + 2, top + 50, GOLD, false);
+            return;
+        }
         int y = para(g, Component.translatable("ohm.patio.aba." + TABS[tab] + ".desc"), rx, top + 50, rw, DIM) + 3;
         y = para(g, Component.translatable("ohm.patio.modo." + mode.id()), rx, y, rw, GOLD) + 3;
         g.enableScissor(rx, y, rx + rw, oy - 4);
