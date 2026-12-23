@@ -201,9 +201,7 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
 
     /** Contato de um golpe à frente. Cada pessoa é resolvida uma vez, e nada se machuca atrás de uma parede. */
     protected void hit(int a, double cone, double push, double height) {
-        boolean blue = species().blow(a).sign() == Blow.Sign.BLUE;
         double reach = species().reach(a);
-        float damage = species().damage(a);
         Vec3 fwd = Cue.dir(getYRot());
         for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(reach), e -> e != this && e.getType() != getType() && !(e instanceof Survivor))) {
             Vec3 to = e.position().subtract(position()).multiply(1, 0, 1);
@@ -211,26 +209,35 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
             Vec3 from = position().add(0, height, 0);
             if (level().clip(new ClipContext(from, new Vec3(e.getX(), from.y, e.getZ()), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getType() != HitResult.Type.MISS) continue;
             landed = true;
-            if (!(e instanceof ServerPlayer sp)) {
-                if (e.hurt(damageSources().mobAttack(this), damage)) shove(e, push);
-                continue;
-            }
-            Strikes.Result r = Strikes.resolve(sp, this, blue, false, 4, 5);
-            Strikes.feedback(sp, r, this);
-            if (r == Strikes.Result.PARRIED) {
-                Vigor.restore(sp, 8);
-                addPosture(40);
-                if (state() != BROKEN) enter(STUNNED, a);
-                return;
-            }
-            if (r == Strikes.Result.DODGED || r == Strikes.Result.PERFECT_DODGE || r == Strikes.Result.BLOCKED) continue;
-            // Quem errou a defesa não leva um segundo golpe inevitável.
-            if (blue) for (int i = 1; i < cooldown.length; i++) cooldown[i] = Math.max(cooldown[i], 45);
-            if (sp.hurt(Strikes.piercing(this), damage * Strikes.penalty(sp, r, blue))) shove(sp, push);
+            if (strike(e, a, push)) return;
         }
     }
 
-    private void shove(LivingEntity e, double push) {
+    /** O golpe alcançou alguém: defesa, dano e empurrão. Verdadeiro se foi aparado, e aí o contato termina. */
+    protected boolean strike(LivingEntity e, int a, double push) {
+        Blow.Sign sign = species().blow(a).sign();
+        boolean blue = sign == Blow.Sign.BLUE;
+        float damage = species().damage(a);
+        if (!(e instanceof ServerPlayer sp)) {
+            if (e.hurt(damageSources().mobAttack(this), damage)) shove(e, push);
+            return false;
+        }
+        Strikes.Result r = Strikes.resolve(sp, this, blue, sign == Blow.Sign.RED, 4, 5);
+        Strikes.feedback(sp, r, this);
+        if (r == Strikes.Result.PARRIED) {
+            Vigor.restore(sp, 8);
+            addPosture(40);
+            if (state() != BROKEN) enter(STUNNED, a);
+            return true;
+        }
+        if (r == Strikes.Result.DODGED || r == Strikes.Result.PERFECT_DODGE || r == Strikes.Result.BLOCKED) return false;
+        // Quem errou a defesa não leva um segundo golpe inevitável.
+        if (blue) for (int i = 1; i < cooldown.length; i++) cooldown[i] = Math.max(cooldown[i], 45);
+        if (sp.hurt(Strikes.piercing(this), damage * Strikes.penalty(sp, r, blue))) shove(sp, push);
+        return false;
+    }
+
+    protected void shove(LivingEntity e, double push) {
         Vec3 k = e.position().subtract(position()).multiply(1, 0, 1).normalize().scale(push);
         e.push(k.x, 0.25 * push, k.z);
         e.hurtMarked = true;

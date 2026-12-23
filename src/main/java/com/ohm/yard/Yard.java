@@ -75,7 +75,7 @@ public final class Yard {
         public String id() { return name().toLowerCase(java.util.Locale.ROOT); }
     }
 
-    /** Pedido do cliente num inteiro: modo 4 · armadura 2 · ritmo 2 · golpe repetido 3 · arma emprestada 1 · lições 1 · encontro da Arena 13. */
+    /** Pedido do cliente num inteiro: modo 4 · armadura 2 · ritmo 2 · golpe repetido 3 · arma emprestada 1 · lições 1 · encontro da Arena 14. */
     public record Spec(Mode mode, int plate, int pace, int repeat, boolean loan, boolean lessons, int extra) {
         public Spec(Mode mode, int plate, int pace, int repeat, boolean loan, boolean lessons) { this(mode, plate, pace, repeat, loan, lessons, 0); }
         public int pack() { return mode.ordinal() | plate << 4 | pace << 6 | repeat << 8 | (loan ? 1 << 11 : 0) | (lessons ? 1 << 12 : 0) | extra << 13; }
@@ -83,7 +83,7 @@ public final class Yard {
         public static Spec unpack(int v) {
             int m = v & 15;
             return m >= Mode.values().length ? null : new Spec(Mode.values()[m], Math.min(2, v >> 4 & 3), Math.min(2, v >> 6 & 3),
-                    Math.min(5, v >> 8 & 7), (v >> 11 & 1) != 0, (v >> 12 & 1) != 0, v >>> 13 & 0x1FFF);
+                    Math.min(5, v >> 8 & 7), (v >> 11 & 1) != 0, (v >> 12 & 1) != 0, v >>> 13 & 0x3FFF);
         }
     }
 

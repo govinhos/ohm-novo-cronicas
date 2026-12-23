@@ -1296,3 +1296,17 @@ O criador pediu as três coisas feitas no Blockbench, sem dizer quais. Escolha d
 - **Arsenal:** as listas rolam com a roda do mouse. O estojo inicial da Arena leva só conjuntos inteiros que cabem.
 - **Fora da campanha:** nada entrega essas peças fora da Arena e do `/ohm armadura`.
 - **Só por leitura ou conta:** aparência, posição na mão, alcance dos golpes e par de armas.
+
+## 0.9.10-claude — Seis criaturas novas na Arena (pedido do criador, 23/12/2026)
+
+- **Lutam:** `dorso` (elite, até dois), `roda` e `badalo` (chefes, segunda fase em 50% da vida). Faixas, sinais e tempos vêm da 021; dano a 0,4 do estudo; velocidade, espera e território são escolha do Claude. Ajuste em `data/ohm/criaturas`.
+- **Mansos (`entity/Manso`):** `mula` segue; `cabra` e `cervo` carregam o jogador. Fogem, não morrem por golpe e não têm vínculo: chamado, sela e nome continuam só da Bruma.
+- **Ponto de reutilização:** `entity/Colosso` (sobre `Fera`). A espécie só declara distância e forma de cada golpe em `Way`; faixa, leque, onda, escolha, segunda fase e golpe emendado são comuns. No cliente, `ColossoModel` corta cada movimento do Blockbench em preparo, contato e volta pelos ticks da espécie.
+- **`Fera.strike`:** a defesa de um contato saiu de `hit`, sem mudar a Garça, para a faixa vermelha usar a mesma conta.
+- **Arena:** a espécie passou a ocupar quatro bits do pedido. Fase vale para qualquer espécie com mais de uma; ritmo continua só do Devorador.
+- **Bestiário:** com mais de quatro espécies, os botões ficam em duas linhas.
+- **Simplificado:** o Badalo cai por vida; travas, manivela e fechamento manual da 021 não existem. As comportas do Quebra-Rodas também não. Os dois dependem do lugar do encontro na campanha.
+- **Skills:** ohm-combate, ohm-animacao-3d, ohm-arte.
+- **Só por leitura:** aparência em jogo, tempos, alcance, altura de quem monta e navegação dos corpos grandes na sala.
+
+**Observar:** 1. O golpe pega dentro do desenho no chão e só nele? 2. O corpo bate no mesmo instante do sinal? 3. Os pés deslizam ao andar? 4. Os chefes prendem nos pilares? 5. Você fica sentado na cabra e no cervo, sem flutuar?

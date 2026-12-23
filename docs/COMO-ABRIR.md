@@ -1,11 +1,11 @@
-# OHM — As Crônicas de Aevyr · versão 0.9.9-claude
+# OHM — As Crônicas de Aevyr · versão 0.9.10-claude
 
 Fatia jogável da Campanha: **menu → Novo jogo → abertura na carroça → criação do viajante → viagem e
 o ataque → despertar e tutorial → Rastejante de Sílex → luta contra o Devorador de Ecos → portão de Havenfall se abre → Q01 "Os nomes da estrada" → Q02 "Sem apagar a chama"**.
 
 ## O que você precisa
 - Minecraft Java **1.21.1** com **NeoForge 21.1.265** (a mesma versão do perfil `OHM-Camera-Teste`).
-- Obrigatório só um mod: `ohm-0.9.9-claude.jar` (pasta `dist/` do repositório). Os mods da seção "Mods opcionais" podem ser acrescentados ou retirados a qualquer momento; saves continuam valendo.
+- Obrigatório só um mod: `ohm-0.9.10-claude.jar` (pasta `dist/` do repositório). Os mods da seção "Mods opcionais" podem ser acrescentados ou retirados a qualquer momento; saves continuam valendo.
 - **Não deixe o `ohm-estrada-*.jar` na mesma pasta `mods`**: os dois usam o id `ohm` e o jogo não abre.
 
 ## Abrir pelo TLauncher (sem mexer nos perfis antigos)
@@ -30,6 +30,12 @@ Em ordem de efeito esperado:
 3. **Gráficos: Rápidos**, sombras de entidades desligadas, partículas em Reduzidas, transição de biomas desligada.
 4. **`config/ohm-graficos.txt`**: `qualidade=baixa`. Se ainda pesar, `decoracao=nao`. Vale ao reabrir o jogo.
 5. **Feche navegador e outros programas**: na queda analisada restavam 586 MB livres de 8 GB.
+
+## Novidades da 0.9.10 — Seis criaturas novas na Arena
+**Não precisa de mundo novo.** Arena de testes → **Montar encontro**, ou `/ohm arena invocar <nome>` dentro da sala.
+- **Dorso de Cobre** (`dorso`, até dois), **Quebra-Rodas** (`roda`) e **O Último Badalo** (`badalo`). Os dois chefes têm duas fases; `/ohm arena fase 2` começa na metade da vida e `/ohm arena golpe 1` a `4` repete um golpe.
+- **Mula de Merrow** (`mula`): botão direito faz seguir ou parar. **Cabra de Haldrik** (`cabra`) e **Cervo do Campanário** (`cervo`): botão direito monta, Shift desce, correr acelera.
+- Nenhuma aparece na campanha por enquanto.
 
 ## Novidades da 0.9.9 — Armaduras e armas aprovadas
 **Não precisa de mundo novo.** Tudo na Arena de testes, aba **Arsenal**; use a roda do mouse para ver a lista inteira.

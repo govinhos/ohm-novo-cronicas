@@ -1,18 +1,16 @@
 #!/usr/bin/env python3
-"""Estudos de criaturas para aprovação do criador (23/12/2026): dois chefes, um hostil e três montarias, só para ver no Blockbench.
+"""Primeira versão das seis criaturas aprovadas pelo criador em 23/12/2026: dois chefes, um hostil e três montarias.
 
-Fontes: orientação 021 (Chefes.png, Bestiario.png, criaturas.json) e a tabela de montarias da 019. Saem em
-arte/blockbench/estudos/<pasta>, que o exportador não lê: nada daqui entra no jogo antes da aprovação.
+Fontes: orientação 021 (Chefes.png, Bestiario.png, criaturas.json) e a tabela de montarias da 019. Depois disto a fonte é o
+.bbmodel; `exporta.py` leva cada um ao jogo.
 
 Uso: python3 tools/bb/cria025.py             escreve só os que ainda não existem
      python3 tools/bb/cria025.py --refazer   APAGA o que foi editado no Blockbench e recomeça daqui
 """
 import math
-import modelo
 from cria024 import Armadura, BRONZE, REFAZER, ZINABRE, brilho, couro, desenho, metal, osso, pano, pelo, tira, veio
 from modelo import Projeto, rgb, tom
 
-RAIZ = modelo.FONTE / "estudos"
 def rot(*k): return {"rot": list(k)}
 def pos(*k): return {"pos": list(k)}
 
@@ -28,9 +26,8 @@ def pedra(c, musgo=None, chance=0.35):
 
 class Criatura(Armadura):
     """Eixos do Blockbench: frente em -z, direita da criatura em +x, pés em y 0. Movimentos com os sinais do jogo."""
-    def __init__(self, nome, pasta, tex=256):
+    def __init__(self, nome, tex=256):
         Projeto.__init__(self, nome, "free", (tex, tex), sum(map(ord, nome)))
-        self.pasta = pasta
         self.osso("raiz", (0, 0, 0))
 
     def dois(self, nome, pivo, pai):
@@ -44,9 +41,17 @@ class Criatura(Armadura):
         assert abs(d[2]) < 1e-6 or abs(d[0]) < 1e-6, nome
         self.poe(grupo, nome, (m[0] - esp / 2, m[1] - L / 2, m[2] - esp / 2), (m[0] + esp / 2, m[1] + L / 2, m[2] + esp / 2), mat, giro, tuple(m))
 
-    def salva(self, refazer):
-        modelo.FONTE = RAIZ / self.pasta
-        super().salva(refazer)
+    def golpe(self, nome, tempos, arma, bate):
+        """Um golpe inteiro num movimento só: arma, segura, bate e volta. `tempos` são os ticks de creature/Creatures
+        (preparo, contato, recuperação); o modelo do jogo corta o movimento nesses pontos. Pose = {osso: giro} ou {(osso, "pos"): xyz}."""
+        prep, ativo, volta = (t / 20 for t in tempos)
+        fim, ossos = round(prep + ativo + volta, 3), {}
+        for k in dict.fromkeys([*arma, *bate]):
+            osso, canal = k if isinstance(k, tuple) else (k, "rot")
+            a, b = arma.get(k, (0, 0, 0)), bate.get(k, (0, 0, 0))
+            seq = [(0, (0, 0, 0)), (prep * 0.7, a), (prep, a), (prep + min(0.1, ativo / 2), b), (prep + ativo + volta * 0.35, b), (fim, (0, 0, 0))]
+            ossos.setdefault(osso, {})[canal] = [(round(t, 3), *v) for t, v in seq]
+        self.anim(nome, fim, ossos)
 
 # ==================================================================== montarias
 def pernas(p, frente, tras, x, topo, joelho, larg, coxa, canela, casco, forte=1.0):
@@ -71,7 +76,7 @@ def anda(p, peso=1.0):
     p.anim("anda", 1.0, a, True)
 
 def mula():
-    p = Criatura("mula_merrow", "Mobs comuns")
+    p = Criatura("mula_merrow")
     pelagem, clara, crina, casco = pelo("#6E5A4B", "#57463A"), pelo("#B9A78F", "#A08D76"), pelo("#2E2522", "#453631"), couro("#2A2422")
     vime, tampa, manta, corda, sola, latao = tira("#C49A5C", "#9A7340", 1), tira("#8A6236", "#6E4C29", 1), desenho(tira("#2F7F90", "#F1E7CC", 3), ["......"], {}), tira("#CDB17C", "#97794A", 1), couro("#5B3424", "#E8C27A"), metal("#DDB568")
     p.osso("corpo", (0, 16, 0), "raiz"); p.osso("pescoco", (0, 19, -10), "corpo"); p.osso("cabeca", (0, 27.5, -16), "pescoco"); p.osso("cauda", (0, 20.5, 12.4), "corpo"); p.osso("carga", (0, 21, 0), "corpo")
@@ -102,7 +107,7 @@ def arco(p, grupo, nome, x, cy, cz, raio, angs, comp, esp, mat, abre=0):
         p.par(grupo, f"{nome}_{k}", (xx - e, cy + raio - e, cz - comp / 2), (xx + e, cy + raio + e, cz + comp / 2), mat, (a, 0, 0), (xx, cy, cz))
 
 def cabra():
-    p = Criatura("cabra_haldrik", "Mobs comuns")
+    p = Criatura("cabra_haldrik")
     la, escura, cara, casco = pelo("#8E8A86", "#5F5B5C"), pelo("#4A4648", "#2F2C30"), pelo("#D8D2C6", "#A8A096"), metal("#3C3C48")
     chifre, corda, cobre, manta = tira("#6A5A4C", "#4C4038", 1), tira("#CDB17C", "#97794A", 1), metal("#B8663B", 0.05, ZINABRE, 0.2), pano("#B4532E", "#F0A066")
     p.osso("corpo", (0, 14, 0), "raiz"); p.osso("pescoco", (0, 18, -7), "corpo"); p.osso("cabeca", (0, 25, -11), "pescoco"); p.osso("cauda", (0, 19, 9), "corpo")
@@ -128,7 +133,7 @@ def cabra():
     anda(p); p.salva(REFAZER)
 
 def cervo():
-    p = Criatura("cervo_campanario", "Mobs comuns")
+    p = Criatura("cervo_campanario")
     def nevoa(f, i, j, w, h, r): return tom(rgb("#AEB9C6"), (1.12 if f == "up" else 0.8 if f == "down" else 1) * r.uniform(0.95, 1.05) * (1.1 - 0.2 * j / max(1, h)))
     def malha(f, i, j, w, h, r): return rgb("#F1F4F6") if (i * 3 + j * 5) % 13 == 0 and f != "down" else nevoa(f, i, j, w, h, r)
     claro, cinza, casco = pelo("#E9EDF0", "#C5CED8"), pelo("#6F7C8C", "#8C99A8"), metal("#3E4652")
@@ -161,7 +166,7 @@ def cervo():
 
 # ==================================================================== hostil: Dorso de Cobre
 def dorso():
-    p = Criatura("dorso_cobre", "Mobs hostis", 512)
+    p = Criatura("dorso_cobre", 512)
     pele, sulco, garra = pelo("#8A6F63", "#6A5148"), pelo("#6A5148", "#4C3A35"), osso("#D9CBA6")
     placa, velha = metal("#B0623A", 0.06, ZINABRE, 0.34), metal("#8C4A2E", 0.06, ZINABRE, 0.55)
     p.osso("corpo", (0, 10, 0), "raiz"); p.osso("cabeca", (0, 10, -15), "corpo"); p.osso("cauda", (0, 9, 19), "corpo")
@@ -187,15 +192,24 @@ def dorso():
         for k in range(3): p.par(f"pata_{n}_", f"unha_{k}", (6.8 + k * 1.7, 0.05, z - w / 2 - 4), (7.8 + k * 1.7, 1.5, z - w / 2 - 1.8), garra)
     for k in range(4): w = 3.6 - k * 0.8; p.poe("cauda", f"cauda_{k}", (-w, 6.4 - k * 1.3, 18 + k * 4), (w, 6.4 - k * 1.3 + w * 1.4 + 1, 22.8 + k * 4), velha if k % 2 else placa)
     p.anim("respira", 3.6, {"corpo": pos((0, 0, 0, 0), (1.8, 0, 0.3, 0), (3.6, 0, 0, 0)), "cabeca": rot((0, 0, 0, 0), (0.9, 4, 8, 0), (1.8, 0, 0, 0), (2.7, 4, -8, 0), (3.6, 0, 0, 0)), **{f"placa_{k}": rot((0, 0, 0, 0), (1.8, -2, 0, 0), (3.6, 0, 0, 0)) for k in range(7)}}, True)
-    # Sino de mina: preparo de 32 ticks (1,6 s) e a pancada que solta a onda.
-    s = {f"placa_{k}": rot((0, 0, 0, 0), (round(0.1 + (6 - k) * 0.16, 2), 0, 0, 0), (round(0.3 + (6 - k) * 0.16, 2), -24, 0, 0), (1.5, -26, 0, 0), (1.62, 3, 0, 0), (1.9, 0, 0, 0), (2.4, 0, 0, 0)) for k in range(7)}
-    s["corpo"] = {"rot": [(0, 0, 0, 0), (1.3, -9, 0, 0), (1.5, -10, 0, 0), (1.62, 3, 0, 0), (2.4, 0, 0, 0)], "pos": [(0, 0, 0, 0), (1.3, 0, 1.4, 0), (1.5, 0, 1.5, 0), (1.62, 0, -1.2, 0), (2.4, 0, 0, 0)]}
-    for l in "de": s["braco_" + l] = rot((0, 0, 0, 0), (1.3, -46, 0, 0), (1.5, -50, 0, 0), (1.62, 4, 0, 0), (2.4, 0, 0, 0))
-    p.anim("sino_de_mina", 2.4, s); p.salva(REFAZER)
+    par = lambda n, *v: {n + "d": v, n + "e": (v[0], -v[1], -v[2])}
+    p.anim("anda", 1.2, {**{f"{n}{l}": rot(*((t, v * f, 0, 0) for t, v in ((0, -18), (0.3, 0), (0.6, 18), (0.9, -4), (1.2, -18)))) for n, l, f in
+        (("braco_", "d", 1), ("braco_", "e", -1), ("pata_meio_", "d", -1), ("pata_meio_", "e", 1), ("pata_tras_", "d", 1), ("pata_tras_", "e", -1))},
+        "corpo": rot((0, 0, 0, 1.5), (0.6, 0, 0, -1.5), (1.2, 0, 0, 1.5)), "cauda": rot((0, 0, 6, 0), (0.6, 0, -6, 0), (1.2, 0, 6, 0))}, True)
+    # Sino de mina: as placas sobem da cauda à cabeça, ele segura e o corpo cai de uma vez.
+    P = 1.6
+    s = {f"placa_{k}": rot((0, 0, 0, 0), (round(0.08 + (6 - k) * 0.15, 2), 0, 0, 0), (round(0.3 + (6 - k) * 0.15, 2), -24, 0, 0), (P, -26, 0, 0), (P + 0.1, 3, 0, 0), (2.1, 0, 0, 0), (3.6, 0, 0, 0)) for k in range(7)}
+    s["corpo"] = {"rot": [(0, 0, 0, 0), (1.3, -10, 0, 0), (P, -10, 0, 0), (P + 0.1, 3, 0, 0), (2.4, 2, 0, 0), (3.6, 0, 0, 0)], "pos": [(0, 0, 0, 0), (1.3, 0, 1.5, 0), (P, 0, 1.5, 0), (P + 0.1, 0, -1.4, 0), (2.4, 0, -1, 0), (3.6, 0, 0, 0)]}
+    for l in "de": s["braco_" + l] = rot((0, 0, 0, 0), (1.3, -48, 0, 0), (P, -50, 0, 0), (P + 0.1, 4, 0, 0), (3.6, 0, 0, 0))
+    p.anim("sino_de_mina", 3.6, s)
+    p.golpe("cinzel", (24, 4, 20), {"corpo": (-20, 0, 0), ("corpo", "pos"): (0, 3, 1), "cabeca": (12, 0, 0), **par("braco_", -70, 0, -14)}, {"corpo": (7, 0, 0), ("corpo", "pos"): (0, -1, -3), "cabeca": (-6, 0, 0), **par("braco_", 8, -26, 0), **par("mao_", 10, 0, 0)})
+    p.anim("quebrada", 1.7, {"corpo": {"rot": [(0, 0, 0, 0), (0.25, 8, 0, 9), (1.3, 8, 0, 8), (1.7, 0, 0, 0)], "pos": [(0, 0, 0, 0), (0.25, 0, -3, 0), (1.3, 0, -3, 0), (1.7, 0, 0, 0)]}, "cabeca": rot((0, 0, 0, 0), (0.3, 24, 0, 0), (0.7, 20, 10, 0), (1.1, 24, -10, 0), (1.7, 0, 0, 0)),
+        **{f"braco_{l}": rot((0, 0, 0, 0), (0.25, -30, 0, f * 14), (1.3, -28, 0, f * 14), (1.7, 0, 0, 0)) for l, f in (("d", 1), ("e", -1))}, **{f"placa_{k}": rot((0, 0, 0, 0), (0.2, -14 - 2 * k, 0, 0), (1.3, -10, 0, 0), (1.7, 0, 0, 0)) for k in range(7)}})
+    p.anim("morte", 0.9, {"corpo": {"rot": [(0, 0, 0, 0), (0.35, -6, 0, 20), (0.8, 0, 0, 78), (0.9, 0, 0, 76)], "pos": [(0, 0, 0, 0), (0.8, 0, -1.5, 0), (0.9, 0, -1.5, 0)]}, "cabeca": rot((0, 0, 0, 0), (0.8, 26, 0, 0), (0.9, 26, 0, 0))}); p.salva(REFAZER)
 
 # ==================================================================== chefe: Quebra-Rodas
 def quebra_rodas():
-    p = Criatura("quebra_rodas", "Bosses", 512)
+    p = Criatura("quebra_rodas", 512)
     casca, ventre, limo, rocha = pedra("#8F836C", "#6E7F2E"), pedra("#B7A685"), pelo("#7C8F33", "#55661F"), pedra("#7D8288", "#6E7F2E", 0.15)
     tabua, ferro, marfim = veio("#7A4E30"), metal("#55565C", 0.08, "#7A4B32", 0.2), pedra("#C9BA98")
     p.osso("corpo", (0, 22, 0), "raiz")
@@ -234,13 +248,24 @@ def quebra_rodas():
     for k, (x, y) in enumerate(((-22, 45.4), (-18.4, 47), (-15.2, 49.8))): p.poe(g, f"dente_{k}", (x - 0.9, y - 1, z - 1.2), (x + 0.9, y + 2.2, z + 1.2), marfim, (0, 0, 24), (x, y, z))
     p.anim("respira", 4.0, {c: pos((0, 0, 0, 0), (2, 0, -0.8, 0), (4, 0, 0, 0)), "roda": rot((0, 0, 0, 0), (2, 0, 0, 5), (4, 0, 0, 0)), "roda_mandibula": rot((0, 0, 0, 0), (2, 0, 0, -6), (4, 0, 0, 0)), "gancho_mao": rot((0, 0, 0, 0), (2, 0, 0, 7), (4, 0, 0, 0)),
         "olho_d": rot((0, 0, 0, 0), (1.4, 0, 14, 0), (2.8, 0, -8, 0), (4, 0, 0, 0)), "olho_e": rot((0, 0, 0, 0), (1.4, 0, 8, 0), (2.8, 0, -14, 0), (4, 0, 0, 0))}, True)
-    # Roda solta: 30 ticks erguendo a pinça, parada legível e a queda em faixa.
-    p.anim("roda_solta", 3.0, {c: rot((0, 0, 0, 0), (1.1, -8, 0, 4), (1.5, -9, 0, 5), (1.7, 9, 0, -3), (2.2, 9, 0, -3), (3, 0, 0, 0)), "roda_braco": rot((0, 0, 0, 0), (1.1, -34, 0, 0), (1.5, -38, 0, 0), (1.7, 72, 0, 0), (2.2, 70, 0, 0), (3, 0, 0, 0)),
-        "roda": rot((0, 0, 0, 0), (1.1, 0, 0, -40), (1.5, 0, 0, -46), (1.7, 0, 0, 60), (2.2, 0, 0, 60), (3, 0, 0, 0))}); p.salva(REFAZER)
+    passo = {}
+    for k in range(3):
+        for l, f in (("d", 1), ("e", -1)):                  # tripé alternado: três patas no chão, três no ar
+            m = f if k % 2 == 0 else -f
+            passo[f"perna_{k}_{l}"] = rot(*((t, 0, 14 * m * y, f * 9 * max(0, m * z)) for t, y, z in ((0, -1, 0), (0.35, 0, 1), (0.7, 1, 0), (1.05, 0, -1), (1.4, -1, 0))))
+    p.anim("anda", 1.4, {**passo, c: pos((0, 0, -0.5, 0), (0.35, 0, 0.6, 0), (0.7, 0, -0.5, 0), (1.05, 0, 0.6, 0), (1.4, 0, -0.5, 0)), "roda": rot((0, 0, 0, 0), (0.7, 0, 0, 6), (1.4, 0, 0, 0))}, True)
+    p.golpe("pinca", (22, 4, 18), {c: (0, 14, 0), "gancho": (-24, 0, 0), "gancho_mao": (-20, 0, 0)}, {c: (6, -22, 0), "gancho": (94, 0, 0), "gancho_mao": (24, 0, 0)})
+    p.golpe("roda_solta", (30, 5, 26), {c: (-9, 0, 5), "roda_braco": (-38, 0, 0), "roda": (0, 0, -46)}, {c: (9, 24, -3), ("corpo", "pos"): (0, -2, -3), "roda_braco": (74, 0, 0), "roda": (0, 0, 60)})
+    p.golpe("vazante", (26, 4, 22), {c: (0, -32, 4), "roda_braco": (30, -14, 0), "roda": (0, 0, -90), "roda_mandibula": (0, 0, -16)}, {c: (4, 34, -4), "roda_braco": (82, 10, 0), "roda": (0, 0, 120), "roda_mandibula": (0, 0, 8)})
+    p.golpe("rebote", (17, 4, 24), {c: (0, -10, 3), "gancho": (-8, 0, -34), "gancho_mao": (0, 0, -30)}, {c: (5, -24, 0), "gancho": (90, 0, 10), "gancho_mao": (30, 0, 0)})
+    p.anim("quebrada", 1.7, {c: {"rot": [(0, 0, 0, 0), (0.25, 8, 0, 9), (1.3, 7, 0, 8), (1.7, 0, 0, 0)], "pos": [(0, 0, 0, 0), (0.25, 0, -9, 0), (1.3, 0, -9, 0), (1.7, 0, 0, 0)]}, "roda_braco": rot((0, 0, 0, 0), (0.3, 34, 0, 16), (1.3, 32, 0, 16), (1.7, 0, 0, 0)), "gancho": rot((0, 0, 0, 0), (0.3, 40, 0, -20), (1.3, 38, 0, -20), (1.7, 0, 0, 0)),
+        **{f"perna_{k}_{l}": rot((0, 0, 0, 0), (0.25, 0, 0, f * -20), (1.3, 0, 0, f * -20), (1.7, 0, 0, 0)) for k in range(3) for l, f in (("d", 1), ("e", -1))}})
+    p.anim("morte", 0.9, {c: {"rot": [(0, 0, 0, 0), (0.5, 8, 0, 12), (0.9, 4, 0, 10)], "pos": [(0, 0, 0, 0), (0.5, 0, -13, 0), (0.9, 0, -13, 0)]}, "roda_braco": rot((0, 0, 0, 0), (0.7, 60, 0, 30), (0.9, 62, 0, 30)), "gancho": rot((0, 0, 0, 0), (0.6, 70, 0, -30), (0.9, 70, 0, -30)),
+        **{f"perna_{k}_{l}": rot((0, 0, 0, 0), (0.5, 0, 0, f * -32), (0.9, 0, 0, f * -32)) for k in range(3) for l, f in (("d", 1), ("e", -1))}}); p.salva(REFAZER)
 
 # ==================================================================== chefe: O Último Badalo
 def ultimo_badalo():
-    p = Criatura("ultimo_badalo", "Bosses", 512)
+    p = Criatura("ultimo_badalo", 512)
     cal, sombra, bronze, claro, lavrado = pedra("#A79C86"), pedra("#7E766A"), metal(BRONZE, 0.05, ZINABRE, 0.3), metal("#D9A857", 0.05, ZINABRE, 0.12), metal("#8C6230", 0.06, ZINABRE, 0.45)
     corda, ferro, preto = tira("#CDB17C", "#97794A", 1), metal("#4E4A50", 0.08, "#7A4B32", 0.2), couro("#14100E")
     p.osso("corpo", (0, 72, 0), "raiz"); p.osso("sino", (0, 72, 0), "corpo"); p.osso("badalo", (0, 52, 0), "sino"); p.osso("coroa", (0, 74, 0), "corpo")
@@ -284,9 +309,18 @@ def ultimo_badalo():
     for k, y in enumerate((21.4, 28.6)): p.poe(g, f"peso_cinta_{k}", (-46.8, y, -4.8), (-37.2, y + 1.8, 4.8), claro)
     for k, (a_, b_) in enumerate((((13, 70), (17.6, 56)), ((17.6, 56.4), (12, 50)))): p.liga("corpo", f"corda_solta_{k}", (*a_, -5.6), (*b_, -5.6), 1.1, corda)
     p.anim("respira", 4.0, {s: rot((0, 0, 0, -3), (2, 0, 0, 3), (4, 0, 0, -3)), b: rot((0, 0, 0, 7), (2, 0, 0, -7), (4, 0, 0, 7)), "contrapeso": rot((0, 0, 0, 4), (2, 0, 0, -4), (4, 0, 0, 4))}, True)
-    # Contrapeso: a corda vibra, o bloco recua e varre a faixa (28 ticks até partir).
-    p.anim("contrapeso", 3.0, {"contrapeso": rot((0, 0, 0, 0), (0.2, 0, 0, 3), (0.4, 0, 0, -3), (1.1, 58, 0, 0), (1.4, 62, 0, 0), (1.75, -74, 0, 0), (2.3, 30, 0, 0), (3, 0, 0, 0)), "corpo": rot((0, 0, 0, 0), (1.1, 0, 7, 0), (1.4, 0, 8, 0), (1.75, 0, -10, 0), (3, 0, 0, 0)), s: rot((0, 0, 0, 0), (1.4, 8, 0, 0), (1.75, -14, 0, 0), (2.4, 5, 0, 0), (3, 0, 0, 0))})
-    p.anim("dobre", 3.0, {s: rot((0, 0, 0, 0), (0.8, 0, 0, 22), (1.5, 0, 0, 27), (1.75, 0, 0, -30), (2.3, 0, 0, 12), (3, 0, 0, 0)), b: rot((0, 0, 0, 0), (0.8, 0, 0, -16), (1.5, 0, 0, -20), (1.75, 0, 0, 26), (2.3, 0, 0, -10), (3, 0, 0, 0))}); p.salva(REFAZER)
+    p.anim("anda", 2.0, {**{f"coxa_{l}": rot(*((t, 13 * f * v, 0, 0) for t, v in ((0, -1), (0.5, 0), (1, 1), (1.5, 0), (2, -1)))) for l, f in (("d", 1), ("e", -1))}, **{f"canela_{l}": rot(*((t, v, 0, 0) for t, v in ks)) for l, ks in (("d", ((0, 0), (0.5, 0), (1, 6), (1.5, 24), (2, 0))), ("e", ((0, 6), (0.5, 24), (1, 0), (1.5, 0), (2, 6))))},
+        "corpo": {"rot": [(0, 0, 0, 2.5), (1, 0, 0, -2.5), (2, 0, 0, 2.5)], "pos": [(0, 0, -1, 0), (0.5, 0, 0.6, 0), (1, 0, -1, 0), (1.5, 0, 0.6, 0), (2, 0, -1, 0)]}, s: rot((0, 0, 0, -7), (1, 0, 0, 7), (2, 0, 0, -7)), b: rot((0, 0, 0, 12), (1, 0, 0, -12), (2, 0, 0, 12)), "contrapeso": rot((0, 8, 0, 0), (1, -8, 0, 0), (2, 8, 0, 0))}, True)
+    # Contrapeso: a corda vibra, o bloco recua, segura e varre a faixa.
+    p.golpe("contrapeso", (28, 6, 22), {"corpo": (0, -8, 0), s: (8, 0, 0), "contrapeso": (62, 0, 0)}, {"corpo": (0, 34, 0), s: (-12, 0, 0), "braco_corda": (0, 12, 0), "contrapeso": (-76, 0, 0)})
+    p.golpe("corda_tensa", (21, 4, 22), {"corpo": (0, -12, 0), "braco_corda": (0, -38, 0), "contrapeso": (20, 0, 14)}, {"corpo": (0, 20, 0), "braco_corda": (0, 64, 0), "contrapeso": (-10, 0, -16), b: (-20, 0, 0)})
+    p.golpe("dobre", (30, 10, 18), {s: (0, 0, 27), b: (0, 0, -20), ("corpo", "pos"): (0, 1.5, 0)}, {s: (0, 0, -30), b: (0, 0, 26), ("corpo", "pos"): (0, -2, 0)})
+    p.golpe("corda_partida", (22, 6, 28), {"corpo": (-6, -20, 0), "braco_corda": (0, -20, -10), "contrapeso": (80, 0, 10), s: (10, 0, 0)}, {"corpo": (6, 30, 0), "braco_corda": (0, 16, 6), "contrapeso": (-88, 0, 0), s: (-18, 0, 0), b: (-24, 0, 0)})
+    p.anim("quebrada", 1.7, {"corpo": {"rot": [(0, 0, 0, 0), (0.25, 7, 0, 6), (1.3, 6, 0, 5), (1.7, 0, 0, 0)], "pos": [(0, 0, 0, 0), (0.25, 0, -7, 0), (1.3, 0, -7, 0), (1.7, 0, 0, 0)]}, s: rot((0, 0, 0, 0), (0.3, 0, 0, 24), (0.8, 0, 0, -14), (1.3, 0, 0, 7), (1.7, 0, 0, 0)), b: rot((0, 0, 0, 0), (0.3, 0, 0, -24), (0.8, 0, 0, 18), (1.7, 0, 0, 0)),
+        **{f"coxa_{l}": rot((0, 0, 0, 0), (0.25, -28, 0, 0), (1.3, -28, 0, 0), (1.7, 0, 0, 0)) for l in "de"}, **{f"canela_{l}": rot((0, 0, 0, 0), (0.25, 48, 0, 0), (1.3, 48, 0, 0), (1.7, 0, 0, 0)) for l in "de"}, **{f"pe_{l}": rot((0, 0, 0, 0), (0.25, -26, 0, 0), (1.3, -26, 0, 0), (1.7, 0, 0, 0)) for l in "de"}})
+    # Fim: os arcos cedem, o sino assenta no chão e se cala.
+    p.anim("morte", 0.9, {"corpo": {"rot": [(0, 0, 0, 0), (0.6, 5, 0, 4), (0.9, 5, 0, 4)], "pos": [(0, 0, 0, 0), (0.6, 0, -30, 0), (0.9, 0, -30, 0)]}, s: rot((0, 0, 0, 0), (0.3, 0, 0, 10), (0.6, 0, 0, 0), (0.9, 0, 0, 0)), "contrapeso": rot((0, 0, 0, 0), (0.6, 0, 0, 40), (0.9, 0, 0, 40)),
+        **{f"coxa_{l}": rot((0, 0, 0, 0), (0.6, -62, 0, 0), (0.9, -62, 0, 0)) for l in "de"}, **{f"canela_{l}": rot((0, 0, 0, 0), (0.6, 118, 0, 0), (0.9, 118, 0, 0)) for l in "de"}, **{f"pe_{l}": rot((0, 0, 0, 0), (0.6, -61, 0, 0), (0.9, -61, 0, 0)) for l in "de"}}); p.salva(REFAZER)
 
 if __name__ == "__main__":
     for f in (mula, cabra, cervo, dorso, quebra_rodas, ultimo_badalo): f()

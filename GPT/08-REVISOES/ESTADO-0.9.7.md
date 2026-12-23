@@ -27,3 +27,11 @@ Detalhes e riscos no fim de [DESENVOLVIMENTO](../../docs/DESENVOLVIMENTO.md). S�
 | Animações e poderes por arma | em outra frente; os combos de agora são provisórios, do Epic Fight | `capabilities/weapons/types` |
 
 Só revisado por leitura; nada confirmado em partida.
+
+## 0.9.10 (23/12/2026)
+| Pedido do criador | Situação | Onde |
+|---|---|---|
+| Os seis estudos aprovados na Arena | Dorso de Cobre, Quebra-Rodas, Último Badalo, Mula, Cabra e Cervo no painel e no comando | `entity/Colosso`, `entity/Manso`, `yard/Arena`, `client/render/Bichos` |
+| Mecânicas de campanha dos dois chefes | não feitas: travas e manivela do Badalo, comportas do açude | dependem do lugar do encontro |
+
+As fontes saíram de `estudos` para `arte/blockbench`. Só revisado por leitura; nada confirmado em partida.

@@ -14,9 +14,11 @@ import com.ohm.campaign.Layout;
 import com.ohm.creature.Bestiary;
 import com.ohm.creature.Creatures;
 import com.ohm.creature.Species;
+import com.ohm.entity.Colosso;
 import com.ohm.entity.Devorador;
 import com.ohm.entity.Garca;
 import com.ohm.entity.Javali;
+import com.ohm.entity.Manso;
 import com.ohm.entity.Rastejante;
 import com.ohm.registry.OhmArmor;
 import com.ohm.registry.OhmEntities;
@@ -30,6 +32,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -54,20 +57,21 @@ import java.util.Locale;
 public final class Arena {
     /** Espécies que existem no jogo. Só acrescente no fim: o ordinal viaja no pedido. */
     public enum Creature {
-        BONECO(3, null), SILEX(3, Creatures.SILEX), DEVORADOR(1, Creatures.DEVOURER_YARD), JAVALI(3, Creatures.BOAR), GARCA(3, Creatures.HERON);
+        BONECO(3, null), SILEX(3, Creatures.SILEX), DEVORADOR(1, Creatures.DEVOURER_YARD), JAVALI(3, Creatures.BOAR), GARCA(3, Creatures.HERON),
+        DORSO(2, Creatures.COPPER), RODA(1, Creatures.WHEEL), BADALO(1, Creatures.BELL), MULA(3, null), CABRA(3, null), CERVO(3, null);
         /** Quantos cabem na sala. */
         public final int max;
         private final String profile;
         Creature(int max, String profile) { this.max = max; this.profile = profile; }
-        /** Perfil da espécie (0.9.2): golpes que se repetem, fases e acesso saem dele. Nulo no boneco. */
+        /** Perfil da espécie (0.9.2): golpes que se repetem, fases e acesso saem dele. Nulo no boneco e nos animais mansos, que não lutam. */
         public Species species() { return profile == null ? null : Creatures.of(profile); }
         public int attacks() { return profile == null ? 0 : Math.min(5, species().blows().size()); } // o pedido leva até 5
         public int phases() { return profile == null ? 1 : species().phases(); }
         public String id() { return name().toLowerCase(Locale.ROOT); }
     }
 
-    /** Previstas na orientação 021, ainda sem corpo: o painel mostra o nome e diz que estão em preparo. */
-    public static final String[] FUTURE = {"dorso", "eco", "roda", "badalo"};
+    /** Prevista na orientação 021, ainda sem corpo: o painel mostra o nome e diz que está em preparo. */
+    public static final String[] FUTURE = {"eco"};
 
     public enum Terrain {
         PATIO(18, 18), PISO(16, 16), GALERIA(20, 16);
@@ -77,19 +81,19 @@ public final class Arena {
         int z() { return ordinal() * 96; }
     }
 
-    /** Escolhas do encontro em 13 bits: espécie 3 · quantidade 2 · terreno 2 · fase 2 · passivo 1 · imune 1 · postura 2. */
+    /** Escolhas do encontro em 14 bits: espécie 3 (mais o bit 13) · quantidade 2 · terreno 2 · fase 2 · passivo 1 · imune 1 · postura 2. */
     public record Setup(Creature creature, int count, Terrain terrain, int phase, boolean passive, boolean immune, int posture) {
         public static final Setup FIRST = new Setup(Creature.SILEX, 1, Terrain.PATIO, 0, false, false, 0);
 
         public int pack() {
-            return creature.ordinal() | count - 1 << 3 | terrain.ordinal() << 5 | phase << 7 | (passive ? 1 << 9 : 0) | (immune ? 1 << 10 : 0) | posture << 11;
+            return creature.ordinal() & 7 | (creature.ordinal() >> 3) << 13 | count - 1 << 3 | terrain.ordinal() << 5 | phase << 7 | (passive ? 1 << 9 : 0) | (immune ? 1 << 10 : 0) | posture << 11;
         }
 
         /** Valor de fora: nada inválido passa, e o que não combina com a espécie volta ao padrão dela. */
         public static Setup unpack(int v) {
             Creature[] cs = Creature.values();
             Terrain[] ts = Terrain.values();
-            int c = v & 7, t = v >> 5 & 3;
+            int c = v & 7 | (v >> 13 & 1) << 3, t = v >> 5 & 3;
             if (c >= cs.length || t >= ts.length) return null;
             return new Setup(cs[c], (v >> 3 & 3) + 1, ts[t], v >> 7 & 3, (v >> 9 & 1) != 0, (v >> 10 & 1) != 0, Math.min(2, v >> 11 & 3)).fit();
         }
@@ -118,7 +122,7 @@ public final class Arena {
 
     /** O jogador comum monta encontros só com o que já enfrentou na campanha. */
     public static boolean known(ServerPlayer sp, Creature c) {
-        return c.species() == null || Bestiary.trains(sp, c.species());
+        return c == Creature.BONECO || c.species() != null && Bestiary.trains(sp, c.species());
     }
 
     /** Porta única do painel e dos comandos. Devolve a chave do motivo da recusa, ou nulo se o encontro começou. */
@@ -178,6 +182,21 @@ public final class Arena {
                     g.postureRegen(regen);
                     lvl.addFreshEntity(g);
                 }
+                case DORSO, RODA, BADALO -> {
+                    EntityType<? extends Colosso> t = a.creature == Creature.DORSO ? OhmEntities.DORSO.get() : a.creature == Creature.RODA ? OhmEntities.RODA.get() : OhmEntities.BADALO.get();
+                    Colosso k = Yard.<Colosso>foe(s, t.create(lvl), x, z);
+                    if (k == null) return;
+                    k.asTrial(hit, a.passive, a.phase);
+                    k.postureRegen(regen);
+                    lvl.addFreshEntity(k);
+                }
+                case MULA, CABRA, CERVO -> {
+                    EntityType<Manso> t = a.creature == Creature.MULA ? OhmEntities.MULA.get() : a.creature == Creature.CABRA ? OhmEntities.CABRA.get() : OhmEntities.CERVO.get();
+                    Manso m = Yard.foe(s, t.create(lvl), 5, z);
+                    if (m == null) return;
+                    if (a.passive) m.still();
+                    lvl.addFreshEntity(m);
+                }
                 case DEVORADOR -> {
                     Devorador d = Yard.foe(s, OhmEntities.DEVORADOR.get().create(lvl), x, 0);
                     if (d == null) return;
@@ -189,13 +208,14 @@ public final class Arena {
         }
     }
 
-    /** Fase escolhida termina no limiar de vida dela; alvo parado e boneco só terminam quando o jogador quer. */
+    /** Fase escolhida termina no limiar de vida dela; alvo parado, boneco e animal manso só terminam quando o jogador quer. */
     static boolean finished(Yard.Session s, boolean alive) {
         Setup a = s.setup();
-        if (a.creature == Creature.BONECO) return false;
+        if (a.creature.species() == null) return false;
         if (!alive) return true;
-        if (a.creature != Creature.DEVORADOR || a.phase == 0 || a.phase == 3) return false;
-        return s.foes.get(0) instanceof Devorador d && d.getHealth() < d.turnAt(a.phase);
+        if (a.phase == 0 || a.phase >= a.creature.phases()) return false;
+        LivingEntity f = s.foes.get(0);
+        return f instanceof Devorador d ? d.getHealth() < d.turnAt(a.phase) : f instanceof Colosso k && k.getHealth() < k.turnAt(a.phase);
     }
 
     // ------------------------------------------------------------------ porteira de treino
