@@ -13,7 +13,7 @@ O servidor decide contato e dano; o cliente só desenha.
 
 ## Passo a passo
 1. Espécie em `Creatures` com o próximo id. A ordem dos golpes é o número deles (1, 2, 3…): só acrescente no fim.
-2. Entidade que estende `entity/Fera` (0.9.5: já traz relógio, postura, lição, contato e abertura; caso real em `entity/Garca`). Sem ela, implemente `Studied`, `Cue.Source`, `Lesson.Attacker` e `Poised`. Tempos por `species().beat(n, fase)`, dano por `species().damage(n)`.
+2. Entidade que estende `entity/Fera` (0.9.5: já traz relógio, postura, lição, contato e abertura; caso real em `entity/Garca`; elite ou chefe com faixa, leque ou onda: `entity/Colosso`, caso real em `entity/QuebraRodas`). Sem ela, implemente `Studied`, `Cue.Source`, `Lesson.Attacker` e `Poised`. Tempos por `species().beat(n, fase)`, dano por `species().damage(n)`.
 3. Modelo que lê o estado sincronizado; segure a pose no fim do preparo.
 4. Valor no fim de `Arena.Creature` e o corpo em `client/ui/Figure`. Teste a luta na Arena antes de levá-la à campanha.
 5. Textos: nome, curto, texto, habitat, um por golpe e fraqueza.

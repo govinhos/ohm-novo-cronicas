@@ -1,0 +1,15 @@
+{
+  "vida": 198,
+  "postura": 150,
+  "velocidade": 0.2,
+  "territorio": 34,
+  "fases": [
+    0.5
+  ],
+  "golpes": {
+    "contrapeso": { "dano": 12.0, "alcance": 10.0, "espera": 100, "preparo": [28], "recuperacao": [22] },
+    "corda": { "dano": 10.0, "alcance": 1.8, "espera": 50, "preparo": [21], "recuperacao": [22] },
+    "dobre": { "dano": 12.0, "alcance": 8.0, "espera": 150, "preparo": [30], "recuperacao": [18] },
+    "partida": { "dano": 12.0, "alcance": 10.0, "espera": 110, "preparo": [22], "recuperacao": [28] }
+  }
+}

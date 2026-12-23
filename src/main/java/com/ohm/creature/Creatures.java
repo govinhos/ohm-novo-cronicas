@@ -33,14 +33,15 @@ import java.util.Map;
  */
 @EventBusSubscriber(modid = OhmMod.MOD_ID)
 public final class Creatures {
-    public static final String SILEX = "silex", SILEX_PROLOGUE = "silex_prologo", DEVOURER = "devorador", DEVOURER_YARD = "devorador_treino", BOAR = "javali", HERON = "garca";
+    public static final String SILEX = "silex", SILEX_PROLOGUE = "silex_prologo", DEVOURER = "devorador", DEVOURER_YARD = "devorador_treino", BOAR = "javali", HERON = "garca",
+            COPPER = "dorso", WHEEL = "roda", BELL = "badalo";
 
     private static final List<Species.Reward> FLINT = List.of(new Species.Reward("ohm:flint_plate", 1, 3, 1f),
             new Species.Reward("ohm:sensory_crystal", 1, 1, 0.35f), new Species.Reward("ohm:vibrational_membrane", 1, 1, 0.25f));
 
     private static final Map<String, Species> ORIGINAL = originals();
     /** Espécies que aceitam arquivo. */
-    private static final java.util.Set<String> OPEN = java.util.Set.of(SILEX, DEVOURER_YARD, HERON);
+    private static final java.util.Set<String> OPEN = java.util.Set.of(SILEX, DEVOURER_YARD, HERON, COPPER, WHEEL, BELL);
     private static volatile Map<String, Species> live = ORIGINAL;
 
     private Creatures() {}
@@ -76,6 +77,21 @@ public final class Creatures {
         put(m, new Species(HERON, HERON, 52, 70, 0.27, 24, List.of(), Species.Access.SEEN, List.of(), List.of(
                 Blow.of("bico", Blow.Sign.BLUE, 2.0, 8, 60, 20, 4, 12),
                 Blow.of("asa", Blow.Sign.COMMON, 1.1, 5, 44, 16, 4, 14))));
+        // Dorso de Cobre, Quebra-Rodas e Último Badalo (021): sinais, faixas e tempos do estudo; dano a 0,4 dele, como nos outros.
+        // Os movimentos do Blockbench foram desenhados com estes ticks: mudou aqui, o corpo se estica junto.
+        put(m, new Species(COPPER, COPPER, 96, 100, 0.2, 26, List.of(), Species.Access.SEEN, List.of(), List.of(
+                Blow.of("sino", Blow.Sign.RING, 8, 11, 130, 32, 10, 30),
+                Blow.of("cinzel", Blow.Sign.FAN, 4.5, 8, 60, 24, 4, 20))));
+        put(m, new Species(WHEEL, WHEEL, 168, 140, 0.21, 34, List.of(0.5f), Species.Access.SEEN, List.of(), List.of(
+                Blow.of("pinca", Blow.Sign.BLUE, 1.5, 9, 50, 22, 4, 18),
+                Blow.of("solta", Blow.Sign.RED, 9, 13, 120, 30, 5, 26),
+                Blow.of("vazante", Blow.Sign.FAN, 6, 10, 110, 26, 4, 22),
+                Blow.of("rebote", Blow.Sign.BLUE, 1.7, 9, 70, 17, 4, 24))));
+        put(m, new Species(BELL, BELL, 198, 150, 0.2, 34, List.of(0.5f), Species.Access.SEEN, List.of(), List.of(
+                Blow.of("contrapeso", Blow.Sign.RED, 10, 12, 100, 28, 6, 22),
+                Blow.of("corda", Blow.Sign.BLUE, 1.8, 10, 50, 21, 4, 22),
+                Blow.of("dobre", Blow.Sign.RING, 8, 12, 150, 30, 10, 18),
+                Blow.of("partida", Blow.Sign.RED, 10, 12, 110, 22, 6, 28))));
         return Map.copyOf(m);
     }
 
@@ -87,6 +103,9 @@ public final class Creatures {
         if (s == null) throw new IllegalArgumentException("espécie desconhecida: " + id);
         return s;
     }
+
+    /** Como saiu do código, sem arquivo: é nos tempos daqui que os movimentos do Blockbench foram desenhados. */
+    public static Species original(String id) { return ORIGINAL.get(id); }
 
     public static boolean exists(String id) { return ORIGINAL.containsKey(id); }
 

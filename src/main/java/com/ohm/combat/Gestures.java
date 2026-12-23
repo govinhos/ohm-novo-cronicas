@@ -469,10 +469,10 @@ public final class Gestures {
         e.hurtMarked = true;
     }
 
-    private static final Predicate<LivingEntity> FOE = e -> e.isAlive() && !(e instanceof Survivor);
+    private static final Predicate<LivingEntity> FOE = e -> e.isAlive() && !(e instanceof Survivor) && !(e instanceof com.ohm.entity.Manso);
 
     private static List<LivingEntity> near(ServerPlayer sp, Vec3 c, double r) {
-        return new ArrayList<>(sp.level().getEntitiesOfClass(LivingEntity.class, new AABB(c, c).inflate(r, 3, r), e -> e != sp && FOE.test(e)));
+        return new ArrayList<>(sp.level().getEntitiesOfClass(LivingEntity.class, new AABB(c, c).inflate(r, 3, r), e -> e != sp && e != sp.getVehicle() && FOE.test(e)));
     }
 
     private static Vec3 flat(Vec3 v) { return new Vec3(v.x, 0, v.z); }

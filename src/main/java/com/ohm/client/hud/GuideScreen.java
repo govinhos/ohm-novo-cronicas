@@ -87,7 +87,7 @@ public final class GuideScreen extends Folio {
     public void renderBackground(GuiGraphics g, int mx, int my, float pt) {
         super.renderBackground(g, mx, my, pt);
         if (pages.isEmpty()) return;
-        int a = top + (page == Guide.Page.CRIATURAS ? 51 : page == Guide.Page.ARMAS ? 56 : 33), b = top + h - 30, y = a - scroll;
+        int a = top + (page == Guide.Page.CRIATURAS ? 51 + shelf : page == Guide.Page.ARMAS ? 56 : 33), b = top + h - 30, y = a - scroll;
         g.enableScissor(tx - 2, a, left + w, b);
         if (page != Guide.Page.CRIATURAS && page != Guide.Page.ARMAS) {
             g.drawString(font, Serif.of(Component.translatable("ohm.guia." + page.id()), Serif.TITLE), tx, y, INK, false);
@@ -153,17 +153,22 @@ public final class GuideScreen extends Folio {
     // ------------------------------------------------------------------ bestiário (0.9.2)
     private static String beast = Creatures.SILEX;
     private LivingEntity figure;
+    /** Botões por linha no Bestiário e altura que as linhas a mais ocupam. */
+    private static final int ROW = 4;
+    private int shelf;
 
     /** Botão por espécie já observada; as outras não deixam nem espaço em branco. */
     private void beasts() {
         List<String> known = Bestiary.PAGES.stream().filter(p -> Bestiary.knows(ClientGuild.bestiary(), p)).toList();
         figure = null;
+        shelf = 0;
         if (known.isEmpty()) return;
         if (!known.contains(beast)) beast = known.get(0);
-        int bw = Math.min(92, (tw - (known.size() - 1) * 3) / known.size()), x = tx;
+        int per = known.size() > ROW ? ROW : known.size(), bw = Math.min(92, (tw - (per - 1) * 3) / per), i = 0;
+        shelf = (known.size() - 1) / ROW * 17;
         for (String p : known) {
-            plate(x, top + 32, bw, 15, "ohm.bestiario." + p + ".curto", () -> { beast = p; scroll = 0; rebuildWidgets(); }).chosen(p.equals(beast));
-            x += bw + 3;
+            int x = tx + i % ROW * (bw + 3), y = top + 32 + i++ / ROW * 17;
+            plate(x, y, bw, 15, "ohm.bestiario." + p + ".curto", () -> { beast = p; scroll = 0; rebuildWidgets(); }).chosen(p.equals(beast));
         }
         figure = Figure.of(beast);
     }

@@ -1,8 +1,11 @@
 package com.ohm.client.ui;
 
 import com.ohm.creature.Creatures;
+import com.ohm.entity.Colosso;
 import com.ohm.entity.Devorador;
+import com.ohm.entity.Manso;
 import com.ohm.registry.OhmEntities;
+import com.ohm.yard.Arena;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -15,6 +18,14 @@ import org.joml.Vector3f;
 public final class Figure {
     private Figure() {}
 
+    /** Criatura da Arena: os animais mansos não têm perfil de golpes, então vêm pelo tipo. */
+    public static LivingEntity of(Arena.Creature c) {
+        var type = switch (c) { case MULA -> OhmEntities.MULA.get(); case CABRA -> OhmEntities.CABRA.get(); case CERVO -> OhmEntities.CERVO.get(); default -> null; };
+        if (type == null) return of(c.species() == null ? null : c.species().id());
+        var level = Minecraft.getInstance().level;
+        return level == null ? null : front(type.create(level));
+    }
+
     /** @param profile id em {@link Creatures}; nulo é o boneco de treino */
     public static LivingEntity of(String profile) {
         var level = Minecraft.getInstance().level;
@@ -23,10 +34,17 @@ public final class Figure {
             case Creatures.SILEX, Creatures.SILEX_PROLOGUE -> OhmEntities.RASTEJANTE.get().create(level);
             case Creatures.BOAR -> OhmEntities.JAVALI.get().create(level);
             case Creatures.HERON -> OhmEntities.GARCA.get().create(level);
+            case Creatures.COPPER -> OhmEntities.DORSO.get().create(level);
+            case Creatures.WHEEL -> OhmEntities.RODA.get().create(level);
+            case Creatures.BELL -> OhmEntities.BADALO.get().create(level);
             case Creatures.DEVOURER, Creatures.DEVOURER_YARD -> OhmEntities.DEVORADOR.get().create(level);
             default -> null;
         };
         if (e instanceof Devorador d) d.asMemory(BlockPos.ZERO, 0, 0, 1); // de pé, sem a cena de entrada
+        return front(e);
+    }
+
+    private static LivingEntity front(LivingEntity e) {
         if (e != null) { e.setYRot(0); e.yBodyRot = e.yBodyRotO = e.yHeadRot = e.yHeadRotO = 0; }
         return e;
     }
@@ -65,7 +83,10 @@ public final class Figure {
         g.fill(x, y, x + w, y + h, 0x90080A10);
         g.renderOutline(x, y, w, h, rule);
         if (e == null || h <= 24) return;
-        float size = Math.min((h - 10) / e.getBbHeight(), (w - 12) / (e.getBbWidth() * 1.5f));
+        float tall = e.getBbHeight(), wide = e.getBbWidth() * 1.5f;
+        if (e instanceof Colosso c) { tall = (float) c.figure()[1]; wide = (float) c.figure()[0]; } // a caixa de colisão é só o tronco
+        else if (e instanceof Manso m) { tall = (float) m.kind.tall; wide = 2.2f; }
+        float size = Math.min((h - 10) / tall, (w - 12) / wide);
         g.enableScissor(x + 1, y + 1, x + w - 1, y + h - 1);
         InventoryScreen.renderEntityInInventory(g, x + w / 2f, y + h - 6, size, new Vector3f(), new Quaternionf().rotationXYZ(0.2f, (float) Math.toRadians(35), (float) Math.PI), null, e);
         g.disableScissor();

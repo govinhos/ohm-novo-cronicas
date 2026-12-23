@@ -38,6 +38,12 @@ Em ordem de efeito esperado:
 - **F:** cada arma, na reserva, dá o próprio golpe de apoio.
 - **Técnica da arma** (botão do Arsenal) ou a página **Armas** do Guia explicam cada uma. Ao trocar de arma, a tela mostra o nome das duas formas.
 
+## Novidades da 0.9.10 — Seis criaturas novas na Arena
+**Não precisa de mundo novo.** Arena de testes → **Montar encontro**, ou `/ohm arena invocar <nome>` dentro da sala.
+- **Dorso de Cobre** (`dorso`, até dois), **Quebra-Rodas** (`roda`) e **O Último Badalo** (`badalo`). Os dois chefes têm duas fases; `/ohm arena fase 2` começa na metade da vida e `/ohm arena golpe 1` a `4` repete um golpe.
+- **Mula de Merrow** (`mula`): botão direito faz seguir ou parar. **Cabra de Haldrik** (`cabra`) e **Cervo do Campanário** (`cervo`): botão direito monta, Shift desce, correr acelera.
+- Nenhuma aparece na campanha por enquanto.
+
 ## Novidades da 0.9.9 — Armaduras e armas aprovadas
 **Não precisa de mundo novo.** Tudo na Arena de testes, aba **Arsenal**; use a roda do mouse para ver a lista inteira.
 - **Armaduras:** Caçador do Sulco, Sineiro de Bellmoor, Mergulhador do Farol e Errante da Constelação. Na campanha: `/ohm armadura cacador_sulco` (ou `sineiro_bellmoor`, `mergulhador_farol`, `errante_constelacao`).

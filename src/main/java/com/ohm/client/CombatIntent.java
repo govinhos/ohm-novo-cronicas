@@ -33,7 +33,7 @@ public final class CombatIntent {
         if (!event.isAttack()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || !ClientState.inCampaign() || !com.ohm.compat.Compat.epicFight()) return;
-        if (mc.player.getVehicle() instanceof com.ohm.mount.Bruma) { // sem combate montado (0.9.0)
+        if (mc.player.getVehicle() instanceof com.ohm.mount.Bruma || mc.player.getVehicle() instanceof com.ohm.entity.Manso) { // sem combate montado (0.9.0)
             event.setCanceled(true);
             event.setSwingHand(false);
             return;

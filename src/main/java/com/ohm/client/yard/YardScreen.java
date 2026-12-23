@@ -76,7 +76,7 @@ public final class YardScreen extends Folio {
     private static Yard.Mode running() { return Yard.Mode.values()[Math.floorMod(ClientGuild.yard().getInt("modo"), Yard.Mode.values().length)]; }
 
     private static boolean met(Arena.Creature c) {
-        return creator() || c.species() == null || com.ohm.creature.Bestiary.trains(ClientGuild.bestiary(), c.species());
+        return creator() || c == Arena.Creature.BONECO || c.species() != null && com.ohm.creature.Bestiary.trains(ClientGuild.bestiary(), c.species());
     }
 
     @Override
@@ -360,7 +360,7 @@ public final class YardScreen extends Folio {
         }
         Arena.Creature c = setup.creature();
         column = 0;
-        int rows = (3 + (c.attacks() > 0 ? 1 : 0) + (c.phases() > 1 ? 2 : 0) + (c.max > 1 ? 1 : 0) + (creator() ? 3 : 0) + 1) / 2;
+        int rows = (3 + (c.attacks() > 0 ? 1 : 0) + (c.phases() > 1 ? 1 : 0) + (c == Arena.Creature.DEVORADOR ? 1 : 0) + (c.max > 1 ? 1 : 0) + (creator() ? 3 : 0) + 1) / 2;
         oy = top + h - 28 - rows * 17;
         pair("ohm.arena.terreno." + setup.terrain().id(), () -> {
             Arena.Terrain[] ts = Arena.Terrain.values();
@@ -372,7 +372,7 @@ public final class YardScreen extends Folio {
         if (c.attacks() > 0) pair(blowKey(), () -> blow = (blow + 1) % (c.attacks() + 1));
         if (c.phases() > 1) {
             pair("ohm.arena.fase." + setup.phase(), () -> change(1, setup.terrain(), (setup.phase() + 1) % (c.phases() + 1), setup.passive(), setup.immune(), setup.posture()));
-            pair("ohm.patio.ritmo." + pace, () -> pace = (pace + 1) % 3);
+            if (c == Arena.Creature.DEVORADOR) pair("ohm.patio.ritmo." + pace, () -> pace = (pace + 1) % 3);
         }
         pair(arms(), () -> loan = !loan);
         pair(cards(), () -> lessons = !lessons);
@@ -390,7 +390,7 @@ public final class YardScreen extends Folio {
         }
         foot(in ? 3 : 1, n, "ohm.patio.sinais", () -> minecraft.setScreen(LessonScreen.review(this)));
         foot(in ? 4 : 2, n, quitKey(), YardScreen::quit);
-        portrait = Figure.of(c.species() == null ? null : c.species().id());
+        portrait = Figure.of(c);
     }
 
     private static Arena.Setup pick(Arena.Creature c) {
