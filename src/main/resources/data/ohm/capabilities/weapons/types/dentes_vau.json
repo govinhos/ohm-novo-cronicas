@@ -42,8 +42,10 @@
     "cases": []
   },
   "usable_in_offhand": true,
-  "offhand_item_compatible_predicate": {
-    "predicate": "epicfight:offhand_item_category",
-    "category": "sword"
-  }
+  "offhand_item_compatible_predicate": [
+    {
+      "predicate": "epicfight:offhand_item_category",
+      "category": "sword"
+    }
+  ]
 }
