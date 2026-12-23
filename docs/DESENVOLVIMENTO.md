@@ -1172,3 +1172,31 @@ Os números de combate são os da 0.9.1; mudou o lugar onde moram.
 3. Largar o Núcleo e depois deixá-lo num baú: ele volta? 4. Ficha → Jornada: Q01 e Q02 com recompensa e o que mudou?
 5. Mapa: as marcas antigas continuam no lugar?
 
+
+## 0.9.3-claude — Travamento e lança (relato de partida, 23/12/2026)
+
+**Validação:** revisão por leitura e uma compilação sem testes. **Nada foi confirmado em jogo.**
+
+### Travamento
+- **Sintoma:** o jogo fecha com `-1073740791` antes do Devorador.
+- **Evidência (`hs_err_pid5892.log`, `latest.log`):** queda em `igxelpicd64.dll` (driver da Intel) dentro de `glDrawElements`, no desenho do terreno, depois de
+  530 `GL_OUT_OF_MEMORY` no mesmo segundo. O jogo estava na Intel UHD, não na GTX 1650. Restavam 586 MB de RAM no PC; o heap do Java tinha folga (670 MB de 3000).
+  O código mostrado pelo launcher veio de uma segunda falha, no OpenAL, já durante o fechamento.
+- **Causa provável:** falta de memória do vídeo integrado. A pilha não passa pelo OHM; o quanto os mods somam à carga não foi medido.
+- **Mudança no mod:** `client/Graphics.integrated()` registra a placa no log, avisa no menu e baixa a qualidade média para baixa. A correção principal é no Windows (`COMO-ABRIR.md`).
+
+### Lança
+- **Evidência:** quatro linhas "golpe encostou e não feriu: faltou vigor" em nove segundos. O registro antigo não dizia a arma, então a ligação com a lança é inferência.
+- **Causa no código:** `Vigor.unpaidHit` cancelava o dano de todo corte sem saldo. O cliente deveria negar o clique antes, mas conta a sequência por cliques e o servidor por animações;
+  a lança é mais lenta e gasta 11/9/16, então os dois podem discordar. A regra era a mesma para a espada.
+- **Correção:** o corte sem saldo fere pela metade (`Vigor.TIRED`), com aviso. O log agora diz a arma.
+- **Segundo caso, achado por leitura:** corte iniciado na recuperação da Estocada, do Contragolpe ou do apoio era anulado sem registro. `State.dressed/own` separa a animação do gesto do corte seguinte.
+
+### Custo removido
+- `compat/Calls`: as buscas de método do Epic Fight ficam guardadas. Antes `getMethods()` copiava a lista inteira várias vezes por tick e por quadro.
+- `OhmHud.foes`: uma busca de inimigos por tick, não duas por quadro.
+- Sem medição de FPS ou memória.
+
+### Para observar na próxima partida
+1. **F3** mostra NVIDIA à direita? 2. O jogo passa do reencontro com Tess e chega ao Devorador?
+3. Lança até acabar o vigor: os cortes continuam ferindo, mais fracos, com o aviso? 4. G ou F e, em seguida, um corte comum: ele fere?

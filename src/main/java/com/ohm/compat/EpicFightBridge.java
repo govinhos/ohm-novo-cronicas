@@ -24,22 +24,18 @@ public final class EpicFightBridge {
     private EpicFightBridge() {}
 
     private static Object patch() throws Exception {
-        Class<?> engine = Class.forName("yesman.epicfight.client.ClientEngine");
-        Object inst;
-        try {
-            inst = engine.getMethod("getInstance").invoke(null);
-        } catch (NoSuchMethodException e) {
-            inst = engine.getField("instance").get(null);
-        }
-        if (inst == null) return null;
-        return engine.getMethod("getPlayerPatch").invoke(inst);
+        if (engine == null) engine = Class.forName("yesman.epicfight.client.ClientEngine");
+        Method get = Calls.find(engine, "getInstance", c -> c.getParameterCount() == 0);
+        Object inst = get != null ? get.invoke(null) : engine.getField("instance").get(null);
+        return inst == null ? null : Calls.call(inst, "getPlayerPatch");
     }
+
+    private static Class<?> engine;
 
     private static Method find(Object o, String... names) {
         for (String n : names) {
-            for (Method m : o.getClass().getMethods()) {
-                if (m.getName().equals(n) && m.getParameterCount() <= 1) return m;
-            }
+            Method m = Calls.find(o.getClass(), n, c -> c.getParameterCount() <= 1);
+            if (m != null) return m;
         }
         return null;
     }
@@ -196,7 +192,7 @@ public final class EpicFightBridge {
         if (!Compat.epicFight() || cameraMissing) return false;
         try {
             Object c = camera();
-            return c != null && Boolean.TRUE.equals(c.getClass().getMethod(method).invoke(c));
+            return c != null && Boolean.TRUE.equals(Calls.call(c, method));
         } catch (Throwable t) {
             return false;
         }

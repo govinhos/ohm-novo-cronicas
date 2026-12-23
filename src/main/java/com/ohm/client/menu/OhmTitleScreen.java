@@ -157,6 +157,14 @@ public class OhmTitleScreen extends Screen {
         Component ver = Component.translatable("ohm.menu.versao", net.neoforged.fml.ModList.get().getModContainerById(OhmMod.MOD_ID)
                 .map(c -> c.getModInfo().getVersion().toString().replace("-claude", "")).orElse("?"));
         g.drawString(font, Serif.of(ver, Serif.TEXT), left, height - 13, 0xB0000000 | MUTED, false);
+        // 0.9.3: no vídeo integrado o jogo já caiu por falta de memória; o aviso diz como trocar de placa.
+        if (com.ohm.client.Graphics.integrated()) {
+            int nw = Math.min(230, width - left - 16), ny = 8;
+            for (var line : font.split(Serif.of(Component.translatable("ohm.menu.video_integrado"), Serif.TEXT), nw)) {
+                g.drawString(font, line, width - nw - 8, ny, 0xFF000000 | GOLD, true);
+                ny += 11;
+            }
+        }
         // Entrada curta do preto; com movimento reduzido a tela já nasce pronta.
         float t = (System.currentTimeMillis() - opened) / 700f;
         if (t < 1 && Cinema.comfort() > 0.5f) g.fill(0, 0, width, height, ((int) (255 * (1 - t)) << 24) | 0x04090F);

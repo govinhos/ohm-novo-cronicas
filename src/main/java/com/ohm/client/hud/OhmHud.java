@@ -354,8 +354,7 @@ public final class OhmHud {
             selectedAt = p.tickCount;
         }
         float age = p.tickCount - selectedAt + pt;
-        boolean threat = !p.level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(16),
-                e -> e instanceof com.ohm.entity.Devorador || (e instanceof Poised r && r.state() != Rastejante.FLEE)).isEmpty();
+        boolean threat = foes(p)[0];
         int s = 16, margin = 8;
         int leftEnd = fx + 27 + margin; // frasco + tecla + margem
         ItemStack off = p.getOffhandItem();
@@ -532,8 +531,27 @@ public final class OhmHud {
 
     /** Uma informação por vez: objetivo e guia somem durante falas e quando há inimigo por perto (a barra dele ocupa o alto). */
     private static boolean calm(Minecraft mc, LocalPlayer p) {
-        return !Subtitles.speaking() && mc.level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(22),
-                e -> (e instanceof com.ohm.entity.Devorador) || (e instanceof Poised r && r.state() != Rastejante.FLEE)).isEmpty();
+        return !Subtitles.speaking() && !foes(p)[1];
+    }
+
+    private static final boolean[] foes = new boolean[2];
+    private static int foesAt = -1;
+    private static LocalPlayer foesOf;
+
+    /** Inimigo a até 16 blocos e a até 22: uma busca por tick (0.9.3), não duas por quadro. */
+    private static boolean[] foes(LocalPlayer p) {
+        if (foesOf != p || foesAt != p.tickCount) {
+            foesOf = p;
+            foesAt = p.tickCount;
+            foes[0] = foes[1] = false;
+            var near = p.getBoundingBox().inflate(16);
+            for (var e : p.level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(22),
+                    e -> e instanceof com.ohm.entity.Devorador || (e instanceof Poised r && r.state() != Rastejante.FLEE))) {
+                foes[1] = true;
+                if (e.getBoundingBox().intersects(near)) foes[0] = true;
+            }
+        }
+        return foes;
     }
 
     /**

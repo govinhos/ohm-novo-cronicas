@@ -21,3 +21,7 @@ Consulte client/Graphics e o chamador do efeito. Separe trabalho por quadro, por
 
 ## Lição 0.9.2
 - Observação de criatura roda a cada 5 ticks, num raio curto, e só envia pacote quando algo novo é visto.
+
+## Lição 0.9.3: queda nativa
+- Sintoma: fecha com `-1073740791`. Antes de mexer em efeitos, leia o `hs_err_pid*.log` (quadro problemático) e a placa no `latest.log`. Causa provável do caso: jogo na Intel integrada, sem memória, com a GTX parada. Aumentar o `-Xmx` piora, porque o vídeo integrado divide a mesma RAM.
+- Reflexão em tick ou quadro passa por `compat/Calls`.
