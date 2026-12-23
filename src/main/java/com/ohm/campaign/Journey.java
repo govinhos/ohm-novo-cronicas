@@ -552,6 +552,9 @@ public final class Journey {
         if (sp.tickCount % 5 != 0) {
             return;
         }
+        // Doc 023 P0: as salas do Pátio ficam em X alto na mesma dimensão. Lá dentro a história espera: os gatilhos por
+        // posição (e os retornos que eles gravam) valem para a estrada, e um item entregue sumiria com a cópia da saída.
+        if (com.ohm.yard.Yard.in(sp)) return;
         JourneyData d = data(sp);
         deliverRewards(sp);
         cityTalk(sp, d);
