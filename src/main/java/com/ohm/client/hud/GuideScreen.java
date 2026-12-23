@@ -147,8 +147,10 @@ public final class GuideScreen extends Folio {
         }
         g.drawString(font, Component.translatable("ohm.guia.armas.apoio"), tx, y, GOLD, false);
         y = para(g, Subtitles.keyed(k + ".apoio"), tx, y + 11, tw, INK) + 6;
-        g.drawString(font, Component.translatable("ohm.guia.armas.limite"), tx, y, GOLD, false);
-        y = para(g, Subtitles.keyed(k + ".limite"), tx, y + 11, tw, INK) + 6;
+        if (net.minecraft.client.resources.language.I18n.exists(k + ".limite")) {
+            g.drawString(font, Component.translatable("ohm.guia.armas.limite"), tx, y, GOLD, false);
+            y = para(g, Subtitles.keyed(k + ".limite"), tx, y + 11, tw, INK) + 6;
+        }
         return para(g, Subtitles.keyed("ohm.guia.armas.praticar"), tx, y, tw, DIM) + 4;
     }
 

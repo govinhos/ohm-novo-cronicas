@@ -1638,5 +1638,8 @@
  "ohm.guia.armas.foco_lanterna.golpes": "Três toques de sino em cone curto. Alcançam todos os inimigos logo à frente.",
  "ohm.guia.armas.foco_lanterna.tecnica": "Consagra um círculo por quatro segundos. O primeiro golpe comum que cada aliado receber lá dentro fere 30% menos e devolve um pouco de vigor. Não vale contra ataque azul, vermelho ou de área.",
  "ohm.guia.armas.foco_lanterna.apoio": "Uma proteção curta para o aliado ferido mais próximo. Sozinho, protege você.",
- "ohm.dica.magia.foco_lanterna": "O ataque é um toque de sino em cone, de perto. {tecnica} abre um círculo que protege você e os aliados do primeiro golpe comum."
+ "ohm.dica.magia.foco_lanterna": "O ataque é um toque de sino em cone, de perto. {tecnica} abre um círculo que protege você e os aliados do primeiro golpe comum.",
+ "ohm.guia.armas.cajado_vidro.limite": "O pulso para no primeiro alvo. De perto, você não tem lâmina para afastar ninguém.",
+ "ohm.guia.armas.grimorio_margens.limite": "O selo demora a fechar e fica onde foi escrito: quem desvia do lugar escapa.",
+ "ohm.guia.armas.foco_lanterna.limite": "Dano baixo e curto alcance. O círculo não segura golpe azul, vermelho nem de área."
 }
