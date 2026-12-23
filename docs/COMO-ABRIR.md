@@ -31,12 +31,13 @@ Em ordem de efeito esperado:
 4. **`config/ohm-graficos.txt`**: `qualidade=baixa`. Se ainda pesar, `decoracao=nao`. Vale ao reabrir o jogo.
 5. **Feche navegador e outros programas**: na queda analisada restavam 586 MB livres de 8 GB.
 
-## Novidades da 0.9.8 — Corpo na Arena
+## Novidades da 0.9.8 — Corpo na Arena e golpes da lança
 **Não precisa de mundo novo.** Inclui tudo da 0.9.7.
 - **Aba Corpo:** na Arena, tecla **H** → **Corpo**. Um clique troca de povo; as setas mudam altura, compleição, pele, cabelo e o resto. A armadura continua vestida.
   - **Próxima armadura** passa pelos conjuntos sem sair da aba. **Sortear corpo** mistura povo e aparência.
   - Arraste o retrato para ver os lados e as costas. A escala é a mesma para todos os povos.
   - Na Arena do menu a escolha fica guardada. Numa sala aberta dentro da campanha ela é só visual e o seu personagem volta na saída.
+- **Lança:** os três golpes básicos agora são estocadas (curta, avançando e longa), em vez dos cortes laterais parecidos com os da espada. Cada um demora um pouco mais. Correr e atacar cobra 16 de vigor.
 
 ## Novidades da 0.9.7 — Armaduras, lança e Javali da orientação 023
 **Não precisa de mundo novo.** Inclui tudo da 0.9.6. Sem mod obrigatório novo.

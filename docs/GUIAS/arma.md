@@ -22,6 +22,7 @@ O vigor sai de um saldo só (`combat/Vigor`); a energia do G segurado é de `com
 3. **Epic Fight:** `data/ohm/capabilities/weapons/<item>.json` com `"type"` igual ao `preset`. Tipo novo fica em `…/weapons/types/<nome>.json`; use uma
    categoria que tenha guarda (`sword`, `longsword`, `tachi`, `uchigatana`, `greatsword`, `axe`).
 4. **Visual e texto:** `assets/ohm/models/item/<item>.json`, textura e `item.ohm.<item>`.
+   Em `combos`, os dois últimos golpes são a investida e o golpe no ar; os cliques comuns usam só os anteriores. Golpe sem `auto1` a `auto3` no nome vai em `Costs.cuts`, na mesma ordem.
 5. **Categoria:** o id em `data/ohm/tags/item/tipo/arma.json`.
 6. **Família nova:** um valor no fim de `progress/Family`, os nós no fim de `progress/Node` e um valor em `Node.Tree` (`Tree.of` decide a árvore da família).
 

@@ -72,3 +72,7 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 
 ## Regra 0.9.5: criatura comum nova
 - Estenda `entity/Fera`; a espécie só escolhe o golpe e o contato. Movimento do Blockbench toca pelo relógio da criatura e se estica até o tempo do golpe (`GarcaModel.part`).
+
+## Lição 0.9.8: golpe próprio de cada arma
+- Sintoma: a lança parecia golpear como a espada. Ela já tocava animações de lança, mas `spear_twohand_auto1/2` são cortes laterais. Regra: escolha a animação pelo movimento (corte ou estocada), não pelo nome.
+- Nos `combos` do Epic Fight os dois últimos são investida e golpe no ar. Com quatro entradas, só dois golpes saem no clique, e o terceiro nunca aparece nem é cobrado nele.
