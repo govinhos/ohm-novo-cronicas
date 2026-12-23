@@ -2,7 +2,10 @@
 
 **Última versão publicada: 0.9.10.** GPT, comece pelo [estado da 0.9.6 à 0.9.10](08-REVISOES/ESTADO-0.9.7.md).
 
-**Prioridade atual · [023 — Corrigir o treino e integrar os modelos do Blockbench](09-DECISOES-APROVADAS/023-OHM-Blockbench.md)**  
+**Prioridade atual · [024 — OHM 0.10.0 · Identidade das armas, magia e primeira escolha em Havenfall](09-DECISOES-APROVADAS/024/README.md)**  
+Claude, comece pelo prompt. Use as skills do projeto. Não rode testes automáticos.
+
+**[023 — Corrigir o treino e integrar os modelos do Blockbench](09-DECISOES-APROVADAS/023-OHM-Blockbench.md)**  
 Comece pelo bloqueio da Q02. [Oficina com oito modelos](10-ARTES-CONCEITUAIS/023-BLOCKBENCH/LEIA-ME.md) · [Pacote ZIP](10-ARTES-CONCEITUAIS/OHM-Blockbench-023.zip)
 
 ## Histórico
