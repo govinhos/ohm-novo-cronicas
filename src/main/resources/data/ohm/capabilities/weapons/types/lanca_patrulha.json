@@ -3,23 +3,23 @@
   "collider": {
     "number": 3,
     "size": [
-      0.6,
-      0.85,
-      1.3
+      0.45,
+      0.45,
+      0.98
     ],
     "center": [
       0.0,
       0.0,
-      -1.25
+      -0.98
     ]
   },
   "combos": {
     "two_hand": [
-      "epicfight:biped/combat/spear_onehand_auto",
-      "epicfight:biped/combat/trident_auto1",
-      "epicfight:biped/combat/spear_dash",
-      "epicfight:biped/combat/spear_dash",
-      "epicfight:biped/combat/spear_onehand_airslash"
+      "ohm:biped/combat/lanca_patrulha_1",
+      "ohm:biped/combat/lanca_patrulha_2",
+      "ohm:biped/combat/lanca_patrulha_3",
+      "ohm:biped/combat/lanca_patrulha_corrida",
+      "ohm:biped/combat/lanca_patrulha_ar"
     ]
   },
   "innate_skills": {
@@ -38,5 +38,7 @@
   "styles": {
     "default": "two_hand",
     "cases": []
-  }
+  },
+  "swing_sound": "ohm:golpe_lanca_patrulha",
+  "hit_sound": "ohm:impacto_lanca_patrulha"
 }

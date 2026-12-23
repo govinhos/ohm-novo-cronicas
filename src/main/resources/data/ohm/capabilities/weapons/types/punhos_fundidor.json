@@ -20,19 +20,40 @@
       "ohm:biped/combat/punhos_fundidor_3",
       "ohm:biped/combat/punhos_fundidor_corrida",
       "ohm:biped/combat/punhos_fundidor_ar"
+    ],
+    "one_hand": [
+      "ohm:biped/combat/punhos_fundidor_1",
+      "ohm:biped/combat/punhos_fundidor_2_so",
+      "ohm:biped/combat/punhos_fundidor_3",
+      "ohm:biped/combat/punhos_fundidor_corrida",
+      "ohm:biped/combat/punhos_fundidor_ar"
     ]
   },
   "innate_skills": {
-    "two_hand": "epicfight:relentless_combo"
+    "two_hand": "epicfight:relentless_combo",
+    "one_hand": "epicfight:relentless_combo"
   },
   "livingmotion_modifier": {
     "two_hand": {
       "block": "epicfight:biped/skill/guard_dualsword"
+    },
+    "one_hand": {
+      "block": "epicfight:biped/skill/guard_sword"
     }
   },
   "styles": {
-    "default": "two_hand",
-    "cases": []
+    "default": "one_hand",
+    "cases": [
+      {
+        "conditions": [
+          {
+            "predicate": "epicfight:offhand_item_category",
+            "category": "sword"
+          }
+        ],
+        "style": "two_hand"
+      }
+    ]
   },
   "usable_in_offhand": true,
   "offhand_item_compatible_predicate": [
@@ -40,5 +61,7 @@
       "predicate": "epicfight:offhand_item_category",
       "category": "sword"
     }
-  ]
+  ],
+  "swing_sound": "ohm:golpe_punhos_fundidor",
+  "hit_sound": "ohm:impacto_punhos_fundidor"
 }

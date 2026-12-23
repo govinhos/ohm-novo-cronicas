@@ -394,7 +394,82 @@ def support_ready():
     return out * 0.8
 
 
+def balanco(d, lo, hi, peso=0.0, assobio=0.0, dois=0.0):
+    """0.10.1: o ar cortado por uma arma. d: duração; lo/hi: faixa (lâmina fina é alta e estreita); peso: corpo grave;
+    assobio: fio que canta; dois: atraso da segunda lâmina."""
+    x = np.zeros(int(SR * (d + dois + 0.05)))
+    n = int(SR * d)
+    tt = t(d)[:n]
+    w = band(noise(d), lo, hi)[:n] * np.sin(np.pi * tt / d) ** 3
+    if peso:
+        w += peso * np.sin(2 * np.pi * (95 - 40 * tt / d) * tt) * np.sin(np.pi * tt / d) ** 2
+    if assobio:
+        w += assobio * np.sin(2 * np.pi * np.cumsum(hi * (0.45 + 0.2 * np.sin(np.pi * tt / d))) / SR) * np.sin(np.pi * tt / d) ** 4
+    place(x, w, 0)
+    if dois:
+        place(x, w * 0.8, dois)
+    return x * 0.8
+
+
+def impacto(d, corpo, notas=(), estalo=0.5, faixa=(900, 5200), cauda=0.08):
+    """O contato. corpo: frequência do baque; notas: (Hz, força) do material, fora de harmonia para não virar sino."""
+    n = int(SR * d)
+    tt = t(d)[:n]
+    x = np.zeros(n)
+    place(x, thump(corpo, min(d, 0.35), 0.5, 0.35), 0)
+    place(x, crack(0.09, *faixa) * estalo, 0)
+    for f, a in notas:
+        x += a * np.sin(2 * np.pi * f * tt) * np.exp(-tt / cauda)
+    return x * 0.85
+
+
+def laminas_cruzam():
+    # Mergulho: as duas adagas raspam uma na outra na saída. Só toca no acerto.
+    x = np.zeros(int(SR * 0.5))
+    place(x, band(noise(0.16), 3000, 9500) * env(int(SR * 0.16), 0.02, 0.10) * 0.6, 0)
+    place(x, impacto(0.35, 210, ((2730, 0.35), (4120, 0.25), (6350, 0.14)), 0.4, cauda=0.06), 0.09)
+    return x
+
+
+def martelo_eco():
+    # Reverberação: a segunda batida vem de dentro do chão, sem estalo.
+    x = np.zeros(int(SR * 1.1))
+    place(x, thump(48, 0.8, 0.4, 0.15), 0)
+    return band(G.reverb(x, 0.5, 0.4), 28, 420)
+
+
+def lente_feixe():
+    # Refração: o vidro estica e recolhe.
+    d = 0.6
+    tt = t(d)
+    f = 900 + 900 * np.sin(np.pi * np.minimum(1, tt / 0.45))
+    x = np.sin(2 * np.pi * np.cumsum(f) / SR) * 0.22 + np.sin(2 * np.pi * np.cumsum(f * 1.51) / SR) * 0.12
+    return (x + band(noise(d), 4000, 9000) * 0.10) * env(len(tt), 0.05, 0.35)
+
+
+def onda_volta():
+    # Outra Margem: a mesma passagem de ar, ao contrário.
+    x = balanco(0.42, 350, 2400, 0.15, 0.10)[::-1].copy()
+    return x * env(len(x), 0.03, 0.08)
+
+
+ARMAS = {
+    "golpe_espada_viagem": lambda: balanco(0.30, 700, 4200, 0.0, 0.08), "impacto_espada_viagem": lambda: impacto(0.34, 150, ((1870, 0.16), (3110, 0.10)), 0.55),
+    "golpe_espada_treino": lambda: balanco(0.24, 500, 2600), "impacto_espada_treino": lambda: impacto(0.24, 190, ((620, 0.25), (1010, 0.12)), 0.35, (500, 2400), 0.03),
+    "golpe_lanca_patrulha": lambda: balanco(0.22, 900, 3400, 0.10), "impacto_lanca_patrulha": lambda: impacto(0.26, 170, ((480, 0.20), (2250, 0.10)), 0.6, (1200, 4200), 0.04),
+    "golpe_dentes_vau": lambda: balanco(0.15, 1800, 7800, 0.0, 0.05, 0.07), "impacto_dentes_vau": lambda: impacto(0.18, 260, ((3350, 0.18), (4980, 0.10)), 0.6, (2200, 8000), 0.03),
+    "golpe_decima_batida": lambda: balanco(0.62, 90, 900, 0.55), "impacto_decima_batida": lambda: impacto(0.80, 52, ((174, 0.35), (263, 0.18)), 0.45, (200, 1800), 0.22),
+    "golpe_farol_submerso": lambda: balanco(0.34, 1100, 5200, 0.06, 0.14), "impacto_farol_submerso": lambda: impacto(0.42, 165, ((1480, 0.20), (2790, 0.16), (4370, 0.08)), 0.4, cauda=0.12),
+    "golpe_horizonte_partido": lambda: balanco(0.36, 900, 5600, 0.0, 0.12), "impacto_horizonte_partido": lambda: impacto(0.32, 175, ((2210, 0.18), (3470, 0.10)), 0.65, (1500, 6500)),
+    "golpe_fio_vigilia": lambda: balanco(0.28, 1200, 4800, 0.08, 0.10), "impacto_fio_vigilia": lambda: impacto(0.38, 135, ((1540, 0.20), (2630, 0.12)), 0.6, cauda=0.10),
+    "golpe_costela_acude": lambda: balanco(0.55, 150, 1500, 0.40), "impacto_costela_acude": lambda: impacto(0.55, 74, ((310, 0.28), (505, 0.16)), 0.6, (300, 2600), 0.09),
+    "golpe_lua_cobre": lambda: balanco(0.46, 500, 3000, 0.12, 0.16), "impacto_lua_cobre": lambda: impacto(0.50, 120, ((730, 0.24), (1190, 0.18), (1960, 0.10)), 0.5, cauda=0.16),
+    "golpe_punhos_fundidor": lambda: balanco(0.16, 250, 1600, 0.25), "impacto_punhos_fundidor": lambda: impacto(0.30, 98, ((410, 0.22), (655, 0.10)), 0.7, (400, 3000), 0.05),
+    "laminas_cruzam": laminas_cruzam, "martelo_eco": martelo_eco, "lente_feixe": lente_feixe, "onda_volta": onda_volta,
+}
+
 NEW = {
+    **ARMAS,
     "support_ready": support_ready,
     "city_murmur": city_murmur,
     "road_strings": road_strings, "tense_strings": tense_strings, "bird_call": bird_call,

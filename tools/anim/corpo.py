@@ -139,6 +139,22 @@ class Clip:
     def _foot(self, foot):
         return self.feet.setdefault(foot, [(0.0, [self.start[foot + c] for c in "xyzt"])])
 
+    def mirror(self):
+        """O mesmo golpe para o outro lado. Só para armas em par: as mãos trocam de papel."""
+        def flip(v):
+            o = dict(v)
+            for k in ("px", "yaw", "tilt", "cyaw", "ctilt", "spin"): o[k] = -v[k]
+            for a, b, sign in (("az", "laz", -1), ("el", "lel", 1), ("r", "lr", 1), ("baz", "lbaz", -1), ("bel", "lbel", 1), ("relbow", "lelbow", 1),
+                               ("rfx", "lfx", -1), ("rfy", "lfy", 1), ("rfz", "lfz", 1), ("rft", "lft", -1)):
+                o[a], o[b] = sign * v[b], sign * v[a]
+            o["cut"], o["lcut"] = 180 - v["lcut"], 180 - v["cut"]
+            return o
+        c = Clip()
+        c.start, c.keys = flip(self.start), [(t, flip(v)) for t, v in self.keys]
+        c.feet = {{"rf": "lf", "lf": "rf"}[f]: [(t, [-v[0], v[1], v[2], -v[3]]) for t, v in tr] for f, tr in self.feet.items()}
+        c.dual, c.thrust = self.dual, self.thrust
+        return c
+
     def step(self, foot, t0, t1, x, y, toe=None, lift=0.12):
         """Um passo: o pé ("rf" ou "lf") sai do chão em t0 e pisa em t1 no lugar (x, y)."""
         tr = self._foot(foot)

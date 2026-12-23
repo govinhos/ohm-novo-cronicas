@@ -38,5 +38,7 @@
   "styles": {
     "default": "two_hand",
     "cases": []
-  }
+  },
+  "swing_sound": "ohm:golpe_lua_cobre",
+  "hit_sound": "ohm:impacto_lua_cobre"
 }

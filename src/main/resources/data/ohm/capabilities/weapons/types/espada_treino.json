@@ -1,0 +1,39 @@
+{
+  "category": "sword",
+  "collider": {
+    "number": 3,
+    "size": [
+      0.4,
+      0.4,
+      0.6
+    ],
+    "center": [
+      0.0,
+      0.0,
+      -0.5
+    ]
+  },
+  "combos": {
+    "one_hand": [
+      "ohm:biped/combat/espada_treino_1",
+      "ohm:biped/combat/espada_treino_2",
+      "ohm:biped/combat/espada_treino_3",
+      "ohm:biped/combat/espada_viagem_corrida",
+      "ohm:biped/combat/espada_viagem_ar"
+    ]
+  },
+  "innate_skills": {
+    "one_hand": "epicfight:sweeping_edge"
+  },
+  "livingmotion_modifier": {
+    "one_hand": {
+      "block": "epicfight:biped/skill/guard_sword"
+    }
+  },
+  "styles": {
+    "default": "one_hand",
+    "cases": []
+  },
+  "swing_sound": "ohm:golpe_espada_treino",
+  "hit_sound": "ohm:impacto_espada_treino"
+}

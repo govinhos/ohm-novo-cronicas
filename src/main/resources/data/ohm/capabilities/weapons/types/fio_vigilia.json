@@ -40,5 +40,7 @@
   "styles": {
     "default": "two_hand",
     "cases": []
-  }
+  },
+  "swing_sound": "ohm:golpe_fio_vigilia",
+  "hit_sound": "ohm:impacto_fio_vigilia"
 }
