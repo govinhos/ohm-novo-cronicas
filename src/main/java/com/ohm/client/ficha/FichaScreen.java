@@ -447,6 +447,7 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
                 out.add(new Row(Component.translatable("ohm.ficha.nivel"), lv >= com.ohm.progress.Mastery.MAX_LEVEL ? String.valueOf(lv)
                         : lv + " · " + m.journeyXp() % per + "/" + per, GOLD, Component.translatable("ohm.ficha.nivel.desc")));
                 for (var f : com.ohm.progress.Family.values()) {
+                    if (f.ordinal() > 1 && m.xp(f) == 0) continue; // espada e lança sempre; as outras, depois de usadas
                     int gr = m.grade(f);
                     boolean top = gr >= com.ohm.progress.Family.GRADES.length;
                     out.add(new Row(Component.translatable("ohm.familia." + f.id), top ? TreeView.roman(gr) : TreeView.roman(gr) + " · " + m.xp(f) + "/" + com.ohm.progress.Family.GRADES[gr], INK,
