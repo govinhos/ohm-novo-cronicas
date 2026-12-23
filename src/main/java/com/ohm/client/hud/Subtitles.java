@@ -83,8 +83,12 @@ public final class Subtitles {
      * viram o nome da tecla atual; sem Epic Fight, {esquiva} e {modo} dizem como habilitar.
      */
     public static Component keyed(String key) {
-        String s = Component.translatable(key).getString();
-        if (s.indexOf('{') < 0) return Component.literal(s);
+        return Component.literal(fill(Component.translatable(key).getString()));
+    }
+
+    /** Troca as marcas de tecla de um texto pronto. */
+    static String fill(String s) {
+        if (s.indexOf('{') < 0) return s;
         net.minecraft.client.Options o = net.minecraft.client.Minecraft.getInstance().options;
         s = s.replace("{pocao}", name(com.ohm.client.OhmClient.DRINK))
              .replace("{troca}", name(com.ohm.client.QuickSwap.SWAP))
@@ -104,7 +108,7 @@ public final class Subtitles {
              .replace("{tecnica}", name(com.ohm.client.OhmClient.TECHNIQUE))
              .replace("{esquiva}", efKey("dodge", "ohm.tecla.sem_esquiva"))
              .replace("{modo}", efKey("switch", "ohm.tecla.sem_modo"));
-        return Component.literal(s);
+        return s;
     }
 
     private static String name(net.minecraft.client.KeyMapping k) {
@@ -142,6 +146,7 @@ public final class Subtitles {
         if (key.equals("ohm.tut.equipar") && com.ohm.compat.EpicFightBridge.isCombat()) return; // já em combate: pula
         // 0.6.7 (doc 014 §1): na prontidão não existe troca manual; a dica ensina o ataque com a arma.
         if (key.equals("ohm.tut.equipar") && com.ohm.client.Controls.combatLocked()) key = "ohm.tut.equipar.prontidao";
+        if (kind == 2 && LessonHud.takes(key)) return; // resposta ao golpe: aparece no centro, onde o jogador está olhando
         Line l = new Line(kind, speaker, key);
         switch (kind) {
             case 0 -> {

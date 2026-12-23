@@ -1172,3 +1172,24 @@ Os números de combate são os da 0.9.1; mudou o lugar onde moram.
 3. Largar o Núcleo e depois deixá-lo num baú: ele volta? 4. Ficha → Jornada: Q01 e Q02 com recompensa e o que mudou?
 5. Mapa: as marcas antigas continuam no lugar?
 
+## 0.9.4-claude — Tutorial mais didático (pedido do criador, 23/12/2026)
+
+O criador pediu um tutorial mais intuitivo e didático, sem dizer o ponto. As causas abaixo vêm da leitura do código; nada foi visto em jogo.
+
+| O que confundia | O que mudou |
+|---|---|
+| O objetivo da lição era um balão que sumia | `client/hud/LessonHud`: quadro fixo com "Lição 1 de 3" e dois passos que se marcam |
+| O balão do ataque mandava bater duas vezes, mas a lição cobrava acertar depois da mordida | Texto e exigência agora dizem o mesmo; idem no aparo |
+| O jogador precisava adivinhar o instante | Tecla sob a mira: "Espere", colchetes que se fecham no relógio do `Cue`, e a tecla acende na hora |
+| Errar só tirava vida | `Tutorial.missed` diz a causa: cedo, sem guarda, de lado, na faixa, guarda contra o vermelho, rolou sem sair |
+| Errar várias vezes não ajudava | `Tutorial.parryWindow`: 5 ticks, até 8 a partir do segundo erro, só no Sílex da lição |
+| O cartão de cor era um parágrafo | Três linhas: Sinal, Faça, Evite. Na revisão, número do cartão e setas para voltar |
+
+- O desenho dos ataques, a pausa da lição, as três passagens e a exigência de demonstrar cada mecânica ficam como estavam (referência da 0.8.0).
+- Na curva, o quadro só lembra as duas respostas. Depois da terceira lição, se houver ferida, ele pede uma dose até o jogador beber.
+- `Tutorial.mark` sincroniza sempre: o quadro lê os bits. Bits novos no anexo `tutorial`: 24 (dose bebida) e 25 (mordida sem guarda disponível). Sem pacote novo.
+- Textos em `tools/textos_tutorial.py`.
+
+### Para observar na próxima partida (exige Novo Jogo para rever as três lições)
+1. A tecla sob a mira atrapalha a visão do Sílex? 2. Dá tempo de aparar quando ela acende? 3. A causa do erro bate com o que você fez?
+4. O quadro cabe na sua escala de interface, sem cobrir o balão?

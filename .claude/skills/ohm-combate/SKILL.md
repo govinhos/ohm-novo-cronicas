@@ -58,3 +58,9 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 - Arma: `combat/Arms.Profile` é a fonte de família, raridade, atributos, custos, G, F e postura. Pergunte `Arms.of(pilha)` ou `Arms.Art`; nunca compare com o item. Passos em `docs/GUIAS/arma.md`.
 - Criatura: números em `creature/Creatures`, comportamento na entidade, passos em `docs/GUIAS/mob.md`. Aviso, corpo e dano leem o mesmo perfil. Contato segue a animação e não é configurável; preparo tem piso.
 - Q00 (Devorador e Sílex do prólogo) fica fora dos arquivos de ajuste.
+
+## Lição 0.9.4: a lição diz o que cobra e explica o erro
+- Sintoma: o balão ensinava uma ação e a etapa só fechava com outra. Regra: o texto do passo descreve a condição que o servidor testa (`Tutorial.demonstrated`, `struck`).
+- O que falta fazer fica na tela enquanto a etapa está aberta (`client/hud/LessonHud`), lido do progresso salvo. Balão serve só para apresentar.
+- A deixa "Agora!" segue o `Cue` do golpe e acende antes da janela, com o tempo de reação somado (7 ticks para uma janela de 5).
+- Todo erro numa lição responde com a causa. Ajuda por repetição mexe só no inimigo da lição, nunca na espécie.
