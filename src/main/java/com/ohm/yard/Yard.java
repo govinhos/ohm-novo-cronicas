@@ -210,14 +210,14 @@ public final class Yard {
         if (!in(sp) && !City.nearYard(sp)) { Journey.say(sp, 1, "", "ohm.patio.longe"); return; }
         // Nó que depende da defesa certa se experimenta contra o golpe; os outros, no boneco.
         boolean needsFoe = n == Node.ESPADA_REPLICA || n == Node.ESPADA_VOLTA || n == Node.ESPADA_RETORNO || n == Node.LANCA_CONTRA || n == Node.LANCA_ROTA || n == Node.LANCA_PASSO;
-        start(sp, new Spec(needsFoe ? Mode.BLUE : Mode.DUMMY, 0, 1, 0, true, false), n);
+        start(sp, new Spec(n.tree == Node.Tree.FOCO ? Mode.SURVIVE : needsFoe ? Mode.BLUE : Mode.DUMMY, 0, 1, 0, true, false), n); // o Abrigo só segura golpe comum
     }
 
     public static boolean trying(ServerPlayer sp) { Session s = session(sp); return s != null && s.path != null; }
 
     /** Experimentar um caminho: a arma dele na mão, contra o boneco ou contra um inimigo da estrada. A saída devolve tudo. */
     public static void tryPath(ServerPlayer sp, com.ohm.progress.Path path, boolean foe) {
-        start(sp, new Spec(foe ? Mode.BLUE : Mode.DUMMY, 0, 1, 0, false, false), null);
+        start(sp, new Spec(!foe ? Mode.DUMMY : path.family() == Family.FOCO ? Mode.SURVIVE : Mode.BLUE, 0, 1, 0, false, false), null);
         Session s = session(sp);
         if (s == null) return;
         s.path = path;
@@ -269,6 +269,11 @@ public final class Yard {
     private static void loan(ServerPlayer sp, Family first) {
         boolean lance = first == Family.LANCA;
         int a = put(sp, new ItemStack(OhmItems.ESPADA_TREINO.get())), b = put(sp, new ItemStack(OhmItems.LANCA_PATRULHA.get()));
+        if (first != null && first != Family.ESPADA && !lance) for (com.ohm.progress.Path p : com.ohm.progress.Path.ALL) if (p.family() == first && p.available()) {
+            int own = p.own(sp.getInventory()); // nó de outra família: a arma dela na principal, a espada na reserva
+            b = own >= 0 && own < 9 ? own : put(sp, p.lend());
+            lance = true;
+        }
         if (a >= 0) Loadout.assign(sp, (lance ? Loadout.Role.SECUNDARIA : Loadout.Role.PRINCIPAL).id << 8 | (a < 9 ? 36 + a : a));
         if (b >= 0) Loadout.assign(sp, (lance ? Loadout.Role.PRINCIPAL : Loadout.Role.SECUNDARIA).id << 8 | (b < 9 ? 36 + b : b));
         int hand = Loadout.slotOf(sp.getInventory(), Loadout.Role.PRINCIPAL);

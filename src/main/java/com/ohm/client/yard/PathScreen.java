@@ -67,7 +67,7 @@ public final class PathScreen extends Folio {
         tx = fx + fw + 8;
         tw = left + w - 12 - tx;
         if (ClientGuild.inYard()) {
-            boolean foe = ClientGuild.yard().getInt("modo") == Yard.Mode.BLUE.ordinal();
+            boolean foe = ClientGuild.yard().getInt("modo") != Yard.Mode.DUMMY.ordinal();
             foot(0, 4, "ohm.caminho.levar", () -> send("caminho_levar", path.index()));
             foot(1, 4, "ohm.caminho.experimentar", () -> send("caminho_provar", path.index()));
             foot(2, 4, foe ? "ohm.caminho.boneco" : "ohm.caminho.inimigo", () -> send("caminho_alvo", foe ? 0 : 1));
@@ -151,6 +151,7 @@ public final class PathScreen extends Folio {
     }
 
     private static Component cost(Arms.Profile arm) {
+        if (arm.art().energy() > 0) return Component.translatable("ohm.guia.armas.custo.magia", arm.art().energy());
         return arm.charges() ? Component.translatable("ohm.guia.armas.custo.carga") : Component.translatable("ohm.guia.armas.custo.vigor", (int) arm.costs().art());
     }
 

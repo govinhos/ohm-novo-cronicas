@@ -43,6 +43,25 @@ public final class Arts {
     private static int now(ServerPlayer sp) { return sp.server.getTickCount(); }
     private static Family hand(ServerPlayer sp) { Arms.Profile a = Arms.of(sp.getMainHandItem()); return a == null ? null : a.family(); }
 
+    // ------------------------------------------------------------------ bifurcações (doc 024)
+    /** Ramo aprendido nesta família: 0 nenhum, 1 o da esquerda, 2 o da direita. O "Experimentar" do pátio vale por cima. */
+    public static int way(ServerPlayer sp, Family f) {
+        Node.Tree t = Node.Tree.of(f);
+        if (t == null || !t.forks) return 0;
+        Node p = com.ohm.yard.Yard.preview(sp);
+        if (p != null && p.tree == t && p.row == 1) return p.col == 0 ? 1 : 2;
+        for (Node n : t.nodes()) if (n.row == 1 && Progress.of(sp).has(n)) return n.col == 0 ? 1 : 2;
+        return 0;
+    }
+
+    /** O aperfeiçoamento da família vale agora? */
+    public static boolean refined(ServerPlayer sp, Family f) {
+        Node.Tree t = Node.Tree.of(f);
+        if (t == null || !t.forks) return false;
+        for (Node n : t.nodes()) if (n.any()) return Progress.has(sp, n);
+        return false;
+    }
+
     // ------------------------------------------------------------------ vigor
     /** Custo do corte {@code idx} (0 a 2) com a arma da mão. Chamado uma vez, no início confirmado do golpe. */
     public static float attackCost(ServerPlayer sp, int idx) {

@@ -31,7 +31,7 @@ public final class Mastery {
     public long nodes() { return t.getLong("nos"); }
     public boolean has(Node n) { return n.free() || (nodes() & n.bit()) != 0; }
 
-    public int total(Node.Tree tree) { return tree.family == null ? level() - 1 : grade(tree.family) - 1; }
+    public int total(Node.Tree tree) { return Math.min(tree.capacity(), tree.family == null ? level() - 1 : grade(tree.family) - 1); }
 
     public int spent(Node.Tree tree) {
         int s = 0;
@@ -42,11 +42,15 @@ public final class Mastery {
     public int points(Node.Tree tree) { return total(tree) - spent(tree); }
 
     public boolean ready(Node n) {
+        if (n.any()) return n.requires.stream().anyMatch(this::has);
         for (Node r : n.requires) if (!has(r)) return false;
         return true;
     }
 
-    public boolean canLearn(Node n) { return !has(n) && ready(n) && points(n.tree) >= n.cost(); }
+    /** O outro ramo já foi aprendido: este entra no lugar dele, sem custar ponto. */
+    public boolean swaps(Node n) { return !has(n) && n.rival() != null && has(n.rival()); }
+
+    public boolean canLearn(Node n) { return swaps(n) || !has(n) && ready(n) && points(n.tree) >= n.cost(); }
 
     // ------------------------------------------------------------------ marcos (cada um vale uma vez)
     public boolean did(String key) { return t.getCompound("chaves").getBoolean(key); }
@@ -85,6 +89,8 @@ public final class Mastery {
             for (Node n : tree.nodes()) {
                 if (n.free() || (bits & n.bit()) == 0) continue;
                 s += n.cost();
+                if (n.rival() != null && (bits & n.rival().bit()) != 0) return false;
+                if (n.any()) { if (n.requires.stream().noneMatch(r -> (bits & r.bit()) != 0)) return false; continue; }
                 for (Node r : n.requires) if (!r.free() && (bits & r.bit()) == 0) return false;
             }
             if (s > total(tree)) return false;

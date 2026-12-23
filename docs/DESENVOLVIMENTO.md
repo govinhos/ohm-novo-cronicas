@@ -1355,3 +1355,16 @@ Skills usadas: ohm-combate, ohm-animacao-3d, ohm-arte, ohm-engenharia, ohm-otimi
 - **Só por leitura ou conta:** tudo. O código não foi compilado e nada foi visto em jogo.
 
 **Observar:** 1. O feitiço pega onde a mira aponta, de perto e de longe? 2. A faísca, a folha e o toque saem junto com o movimento? 3. Dá para prever onde o segundo trecho do Prisma vai passar? 4. O livro fica aberto para você ou de costas? 5. O Abrigo protege do golpe comum e deixa passar azul e vermelho? 6. A Energia volta num ritmo bom fora da Arena?
+
+## Caminhos e maestrias (orientação 024, terceira prioridade, 23/12/2026) — entra no JAR depois da 0.10.1
+
+Skills usadas: ohm-campanha, ohm-dialogo, ohm-arte, ohm-combate, ohm-engenharia.
+
+- **Escolha:** suporte de armas na praça (`campaign/Stand`), tela `client/yard/PathScreen`, empréstimo da Guilda (`equip/Kit`) e lista em `progress/Path`. Também na fogueira e, em saves antigos, pelo mapa e pelo guarda do portão.
+- **Armas de treino:** seis variantes das raras, geradas por `tools/gen_treino.py` (rode de novo se os arquivos das originais mudarem).
+- **Maestria:** nove bifurcações em `progress/Node` (57 dos 64 bits usados). Efeitos por `Arts.way` e `Arts.refined`, lidos em `combat/Gestures` e `combat/Spells`; textos em `tools/textos_maestria.py`.
+- **Ponto de reutilização:** caminho novo é uma linha em `Path.ALL` com os textos `ohm.caminho.<id>`.
+- **Pendente:** Arco da Mata (o caminho do Arqueiro fica oculto até o item existir).
+- **Só por leitura:** tudo. O código não foi compilado e nada foi visto em jogo.
+
+**Observar:** 1. O suporte aparece livre na entrada da praça? 2. O personagem da tela segura a arma certa? 3. A arma emprestada continua única depois de morrer, guardar ou largar? 4. A Q02 aceita outro caminho? 5. Trocar de ramo na fogueira não custa ponto?

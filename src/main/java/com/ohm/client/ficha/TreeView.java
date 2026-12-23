@@ -29,7 +29,11 @@ public final class TreeView {
     private static final int GOLD = 0xFFD9B25F, INK = 0xFFF2E8D5, MUTED = 0xFFB4B8BE, DIM = 0xFF7C828C, JADE = 0xFF6FD39A, CORAL = 0xFFF08A78, RULE = 0x60707C90;
     /** Aba depois das árvores: Elar, ainda fechada pela história. */
     private static final int ELAR = Node.Tree.values().length;
-    private static int tab;
+    private static int tab, fam;
+    /** Ordem das setas: as famílias, o viajante e Elar. */
+    private static final int[] ORDER = java.util.stream.IntStream.concat(java.util.stream.IntStream.range(0, ELAR).filter(i -> family(i)),
+            java.util.stream.IntStream.of(Node.Tree.VIAJANTE.ordinal(), ELAR)).toArray();
+    private static com.ohm.progress.Family held;
     private static final Node[] focusOf = new Node[ELAR];
 
     private int x, y, w, h, dw, scroll, over;
@@ -38,6 +42,8 @@ public final class TreeView {
     private final Plate[] save = new Plate[Mastery.SETS], use = new Plate[Mastery.SETS];
 
     public static String roman(int g) { return new String[] {"0", "I", "II", "III", "IV", "V"}[Mth.clamp(g, 0, 5)]; }
+
+    private static boolean family(int t) { return t < Node.Tree.values().length && Node.Tree.values()[t].family != null; }
 
     private static Node.Tree tree() { return Node.Tree.values()[tab]; }
 
@@ -54,6 +60,11 @@ public final class TreeView {
         this.w = w;
         this.h = h;
         dw = Mth.clamp(w * 2 / 5, 96, 170);
+        var arm = com.ohm.combat.Arms.of(Minecraft.getInstance().player.getMainHandItem());
+        if (arm != null && arm.family() != held && Node.Tree.of(arm.family()) != null) { // trocou de arma: a árvore dela abre primeiro
+            held = arm.family();
+            pick(Node.Tree.of(held).ordinal());
+        }
         int by = y + h - 16, bw = (w - dw - 14) / 2;
         add.accept(learn = new Plate(x + dw + 10, by, bw, 16, Component.empty(), this::learn));
         add.accept(trial = new Plate(x + dw + 14 + bw, by, bw, 16, Component.translatable("ohm.arvore.experimentar"), () -> {
@@ -89,7 +100,7 @@ public final class TreeView {
         }
         if (n != null && learn.visible) {
             learn.active = m.canLearn(n);
-            learn.setMessage(Component.translatable(confirm && learn.active ? "ohm.arvore.confirmar" : "ohm.arvore.aprender"));
+            learn.setMessage(Component.translatable(confirm && learn.active ? "ohm.arvore.confirmar" : m.swaps(n) ? "ohm.arvore.trocar" : "ohm.arvore.aprender"));
         }
     }
 
@@ -103,26 +114,30 @@ public final class TreeView {
     }
 
     // ------------------------------------------------------------------ desenho
-    private int tabW() { return Math.min(76, w / (ELAR + 1)); }
+    /** Três abas: a família (com setas para passar às outras), o viajante e Elar. */
+    private int[] tabs() { int s = Math.min(76, w / 4), f = Math.min(140, w - 2 * s); return new int[] {x, x + f, x + f + s, x + f + 2 * s}; }
+    private static int target(int cell) { return cell == 0 ? fam : cell == 1 ? Node.Tree.VIAJANTE.ordinal() : ELAR; }
 
     private int[] at(Node n) {
-        int rows = n.tree.family == null ? 3 : 4, area = h - 16 - 30 - 20;
+        int rows = n.tree.family == null || n.tree.forks ? 3 : 4, area = h - 16 - 30 - 20;
         return new int[] {x + dw * (n.col * 2 + 1) / 6, y + 30 + area * n.row / (rows - 1) + (rows == 3 ? 6 : 4)};
     }
 
     void render(GuiGraphics g, Font font, int mx, int my) {
         Mastery m = ClientGuild.mastery();
-        int tw = tabW();
-        for (int i = 0; i <= ELAR; i++) {
+        int[] tx = tabs();
+        for (int k = 0; k < 3; k++) {
+            int i = target(k), tw = tx[k + 1] - tx[k];
             boolean sel = i == tab, open = i < ELAR;
             Component c = Component.translatable(open ? "ohm.arvore.aba." + Node.Tree.values()[i].name().toLowerCase(java.util.Locale.ROOT) : "ohm.arvore.aba.elar");
+            if (k == 0) c = Component.literal("\u25C2 ").append(c).append(" \u25B8");
             float s = Math.min(1, (tw - 8f) / font.width(c));
             g.pose().pushPose();
-            g.pose().translate(x + i * tw + 2, y + 2, 0);
+            g.pose().translate(tx[k] + 2, y + 2, 0);
             g.pose().scale(s, s, 1);
             g.drawString(font, c, 0, 0, sel ? INK : open ? MUTED : DIM, false);
             g.pose().popPose();
-            if (sel) g.fill(x + i * tw + 2, y + 12, x + (i + 1) * tw - 6, y + 13, GOLD);
+            if (sel) g.fill(tx[k] + 2, y + 12, tx[k + 1] - 6, y + 13, GOLD);
         }
         if (tab == ELAR) {
             para(g, font, Component.translatable("ohm.arvore.elar"), x + 4, y + 30, Math.min(w - 8, 300), MUTED);
@@ -166,6 +181,7 @@ public final class TreeView {
         yy = para(g, font, Serif.of(Component.translatable(k), Serif.TITLE), dx, yy, wd, INK) + 5;
         boolean has = m.has(n), can = m.canLearn(n), ready = m.ready(n);
         Component st = has ? Component.translatable(n.free() ? "ohm.arvore.base" : "ohm.arvore.ativa")
+                : m.swaps(n) ? Component.translatable("ohm.arvore.rival", Component.translatable("ohm.no." + n.rival().key))
                 : can ? Component.translatable("ohm.arvore.livre", n.cost())
                 : !ready ? Component.translatable("ohm.arvore.falta", needs(n, m)) : Component.translatable("ohm.arvore.sem_ponto", n.cost());
         yy = para(g, font, st, dx, yy, wd, has ? GOLD : can ? JADE : DIM) + 4;
@@ -174,7 +190,7 @@ public final class TreeView {
             yy = para(g, font, Subtitles.keyed(k + ".antes"), dx, yy, wd, MUTED) + 4;
             yy = head(g, font, "ohm.arvore.depois", dx, yy, wd);
             yy = para(g, font, Subtitles.keyed(k + ".depois"), dx, yy, wd, JADE) + 4;
-            yy = para(g, font, Component.translatable("ohm.arvore.sobra", m.points(n.tree) - n.cost()), dx, yy, wd, DIM);
+            yy = para(g, font, Component.translatable("ohm.arvore.sobra", m.points(n.tree) - (m.swaps(n) ? 0 : n.cost())), dx, yy, wd, DIM);
         } else {
             yy = para(g, font, Subtitles.keyed(k + ".faz"), dx, yy, wd, INK) + 4;
             yy = head(g, font, "ohm.arvore.como", dx, yy, wd);
@@ -198,7 +214,7 @@ public final class TreeView {
         boolean first = true;
         for (Node r : n.requires) {
             if (m.has(r)) continue;
-            if (!first) c.append(", ");
+            if (!first) c.append(n.any() ? Component.translatable("ohm.arvore.ou") : Component.literal(", "));
             c.append(Component.translatable("ohm.no." + r.key));
             first = false;
         }
@@ -217,9 +233,16 @@ public final class TreeView {
 
     // ------------------------------------------------------------------ entrada
     private void pick(int t) {
-        tab = Math.floorMod(t, ELAR + 1);
+        tab = t;
+        if (family(t)) fam = t;
         confirm = false;
         scroll = 0;
+    }
+
+    private void step(int d) {
+        int i = 0;
+        while (ORDER[i] != tab) i++;
+        pick(ORDER[Math.floorMod(i + d, ORDER.length)]);
     }
 
     private void focus(Node n) {
@@ -230,7 +253,15 @@ public final class TreeView {
     }
 
     boolean click(double mx, double my) {
-        if (my >= y && my < y + 14 && mx >= x && mx < x + tabW() * (ELAR + 1)) { pick((int) (mx - x) / tabW()); return true; }
+        int[] tx = tabs();
+        if (my >= y && my < y + 14 && mx >= x && mx < tx[3]) {
+            int cell = mx < tx[1] ? 0 : mx < tx[2] ? 1 : 2;
+            if (cell > 0 || !family(tab)) { pick(target(cell)); return true; }
+            int n = ORDER.length - 2, i = 0; // na aba da família, cada metade passa para a vizinha
+            while (ORDER[i] != tab) i++;
+            pick(ORDER[Math.floorMod(i + (mx < (tx[0] + tx[1]) / 2.0 ? -1 : 1), n)]);
+            return true;
+        }
         if (tab == ELAR) return false;
         for (Node n : tree().nodes()) {
             int[] p = at(n);
@@ -249,7 +280,7 @@ public final class TreeView {
     boolean key(int key) {
         int dx = key == GLFW.GLFW_KEY_LEFT ? -1 : key == GLFW.GLFW_KEY_RIGHT ? 1 : 0, dy = key == GLFW.GLFW_KEY_UP ? -1 : key == GLFW.GLFW_KEY_DOWN ? 1 : 0;
         if (dx == 0 && dy == 0) return false;
-        if (tab == ELAR) { if (dx != 0) pick(tab + dx); return true; }
+        if (tab == ELAR) { if (dx != 0) step(dx); return true; }
         int[] at = at(focus());
         Node best = null;
         double bestD = 1e9;
@@ -261,7 +292,7 @@ public final class TreeView {
             if (d < bestD) { bestD = d; best = n; }
         }
         if (best != null) focus(best);
-        else if (dx != 0) pick(tab + dx); // na borda, passa para a árvore ao lado
+        else if (dx != 0) step(dx); // na borda, passa para a árvore ao lado
         return true;
     }
 }
