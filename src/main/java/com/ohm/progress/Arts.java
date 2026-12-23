@@ -137,7 +137,8 @@ public final class Arts {
     }
 
     // ------------------------------------------------------------------ golpe que acerta
-    private static double gap(ServerPlayer sp, LivingEntity e) {
+    /** Distância do jogador à borda do corpo do alvo, no chão. */
+    public static double gap(ServerPlayer sp, LivingEntity e) {
         return e.position().subtract(sp.position()).horizontalDistance() - e.getBbWidth() / 2;
     }
 

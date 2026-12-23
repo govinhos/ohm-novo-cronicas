@@ -60,6 +60,8 @@ public final class CombatIntent {
         float st = EpicFightBridge.stamina();
         int ago = mc.player.tickCount - lastClick;
         float cost = com.ohm.combat.Vigor.nextCost(ago, combo, arm, ClientGuild.mastery().has(com.ohm.progress.Node.ESPADA_FIO));
+        int next = ago <= com.ohm.combat.Vigor.COMBO_GAP ? Math.min(2, combo + 1) : 0;
+        cost += com.ohm.equip.Fittings.extra(mc.player.getMainHandItem(), next, mc.player.isSprinting()); // 0.10.0: encaixe da arma
         if (mc.player.tickCount <= replyUntil) cost = 0; // réplica depois da defesa: o servidor também não cobra
         if (st >= 0 && st * 100f < cost) {
             event.setCanceled(true);
@@ -67,7 +69,7 @@ public final class CombatIntent {
             deniedAt = mc.player.tickCount;
             return;
         }
-        combo = ago <= com.ohm.combat.Vigor.COMBO_GAP ? Math.min(2, combo + 1) : 0;
+        combo = next;
         lastClick = mc.player.tickCount;
     }
 

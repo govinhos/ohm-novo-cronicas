@@ -97,6 +97,7 @@ public final class Journey {
             }
             return;
         }
+        if (action.startsWith("oficina:")) { com.ohm.equip.Workshop.request(sp, action.substring(8), arg); return; }
         if (action.startsWith("seguir:")) { Atlas.follow(sp, action.substring(7)); return; }
         switch (action) {
             case "start" -> {
@@ -145,6 +146,7 @@ public final class Journey {
             case "conjunto_usar" -> com.ohm.progress.Progress.useSet(sp, arg);
             case "experimentar" -> com.ohm.yard.Yard.tryNode(sp, arg);
             case "arena_mundo" -> com.ohm.yard.TestWorld.found(sp);
+            case "oficina_abrir" -> com.ohm.equip.Workshop.open(sp);
             case "arsenal" -> com.ohm.yard.Arsenal.take(sp, arg);
             case "patio" -> com.ohm.yard.Yard.request(sp, arg);
             case "patio_repetir" -> com.ohm.yard.Yard.restart(sp);

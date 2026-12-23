@@ -1,5 +1,6 @@
 package com.ohm.combat;
 
+import com.ohm.equip.Fittings;
 import com.ohm.OhmMod;
 import com.ohm.campaign.Journey;
 import com.ohm.compat.EpicFightServer;
@@ -115,11 +116,11 @@ public final class Spells {
 
     // ------------------------------------------------------------------ o que um encaixe ou um nó pode mudar
     /** Energia do G deste instrumento (0: não é catalisador). */
-    public static int cost(ItemStack s) { Arms.Profile p = Arms.of(s); return p == null ? 0 : p.art().energy(); }
+    public static int cost(ItemStack s) { Arms.Profile p = Arms.of(s); return p == null ? 0 : p.art().energy() + (p.art().energy() > 0 && Fittings.has(s, Fittings.Fit.LENTE) ? 3 : 0); }
     /** Caminho total do Prisma, em blocos. */
     public static double prismLength(ItemStack s) { return PRISM_LENGTH; }
-    public static double shelterRadius(ItemStack s) { return SHELTER_RADIUS; }
-    public static int shelterTicks(ItemStack s) { return SHELTER_LIFE; }
+    public static double shelterRadius(ItemStack s) { return SHELTER_RADIUS + (Fittings.has(s, Fittings.Fit.BRONZE) ? 1 : 0); }
+    public static int shelterTicks(ItemStack s) { return SHELTER_LIFE - (Fittings.has(s, Fittings.Fit.BRONZE) ? 20 : 0); }
 
     // Bifurcações da maestria (progress/Node): 1 é o ramo da esquerda, 2 o da direita.
     private static double sealRadius(ServerPlayer sp) { return Arts.way(sp, Family.GRIMORIO) == 2 ? 2.8 : SEAL_RADIUS; }
@@ -372,6 +373,7 @@ public final class Spells {
         slow(sp, false);
         if (c == null || c.fired < 0 || now(sp) - c.fired >= c.hit()) return;
         Energy.gain(sp, c.paid);
+        com.ohm.equip.Suits.channelled(sp, true);
         readyAt.remove(sp.getUUID());
     }
 
@@ -402,7 +404,10 @@ public final class Spells {
     }
 
     /** O que sobra do alcance total depois do primeiro trecho. */
-    private static double rest(ServerPlayer sp, Cast c) { return (Arts.way(sp, Family.CAJADO) == 1 ? 4 : 0) + Math.max(1, prismLength(sp.getMainHandItem()) - c.prism.distanceTo(sp.getEyePosition())); }
+    private static double rest(ServerPlayer sp, Cast c) {
+        // A Lente alonga só este trecho: o raio reto do toque continua do tamanho dele.
+        return (Arts.way(sp, Family.CAJADO) == 1 ? 4 : 0) + Math.max(1, prismLength(sp.getMainHandItem()) - c.prism.distanceTo(sp.getEyePosition())) + (Fittings.has(sp.getMainHandItem(), Fittings.Fit.LENTE) ? 2 : 0);
+    }
 
     /** Do prisma para o que está sob a mira agora. Sem virar o olhar, o raio segue reto. */
     private static Vec3 second(ServerPlayer sp, Cast c) {

@@ -514,7 +514,7 @@ public final class OhmHud {
             int right = w - 14;
             int up = ty - 15;
             if (arm.art().energy() > 0) { // doc 024: o G gasta Energia
-                String pw = Component.translatable("ohm.hud.custo.energia", arm.art().energy()).getString();
+                String pw = Component.translatable("ohm.hud.custo.energia", com.ohm.combat.Spells.cost(held)).getString();
                 g.drawString(font, pw, right - font.width(pw), up, Subtitles.alpha(ENERGY_BLUE, a), true);
                 up -= 10;
             }

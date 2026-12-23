@@ -429,6 +429,7 @@ exec((pathlib.Path(__file__).resolve().parent / "textos_0101.py").read_text(enco
 exec((pathlib.Path(__file__).resolve().parent / "textos_caminhos.py").read_text(encoding="utf-8"))
 exec((pathlib.Path(__file__).resolve().parent / "textos_magia.py").read_text(encoding="utf-8"))
 exec((pathlib.Path(__file__).resolve().parent / "textos_maestria.py").read_text(encoding="utf-8"))
+exec((pathlib.Path(__file__).resolve().parent / "textos_oficina.py").read_text(encoding="utf-8"))
 
 d = ROOT / "src/main/resources/assets/ohm/lang"
 for f in ("pt_br.json", "en_us.json"):

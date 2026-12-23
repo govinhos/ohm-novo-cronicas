@@ -51,6 +51,10 @@ public final class Loadout {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<UUID>> BOND = COMPONENTS.registerComponentType("vinculo",
             b -> b.persistent(net.minecraft.core.UUIDUtil.CODEC).networkSynchronized(net.minecraft.core.UUIDUtil.STREAM_CODEC));
 
+    /** 0.10.0: encaixe da oficina nesta arma ou neste peitoral ({@link Fittings}). */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> FITTING = COMPONENTS.registerComponentType("encaixe",
+            b -> b.persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8));
+
     /** 0.10.0: arma emprestada pela Guilda, com quem a levou e a série do empréstimo. Quem lê é {@link Kit}. */
     public record Lent(UUID owner, int serial) {
         static final Codec<Lent> CODEC = com.mojang.serialization.codecs.RecordCodecBuilder.create(i -> i.group(

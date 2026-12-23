@@ -38,6 +38,9 @@ public final class ClientGuild {
     /** Último ganho de experiência e quando chegou (a HUD soma os que chegam juntos). */
     private static CompoundTag gain;
     private static long gainAt;
+    /** Materiais recebidos há pouco, do mais novo ao mais antigo (0.10.0). */
+    public record Find(CompoundTag tag, long at) {}
+    private static final java.util.LinkedList<Find> finds = new java.util.LinkedList<>();
     /** Tela pedida pelo servidor no meio de uma conversa: abre quando o controle volta. */
     private static boolean yardPending, pathPending;
 
@@ -53,6 +56,7 @@ public final class ClientGuild {
     public static boolean hasMount() { return guild.getBoolean(Guild.HALE); }
     public static CompoundTag gain() { return gain; }
     public static long gainAt() { return gainAt; }
+    public static java.util.List<Find> finds() { return finds; }
     /** Leva ao pátio: o mapa e a HUD passam a seguir o lugar até a chegada (0.9.1). */
     public static void toYard() { ask("seguir:l" + com.ohm.campaign.Place.PATIO.ordinal(), 0); }
     public static boolean freshPage() { return Guide.fresh(ClientState.journey(), ClientState.tutorial(), guild); }
@@ -77,11 +81,16 @@ public final class ClientGuild {
                 gain = tag;
                 gainAt = now;
             }
+            case "achado" -> { finds.addFirst(new Find(tag, System.currentTimeMillis())); while (finds.size() > 3) finds.removeLast(); }
             case "patio" -> {
                 yard = tag;
                 if (tag.isEmpty() && (mc.screen instanceof YardScreen || mc.screen instanceof PathScreen || mc.screen instanceof ReportScreen)) mc.setScreen(null);
             }
             case "patio_abrir" -> yardPending = true;
+            case "oficina" -> {
+                com.ohm.client.yard.WorkshopScreen.receive(tag);
+                if (tag.getBoolean("abrir") && !(mc.screen instanceof com.ohm.client.yard.WorkshopScreen)) mc.setScreen(new com.ohm.client.yard.WorkshopScreen(mc.screen));
+            }
             case "caminho_abrir" -> pathPending = true;
             case "relatorio" -> mc.setScreen(new ReportScreen(tag));
             case "ficha" -> { if (mc.player != null && mc.screen == null) mc.setScreen(new FichaScreen(mc.player)); }
@@ -120,6 +129,7 @@ public final class ClientGuild {
         bestiary = new CompoundTag();
         com.ohm.creature.Creatures.receive(new CompoundTag()); // os perfis do servidor ficam nele
         gain = null;
+        finds.clear();
         yardPending = pathPending = false;
     }
 }

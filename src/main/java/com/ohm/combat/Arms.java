@@ -178,14 +178,6 @@ public final class Arms {
             new Aid(2.2, 0.6, 3.5f, 0.4, 16f, aid("punhos_fundidor_apoio"), 5, Trick.INTERRUPT));
 
     /**
-     * Armas de treino da Guilda (024, 02-Caminhos): mesmos golpes, G, F e família da arma de origem, com {@link #SOFT} do dano e
-     * da postura e sem a forma com Energia. Modelo e arquivos saem de tools/gen_treino.py. Números de teste.
-     */
-    public static final Profile ADAGAS = training("adagas_treino", DENTES, OhmItems.ADAGAS_TREINO), MARTELO = training("martelo_pratica", BATIDA, OhmItems.MARTELO_PRATICA),
-            MONTANTE = training("montante_treino", COSTELA, OhmItems.MONTANTE_TREINO), LAMINA = training("lamina_treino", HORIZONTE, OhmItems.LAMINA_TREINO),
-            FOICE = training("foice_treino", LUA, OhmItems.FOICE_TREINO), MANOPLAS = training("manoplas_treino", PUNHOS, OhmItems.MANOPLAS_TREINO);
-
-    /**
      * Catalisadores (doc 024): o ataque básico é um feitiço que sai no contato do golpe ({@link Spells#swing}); o dano dele está em
      * {@link Spells}, e o do item só vale sem o Epic Fight. O tick do F é 1 + 2 de ligação + o contato da animação.
      */
@@ -200,9 +192,17 @@ public final class Arms {
             new Stats(1, -2.3, 0, "foco_lanterna_alcance"), 5, new Costs(List.of(7f, 7f, 7f), own("foco_lanterna", 3), 0, 0, 100, 15), Art.ABRIGO,
             new Aid(8, 0.5, 0f, 0, 0f, aid("foco_lanterna_1"), 7));
 
+    /**
+     * Armas de treino da Guilda (024, 02-Caminhos): mesmos golpes, G, F e família da arma de origem, com {@link #SOFT} do dano e
+     * da postura e sem a forma com Energia. Modelo e arquivos saem de tools/gen_treino.py. Números de teste.
+     */
+    public static final Profile ADAGAS = training("adagas_treino", DENTES, OhmItems.ADAGAS_TREINO), MARTELO = training("martelo_pratica", BATIDA, OhmItems.MARTELO_PRATICA),
+            MONTANTE = training("montante_treino", COSTELA, OhmItems.MONTANTE_TREINO), LAMINA = training("lamina_treino", HORIZONTE, OhmItems.LAMINA_TREINO),
+            FOICE = training("foice_treino", LUA, OhmItems.FOICE_TREINO), MANOPLAS = training("manoplas_treino", PUNHOS, OhmItems.MANOPLAS_TREINO);
+
     /** Só acrescente no fim. */
-    public static final List<Profile> ALL = List.of(SWORD, LANCE, PRACTICE, DENTES, BATIDA, FAROL, HORIZONTE, VIGILIA, COSTELA, LUA, PUNHOS,
-            ADAGAS, MARTELO, MONTANTE, LAMINA, FOICE, MANOPLAS, CAJADO, GRIMORIO, SINO);
+    public static final List<Profile> ALL = List.of(SWORD, LANCE, PRACTICE, DENTES, BATIDA, FAROL, HORIZONTE, VIGILIA, COSTELA, LUA, PUNHOS, CAJADO, GRIMORIO, SINO,
+            ADAGAS, MARTELO, MONTANTE, LAMINA, FOICE, MANOPLAS);
 
     private Arms() {}
 

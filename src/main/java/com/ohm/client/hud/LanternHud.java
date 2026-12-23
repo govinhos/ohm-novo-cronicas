@@ -30,6 +30,7 @@ final class LanternHud {
             book(g, font, p, edge, pt);
         }
         gain(g, font, w, ClientGuild.inYard() ? 122 : under + 6);
+        finds(g, font, w, (ClientGuild.inYard() ? 122 : under + 6) + 24);
         if (p.getVehicle() instanceof Bruma b) breath(g, w, h, b);
     }
 
@@ -72,6 +73,32 @@ final class LanternHud {
         if (t.getInt("sobe") > 0) {
             Component up = Component.translatable(de.equals("jornada") ? "ohm.hud.nivel" : "ohm.hud.grau", de.equals("jornada") ? String.valueOf(t.getInt("sobe")) : com.ohm.client.ficha.TreeView.roman(t.getInt("sobe")));
             g.drawString(font, up, w - 12 - font.width(up), y + 11, col(GOLD, a), true);
+        }
+    }
+
+    /** Material recebido (0.10.0): desenho, quantidade e, na primeira vez, uma receita por mais tempo. */
+    private static void finds(GuiGraphics g, Font font, int w, int y) {
+        long now = System.currentTimeMillis();
+        for (var f : ClientGuild.finds()) {
+            CompoundTag t = f.tag();
+            boolean first = t.getBoolean("novo");
+            long age = now - f.at(), life = first ? 7000 : GAIN_MS;
+            float a = Math.min(1, Math.min(age / 180f, (life - age) / 500f));
+            if (age > life || a <= 0.05f) continue;
+            var id = net.minecraft.resources.ResourceLocation.parse(t.getString("item"));
+            var st = new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(id));
+            Component name = Component.translatable("ohm.achado.linha", t.getInt("n"), st.getHoverName());
+            var notes = new java.util.ArrayList<net.minecraft.util.FormattedCharSequence>();
+            if (first) notes.addAll(font.split(Component.translatable("ohm.achado." + id.getPath()), 150));
+            if (t.getBoolean("guardado")) notes.addAll(font.split(Component.translatable("ohm.achado.guardado"), 150));
+            int wide = 22 + font.width(name), tall = Math.max(18, 13 + notes.size() * 10);
+            for (var l : notes) wide = Math.max(wide, 22 + font.width(l));
+            int x = w - 12 - wide;
+            g.fill(x - 4, y - 2, w - 6, y + tall, (int) (a * 0x90) << 24 | 0x080606);
+            g.renderItem(st, x, y);
+            g.drawString(font, name, x + 21, y + 2, col(GOLD, a), false);
+            for (int i = 0; i < notes.size(); i++) g.drawString(font, notes.get(i), x + 21, y + 13 + i * 10, col(INK, a), false);
+            y += tall + 5;
         }
     }
 

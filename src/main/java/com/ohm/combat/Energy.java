@@ -29,6 +29,7 @@ public final class Energy {
         int e = get(sp);
         if (e < n) return false;
         sp.setData(OhmAttachments.ENERGY, e - n);
+        if (n > 0) com.ohm.equip.Suits.channelled(sp, false);
         com.ohm.yard.Report.energy(sp, n);
         Journey.sync(sp);
         return true;
@@ -59,7 +60,7 @@ public final class Energy {
             Journey.sync(sp);
             return;
         }
-        if (sp.tickCount % REGEN_EVERY != 0) return;
+        if (sp.tickCount % com.ohm.equip.Suits.energyEvery(sp) != 0) return;
         if (e >= MAX || Rest.inCombat(sp)) return;
         sp.setData(OhmAttachments.ENERGY, e + 1);
         Journey.sync(sp);

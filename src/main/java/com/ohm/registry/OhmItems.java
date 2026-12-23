@@ -53,6 +53,17 @@ public final class OhmItems {
     /** Recompensa do Devorador de Ecos: o órgão que ecoava, ainda morno. */
     public static final DeferredItem<Item> NUCLEO_ECO = ITEMS.registerSimpleItem("nucleo_eco",
             new Item.Properties().stacksTo(1).rarity(Rarity.RARE).fireResistant());
+    /** 0.10.0 (024, 03-Oficina): um material por criatura, sempre com um uso. Quem entrega é {@code equip/Spoils}. */
+    public static final DeferredItem<Item> PRESA_JAVALI = ITEMS.registerSimpleItem("presa_javali"), PENA_GARCA = ITEMS.registerSimpleItem("pena_garca"),
+            LASCA_BICO = ITEMS.registerSimpleItem("lasca_bico"), PLACA_COBRE = ITEMS.registerSimpleItem("placa_cobre"),
+            /** Do Devorador que volta. Não é um pedaço do Núcleo e não o refaz. */
+            FRAGMENTO_ECO = ITEMS.registerSimpleItem("fragmento_eco");
+    /** Únicos por personagem: protegidos, e devolvidos inteiros quando o encaixe é desfeito. */
+    public static final DeferredItem<Item> EIXO_ACUDE = unique("eixo_acude"), BRONZE_AFINADO = unique("bronze_afinado");
+    /** Peças que a oficina monta e que ficam na bolsa (as que entram na arma ou no traje são encaixes: {@code equip/Fittings}). */
+    public static final DeferredItem<Item> SOLA_ABAFADA = ITEMS.registerSimpleItem("sola_abafada", new Item.Properties().stacksTo(1).durability(600)),
+            GANCHO_RAIZES = ITEMS.registerSimpleItem("gancho_raizes", new Item.Properties().stacksTo(1));
+    public static final DeferredItem<Item> ISCA_SONORA = ITEMS.register("isca_sonora", () -> new com.ohm.item.IscaSonora(new Item.Properties().stacksTo(8)));
     public static final DeferredItem<Item> PAO_DE_VIAGEM = ITEMS.registerSimpleItem("pao_de_viagem",
             new Item.Properties().food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(2).saturationModifier(0.3f).alwaysEdible()
                     .effect(() -> new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.HEAL, 1, 0), 1.0f).build()));
@@ -71,6 +82,8 @@ public final class OhmItems {
     private static DeferredItem<Item> arm(String id, java.util.function.Supplier<com.ohm.combat.Arms.Profile> profile) {
         return ITEMS.register(id, () -> new com.ohm.item.ArmaOhm(weapon(profile.get())));
     }
+
+    private static DeferredItem<Item> unique(String id) { return ITEMS.registerSimpleItem(id, new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()); }
 
     private static DeferredItem<Item> copy(String id) { return ITEMS.register(id, () -> new Item(new Item.Properties().stacksTo(1))); }
 

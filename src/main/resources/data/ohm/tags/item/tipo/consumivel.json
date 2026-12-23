@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "ohm:pao_de_viagem"
+    "ohm:pao_de_viagem",
+    "ohm:isca_sonora"
   ]
 }

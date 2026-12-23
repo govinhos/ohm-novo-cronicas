@@ -51,6 +51,9 @@ public final class OhmAttachments {
     /** 0.9.2: peças protegidas à espera de espaço na bolsa (equip/Relics). */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<CompoundTag>> RELICS = tag("reliquias");
 
+    /** 0.10.0: depósito de materiais, o que já foi recebido e a receita marcada (equip/Spoils, equip/Workshop). */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<CompoundTag>> WORKSHOP = tag("oficina");
+
     private static DeferredHolder<AttachmentType<?>, AttachmentType<CompoundTag>> tag(String id) {
         return TYPES.register(id, () -> AttachmentType.builder(() -> new CompoundTag()).serialize(CompoundTag.CODEC).copyOnDeath().build());
     }
