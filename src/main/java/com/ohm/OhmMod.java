@@ -27,6 +27,7 @@ public final class OhmMod {
 
     public OhmMod(IEventBus modBus, ModContainer container) {
         OhmBlocks.init(modBus);
+        com.ohm.registry.OhmArmor.init(modBus); // 0.9.5: carrega as peças antes de o registro de itens fechar
         OhmItems.init(modBus);
         OhmEntities.init(modBus);
         OhmSounds.init(modBus);

@@ -33,14 +33,14 @@ import java.util.Map;
  */
 @EventBusSubscriber(modid = OhmMod.MOD_ID)
 public final class Creatures {
-    public static final String SILEX = "silex", SILEX_PROLOGUE = "silex_prologo", DEVOURER = "devorador", DEVOURER_YARD = "devorador_treino", BOAR = "javali";
+    public static final String SILEX = "silex", SILEX_PROLOGUE = "silex_prologo", DEVOURER = "devorador", DEVOURER_YARD = "devorador_treino", BOAR = "javali", HERON = "garca";
 
     private static final List<Species.Reward> FLINT = List.of(new Species.Reward("ohm:flint_plate", 1, 3, 1f),
             new Species.Reward("ohm:sensory_crystal", 1, 1, 0.35f), new Species.Reward("ohm:vibrational_membrane", 1, 1, 0.25f));
 
     private static final Map<String, Species> ORIGINAL = originals();
     /** Espécies que aceitam arquivo. */
-    private static final java.util.Set<String> OPEN = java.util.Set.of(SILEX, DEVOURER_YARD);
+    private static final java.util.Set<String> OPEN = java.util.Set.of(SILEX, DEVOURER_YARD, HERON);
     private static volatile Map<String, Species> live = ORIGINAL;
 
     private Creatures() {}
@@ -72,6 +72,10 @@ public final class Creatures {
         put(m, new Species(BOAR, BOAR, Javali.HEALTH, Javali.MAX_POSTURE, 0.25, 34, List.of(), Species.Access.SEEN, List.of(), List.of(
                 Blow.of("cabecada", Blow.Sign.COMMON, 1.3, Javali.DAMAGE[1], Javali.COOL[1], Javali.PREP_T[1], 4, Javali.OPENING[1]),
                 Blow.of("arado", Blow.Sign.RED, 0.9, Javali.DAMAGE[2], Javali.COOL[2], Javali.PREP_T[2], 17, Javali.OPENING[2]))));
+        // Garça-foice (021): vida, tempos e abertura do estudo; dano na mesma proporção em que o do Javali foi reduzido.
+        put(m, new Species(HERON, HERON, 52, 70, 0.27, 24, List.of(), Species.Access.SEEN, List.of(), List.of(
+                Blow.of("bico", Blow.Sign.BLUE, 2.0, 8, 60, 20, 4, 12),
+                Blow.of("asa", Blow.Sign.COMMON, 1.1, 5, 44, 16, 4, 14))));
         return Map.copyOf(m);
     }
 

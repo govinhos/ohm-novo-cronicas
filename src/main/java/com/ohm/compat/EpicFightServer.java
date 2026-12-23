@@ -19,18 +19,19 @@ public final class EpicFightServer {
 
     private static boolean apiWarned;
 
+    private static Class<?> capsType, patchType, slotType, slotsType;
+
     private EpicFightServer() {}
 
     private static Object playerPatch(ServerPlayer sp) throws Exception {
-        Class<?> caps = Class.forName("yesman.epicfight.world.capabilities.EpicFightCapabilities");
-        Class<?> pp = Class.forName("yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch");
-        for (Method m : caps.getMethods()) {
-            if (!m.getName().equals("getEntityPatch") || m.getParameterCount() != 2 || m.getParameterTypes()[1] != Class.class) continue;
-            Object patch = m.invoke(null, sp, pp);
-            if (patch instanceof java.util.Optional<?> o) patch = o.orElse(null);
-            return patch;
+        if (capsType == null) {
+            patchType = Class.forName("yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch");
+            capsType = Class.forName("yesman.epicfight.world.capabilities.EpicFightCapabilities");
         }
-        throw new NoSuchMethodException("EpicFightCapabilities.getEntityPatch(Entity, Class)");
+        Method m = Calls.find(capsType, "getEntityPatch", c -> c.getParameterCount() == 2 && c.getParameterTypes()[1] == Class.class);
+        if (m == null) throw new NoSuchMethodException("EpicFightCapabilities.getEntityPatch(Entity, Class)");
+        Object patch = m.invoke(null, sp, patchType);
+        return patch instanceof java.util.Optional<?> o ? o.orElse(null) : patch;
     }
 
     /** O container do espaço de esquiva (ou null se o perfil não existe ainda). */
@@ -42,14 +43,13 @@ public final class EpicFightServer {
     private static Object slotContainer(ServerPlayer sp, String field) throws Exception {
         Object patch = playerPatch(sp);
         if (patch == null) return null;
-        Class<?> slotType = Class.forName("yesman.epicfight.skill.SkillSlot");
-        Object dodge = Class.forName("yesman.epicfight.skill.SkillSlots").getField(field).get(null);
-        for (Method m : patch.getClass().getMethods()) {
-            if (m.getName().equals("getSkill") && m.getParameterCount() == 1 && m.getParameterTypes()[0].isAssignableFrom(slotType)
-                    && m.getParameterTypes()[0] != Object.class) {
-                return m.invoke(patch, dodge);
-            }
+        if (slotsType == null) {
+            slotType = Class.forName("yesman.epicfight.skill.SkillSlot");
+            slotsType = Class.forName("yesman.epicfight.skill.SkillSlots");
         }
+        Method m = Calls.find(patch.getClass(), "getSkill", c -> c.getParameterCount() == 1
+                && c.getParameterTypes()[0].isAssignableFrom(slotType) && c.getParameterTypes()[0] != Object.class);
+        if (m != null) return m.invoke(patch, slotsType.getField(field).get(null));
         throw new NoSuchMethodException("PlayerPatch.getSkill(SkillSlot)");
     }
 
@@ -59,9 +59,9 @@ public final class EpicFightServer {
         try {
             Object c = dodgeContainer(sp);
             if (c == null) return Dodge.LOADING;
-            Object skill = c.getClass().getMethod("getSkill").invoke(c);
+            Object skill = Calls.call(c, "getSkill");
             if (skill == null) return Dodge.EMPTY;
-            String id = String.valueOf(skill.getClass().getMethod("getRegistryName").invoke(skill));
+            String id = String.valueOf(Calls.call(skill, "getRegistryName"));
             return id.equals("epicfight:roll") ? Dodge.ROLL : Dodge.OTHER;
         } catch (Throwable t) {
             if (!apiWarned) {
@@ -99,9 +99,9 @@ public final class EpicFightServer {
         try {
             Object c = slotContainer(sp, "GUARD");
             if (c == null) return Guard.LOADING;
-            Object skill = c.getClass().getMethod("getSkill").invoke(c);
+            Object skill = Calls.call(c, "getSkill");
             if (skill == null) return Guard.EMPTY;
-            String id = String.valueOf(skill.getClass().getMethod("getRegistryName").invoke(skill));
+            String id = String.valueOf(Calls.call(skill, "getRegistryName"));
             return id.equals("epicfight:parrying") ? Guard.PARRY : id.equals("epicfight:guard") ? Guard.GUARD : Guard.OTHER;
         } catch (Throwable t) {
             if (!guardWarned) {
@@ -129,7 +129,7 @@ public final class EpicFightServer {
         try {
             Object c = slotContainer(sp, "GUARD");
             if (c == null) return false;
-            return Boolean.TRUE.equals(c.getClass().getMethod("isActivated").invoke(c));
+            return Boolean.TRUE.equals(Calls.call(c, "isActivated"));
         } catch (Throwable t) {
             return false;
         }
@@ -142,18 +142,7 @@ public final class EpicFightServer {
     public static boolean dodging(ServerPlayer sp) {
         if (!Compat.epicFight()) return false;
         try {
-            Object patch = playerPatch(sp);
-            if (patch == null) return false;
-            Object animator = patch.getClass().getMethod("getAnimator").invoke(patch);
-            Object player = null;
-            for (Method m : animator.getClass().getMethods()) {
-                if (m.getName().equals("getPlayerFor") && m.getParameterCount() == 1) { player = m.invoke(animator, (Object) null); break; }
-            }
-            if (player == null) return false;
-            Object anim = player.getClass().getMethod("getAnimation").invoke(player);
-            if (anim == null) return false;
-            Object real = anim;
-            try { real = anim.getClass().getMethod("get").invoke(anim); } catch (NoSuchMethodException ignored) { }
+            Object real = animation(sp);
             if (real == null) return false;
             // 0.6.5.1 (doc 012): tipo que o jar expõe (DodgeAnimation) primeiro; o nome da classe fica só de reserva.
             if (!dodgeTypeLooked) {
@@ -176,7 +165,7 @@ public final class EpicFightServer {
         try {
             Object patch = playerPatch(sp);
             if (patch == null) return null;
-            return Boolean.TRUE.equals(patch.getClass().getMethod("isEpicFightMode").invoke(patch)); // conferido no jar 21.17.3.1
+            return Boolean.TRUE.equals(Calls.call(patch, "isEpicFightMode")); // conferido no jar 21.17.3.1
         } catch (Throwable ignored) { }
         return null;
     }
@@ -251,15 +240,13 @@ public final class EpicFightServer {
         try {
             Object patch = playerPatch(sp);
             if (patch == null) return null;
-            Object animator = patch.getClass().getMethod("getAnimator").invoke(patch);
-            Object player = null;
-            for (Method m : animator.getClass().getMethods()) {
-                if (m.getName().equals("getPlayerFor") && m.getParameterCount() == 1) { player = m.invoke(animator, (Object) null); break; }
-            }
+            Object animator = Calls.call(patch, "getAnimator");
+            Method playing = Calls.find(animator.getClass(), "getPlayerFor", c -> c.getParameterCount() == 1);
+            Object player = playing == null ? null : playing.invoke(animator, (Object) null);
             if (player == null) return null;
-            Object anim = player.getClass().getMethod("getAnimation").invoke(player);
+            Object anim = Calls.call(player, "getAnimation");
             if (anim == null) return null;
-            try { Object real = anim.getClass().getMethod("get").invoke(anim); if (real != null) return real; } catch (NoSuchMethodException ignored) { }
+            if (Calls.plain(anim, "get") != null) { Object real = Calls.call(anim, "get"); if (real != null) return real; }
             return anim;
         } catch (Throwable t) {
             return null;

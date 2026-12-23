@@ -13,6 +13,7 @@ import com.ohm.creature.Bestiary;
 import com.ohm.creature.Creatures;
 import com.ohm.creature.Species;
 import com.ohm.entity.Devorador;
+import com.ohm.entity.Garca;
 import com.ohm.entity.Javali;
 import com.ohm.entity.Rastejante;
 import com.ohm.registry.OhmEntities;
@@ -50,7 +51,7 @@ import java.util.Locale;
 public final class Arena {
     /** Espécies que existem no jogo. Só acrescente no fim: o ordinal viaja no pedido. */
     public enum Creature {
-        BONECO(3, null), SILEX(3, Creatures.SILEX), DEVORADOR(1, Creatures.DEVOURER_YARD), JAVALI(3, Creatures.BOAR);
+        BONECO(3, null), SILEX(3, Creatures.SILEX), DEVORADOR(1, Creatures.DEVOURER_YARD), JAVALI(3, Creatures.BOAR), GARCA(3, Creatures.HERON);
         /** Quantos cabem na sala. */
         public final int max;
         private final String profile;
@@ -63,7 +64,7 @@ public final class Arena {
     }
 
     /** Previstas na orientação 021, ainda sem corpo: o painel mostra o nome e diz que estão em preparo. */
-    public static final String[] FUTURE = {"garca", "dorso", "eco", "roda", "badalo"};
+    public static final String[] FUTURE = {"dorso", "eco", "roda", "badalo"};
 
     public enum Terrain {
         PATIO(18, 18), PISO(16, 16), GALERIA(20, 16);
@@ -157,6 +158,13 @@ public final class Arena {
                     j.asTrial(hit, a.passive);
                     j.postureRegen(regen);
                     lvl.addFreshEntity(j);
+                }
+                case GARCA -> {
+                    Garca g = Yard.foe(s, OhmEntities.GARCA.get().create(lvl), x, z);
+                    if (g == null) return;
+                    g.asTrial(hit, a.passive);
+                    g.postureRegen(regen);
+                    lvl.addFreshEntity(g);
                 }
                 case DEVORADOR -> {
                     Devorador d = Yard.foe(s, OhmEntities.DEVORADOR.get().create(lvl), x, 0);
@@ -340,7 +348,14 @@ public final class Arena {
                     if (sp == null) return 0;
                     Yard.leave(sp);
                     return told(c, "ohm.arena.saiu");
-                }))));
+                })))
+                // 0.9.5: o criador veste a armadura nova sem depender da prova.
+                .then(Commands.literal("couro").requires(CommandSourceStack::isPlayer).executes(c -> {
+                    ServerPlayer sp = c.getSource().getPlayerOrException();
+                    if (!creator(sp)) return refused(c, "ohm.couro.criador");
+                    com.ohm.registry.OhmArmor.give(sp);
+                    return told(c, "ohm.couro.entregue");
+                })));
     }
 
     private static Yard.Spec with(Yard.Spec s, Setup a) { return new Yard.Spec(Yard.Mode.ARENA, s.plate(), s.pace(), s.repeat(), s.loan(), s.lessons(), a.pack()); }

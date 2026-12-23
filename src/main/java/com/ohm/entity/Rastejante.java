@@ -619,7 +619,7 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
                 any = true;
                 if (e instanceof net.minecraft.server.level.ServerPlayer sp) {
                     // 0.7.0 (doc 015 §2): a mordida é azul (aparável), a investida é vermelha (só esquiva). Sílex ensinam antes do chefe.
-                    var r = com.ohm.combat.Strikes.resolve(sp, this, blue(attack()), attack() == CHARGE, young ? 5 : 4, 5);
+                    var r = com.ohm.combat.Strikes.resolve(sp, this, blue(attack()), attack() == CHARGE, young ? com.ohm.campaign.Tutorial.parryWindow(sp, this) : 4, 5);
                     com.ohm.combat.Strikes.feedback(sp, r, this);
                     switch (r) {
                         case PARRIED -> {
@@ -637,6 +637,7 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
                         case BLOCKED -> { continue; }
                         default -> { }
                     }
+                    if (young) com.ohm.campaign.Tutorial.missed(sp, this, r);
                     float mul = com.ohm.combat.Strikes.penalty(sp, r, blue(attack()));
                     // Vigor zerado: o próximo golpe demora, para não haver um segundo acerto inevitável.
                     if (blue(attack())) holdAttacks(50);

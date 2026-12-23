@@ -1,0 +1,189 @@
+#!/usr/bin/env python3
+"""0.9.5: leva os projetos de arte/blockbench para o jogo. Rode depois de salvar no Blockbench e antes de compilar.
+
+Arma      → models/item/<item>.json e textures/item/<projeto>_3d.png
+Criatura  → client/render/bb/<Classe>.java (malha e movimentos) e textures/entity/<projeto>.png
+Armadura  → client/render/bb/<Classe>.java (uma malha por peça) e textures/models/armor/<projeto>_layer_{1,2}.png
+
+O tipo de Java gerado não se edita: muda-se o .bbmodel. Só usa a biblioteca padrão do Python.
+"""
+import base64, json, pathlib
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+FONTE, A, J = ROOT / "arte/blockbench", ROOT / "src/main/resources/assets/ohm", ROOT / "src/main/java/com/ohm/client/render/bb"
+
+# item do jogo → (projeto, grupos que ficam de fora, campos a mais do JSON)
+ARMAS = {
+    "espada_viagem": ("espada_viagem", (), {}),
+    "espada_treino": ("espada_treino", (), {}),
+    "lanca_patrulha": ("lanca_patrulha", ("ponta_ferro",), {"overrides": [{"predicate": {"ohm:ponta": 1}, "model": "ohm:item/lanca_ponta"}]}),
+    "lanca_ponta": ("lanca_patrulha", ("ponta_madeira",), {}),
+}
+CRIATURAS = {"garca_foice": "GarcaMalha"}
+ARMADURAS = {"couro_estrada": ("CouroMalha", ("capuz", "gibao", "calca", "bota"))}
+HUMANOIDE = {"head": (0, 0, 0), "hat": (0, 0, 0), "body": (0, 0, 0), "right_arm": (-5, 2, 0), "left_arm": (5, 2, 0), "right_leg": (-1.9, 12, 0), "left_leg": (1.9, 12, 0)}
+
+class Projeto:
+    def __init__(self, nome):
+        self.nome = nome
+        d = self.d = json.loads((FONTE / f"{nome}.bbmodel").read_text(encoding="utf-8"))
+        # Blockbench 5: grupos numa lista à parte e sinais dos movimentos invertidos em x/y (giro) e x (posição).
+        self.v5 = int(d["meta"]["format_version"].split(".")[0]) >= 5
+        self.elementos = {e["uuid"]: e for e in d["elements"]}
+        self.grupos = {g["uuid"]: g for g in d.get("groups", [])}
+        self.raizes = [self._no(n) for n in d["outliner"]]
+
+    def _no(self, n):
+        if isinstance(n, str): return self.elementos[n]
+        g = {**self.grupos.get(n["uuid"], {}), **n}
+        return {**g, "filhos": [self._no(c) for c in n.get("children", [])]}
+
+    def textura(self, *alvos):
+        ts = self.d["textures"]
+        if len(ts) != 1 or not ts[0].get("source", "").startswith("data:image/png;base64,"):
+            raise SystemExit(f"{self.nome}: o projeto precisa de uma textura só, guardada dentro do arquivo (Textura > Propriedades > Interna)")
+        b = base64.b64decode(ts[0]["source"].split(",", 1)[1])
+        for a in alvos: a.parent.mkdir(parents=True, exist_ok=True); a.write_bytes(b)
+        self.lado = int.from_bytes(b[16:20], "big"), int.from_bytes(b[20:24], "big")
+        t = ts[0]
+        r = self.d.get("resolution", {})
+        self.uv = t.get("uv_width") or r["width"], t.get("uv_height") or r["height"]
+
+def n(v):
+    v = round(float(v), 4) + 0.0
+    return int(v) if v == int(v) else v
+def f(v): v = n(v); return f"{v}f" if isinstance(v, float) else str(v)
+
+# ==================================================================== armas
+def arma(item, projeto, fora, mais):
+    p = Projeto(projeto)
+    p.textura(A / f"textures/item/{projeto}_3d.png")
+    kx, ky = 16 / p.uv[0], 16 / p.uv[1]
+    els = []
+    def anda(no):
+        if "filhos" in no:
+            if no["name"] in fora or no.get("export") is False: return
+            for c in no["filhos"]: anda(c)
+            return
+        if no.get("export") is False: return
+        e = {"name": no["name"], "from": [n(v) for v in no["from"]], "to": [n(v) for v in no["to"]]}
+        if any(not -16 <= v <= 32 for v in e["from"] + e["to"]): raise SystemExit(f"{projeto}/{no['name']}: passa do limite -16..32 do jogo")
+        g = no.get("rotation") or [0, 0, 0]
+        eixos = [i for i in range(3) if g[i]]
+        if len(eixos) > 1 or eixos and abs(g[eixos[0]]) not in (22.5, 45): raise SystemExit(f"{projeto}/{no['name']}: a arma só aceita um eixo, em 22,5 ou 45 graus")
+        if eixos: e["rotation"] = {"angle": n(g[eixos[0]]), "axis": "xyz"[eixos[0]], "origin": [n(v) for v in no["origin"]]}
+        e["faces"] = {k: {"uv": [n(q * (kx if i % 2 == 0 else ky)) for i, q in enumerate(v["uv"])], **({"rotation": v["rotation"]} if v.get("rotation") else {}), "texture": "#0"}
+                      for k, v in no["faces"].items() if v.get("texture") is not None}
+        els.append(e)
+    for r in p.raizes: anda(r)
+    t = f"ohm:item/{projeto}_3d"
+    d = {"credit": "Blockbench: arte/blockbench/" + projeto + ".bbmodel", "gui_light": "front", "textures": {"0": t, "particle": t}, "elements": els, "display": p.d.get("display", {}), **mais}
+    (A / f"models/item/{item}.json").write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"{item}: {len(els)} cubos, textura {p.lado[0]}x{p.lado[1]}")
+
+# ==================================================================== malhas em Java
+CAB = """package com.ohm.client.render.bb;
+
+{imports}
+
+/** Gerado por tools/bb/exporta.py a partir de arte/blockbench/{nome}.bbmodel. Não edite aqui: mude o projeto e exporte. */
+public final class {classe} {{
+    private {classe}() {{}}
+"""
+GEO = ["net.minecraft.client.model.geom.PartPose", "net.minecraft.client.model.geom.builders.CubeDeformation", "net.minecraft.client.model.geom.builders.CubeListBuilder",
+       "net.minecraft.client.model.geom.builders.LayerDefinition", "net.minecraft.client.model.geom.builders.MeshDefinition", "net.minecraft.client.model.geom.builders.PartDefinition"]
+ANI = ["net.minecraft.client.animation.AnimationChannel", "net.minecraft.client.animation.AnimationDefinition", "net.minecraft.client.animation.Keyframe", "net.minecraft.client.animation.KeyframeAnimations"]
+
+def caixa(c, piv):
+    ox, oy, oz = piv
+    a, b = c["from"], c["to"]
+    tam = [b[i] - a[i] for i in range(3)]
+    if any(abs(t - round(t)) > 1e-4 for t in tam): raise SystemExit(f"{c['name']}: a caixa precisa de medidas inteiras (use Inflar para o resto)")
+    u, v = c.get("uv_offset", [0, 0])
+    inf = c.get("inflate", 0)
+    esp = c.get("mirror_uv", False)
+    return (f".texOffs({int(u)}, {int(v)})" + (".mirror()" if esp else "") + f".addBox({f(ox - b[0])}, {f(oy - b[1])}, {f(a[2] - oz)}, {', '.join(str(round(t)) for t in tam)}"
+            + (f", new CubeDeformation({f(inf)})" if inf else "") + ")" + (".mirror(false)" if esp else ""))
+
+def pose(piv, pai, g):
+    x, y, z = pai[0] - piv[0], pai[1] - piv[1], piv[2] - pai[2]
+    r = [-g[0], -g[1], g[2]]
+    if not any(r): return f"PartPose.offset({f(x)}, {f(y)}, {f(z)})"
+    return f"PartPose.offsetAndRotation({f(x)}, {f(y)}, {f(z)}, " + ", ".join(f(q * 3.14159265 / 180) for q in r) + ")"
+
+def ossos(no, pai, var, linhas, cont, filtro=None):
+    """Escreve um grupo e os filhos. Cubo girado sozinho vira um osso próprio, como o Blockbench exporta."""
+    if no.get("export") is False: return
+    if filtro and not filtro(no["name"]): return
+    piv = no["origin"]
+    cubos = [c for c in no["filhos"] if "filhos" not in c and c.get("export") is not False]
+    retos = [c for c in cubos if not any(c.get("rotation") or [0])]
+    filhos = [c for c in no["filhos"] if "filhos" in c]
+    tortos = [c for c in cubos if c not in retos]
+    cont[0] += 1
+    eu = f"p{cont[0]}"
+    decl = f"PartDefinition {eu} = " if filhos or tortos else ""
+    linhas.append(f"        {decl}{var}.addOrReplaceChild(\"{no['name']}\", CubeListBuilder.create()" + "".join("\n                " + caixa(c, piv) for c in retos) + f", {pose(piv, pai, no.get('rotation') or [0, 0, 0])});")
+    for i, c in enumerate(tortos):
+        linhas.append(f"        {eu}.addOrReplaceChild(\"{no['name']}_r{i}\", CubeListBuilder.create(){caixa(c, c['origin'])}, {pose(c['origin'], piv, c['rotation'])});")
+    for q in filhos: ossos(q, piv, eu, linhas, cont, filtro)
+
+def movimento(a, p):
+    nomes = {}
+    def junta(no):
+        if "filhos" in no:
+            nomes[no["uuid"]] = no["name"]
+            for c in no["filhos"]: junta(c)
+    for r in p.raizes: junta(r)
+    s = [f"    public static final AnimationDefinition {a['name'].upper()} = AnimationDefinition.Builder.withLength({f(a['length'])})" + (".looping()" if a.get("loop") == "loop" else "")]
+    for uid, an in a.get("animators", {}).items():
+        if uid not in nomes: continue
+        for canal, alvo, vec in (("rotation", "ROTATION", "degreeVec"), ("position", "POSITION", "posVec"), ("scale", "SCALE", "scaleVec")):
+            ks = sorted((k for k in an["keyframes"] if k["channel"] == canal), key=lambda k: k["time"])
+            if not ks: continue
+            itens = []
+            for k in ks:
+                try: x, y, z = (float(k["data_points"][0][e] or 0) for e in "xyz")
+                except ValueError: raise SystemExit(f"{p.nome}/{a['name']}/{nomes[uid]}: quadro com fórmula; use números")
+                if p.v5 and canal != "scale": x, y = -x, (-y if canal == "rotation" else y)
+                modo = "CATMULLROM" if k.get("interpolation") in ("catmullrom", "bezier") else "LINEAR"
+                itens.append(f"new Keyframe({f(k['time'])}, KeyframeAnimations.{vec}({f(x)}, {f(y)}, {f(z)}), AnimationChannel.Interpolations.{modo})")
+            s.append(f"            .addAnimation(\"{nomes[uid]}\", new AnimationChannel(AnimationChannel.Targets.{alvo},\n                    " + ",\n                    ".join(itens) + "))")
+    return "\n".join(s) + ".build();"
+
+def escreve(classe, nome, imports, corpo):
+    J.mkdir(parents=True, exist_ok=True)
+    (J / f"{classe}.java").write_text(CAB.format(imports="\n".join(f"import {i};" for i in sorted(imports)), nome=nome, classe=classe) + "\n" + corpo + "}\n", encoding="utf-8")
+
+def criatura(nome, classe):
+    p = Projeto(nome)
+    p.textura(A / f"textures/entity/{nome}.png")
+    l, cont = [], [0]
+    for r in p.raizes: ossos(r, (0, 24, 0), "raiz", l, cont)
+    corpo = "    public static LayerDefinition create() {\n        MeshDefinition malha = new MeshDefinition();\n        PartDefinition raiz = malha.getRoot();\n" + "\n".join(l)
+    corpo += f"\n        return LayerDefinition.create(malha, {int(p.uv[0])}, {int(p.uv[1])});\n    }}\n\n" + "\n\n".join(movimento(a, p) for a in p.d.get("animations", [])) + "\n"
+    escreve(classe, nome, GEO + ANI, corpo)
+    print(f"{nome}: {cont[0]} ossos, {len(p.elementos)} cubos, {len(p.d.get('animations', []))} movimentos")
+
+def armadura(nome, classe, pecas):
+    p = Projeto(nome)
+    p.textura(*(A / f"textures/models/armor/{nome}_layer_{i}.png" for i in (1, 2)))
+    corpo = "    /** @param peca " + ", ".join(pecas) + " */\n    public static LayerDefinition create(String peca) {\n        MeshDefinition malha = new MeshDefinition();\n        PartDefinition raiz = malha.getRoot();\n"
+    for parte, (x, y, z) in HUMANOIDE.items(): corpo += f"        PartDefinition {parte} = raiz.addOrReplaceChild(\"{parte}\", CubeListBuilder.create(), PartPose.offset({f(x)}, {f(y)}, {f(z)}));\n"
+    corpo += "        switch (peca) {\n"
+    for q in pecas:
+        l, cont = [], [0]
+        for r in p.raizes:
+            if r["name"] not in HUMANOIDE: raise SystemExit(f"{nome}: grupo de fora {r['name']} não é parte do corpo")
+            for g in r["filhos"]:
+                if "filhos" not in g: raise SystemExit(f"{nome}: cubo solto em {r['name']}; coloque-o num grupo {'_, '.join(pecas)}_")
+                if g["name"].startswith(q + "_"): ossos(g, r["origin"], r["name"], l, cont)
+        corpo += f"            case \"{q}\" -> {{\n" + "\n".join("        " + x.replace("\n", "\n        ") for x in l) + "\n            }\n"
+    corpo += f"            default -> throw new IllegalArgumentException(peca);\n        }}\n        return LayerDefinition.create(malha, {int(p.uv[0])}, {int(p.uv[1])});\n    }}\n"
+    escreve(classe, nome, GEO, corpo)
+    print(f"{nome}: {len(p.elementos)} cubos em {len(pecas)} peças")
+
+if __name__ == "__main__":
+    for item, (proj, fora, mais) in ARMAS.items(): arma(item, proj, fora, mais)
+    for nome, classe in CRIATURAS.items(): criatura(nome, classe)
+    for nome, (classe, pecas) in ARMADURAS.items(): armadura(nome, classe, pecas)

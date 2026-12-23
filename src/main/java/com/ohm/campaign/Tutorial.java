@@ -27,7 +27,9 @@ public final class Tutorial {
             ROLL_DONE = 1 << 5, POTION = 1 << 6, COUNTER = 1 << 7, ROLL_TAUGHT = 1 << 8,
             ROLL_FIXED = 1 << 9, SWORD_MODE = 1 << 10,
             // 0.6.5.1: guarda/aparo do Epic Fight em combate próprio; poção ensinada depois dele, com dano real.
-            GUARD = 1 << 11, GUARD_DONE = 1 << 12, POTION_FIGHT = 1 << 13;
+            GUARD = 1 << 11, GUARD_DONE = 1 << 12, POTION_FIGHT = 1 << 13,
+            // Quadro da lição: primeira dose bebida; lição da mordida dada sem guarda disponível (a resposta é recuar).
+            POTION_DONE = 1 << 24, STEP_BACK = 1 << 25;
     /** Bits 16–18: qual lição de esquiva foi dada (para "Rever tutorial" repetir a mesma). */
     private static final int KIND_SHIFT = 16, KIND_MASK = 7 << KIND_SHIFT;
     private static final java.util.Map<java.util.UUID, java.util.UUID> youngOf = new java.util.HashMap<>();
@@ -39,7 +41,12 @@ public final class Tutorial {
 
     public static int bits(ServerPlayer sp) { return sp.getData(OhmAttachments.TUTORIAL.get()); }
     private static boolean has(ServerPlayer sp, int b) { return (bits(sp) & b) != 0; }
-    private static void mark(ServerPlayer sp, int b) { sp.setData(OhmAttachments.TUTORIAL.get(), bits(sp) | b); }
+    /** Grava e avisa o cliente na hora: o quadro da lição (client/hud/LessonHud) lê o progresso destes bits. */
+    private static void mark(ServerPlayer sp, int b) {
+        if ((bits(sp) & b) == b) return;
+        sp.setData(OhmAttachments.TUTORIAL.get(), bits(sp) | b);
+        Journey.sync(sp);
+    }
 
     /** Um balão de tutorial por vez, nunca por cima de conversa. */
     private static boolean free(ServerPlayer sp) {
@@ -66,6 +73,7 @@ public final class Tutorial {
         guardAsked.remove(sp.getUUID());
         missing.remove(sp.getUUID());
         youngOf.remove(sp.getUUID());
+        errors.remove(sp.getUUID());
     }
 
     /**
@@ -75,7 +83,7 @@ public final class Tutorial {
     private static String rollLesson(ServerPlayer sp) {
         var st = com.ohm.compat.EpicFightServer.dodge(sp);
         switch (st) {
-            case ROLL, OTHER -> { mark(sp, ROLL_TAUGHT); Journey.sync(sp); return remember(sp, st); }
+            case ROLL, OTHER -> { mark(sp, ROLL_TAUGHT); return remember(sp, st); }
             case NO_MOD, NO_API -> { return remember(sp, st); }
             case LOADING -> { return null; }
             default -> { // EMPTY
@@ -163,7 +171,7 @@ public final class Tutorial {
         if (road && has(sp, ROLL_DONE) && !has(sp, GUARD) && p > 100) {
             String lesson = guardLesson(sp);
             if (lesson == null) return;
-            mark(sp, GUARD);
+            mark(sp, lesson.startsWith("ohm.tut.guarda.") ? GUARD | STEP_BACK : GUARD);
             spawnYoung(lvl, sp, x + 10, GUARD_DONE, true);
             hint(sp, lesson);
             return;
@@ -247,7 +255,6 @@ public final class Tutorial {
     public static void swordMode(ServerPlayer sp) {
         if (has(sp, SWORD_MODE)) return;
         mark(sp, SWORD_MODE);
-        Journey.sync(sp);
     }
 
     private static void crossingAnimal(ServerLevel lvl, double x) {
@@ -412,7 +419,41 @@ public final class Tutorial {
         int done = r.getPersistentData().getInt(TAG_DONE);
         if (done != (kind == 1 ? GUARD_DONE : ROLL_DONE) || has(sp, demoBit(done))) return;
         mark(sp, demoBit(done));
+        errors.remove(sp.getUUID());
         hint(sp, kind == 1 ? "ohm.tut.guarda.ok" : "ohm.tut.esquiva.ok");
+    }
+
+    // ------------------------------------------------------------------ erro explicado
+    /** Sessão: erros seguidos na lição aberta. */
+    private static final java.util.Map<java.util.UUID, Integer> errors = new java.util.HashMap<>();
+
+    /**
+     * O golpe da lição acertou: diz o que aconteceu com a defesa. Chame logo depois de {@code Strikes.resolve}, antes de
+     * {@code penalty}, que desfaz a guarda. Vale só até a mecânica ser demonstrada.
+     */
+    public static void missed(ServerPlayer sp, Rastejante r, com.ohm.combat.Strikes.Result res) {
+        if (!mine(sp, r)) return;
+        int done = r.getPersistentData().getInt(TAG_DONE);
+        if (done == ATTACK_DONE || has(sp, demoBit(done))) return;
+        errors.merge(sp.getUUID(), 1, Integer::sum);
+        String why;
+        if (done == ROLL_DONE) {
+            boolean tried = res == com.ohm.combat.Strikes.Result.MISTIMED;
+            why = !tried ? "faixa" : com.ohm.combat.Vigor.guarding(sp) || sp.isBlocking() ? "guarda" : "rolou";
+        } else if (has(sp, STEP_BACK)) why = "perto";
+        else if (res == com.ohm.combat.Strikes.Result.HELD) why = "cedo";
+        else why = com.ohm.combat.Strikes.facing(sp, r) ? "sem" : "lado";
+        hint(sp, "ohm.tut.erro." + why);
+    }
+
+    /** Janela do aparo na lição: abre um tick por erro a partir do segundo, até três. Os outros Sílex não mudam. */
+    public static int parryWindow(ServerPlayer sp, Rastejante r) {
+        return mine(sp, r) ? 5 + Math.clamp(errors.getOrDefault(sp.getUUID(), 0) - 1, 0, 3) : 5;
+    }
+
+    /** Terminou um gole: fecha o passo da poção. */
+    public static void drank(ServerPlayer sp) {
+        if (has(sp, POTION)) mark(sp, POTION_DONE);
     }
 
     /** Corte: acertar enquanto ele se recupera do bote; três acertos também bastam (ninguém fica preso na lição). */
@@ -421,6 +462,7 @@ public final class Tutorial {
         if (!mine(sp, r) || t.getInt(TAG_DONE) != ATTACK_DONE || has(sp, CUT_DEMO)) return;
         t.putInt(TAG_HITS, t.getInt(TAG_HITS) + 1);
         if (opening || t.getInt(TAG_HITS) >= 3) mark(sp, CUT_DEMO);
+        if (opening) hint(sp, "ohm.tut.corte.ok");
     }
 
     /** Sem aparo disponível (sem o mod, técnica ou leitura dele), evitar o bote dando um passo atrás é a resposta aceita. */

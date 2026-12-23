@@ -49,6 +49,5 @@ def model(tex, **extra):
         "firstperson_lefthand": {"rotation": [0, 90, -25], "translation": [1.13, 4.2, 1.13], "scale": [1.1, 1.1, 0.7]}}, **extra}
 W = lambda n, d: (A / f"models/item/{n}.json").write_text(json.dumps(d, indent=1), encoding="utf-8")
 W("lanca_treino", model("lanca_treino"))
-W("lanca_ponta", model("lanca_patrulha"))
-W("lanca_patrulha", model("lanca_treino", overrides=[{"predicate": {"ohm:ponta": 1}, "model": "ohm:item/lanca_ponta"}]))
+# 0.9.5: lanca_patrulha e lanca_ponta são 3D e saem de tools/bb/exporta.py.
 W("ponta_patrulha", {"parent": "minecraft:item/generated", "textures": {"layer0": "ohm:item/ponta_patrulha"}})

@@ -132,6 +132,7 @@ public final class Rest {
                     || Journey.data(sp).stage() < JourneyData.FREE) return; // 0.9.0: em Havenfall a etapa é END e o gole também vale
             setPotions(sp, potions(sp) - 1);
             com.ohm.yard.Report.drank(sp);
+            Tutorial.drank(sp);
             sp.heal(sp.getMaxHealth() * 0.25f);
             sp.level().playSound(null, sp.blockPosition(), SoundEvents.HONEY_DRINK, SoundSource.PLAYERS, 0.7f, 1.2f);
         }

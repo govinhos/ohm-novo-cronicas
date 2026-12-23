@@ -424,7 +424,7 @@ def write_items():
     ]
     save(draw(sword, {"w": "#E8ECF0", "B": "#AEB8C2", "s": "#6E7A86", "R": "#A58AF0", "g": "#C9A55A", "l": "#5A3A24", "p": "#C9A55A"}),
          "item/espada_viagem.png")
-    item("espada_viagem", {"parent": "minecraft:item/handheld", "textures": {"layer0": "ohm:item/espada_viagem"}})
+    # 0.9.5: o modelo da espada é 3D e sai de tools/bb/exporta.py.
     plate = ["................", "....aaaa........", "...abbbba.......", "..abbcbbba......", "..abcccbbba.....",
              "..abbcbbbba.....", "...abbbbbba.....", "...abbbbba......", "....abbba.......", ".....aaa........"]
     save(draw(plate, {"a": "#3E474D", "b": "#78858B", "c": "#9CA8AE"}), "item/flint_plate.png")

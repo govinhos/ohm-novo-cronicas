@@ -6,6 +6,7 @@ Cada guia tem os caminhos, a ordem e um caso que já existe no jogo.
 |---|---|
 | Arma, técnica de árvore ou habilidade do G | [arma.md](arma.md) · [habilidade.md](habilidade.md) |
 | Criatura | [mob.md](mob.md) |
+| Forma, textura ou movimento no Blockbench; armadura | [blockbench.md](blockbench.md) |
 | Missão, contrato, lugar no mapa | [missao.md](missao.md) |
 | Recompensa, categoria de item, relíquia protegida | [recompensa.md](recompensa.md) |
 

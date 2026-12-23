@@ -47,6 +47,11 @@ public final class OhmEntities {
             () -> EntityType.Builder.of(com.ohm.entity.Javali::new, MobCategory.MONSTER).sized(1.55f, 1.45f).clientTrackingRange(10)
                     .noSave().noSummon().build("javali_sulco"));
 
+    /** 0.9.5: Garça-foice. Como o Javali, só a Arena do Criador a cria. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.ohm.entity.Garca>> GARCA = TYPES.register("garca_foice",
+            () -> EntityType.Builder.of(com.ohm.entity.Garca::new, MobCategory.MONSTER).sized(1.15f, 2.35f).clientTrackingRange(10)
+                    .noSave().noSummon().build("garca_foice"));
+
     private OhmEntities() {}
 
     public static void init(IEventBus bus) {
@@ -59,6 +64,7 @@ public final class OhmEntities {
         event.put(DEVORADOR.get(), Devorador.createAttributes().build());
         event.put(SURVIVOR.get(), Survivor.createAttributes().build());
         event.put(JAVALI.get(), com.ohm.entity.Javali.createAttributes().build());
+        event.put(GARCA.get(), com.ohm.entity.Garca.createAttributes().build());
         event.put(BRUMA.get(), com.ohm.mount.Bruma.createAttributes().build());
         event.put(BONECO.get(), com.ohm.yard.Boneco.createAttributes().build());
         event.put(MORADOR.get(), com.ohm.entity.Morador.createAttributes().build());

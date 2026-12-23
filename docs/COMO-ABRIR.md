@@ -1,11 +1,11 @@
-# OHM — As Crônicas de Aevyr · versão 0.9.2-claude
+# OHM — As Crônicas de Aevyr · versão 0.9.5-claude
 
 Fatia jogável da Campanha: **menu → Novo jogo → abertura na carroça → criação do viajante → viagem e
 o ataque → despertar e tutorial → Rastejante de Sílex → luta contra o Devorador de Ecos → portão de Havenfall se abre → Q01 "Os nomes da estrada" → Q02 "Sem apagar a chama"**.
 
 ## O que você precisa
 - Minecraft Java **1.21.1** com **NeoForge 21.1.265** (a mesma versão do perfil `OHM-Camera-Teste`).
-- Obrigatório só um mod: `ohm-0.9.2-claude.jar` (pasta `dist/` do repositório). Os mods da seção "Mods opcionais" podem ser acrescentados ou retirados a qualquer momento; saves continuam valendo.
+- Obrigatório só um mod: `ohm-0.9.5-claude.jar` (pasta `dist/` do repositório). Os mods da seção "Mods opcionais" podem ser acrescentados ou retirados a qualquer momento; saves continuam valendo.
 - **Não deixe o `ohm-estrada-*.jar` na mesma pasta `mods`**: os dois usam o id `ohm` e o jogo não abre.
 
 ## Abrir pelo TLauncher (sem mexer nos perfis antigos)
@@ -17,8 +17,39 @@ clonado em `C:\Users\w-jr2\ohm-novo-cronicas`.
    (Para voltar ao teste antigo, aponte de novo para `OHM-Camera-Teste`.)
 2. Na lista de versões escolha **NeoForge 21.1.265 (1.21.1)** e clique em Entrar.
 3. Em `mods` deve haver só **um** jar `ohm-*.jar` (o mais novo).
-4. Memória: 4 GB (`-Xmx4G`) bastam; em 8 GB de RAM não passe de 5 GB.
+4. Memória: em um PC com 8 GB, deixe 3 GB (`-Xmx3000M`). Mais que isso tira memória do Windows e do vídeo.
+   **Notebook com duas placas:** veja "Desempenho" abaixo antes de jogar.
 5. Mundos antigos continuam: ao entrar, a cidade de Havenfall é construída atrás do portão (alguns segundos na primeira entrada).
+
+## Desempenho (0.9.3)
+Em ordem de efeito esperado:
+1. **Placa certa.** Windows > Sistema > Tela > Elementos gráficos > adicionar aplicativo da área de trabalho >
+   `C:\Users\w-jr2\OHM-Claude-Campanha\runtime\java-runtime-delta\windows\java-runtime-delta\bin\javaw.exe` > Opções > Alto desempenho.
+   Para conferir: no jogo, **F3** mostra a placa à direita. Se for Intel, o menu do OHM também avisa.
+2. **Distância de renderização 8 e de simulação 6** (Opções > Vídeo). Hoje estão em 12 e 12.
+3. **Gráficos: Rápidos**, sombras de entidades desligadas, partículas em Reduzidas, transição de biomas desligada.
+4. **`config/ohm-graficos.txt`**: `qualidade=baixa`. Se ainda pesar, `decoracao=nao`. Vale ao reabrir o jogo.
+5. **Feche navegador e outros programas**: na queda analisada restavam 586 MB livres de 8 GB.
+
+## Novidades da 0.9.5 — Peças do Blockbench
+**Não precisa de mundo novo.** Inclui tudo da 0.9.4. Sem mod obrigatório novo.
+- **Armas em 3D:** Espada de viagem, Espada de treino e Lança da Patrulha, com e sem ponta. Dano e alcance iguais.
+- **Garça-foice:** `/ohm arena invocar garca`, ou a tela do Pátio. `/ohm arena golpe 1` repete o bico; `golpe 2`, a asa.
+- **Couro da Estrada:** Garrick entrega depois da prova da lanterna (quem já passou, basta falar com ele). O dono do mundo pode usar `/ohm couro`. Vista na ficha.
+- **Para editar:** `arte/blockbench/*.bbmodel` e `docs/GUIAS/blockbench.md`.
+
+## Novidades da 0.9.4 — Tutorial mais didático
+**Mundos antigos continuam; para rever as três lições da estrada, comece um Novo Jogo.** Inclui tudo da 0.9.3.
+- **Quadro da lição** à esquerda: em que lição você está e o que falta. Cada passo cumprido fica marcado.
+- **Tecla sob a mira:** "Espere" até a hora, depois acende em "Agora!" (ou "Para o lado!").
+- **Erro explicado:** o jogo diz se foi cedo demais, de lado, na faixa. Depois de dois erros, o aparo da lição fica mais fácil.
+- **Cartões das cores** em três linhas: Sinal, Faça, Evite. Na revisão, as setas voltam e avançam.
+
+## Novidades da 0.9.3 — Travamento e lança
+**Não precisa de mundo novo** e combina com a 0.9.2 (protocolo 10).
+- **Sem vigor, o corte fere pela metade.** Antes ele encostava e não tirava vida nenhuma. Vale para todas as armas.
+- **Depois do G ou do F**, um corte novo volta a ferir na hora; antes ele podia ser anulado até o fim do gesto.
+- **Vídeo integrado:** o menu avisa, e os efeitos do OHM caem para a qualidade baixa enquanto ele estiver em uso.
 
 ## Novidades da 0.9.2 — Fundamentos de Aevyr (orientação 022)
 **Não precisa de mundo novo.** Cliente e servidor precisam ser 0.9.2 (protocolo 10). Sem teclas nem comandos novos; os da Arena continuam na seção da 0.9.1.

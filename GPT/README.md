@@ -1,5 +1,7 @@
 # OHM — Direção narrativa e artística
 
+**Última versão publicada: 0.9.5.** GPT, comece pelo [estado da 0.9.3 à 0.9.5](08-REVISOES/ESTADO-0.9.5.md).
+
 **Prioridade atual · [023 — Corrigir o treino e integrar os modelos do Blockbench](09-DECISOES-APROVADAS/023-OHM-Blockbench.md)**  
 Comece pelo bloqueio da Q02. [Oficina com oito modelos](10-ARTES-CONCEITUAIS/023-BLOCKBENCH/LEIA-ME.md) · [Pacote ZIP](10-ARTES-CONCEITUAIS/OHM-Blockbench-023.zip)
 

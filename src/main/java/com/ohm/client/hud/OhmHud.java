@@ -102,6 +102,7 @@ public final class OhmHud {
         int[] box = quiet || com.ohm.client.ClientGuild.inYard() ? new int[] {w - 6, 6} : com.ohm.client.map.MapHud.render(g, font, p, w, h, !calm, pt);
         LanternHud.render(g, font, p, w, h, calm, box[0], box[1], pt);
         enemy(g, font, mc, p, w);
+        if (!quiet && !com.ohm.client.ClientGuild.inYard()) LessonHud.render(g, font, p, w, h, pt);
     }
 
     /** Barra ornamentada: moldura escura com fio dourado, rastro claro do dano e pontas em losango. */
@@ -257,14 +258,14 @@ public final class OhmHud {
         g.fill(x + 3, y, x + 7, y + 2, c); g.fill(x + 2, y + 2, x + 6, y + 4, c); g.fill(x + 1, y + 4, x + 4, y + 5, c);
     }
 
-    private static void keyCap(GuiGraphics g, Font font, String key, int x, int y) {
+    static void keyCap(GuiGraphics g, Font font, String key, int x, int y) {
         int kw = Math.max(11, font.width(key) + 6);
         g.fill(x, y, x + kw, y + 12, 0xFF141A2E);
         g.renderOutline(x, y, kw, 12, IVORY & 0xC0FFFFFF);
         g.drawString(font, key, x + kw / 2 - font.width(key) / 2, y + 2, IVORY, false);
     }
 
-    private static int keyCapW(Font font, String key) { return Math.max(11, font.width(key) + 6); }
+    static int keyCapW(Font font, String key) { return Math.max(11, font.width(key) + 6); }
 
     /**
      * 0.7.0 (doc 015 §4, prancha HUD/combate-01): o centro fica livre para os sinais do inimigo.
@@ -354,8 +355,7 @@ public final class OhmHud {
             selectedAt = p.tickCount;
         }
         float age = p.tickCount - selectedAt + pt;
-        boolean threat = !p.level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(16),
-                e -> e instanceof com.ohm.entity.Devorador || (e instanceof Poised r && r.state() != Rastejante.FLEE)).isEmpty();
+        boolean threat = foes(p)[0];
         int s = 16, margin = 8;
         int leftEnd = fx + 27 + margin; // frasco + tecla + margem
         ItemStack off = p.getOffhandItem();
@@ -532,8 +532,27 @@ public final class OhmHud {
 
     /** Uma informação por vez: objetivo e guia somem durante falas e quando há inimigo por perto (a barra dele ocupa o alto). */
     private static boolean calm(Minecraft mc, LocalPlayer p) {
-        return !Subtitles.speaking() && mc.level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(22),
-                e -> (e instanceof com.ohm.entity.Devorador) || (e instanceof Poised r && r.state() != Rastejante.FLEE)).isEmpty();
+        return !Subtitles.speaking() && !foes(p)[1];
+    }
+
+    private static final boolean[] foes = new boolean[2];
+    private static int foesAt = -1;
+    private static LocalPlayer foesOf;
+
+    /** Inimigo a até 16 blocos e a até 22: uma busca por tick (0.9.3), não duas por quadro. */
+    private static boolean[] foes(LocalPlayer p) {
+        if (foesOf != p || foesAt != p.tickCount) {
+            foesOf = p;
+            foesAt = p.tickCount;
+            foes[0] = foes[1] = false;
+            var near = p.getBoundingBox().inflate(16);
+            for (var e : p.level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(22),
+                    e -> e instanceof com.ohm.entity.Devorador || (e instanceof Poised r && r.state() != Rastejante.FLEE))) {
+                foes[1] = true;
+                if (e.getBoundingBox().intersects(near)) foes[0] = true;
+            }
+        }
+        return foes;
     }
 
     /**
