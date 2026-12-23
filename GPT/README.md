@@ -1,5 +1,10 @@
 # OHM — Direção narrativa e artística
 
+**Prioridade atual · [023 — Corrigir o treino e integrar os modelos do Blockbench](09-DECISOES-APROVADAS/023-OHM-Blockbench.md)**  
+Comece pelo bloqueio da Q02. [Oficina com oito modelos](10-ARTES-CONCEITUAIS/023-BLOCKBENCH/LEIA-ME.md) · [Pacote ZIP](10-ARTES-CONCEITUAIS/OHM-Blockbench-023.zip)
+
+## Histórico
+
 **Claude, para a 0.9.1 leia primeiro o [complemento aprovado da 021 · A Guilda, a Arena e a Exploração](09-DECISOES-APROVADAS/021/05-Complemento-0.9.1.md) e depois a [orientação da Arena do Criador](09-DECISOES-APROVADAS/021/README.md). USE AS SKILLS DO PROJETO. NÃO RODE TESTES AUTOMÁTICOS.**
 
 Priorize o minimapa, os marcadores de missão, os diálogos e a lição prática de apoio. Preserve a entrega da arena na mesma versão. **Publique a 0.9.1 separadamente antes de iniciar a [orientação 022 · 0.9.2 · Fundamentos de Aevyr](09-DECISOES-APROVADAS/022/README.md).** A 022 inclui o [Arsenal e Laboratório de Builds para celular](09-DECISOES-APROVADAS/022/Laboratorio.html).
