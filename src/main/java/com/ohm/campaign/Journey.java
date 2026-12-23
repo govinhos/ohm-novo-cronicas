@@ -84,6 +84,7 @@ public final class Journey {
 
     // ------------------------------------------------------------------ ações do cliente
     public static void onAction(ServerPlayer sp, String action, int arg) {
+        if (action.equals("mira")) { com.ohm.combat.Spells.aim(sp, arg); return; } // vem a cada mudança da mira: fora do log
         JourneyData d = data(sp);
         OhmMod.LOGGER.info("[OHM] ação {} no estágio {}", action, d.stage());
         if (action.startsWith("choice:")) {
@@ -129,6 +130,7 @@ public final class Journey {
                 }
             }
             case "technique" -> Technique.use(sp, arg == 1); // 0.7.0: arg 1 = canalizado (G segurado 0,35 s)
+            case "magia" -> com.ohm.combat.Spells.key(sp, arg == 1); // doc 024: a tecla da técnica desceu (1) ou subiu (0)
             case "drink" -> Rest.drink(sp);
             case "tutorial" -> Tutorial.replay(sp);
             case "licao_ok" -> com.ohm.combat.Lesson.confirm(sp);

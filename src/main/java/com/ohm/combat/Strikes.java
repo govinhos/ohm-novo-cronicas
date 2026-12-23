@@ -71,6 +71,7 @@ public final class Strikes {
      * @param perfectDodge ticks desde o início da esquiva que ainda contam como esquiva perfeita
      */
     public static Result resolve(ServerPlayer p, LivingEntity attacker, boolean blue, boolean red, int window, int perfectDodge) {
+        Spells.resolved(p, !blue && !red); // o Abrigo só cobre a pancada comum
         if (!red && Gestures.guards(p, attacker, blue)) return Result.PARRIED; // 0.10.0: Luz de guarda
         // 0.7.1 (doc 016 P1·4): só os quadros válidos do rolamento evitam o golpe (IFRAMES a partir do início);
         // os primeiros ticks dão o bônus de precisão. Fora da janela o contato real é resolvido (guarda ou acerto).
