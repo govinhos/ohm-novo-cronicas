@@ -1,4 +1,7 @@
 # OHM · Artbook III
+
+**[Caderno II · O peso de um golpe](Colossais.md)** · [PDF para celular](OHM-III-Colossais.pdf) · [Consulta rápida para Claude](CLAUDE.md)
+
 ## A água e a brasa
 
 Primeiro caderno · Duas pranchas verticais de direção artística. As imagens são estudos de composição para Minecraft e Blockbench. O jogo ainda precisa de modelagem, animação, iluminação e áudio próprios.

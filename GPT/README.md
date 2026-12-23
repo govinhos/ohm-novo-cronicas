@@ -2,8 +2,13 @@
 
 **Última versão no ramo: 0.10.3.** GPT, comece pelo [estado da 0.10.3](08-REVISOES/ESTADO-0.10.3.md) e depois pelo [da 0.10.2](08-REVISOES/ESTADO-0.10.2.md).
 
-**Prioridade atual · [025 — OHM 0.10.3](09-DECISOES-APROVADAS/025/README.md)**  
-Claude, execute só o [prompt curto](09-DECISOES-APROVADAS/025/Prompt-0.10.3.txt). Use as skills pertinentes e economize contexto. Sem testes automáticos.
+**Prioridade atual · [026 — OHM 0.10.4](09-DECISOES-APROVADAS/026/README.md)**  
+Claude, comece pelo [prompt curto](09-DECISOES-APROVADAS/026/Prompt-0.10.4.txt). Use as skills por etapa, economize tokens e não rode testes automáticos. Preservar os sons do grimório, do cajado e do Foco da Lanterna.
+
+**[025 — OHM 0.10.3](09-DECISOES-APROVADAS/025/README.md)**  
+O código da 0.10.3 já está no [ramo de desenvolvimento](https://github.com/govinhos/ohm-novo-cronicas/commit/3eb832b51cecf855965754fbe660d2dae6b64c61). O [prompt curto](09-DECISOES-APROVADAS/025/Prompt-0.10.3.txt) é referência de escopo. Não refaça a entrega.
+
+**Claude · próximas atualizações** · Use o [índice rápido de referências do Artbook III](10-ARTES-CONCEITUAIS/ARTBOOK-VOL-03/CLAUDE.md). Consulte apenas a prancha e as skills da tarefa. Economize tokens. Sem testes automáticos.
 
 **Para todas as próximas zonas, mapas, arenas, dungeons e cidades** · [Água e calor para Orun, armas colossais e direção de VFX e SFX](09-DECISOES-APROVADAS/025/Direcao-permanente.md) · [Artbook III](10-ARTES-CONCEITUAIS/ARTBOOK-VOL-03/README.md)
 
