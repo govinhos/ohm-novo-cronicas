@@ -216,15 +216,19 @@ public final class Rest {
         if (Talk.busy(sp) || !Talk.begin(sp, null, null)) return;
         BlockPos fire = event.getPos().immutable();
         String extra = Mirante.fireOption(sp); // 0.8.0: lança de treino, ou a ponta para encaixar
+        java.util.List<String> menu = new java.util.ArrayList<>(java.util.List.of("ohm.fogueira.descansar", "ohm.fogueira.retorno"));
+        if (extra != null) menu.add(extra);
+        if (Stand.unlocked(sp)) menu.add("ohm.fogueira.caminho"); // 0.10.0: trocar de caminho fora de combate
+        menu.add("ohm.escolha.sair");
         Talk.ask(sp, 10, opt -> {
             // 0.6.4: valida de novo na confirmação (distância, dimensão, fogueira ainda acesa ali).
             if (sp.level().dimension() != Layout.ELDHOLLOW || sp.distanceToSqr(fire.getCenter()) > 36
                     || !sp.level().getBlockState(fire).is(Blocks.CAMPFIRE)) return;
             if (opt == 0) restAt(sp, fire);
             else if (opt == 1) anchorAt(sp, fire);
-            else if (opt == 2 && extra != null) Mirante.fireUse(sp, extra);
-        }, extra == null ? new String[] {"ohm.fogueira.descansar", "ohm.fogueira.retorno", "ohm.escolha.sair"}
-                : new String[] {"ohm.fogueira.descansar", "ohm.fogueira.retorno", extra, "ohm.escolha.sair"});
+            else if (menu.get(opt).equals(extra)) Mirante.fireUse(sp, extra);
+            else if (menu.get(opt).equals("ohm.fogueira.caminho")) Talk.onEnd(sp, () -> Stand.show(sp));
+        }, menu.toArray(String[]::new));
     }
 
     private static void restAt(ServerPlayer sp, BlockPos fire) {

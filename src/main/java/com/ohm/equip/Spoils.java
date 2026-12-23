@@ -79,6 +79,7 @@ public final class Spoils {
         switch (page) {
             case Creatures.SILEX -> {
                 give(sp, OhmItems.FLINT_PLATE.get(), 1);
+                if (foe.getRandom().nextFloat() < 0.25f) give(sp, OhmItems.VIBRATIONAL_MEMBRANE.get(), 1); // até existirem as mudas da Primeira saída
                 if (foe.getRandom().nextFloat() < 0.35f) give(sp, OhmItems.SENSORY_CRYSTAL.get(), 1);
             }
             case Creatures.BOAR -> give(sp, OhmItems.PRESA_JAVALI.get(), 1);
@@ -145,6 +146,7 @@ public final class Spoils {
         d.putInt(id(item), d.getInt(id(item)) + n);
     }
 
+    static CompoundTag stock(ServerPlayer sp) { return tag(sp).getCompound(STORE).copy(); }
     static int stored(ServerPlayer sp, Item item) { return tag(sp).getCompound(STORE).getInt(id(item)); }
 
     /** Quanto o jogador tem, somando bolsa e depósito. */

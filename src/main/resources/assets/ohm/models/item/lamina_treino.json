@@ -1,0 +1,8 @@
+{
+  "parent": "ohm:item/horizonte_partido",
+  "gui_light": "front",
+  "textures": {
+    "0": "ohm:item/lamina_treino_3d",
+    "particle": "ohm:item/lamina_treino_3d"
+  }
+}

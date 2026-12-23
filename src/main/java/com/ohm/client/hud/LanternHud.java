@@ -117,18 +117,18 @@ final class LanternHud {
         Yard.Mode m = all[Math.floorMod(t.getInt("modo"), all.length)];
         int clock = t.getInt("relogio"), bw = 156, x = w - bw - 8, y = 8;
         String[] contacts = m == Yard.Mode.ARENA && t.contains("contatos") ? t.getString("contatos").split(";") : new String[0];
-        var steps = m == Yard.Mode.APOIO ? font.split(Subtitles.keyed("ohm.patio.apoio.passo." + t.getInt("passo")), bw - 8) : java.util.List.<net.minecraft.util.FormattedCharSequence>of();
-        boolean costs = (m == Yard.Mode.ARENA || m == Yard.Mode.DUMMY) && clock >= 0 && !t.getBoolean("livre"); // resumo da tentativa: dano, postura e custos
+        var steps = m == Yard.Mode.APOIO || t.contains("caminho") ? font.split(Subtitles.keyed(t.contains("caminho") ? "ohm.hud.patio.provar" : "ohm.patio.apoio.passo." + t.getInt("passo")), bw - 8) : java.util.List.<net.minecraft.util.FormattedCharSequence>of();
+        boolean costs = (m == Yard.Mode.ARENA || m == Yard.Mode.DUMMY) && clock >= 0 && steps.isEmpty() && !t.getBoolean("livre"); // resumo da tentativa: dano, postura e custos
         int down = costs ? 12 : 0;
         int tall = Math.max(58 + down, Math.max(contacts.length > 0 ? 54 + down + contacts.length * 10 : 0, steps.isEmpty() ? 0 : 38 + steps.size() * 10));
         g.fill(x - 4, y - 3, w - 6, y + tall, 0x80080606);
         g.fill(w - 8, y - 3, w - 6, y + tall, col(GOLD, 1));
         Yard.Spec spec = m == Yard.Mode.ARENA ? Yard.Spec.unpack(t.getInt("pedido")) : null;
-        g.drawString(font, Component.translatable(spec == null ? "ohm.patio.modo." + m.id() : "ohm.arena.criatura." + spec.setup().creature().id()), x, y, col(GOLD, 1), false);
+        g.drawString(font, Component.translatable(t.contains("caminho") ? "ohm.caminho." + t.getString("caminho") : spec == null ? "ohm.patio.modo." + m.id() : "ohm.arena.criatura." + spec.setup().creature().id()), x, y, col(GOLD, 1), false);
         Component line;
         if (t.getBoolean("livre")) line = Component.translatable("ohm.hud.patio.livre");
         else if (clock < 0) line = Component.translatable("ohm.hud.patio.prepare", (-clock + 19) / 20);
-        else if (t.contains("espada")) line = Component.translatable("ohm.hud.patio.golpes", t.getInt("espada"), t.getInt("lanca"));
+        else if (t.contains("espada")) line = Component.translatable(t.getBoolean("proprias") ? "ohm.hud.patio.golpes.proprias" : "ohm.hud.patio.golpes", t.getInt("espada"), t.getInt("lanca"));
         else if (m == Yard.Mode.POSTURE) line = Component.translatable("ohm.hud.patio.posturas", t.getInt("posturas"), Math.max(0, 60 - clock / 20));
         else if (m == Yard.Mode.SURVIVE) line = Component.translatable("ohm.hud.patio.ataques", Math.min(5, t.getInt("ataques")));
         else if (t.contains("chama")) line = Component.translatable("ohm.hud.patio.chama", Math.max(0, (Yard.LANTERN_TICKS - clock) / 20));

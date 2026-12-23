@@ -32,7 +32,7 @@ public final class ChoiceScreen extends Screen {
     protected void init() {
         width2 = Math.min(360, width - 40);
         left = width / 2 - width2 / 2;
-        top = (int) (height * 0.62f);
+        top = Math.max(20, Math.min((int) (height * 0.62f), height - keys.length * rowH - 18)); // cinco opções cabem em janela baixa
     }
 
     @Override

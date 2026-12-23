@@ -426,6 +426,8 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
                 if (p == null) p = OhmProfile.DEFAULT;
                 String race = "ohm.povo." + p.race().id;
                 out.add(new Row(Component.translatable("ohm.ficha.nome"), p.name(), GOLD, null));
+                com.ohm.progress.Path way = com.ohm.progress.Path.of(chosen(1)); // descreve a arma principal; não é classe fixa
+                if (way != null) out.add(new Row(Component.translatable("ohm.ficha.caminho"), tr(way.key()), INK, Component.translatable("ohm.ficha.caminho.desc")));
                 out.add(new Row(Component.translatable("ohm.ficha.povo"), tr(race), INK, Component.translatable(race + ".desc")));
                 field(out, "origem", "ohm.origem." + Catalog.ORIGINS[p.get(OhmProfile.ORIGIN)]);
                 field(out, "antecedente", "ohm.antecedente." + Catalog.BACKGROUNDS[p.get(OhmProfile.BACKGROUND)]);
@@ -475,8 +477,8 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
                                 tr(l.key() + ".detalhe"), INK, null, false, on ? "-" : q.quest()));
                     }
                     // O que ela rendeu e o que mudou, só depois de terminada.
-                    if (q.done() && q.def().reward() != null) {
-                        out.add(new Row(Component.translatable("ohm.diario.recompensa"), tr(q.def().title() + ".recompensa"), GOLD, null));
+                    if (q.done() && q.def().reward() != null) out.add(new Row(Component.translatable("ohm.diario.recompensa"), tr(q.def().title() + ".recompensa"), GOLD, null));
+                    if (q.done() && net.minecraft.client.resources.language.I18n.exists(q.def().title() + ".consequencia")) {
                         out.add(new Row(Component.translatable("ohm.diario.consequencia"), tr(q.def().title() + ".consequencia"), INK, null));
                     }
                 }

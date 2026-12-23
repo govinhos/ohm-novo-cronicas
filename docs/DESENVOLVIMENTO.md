@@ -1355,3 +1355,11 @@ Skills usadas: ohm-combate, ohm-animacao-3d, ohm-arte, ohm-engenharia, ohm-otimi
 - **Só por leitura ou conta:** tudo. O código não foi compilado e nada foi visto em jogo.
 
 **Observar:** 1. O feitiço pega onde a mira aponta, de perto e de longe? 2. A faísca, a folha e o toque saem junto com o movimento? 3. Dá para prever onde o segundo trecho do Prisma vai passar? 4. O livro fica aberto para você ou de costas? 5. O Abrigo protege do golpe comum e deixa passar azul e vermelho? 6. A Energia volta num ritmo bom fora da Arena?
+
+## Oficina (orientação 024, 03-Oficina)
+Skills: ohm-combate, ohm-arte, ohm-engenharia, ohm-campanha, ohm-dialogo. Só revisado por leitura; não compilado nem visto em jogo.
+- `equip/Spoils`: material por participante, uma vez por encontro, na bolsa ou no depósito (`ohm:oficina`). Nada do Pátio passa.
+- `equip/Fittings`: um encaixe por arma e um por peitoral (componente `ohm:encaixe`). `equip/Suits`: carga, esquiva em até 10% e vantagem de duas peças.
+- `equip/Workshop` e `WorkshopScreen`: bigorna ou bancada; botão Oficina no Arsenal da Arena, com encaixes de teste sem custo.
+- Pendente: Primeira saída (pomar, muda, ninho, raízes e o gancho), botões do Bestiário, página do Guia, amortecedor de sela, uso da pena e do cristal.
+- Sem fonte na campanha até os encontros existirem: presa, lasca, cobre, fragmentos, eixo e bronze. A membrana cai em 25% até haver mudas.

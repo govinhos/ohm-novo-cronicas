@@ -355,6 +355,7 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
         if (held || passive) return false;
         if (trial) return d < 40;
         if (p instanceof ServerPlayer lp && com.ohm.progress.Progress.has(lp, com.ohm.progress.Node.EXPEDICAO_3)) d /= 0.8; // Pisada leve
+        if (p instanceof ServerPlayer lp && com.ohm.equip.Workshop.muffled(lp)) d /= 0.8; // sola abafada
         if (blocker) return d < 13;
         if (young) return d < 10;
         if (calm) return d < 2.5;

@@ -14,6 +14,12 @@
     "ohm:punhos_fundidor",
     "ohm:cajado_vidro",
     "ohm:grimorio_margens",
-    "ohm:foco_lanterna"
+    "ohm:foco_lanterna",
+    "ohm:adagas_treino",
+    "ohm:martelo_pratica",
+    "ohm:montante_treino",
+    "ohm:lamina_treino",
+    "ohm:foice_treino",
+    "ohm:manoplas_treino"
   ]
 }

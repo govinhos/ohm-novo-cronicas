@@ -8,7 +8,6 @@ import com.ohm.combat.Vigor;
 import com.ohm.progress.Arts;
 import com.ohm.progress.Family;
 import com.ohm.registry.OhmItems;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ArmorItem;
@@ -104,12 +103,6 @@ public final class Fittings {
 
     /** A peça carrega algo único do jogador: não pode ser largada nem se perder ({@link Kind#kept}). */
     public static boolean keeps(ItemStack s) { Fit f = of(s); return f != null && f.unique() != null && !trial(s); }
-
-    /** Arma emprestada pela Guilda: não se encaixa nem se desfaz. */
-    public static boolean lent(ItemStack s) {
-        var type = BuiltInRegistries.DATA_COMPONENT_TYPE.get(OhmMod.id("emprestada"));
-        return type != null && s.has(type);
-    }
 
     // ------------------------------------------------------------------ efeito em luta
     /** Golpe em curso é o primeiro ataque correndo com a serrilha. */

@@ -9,6 +9,7 @@ import com.ohm.client.cinema.Cinema;
 import com.ohm.client.ficha.FichaScreen;
 import com.ohm.client.hud.GuideScreen;
 import com.ohm.client.yard.ReportScreen;
+import com.ohm.client.yard.PathScreen;
 import com.ohm.client.yard.YardScreen;
 import com.ohm.net.Payloads;
 import com.ohm.progress.Mastery;
@@ -41,7 +42,7 @@ public final class ClientGuild {
     public record Find(CompoundTag tag, long at) {}
     private static final java.util.LinkedList<Find> finds = new java.util.LinkedList<>();
     /** Tela pedida pelo servidor no meio de uma conversa: abre quando o controle volta. */
-    private static boolean yardPending;
+    private static boolean yardPending, pathPending;
 
     private ClientGuild() {}
 
@@ -83,9 +84,14 @@ public final class ClientGuild {
             case "achado" -> { finds.addFirst(new Find(tag, System.currentTimeMillis())); while (finds.size() > 3) finds.removeLast(); }
             case "patio" -> {
                 yard = tag;
-                if (tag.isEmpty() && (mc.screen instanceof YardScreen || mc.screen instanceof ReportScreen)) mc.setScreen(null);
+                if (tag.isEmpty() && (mc.screen instanceof YardScreen || mc.screen instanceof PathScreen || mc.screen instanceof ReportScreen)) mc.setScreen(null);
             }
             case "patio_abrir" -> yardPending = true;
+            case "oficina" -> {
+                com.ohm.client.yard.WorkshopScreen.receive(tag);
+                if (tag.getBoolean("abrir") && !(mc.screen instanceof com.ohm.client.yard.WorkshopScreen)) mc.setScreen(new com.ohm.client.yard.WorkshopScreen(mc.screen));
+            }
+            case "caminho_abrir" -> pathPending = true;
             case "relatorio" -> mc.setScreen(new ReportScreen(tag));
             case "ficha" -> { if (mc.player != null && mc.screen == null) mc.setScreen(new FichaScreen(mc.player)); }
             default -> OhmMod.LOGGER.warn("[OHM] estado desconhecido: {}", kind);
@@ -102,13 +108,16 @@ public final class ClientGuild {
         boolean free = !Cinema.active() && mc.screen == null && !InputGate.locked();
         while (GUIDE.consumeClick()) {
             if (!free || ClientState.journey().stage() < JourneyData.FREE) continue;
-            mc.setScreen(inYard() ? new YardScreen() : new GuideScreen(null));
+            mc.setScreen(inYard() ? yard.contains("caminho") ? new PathScreen() : new YardScreen() : new GuideScreen(null));
             free = false;
         }
         while (MOUNT.consumeClick()) if (free && hasMount()) ask("montaria", 0);
         if (yardPending && free) {
             yardPending = false;
             mc.setScreen(new YardScreen());
+        } else if (pathPending && free) {
+            pathPending = false;
+            mc.setScreen(new PathScreen());
         }
     }
 
@@ -121,6 +130,6 @@ public final class ClientGuild {
         com.ohm.creature.Creatures.receive(new CompoundTag()); // os perfis do servidor ficam nele
         gain = null;
         finds.clear();
-        yardPending = false;
+        yardPending = pathPending = false;
     }
 }
