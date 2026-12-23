@@ -997,6 +997,7 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
      */
     private void resolveHit(ServerPlayer p, int atk, float dmg, double push, double up) {
         if (hitThisAttack.contains(p.getUUID()) || dodgedThisAttack.contains(p.getUUID())) return;
+        double back = 0.4 * com.ohm.equip.Suits.recoil(p); // antes da defesa: depois dela a guarda já não é a primeira
         var r = com.ohm.combat.Strikes.resolve(p, this, atk == HOOK, atk == CHARGE,
                 firstHookParryWindow && !com.ohm.campaign.Tutorial.parryLearned(p) ? 8 : 4, 6); // 0.7.2: a folga só vale para quem não aprendeu com os Sílex
         com.ohm.combat.Strikes.feedback(p, r, this);
@@ -1019,7 +1020,7 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
                 hitThisAttack.add(p.getUUID());
                 Vec3 k = p.position().subtract(position()).multiply(1, 0, 1);
                 k = k.lengthSqr() < 1e-4 ? getLookAngle() : k.normalize();
-                p.push(k.x * push * 0.4, 0.05, k.z * push * 0.4);
+                p.push(k.x * push * back, 0.05, k.z * push * back);
                 p.hurtMarked = true;
             }
             // Golpe já resolvido aqui: a guarda do EF não defende de novo (dano que atravessa escudo).
@@ -1038,7 +1039,8 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
         if (p.hurt(src, dmg)) {
             Vec3 k = p.position().subtract(position()).multiply(1, 0, 1);
             k = k.lengthSqr() < 1e-4 ? getLookAngle() : k.normalize();
-            p.push(k.x * push, up, k.z * push);
+            double hold = com.ohm.equip.Suits.steady(p);
+            p.push(k.x * push * hold, up, k.z * push * hold);
             p.hurtMarked = true;
         }
     }

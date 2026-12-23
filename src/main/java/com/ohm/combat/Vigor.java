@@ -18,7 +18,7 @@ import java.util.UUID;
  * <ul>
  *   <li>Cortes leves custam 9, 11 e 14 (primeiro, segundo e terceiro do encadeamento), cobrados uma vez no início
  *       confirmado da animação de golpe, acerte ou erre, com qualquer número de alvos.</li>
- *   <li>Esquiva custa 18 no total: o que o Epic Fight já descontou no mesmo início conta (sem cobrança dupla).</li>
+ *   <li>Esquiva custa 18 no total (16,2 a 19,8 conforme a carga do traje, {@code equip/Suits}): o que o Epic Fight já descontou no mesmo início conta (sem cobrança dupla).</li>
  *   <li>Guarda comum custa 22 por impacto (aplicado por quem resolve o golpe, ex.: Devorador). Sem saldo, a guarda
  *       quebra: 0,6 s de vulnerabilidade, sem travar o jogador.</li>
  *   <li>Recuperação só 0,65 s depois do último gasto (espera do próprio Epic Fight); defendendo, pela metade.</li>
@@ -161,7 +161,9 @@ public final class Vigor {
         // Esquiva: no tick seguinte ao início, completa o que o Epic Fight não cobrou até 18.
         if (d && t - s.dodgeStart == 1 && s.dodgeBefore >= 0 && v >= 0) {
             float native_ = Math.max(0, s.dodgeBefore - v);
-            if (native_ < DODGE) { spend(sp, DODGE - native_); v = EpicFightServer.stamina100(sp); }
+            float cost = com.ohm.equip.Suits.dodgeCost(sp); // 0.10.0: a carga do traje move o custo em até 10%
+            if (native_ < cost) spend(sp, cost - native_); else if (native_ > cost) restore(sp, native_ - cost);
+            v = EpicFightServer.stamina100(sp);
         }
         s.dodging = d;
         Object anim = EpicFightServer.animation(sp);
@@ -183,6 +185,8 @@ public final class Vigor {
                 s.combo = idx;
                 // Sem saldo nada é cobrado e o corte fere pela metade (0.9.3; antes não feria).
                 float cost = com.ohm.progress.Arts.attackCost(sp, idx); // 0.9.0: por família e pelos nós aprendidos
+                float more = com.ohm.equip.Fittings.begin(sp, idx, n);
+                if (cost > 0) cost += more; // a réplica continua de graça
                 s.unpaid = v >= 0 && v < cost;
                 if (!s.unpaid && cost > 0) spend(sp, cost);
                 com.ohm.yard.Report.swing(sp);

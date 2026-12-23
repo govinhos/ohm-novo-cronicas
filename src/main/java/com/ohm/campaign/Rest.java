@@ -72,6 +72,10 @@ public final class Rest {
         for (Rastejante r : sp.level().getEntitiesOfClass(Rastejante.class, box, Rastejante::isAlive)) {
             if (r.state() != Rastejante.FLEE && !r.isInvulnerable()) return true;
         }
+        // 0.10.0: javali, garça e qualquer outra com postura contam depois de notar alguém.
+        for (net.minecraft.world.entity.Mob m : sp.level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, box, m -> m.isAlive() && !(m instanceof Rastejante) && m instanceof com.ohm.combat.Poised q && q.roused())) {
+            if (m.distanceToSqr(sp) < 22 * 22) return true;
+        }
         for (Devorador d : sp.level().getEntitiesOfClass(Devorador.class, sp.getBoundingBox().inflate(40), Devorador::isAlive)) {
             if (d.fighting() || d.state() == Devorador.INTRO) return true;
         }

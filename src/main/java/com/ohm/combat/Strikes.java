@@ -90,7 +90,7 @@ public final class Strikes {
         // Sem o Epic Fight o toque é o do escudo (que o jogo só considera erguido 5 ticks depois do clique).
         int press = ef ? Vigor.sinceGuardPress(p) : p.getTicksUsingItem() - 5;
         if (blue) return press <= window ? Result.PARRIED : Result.HELD;
-        if (Vigor.spend(p, Vigor.GUARD)) return Result.BLOCKED;
+        if (Vigor.spend(p, com.ohm.equip.Suits.guardCost(p))) return Result.BLOCKED;
         Vigor.breakGuard(p); // sem saldo: a guarda quebra (0,6 s vulnerável, sem travar o jogador)
         return Result.BROKEN;
     }
@@ -114,7 +114,7 @@ public final class Strikes {
         com.ohm.progress.Progress.defended(p, attacker, r);
         com.ohm.progress.Arts.defended(p, r);
         com.ohm.yard.Report.defended(p, r);
-        if (r == Result.PARRIED || r == Result.PERFECT_DODGE || r == Result.BLOCKED) com.ohm.equip.Spoils.fought(attacker, p); // 0.10.0: quem defende participou
+        com.ohm.equip.Suits.defended(p, r, attacker); // 0.10.0: participação no encontro e resposta do traje e do encaixe
         if (r == Result.PARRIED) Counter.parried(p);
         if (r == Result.PARRIED || r == Result.PERFECT_DODGE) Support.open(p, attacker); // 0.8.0: a defesa certa abre o golpe de apoio
         ServerLevel sl = p.serverLevel();

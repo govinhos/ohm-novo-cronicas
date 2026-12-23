@@ -578,7 +578,7 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
                         if (e instanceof ServerPlayer sp) {
                             if (com.ohm.combat.Strikes.rolledThrough(sp)) continue;
                             if (sp.hurt(com.ohm.combat.Strikes.area(this), dmg(FRACTURE))) {
-                                Vec3 k = sp.position().subtract(position()).multiply(1, 0, 1).normalize().scale(0.7);
+                                Vec3 k = sp.position().subtract(position()).multiply(1, 0, 1).normalize().scale(0.7 * com.ohm.equip.Suits.steady(sp));
                                 sp.push(k.x, 0.18, k.z);
                                 sp.hurtMarked = true;
                             }
@@ -670,7 +670,7 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
     /** 0.7.0: dano no jogador já resolvido por Strikes; {@code pierce} impede a guarda de absorver de novo. */
     private void strikePlayer(net.minecraft.server.level.ServerPlayer p, float dmg, double push, boolean pierce) {
         if (p.hurt(pierce ? com.ohm.combat.Strikes.piercing(this) : damageSources().mobAttack(this), dmg)) {
-            Vec3 k = p.position().subtract(position()).multiply(1, 0, 1).normalize().scale(push);
+            Vec3 k = p.position().subtract(position()).multiply(1, 0, 1).normalize().scale(push * com.ohm.equip.Suits.steady(p));
             p.push(k.x, 0.25 * push, k.z);
             p.hurtMarked = true;
         }
@@ -699,7 +699,7 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
             else if (frontal && state() != BROKEN) mult = 0.60f; // carapaça frontal
             ItemStack held = le.getMainHandItem();
             var arm = com.ohm.combat.Arms.of(held);
-            if (arm != null) posture = arm.posture();
+            if (arm != null) posture = le instanceof ServerPlayer by ? com.ohm.equip.Fittings.posture(by, this, arm) : arm.posture();
             if (source.getDirectEntity() == le && le instanceof ServerPlayer sp && !calm && !passive) {
                 prey = sp;
                 lured = null;

@@ -238,7 +238,7 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
     }
 
     protected void shove(LivingEntity e, double push) {
-        Vec3 k = e.position().subtract(position()).multiply(1, 0, 1).normalize().scale(push);
+        Vec3 k = e.position().subtract(position()).multiply(1, 0, 1).normalize().scale(push * com.ohm.equip.Suits.steady(e));
         e.push(k.x, 0.25 * push, k.z);
         e.hurtMarked = true;
     }
@@ -252,7 +252,7 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
             Vec3 to = sp.position().subtract(position()).multiply(1, 0, 1).normalize();
             mult = taken(Cue.dir(getYRot()).dot(to));
             Arms.Profile arm = Arms.of(sp.getMainHandItem());
-            if (arm != null) posture = arm.posture();
+            if (arm != null) posture = com.ohm.equip.Fittings.posture(sp, this, arm);
             if (!passive && prey == null) { prey = sp; if (state() == IDLE) enter(STALK, NONE); }
         }
         sinceHit = 0;

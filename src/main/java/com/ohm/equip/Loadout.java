@@ -51,6 +51,10 @@ public final class Loadout {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<UUID>> BOND = COMPONENTS.registerComponentType("vinculo",
             b -> b.persistent(net.minecraft.core.UUIDUtil.CODEC).networkSynchronized(net.minecraft.core.UUIDUtil.STREAM_CODEC));
 
+    /** 0.10.0: encaixe da oficina nesta arma ou neste peitoral ({@link Fittings}). */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> FITTING = COMPONENTS.registerComponentType("encaixe",
+            b -> b.persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8));
+
     /** Fora de golpe a troca leva 0,3 s; durante um golpe, uma troca só fica guardada até a recuperação. */
     private static final int SWAP_TICKS = 6, SWAP_LIMIT = 60;
     private static final Map<UUID, int[]> pending = new HashMap<>(); // {pedido em, golpe terminou em}
