@@ -34,6 +34,15 @@ public final class Vigor {
         return light && idx == 0 && arm != null && arm.family() == com.ohm.progress.Family.ESPADA ? c - 3 : c;
     }
 
+    /** Aberto por {@code ticks}: a guarda não protege, sem perder vigor (erro da Luz de Guarda). */
+    static void expose(ServerPlayer sp, int ticks) { st(sp).vulnerableUntil = Math.max(st(sp).vulnerableUntil, now(sp) + ticks); }
+
+    /** O terceiro golpe da sequência está em curso ou acabou agora. */
+    static boolean finished(ServerPlayer sp) {
+        State s = st(sp);
+        return s.combo == 2 && (EpicFightServer.isAttack(s.anim) || now(sp) - s.lastAttackEnd <= COMBO_GAP);
+    }
+
     /** Posição (0 a 2) do último corte no encadeamento. */
     public static int combo(ServerPlayer sp) { return st(sp).combo; }
 

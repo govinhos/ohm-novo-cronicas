@@ -16,6 +16,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 /**
  * Armas em par (0.9.9): um item só na bolsa, duas peças nas mãos. Enquanto a arma está na mão principal e a outra está
  * livre, o servidor mantém nela a peça da esquerda, que não pode ser guardada, largada nem perdida: fora dali ela some.
+ * 0.10.1: com um baú, funil ou outra tela aberta a peça nem existe, então não há o que transferir; ela volta ao fechar.
  * Mão esquerda ocupada (tocha, escudo) é respeitada; a arma fica com uma peça só.
  */
 @EventBusSubscriber(modid = OhmMod.MOD_ID)
@@ -35,11 +36,28 @@ public final class Pair {
         Inventory inv = sp.getInventory();
         for (int i = 0; i < inv.items.size(); i++) if (copy(inv.items.get(i))) inv.items.set(i, ItemStack.EMPTY);
         if (copy(sp.containerMenu.getCarried())) sp.containerMenu.setCarried(ItemStack.EMPTY);
+        boolean elsewhere = sp.containerMenu != sp.inventoryMenu;
         ItemStack off = inv.offhand.get(0);
         Item want = copyOf(sp.getMainHandItem());
         if (copy(off) && !(want != null && off.is(want))) inv.offhand.set(0, off = ItemStack.EMPTY);
+        if (elsewhere) { if (copy(off)) inv.offhand.set(0, ItemStack.EMPTY); return; }
         if (want != null && off.isEmpty()) inv.offhand.set(0, new ItemStack(want));
     }
+
+    /** Antes do primeiro clique na tela que abriu. */
+    @SubscribeEvent
+    public static void opened(net.neoforged.neoforge.event.entity.player.PlayerContainerEvent.Open event) {
+        Inventory inv = event.getEntity().getInventory();
+        if (copy(inv.offhand.get(0))) inv.offhand.set(0, ItemStack.EMPTY);
+    }
+
+    /** Moldura, suporte de armadura e quem mais aceitasse a peça da mão esquerda. */
+    @SubscribeEvent
+    public static void give(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract event) { if (copy(event.getItemStack())) event.setCanceled(true); }
+    @SubscribeEvent
+    public static void give(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteractSpecific event) { if (copy(event.getItemStack())) event.setCanceled(true); }
+    @SubscribeEvent
+    public static void put(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) { if (copy(event.getItemStack())) event.setCanceled(true); }
 
     @SubscribeEvent
     public static void toss(ItemTossEvent event) { if (copy(event.getEntity().getItem())) event.setCanceled(true); }

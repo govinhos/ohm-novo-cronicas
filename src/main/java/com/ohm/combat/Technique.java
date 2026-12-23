@@ -102,14 +102,17 @@ public final class Technique {
     }
 
     /** G: a técnica é a da arma que está na mão; as cargas da espada só valem com a espada. */
-    public static void use(ServerPlayer sp, boolean channel) {
+    public static void use(ServerPlayer sp, boolean channel) { use(sp, channel, 0); }
+
+    /** @param side flanco pedido pela tecla de movimento: −1 esquerda, 1 direita, 0 nenhum (só o Mergulho lê) */
+    public static void use(ServerPlayer sp, boolean channel, int side) {
         Arms.Profile arm = Arms.of(sp.getMainHandItem());
         if (arm == null || !sp.isAlive()) return;
         switch (arm.art()) {
             case RESSONANCIA -> cut(sp, channel);
             case ESTOCADA -> Thrust.use(sp, arm.costs());
             case CONTRAGOLPE -> Counter.use(sp, arm.costs());
-            default -> Gestures.use(sp, arm, channel);
+            default -> Gestures.use(sp, arm, channel, side);
         }
     }
 
@@ -131,7 +134,7 @@ public final class Technique {
         Journey.sync(sp);
         // 0.7.1 (doc 016 P1·4): corpo inteiro pelo Epic Fight (quadril, ombros, passo, punho e lâmina). A golpe
         // ascendente da espada do EF é a base; o impacto do OHM continua no 6º tick, sincronizado com som e trilha.
-        boolean body = com.ohm.compat.EpicFightServer.playAnimation(sp, 0.0f, "SWEEPING_EDGE", "SWORD_DASH", "SWORD_AUTO3");
+        boolean body = com.ohm.compat.EpicFightServer.playAnimation(sp, 0.0f, "ohm:biped/skill/espada_viagem_g", "SWEEPING_EDGE", "SWORD_DASH", "SWORD_AUTO3");
         pending.put(sp.getUUID(), new Cut(now, amp, had, amp ? Energy.CHANNEL : 0, sp.level().dimension(), body));
         // corda tensionada
         sp.level().playSound(null, sp.blockPosition(), OhmSounds.RESONANCE_CHARGE.get(), SoundSource.PLAYERS, 0.9f, amp ? 0.55f : 0.7f);
@@ -157,11 +160,7 @@ public final class Technique {
             Journey.sync(sp);
             return;
         }
-        if (t == 3) {
-            // Passo curto para dentro do corte (deslocamento do corpo), só no chão.
-            Vec3 f = sp.getLookAngle().multiply(1, 0, 1).normalize().scale(0.35);
-            if (sp.onGround()) { sp.push(f.x, 0, f.z); sp.hurtMarked = true; }
-        }
+        // 0.10.1: o passo para dentro do corte já está na animação própria
         ServerLevel lvl = sp.serverLevel();
         Vec3 look = sp.getLookAngle();
         Vec3 flat = new Vec3(look.x, 0, look.z).normalize();

@@ -72,13 +72,18 @@ public final class Arms {
         }
     }
 
+    /** INTERRUPT para um golpe leve em preparo; HOLD prende os pés por um instante; DEFLECT desvia um golpe comum até o contato. */
+    public enum Trick { NONE, INTERRUPT, HOLD, DEFLECT }
+
     /**
      * Golpe de apoio (F).
      * @param cone       cosseno do meio-ângulo (1 = só em linha)
      * @param animations animações, da preferida à reserva: campo de Animations do Epic Fight ou id próprio (com ":")
      * @param hit        tick do contato, contado do F; acompanha a animação
+     * @param trick      o que este apoio faz além de ferir
      */
-    public record Aid(double reach, double cone, float damage, double push, float posture, List<String> animations, int hit) {
+    public record Aid(double reach, double cone, float damage, double push, float posture, List<String> animations, int hit, Trick trick) {
+        public Aid(double reach, double cone, float damage, double push, float posture, List<String> animations, int hit) { this(reach, cone, damage, push, posture, animations, hit, Trick.NONE); }
         public Aid(double reach, double cone, float damage, double push, float posture, List<String> animations) { this(reach, cone, damage, push, posture, animations, 6); }
     }
 
@@ -102,7 +107,8 @@ public final class Arms {
         public ResourceLocation model() { return BuiltInRegistries.ITEM.getKey(item.get()).withPrefix("item/"); }
     }
 
-    private static final Aid SWORD_AID = new Aid(3.4, 0.45, 5f, 0.35, 14f, List.of("SWORD_AUTO3", "SWORD_AUTO2", "SWEEPING_EDGE"));
+    /** 0.10.1: corte lateral com passo. */
+    private static final Aid SWORD_AID = new Aid(3.4, 0.45, 5f, 0.35, 14f, aid("espada_viagem_3"), 8);
     /**
      * 0.6.6 (doc 013 §1): o Epic Fight usa a velocidade de ataque para tocar os cortes. −2,57 (1,43/s) deixava a espada
      * mais lenta que uma comum; −2,2 (1,8/s) acelera pose, contato e recuperação juntos, e o dano caiu de 5 para 4,2.
@@ -111,48 +117,47 @@ public final class Arms {
     private static final List<Float> SWORD_CHAIN = List.of(9f, 11f, 14f);
 
     public static final Profile SWORD = new Profile("espada", Family.ESPADA, Rarity.UNCOMMON, OhmItems.ESPADA_VIAGEM, "ohm:espada_viagem",
-            SWORD_STATS, 8, new Costs(SWORD_CHAIN, 0, Technique.MAX_CHARGES, Technique.COOLDOWN, 15), Art.RESSONANCIA, SWORD_AID);
-    /** 0.9.8: três estocadas. As de duas mãos do Epic Fight são cortes laterais, quase iguais aos da espada. Mesma ordem do JSON do tipo. */
-    private static final List<String> LANCE_CUTS = List.of("spear_onehand_auto", "trident_auto1", "spear_dash");
+            SWORD_STATS, 8, new Costs(SWORD_CHAIN, own("espada_viagem", 3), 0, Technique.MAX_CHARGES, Technique.COOLDOWN, 15), Art.RESSONANCIA, SWORD_AID);
     /** A lança paga mais no terceiro golpe, que é a estocada com o corpo todo. Sem a ponta de ferro; {@code LancaPatrulha} soma a ponta. */
     public static final Profile LANCE = new Profile("lanca", Family.LANCA, Rarity.UNCOMMON, OhmItems.LANCA_PATRULHA, "ohm:lanca_patrulha",
-            new Stats(3.2, -2.5, 0.8, "lanca_alcance"), 7, new Costs(List.of(11f, 9f, 16f), LANCE_CUTS, 20, 0, 70, 15), Art.ESTOCADA,
-            new Aid(5.4, 0.9, 5.5f, 1.0, 16f, List.of("SPEAR_DASH", "SPEAR_TWOHAND_AUTO1", "SPEAR_ONEHAND_AUTO", "SWORD_DASH")));
+            new Stats(3.2, -2.5, 0.8, "lanca_alcance"), 7, new Costs(List.of(11f, 9f, 16f), own("lanca_patrulha", 3), 20, 0, 70, 15), Art.ESTOCADA,
+            new Aid(3.6, 0.9, 5.5f, 1.0, 16f, List.of("ohm:biped/combat/lanca_patrulha_3", "SPEAR_DASH"), 10, Trick.HOLD));
     /** Espada de treino: divide família, corpo e maestria com a de viagem, sem a inscrição. O G dela é só corpo. */
-    public static final Profile PRACTICE = new Profile("espada_treino", Family.ESPADA, Rarity.COMMON, OhmItems.ESPADA_TREINO, "ohm:espada_viagem",
-            SWORD_STATS, 8, new Costs(SWORD_CHAIN, 14, 0, 50, 15), Art.CONTRAGOLPE,
-            new Aid(3.4, 0.45, 4f, 0.35, 12f, SWORD_AID.animations()));
+    public static final Profile PRACTICE = new Profile("espada_treino", Family.ESPADA, Rarity.COMMON, OhmItems.ESPADA_TREINO, "ohm:espada_treino",
+            SWORD_STATS.damage(3.4), 8, new Costs(SWORD_CHAIN, own("espada_treino", 3), 14, 0, 50, 15), Art.CONTRAGOLPE,
+            new Aid(3.0, 0.45, 4f, 0.35, 12f, aid("espada_treino_1"), 6, Trick.DEFLECT));
 
     /**
      * Armas aprovadas pelo criador em 23/12/2026 (0.9.9): por ora só na Arena. Vigor por golpe e custo do G vêm do caderno da
      * orientação 022; dano, velocidade, alcance e postura são valores de teste. Desde a 0.10.0
-     * cada uma tem golpes, G e F próprios (tools/anim/golpes.py e {@link Gestures}); a família da maestria continua a mais próxima das que existem.
+     * cada uma tem golpes, G e F próprios (tools/anim/golpes.py e {@link Gestures}); na 0.10.1, também família da maestria própria.
+     * Dano por conta (doc 024, Espada de Viagem = 100, sequência completa e pausa de vigor): todas entre 90 e 110.
      * Mudar a velocidade aqui acelera os golpes; mude também em golpes.py se quiser só outro número.
      */
-    public static final Profile DENTES = new Profile("dentes_vau", Family.ESPADA, Rarity.UNCOMMON, OhmItems.DENTES_VAU, "ohm:dentes_vau",
-            new Stats(2.6, -1.8, -0.6, "dentes_vau_alcance"), 5, new Costs(List.of(7f, 8f, 12f), own("dentes_vau", 3), 13, 0, 40, 15), Art.MERGULHO,
-            new Aid(2.9, 0.35, 4f, 0.2, 9f, aid("dentes_vau_2"), 6));
-    public static final Profile BATIDA = new Profile("decima_batida", Family.ESPADA, Rarity.EPIC, OhmItems.DECIMA_BATIDA, "ohm:decima_batida",
-            new Stats(8, -3.1, 0.0, "decima_batida_alcance"), 18, new Costs(List.of(17f, 25f, 25f), own("decima_batida", 2), 30, 0, 90, 15), Art.REVERBERACAO,
+    public static final Profile DENTES = new Profile("dentes_vau", Family.ADAGA, Rarity.UNCOMMON, OhmItems.DENTES_VAU, "ohm:dentes_vau",
+            new Stats(1.7, -1.8, -0.6, "dentes_vau_alcance"), 5, new Costs(List.of(7f, 8f, 12f), own("dentes_vau", 3), 13, 0, 40, 15), Art.MERGULHO,
+            new Aid(2.9, 0.35, 4f, 0.2, 9f, aid("dentes_vau_corrida"), 7));
+    public static final Profile BATIDA = new Profile("decima_batida", Family.MARTELO, Rarity.EPIC, OhmItems.DECIMA_BATIDA, "ohm:decima_batida",
+            new Stats(8.6, -3.1, 0.0, "decima_batida_alcance"), 18, new Costs(List.of(17f, 25f, 25f), own("decima_batida", 2), 30, 0, 90, 15), Art.REVERBERACAO,
             new Aid(3.4, 0.4, 3f, 0.6, 26f, aid("decima_batida_1"), 15));
     public static final Profile FAROL = new Profile("farol_submerso", Family.LANCA, Rarity.EPIC, OhmItems.FAROL_SUBMERSO, "ohm:farol_submerso",
             new Stats(4.2, -2.5, 0.8, "farol_submerso_alcance"), 7, new Costs(List.of(11f, 9f, 16f), own("farol_submerso", 3), 26, 0, 80, 15), Art.REFRACAO,
-            new Aid(5.4, 0.9, 5.5f, 1.0, 16f, aid("farol_submerso_3"), 10));
-    public static final Profile HORIZONTE = new Profile("horizonte_partido", Family.ESPADA, Rarity.EPIC, OhmItems.HORIZONTE_PARTIDO, "ohm:horizonte_partido",
+            new Aid(4.2, 0.9, 5.5f, 0.6, 14f, aid("farol_submerso_1"), 7, Trick.HOLD));
+    public static final Profile HORIZONTE = new Profile("horizonte_partido", Family.CURVA, Rarity.EPIC, OhmItems.HORIZONTE_PARTIDO, "ohm:horizonte_partido",
             new Stats(4.4, -2.2, 0.0, "horizonte_partido_alcance"), 8, new Costs(List.of(8f, 12f, 13f), own("horizonte_partido", 3), 25, 0, 70, 15), Art.OUTRA_MARGEM,
-            new Aid(3.6, 0.45, 5f, 0.35, 12f, aid("horizonte_partido_1"), 6));
+            new Aid(3.6, 0.45, 5f, 0.35, 12f, aid("horizonte_partido_apoio"), 7));
     public static final Profile VIGILIA = new Profile("fio_vigilia", Family.ESPADA, Rarity.RARE, OhmItems.FIO_VIGILIA, "ohm:fio_vigilia",
             new Stats(4.8, -2.4, 0.2, "fio_vigilia_alcance"), 9, new Costs(List.of(9f, 11f, 14f), own("fio_vigilia", 3), 18, 0, 60, 15), Art.LUZ_DE_GUARDA,
-            new Aid(3.6, 0.45, 5f, 0.35, 14f, aid("fio_vigilia_1"), 8));
-    public static final Profile COSTELA = new Profile("costela_acude", Family.ESPADA, Rarity.RARE, OhmItems.COSTELA_ACUDE, "ohm:costela_acude",
-            new Stats(7, -2.9, 0.3, "costela_acude_alcance"), 14, new Costs(List.of(18f, 22f, 22f), own("costela_acude", 2), 26, 0, 80, 15), Art.COMPORTA,
-            new Aid(3.8, 0.2, 5f, 0.9, 20f, aid("costela_acude_1"), 13));
-    public static final Profile LUA = new Profile("lua_cobre", Family.LANCA, Rarity.RARE, OhmItems.LUA_COBRE, "ohm:lua_cobre",
+            new Aid(3.4, 0.6, 4f, 0.35, 16f, aid("fio_vigilia_1"), 8, Trick.DEFLECT));
+    public static final Profile COSTELA = new Profile("costela_acude", Family.MONTANTE, Rarity.RARE, OhmItems.COSTELA_ACUDE, "ohm:costela_acude",
+            new Stats(7.4, -2.9, 0.3, "costela_acude_alcance"), 14, new Costs(List.of(18f, 20f, 22f), own("costela_acude", 3), 26, 0, 80, 15), Art.COMPORTA,
+            new Aid(3.0, 0.5, 4f, 1.1, 20f, aid("costela_acude_3"), 12));
+    public static final Profile LUA = new Profile("lua_cobre", Family.FOICE, Rarity.RARE, OhmItems.LUA_COBRE, "ohm:lua_cobre",
             new Stats(5, -2.7, 0.5, "lua_cobre_alcance"), 9, new Costs(List.of(12f, 10f, 16f), own("lua_cobre", 3), 27, 0, 80, 15), Art.ANEL_MUDO,
             new Aid(4.2, 0.3, 5f, -0.4, 14f, aid("lua_cobre_2"), 9));
-    public static final Profile PUNHOS = new Profile("punhos_fundidor", Family.ESPADA, Rarity.RARE, OhmItems.PUNHOS_FUNDIDOR, "ohm:punhos_fundidor",
-            new Stats(2.4, -1.6, -0.8, "punhos_fundidor_alcance"), 8, new Costs(List.of(6f, 9f, 14f), own("punhos_fundidor", 3), 24, 0, 60, 15), Art.MOLDE_PARTIDO,
-            new Aid(2.8, 0.5, 3.5f, 0.5, 20f, aid("punhos_fundidor_3"), 7));
+    public static final Profile PUNHOS = new Profile("punhos_fundidor", Family.MANOPLA, Rarity.RARE, OhmItems.PUNHOS_FUNDIDOR, "ohm:punhos_fundidor",
+            new Stats(2.9, -1.6, -0.8, "punhos_fundidor_alcance"), 8, new Costs(List.of(6f, 9f, 14f), own("punhos_fundidor", 3), 24, 0, 60, 15), Art.MOLDE_PARTIDO,
+            new Aid(2.2, 0.6, 3.5f, 0.4, 16f, aid("punhos_fundidor_apoio"), 5, Trick.INTERRUPT));
 
     /** Só acrescente no fim. */
     public static final List<Profile> ALL = List.of(SWORD, LANCE, PRACTICE, DENTES, BATIDA, FAROL, HORIZONTE, VIGILIA, COSTELA, LUA, PUNHOS);

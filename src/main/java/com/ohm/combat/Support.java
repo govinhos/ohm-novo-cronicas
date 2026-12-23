@@ -35,6 +35,8 @@ public final class Support {
     private static final int PLAY = 1, BACK = 9;
 
     private record Move(int start, Arms.Profile arm, Loadout.Loan loan) {}
+    /** Quem já desviou um golpe com o apoio em curso: vale um por apoio. */
+    private static final java.util.Set<UUID> turned = new java.util.HashSet<>();
 
     private static final Map<UUID, Integer> openUntil = new HashMap<>();
     private static final Map<UUID, Move> moves = new HashMap<>();
@@ -123,7 +125,15 @@ public final class Support {
         if (t == m.arm.aid().hit()) strike(sp, m.arm);
     }
 
+    /** Apoio que desvia (Arms.Trick.DEFLECT): um golpe comum, de frente, até o contato. Chamado por {@link Strikes#resolve}. */
+    static boolean deflects(ServerPlayer sp, LivingEntity attacker) {
+        Move m = moves.get(sp.getUUID());
+        if (m == null || m.arm.aid().trick() != Arms.Trick.DEFLECT || sp.server.getTickCount() - m.start > m.arm.aid().hit() || !Strikes.facing(sp, attacker)) return false;
+        return turned.add(sp.getUUID());
+    }
+
     private static void end(ServerPlayer sp) {
+        turned.remove(sp.getUUID());
         Move m = moves.remove(sp.getUUID());
         if (m != null) Loadout.giveBack(sp, m.loan);
     }
@@ -132,7 +142,7 @@ public final class Support {
         ServerLevel lvl = sp.serverLevel();
         Arms.Aid aid = arm.aid();
         Vec3 look = sp.getLookAngle().multiply(1, 0, 1).normalize(), eye = sp.getEyePosition();
-        lvl.playSound(null, sp.blockPosition(), OhmSounds.CLAW_WHOOSH.get(), SoundSource.PLAYERS, 0.9f, 1.3f);
+        lvl.playSound(null, sp.blockPosition(), OhmSounds.swing(arm.preset()), SoundSource.PLAYERS, 0.9f, 1.1f);
         for (LivingEntity e : lvl.getEntitiesOfClass(LivingEntity.class, sp.getBoundingBox().inflate(aid.reach() + 1), e -> e != sp && e.isAlive() && !(e instanceof Survivor))) {
             Vec3 to = e.position().subtract(sp.position()).multiply(1, 0, 1);
             double gap = to.length() - e.getBbWidth() / 2;
@@ -141,13 +151,18 @@ public final class Support {
             if (!sp.hasLineOfSight(e)) continue;
             Vec3 at = e.getBoundingBox().getCenter();
             lvl.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 10, 0.3, 0.3, 0.3, 0.2);
+            lvl.playSound(null, e.blockPosition(), OhmSounds.impact(arm.preset()), SoundSource.PLAYERS, 0.9f, 1f);
             if (Technique.art(sp, e, aid.damage())) {
                 e.knockback(aid.push(), -look.x, -look.z);
                 com.ohm.campaign.Guild.supported(sp);
                 com.ohm.yard.Yard.supported(sp);
                 com.ohm.progress.Arts.supported(sp, arm.family(), e);
             }
-            if (e instanceof Poised r) r.addPosture(aid.posture());
+            if (e instanceof Poised r) {
+                if (aid.trick() == Arms.Trick.INTERRUPT) r.interrupt();
+                r.addPosture(aid.posture());
+            }
+            if (aid.trick() == Arms.Trick.HOLD) e.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 30, 2, false, false));
         }
     }
 
