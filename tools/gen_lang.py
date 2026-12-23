@@ -416,6 +416,7 @@ exec((pathlib.Path(__file__).resolve().parent / "textos_080.py").read_text(encod
 exec((pathlib.Path(__file__).resolve().parent / "textos_090.py").read_text(encoding="utf-8"))
 exec((pathlib.Path(__file__).resolve().parent / "textos_091.py").read_text(encoding="utf-8"))
 exec((pathlib.Path(__file__).resolve().parent / "textos_092.py").read_text(encoding="utf-8"))
+exec((pathlib.Path(__file__).resolve().parent / "textos_093.py").read_text(encoding="utf-8"))
 exec((pathlib.Path(__file__).resolve().parent / "textos_tutorial.py").read_text(encoding="utf-8"))
 
 d = ROOT / "src/main/resources/assets/ohm/lang"

@@ -24,7 +24,7 @@ import java.util.UUID;
  *   <li>Recuperação só 0,65 s depois do último gasto (espera do próprio Epic Fight); defendendo, pela metade.</li>
  * </ul>
  * O cliente nega o clique antes da animação quando o saldo não cobre o corte (CombatIntent); aqui o saldo nunca fica
- * negativo.
+ * negativo. O corte que mesmo assim sai sem saldo fere pela metade ({@link #TIRED}, 0.9.3): golpe que encosta sempre fere.
  */
 @EventBusSubscriber(modid = OhmMod.MOD_ID)
 public final class Vigor {
@@ -38,12 +38,16 @@ public final class Vigor {
     public static int combo(ServerPlayer sp) { return st(sp).combo; }
 
     public static final float DODGE = 18, GUARD = 22;
+    /** Parte do dano que sobra num corte sem vigor pago. Até a 0.9.2 era zero, e a arma parecia ter parado de funcionar. */
+    public static final float TIRED = 0.5f;
     public static final int REGEN_AWAIT = 13, BREAK_TICKS = 12, COMBO_GAP = 16;
 
     private static final class State {
         Object anim;
         int unpaidLog = -100, combo, lastAttackEnd = -100, guardStart = -100, dodgeStart = -100, vulnerableUntil = -100;
         boolean guarding, dodging, unpaid;
+        /** Gesto dirigido em curso: a animação que o veste já apareceu; o golpe atual é um corte do próprio jogador. */
+        boolean dressed, own;
         float last = -1, dodgeBefore = -1;
     }
 
@@ -152,15 +156,20 @@ public final class Vigor {
         }
         s.dodging = d;
         Object anim = EpicFightServer.animation(sp);
+        boolean scripted = Arms.scripted(sp);
+        if (!scripted) s.dressed = false;
+        else if (!s.dressed) s.own = false; // o gesto acabou de começar: vale a regra dele
         if (anim != s.anim) {
-            if (EpicFightServer.isAttack(anim) && Arms.scripted(sp)) {
+            if (EpicFightServer.isAttack(anim) && scripted && !s.dressed) {
+                s.dressed = true;
                 s.unpaid = false; // gesto dirigido: o custo já foi cobrado por quem o começou
             } else if (EpicFightServer.isAttack(anim)) {
+                s.own = true; // também na recuperação de um gesto: é corte novo, cobra e fere
                 String n = String.valueOf(anim).toLowerCase();
                 int idx = n.contains("auto1") ? 0 : n.contains("auto2") ? 1 : n.contains("auto3") || n.contains("auto4") ? 2
                         : (t - s.lastAttackEnd <= COMBO_GAP ? Math.min(2, s.combo + 1) : 0);
                 s.combo = idx;
-                // 0.7.1 (doc 016 P1·4): sem saldo o corte não vale: nada é cobrado e o golpe não causa dano.
+                // Sem saldo nada é cobrado e o corte fere pela metade (0.9.3; antes não feria).
                 float cost = com.ohm.progress.Arts.attackCost(sp, idx); // 0.9.0: por família e pelos nós aprendidos
                 s.unpaid = v >= 0 && v < cost;
                 if (!s.unpaid && cost > 0) spend(sp, cost);
@@ -185,19 +194,21 @@ public final class Vigor {
         return cost(arm, lastAttackEndAgo <= COMBO_GAP ? Math.min(2, combo + 1) : 0, light);
     }
 
-    /** Golpe do jogador sem vigor pago: o dano é anulado no servidor (a técnica não passa por aqui). */
+    /** Golpe do jogador sem vigor pago: fere pela metade (a técnica não passa por aqui). */
     @SubscribeEvent
     public static void unpaidHit(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {
         if (!(event.getSource().getEntity() instanceof ServerPlayer sp) || event.getSource().getDirectEntity() != sp) return;
         if (com.ohm.combat.Technique.striking(sp)) return;
         // 0.8.0: a animação do Epic Fight que veste a técnica ou o apoio não fere de novo (dano duplicado).
-        if (applies(sp) && Arms.scripted(sp)) { event.setCanceled(true); return; }
         State s = states.get(sp.getUUID());
+        if (applies(sp) && Arms.scripted(sp) && (s == null || !s.own)) { event.setCanceled(true); return; }
         if (s != null && s.unpaid && applies(sp)) {
-            event.setCanceled(true);
-            if (now(sp) - s.unpaidLog > 40) { // 0.9.0: separa no log "não encostou" de "encostou sem vigor"
+            event.setAmount(event.getAmount() * TIRED);
+            if (now(sp) - s.unpaidLog > 100) {
                 s.unpaidLog = now(sp);
-                OhmMod.LOGGER.info("[OHM] golpe encostou e não feriu: faltou vigor para o corte {}", s.combo + 1);
+                com.ohm.campaign.Journey.say(sp, 1, "", "ohm.dica.corte.cansado");
+                Arms.Profile arm = Arms.of(sp.getMainHandItem());
+                OhmMod.LOGGER.info("[OHM] corte {} sem vigor ({}): metade do dano", s.combo + 1, arm == null ? "sem perfil" : arm.id());
             }
         }
     }

@@ -20,7 +20,7 @@ Consulte Journey para o encontro e a entidade para dano e estado. Use Rastejante
 - Azul = novo toque de guarda nos últimos ticks antes do contato (guarda segurada é punida); vermelho = só esquiva/saída lateral. Ensine cada cor primeiro num inimigo menor (Sílex) com a tecla efetiva.
 
 ## Lição 0.7.1
-- Cobrança de vigor sem saldo = golpe sem dano no servidor (não basta negar no cliente). Rolamento evita só nos quadros válidos. Chefe: sequências só depois do ensino, cada elo com aviso completo, sempre terminando em abertura; troca de etapa só entre golpes.
+- Rolamento evita só nos quadros válidos. Chefe: sequências só depois do ensino, cada elo com aviso completo, sempre terminando em abertura; troca de etapa só entre golpes.
 
 ## Lição 0.7.2: ensinar antes de vencer
 - Registre a ação pelo **resultado** (PARRIED, saiu da linha), nunca pela tecla. Até lá, um desvio visível segura só o golpe final e diz o que falta; sempre dê uma alternativa a quem não tem a técnica.
@@ -58,6 +58,11 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 - Arma: `combat/Arms.Profile` é a fonte de família, raridade, atributos, custos, G, F e postura. Pergunte `Arms.of(pilha)` ou `Arms.Art`; nunca compare com o item. Passos em `docs/GUIAS/arma.md`.
 - Criatura: números em `creature/Creatures`, comportamento na entidade, passos em `docs/GUIAS/mob.md`. Aviso, corpo e dano leem o mesmo perfil. Contato segue a animação e não é configurável; preparo tem piso.
 - Q00 (Devorador e Sílex do prólogo) fica fora dos arquivos de ajuste.
+
+## Lição 0.9.3: golpe que encosta sempre fere
+- Sintoma: a lança "deixava de dar dano". O corte sem vigor tinha o dano cancelado no servidor. Regra: falta de recurso reduz o dano e avisa; nunca zera em silêncio. Substitui a regra da 0.7.1.
+- Anular o dano da animação que veste um gesto vale só para ela. Corte iniciado na recuperação é do jogador: cobra e fere.
+- Registro de dano reduzido ou anulado diz a arma.
 
 ## Lição 0.9.4: a lição diz o que cobra e explica o erro
 - Sintoma: o balão ensinava uma ação e a etapa só fechava com outra. Regra: o texto do passo descreve a condição que o servidor testa (`Tutorial.demonstrated`, `struck`).

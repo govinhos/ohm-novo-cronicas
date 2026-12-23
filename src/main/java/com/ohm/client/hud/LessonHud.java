@@ -133,10 +133,22 @@ final class LessonHud {
     }
 
     // ------------------------------------------------------------------ tecla na hora certa
+    private static Rastejante near;
+    private static int nearAt = -1;
+
+    /** O Sílex da lição mais próximo; uma busca por tick, não por quadro. */
+    private static Rastejante pupil(LocalPlayer p) {
+        if (nearAt != p.tickCount) {
+            nearAt = p.tickCount;
+            near = null;
+            for (Rastejante c : p.level().getEntitiesOfClass(Rastejante.class, p.getBoundingBox().inflate(12)))
+                if (c.isAlive() && c.prologue() && c.state() != Rastejante.FLEE && (near == null || c.distanceToSqr(p) < near.distanceToSqr(p))) near = c;
+        }
+        return near;
+    }
+
     private static void prompt(GuiGraphics g, Font font, LocalPlayer p, Step s, int bits, int w, int h, float pt) {
-        Rastejante r = null;
-        for (Rastejante c : p.level().getEntitiesOfClass(Rastejante.class, p.getBoundingBox().inflate(12)))
-            if (c.isAlive() && c.prologue() && c.state() != Rastejante.FLEE && (r == null || c.distanceToSqr(p) < r.distanceToSqr(p))) r = c;
+        Rastejante r = pupil(p);
         if (r == null) return;
         int state = r.state();
         Cue cue = r.cue(pt);

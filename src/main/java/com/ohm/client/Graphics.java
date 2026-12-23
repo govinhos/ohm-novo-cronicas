@@ -10,6 +10,7 @@ import com.ohm.OhmMod;
  * decoracao=sim|nao              (vagalumes, névoa baixa e feixes de luz sob as copas)
  * distancia=16..96               (até onde os efeitos de ambiente aparecem, em blocos)
  * </pre>
+ * No vídeo integrado, "media" vale como "baixa" (0.9.3); "alta" continua sendo escolha do jogador.
  * Nada aqui depende de shaders. Em "baixa", os modelos distantes também simplificam a animação.
  */
 public final class Graphics {
@@ -20,6 +21,21 @@ public final class Graphics {
     private static int distance = 48;
 
     private Graphics() {}
+
+    private static Boolean integrated;
+
+    /**
+     * O jogo está desenhando no vídeo integrado da Intel? Em notebook com duas placas o Windows pode escolher essa sem
+     * avisar; ela divide a memória com o resto do PC e o driver cai quando falta. Só na linha de execução do desenho.
+     */
+    public static boolean integrated() {
+        if (integrated == null) {
+            String card = String.valueOf(com.mojang.blaze3d.platform.GlUtil.getRenderer());
+            integrated = card.contains("Intel") && !card.contains("Arc");
+            OhmMod.LOGGER.info("[OHM] placa de vídeo em uso: {}{}", card, integrated ? " (integrada: efeitos do OHM reduzidos)" : "");
+        }
+        return integrated;
+    }
 
     private static void load() {
         if (loaded) return;
@@ -48,6 +64,7 @@ public final class Graphics {
                 if (l.startsWith("decoracao=")) decor = !l.substring(10).trim().startsWith("n");
                 if (l.startsWith("distancia=")) distance = Math.max(16, Math.min(96, Integer.parseInt(l.substring(10).trim())));
             }
+            if (quality == 1 && integrated()) quality = 0;
             particles = p.isEmpty() ? new float[] {0.35f, 0.7f, 1f}[quality] : Math.max(0, Math.min(1, Float.parseFloat(p)));
             if (quality == 0) distance = Math.min(distance, 32);
         } catch (Exception e) {
