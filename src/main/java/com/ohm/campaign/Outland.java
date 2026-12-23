@@ -61,6 +61,9 @@ public final class Outland {
         if (!(event.getEntity() instanceof ServerPlayer sp) || sp.tickCount % 5 != 0 || Layout.VERSION < 9) return;
         if (sp.level().dimension() != Layout.ELDHOLLOW || sp.isSpectator() || sp.isCreative() || !sp.isAlive()) return;
         if (sp.getData(OhmAttachments.JOURNEY).stage() < JourneyData.FREE) return;
+        // 0.9.6 (doc 023 P0): as salas do Pátio ficam na mesma dimensão, além do relevo. Lá quem cuida do limite é o Yard;
+        // o chão firme do mundo de fora fica guardado para a saída.
+        if (com.ohm.yard.Yard.in(sp)) { lost.remove(sp.getUUID()); return; }
         double x = sp.getX(), z = sp.getZ(), s = z - Layout.gorgeZ(x);
         boolean river = s > 0 && s < 15 && sp.getY() < Layout.GROUND - 5;
         boolean out = Math.abs(z) > Layout.OUTER_Z - 3 || x < Layout.OUTER_MIN_X + 3 || x > Layout.outerMaxX() - 3;
