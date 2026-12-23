@@ -300,6 +300,10 @@ public final class Cinema {
             com.ohm.client.QuickSwap.waiting(Integer.parseInt(name.substring(7)));
             return;
         }
+        if (name.startsWith("folego:")) { // 0.10.3: espera até a troca de arma encher o vigor de novo
+            com.ohm.client.QuickSwap.renewing(Integer.parseInt(name.substring(7)));
+            return;
+        }
         if (name.startsWith("apoio:")) { // 0.8.0: abertura do golpe de apoio (ticks), ou 0 quando já foi usada
             com.ohm.client.QuickSwap.opening(Integer.parseInt(name.substring(6)));
             return;

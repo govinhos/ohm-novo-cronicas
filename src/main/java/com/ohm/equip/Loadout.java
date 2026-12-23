@@ -169,9 +169,41 @@ public final class Loadout {
         int first = slotOf(inv, Role.PRINCIPAL), second = slotOf(inv, Role.SECUNDARIA);
         int to = inv.selected == first && second >= 0 ? second : first >= 0 ? first : second;
         if (to < 0 || to == inv.selected || com.ohm.combat.Arms.scripted(sp)) return;
+        var before = com.ohm.combat.Arms.of(sp.getMainHandItem());
         bring(sp, to);
+        renew(sp, before, com.ohm.combat.Arms.of(sp.getMainHandItem()));
         sp.level().playSound(null, sp.blockPosition(), net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_CHAIN.value(), net.minecraft.sounds.SoundSource.PLAYERS, 0.5f, 1.2f);
     }
+
+    /** 0.10.3 (doc 025 §3): trocar entre duas armas diferentes enche o vigor, uma vez a cada 12 s. */
+    public static final int RENEW = 240;
+    private static final java.util.Map<UUID, Integer> renewed = new java.util.HashMap<>();
+
+    /** Só chega aqui a troca já feita pelo servidor, a pedido da tecla. Bolsa aberta, número do cinto e troca cancelada não passam. */
+    private static void renew(ServerPlayer sp, com.ohm.combat.Arms.Profile from, com.ohm.combat.Arms.Profile to) {
+        if (from == null || to == null || from == to || !com.ohm.combat.Field.allowed(sp)) return;
+        int now = sp.server.getTickCount();
+        if (now < renewed.getOrDefault(sp.getUUID(), 0)) return;
+        renewed.put(sp.getUUID(), now + RENEW);
+        com.ohm.combat.Vigor.restore(sp, 100);
+        tell(sp, RENEW);
+        sp.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, sp.getX(), sp.getY() + 1, sp.getZ(), 8, 0.35, 0.5, 0.35, 0.02);
+    }
+
+    private static void tell(ServerPlayer sp, int left) {
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp, new com.ohm.net.Payloads.Cine("folego:" + left));
+    }
+
+    /** Sair e voltar não zera a espera, e a HUD volta a mostrá-la. */
+    @SubscribeEvent
+    public static void back(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer sp)) return;
+        int left = renewed.getOrDefault(sp.getUUID(), 0) - sp.server.getTickCount();
+        if (left > 0) tell(sp, left);
+    }
+
+    @SubscribeEvent
+    public static void closed(net.neoforged.neoforge.event.server.ServerStoppedEvent event) { renewed.clear(); }
 
     /** Põe na mão a arma deste lugar da bolsa. */
     static void bring(ServerPlayer sp, int to) {

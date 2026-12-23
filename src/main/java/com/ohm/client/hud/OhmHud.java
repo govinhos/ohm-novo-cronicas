@@ -438,7 +438,7 @@ public final class OhmHud {
      */
     private static void support(GuiGraphics g, Font font, ItemStack spare, int cx, int cy, float open, float a, float time) {
         float st = com.ohm.compat.EpicFightBridge.stamina();
-        boolean tired = st >= 0 && st * 100 < com.ohm.combat.Support.cost(spare);
+        boolean tired = com.ohm.combat.Spells.wields(com.ohm.combat.Arms.of(spare)) ? ClientState.energy() < com.ohm.combat.Spells.AID : st >= 0 && st * 100 < com.ohm.combat.Support.cost(spare);
         int al = (int) (a * 255) << 24, gold = tired ? 0x9AA0A8 : 0xE8C060;
         g.setColor(tired ? 0.6f : 0.95f, tired ? 0.62f : 0.78f, tired ? 0.66f : 0.4f, a * (tired ? 0.2f : 0.4f + 0.12f * Mth.sin(time * 0.5f)));
         img(g, GLOW, cx - 26, cy - 26, 52, 52);
@@ -501,6 +501,16 @@ public final class OhmHud {
             g.renderOutline(rx, ry, rs, rs, 0xFF2E3848);
             item(g, spare, rx + 2, ry + 1, 0.875f);
             if (other != null && other.charges()) charges(g, rx + rs / 2, ry + rs - 1, 2);
+            // 0.10.3: a troca enche o vigor. Pronta: filete verde do vigor sobre a reserva. Em espera: cortina que desce e os segundos.
+            float rest = com.ohm.client.QuickSwap.renewLeft(pt);
+            if (rest > 0) {
+                g.pose().pushPose();
+                g.pose().translate(0, 0, 200);
+                g.fill(rx + 1, ry + rs - 1 - Math.round((rs - 2) * com.ohm.client.QuickSwap.renewPart(pt)), rx + rs - 1, ry + rs - 1, 0xA0101820);
+                String sec = String.valueOf((int) Math.ceil(rest));
+                g.drawString(font, sec, rx + rs / 2 - font.width(sec) / 2, ry + 5, 0xFFF5ECD8, true);
+                g.pose().popPose();
+            } else if (other != null && other != arm) g.fill(rx, ry - 3, rx + rs, ry - 1, 0xFF7DB98A);
             String c = com.ohm.client.QuickSwap.SWAP.getTranslatedKeyMessage().getString();
             keyCap(g, font, c, rx + rs / 2 - keyCapW(font, c) / 2, ty + ts + 4);
             float glow = other == null ? 0 : com.ohm.client.QuickSwap.glow(pt);

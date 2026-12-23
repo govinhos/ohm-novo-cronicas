@@ -52,11 +52,27 @@ public final class QuickSwap {
     /** Sair do mundo esquece as janelas: a contagem do jogador recomeça e uma abertura antiga reapareceria. */
     @SubscribeEvent
     public static void left(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {
-        openTicks = waitTicks = 0;
+        openTicks = waitTicks = renewTicks = 0;
         closedAt = -100;
     }
 
-    private static float waitFrom, waitTicks;
+    private static float waitFrom, waitTicks, renewFrom, renewTicks;
+
+    /** A troca encheu o vigor: começa a espera. */
+    public static void renewing(int ticks) {
+        Minecraft mc = Minecraft.getInstance();
+        renewTicks = mc.player == null ? 0 : ticks;
+        renewFrom = mc.player == null ? 0 : mc.player.tickCount;
+    }
+
+    /** Segundos até a troca encher o vigor de novo (0: pronta) e a parte que falta (1 → 0). */
+    public static float renewLeft(float pt) {
+        Minecraft mc = Minecraft.getInstance();
+        if (renewTicks <= 0 || mc.player == null) return 0;
+        float age = mc.player.tickCount + pt - renewFrom;
+        return age < 0 || age >= renewTicks ? 0 : (renewTicks - age) / 20f;
+    }
+    public static float renewPart(float pt) { return renewTicks <= 0 ? 0 : renewLeft(pt) * 20 / renewTicks; }
 
     public static void waiting(int ticks) {
         Minecraft mc = Minecraft.getInstance();

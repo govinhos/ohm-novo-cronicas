@@ -26,6 +26,8 @@ public class Garca extends Fera {
     public static final int BEAK = 1, WING = 2;
     /** Aparo: dezoito ticks com o bico preso (orientação 021). */
     private static final int STUCK = 18;
+    /** Avanço do bico, em blocos. */
+    private static final double ADVANCE = 2.0;
     private int away;
 
     public Garca(EntityType<? extends Garca> type, Level level) { super(type, level); }
@@ -43,8 +45,7 @@ public class Garca extends Fera {
     public Cue cue(float pt) {
         int s = state();
         if (attack() != BEAK || s != PREP && s != ACTIVE) return null;
-        float prep = beat(BEAK).prep(), age = stateAge(pt) + (s == ACTIVE ? prep : 0);
-        return new Cue(cueId(), Cue.Kind.BLUE, age, prep, false, getYRot(), getPosition(pt), 0, 0, prep + 2);
+        return blueCue(pt, 45, ADVANCE);
     }
 
     @Override public double[] jaw() { return new double[] {1.95, 0.75, 0.42}; }
@@ -83,7 +84,7 @@ public class Garca extends Fera {
     @Override
     protected void windup(int attack, int left) {
         if (prey == null) return;
-        if (left > 2) face(prey.position());
+        if (attack == BEAK ? !com.ohm.combat.Lunge.step(this, prey, left, ADVANCE, getBbWidth() / 2 + 0.9) : left > 2) face(prey.position());
         if (attack != BEAK) return;
         if (left == 7 || left == 3) playSound(OhmSounds.CRAWLER_CLICK.get(), 1.5f, left == 7 ? 1.2f : 1.6f); // o mesmo clique duplo dos golpes azuis
         if (stateTime >= 2 && left > 4 && distanceTo(prey) < 10 && hasLineOfSight(prey)) Lesson.begin(prey, this, Lesson.Topic.AZUL);
@@ -92,10 +93,6 @@ public class Garca extends Fera {
     @Override
     protected void release(int attack) {
         playSound(attack == BEAK ? SoundEvents.PHANTOM_BITE : SoundEvents.PHANTOM_FLAP, 1.4f, attack == BEAK ? 0.8f : 1.1f);
-        if (attack == BEAK && prey != null && distanceTo(prey) > 1.8) { // um passo curto junto com o bico
-            Vec3 f = Cue.dir(getYRot()).scale(0.3);
-            setDeltaMovement(f.x, getDeltaMovement().y, f.z);
-        }
     }
 
     @Override

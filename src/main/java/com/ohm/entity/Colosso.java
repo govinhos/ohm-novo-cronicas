@@ -3,6 +3,7 @@ package com.ohm.entity;
 import com.ohm.campaign.Journey;
 import com.ohm.combat.Cue;
 import com.ohm.combat.Lesson;
+import com.ohm.combat.Lunge;
 import com.ohm.combat.Strikes;
 import com.ohm.creature.Blow;
 import com.ohm.registry.OhmSounds;
@@ -75,6 +76,8 @@ public abstract class Colosso extends Fera {
 
     // ------------------------------------------------------------------ o que a espécie decide
     protected abstract Way way(int attack);
+    /** Avanço dos golpes azuis, em blocos. */
+    private static final double ADVANCE = 2.5;
     /** Lascas, água ou faíscas que marcam o golpe no chão. */
     protected abstract ParticleOptions debris();
     protected abstract SoundEvent warning(int attack);
@@ -156,7 +159,7 @@ public abstract class Colosso extends Fera {
         if (w.speed > 0) return chargeCue(pt, reach, w.half, w.lock, w.speed);
         return switch (sign(a)) {
             case COMMON -> null;
-            case BLUE -> new Cue(cueId(), Cue.Kind.BLUE, age, prep, false, getYRot(), getPosition(pt), 0, 0, prep + 2);
+            case BLUE -> blueCue(pt, w.half, ADVANCE);
             case RED -> new Cue(cueId(), Cue.Kind.RED, age, prep, locked, getYRot(), getPosition(pt), reach, w.half, prep + b.active());
             case RING -> new Cue(cueId(), Cue.Kind.AMBER_RING, age, prep, true, getYRot(), position().add(0, SOURCE, 0), reach, 0, prep + b.active(), w.inner, w.low);
             case FAN -> new Cue(cueId(), Cue.Kind.AMBER_FAN, age, prep, locked, getYRot(), mouth(), reach, w.half, prep + b.active(), w.inner, false);
@@ -247,8 +250,9 @@ public abstract class Colosso extends Fera {
     protected void windup(int attack, int left) {
         Way w = way(attack);
         Blow.Sign s = sign(attack);
-        if (prey != null && left > w.lock) face(prey.position());
-        if (left == w.lock) { // o servidor e o desenho passam a ler a mesma direção
+        boolean blue = s == Blow.Sign.BLUE;
+        if (blue ? !Lunge.step(this, prey, left, ADVANCE, getBbWidth() / 2 + 1.2) && prey != null : prey != null && left > w.lock) face(prey.position());
+        if (!blue && left == w.lock) { // o servidor e o desenho passam a ler a mesma direção
             float yaw = Cue.netYaw(getYRot());
             setYRot(yaw);
             yBodyRot = yHeadRot = yaw;

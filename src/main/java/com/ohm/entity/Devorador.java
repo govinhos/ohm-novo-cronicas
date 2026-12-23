@@ -177,6 +177,9 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
 
     private static double chargeSpeed(boolean p2) { return p2 ? 0.85 : 0.75; }
 
+    /** Gancho azul: avanço em blocos e meia abertura em graus. */
+    private static final double HOOK_ADVANCE = 2.5, HOOK_HALF = 69;
+
     /** Alcance real da investida: percurso mais a frente do corpo. */
     private double chargeReach(boolean p2, boolean brief) {
         return (brief ? SHORT_CHARGE : activeOf(CHARGE, false)) * chargeSpeed(p2) + 2.2;
@@ -190,7 +193,8 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
         float prep = prepOf(atk, p2), age = stateTick() + pt - 1 + (st == ACTIVE ? prep : 0);
         int id = getId() * 8 + atk;
         return switch (atk) {
-            case HOOK -> st == ACTIVE && age > prep + 4 ? null : new com.ohm.combat.Cue(id, com.ohm.combat.Cue.Kind.BLUE, age, prep + 2, false, getYRot(), position(), 0, 0, prep + 4);
+            case HOOK -> st == ACTIVE && age > prep + 4 ? null : new com.ohm.combat.Cue(id, com.ohm.combat.Cue.Kind.BLUE, age, prep + 2, com.ohm.combat.Lunge.locked(age, prep + 2), getYRot(), getPosition(pt),
+                    species().reach(HOOK) + com.ohm.combat.Lunge.rest(age, prep + 2, HOOK_ADVANCE), HOOK_HALF, prep + 4);
             case CHARGE -> {
                 double done = st == ACTIVE ? (age - prep) * chargeSpeed(p2) : 0;
                 yield new com.ohm.combat.Cue(id, com.ohm.combat.Cue.Kind.RED, age, prep, age >= prep - CHARGE_LOCK, getYRot(), getPosition(pt),
@@ -485,7 +489,9 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
                 int atk = attack();
                 int lockAt = timing(atk).prep() - CHARGE_LOCK;
                 int echoAt = timing(atk).prep() - ECHO_LOCK;
-                if (atk == CHARGE ? t < lockAt : atk == ECHO ? t < echoAt : true) face(p.position(), atk == CHARGE ? 10f : 6f);
+                // 0.10.3: o contato do gancho é o segundo tick ativo, então o bote começa dois ticks antes do fim do preparo.
+                boolean lunging = atk == HOOK && com.ohm.combat.Lunge.step(this, p, timing(HOOK).prep() + 2 - t, HOOK_ADVANCE, 3.2);
+                if (atk == CHARGE ? t < lockAt : atk == ECHO ? t < echoAt : !lunging) face(p.position(), atk == CHARGE ? 10f : atk == HOOK ? 9f : 6f);
                 if (atk == CHARGE && t == lockAt || atk == ECHO && t == echoAt) {
                     // 0.8.0: a faixa, o corpo e o golpe usam o mesmo giro; depois daqui ele não vira mais.
                     setYRot(com.ohm.combat.Cue.netYaw(getYRot()));
@@ -836,12 +842,14 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
                 }
             }
             case HOOK -> {
-                if (t == 2) {
-                    sound(OhmSounds.CLAW_WHOOSH.get(), 2.0f, 1.1f);
+                com.ohm.combat.Lunge.step(this, p, Math.max(0, 2 - t), HOOK_ADVANCE, 3.2);
+                if (t == 2) sound(OhmSounds.CLAW_WHOOSH.get(), 2.0f, 1.1f);
+                if (t >= 2 && t <= 4) {
                     for (ServerPlayer sp : sl.players()) {
                         Vec3 to = sp.position().subtract(position()).multiply(1, 0, 1);
                         double dist = to.length();
-                        if (dist < species().reach(atk) && dist > 0.01 && to.normalize().dot(getLookAngle().multiply(1, 0, 1).normalize()) > 0.35) {
+                        if (dist < species().reach(atk) && dist > 0.01 && to.normalize().dot(com.ohm.combat.Cue.dir(getYRot())) > 0.35
+                                && !covered(sl, position().add(0, 1.4, 0), sp.position().add(0, 1.2, 0))) {
                             resolveHit(sp, HOOK, species().damage(HOOK), 1.0, 0.3);
                         }
                     }
@@ -992,14 +1000,14 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
     /**
      * 0.7.0 (doc 015 §2): uma resolução por golpe e por jogador. Garra: guarda custa 22 de vigor (sem saldo quebra);
      * esquiva deixa a garra presa. Gancho azul: novo toque de guarda até 4 ticks antes do contato (8 no primeiro)
-     * apara, abre o órgão 1,2 s e devolve 8 de vigor; guarda mantida leva meio dano e perde muito vigor. Investida
+     * apara, abre o órgão 1,2 s; guarda mantida leva meio dano e perde muito vigor. Investida
      * vermelha: ignora guarda e aparo; esquiva no contato evita, esquiva perfeita abre uma janela curta.
      */
     private void resolveHit(ServerPlayer p, int atk, float dmg, double push, double up) {
         if (hitThisAttack.contains(p.getUUID()) || dodgedThisAttack.contains(p.getUUID())) return;
         double back = 0.4 * com.ohm.equip.Suits.recoil(p); // antes da defesa: depois dela a guarda já não é a primeira
         var r = com.ohm.combat.Strikes.resolve(p, this, atk == HOOK, atk == CHARGE,
-                firstHookParryWindow && !com.ohm.campaign.Tutorial.parryLearned(p) ? 8 : 4, 6); // 0.7.2: a folga só vale para quem não aprendeu com os Sílex
+                firstHookParryWindow && !com.ohm.campaign.Tutorial.parryLearned(p) ? 8 : 4 + (atk == HOOK ? com.ohm.combat.Lunge.late(stateTick() - 1) : 0), 6); // 0.7.2: a folga só vale para quem não aprendeu com os Sílex
         com.ohm.combat.Strikes.feedback(p, r, this);
         switch (r) {
             case DODGED -> dodgedThisAttack.add(p.getUUID());
@@ -1013,7 +1021,6 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
                 chain.clear(); // o aparo quebra a sequência: a abertura é do jogador
                 chained = false;
                 entityData.set(EXPOSED, Math.max(entityData.get(EXPOSED), stage() >= 1 ? 30 : 24));
-                com.ohm.combat.Vigor.restore(p, 8);
                 setState(RECOVER, atk); // recua do aparo
             }
             case BLOCKED -> {

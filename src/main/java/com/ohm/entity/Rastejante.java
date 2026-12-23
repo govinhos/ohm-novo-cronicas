@@ -302,7 +302,8 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
         float prep = prepOf(a), age = stateAge(pt) + (s == ACTIVE ? prep : 0);
         int id = getId() * 4096 + (entityData.get(STATE_TICK) >> 11 & 4095);
         return switch (sign) {
-            case 1 -> new com.ohm.combat.Cue(id, com.ohm.combat.Cue.Kind.BLUE, age, prep, false, getYRot(), position(), 0, 0, prep + 2);
+            case 1 -> new com.ohm.combat.Cue(id, com.ohm.combat.Cue.Kind.BLUE, age, prep, com.ohm.combat.Lunge.locked(age, prep), getYRot(), getPosition(pt),
+                    getBbWidth() / 2 + species().reach(BITE) + com.ohm.combat.Lunge.rest(age, prep, advance()), BITE_HALF, prep + 2);
             case 2 -> {
                 double done = s == ACTIVE ? Math.min(activeOf(a), age - prep) * CHARGE_SPEED : 0; // a faixa encurta enquanto ele corre
                 yield new com.ohm.combat.Cue(id, com.ohm.combat.Cue.Kind.RED, age, prep, age >= prep - CHARGE_LOCK, getYRot(),
@@ -311,6 +312,10 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
             default -> new com.ohm.combat.Cue(id, com.ohm.combat.Cue.Kind.AMBER_RING, age, prep, true, getYRot(), position().add(0, 1.2, 0), species().reach(FRACTURE), 0, prep + 1);
         };
     }
+
+    private static final double BITE_HALF = 70;
+    /** Avanço da mordida azul, em blocos; o jovem do prólogo dá um passo mais curto. */
+    private double advance() { return prologue() ? 1.2 : 2.2; }
 
     @Override public double[] jaw() { return new double[] {0.62, 1.25, 0.42}; }
     @Override public double[] back() { return new double[] {1.15, 1.0}; }
@@ -528,7 +533,7 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
         int a = attack();
         int left = prepOf(a) - stateTime, sign = entityData.get(SIGN);
         // Acompanha o alvo até a trava; depois dela a direção é a que a faixa mostra.
-        boolean locked = a == CHARGE && left < CHARGE_LOCK;
+        boolean locked = a == CHARGE && left < CHARGE_LOCK || sign == 1 && com.ohm.combat.Lunge.step(this, prey, left, advance(), getBbWidth() / 2 + 0.9);
         if (prey != null && !locked) faceTowards(prey.position());
         if (a == CHARGE && left == CHARGE_LOCK) {
             float yaw = com.ohm.combat.Cue.netYaw(getYRot()); // o mesmo giro que o cliente recebe
@@ -563,7 +568,7 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
         int a = attack();
         switch (a) {
             case BITE -> {
-                if (!hitThisAttack) hitInFront(species().reach(BITE), 70, dmg(BITE), 0.4);
+                if (!hitThisAttack) hitInFront(species().reach(BITE), BITE_HALF, dmg(BITE), 0.4);
             }
             case FRACTURE -> {
                 if (stateTime == 1) {
@@ -630,18 +635,18 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
         for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(reach), e -> e != this && !(e instanceof Rastejante) && !(e instanceof Survivor))) {
             Vec3 to = e.position().subtract(position());
             double dist = to.horizontalDistance() - getBbWidth() / 2;
-            if (dist > reach) continue;
+            if (dist > reach || blue(attack()) && !hasLineOfSight(e)) continue;
             Vec3 flat = new Vec3(to.x, 0, to.z).normalize();
             if (Math.toDegrees(Math.acos(Mth.clamp(flat.dot(fwd), -1, 1))) <= coneDeg) {
                 hitThisAttack = true;
                 any = true;
                 if (e instanceof net.minecraft.server.level.ServerPlayer sp) {
                     // 0.7.0 (doc 015 §2): a mordida é azul (aparável), a investida é vermelha (só esquiva). Sílex ensinam antes do chefe.
-                    var r = com.ohm.combat.Strikes.resolve(sp, this, blue(attack()), attack() == CHARGE, young ? com.ohm.campaign.Tutorial.parryWindow(sp, this) : 4, 5);
+                    var r = com.ohm.combat.Strikes.resolve(sp, this, blue(attack()), attack() == CHARGE,
+                            (young ? com.ohm.campaign.Tutorial.parryWindow(sp, this) : 4) + (blue(attack()) ? com.ohm.combat.Lunge.late(stateTime) : 0), 5);
                     com.ohm.combat.Strikes.feedback(sp, r, this);
                     switch (r) {
                         case PARRIED -> {
-                            com.ohm.combat.Vigor.restore(sp, 8);
                             if (young) com.ohm.campaign.Tutorial.demonstrated(sp, this, 1);
                             addPosture(young ? maxPosture() : 40); // no jovem o aparo parte a placa frontal de uma vez
                             if (state() != BROKEN) { enter(RECOVER, BITE); missed = true; }

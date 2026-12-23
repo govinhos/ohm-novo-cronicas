@@ -5,7 +5,6 @@ import com.ohm.combat.Cue;
 import com.ohm.combat.Lesson;
 import com.ohm.combat.Poised;
 import com.ohm.combat.Strikes;
-import com.ohm.combat.Vigor;
 import com.ohm.creature.Blow;
 import com.ohm.creature.Studied;
 import com.ohm.registry.OhmSounds;
@@ -254,6 +253,13 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
         return new Cue(cueId(), Cue.Kind.RED, age, prep, age >= prep - lock, getYRot(), getPosition(pt), reach - done + 0.8, half, prep + beat(attack()).active());
     }
 
+    /** Sinal de um golpe azul: além do gesto de aparar, o alcance real no chão, com o avanço que ainda falta. */
+    protected Cue blueCue(float pt, double half, double advance) {
+        float prep = beat(attack()).prep(), age = stateAge(pt) + (state() == ACTIVE ? prep : 0);
+        return new Cue(cueId(), Cue.Kind.BLUE, age, prep, com.ohm.combat.Lunge.locked(age, prep), getYRot(), getPosition(pt),
+                getBbWidth() / 2 + species().reach(attack()) + com.ohm.combat.Lunge.rest(age, prep, advance), half, prep + 2);
+    }
+
     /** Contato de um golpe à frente. Cada pessoa é resolvida uma vez, e nada se machuca atrás de uma parede. */
     protected void hit(int a, double cone, double push, double height) {
         double reach = species().reach(a);
@@ -277,10 +283,9 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
             if (e.hurt(damageSources().mobAttack(this), damage)) shove(e, push);
             return false;
         }
-        Strikes.Result r = Strikes.resolve(sp, this, blue, sign == Blow.Sign.RED, 4, 5);
+        Strikes.Result r = Strikes.resolve(sp, this, blue, sign == Blow.Sign.RED, blue ? 4 + com.ohm.combat.Lunge.late(stateTime) : 4, 5);
         Strikes.feedback(sp, r, this);
         if (r == Strikes.Result.PARRIED) {
-            Vigor.restore(sp, 8);
             addPosture(riposte(a));
             if (state() != BROKEN) enter(STUNNED, a);
             return true;

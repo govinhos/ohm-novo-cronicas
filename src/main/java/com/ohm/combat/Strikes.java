@@ -90,7 +90,11 @@ public final class Strikes {
         if (!guard) return Result.HIT;
         // Sem o Epic Fight o toque é o do escudo (que o jogo só considera erguido 5 ticks depois do clique).
         int press = ef ? Vigor.sinceGuardPress(p) : p.getTicksUsingItem() - 5;
-        if (blue) return press <= window ? Result.PARRIED : Result.HELD;
+        if (blue) {
+            if (press > window) return Result.HELD;
+            perfect.put(p.getUUID(), p.server.getTickCount());
+            return Result.PARRIED;
+        }
         if (Vigor.spend(p, com.ohm.equip.Suits.guardCost(p))) return Result.BLOCKED;
         Vigor.breakGuard(p); // sem saldo: a guarda quebra (0,6 s vulnerável, sem travar o jogador)
         return Result.BROKEN;
@@ -110,8 +114,16 @@ public final class Strikes {
         };
     }
 
+    /** 0.10.3 (doc 025 §3): aparo perfeito de um golpe azul devolve isto (escala 100), uma vez por contato, no lugar dos valores de cada criatura. */
+    public static final float PARRY_BACK = 25;
+    private static final java.util.Map<java.util.UUID, Integer> perfect = new java.util.HashMap<>();
+
+    /** O contato deste tick já devolveu o vigor do aparo perfeito: nó e encaixe não somam outro. */
+    public static boolean repaid(ServerPlayer p) { return perfect.getOrDefault(p.getUUID(), -1) == p.server.getTickCount(); }
+
     /** Efeitos de cada resultado no lugar do contato (som e partículas; a recompensa é de quem chama). */
     public static void feedback(ServerPlayer p, Result r, LivingEntity attacker) {
+        if (r == Result.PARRIED && repaid(p)) Vigor.restore(p, PARRY_BACK);
         com.ohm.progress.Progress.defended(p, attacker, r);
         com.ohm.progress.Arts.defended(p, r);
         com.ohm.yard.Report.defended(p, r);

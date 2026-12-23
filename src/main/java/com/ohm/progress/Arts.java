@@ -94,7 +94,7 @@ public final class Arts {
         Family f = hand(sp);
         if (r == Strikes.Result.PERFECT_DODGE && Progress.has(sp, Node.LEITURA_2)) Vigor.restore(sp, 6);
         if (r == Strikes.Result.PARRIED) {
-            if (Progress.has(sp, Node.LEITURA_3)) Vigor.restore(sp, 4);
+            if (Progress.has(sp, Node.LEITURA_3) && !Strikes.repaid(sp)) Vigor.restore(sp, 4);
             if (f == Family.ESPADA) w.finish = now(sp) + FINISH;
             if (f == Family.LANCA && Progress.has(sp, Node.LANCA_PASSO)) w.step = now(sp) + STEP;
         }

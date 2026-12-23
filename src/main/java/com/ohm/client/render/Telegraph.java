@@ -70,6 +70,10 @@ public final class Telegraph {
             s.who = le;
             s.source = src;
             switch (c.kind()) {
+                case BLUE -> {
+                    s.fanFree = new double[Cue.FAN_RAYS];
+                    for (int i = 0; i < Cue.FAN_RAYS; i++) s.fanFree[i] = Cue.fanRay(mc.level, e, c.origin(), Cue.fanAngle(c.yaw(), c.half(), i), c.reach());
+                }
                 case RED -> s.free = Cue.lane(mc.level, e, c.origin(), Cue.dir(c.yaw()), c.reach(), c.half(), src.heights());
                 case AMBER_RING -> {
                     s.ringFree = new double[RING_STEPS + 1];
@@ -106,7 +110,7 @@ public final class Telegraph {
             Cue c = s.source.cue(pt);
             if (c == null || c.age() > c.until()) continue;
             switch (c.kind()) {
-                case BLUE -> blue(pen, s, c, pt);
+                case BLUE -> { blue(pen, s, c, pt); reach(pen, mc.level, s, c); }
                 case RED -> red(pen, mc.level, s, c, pt);
                 case AMBER_RING -> ring(pen, mc.level, s, c);
                 case AMBER_FAN -> fan(pen, mc.level, s, c);
@@ -148,6 +152,34 @@ public final class Telegraph {
         }
         if (hit) { // o encontro: um traço vertical claro
             pen.tube(at.add(0, -size * 1.1, 0), at.add(0, size * 1.1, 0), w * 0.5, w * 0.5, BLUE_HOT, 0.95f, 0.05);
+        }
+    }
+
+    /** 0.10.3: até onde o golpe azul chega, com o avanço. Borda pontilhada enquanto ela mira, cheia quando a direção trava. */
+    private static void reach(Pen pen, Level lvl, Shot s, Cue c) {
+        if (c.reach() <= 0 || s.fanFree == null) return;
+        float in = Mth.clamp(c.age() / 4f, 0, 1);
+        final int sub = 3, n = (Cue.FAN_RAYS - 1) * sub;
+        double start = Math.min(c.reach() * 0.6, s.who.getBbWidth() * 0.5);
+        Vec3 prev = null, prevIn = null;
+        for (int i = 0; i <= n; i++) {
+            int k = Math.min(Cue.FAN_RAYS - 2, i / sub);
+            double free = i % sub == 0 ? s.fanFree[i / sub] : Math.min(s.fanFree[k], s.fanFree[k + 1]); // atrás da pedra não há golpe
+            double a = Math.toRadians(c.yaw() + 90 + (i / (double) n * 2 - 1) * c.half());
+            Vec3 d = new Vec3(Math.cos(a), 0, Math.sin(a));
+            Vec3 out = c.origin().add(d.scale(Math.max(start, free))), near = c.origin().add(d.scale(start));
+            out = at(out, ground(lvl, out, c.origin().y));
+            near = at(near, ground(lvl, near, c.origin().y));
+            if (prev != null) {
+                if (c.locked()) pen.quad(up(prevIn, 0.025), up(near, 0.025), up(out, 0.025), up(prev, 0.025), BLUE, 0.16f * in);
+                if (c.locked() || i % 2 == 0) {
+                    pen.strip(prev, out, d, 0.13, DARK, 0.55f * in, 0.035);
+                    pen.strip(prev, out, d, 0.06, c.locked() ? BLUE_HOT : BLUE, 0.95f * in, 0.05);
+                }
+            }
+            if (c.locked() && (i == 0 || i == n)) pen.strip(near, out, new Vec3(-d.z, 0, d.x), 0.06, BLUE, 0.9f * in, 0.05);
+            prev = out;
+            prevIn = near;
         }
     }
 

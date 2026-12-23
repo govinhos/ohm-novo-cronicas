@@ -132,7 +132,7 @@ public final class Fittings {
         return arm.posture();
     }
 
-    static void parried(ServerPlayer sp) { if (has(sp.getMainHandItem(), Fit.REBITE)) Vigor.restore(sp, PARRY_BACK); }
+    static void parried(ServerPlayer sp) { if (has(sp.getMainHandItem(), Fit.REBITE) && !com.ohm.combat.Strikes.repaid(sp)) Vigor.restore(sp, PARRY_BACK); }
 
     @SubscribeEvent
     public static void hit(LivingIncomingDamageEvent event) {
