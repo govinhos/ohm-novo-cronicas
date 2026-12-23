@@ -15,6 +15,7 @@ import com.ohm.entity.Rastejante;
 import com.ohm.equip.Loadout;
 import com.ohm.mount.Mounts;
 import com.ohm.net.Payloads;
+import com.ohm.profile.OhmProfile;
 import com.ohm.progress.Family;
 import com.ohm.progress.Node;
 import com.ohm.registry.OhmAttachments;
@@ -102,6 +103,8 @@ public final class Yard {
         int clock = -COUNTDOWN, respawn, swordHits, lanceHits;
         float flame = 1;
         boolean over, flameStage;
+        /** Corpo de teste em uso (0.9.8): o do personagem volta na saída. */
+        boolean body;
         Node preview;
         /** Arena: sala vazia à espera de um encontro, volta da porteira e os últimos cinco contatos (atravessam as repetições). */
         boolean idle;
@@ -134,6 +137,20 @@ public final class Yard {
         Spec p = s.spec;
         s.spec = new Spec(p.mode, p.plate, p.pace, p.repeat, false, p.lessons, p.extra);
         hud(sp, s);
+    }
+
+    /**
+     * Corpo de teste da aba Corpo (0.9.8). Na campanha é só aparência enviada aos clientes: o perfil salvo não muda, então nem
+     * uma queda do jogo o altera. No mundo da Arena, que não tem personagem de campanha, a escolha fica gravada.
+     */
+    public static void body(ServerPlayer sp, OhmProfile p) {
+        Session s = session(sp);
+        if (s == null || !Arena.creator(sp)) return;
+        OhmProfile look = p.sanitized().asConfirmed();
+        if (TestWorld.is(sp.server)) sp.setData(OhmAttachments.PROFILE, look);
+        else s.body = true;
+        // Quem pediu já mostra o corpo novo; a resposta atrasada de um clique desfaria o seguinte.
+        for (ServerPlayer o : sp.server.getPlayerList().getPlayers()) if (o != sp) PacketDistributor.sendToPlayer(o, new Payloads.ProfileSync(sp.getUUID(), look));
     }
 
     static Spec spec(ServerPlayer sp) { Session s = session(sp); return s == null ? null : s.spec; }
@@ -544,6 +561,7 @@ public final class Yard {
         Lesson.replay(sp, false);
         sp.closeContainer();
         restore(sp, true);
+        if (s.body) PacketDistributor.sendToAllPlayers(new Payloads.ProfileSync(sp.getUUID(), sp.getData(OhmAttachments.PROFILE)));
         PacketDistributor.sendToPlayer(sp, new Payloads.State("patio", new CompoundTag()));
         if (Guild.q2(sp) == 1) Journey.say(sp, 1, "", "ohm.dica.garrick.volta");
     }

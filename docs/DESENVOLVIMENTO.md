@@ -1265,3 +1265,12 @@ O criador pediu as três coisas feitas no Blockbench, sem dizer quais. Escolha d
 ### Para observar na próxima partida
 1. De costas, na câmera de ombro, os seis conjuntos se distinguem? 2. No rolamento e correndo, alguma peça atravessa o corpo, sobretudo as abas do manto e a mochila? 3. A mão segura a lança no couro da empunhadura, em pé e na estocada?
 4. As patas do Javali raspam junto com o som e a poeira? 5. A corrida parece ter peso ou desliza? 6. A armadura continua igual ao entrar no modo de combate?
+
+## 0.9.8-claude — Corpo na Arena (pedido do criador, 23/12/2026)
+
+- **Aba Corpo** (`YardScreen.body`, só criador e só com a sala aberta): povo, traço e aparência, com a roupa vestida.
+- **Regra compartilhada:** `client/creation/Looks` tem nomes, cores, passo e sorteio, usados pela criação na carroça e pela Arena. `CreationScreen` ficou só com o desenho.
+- **Servidor:** o pacote `SaveProfile` chega a `Yard.body` quando há sala aberta. No mundo da Arena grava o perfil. Na campanha só envia a aparência aos clientes: o anexo do perfil não muda, e `Yard.leave` reenvia o original.
+- **Retrato:** `Figure.traveller`, em escala fixa e com giro por arraste, serve às abas Corpo e Arsenal.
+- **Protocolo de rede:** continua "10". Skill: ohm-engenharia.
+- **Só por leitura:** telas, giro do retrato e encaixe das armaduras em cada povo.

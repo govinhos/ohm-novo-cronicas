@@ -31,6 +31,36 @@ public final class Figure {
         return e;
     }
 
+    /** Blocos que cabem no quadro do viajante: o povo mais alto com chifres. Escala fixa, para os corpos se compararem. */
+    private static final float TALLEST = 2.5f;
+
+    /** O viajante como está vestido, de frente com {@code turn} = 0 (graus). O giro é do quadro; a pose do corpo volta como estava. */
+    public static void traveller(GuiGraphics g, LivingEntity e, int x, int y, int w, int h, float turn, int rule) {
+        g.fill(x, y, x + w, y + h, 0x90080A10);
+        g.renderOutline(x, y, w, h, rule);
+        if (e == null || h <= 24) return;
+        float body = e.yBodyRot, bodyO = e.yBodyRotO, head = e.yHeadRot, headO = e.yHeadRotO, yaw = e.getYRot(), yawO = e.yRotO, pitch = e.getXRot(), pitchO = e.xRotO;
+        e.yBodyRot = e.yBodyRotO = e.yHeadRot = e.yHeadRotO = e.yRotO = 180;
+        e.setYRot(180);
+        e.setXRot(0);
+        e.xRotO = 0;
+        g.enableScissor(x + 1, y + 1, x + w - 1, y + h - 1);
+        try {
+            InventoryScreen.renderEntityInInventory(g, x + w / 2f, y + h - 8, Math.min((h - 14) / TALLEST, w / 1.5f), new Vector3f(),
+                    new Quaternionf().rotationXYZ(0, (float) Math.toRadians(turn), (float) Math.PI), null, e);
+        } finally {
+            g.disableScissor();
+            e.yBodyRot = body;
+            e.yBodyRotO = bodyO;
+            e.yHeadRot = head;
+            e.yHeadRotO = headO;
+            e.setYRot(yaw);
+            e.yRotO = yawO;
+            e.setXRot(pitch);
+            e.xRotO = pitchO;
+        }
+    }
+
     public static void draw(GuiGraphics g, LivingEntity e, int x, int y, int w, int h, int rule) {
         g.fill(x, y, x + w, y + h, 0x90080A10);
         g.renderOutline(x, y, w, h, rule);

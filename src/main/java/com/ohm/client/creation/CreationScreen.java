@@ -6,7 +6,6 @@ import com.ohm.client.hud.Subtitles;
 import com.ohm.net.Payloads;
 import com.ohm.profile.Catalog;
 import com.ohm.profile.OhmProfile;
-import com.ohm.profile.Race;
 import com.ohm.registry.OhmSounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -41,13 +40,6 @@ public class CreationScreen extends Screen {
     private static final int NAME_STEP = 1, LORE_STEP = 2;
     /** Enquadramento do retrato por etapa: 0 corpo, 1 rosto, 2 perfil, 3 trajes. */
     private static final int[] FRAMING = {2, 0, 0, 0, 0, 0};
-    private static final String[] FIELD = new String[OhmProfile.SIZE];
-
-    static {
-        String[] n = {"apresentacao", "povo", "altura", "compleicao", "pele", "olhos", "cabelo", "cor_cabelo", "barba", "marcas",
-                "roupa", "detalhe", "origem", "antecedente", "predisposicao", "motivacao", "traco", "manto"};
-        System.arraycopy(n, 0, FIELD, 0, n.length);
-    }
 
     private static final int GOLD = 0xFFC9A55A, INK = 0xFFE8DCC0, MUTED = 0xFF9A8F78, PANEL = 0xD8100C0A;
 
@@ -152,7 +144,7 @@ public class CreationScreen extends Screen {
         g.enableScissor(0, listTop - 4, panelW, listBottom);
         // Coluna dos valores logo depois do rótulo mais largo desta etapa (valores longos não cortam).
         int labelW = 0;
-        for (int idx : rows) labelW = Math.max(labelW, font.width(Component.translatable("ohm.criacao.campo." + FIELD[idx])));
+        for (int idx : rows) labelW = Math.max(labelW, font.width(Component.translatable(Looks.fieldKey(idx))));
         valueX = Mth.clamp(18 + labelW + 16, panelW / 3, panelW * 3 / 5);
         int y = listTop - (int) scroll;
         for (int r = 0; r < rows.length; r++) {
@@ -166,7 +158,7 @@ public class CreationScreen extends Screen {
             boolean on = hov || r == selRow;
             if (on) g.fill(12, y - 3, panelW - 12, y + 13, hov ? 0x30C9A55A : 0x1CC9A55A);
             if (r == selRow) g.fill(12, y - 3, 14, y + 13, GOLD);
-            String label = Component.translatable("ohm.criacao.campo." + FIELD[idx]).getString();
+            String label = Component.translatable(Looks.fieldKey(idx)).getString();
             if (font.width(label) > valueX - 30) label = font.plainSubstrByWidth(label, valueX - 36) + "…";
             g.drawString(font, label, 18, y + 1, on ? INK : MUTED, false);
             int vx = valueX;
@@ -232,14 +224,7 @@ public class CreationScreen extends Screen {
     private void drawValue(GuiGraphics g, int idx, int x, int y, int w) {
         OhmProfile p = p();
         int v = p.get(idx);
-        int swatch = switch (idx) {
-            case OhmProfile.SKIN -> Catalog.skins(p.race())[Math.floorMod(v, Catalog.skins(p.race()).length)];
-            case OhmProfile.EYES -> Catalog.EYES[v % Catalog.EYES.length];
-            case OhmProfile.HAIR_COLOR -> Catalog.HAIR_COLORS[v % Catalog.HAIR_COLORS.length];
-            case OhmProfile.CLOTH -> Catalog.CLOTH[v % Catalog.CLOTH.length];
-            case OhmProfile.ACCENT -> Catalog.ACCENT[v % Catalog.ACCENT.length];
-            default -> 0;
-        };
+        int swatch = Looks.swatch(p, idx);
         Component label;
         if (swatch != 0) {
             g.fill(x, y - 1, x + 22, y + 8, 0xFF000000);
@@ -248,7 +233,7 @@ public class CreationScreen extends Screen {
             g.drawString(font, label, x + 26, y, INK, false);
             return;
         }
-        label = Component.translatable(valueKey(idx, v, p.race()));
+        label = Component.translatable(Looks.valueKey(idx, v, p.race()));
         String s = label.getString();
         if (font.width(s) > w) {
             // Nomes longos ("Manto de viagem") encolhem em vez de cortar.
@@ -261,25 +246,6 @@ public class CreationScreen extends Screen {
         } else {
             g.drawString(font, s, x, y, INK, false);
         }
-    }
-
-    static String valueKey(int idx, int v, Race race) {
-        return switch (idx) {
-            case OhmProfile.RACE -> "ohm.povo." + Race.values()[v].id;
-            case OhmProfile.HEIGHT -> "ohm.opt.altura." + v;
-            case OhmProfile.BUILD -> "ohm.opt.compleicao." + v;
-            case OhmProfile.HAIR -> "ohm.opt.cabelo." + Catalog.HAIR[v];
-            case OhmProfile.BEARD -> "ohm.opt.barba." + Catalog.BEARD[v];
-            case OhmProfile.MARKS -> "ohm.opt.marcas." + Catalog.MARKS[v];
-            case OhmProfile.PRESENTATION -> "ohm.opt.apresentacao." + Catalog.PRESENTATION[v];
-            case OhmProfile.CLOAK -> "ohm.opt.manto." + Catalog.CLOAK[v];
-            case OhmProfile.ORIGIN -> "ohm.origem." + Catalog.ORIGINS[v];
-            case OhmProfile.BACKGROUND -> "ohm.antecedente." + Catalog.BACKGROUNDS[v];
-            case OhmProfile.PREDISPOSITION -> "ohm.predisposicao." + Catalog.PREDISPOSITIONS[v];
-            case OhmProfile.MOTIVATION -> "ohm.motivacao." + Catalog.MOTIVATIONS[v];
-            case OhmProfile.FEATURE -> "ohm.traco." + race.feature.name().toLowerCase() + "." + v;
-            default -> "ohm.opt." + v;
-        };
     }
 
     private void button(GuiGraphics g, int mx, int my, int x, int y, String key) {
@@ -365,12 +331,7 @@ public class CreationScreen extends Screen {
 
     private void change(int row, int dir) {
         int idx = ROWS[step][row];
-        int n = Catalog.optionCount(idx, p().race());
-        OhmProfile next = p().with(idx, Math.floorMod(p().get(idx) + dir, n));
-        if (idx == OhmProfile.RACE) {
-            next = next.with(OhmProfile.FEATURE, 0).with(OhmProfile.SKIN, 0);
-        }
-        set(next);
+        set(Looks.step(p(), idx, dir));
         frameFor(idx);
         tick(0.9f + 0.05f * dir);
     }
@@ -409,15 +370,7 @@ public class CreationScreen extends Screen {
     }
 
     private void randomize() {
-        OhmProfile n = p();
-        Race race = step < LORE_STEP ? Race.values()[rnd.nextInt(Race.values().length)] : p().race();
-        n = n.with(OhmProfile.RACE, race.ordinal());
-        for (int i = 0; i < OhmProfile.SIZE; i++) {
-            if (i == OhmProfile.RACE) continue;
-            boolean identity = i != OhmProfile.ORIGIN && i != OhmProfile.BACKGROUND && i != OhmProfile.PREDISPOSITION && i != OhmProfile.MOTIVATION;
-            if (step < LORE_STEP ? identity : !identity) n = n.with(i, rnd.nextInt(Math.max(1, Catalog.optionCount(i, race))));
-        }
-        set(n);
+        set(Looks.random(p(), rnd, step >= LORE_STEP));
         tick(1.2f);
     }
 

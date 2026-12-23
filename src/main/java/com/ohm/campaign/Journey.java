@@ -192,6 +192,7 @@ public final class Journey {
     }
 
     public static void onSaveProfile(ServerPlayer sp, OhmProfile p) {
+        if (com.ohm.yard.Yard.in(sp)) { com.ohm.yard.Yard.body(sp, p); return; } // corpo de teste da Arena
         JourneyData d = data(sp);
         if (d.stage() != JourneyData.CREATION) {
             return; // confirmação única: repetir não altera perfil nem concede nada

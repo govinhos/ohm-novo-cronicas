@@ -1398,5 +1398,9 @@
  "item.ohm.pernas_vigilia": "Saiote da Vigília",
  "item.ohm.botas_vigilia": "Botas da Vigília",
  "ohm.armadura.entregue": "Conjunto entregue.",
- "ohm.armadura.desconhecida": "Esse conjunto não existe."
+ "ohm.armadura.desconhecida": "Esse conjunto não existe.",
+ "ohm.patio.aba.corpo": "Corpo",
+ "ohm.corpo.conjunto": "Próxima armadura",
+ "ohm.corpo.sortear": "Sortear corpo",
+ "ohm.corpo.girar": "Arraste e gire"
 }

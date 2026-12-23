@@ -5,18 +5,26 @@ import com.ohm.client.ClientGuild;
 import com.ohm.client.ClientState;
 import com.ohm.client.hud.LessonScreen;
 import com.ohm.client.hud.Subtitles;
+import com.ohm.client.creation.Looks;
+import com.ohm.client.ui.Figure;
 import com.ohm.client.ui.Folio;
 import com.ohm.client.ui.Plate;
 import com.ohm.item.LancaPatrulha;
+import com.ohm.net.Payloads;
+import com.ohm.profile.Catalog;
+import com.ohm.profile.OhmProfile;
+import com.ohm.profile.Race;
 import com.ohm.yard.Arena;
 import com.ohm.yard.Arsenal;
 import com.ohm.yard.Yard;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.List;
 
@@ -27,7 +35,7 @@ import java.util.List;
 public final class YardScreen extends Folio {
     private static final List<Yard.Mode> LEARN = List.of(Yard.Mode.DUMMY, Yard.Mode.BLUE, Yard.Mode.RED, Yard.Mode.APOIO),
             DUEL = List.of(Yard.Mode.PAIR, Yard.Mode.BOSS_FULL, Yard.Mode.BOSS_P1, Yard.Mode.BOSS_P2, Yard.Mode.BOSS_P3, Yard.Mode.LANTERN, Yard.Mode.POSTURE, Yard.Mode.SURVIVE);
-    private static final String[] TABS = {"aprender", "duelo", "encontro", "arsenal"};
+    private static final String[] TABS = {"aprender", "duelo", "encontro", "arsenal", "corpo"};
     /** Golpes do Devorador que o pátio sabe repetir, na ordem do número do golpe (1 a 5). */
     private static final int REPEATS = 6;
     private static int tab;
@@ -76,18 +84,20 @@ public final class YardScreen extends Folio {
         super.init();
         portrait = null;
         if (guided()) { lesson(); return; }
-        if (!open() && tab < 2 || tab == 3 && !creator()) tab = 2;
+        if (!open() && tab < 2 || tab >= 3 && !creator() || tab == 4 && !ClientGuild.inYard()) tab = 2;
         icons.clear();
-        int tabs = creator() ? 4 : 3, tw = (w - 16 - (tabs - 1) * 4) / tabs;
+        colors.clear();
+        int tabs = creator() ? 5 : 3, tw = (w - 16 - (tabs - 1) * 4) / tabs;
         for (int i = 0; i < tabs; i++) {
             int k = i;
             Plate p = plate(left + 8 + i * (tw + 4), top + 28, tw, 15, "ohm.patio.aba." + TABS[i], () -> { tab = k; rebuildWidgets(); }).chosen(tab == i);
-            p.active = i >= 2 || open();
+            p.active = i == 4 ? ClientGuild.inYard() : i >= 2 || open();
         }
         int lw = Math.min(150, w * 2 / 5);
         rx = left + lw + 18;
         rw = left + w - 10 - rx;
-        if (tab == 3) arsenal();
+        if (tab == 4) body();
+        else if (tab == 3) arsenal();
         else if (tab == 2) arena(lw);
         else drill(lw);
     }
@@ -178,7 +188,7 @@ public final class YardScreen extends Folio {
     @Override
     public void tick() {
         super.tick();
-        if (tab == 3 && !guided() && worn() != wearing) rebuildWidgets();
+        if (tab >= 3 && !guided() && worn() != wearing) rebuildWidgets();
     }
 
     private void arsenal() {
@@ -214,20 +224,104 @@ public final class YardScreen extends Folio {
             y += row;
         }
         foot(0, 3, "ohm.arsenal.encontro", () -> { tab = 2; rebuildWidgets(); });
-        foot(1, 3, "ohm.arsenal.tirar", () -> pick(Arsenal.BARE));
+        foot(1, 3, "ohm.arsenal.tirar", () -> dress(Arsenal.BARE));
         foot(2, 3, quitKey(), YardScreen::quit);
+    }
+
+    // ------------------------------------------------------------------ corpo (0.9.8)
+    private record Color(int x, int y, int h, int argb) {}
+    private final List<Color> colors = new java.util.ArrayList<>();
+    private static final int[] LOOK = {OhmProfile.FEATURE, OhmProfile.HEIGHT, OhmProfile.BUILD, OhmProfile.PRESENTATION, OhmProfile.SKIN, OhmProfile.EYES, OhmProfile.MARKS,
+            OhmProfile.HAIR, OhmProfile.HAIR_COLOR, OhmProfile.BEARD, OhmProfile.CLOTH, OhmProfile.ACCENT, OhmProfile.CLOAK};
+    /** Giro do retrato, em graus: arrastar mostra os lados e as costas. */
+    private static float turn = 25;
+    private int lookX, lookW;
+
+    private OhmProfile look() {
+        OhmProfile p = ClientState.profileOf(minecraft.player.getUUID());
+        return p == null ? OhmProfile.DEFAULT : p;
+    }
+
+    /** A tela e o corpo no mundo mudam na hora; o servidor confere e avisa os outros. */
+    private void wear(OhmProfile p) {
+        OhmProfile n = p.sanitized().asConfirmed();
+        ClientState.profile(minecraft.player.getUUID(), n);
+        PacketDistributor.sendToServer(new Payloads.SaveProfile(n));
+        rebuildWidgets();
+    }
+
+    /** Pedido de roupa: não mexe na escolha entre arma emprestada e própria. */
+    private void dress(int code) {
+        waiting = System.currentTimeMillis() + 600;
+        ClientGuild.ask("arsenal", code);
+    }
+
+    private void body() {
+        wearing = worn();
+        OhmProfile p = look();
+        int y0 = top + 61, room = top + h - 28 - y0, frame = Math.min(96, w / 4), lw = (w - 24 - frame) / 3;
+        Race[] races = Race.values();
+        int row = Math.min(16, room / races.length), y = y0;
+        for (Race r : races) {
+            plate(left + 8, y, lw, row - 1, r.key(), () -> wear(Looks.pick(look(), OhmProfile.RACE, r.ordinal()))).left().chosen(r == p.race());
+            y += row;
+        }
+        lookX = left + 8 + lw + 6;
+        lookW = left + w - 8 - frame - 6 - lookX;
+        row = Math.min(16, room / LOOK.length);
+        y = y0;
+        for (int idx : LOOK) {
+            int n = Catalog.optionCount(idx, p.race()), color = Looks.swatch(p, idx);
+            MutableComponent text = Component.translatable(Looks.fieldKey(idx)).append(": ");
+            if (color != 0) text.append(p.get(idx) + 1 + "/" + n);
+            else text.append(Component.translatable(Looks.valueKey(idx, p.get(idx), p.race())));
+            plate(lookX, y, 13, row - 1, "", () -> wear(Looks.step(look(), idx, -1))).setMessage(Component.literal("<"));
+            Plate value = plate(lookX + 14, y, lookW - 28, row - 1, "", () -> wear(Looks.step(look(), idx, 1))).left();
+            value.setMessage(text);
+            Plate next = plate(lookX + lookW - 13, y, 13, row - 1, "", () -> wear(Looks.step(look(), idx, 1)));
+            next.setMessage(Component.literal(">"));
+            if (color != 0) colors.add(new Color(lookX + lookW - 32, y + 2, row - 5, color));
+            y += row;
+        }
+        foot(0, 4, "ohm.corpo.conjunto", this::nextSuit);
+        foot(1, 4, "ohm.arsenal.tirar", () -> dress(Arsenal.BARE));
+        foot(2, 4, "ohm.corpo.sortear", () -> wear(Looks.random(look(), RandomSource.create(), false)));
+        foot(3, 4, quitKey(), YardScreen::quit);
+    }
+
+    /** Veste o conjunto depois do que está no corpo; sem nenhum inteiro, começa do primeiro. */
+    private void nextSuit() {
+        List<Arsenal.Suit> suits = Arsenal.suits();
+        int at = -1;
+        for (int i = 0; i < suits.size(); i++) if (suits.get(i).pieces().stream().allMatch(s -> Arsenal.worn(minecraft.player, s))) at = i;
+        dress(Arsenal.SUIT + (at + 1) % suits.size());
+    }
+
+    private boolean overBody(double mx, double my) {
+        int frame = Math.min(96, w / 4), x = left + w - 8 - frame;
+        return tab >= 3 && !guided() && mx >= x && mx < x + frame && my >= top + 50 && my < top + h - 28;
+    }
+
+    @Override
+    public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+        if (!overBody(mx, my)) return super.mouseDragged(mx, my, button, dx, dy);
+        turn = (turn + (float) dx * 2) % 360;
+        return true;
     }
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
         super.render(g, mx, my, pt);
-        if (tab != 3 || guided()) return;
+        if (tab < 3 || guided()) return;
+        for (Color c : colors) {
+            g.fill(c.x, c.y, c.x + 14, c.y + c.h, 0xFF000000);
+            g.fill(c.x + 1, c.y + 1, c.x + 13, c.y + c.h - 1, c.argb | 0xFF000000);
+        }
         for (Icon i : icons) g.renderItem(i.stack, i.x, i.y);
         int body = Math.min(96, w / 4), x = left + w - 8 - body, y = top + 50, b = top + h - 28;
-        g.fill(x, y, x + body, b, 0x90080A10);
-        g.renderOutline(x, y, body, b - y, RULE);
-        net.minecraft.client.gui.screens.inventory.InventoryScreen.renderEntityInInventoryFollowsMouse(g, x + 1, y + 1, x + body - 1, b - 1,
-                Math.max(10, Math.min(body / 2, (b - y) * 2 / 5)), 0.0625f, mx, my, minecraft.player);
+        Figure.traveller(g, minecraft.player, x, y, body, b - y, turn, RULE);
+        Component tip = Component.translatable("ohm.corpo.girar");
+        g.drawString(font, tip, x + (body - font.width(tip)) / 2, y + 3, DIM, false);
         for (Icon i : icons) if (mx >= i.x - 1 && mx < i.x + 17 && my >= i.y - 1 && my < i.y + 17) g.renderTooltip(font, i.stack, mx, my);
     }
 
@@ -285,7 +379,7 @@ public final class YardScreen extends Folio {
         }
         foot(in ? 3 : 1, n, "ohm.patio.sinais", () -> minecraft.setScreen(LessonScreen.review(this)));
         foot(in ? 4 : 2, n, quitKey(), YardScreen::quit);
-        portrait = com.ohm.client.ui.Figure.of(c.species() == null ? null : c.species().id());
+        portrait = Figure.of(c.species() == null ? null : c.species().id());
     }
 
     private static Arena.Setup pick(Arena.Creature c) {
@@ -330,6 +424,11 @@ public final class YardScreen extends Folio {
             g.drawString(font, Component.translatable("ohm.arsenal.armaduras"), suitX + 2, top + 50, GOLD, false);
             return;
         }
+        if (tab == 4) {
+            g.drawString(font, Component.translatable("ohm.criacao.campo.povo"), left + 10, top + 50, GOLD, false);
+            g.drawString(font, Component.translatable("ohm.criacao.etapa.aparencia"), lookX + 2, top + 50, GOLD, false);
+            return;
+        }
         int y = para(g, Component.translatable("ohm.patio.aba." + TABS[tab] + ".desc"), rx, top + 50, rw, DIM) + 3;
         y = para(g, Component.translatable("ohm.patio.modo." + mode.id()), rx, y, rw, GOLD) + 3;
         g.enableScissor(rx, y, rx + rw, oy - 4);
@@ -341,7 +440,7 @@ public final class YardScreen extends Folio {
     /** Retrato, sinais da criatura e o resumo do que vai começar. */
     private void summary(GuiGraphics g) {
         int a = top + 48, b = oy - 4, pw = Math.min(74, rw / 3), px = rx + rw - pw;
-        com.ohm.client.ui.Figure.draw(g, portrait, px, a, pw, b - a, RULE);
+        Figure.draw(g, portrait, px, a, pw, b - a, RULE);
         int tw = rw - pw - 6;
         g.enableScissor(rx, a, rx + tw, b);
         int y = para(g, Component.translatable("ohm.arena.nota." + setup.creature().id()), rx, a + 2, tw, INK) + 4;
