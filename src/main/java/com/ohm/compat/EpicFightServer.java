@@ -253,6 +253,18 @@ public final class EpicFightServer {
         }
     }
 
+    /** Segundos já tocados da animação de agora, no tempo dela (a velocidade de ataque já conta), ou −1 sem leitura. */
+    public static float elapsed(ServerPlayer sp) {
+        if (!Compat.epicFight()) return -1;
+        try {
+            Object animator = Calls.call(playerPatch(sp), "getAnimator");
+            Object player = Calls.find(animator.getClass(), "getPlayerFor", c -> c.getParameterCount() == 1).invoke(animator, (Object) null);
+            return ((Number) Calls.call(player, "getElapsedTime")).floatValue();
+        } catch (Throwable t) {
+            return -1;
+        }
+    }
+
     private static Class<?> attackAnimType;
     private static boolean attackTypeLooked;
 
