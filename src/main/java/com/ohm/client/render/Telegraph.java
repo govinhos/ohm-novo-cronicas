@@ -211,22 +211,25 @@ public final class Telegraph {
         double base = s.who.getY();
         float in = Mth.clamp(c.age() / 6f, 0, 1);
         boolean wave = c.age() >= c.contact();
-        double front = wave ? c.reach() * Mth.clamp((c.age() - c.contact()) / Math.max(1, c.until() - c.contact()), 0, 1)
-                : c.reach() * Mth.clamp(c.age() / c.contact(), 0, 1);
+        double in0 = c.inner(), front = in0 + (c.reach() - in0) * (wave ? Mth.clamp((c.age() - c.contact()) / Math.max(1, c.until() - c.contact()), 0, 1) : Mth.clamp(c.age() / c.contact(), 0, 1));
+        boolean low = c.low();
         for (int i = 0; i < RING_STEPS; i++) {
             double a0 = i * Mth.TWO_PI / RING_STEPS, a1 = (i + 1) * Mth.TWO_PI / RING_STEPS;
             double f0 = s.ringFree[i], f1 = s.ringFree[i + 1];
             boolean open = Math.min(f0, f1) >= c.reach() - 0.05;
             // Limite do alcance: arco contínuo; atrás da pedra ele some, e o vazio é o abrigo.
-            if (open) arc(pen, lvl, o, base, a0, a1, c.reach(), 0.10, AMBER, 0.85f * in, true);
-            if (Math.min(f0, f1) >= front) arc(pen, lvl, o, base, a0, a1, front, wave ? 0.34 : 0.07, wave ? AMBER_HOT : AMBER, wave ? 0.95f : 0.55f * in, wave);
-            if (i % 4 == 0) crack(pen, lvl, o, base, a0, Math.min(f0, front), 0.05 + (wave ? 0.05 : 0), AMBER, 0.8f * in, i);
+            if (open) arc(pen, lvl, o, base, a0, a1, c.reach(), 0.10, AMBER, 0.85f * in, true, low);
+            if (in0 > 0 && Math.min(f0, f1) > in0) arc(pen, lvl, o, base, a0, a1, in0, 0.12, AMBER, 0.9f * in, true, low); // borda do abrigo do meio
+            if (Math.min(f0, f1) >= front) arc(pen, lvl, o, base, a0, a1, front, wave ? 0.34 : 0.07, wave ? AMBER_HOT : AMBER, wave ? 0.95f : 0.55f * in, wave, low);
+            double len = Math.min(f0, front) - in0;
+            if (i % 4 == 0 && len > 0) crack(pen, lvl, o.add(Math.cos(a0) * in0, 0, Math.sin(a0) * in0), base, a0, len, 0.05 + (wave ? 0.05 : 0), AMBER, 0.8f * in, i, low);
         }
     }
 
-    private static void arc(Pen pen, Level lvl, Vec3 o, double base, double a0, double a1, double r, double w, int col, float alpha, boolean dark) {
+    private static void arc(Pen pen, Level lvl, Vec3 o, double base, double a0, double a1, double r, double w, int col, float alpha, boolean dark, boolean low) {
         if (r < 0.4) return;
         Vec3 p = floor(lvl, o, base, a0, r), q = floor(lvl, o, base, a1, r);
+        if (low && Math.max(p.y, q.y) > base + 0.6) return; // a pedra seca fica sem sinal
         Vec3 out = new Vec3(Math.cos((a0 + a1) / 2), 0, Math.sin((a0 + a1) / 2));
         if (dark) pen.strip(p, q, out, w * 1.8, DARK, alpha * 0.6f, 0.035);
         pen.strip(p, q, out, w, col, alpha, 0.05);
@@ -239,33 +242,35 @@ public final class Telegraph {
         // Antes da pata: contorno do leque. Depois dela: fissuras acesas que respiram mais rápido até a repetição.
         float k = struck ? Mth.clamp((c.age() - c.contact()) / Math.max(1, c.until() - c.contact()), 0, 1) : 0;
         float breath = struck ? 0.62f + 0.38f * Mth.sin(c.age() * (0.35f + 0.9f * k)) : 0.7f * Mth.clamp(c.age() / 5f, 0, 1);
-        double grow = struck ? 1 : Mth.clamp(c.age() / c.contact(), 0.15, 1);
+        double grow = struck ? 1 : Mth.clamp(c.age() / c.contact(), 0.15, 1), in0 = c.inner();
         for (int i = 0; i < Cue.FAN_RAYS; i++) {
-            double a = Cue.fanAngle(c.yaw(), c.half(), i), len = s.fanFree[i] * grow;
+            double a = Cue.fanAngle(c.yaw(), c.half(), i), len = Math.max(in0, s.fanFree[i] * grow);
             boolean edge = i == 0 || i == Cue.FAN_RAYS - 1;
-            if (struck) crack(pen, lvl, c.origin(), base, a, len, 0.09 + 0.07 * k, k > 0.85f ? AMBER_HOT : AMBER, breath, i * 7);
+            if (struck) crack(pen, lvl, c.origin().add(Math.cos(a) * in0, 0, Math.sin(a) * in0), base, a, len - in0, 0.09 + 0.07 * k, k > 0.85f ? AMBER_HOT : AMBER, breath, i * 7, false);
             else if (edge) {
                 Vec3 from = c.origin(), out = new Vec3(-Math.sin(a), 0, Math.cos(a));
-                for (double t = 0.4; t < len; t += 0.8) {
+                for (double t = Math.max(0.4, in0); t < len; t += 0.8) {
                     if (!c.locked() && (int) (t / 0.8) % 2 == 1) continue;
                     pen.strip(floor(lvl, from, base, a, t), floor(lvl, from, base, a, Math.min(len, t + 0.8)), out, 0.08, AMBER, breath, 0.05);
                 }
             }
             if (i < Cue.FAN_RAYS - 1) { // fecho do leque no alcance real
-                double b = Cue.fanAngle(c.yaw(), c.half(), i + 1), lb = s.fanFree[i + 1] * grow;
+                double b = Cue.fanAngle(c.yaw(), c.half(), i + 1), lb = Math.max(in0, s.fanFree[i + 1] * grow);
                 Vec3 p = floor(lvl, c.origin(), base, a, len), q = floor(lvl, c.origin(), base, b, lb);
                 pen.strip(p, q, new Vec3(Math.cos(a), 0, Math.sin(a)), 0.09, AMBER, breath * 0.9f, 0.05);
+                if (in0 > 0) pen.strip(floor(lvl, c.origin(), base, a, in0), floor(lvl, c.origin(), base, b, in0), new Vec3(Math.cos(a), 0, Math.sin(a)), 0.12, AMBER, breath, 0.05); // daqui para dentro é seguro
             }
         }
     }
 
     /** Fissura: linha quebrada sempre com o mesmo desenho, contorno escuro e miolo claro. */
-    private static void crack(Pen pen, Level lvl, Vec3 o, double base, double a, double len, double w, int col, float alpha, int seed) {
+    private static void crack(Pen pen, Level lvl, Vec3 o, double base, double a, double len, double w, int col, float alpha, int seed, boolean low) {
         Vec3 out = new Vec3(-Math.sin(a), 0, Math.cos(a)), prev = null;
         int n = Math.max(1, (int) (len / 0.7));
         for (int i = 0; i <= n; i++) {
             double t = len * i / n, jag = i == 0 || i == n ? 0 : 0.22 * Math.sin(seed * 1.7 + i * 2.3);
             Vec3 p = floor(lvl, o.add(out.scale(jag)), base, a, t);
+            if (low && p.y > base + 0.6) { prev = null; continue; }
             if (prev != null) {
                 double ww = w * (1.15 - 0.6 * t / Math.max(1, len));
                 pen.strip(prev, p, out, ww * 2, DARK, alpha * 0.7f, 0.03);

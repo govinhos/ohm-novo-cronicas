@@ -88,14 +88,15 @@ class Projeto:
 
     # ---------------------------------------------------------------- animação
     def anim(self, nome, dur, ossos, laco=False):
-        """ossos = {osso: {"rot": [(t, x, y, z), …], "pos": […]}}; giros em graus, posição em unidades com y para cima."""
+        """ossos = {osso: {"rot": [(t, x, y, z), …], "pos": […], "escala": […]}}; giros em graus, posição em unidades com y para
+        cima e x positivo para a ESQUERDA da criatura (o jogo e o Blockbench 4 guardam assim), escala 1 é o tamanho normal."""
         an = {}
         for osso, canais in ossos.items():
             ks = []
             for canal, chaves in canais.items():
                 for t, x, y, z in chaves:
                     assert 0 <= t <= dur + 1e-6, (nome, osso, t)
-                    ks.append({"channel": {"rot": "rotation", "pos": "position"}[canal], "data_points": [{"x": str(x), "y": str(y), "z": str(z)}],
+                    ks.append({"channel": {"rot": "rotation", "pos": "position", "escala": "scale"}[canal], "data_points": [{"x": str(x), "y": str(y), "z": str(z)}],
                                "uuid": self.uid("chave", nome, osso, canal, t), "time": t, "color": -1, "interpolation": "linear" if dur < 0.5 else "catmullrom"})
             an[self.ossos[osso]["uuid"]] = {"name": osso, "type": "bone", "keyframes": ks}
         self.anims.append({"uuid": self.uid("anim", nome), "name": nome, "loop": "loop" if laco else "hold", "override": False, "length": dur,

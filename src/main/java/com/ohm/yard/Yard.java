@@ -75,7 +75,7 @@ public final class Yard {
         public String id() { return name().toLowerCase(java.util.Locale.ROOT); }
     }
 
-    /** Pedido do cliente num inteiro: modo 4 · armadura 2 · ritmo 2 · golpe repetido 3 · arma emprestada 1 · lições 1 · encontro da Arena 14. */
+    /** Pedido do cliente num inteiro: modo 4 · armadura 2 · ritmo 2 · golpe repetido 3 · arma emprestada 1 · lições 1 · encontro da Arena 15. */
     public record Spec(Mode mode, int plate, int pace, int repeat, boolean loan, boolean lessons, int extra) {
         public Spec(Mode mode, int plate, int pace, int repeat, boolean loan, boolean lessons) { this(mode, plate, pace, repeat, loan, lessons, 0); }
         public int pack() { return mode.ordinal() | plate << 4 | pace << 6 | repeat << 8 | (loan ? 1 << 11 : 0) | (lessons ? 1 << 12 : 0) | extra << 13; }
@@ -83,7 +83,7 @@ public final class Yard {
         public static Spec unpack(int v) {
             int m = v & 15;
             return m >= Mode.values().length ? null : new Spec(Mode.values()[m], Math.min(2, v >> 4 & 3), Math.min(2, v >> 6 & 3),
-                    Math.min(5, v >> 8 & 7), (v >> 11 & 1) != 0, (v >> 12 & 1) != 0, v >>> 13 & 0x3FFF);
+                    v >> 8 & 7, (v >> 11 & 1) != 0, (v >> 12 & 1) != 0, v >>> 13 & 0x7FFF);
         }
     }
 
@@ -109,6 +109,9 @@ public final class Yard {
         /** Arena: sala vazia à espera de um encontro, volta da porteira e os últimos cinco contatos (atravessam as repetições). */
         boolean idle;
         int gateBack = -1;
+        /** Salas dos chefes: volta de cada comporta, giro da manivela e espera até ela servir de novo. */
+        final int[] sluiceBack = {-1, -1};
+        int crank, crankBack;
         final java.util.ArrayDeque<String> contacts = new java.util.ArrayDeque<>();
         /** Lição do apoio: passo, abertura dada e ainda não usada, e a última defesa certa. */
         int step;
@@ -272,6 +275,8 @@ public final class Yard {
         s.flame = 1;
         s.over = s.idle = s.opened = s.dodged = false;
         s.gateBack = -1;
+        s.sluiceBack[0] = s.sluiceBack[1] = -1;
+        s.crank = s.crankBack = 0;
         com.ohm.combat.Support.cancel(sp);
         s.flameStage = s.spec.mode == Mode.LANTERN || s.spec.mode == Mode.TRIAL_SHORT;
         sp.removeAllEffects();
@@ -287,6 +292,7 @@ public final class Yard {
         sp.teleportTo(sp.serverLevel(), c.x - 7, c.y, c.z, Set.of(), -90, 0);
         lamp(sp.serverLevel(), c, s.flameStage);
         Arena.gate(sp.serverLevel(), c, s.spec.mode == Mode.ARENA && s.setup().creature() == Arena.Creature.JAVALI);
+        Arena.shut(sp.serverLevel(), c, s.setup().terrain());
         Journey.sync(sp);
         hud(sp, s);
     }

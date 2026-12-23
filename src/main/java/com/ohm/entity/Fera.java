@@ -19,6 +19,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -42,7 +43,7 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
     private static final int AGE = 1023, HELD = 1 << 10;
 
     /** Espera de cada golpe, pelo número dele. */
-    protected final int[] cooldown = new int[6];
+    protected final int[] cooldown = new int[8];
     protected int stateTime, only;
     protected boolean landed, passive;
     protected ServerPlayer prey;
@@ -71,6 +72,10 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
     protected void rested(int attack) {}
     /** Ticks parada depois de um aparo. */
     protected int parried(int attack) { return beat(attack).recover(); }
+    /** Postura que um aparo tira dela. */
+    protected float riposte(int attack) { return 40; }
+    /** Ticks caída com a postura quebrada. */
+    public int breakTicks() { return BREAK_TICKS; }
     /** Quanto o dano muda pelo lado de onde vem e pela abertura. @param front 1 de frente, −1 pelas costas */
     protected float taken(double front) { return exposed() ? 1.6f : 1; }
 
@@ -128,6 +133,12 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
         clock(false);
     }
 
+    /** Pula para outro ponto do estado atual, nos dois lados. */
+    protected void skipTo(int ticks) {
+        stateTime = ticks;
+        clock(false);
+    }
+
     @Override public int sinceWindup() { return state() == ACTIVE ? stateTime + beat(attack()).prep() : stateTime; }
     @Override public void restartWindup() { if (state() == PREP) start(attack()); }
 
@@ -169,7 +180,7 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
                 int wait = state() == STUNNED ? parried(a) : Math.max(12, beat(a).recover());
                 if (stateTime >= wait) { enter(STALK, NONE); rested(a); }
             }
-            case BROKEN -> { if (stateTime >= BREAK_TICKS) { entityData.set(POSTURE, maxPosture() * 0.4f); enter(STALK, NONE); } }
+            case BROKEN -> { if (stateTime >= breakTicks()) { entityData.set(POSTURE, maxPosture() * 0.4f); enter(STALK, NONE); } }
             default -> enter(IDLE, NONE);
         }
     }
@@ -199,6 +210,50 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
         yBodyRot = yHeadRot = yaw;
     }
 
+    /** O corpo acompanha a direção do golpe mesmo parado; o controle padrão deixaria até 75 graus de atraso no cliente. */
+    @Override
+    protected BodyRotationControl createBodyControl() {
+        return new BodyRotationControl(this) {
+            @Override public void clientTick() { Fera.this.yBodyRot = Fera.this.getYRot(); }
+        };
+    }
+
+    // ------------------------------------------------------------------ investida (Dorso e Quebra-Rodas)
+    protected enum Run { ON, WALL, END }
+    private double run, gone;
+    private Vec3 from = Vec3.ZERO;
+
+    /** Mede o trecho livre da investida, com a mesma conta da faixa vermelha. */
+    protected void launch(double reach, double half) {
+        run = Cue.lane(level(), this, position(), Cue.dir(getYRot()), reach, half, heights());
+        gone = 0;
+        from = position();
+    }
+
+    /** Um tick de corrida em linha reta: segue, bateu em alguma coisa ou chegou ao fim. */
+    protected Run charge(double reach, double speed) {
+        gone += position().subtract(from).multiply(1, 0, 1).length();
+        from = position();
+        if (stateTime > 1 && (horizontalCollision || run < reach - 0.01 && gone >= run - getBbWidth() / 2 - 0.1)) {
+            setDeltaMovement(Vec3.ZERO);
+            return Run.WALL;
+        }
+        if (gone >= reach) {
+            setDeltaMovement(getDeltaMovement().multiply(0.2, 1, 0.2));
+            return Run.END;
+        }
+        Vec3 d = Cue.dir(getYRot());
+        setDeltaMovement(d.x * speed, getDeltaMovement().y, d.z * speed);
+        return Run.ON;
+    }
+
+    /** Faixa de uma investida: durante a corrida, só o que ainda falta percorrer. */
+    protected Cue chargeCue(float pt, double reach, double half, int lock, double speed) {
+        float prep = beat(attack()).prep(), age = stateAge(pt) + (state() == ACTIVE ? prep : 0);
+        double done = Math.min(reach, Math.max(0, age - prep) * speed);
+        return new Cue(cueId(), Cue.Kind.RED, age, prep, age >= prep - lock, getYRot(), getPosition(pt), reach - done + 0.8, half, prep + beat(attack()).active());
+    }
+
     /** Contato de um golpe à frente. Cada pessoa é resolvida uma vez, e nada se machuca atrás de uma parede. */
     protected void hit(int a, double cone, double push, double height) {
         double reach = species().reach(a);
@@ -226,7 +281,7 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
         Strikes.feedback(sp, r, this);
         if (r == Strikes.Result.PARRIED) {
             Vigor.restore(sp, 8);
-            addPosture(40);
+            addPosture(riposte(a));
             if (state() != BROKEN) enter(STUNNED, a);
             return true;
         }

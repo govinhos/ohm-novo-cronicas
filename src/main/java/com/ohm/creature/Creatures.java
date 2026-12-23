@@ -78,20 +78,26 @@ public final class Creatures {
                 Blow.of("bico", Blow.Sign.BLUE, 2.0, 8, 60, 20, 4, 12),
                 Blow.of("asa", Blow.Sign.COMMON, 1.1, 5, 44, 16, 4, 14))));
         // Dorso de Cobre, Quebra-Rodas e Último Badalo (021): sinais, faixas e tempos do estudo; dano a 0,4 dele, como nos outros.
+        // 0.10: corpos maiores, um golpe-chave por espécie e tempos diferentes entre si. O contato das investidas é o tempo máximo de corrida.
         // Os movimentos do Blockbench foram desenhados com estes ticks: mudou aqui, o corpo se estica junto.
         put(m, new Species(COPPER, COPPER, 96, 100, 0.2, 26, List.of(), Species.Access.SEEN, List.of(), List.of(
-                Blow.of("sino", Blow.Sign.RING, 8, 11, 130, 32, 10, 30),
-                Blow.of("cinzel", Blow.Sign.FAN, 4.5, 8, 60, 24, 4, 20))));
-        put(m, new Species(WHEEL, WHEEL, 168, 140, 0.21, 34, List.of(0.5f), Species.Access.SEEN, List.of(), List.of(
-                Blow.of("pinca", Blow.Sign.BLUE, 1.5, 9, 50, 22, 4, 18),
-                Blow.of("solta", Blow.Sign.RED, 9, 13, 120, 30, 5, 26),
-                Blow.of("vazante", Blow.Sign.FAN, 6, 10, 110, 26, 4, 22),
-                Blow.of("rebote", Blow.Sign.BLUE, 1.7, 9, 70, 17, 4, 24))));
-        put(m, new Species(BELL, BELL, 198, 150, 0.2, 34, List.of(0.5f), Species.Access.SEEN, List.of(), List.of(
-                Blow.of("contrapeso", Blow.Sign.RED, 10, 12, 100, 28, 6, 22),
-                Blow.of("corda", Blow.Sign.BLUE, 1.8, 10, 50, 21, 4, 22),
-                Blow.of("dobre", Blow.Sign.RING, 8, 12, 150, 30, 10, 18),
-                Blow.of("partida", Blow.Sign.RED, 10, 12, 110, 22, 6, 28))));
+                Blow.of("sino", Blow.Sign.RING, 9.5, 11, 150, 34, 11, 30),
+                Blow.of("cinzel", Blow.Sign.FAN, 5.5, 8, 60, 22, 4, 20),
+                Blow.of("bola", Blow.Sign.RED, 18, 11, 190, 32, 26, 24),
+                Blow.of("ricochete", Blow.Sign.RED, 18, 11, 0, 17, 26, 24))));
+        put(m, new Species(WHEEL, WHEEL, 168, 160, 0.27, 34, List.of(0.5f), Species.Access.SEEN, List.of(), List.of(
+                Blow.of("pinca", Blow.Sign.BLUE, 2.6, 9, 60, 22, 4, 18),
+                Blow.of("solta", Blow.Sign.RED, 14, 12, 150, 34, 27, 20),
+                Blow.of("vazante", Blow.Sign.FAN, 9, 10, 110, 26, 5, 22),
+                Blow.of("rebote", Blow.Sign.BLUE, 3.2, 10, 0, 31, 4, 24),
+                Blow.of("arrancada", Blow.Sign.RED, 21, 14, 170, 36, 34, 26),
+                Blow.of("cheia", Blow.Sign.RING, 20, 11, 260, 44, 16, 26))));
+        put(m, new Species(BELL, BELL, 220, 150, 0.26, 34, List.of(0.5f), Species.Access.SEEN, List.of(), List.of(
+                Blow.of("contrapeso", Blow.Sign.FAN, 10, 12, 110, 32, 10, 24),
+                Blow.of("corda", Blow.Sign.BLUE, 3, 10, 60, 23, 4, 22),
+                Blow.of("dobre", Blow.Sign.RING, 16, 11, 220, 32, 13, 12),
+                Blow.of("partida", Blow.Sign.RED, 12, 12, 130, 24, 6, 28),
+                Blow.of("badalada", Blow.Sign.RING, 5.4, 13, 90, 20, 5, 20))));
         return Map.copyOf(m);
     }
 

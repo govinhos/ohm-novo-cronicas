@@ -1,15 +1,15 @@
 {
   "vida": 168,
-  "postura": 140,
-  "velocidade": 0.21,
+  "postura": 160,
+  "velocidade": 0.27,
   "territorio": 34,
-  "fases": [
-    0.5
-  ],
+  "fases": [0.5],
   "golpes": {
-    "pinca": { "dano": 9.0, "alcance": 1.5, "espera": 50, "preparo": [22], "recuperacao": [18] },
-    "solta": { "dano": 13.0, "alcance": 9.0, "espera": 120, "preparo": [30], "recuperacao": [26] },
-    "vazante": { "dano": 10.0, "alcance": 6.0, "espera": 110, "preparo": [26], "recuperacao": [22] },
-    "rebote": { "dano": 9.0, "alcance": 1.7, "espera": 70, "preparo": [17], "recuperacao": [24] }
+    "pinca": { "dano": 9, "alcance": 2.6, "espera": 60, "preparo": [22], "recuperacao": [18] },
+    "solta": { "dano": 12, "alcance": 14, "espera": 150, "preparo": [34], "recuperacao": [20] },
+    "vazante": { "dano": 10, "alcance": 9, "espera": 110, "preparo": [26], "recuperacao": [22] },
+    "rebote": { "dano": 10, "alcance": 3.2, "espera": 0, "preparo": [31], "recuperacao": [24] },
+    "arrancada": { "dano": 14, "alcance": 21, "espera": 170, "preparo": [36], "recuperacao": [26] },
+    "cheia": { "dano": 11, "alcance": 20, "espera": 260, "preparo": [44], "recuperacao": [26] }
   }
 }

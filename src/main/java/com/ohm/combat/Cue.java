@@ -19,8 +19,17 @@ import net.minecraft.world.phys.Vec3;
  * @param reach   alcance real a partir de {@code origin}, antes de cortar nos obstáculos
  * @param half    meia largura do golpe (faixa) ou meia abertura em graus (leque)
  * @param until   tick em que o sinal some
+ * @param inner   raio seguro no meio do anel ou do leque: o golpe só começa depois dele (0: pega desde o centro)
+ * @param low     a onda corre rente ao chão: quem está um bloco acima não é alcançado, e o desenho não sobe na pedra
  */
-public record Cue(int id, Kind kind, float age, float contact, boolean locked, float yaw, Vec3 origin, double reach, double half, float until) {
+public record Cue(int id, Kind kind, float age, float contact, boolean locked, float yaw, Vec3 origin, double reach, double half, float until, double inner, boolean low) {
+    /** Altura acima do pé do atacante em que a onda rente ao chão já não pega. */
+    public static final double DRY = 0.9;
+
+    public Cue(int id, Kind kind, float age, float contact, boolean locked, float yaw, Vec3 origin, double reach, double half, float until) {
+        this(id, kind, age, contact, locked, yaw, origin, reach, half, until, 0, false);
+    }
+
     /** Aparar, sair da linha, abrigar-se do anel, sair do leque. */
     public enum Kind { BLUE, RED, AMBER_RING, AMBER_FAN }
 

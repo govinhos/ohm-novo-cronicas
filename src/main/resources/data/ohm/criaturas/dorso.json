@@ -4,7 +4,9 @@
   "velocidade": 0.2,
   "territorio": 26,
   "golpes": {
-    "sino": { "dano": 11.0, "alcance": 8.0, "espera": 130, "preparo": [32], "recuperacao": [30] },
-    "cinzel": { "dano": 8.0, "alcance": 4.5, "espera": 60, "preparo": [24], "recuperacao": [20] }
+    "sino": { "dano": 11, "alcance": 9.5, "espera": 150, "preparo": [34], "recuperacao": [30] },
+    "cinzel": { "dano": 8, "alcance": 5.5, "espera": 60, "preparo": [22], "recuperacao": [20] },
+    "bola": { "dano": 11, "alcance": 18, "espera": 190, "preparo": [32], "recuperacao": [24] },
+    "ricochete": { "dano": 11, "alcance": 18, "espera": 0, "preparo": [17], "recuperacao": [24] }
   }
 }

@@ -1,5 +1,6 @@
 package com.ohm.client.render;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.ohm.OhmMod;
 import com.ohm.client.render.bb.BadaloMalha;
 import com.ohm.client.render.bb.CabraMalha;
@@ -37,12 +38,12 @@ final class Bichos {
     }
 
     static void renderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(OhmEntities.DORSO.get(), c -> new Grande<>(c, DORSO, 1.4f, new ColossoModel.Moves(
-                DorsoMalha.RESPIRA, DorsoMalha.ANDA, DorsoMalha.QUEBRADA, DorsoMalha.MORTE, 2.2f, DorsoMalha.SINO_DE_MINA, DorsoMalha.CINZEL)));
-        event.registerEntityRenderer(OhmEntities.RODA.get(), c -> new Grande<>(c, RODA, 2.2f, new ColossoModel.Moves(
-                RodaMalha.RESPIRA, RodaMalha.ANDA, RodaMalha.QUEBRADA, RodaMalha.MORTE, 2f, RodaMalha.PINCA, RodaMalha.RODA_SOLTA, RodaMalha.VAZANTE, RodaMalha.REBOTE)));
-        event.registerEntityRenderer(OhmEntities.BADALO.get(), c -> new Grande<>(c, BADALO, 2.2f, new ColossoModel.Moves(
-                BadaloMalha.RESPIRA, BadaloMalha.ANDA, BadaloMalha.QUEBRADA, BadaloMalha.MORTE, 1.8f, BadaloMalha.CONTRAPESO, BadaloMalha.CORDA_TENSA, BadaloMalha.DOBRE, BadaloMalha.CORDA_PARTIDA)));
+        event.registerEntityRenderer(OhmEntities.DORSO.get(), c -> new Grande<>(c, DORSO, 1.9f, new ColossoModel.Moves(
+                DorsoMalha.RESPIRA, DorsoMalha.ANDA, DorsoMalha.QUEBRADA, DorsoMalha.VIRADO, DorsoMalha.MORTE, 4f, DorsoMalha.SINO_DE_MINA, DorsoMalha.CINZEL, DorsoMalha.BOLA, DorsoMalha.RICOCHETE)));
+        event.registerEntityRenderer(OhmEntities.RODA.get(), c -> new Grande<>(c, RODA, 4.4f, new ColossoModel.Moves(
+                RodaMalha.RESPIRA, RodaMalha.ANDA, RodaMalha.QUEBRADA, RodaMalha.EXPOSTO, RodaMalha.MORTE, 2.3f, RodaMalha.PINCA, RodaMalha.RODA_SOLTA, RodaMalha.VAZANTE, RodaMalha.REBOTE, RodaMalha.ARRANCADA, RodaMalha.CHEIA)));
+        event.registerEntityRenderer(OhmEntities.BADALO.get(), c -> new Grande<>(c, BADALO, 4.6f, new ColossoModel.Moves(
+                BadaloMalha.RESPIRA, BadaloMalha.ANDA, BadaloMalha.QUEBRADA, BadaloMalha.QUEBRADA, BadaloMalha.MORTE, 1.1f, BadaloMalha.CONTRAPESO, BadaloMalha.CORDA_TENSA, BadaloMalha.DOBRE, BadaloMalha.CORDA_PARTIDA, BadaloMalha.BADALADA)));
         event.registerEntityRenderer(OhmEntities.MULA.get(), c -> new Calmo(c, MULA, MulaMalha.RESPIRA, MulaMalha.ANDA));
         event.registerEntityRenderer(OhmEntities.CABRA.get(), c -> new Calmo(c, CABRA, CabraMalha.RESPIRA, CabraMalha.ANDA));
         event.registerEntityRenderer(OhmEntities.CERVO.get(), c -> new Calmo(c, CERVO, CervoMalha.RESPIRA, CervoMalha.ANDA));
@@ -56,6 +57,7 @@ final class Bichos {
             skin = skin(l);
         }
         @Override public ResourceLocation getTextureLocation(T e) { return skin; }
+        @Override protected void scale(T e, PoseStack pose, float pt) { pose.scale(e.size(), e.size(), e.size()); }
         @Override protected float getFlipDegrees(T e) { return 0; }
         @Override protected boolean shouldShowName(T e) { return false; }
     }

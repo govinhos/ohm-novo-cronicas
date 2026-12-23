@@ -14,6 +14,7 @@ import com.ohm.campaign.Layout;
 import com.ohm.creature.Bestiary;
 import com.ohm.creature.Creatures;
 import com.ohm.creature.Species;
+import com.ohm.entity.Badalo;
 import com.ohm.entity.Colosso;
 import com.ohm.entity.Devorador;
 import com.ohm.entity.Garca;
@@ -32,6 +33,8 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Block;
@@ -65,35 +68,38 @@ public final class Arena {
         Creature(int max, String profile) { this.max = max; this.profile = profile; }
         /** Perfil da espécie (0.9.2): golpes que se repetem, fases e acesso saem dele. Nulo no boneco e nos animais mansos, que não lutam. */
         public Species species() { return profile == null ? null : Creatures.of(profile); }
-        public int attacks() { return profile == null ? 0 : Math.min(5, species().blows().size()); } // o pedido leva até 5
+        public int attacks() { return profile == null ? 0 : Math.min(7, species().blows().size()); } // o pedido leva até 7
         public int phases() { return profile == null ? 1 : species().phases(); }
         public String id() { return name().toLowerCase(Locale.ROOT); }
+        /** Sala com o que a luta dela pede; nula para quem luta em qualquer uma. */
+        public Terrain home() { return this == RODA ? Terrain.ACUDE : this == BADALO ? Terrain.CAMPANARIO : null; }
     }
 
     /** Prevista na orientação 021, ainda sem corpo: o painel mostra o nome e diz que está em preparo. */
     public static final String[] FUTURE = {"eco"};
 
     public enum Terrain {
-        PATIO(18, 18), PISO(16, 16), GALERIA(20, 16);
-        public final int hx, hz;
-        Terrain(int hx, int hz) { this.hx = hx; this.hz = hz; }
+        PATIO(18, 18, 9), PISO(16, 16, 9), GALERIA(20, 16, 9), ACUDE(24, 20, 14), CAMPANARIO(24, 24, 20);
+        /** Meias medidas do piso e altura livre. */
+        public final int hx, hz, tall;
+        Terrain(int hx, int hz, int tall) { this.hx = hx; this.hz = hz; this.tall = tall; }
         public String id() { return name().toLowerCase(Locale.ROOT); }
         int z() { return ordinal() * 96; }
     }
 
-    /** Escolhas do encontro em 14 bits: espécie 3 (mais o bit 13) · quantidade 2 · terreno 2 · fase 2 · passivo 1 · imune 1 · postura 2. */
+    /** Escolhas do encontro em 15 bits: espécie 3 (mais o bit 13) · quantidade 2 · terreno 2 (mais o bit 14) · fase 2 · passivo 1 · imune 1 · postura 2. */
     public record Setup(Creature creature, int count, Terrain terrain, int phase, boolean passive, boolean immune, int posture) {
         public static final Setup FIRST = new Setup(Creature.SILEX, 1, Terrain.PATIO, 0, false, false, 0);
 
         public int pack() {
-            return creature.ordinal() & 7 | (creature.ordinal() >> 3) << 13 | count - 1 << 3 | terrain.ordinal() << 5 | phase << 7 | (passive ? 1 << 9 : 0) | (immune ? 1 << 10 : 0) | posture << 11;
+            return creature.ordinal() & 7 | (creature.ordinal() >> 3) << 13 | count - 1 << 3 | (terrain.ordinal() & 3) << 5 | (terrain.ordinal() >> 2) << 14 | phase << 7 | (passive ? 1 << 9 : 0) | (immune ? 1 << 10 : 0) | posture << 11;
         }
 
         /** Valor de fora: nada inválido passa, e o que não combina com a espécie volta ao padrão dela. */
         public static Setup unpack(int v) {
             Creature[] cs = Creature.values();
             Terrain[] ts = Terrain.values();
-            int c = v & 7 | (v >> 13 & 1) << 3, t = v >> 5 & 3;
+            int c = v & 7 | (v >> 13 & 1) << 3, t = v >> 5 & 3 | (v >> 14 & 1) << 2;
             if (c >= cs.length || t >= ts.length) return null;
             return new Setup(cs[c], (v >> 3 & 3) + 1, ts[t], v >> 7 & 3, (v >> 9 & 1) != 0, (v >> 10 & 1) != 0, Math.min(2, v >> 11 & 3)).fit();
         }
@@ -102,6 +108,7 @@ public final class Arena {
             int n = Math.max(1, Math.min(creature.max, count)), f = phase > creature.phases() || creature.phases() == 1 ? 0 : phase;
             // O pulso do Devorador precisa de pedra para se abrigar; o piso seco não tem nenhuma.
             Terrain t = creature == Creature.DEVORADOR && terrain == Terrain.PISO ? Terrain.PATIO : terrain;
+            if (creature.home() != null && t.tall < creature.home().tall) t = creature.home(); // o colosso não cabe sob o teto
             return new Setup(creature, n, t, f, passive, immune, posture);
         }
 
@@ -184,7 +191,7 @@ public final class Arena {
                 }
                 case DORSO, RODA, BADALO -> {
                     EntityType<? extends Colosso> t = a.creature == Creature.DORSO ? OhmEntities.DORSO.get() : a.creature == Creature.RODA ? OhmEntities.RODA.get() : OhmEntities.BADALO.get();
-                    Colosso k = Yard.<Colosso>foe(s, t.create(lvl), x, z);
+                    Colosso k = Yard.<Colosso>foe(s, t.create(lvl), a.creature.home() == null ? x : 12, z);
                     if (k == null) return;
                     k.asTrial(hit, a.passive, a.phase);
                     k.postureRegen(regen);
@@ -212,7 +219,10 @@ public final class Arena {
     static boolean finished(Yard.Session s, boolean alive) {
         Setup a = s.setup();
         if (a.creature.species() == null) return false;
-        if (!alive) return true;
+        if (!alive) { // a queda do colosso é parte da luta: espera ela terminar
+            for (LivingEntity f : s.foes) if (f instanceof Colosso && !f.isRemoved()) return false;
+            return true;
+        }
         if (a.phase == 0 || a.phase >= a.creature.phases()) return false;
         LivingEntity f = s.foes.get(0);
         return f instanceof Devorador d ? d.getHealth() < d.turnAt(a.phase) : f instanceof Colosso k && k.getHealth() < k.turnAt(a.phase);
@@ -253,7 +263,60 @@ public final class Arena {
         return broke;
     }
 
+    // ------------------------------------------------------------------ comportas e manivela
+    private static final int SLUICE_HALF = 3, SLUICE_TALL = 6, SLUICE_BACK = 420, CRANK_TURN = 40, CRANK_BACK = 300;
+
+    /** Ergue ou retira um painel de comporta do Açude; a água represada fica parada atrás dele. */
+    private static void sluice(ServerLevel lvl, Vec3 c, int k, boolean closed) {
+        int cx = (int) Math.floor(c.x), z = (int) Math.floor(c.z) + (k == 0 ? -1 : 1) * (Terrain.ACUDE.hz + 1);
+        for (int dx = -SLUICE_HALF; dx <= SLUICE_HALF; dx++) for (int y = 0; y < SLUICE_TALL; y++)
+            put(lvl, cx + dx, Layout.GROUND + y, z, (!closed ? Blocks.BARRIER : (y & 1) == 0 ? Blocks.WAXED_CUT_COPPER : Blocks.WAXED_OXIDIZED_CUT_COPPER).defaultBlockState());
+    }
+
+    /** Começo do encontro: as duas comportas fechadas. */
+    static void shut(ServerLevel lvl, Vec3 c, Terrain t) { if (t == Terrain.ACUDE) for (int k = 0; k < 2; k++) sluice(lvl, c, k, true); }
+
+    /** Uma investida bateu: se foi numa comporta fechada da própria sala, a água sai. */
+    public static boolean sluice(ServerLevel lvl, LivingEntity by) {
+        Yard.Session s = Yard.hosting(by);
+        if (s == null || s.setup().terrain() != Terrain.ACUDE) return false;
+        Vec3 c = s.centre();
+        for (int k = 0; k < 2; k++) {
+            double z = c.z + (k == 0 ? -1 : 1) * (Terrain.ACUDE.hz + 1);
+            if (s.sluiceBack[k] >= 0 || Math.abs(by.getZ() - z) > by.getBbWidth() / 2 + 2 || Math.abs(by.getX() - c.x) > SLUICE_HALF + by.getBbWidth() / 2) continue;
+            sluice(lvl, c, k, false);
+            s.sluiceBack[k] = s.clock + SLUICE_BACK;
+            return true;
+        }
+        return false;
+    }
+
+    private static void rooms(ServerLevel lvl, Yard.Session s) {
+        Vec3 c = s.centre();
+        if (s.setup().terrain() == Terrain.ACUDE) for (int k = 0; k < 2; k++) {
+            if (s.sluiceBack[k] < 0) continue;
+            int in = k == 0 ? 1 : -1;
+            if (s.clock % 2 == 0 && s.sluiceBack[k] - s.clock > SLUICE_BACK - 124) // a corrente dura o que dura a abertura
+                lvl.sendParticles(ParticleTypes.SPLASH, c.x, c.y + 2, c.z - in * (Terrain.ACUDE.hz - 2.0), 60, 1.8, 1.4, 1.6, 0.3);
+            if (s.clock >= s.sluiceBack[k]) { s.sluiceBack[k] = -1; sluice(lvl, c, k, true); }
+        }
+        if (s.setup().terrain() != Terrain.CAMPANARIO || s.foes.isEmpty() || !(s.foes.get(0) instanceof Badalo b)) return;
+        if (s.crankBack > 0) { s.crankBack--; return; }
+        // Ficar junto da manivela a gira: não pede tecla, então funciona com qualquer arma na mão.
+        Vec3 at = crank(c);
+        boolean near = !lvl.getEntitiesOfClass(ServerPlayer.class, AABB.ofSize(at, 4, 4, 4), p -> !p.isSpectator()).isEmpty();
+        if (!near) { s.crank = Math.max(0, s.crank - 1); if (s.clock % 12 == 0) lvl.sendParticles(ParticleTypes.WAX_ON, at.x, at.y + 0.6, at.z, 4, 0.3, 0.4, 0.3, 0.3); return; }
+        if (++s.crank % 8 == 0) lvl.playSound(null, BlockPos.containing(at), SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 1.5f, 0.6f + s.crank * 0.02f);
+        if (s.crank < CRANK_TURN) return;
+        s.crank = 0;
+        s.crankBack = CRANK_BACK;
+        b.haul();
+    }
+
+    private static Vec3 crank(Vec3 c) { return c.add(0, 1, -(Terrain.CAMPANARIO.hz - 1.0)); }
+
     static void tick(ServerLevel lvl, Yard.Session s) {
+        rooms(lvl, s);
         if (s.gateBack < 0 || s.clock < s.gateBack) return;
         int gx = (int) Math.floor(s.centre().x) + GATE_X, gz = (int) Math.floor(s.centre().z);
         AABB box = new AABB(gx, Layout.GROUND, gz - 3, gx + 1, Layout.GROUND + 2, gz + 4);
@@ -270,7 +333,7 @@ public final class Arena {
 
     /** Monta a sala uma vez por lugar. A marca sob o centro é posta por último: sala pela metade se refaz. */
     static void room(ServerLevel lvl, Vec3 c, Terrain t) {
-        int cx = (int) Math.floor(c.x), cz = (int) Math.floor(c.z), g = Layout.GROUND - 1, h = 9, hx = t.hx + 1, hz = t.hz + 1;
+        int cx = (int) Math.floor(c.x), cz = (int) Math.floor(c.z), g = Layout.GROUND - 1, h = t.tall, hx = t.hx + 1, hz = t.hz + 1;
         if (lvl.getBlockState(new BlockPos(cx, g - 1, cz)).is(READY)) return;
         for (int x = cx - hx - 3 >> 4; x <= cx + hx >> 4; x++) for (int z = cz - hz >> 4; z <= cz + hz >> 4; z++) lvl.getChunk(x, z);
         w = lvl;
@@ -280,15 +343,17 @@ public final class Arena {
             set(x, g - 1, z, Blocks.DEEPSLATE);
             set(x, g, z, floor(t, dx, dz));
             for (int k = 1; k <= h; k++) set(x, g + k, z, !wall ? Blocks.AIR : k == 1 || k == h ? Blocks.POLISHED_DEEPSLATE : (dx + dz) % 6 == 0 ? Blocks.DARK_OAK_LOG
-                    : t == Terrain.GALERIA ? Blocks.TUFF_BRICKS : t == Terrain.PISO ? Blocks.STRIPPED_SPRUCE_LOG : Blocks.BLUE_TERRACOTTA);
+                    : t == Terrain.GALERIA ? Blocks.TUFF_BRICKS : t == Terrain.PISO ? Blocks.STRIPPED_SPRUCE_LOG : t == Terrain.ACUDE ? Blocks.MOSSY_STONE_BRICKS : t == Terrain.CAMPANARIO ? Blocks.STONE_BRICKS : Blocks.BLUE_TERRACOTTA);
             set(x, g + h + 1, z, dx % 6 == 0 || dz % 6 == 0 ? Blocks.DARK_OAK_PLANKS : Blocks.DEEPSLATE_TILES);
             if (!wall && dx % 6 == 0 && dz % 6 == 0) {
                 set(x, g + h, z, Blocks.LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true));
-                set(x, g + 4, z, Blocks.LIGHT.defaultBlockState().setValue(BlockStateProperties.LEVEL, 13));
+                for (int k = 4; k < h; k += 7) set(x, g + k, z, Blocks.LIGHT.defaultBlockState().setValue(BlockStateProperties.LEVEL, 13));
             }
         }
         if (t == Terrain.PATIO) for (int sx = -1; sx <= 1; sx += 2) for (int sz = -1; sz <= 1; sz += 2) pillar(cx + sx * 9, g, cz + sz * 9, 5, Blocks.POLISHED_DEEPSLATE);
         if (t == Terrain.GALERIA) gallery(cx, cz, g, h);
+        if (t == Terrain.ACUDE) weir(cx, cz, g);
+        if (t == Terrain.CAMPANARIO) belfry(c, cx, cz, g);
         door(cx - hx, cz, g);
         set(cx, g - 1, cz, READY);
         w = null;
@@ -302,12 +367,37 @@ public final class Arena {
             case PATIO -> Math.abs(r - 9) < 0.5 ? Blocks.CUT_COPPER : worn ? Blocks.CRACKED_DEEPSLATE_TILES : Blocks.DEEPSLATE_TILES;
             // Linhas de distância a 3, 6 e 9 blocos do centro, sobre areia batida.
             case PISO -> Math.abs(r - 3) < 0.5 || Math.abs(r - 6) < 0.5 ? Blocks.CUT_COPPER : Math.abs(r - 9) < 0.5 ? Blocks.CUT_SANDSTONE : worn ? Blocks.COARSE_DIRT : Blocks.PACKED_MUD;
+            case ACUDE -> worn ? Blocks.PRISMARINE : (dx + dz & 7) == 0 ? Blocks.MOSSY_COBBLESTONE : Blocks.PRISMARINE_BRICKS;
+            case CAMPANARIO -> Math.abs(r - 6) < 0.5 || Math.abs(r - 16) < 0.5 ? Blocks.CUT_COPPER : worn ? Blocks.CRACKED_STONE_BRICKS : Blocks.POLISHED_ANDESITE;
             case GALERIA -> worn ? Blocks.CRACKED_STONE_BRICKS : (dx + dz & 7) == 0 ? Blocks.COBBLESTONE : Blocks.STONE_BRICKS;
         };
     }
 
     private static void pillar(int x, int g, int z, int h, Block b) {
         for (int dx = 0; dx < 2; dx++) for (int dz = 0; dz < 2; dz++) for (int k = 1; k <= h; k++) set(x + dx, g + k, z + dz, k == 5 && h == 5 ? Blocks.CHISELED_DEEPSLATE : b);
+    }
+
+    /** Açude: quatro pedras secas, onde a cheia não chega, e a água represada atrás das duas comportas. */
+    private static void weir(int cx, int cz, int g) {
+        for (int sx = -1; sx <= 1; sx += 2) for (int sz = -1; sz <= 1; sz += 2) for (int dx = -2; dx <= 1; dx++) for (int dz = -2; dz <= 1; dz++)
+            set(cx + sx * 13 + dx, g + 1, cz + sz * 9 + dz, Blocks.MOSSY_COBBLESTONE);
+        for (int s = -1; s <= 1; s += 2) for (int dx = -SLUICE_HALF - 1; dx <= SLUICE_HALF + 1; dx++) for (int y = 0; y <= SLUICE_TALL + 1; y++) {
+            boolean edge = Math.abs(dx) > SLUICE_HALF || y == 0 || y > SLUICE_TALL;
+            int z = cz + s * (Terrain.ACUDE.hz + 1);
+            set(cx + dx, g + y, z + s * 2, Blocks.DEEPSLATE_TILES);
+            set(cx + dx, g + y, z, edge ? Blocks.CUT_COPPER : Blocks.WAXED_CUT_COPPER);
+            set(cx + dx, g + y, z + s, edge ? Blocks.DEEPSLATE_TILES : Blocks.WATER);
+        }
+    }
+
+    /** Campanário: dois pilares que fazem sombra à onda e, ao norte, a manivela que puxa a corda do sino. */
+    private static void belfry(Vec3 c, int cx, int cz, int g) {
+        for (int s = -1; s <= 1; s += 2) for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) for (int k = 1; k <= 7; k++)
+            set(cx + dx, g + k, cz + s * 12 + dz, k == 7 ? Blocks.CHISELED_STONE_BRICKS : Blocks.STONE_BRICKS);
+        BlockPos m = BlockPos.containing(crank(c));
+        set(m.getX(), g + 1, m.getZ(), Blocks.CUT_COPPER);
+        set(m.getX(), g + 2, m.getZ(), Blocks.GRINDSTONE);
+        for (int k = 3; k < Terrain.CAMPANARIO.tall; k++) set(m.getX(), g + k, m.getZ(), Blocks.CHAIN);
     }
 
     /** Dois pilares até o teto e uma varanda de pedra ao norte, dois blocos acima, com escada nas duas pontas. */
@@ -356,7 +446,7 @@ public final class Arena {
                 .then(Commands.literal("invocar").then(Commands.argument("criatura", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(species, b))
                         .executes(c -> summon(c, 1))
                         .then(Commands.argument("quantidade", IntegerArgumentType.integer(1, 3)).executes(c -> summon(c, IntegerArgumentType.getInteger(c, "quantidade"))))))
-                .then(Commands.literal("golpe").then(Commands.argument("numero", IntegerArgumentType.integer(0, 5)).executes(c -> {
+                .then(Commands.literal("golpe").then(Commands.argument("numero", IntegerArgumentType.integer(0, 7)).executes(c -> {
                     int n = IntegerArgumentType.getInteger(c, "numero");
                     return change(c, s -> new Yard.Spec(s.mode(), s.plate(), s.pace(), n, s.loan(), s.lessons(), s.extra()));
                 })))

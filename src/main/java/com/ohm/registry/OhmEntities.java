@@ -55,13 +55,13 @@ public final class OhmEntities {
 
     /** 0.9.10: um hostil e dois chefes da orientação 021, só na Arena do Criador. */
     public static final DeferredHolder<EntityType<?>, EntityType<com.ohm.entity.Dorso>> DORSO = TYPES.register("dorso_cobre",
-            () -> EntityType.Builder.of(com.ohm.entity.Dorso::new, MobCategory.MONSTER).sized(2.2f, 1.5f).clientTrackingRange(12)
+            () -> EntityType.Builder.of(com.ohm.entity.Dorso::new, MobCategory.MONSTER).sized(2.9f, 2.0f).clientTrackingRange(12)
                     .noSave().noSummon().build("dorso_cobre"));
     public static final DeferredHolder<EntityType<?>, EntityType<com.ohm.entity.QuebraRodas>> RODA = TYPES.register("quebra_rodas",
-            () -> EntityType.Builder.of(com.ohm.entity.QuebraRodas::new, MobCategory.MONSTER).sized(3.4f, 2.4f).clientTrackingRange(12)
+            () -> EntityType.Builder.of(com.ohm.entity.QuebraRodas::new, MobCategory.MONSTER).sized(5.6f, 4.4f).clientTrackingRange(14)
                     .noSave().noSummon().build("quebra_rodas"));
     public static final DeferredHolder<EntityType<?>, EntityType<com.ohm.entity.Badalo>> BADALO = TYPES.register("ultimo_badalo",
-            () -> EntityType.Builder.of(com.ohm.entity.Badalo::new, MobCategory.MONSTER).sized(3.0f, 5.6f).clientTrackingRange(12)
+            () -> EntityType.Builder.of(com.ohm.entity.Badalo::new, MobCategory.MONSTER).sized(6.4f, 11f).clientTrackingRange(14)
                     .noSave().noSummon().build("ultimo_badalo"));
     /** 0.9.10: animais das estradas (019). O vínculo de montaria continua só com a Bruma. */
     public static final DeferredHolder<EntityType<?>, EntityType<Manso>> MULA = TYPES.register("mula_merrow",
