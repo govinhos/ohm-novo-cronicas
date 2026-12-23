@@ -114,6 +114,7 @@ public final class Strikes {
         com.ohm.progress.Progress.defended(p, attacker, r);
         com.ohm.progress.Arts.defended(p, r);
         com.ohm.yard.Report.defended(p, r);
+        if (r == Result.PARRIED || r == Result.PERFECT_DODGE || r == Result.BLOCKED) com.ohm.equip.Spoils.fought(attacker, p); // 0.10.0: quem defende participou
         if (r == Result.PARRIED) Counter.parried(p);
         if (r == Result.PARRIED || r == Result.PERFECT_DODGE) Support.open(p, attacker); // 0.8.0: a defesa certa abre o golpe de apoio
         ServerLevel sl = p.serverLevel();

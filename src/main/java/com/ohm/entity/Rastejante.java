@@ -444,7 +444,24 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
         if (fleeTime % 14 == 0) playSound(OhmSounds.CRAWLER_STEP.get(), 0.9f, 1.4f);
     }
 
+    private BlockPos lured;
+    private int lureLeft;
+
+    /** Isca sonora: quem ainda não notou ninguém vai até o ponto e fica lá enquanto ela bate. */
+    public void lure(BlockPos at, int ticks) {
+        if (held || passive || calm || young || blocker || trial || prologue() || state() != IDLE && !(state() == HOME && lured != null)) return;
+        lured = at;
+        lureLeft = ticks;
+        if (state() == IDLE) enter(HOME, NONE);
+    }
+
     private void goingHome() {
+        if (lured != null) {
+            if (--lureLeft <= 0) { lured = null; getNavigation().stop(); enter(IDLE, NONE); return; }
+            if (distanceToSqr(Vec3.atCenterOf(lured)) <= 6) { getNavigation().stop(); getLookControl().setLookAt(Vec3.atCenterOf(lured)); }
+            else if (tickCount % 10 == 0) getNavigation().moveTo(lured.getX() + 0.5, lured.getY(), lured.getZ() + 0.5, 1.1);
+            return;
+        }
         if (home == null) { enter(IDLE, NONE); return; }
         if (distanceToSqr(Vec3.atCenterOf(home)) > 4) {
             if (tickCount % 20 == 0) getNavigation().moveTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5, 1.1);
@@ -685,6 +702,7 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
             if (arm != null) posture = arm.posture();
             if (source.getDirectEntity() == le && le instanceof ServerPlayer sp && !calm && !passive) {
                 prey = sp;
+                lured = null;
                 if (state() == IDLE || state() == HOME) enter(STALK, NONE);
             }
         }
@@ -786,14 +804,6 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
     public void knockback(double strength, double x, double z) {
         if (state() == ACTIVE && attack() == CHARGE) return; // investida não é interrompida
         super.knockback(strength, x, z);
-    }
-
-    @Override
-    protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean recent) {
-        super.dropCustomDeathLoot(level, source, recent);
-        spawnAtLocation(new ItemStack(OhmItems.FLINT_PLATE.get(), 1 + random.nextInt(3)));
-        if (random.nextFloat() < 0.35f) spawnAtLocation(new ItemStack(OhmItems.SENSORY_CRYSTAL.get()));
-        if (random.nextFloat() < 0.25f) spawnAtLocation(new ItemStack(OhmItems.VIBRATIONAL_MEMBRANE.get()));
     }
 
     @Override

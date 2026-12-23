@@ -271,6 +271,7 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
         getNavigation().stop();
         setDeltaMovement(Vec3.ZERO);
         level().playSound(null, blockPosition(), OhmSounds.POSTURE_BREAK.get(), SoundSource.HOSTILE, 1.6f, 1.0f);
+        getPersistentData().putBoolean(com.ohm.equip.Spoils.BROKE, true);
         enter(BROKEN, NONE);
     }
 

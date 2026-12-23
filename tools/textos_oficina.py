@@ -1,0 +1,36 @@
+# Oficina (orientação 024, 03-Oficina): materiais, receitas, encaixes, traje e a primeira saída.
+L.update({
+ # ---------------------------------------------------------------- materiais
+ "item.ohm.presa_javali": "Presa de Javali do Sulco", "item.ohm.pena_garca": "Pena de Garça-foice", "item.ohm.lasca_bico": "Lasca de bico",
+ "item.ohm.placa_cobre": "Placa de cobre", "item.ohm.fragmento_eco": "Fragmento de eco", "item.ohm.eixo_acude": "Eixo do Açude",
+ "item.ohm.bronze_afinado": "Bronze afinado", "item.ohm.sola_abafada": "Sola abafada", "item.ohm.gancho_raizes": "Gancho de raízes",
+ "item.ohm.isca_sonora": "Isca sonora",
+ "ohm.item.presa_javali": "Dura e curva. Serve de gancho ou de serrilha.",
+ "ohm.item.pena_garca": "Achada no ninho, sem luta. Por enquanto só se guarda.",
+ "ohm.item.lasca_bico": "Só se solta quando a postura da Garça quebra.",
+ "ohm.item.placa_cobre": "Escama de Dorso de Cobre, já batida.",
+ "ohm.item.fragmento_eco": "Do Devorador que volta. Não é parte do Núcleo.",
+ "ohm.item.eixo_acude": "Peça única. Volta inteira se o encaixe for desfeito.",
+ "ohm.item.bronze_afinado": "Peça única. Com ela na bolsa, a forja sabe fazer réplicas.",
+ "ohm.item.flint_plate": "Casca de Rastejante. A forja compra o trabalho com ela.",
+ "ohm.item.sensory_crystal": "Ainda vibra de leve.",
+ "ohm.item.vibrational_membrane": "O Rastejante a deixa na muda. Abafa ou chama passos.",
+ "ohm.item.sola_abafada": "Leve na bolsa. Andando, o Rastejante só ouve você mais de perto. Gasta enquanto abafa.",
+ "ohm.item.sola_abafada.gasta": "Gasta. Recupere com 1 placa na oficina.",
+ "ohm.item.gancho_raizes": "Leve na bolsa. Abre as raízes marcadas do vale.",
+ "ohm.item.isca_sonora": "Use para lançar. Por 5 segundos chama os Rastejantes que não viram ninguém.",
+ "ohm.isca.ocupada": "Já há uma isca batendo por perto. Espere ela parar.",
+
+ # ---------------------------------------------------------------- aviso de achado: o que dá para fazer com ele
+ "ohm.achado.linha": "+%s %s", "ohm.achado.guardado": "Bolsa cheia: está no depósito da oficina.",
+ "ohm.achado.flint_plate": "2 placas e 1 membrana viram uma sola abafada na forja.",
+ "ohm.achado.sensory_crystal": "Ainda sem uso na oficina.",
+ "ohm.achado.vibrational_membrane": "1 membrana vira uma isca sonora na forja.",
+ "ohm.achado.presa_javali": "1 presa vira um gancho de raízes. Com 1 placa, uma guarda serrilhada.",
+ "ohm.achado.pena_garca": "Ainda sem uso na oficina.",
+ "ohm.achado.lasca_bico": "1 lasca e 1 placa viram uma ponta de lança.",
+ "ohm.achado.placa_cobre": "1 cobre e 1 placa de sílex viram uma ombreira.",
+ "ohm.achado.fragmento_eco": "2 fragmentos e 1 cobre viram uma lente de cajado.",
+ "ohm.achado.eixo_acude": "O eixo e 2 placas viram um contrapeso para armas de três golpes.",
+ "ohm.achado.bronze_afinado": "A forja pode encaixar uma réplica dele num Foco: 2 cobres e 1 fragmento.",
+})

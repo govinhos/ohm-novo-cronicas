@@ -21,7 +21,7 @@ import net.neoforged.neoforge.event.level.BlockEvent;
  * de origem barra as rotas indiretas na entrada do item no mundo. Itens já existentes (carregados do disco) e o
  * inventário do jogador não são tocados; outros mundos e regras globais também não.
  *
- * Passam: itens do OHM (saque RPG aprovado, como as placas de sílex do Rastejante), recompensas entregues por
+ * Passam: recompensas entregues por
  * {@link #give} (marcadas) e o que o próprio jogador joga ou deixa cair.
  */
 @EventBusSubscriber(modid = OhmMod.MOD_ID)
@@ -32,12 +32,6 @@ public final class RpgLoot {
 
     private static boolean campaign(net.minecraft.world.level.Level l) {
         return l != null && l.dimension() == Layout.ELDHOLLOW;
-    }
-
-    /** 0.6.5 (doc 011 §3): saque aprovado por ORIGEM e tipo — só os materiais do Rastejante, só dele. */
-    private static boolean crawlerMaterial(ItemStack s) {
-        return s.is(com.ohm.registry.OhmItems.FLINT_PLATE.get()) || s.is(com.ohm.registry.OhmItems.SENSORY_CRYSTAL.get())
-                || s.is(com.ohm.registry.OhmItems.VIBRATIONAL_MEMBRANE.get());
     }
 
     /**
@@ -68,12 +62,7 @@ public final class RpgLoot {
             event.getDrops().forEach(e -> e.getPersistentData().putBoolean(TAG, true));
             return;
         }
-        if (event.getEntity() instanceof com.ohm.entity.Rastejante) {
-            event.getDrops().removeIf(e -> !crawlerMaterial(e.getItem()));
-            event.getDrops().forEach(e -> e.getPersistentData().putBoolean(TAG, true));
-        } else {
-            event.getDrops().clear();
-        }
+        event.getDrops().clear(); // 0.10.0: o material das criaturas vai direto a quem participou (equip/Spoils)
     }
 
     @SubscribeEvent
