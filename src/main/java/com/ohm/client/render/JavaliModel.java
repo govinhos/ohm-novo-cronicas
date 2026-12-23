@@ -48,7 +48,7 @@ public final class JavaliModel extends HierarchicalModel<Javali> {
                 } else part(JavaliMalha.CABECADA_GOLPE, t / Javali.BUTT_ACTIVE, 1);
             }
             case Javali.RECOVER -> { if (a != Javali.NONE) part(plough ? JavaliMalha.RECUPERA : JavaliMalha.CABECADA_VOLTA, t / Javali.OPENING[a], 1); }
-            case Javali.STUNNED -> part(JavaliMalha.IMPACTO, t / Javali.OPENING[Javali.PLOUGH], 1);
+            case Javali.STUNNED -> part(JavaliMalha.IMPACTO, t / Javali.OPENING[Math.max(Javali.BUTT, a)], 1);
             case Javali.BROKEN -> part(JavaliMalha.QUEBRADA, t / Javali.BREAK_TICKS, 1);
             default -> {
                 loop(JavaliMalha.RESPIRA, age, 1);
