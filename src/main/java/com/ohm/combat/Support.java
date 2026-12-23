@@ -84,6 +84,7 @@ public final class Support {
     public static void cancel(ServerPlayer sp) {
         close(sp);
         end(sp);
+        Spells.cancel(sp);
         Gestures.cancel(sp); // 0.10.0: e o que uma técnica deixou no chão some junto
     }
 
@@ -139,6 +140,7 @@ public final class Support {
     }
 
     private static void strike(ServerPlayer sp, Arms.Profile arm) {
+        if (Spells.wields(arm)) { Spells.support(sp, arm); return; }
         ServerLevel lvl = sp.serverLevel();
         Arms.Aid aid = arm.aid();
         Vec3 look = sp.getLookAngle().multiply(1, 0, 1).normalize(), eye = sp.getEyePosition();

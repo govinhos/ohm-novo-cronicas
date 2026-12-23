@@ -33,9 +33,13 @@ public final class Arms {
     public enum Art {
         RESSONANCIA, ESTOCADA, CONTRAGOLPE,
         /** 0.10.0: uma por arma aprovada, em {@link Gestures}. Tocar o G é a técnica do corpo; segurar gasta Energia e dá a ela a forma de {@link #power}. */
-        MERGULHO, REVERBERACAO, REFRACAO, OUTRA_MARGEM, LUZ_DE_GUARDA, COMPORTA, ANEL_MUDO, MOLDE_PARTIDO;
+        MERGULHO, REVERBERACAO, REFRACAO, OUTRA_MARGEM, LUZ_DE_GUARDA, COMPORTA, ANEL_MUDO, MOLDE_PARTIDO,
+        /** Doc 024: magias do cajado, do grimório e do foco, em {@link Spells}. Gastam só Energia e não têm segunda forma. */
+        PRISMA, ENTRELINHAS, ABRIGO;
+        /** Energia que o G cobra (0: a técnica é do corpo e gasta vigor ou cargas). */
+        public int energy() { return switch (this) { case PRISMA -> 18; case ENTRELINHAS -> 16; case ABRIGO -> 20; default -> 0; }; }
         /** Nome da forma com Energia, ou null se segurar não muda nada nesta arma. */
-        public String power() { return this == ESTOCADA || this == CONTRAGOLPE ? null : "ohm.arma.poder." + name().toLowerCase(java.util.Locale.ROOT); }
+        public String power() { return this == ESTOCADA || this == CONTRAGOLPE || energy() > 0 ? null : "ohm.arma.poder." + name().toLowerCase(java.util.Locale.ROOT); }
         public String key() { return "ohm.arma.tecnica." + name().toLowerCase(java.util.Locale.ROOT); }
     }
 
@@ -159,8 +163,23 @@ public final class Arms {
             new Stats(2.9, -1.6, -0.8, "punhos_fundidor_alcance"), 8, new Costs(List.of(6f, 9f, 14f), own("punhos_fundidor", 3), 24, 0, 60, 15), Art.MOLDE_PARTIDO,
             new Aid(2.2, 0.6, 3.5f, 0.4, 16f, aid("punhos_fundidor_apoio"), 5, Trick.INTERRUPT));
 
+    /**
+     * Catalisadores (doc 024): o ataque básico é um feitiço que sai no contato do golpe ({@link Spells#swing}); o dano dele está em
+     * {@link Spells}, e o do item só vale sem o Epic Fight. O tick do F é 1 + 2 de ligação + o contato da animação.
+     */
+    public static final Profile CAJADO = new Profile("cajado_vidro", Family.CAJADO, Rarity.UNCOMMON, OhmItems.CAJADO_VIDRO, "ohm:cajado_vidro",
+            new Stats(1, -2.4, 0, "cajado_vidro_alcance"), 5, new Costs(List.of(7f, 7f, 7f), own("cajado_vidro", 3), 0, 0, 30, 15), Art.PRISMA,
+            new Aid(5, 0.9, 3f, 0.7, 10f, aid("cajado_vidro_1"), 7));
+    public static final Profile GRIMORIO = new Profile("grimorio_margens", Family.GRIMORIO, Rarity.UNCOMMON, OhmItems.GRIMORIO_MARGENS, "ohm:grimorio_margens",
+            new Stats(1, -2.3, 0, "grimorio_margens_alcance"), 5, new Costs(List.of(8f, 8f, 8f), own("grimorio_margens", 3), 0, 0, 40, 15), Art.ENTRELINHAS,
+            new Aid(2.5, 0.5, 0f, 0, 8f, aid("grimorio_margens_2"), 7));
+    /** Foco da Lanterna; o nome não é FOCO para não se confundir com a família. */
+    public static final Profile SINO = new Profile("foco_lanterna", Family.FOCO, Rarity.UNCOMMON, OhmItems.FOCO_LANTERNA, "ohm:foco_lanterna",
+            new Stats(1, -2.3, 0, "foco_lanterna_alcance"), 5, new Costs(List.of(7f, 7f, 7f), own("foco_lanterna", 3), 0, 0, 100, 15), Art.ABRIGO,
+            new Aid(8, 0.5, 0f, 0, 0f, aid("foco_lanterna_1"), 7));
+
     /** Só acrescente no fim. */
-    public static final List<Profile> ALL = List.of(SWORD, LANCE, PRACTICE, DENTES, BATIDA, FAROL, HORIZONTE, VIGILIA, COSTELA, LUA, PUNHOS);
+    public static final List<Profile> ALL = List.of(SWORD, LANCE, PRACTICE, DENTES, BATIDA, FAROL, HORIZONTE, VIGILIA, COSTELA, LUA, PUNHOS, CAJADO, GRIMORIO, SINO);
 
     private Arms() {}
 
@@ -182,7 +201,7 @@ public final class Arms {
      * não cobra vigor de corte comum nem fere por conta própria; o dano sai uma vez, de quem dirige o gesto.
      */
     public static boolean scripted(ServerPlayer sp) {
-        return Technique.active(sp) || Thrust.active(sp) || Counter.active(sp) || Gestures.active(sp) || Support.active(sp);
+        return Technique.active(sp) || Thrust.active(sp) || Counter.active(sp) || Gestures.active(sp) || Spells.active(sp) || Support.active(sp);
     }
 
     /** Arma sem arquivo do Epic Fight vira soco sem avisar (aconteceu na 0.6.5). Aqui o log diz qual e por quê. */

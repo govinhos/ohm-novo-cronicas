@@ -31,6 +31,14 @@ Em ordem de efeito esperado:
 4. **`config/ohm-graficos.txt`**: `qualidade=baixa`. Se ainda pesar, `decoracao=nao`. Vale ao reabrir o jogo.
 5. **Feche navegador e outros programas**: na queda analisada restavam 586 MB livres de 8 GB.
 
+## Próxima versão — Magias (ainda sem JAR)
+**Não precisa de mundo novo.** Menu → Arena de testes → **Arsenal**, no fim da lista de armas. Coloque o instrumento na mão e monte um encontro.
+- **Arcanista (Cajado de Vidro Fosco):** clique lança pulsos. **G** tocado lança o Prisma reto; segurado, fixa o prisma, e o raio dobra para onde você virar a mira antes de soltar.
+- **Escriba (Grimório de Margens):** clique lança folhas em arco. **G** segurado escolhe o lugar no chão; soltar escreve o selo de Entrelinhas.
+- **Sacerdote (Foco da Lanterna):** clique toca o sino em cone. **G** abre o Abrigo ao seu redor.
+- **F:** com o instrumento na reserva, cada um dá um apoio diferente.
+- Os três visuais são provisórios.
+
 ## Novidades da 0.10.0 — Golpes e poderes de cada arma
 **Não precisa de mundo novo.** Menu → Arena de testes → **Arsenal**.
 - **Golpes próprios** nas oito armas aprovadas: combo, golpe correndo e golpe no ar.
