@@ -1,0 +1,23 @@
+{
+  "type": "ohm:grimorio_margens",
+  "attributes": {
+    "common": {
+      "armor_negation": 0.0,
+      "impact": 0.0,
+      "max_strikes": 1
+    }
+  },
+  "collider": {
+    "number": 1,
+    "size": [
+      0.3,
+      0.3,
+      0.3
+    ],
+    "center": [
+      0.0,
+      0.0,
+      -0.3
+    ]
+  }
+}

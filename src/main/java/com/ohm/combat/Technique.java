@@ -108,6 +108,7 @@ public final class Technique {
     public static void use(ServerPlayer sp, boolean channel, int side) {
         Arms.Profile arm = Arms.of(sp.getMainHandItem());
         if (arm == null || !sp.isAlive()) return;
+        if (Spells.wields(arm)) { Spells.key(sp, true); Spells.key(sp, false); return; } // o cliente manda "magia" (descer e subir); aqui, um toque
         switch (arm.art()) {
             case RESSONANCIA -> cut(sp, channel);
             case ESTOCADA -> Thrust.use(sp, arm.costs());

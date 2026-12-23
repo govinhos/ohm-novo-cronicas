@@ -30,6 +30,10 @@ public final class OhmItems {
     public static final DeferredItem<Item> COSTELA_ACUDE = arm("costela_acude", () -> com.ohm.combat.Arms.COSTELA);
     public static final DeferredItem<Item> LUA_COBRE = arm("lua_cobre", () -> com.ohm.combat.Arms.LUA);
     public static final DeferredItem<Item> PUNHOS_FUNDIDOR = arm("punhos_fundidor", () -> com.ohm.combat.Arms.PUNHOS);
+    /** Doc 024: catalisadores das três classes mágicas. Modelos provisórios até o criador aprovar os do Blockbench. */
+    public static final DeferredItem<Item> CAJADO_VIDRO = arm("cajado_vidro", () -> com.ohm.combat.Arms.CAJADO);
+    public static final DeferredItem<Item> GRIMORIO_MARGENS = arm("grimorio_margens", () -> com.ohm.combat.Arms.GRIMORIO);
+    public static final DeferredItem<Item> FOCO_LANTERNA = arm("foco_lanterna", () -> com.ohm.combat.Arms.SINO);
     /** Peça da mão esquerda das armas em par: {@code equip/Pair} a põe e a tira; nunca é do jogador. */
     public static final DeferredItem<Item> DENTES_VAU_COPIA = copy("dentes_vau_copia"), PUNHOS_FUNDIDOR_COPIA = copy("punhos_fundidor_copia");
     /** Armas de treino da Guilda (024): a forma das aprovadas em madeira e ferro, para a primeira escolha em Havenfall. */
