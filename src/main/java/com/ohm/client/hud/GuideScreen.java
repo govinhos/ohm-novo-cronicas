@@ -103,14 +103,14 @@ public final class GuideScreen extends Folio {
 
     // ------------------------------------------------------------------ armas (0.10.0)
     private record Rack(int x, int y, ItemStack stack) {}
-    private static final List<Arms.Profile> SHOWN = Arms.ALL.stream().filter(a -> a != Arms.PRACTICE).toList();
+    private static final List<Arms.Profile> SHOWN = Arms.ALL.stream().filter(a -> net.minecraft.client.resources.language.I18n.exists("ohm.guia.armas." + a.id() + ".golpes")).toList();
     private static Arms.Profile arm = Arms.DENTES;
     private final List<Rack> racks = new ArrayList<>();
 
     /** Abre direto na arma dada; fechar volta para {@code back}. */
     public static GuideScreen weapon(Screen back, Arms.Profile a) {
         page = Guide.Page.ARMAS;
-        if (a != null && SHOWN.contains(a)) arm = a;
+        if (a != null) for (Arms.Profile p : SHOWN) if (p.id().equals(a.guide())) arm = p; // a de treino abre a página da original
         return new GuideScreen(back);
     }
 
@@ -139,14 +139,18 @@ public final class GuideScreen extends Folio {
         String key = com.ohm.client.OhmClient.TECHNIQUE.getTranslatedKeyMessage().getString();
         g.drawString(font, Component.literal(key + " \u00B7 ").append(Component.translatable(arm.art().key())), tx, y, GOLD, false);
         y = para(g, Subtitles.keyed(k + ".tecnica"), tx, y + 11, tw, INK);
-        y = para(g, arm.charges() ? Component.translatable("ohm.guia.armas.custo.carga") : Component.translatable("ohm.guia.armas.custo.vigor", (int) arm.costs().art()), tx, y, tw, MUTED) + 6;
-        if (arm.art().power() != null) {
-            g.drawString(font, Component.translatable("ohm.arma.segurar", key, Component.translatable(arm.art().power())), tx, y, VIOLET, false);
+        y = para(g, arm.charges() ? Component.translatable("ohm.guia.armas.custo.carga") : arm.art().energy() > 0 ? Component.translatable("ohm.guia.armas.custo.magia", arm.art().energy()) : Component.translatable("ohm.guia.armas.custo.vigor", (int) arm.costs().art()), tx, y, tw, MUTED) + 6;
+        if (arm.power() != null) {
+            g.drawString(font, Component.translatable("ohm.arma.segurar", key, Component.translatable(arm.power())), tx, y, VIOLET, false);
             y = para(g, Subtitles.keyed(k + ".poder"), tx, y + 11, tw, INK);
             y = para(g, Component.translatable("ohm.guia.armas.custo.energia", com.ohm.combat.Energy.CHANNEL), tx, y, tw, MUTED) + 6;
         }
         g.drawString(font, Component.translatable("ohm.guia.armas.apoio"), tx, y, GOLD, false);
         y = para(g, Subtitles.keyed(k + ".apoio"), tx, y + 11, tw, INK) + 6;
+        if (net.minecraft.client.resources.language.I18n.exists(k + ".limite")) {
+            g.drawString(font, Component.translatable("ohm.guia.armas.limite"), tx, y, GOLD, false);
+            y = para(g, Subtitles.keyed(k + ".limite"), tx, y + 11, tw, INK) + 6;
+        }
         return para(g, Subtitles.keyed("ohm.guia.armas.praticar"), tx, y, tw, DIM) + 4;
     }
 

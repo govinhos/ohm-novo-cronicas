@@ -1,0 +1,37 @@
+{
+  "category": "sword",
+  "collider": {
+    "number": 1,
+    "size": [
+      0.3,
+      0.3,
+      0.3
+    ],
+    "center": [
+      0.0,
+      0.0,
+      -0.3
+    ]
+  },
+  "combos": {
+    "one_hand": [
+      "ohm:biped/combat/grimorio_margens_1",
+      "ohm:biped/combat/grimorio_margens_2",
+      "ohm:biped/combat/grimorio_margens_3",
+      "ohm:biped/combat/grimorio_margens_corrida",
+      "ohm:biped/combat/grimorio_margens_ar"
+    ]
+  },
+  "innate_skills": {
+    "one_hand": "epicfight:sweeping_edge"
+  },
+  "livingmotion_modifier": {
+    "one_hand": {
+      "block": "epicfight:biped/skill/guard_sword"
+    }
+  },
+  "styles": {
+    "default": "one_hand",
+    "cases": []
+  }
+}

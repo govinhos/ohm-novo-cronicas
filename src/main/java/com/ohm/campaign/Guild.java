@@ -83,9 +83,11 @@ public final class Guild {
         if (!d.has(JourneyData.F_CITY_DONE) || Yard.in(sp) || !Havenfall.contains(sp.getX(), sp.getZ())) return;
         ServerLevel lvl = sp.serverLevel();
         if (q1(sp) != 1 && !Talk.busy(sp) && extras.containsKey(sp.getUUID())) dismiss(sp.getUUID()); // conversa interrompida: o figurante não fica
+        boolean arriving = sp.getPersistentData().getInt("ohm_cidade_conversa") > 0;
+        if (!arriving && q1(sp) != 1 && !Talk.busy(sp) && sp.isAlive() && Stand.tick(sp, lvl)) return; // 0.10.0: primeiro a escolha do jeito de lutar
         if (q1(sp) == 0) {
             // Depois da apresentação da cidade e da conversa curta; vale também para quem terminou o prólogo na 0.8.0.
-            if (sp.getPersistentData().getInt("ohm_cidade_conversa") > 0 || Talk.busy(sp) || !sp.isAlive()) return;
+            if (arriving || Talk.busy(sp) || !sp.isAlive()) return;
             int t = sp.getPersistentData().getInt(WAIT) + 1;
             sp.getPersistentData().putInt(WAIT, t);
             if (t < 16) return;
@@ -135,10 +137,15 @@ public final class Guild {
         e.moveTo(at.x, at.y, at.z, yaw, 0);
         e.setYBodyRot(yaw);
         e.setYHeadRot(yaw);
-        e.getPersistentData().putBoolean(BRIEF, true);
-        if (e instanceof Survivor s) s.brief(true);
+        markBrief(e);
         lvl.addFreshEntity(e);
         extras.computeIfAbsent(sp.getUUID(), k -> new ArrayList<>()).add(e);
+    }
+
+    /** Figurante de um momento: sem sinal sobre a cabeça e fora do save. */
+    static void markBrief(Entity e) {
+        e.getPersistentData().putBoolean(BRIEF, true);
+        if (e instanceof Survivor s) s.brief(true);
     }
 
     static boolean isBrief(Entity e) { return e.getPersistentData().getBoolean(BRIEF); }
@@ -165,6 +172,7 @@ public final class Guild {
     // ------------------------------------------------------------------ conversas (chamado por Journey.talk)
     /** Quem é da cidade responde aqui a partir da manhã seguinte. Devolve null se a conversa não é deste capítulo. */
     static Boolean talk(ServerPlayer sp, Survivor who) {
+        if (who.role() == Survivor.Role.GARRICK && isBrief(who) && q1(sp) == 0) return Stand.talk(sp, who);
         if (q1(sp) < 2) return who.role() == Survivor.Role.SERAH || who.role() == Survivor.Role.GARRICK ? Boolean.FALSE : null;
         if (isBrief(who)) return false;
         return switch (who.role()) {
@@ -329,7 +337,7 @@ public final class Guild {
                 case 1 -> {
                     // O que vence, o que perde e quanto dura, antes de confirmar.
                     boolean brief = basics(sp);
-                    say(sp, g, brief ? "ohm.fala.garrick.prova.curta" : "ohm.fala.garrick.prova.longa", "ohm.fala.garrick.prova.2", "ohm.fala.garrick.prova.3");
+                    say(sp, g, brief ? "ohm.fala.garrick.prova.curta" : Stand.chosen(tag(sp)) ? "ohm.fala.garrick.prova.propria" : "ohm.fala.garrick.prova.longa", "ohm.fala.garrick.prova.2", "ohm.fala.garrick.prova.3");
                     Talk.ask(sp, 15, go -> {
                         if (go == 0) {
                             say(sp, g, "ohm.fala.garrick.prova.vai");
@@ -377,8 +385,9 @@ public final class Guild {
     private static Family favourite(ServerPlayer sp) {
         Mastery m = Progress.of(sp);
         Arms.Profile hand = Arms.of(sp.getMainHandItem());
-        if (m.xp(Family.LANCA) == m.xp(Family.ESPADA) && hand != null) return hand.family();
-        return m.xp(Family.LANCA) > m.xp(Family.ESPADA) ? Family.LANCA : Family.ESPADA;
+        Family best = hand == null ? Family.ESPADA : hand.family(); // empate: a que está na mão
+        for (Family f : Family.values()) if (m.xp(f) > m.xp(best)) best = f;
+        return best;
     }
 
     /** A chama ficou acesa os trinta segundos. O resultado só vira recompensa na conversa com o Garrick. */

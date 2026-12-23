@@ -84,6 +84,7 @@ public final class Journey {
 
     // ------------------------------------------------------------------ ações do cliente
     public static void onAction(ServerPlayer sp, String action, int arg) {
+        if (action.equals("mira")) { com.ohm.combat.Spells.aim(sp, arg); return; } // vem a cada mudança da mira: fora do log
         JourneyData d = data(sp);
         OhmMod.LOGGER.info("[OHM] ação {} no estágio {}", action, d.stage());
         if (action.startsWith("choice:")) {
@@ -96,6 +97,7 @@ public final class Journey {
             }
             return;
         }
+        if (action.startsWith("oficina:")) { com.ohm.equip.Workshop.request(sp, action.substring(8), arg); return; }
         if (action.startsWith("seguir:")) { Atlas.follow(sp, action.substring(7)); return; }
         switch (action) {
             case "start" -> {
@@ -128,7 +130,8 @@ public final class Journey {
                     wake(sp, true);
                 }
             }
-            case "technique" -> Technique.use(sp, arg == 1); // 0.7.0: arg 1 = canalizado (G segurado 0,35 s)
+            case "technique" -> Technique.use(sp, (arg & 1) != 0, (arg & 2) != 0 ? -1 : (arg & 4) != 0 ? 1 : 0); // bit 1: canalizado (G segurado 0,35 s); bits 2 e 4: flanco esquerdo ou direito
+            case "magia" -> com.ohm.combat.Spells.key(sp, arg == 1); // doc 024: a tecla da técnica desceu (1) ou subiu (0)
             case "drink" -> Rest.drink(sp);
             case "tutorial" -> Tutorial.replay(sp);
             case "licao_ok" -> com.ohm.combat.Lesson.confirm(sp);
@@ -143,12 +146,18 @@ public final class Journey {
             case "conjunto_usar" -> com.ohm.progress.Progress.useSet(sp, arg);
             case "experimentar" -> com.ohm.yard.Yard.tryNode(sp, arg);
             case "arena_mundo" -> com.ohm.yard.TestWorld.found(sp);
+            case "oficina_abrir" -> com.ohm.equip.Workshop.open(sp);
             case "arsenal" -> com.ohm.yard.Arsenal.take(sp, arg);
             case "patio" -> com.ohm.yard.Yard.request(sp, arg);
             case "patio_repetir" -> com.ohm.yard.Yard.restart(sp);
             case "patio_seguir" -> com.ohm.yard.Yard.proceed(sp);
             case "patio_limpar" -> { if (com.ohm.yard.Yard.in(sp)) com.ohm.yard.Yard.empty(sp); }
             case "patio_sair" -> com.ohm.yard.Yard.leave(sp);
+            case "caminho_levar" -> Stand.take(sp, arg);
+            case "caminho_provar" -> Stand.trial(sp, arg);
+            case "caminho_ver" -> Stand.demo(sp, arg);
+            case "caminho_depois" -> Stand.later(sp);
+            case "caminho_alvo" -> com.ohm.yard.Yard.pathFoe(sp, arg == 1);
             case "montaria" -> com.ohm.mount.Mounts.call(sp);
             case "recuperar" -> com.ohm.equip.Loadout.recover(sp);
             case "sword_mode" -> Tutorial.swordMode(sp);

@@ -2,6 +2,8 @@
   "replace": false,
   "values": [
     "ohm:nucleo_eco",
-    "ohm:ponta_patrulha"
+    "ohm:ponta_patrulha",
+    "ohm:eixo_acude",
+    "ohm:bronze_afinado"
   ]
 }

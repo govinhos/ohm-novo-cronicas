@@ -39,5 +39,7 @@
   "styles": {
     "default": "two_hand",
     "cases": []
-  }
+  },
+  "swing_sound": "ohm:golpe_decima_batida",
+  "hit_sound": "ohm:impacto_decima_batida"
 }

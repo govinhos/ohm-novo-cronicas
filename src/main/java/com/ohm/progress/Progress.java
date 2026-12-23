@@ -197,6 +197,10 @@ public final class Progress {
         Node n = Node.byId(id);
         Mastery m = of(sp);
         if (n == null || !m.canLearn(n) || Yard.in(sp) || Rest.inCombat(sp)) return;
+        if (m.swaps(n)) { // trocar de ramo não custa ponto, mas pede cidade ou fogueira
+            if (!safe(sp)) { Journey.say(sp, 1, "", "ohm.arvore.inseguro"); return; }
+            m.nodes(m.nodes() & ~n.rival().bit());
+        }
         m.nodes(m.nodes() | n.bit());
         sp.playNotifySound(SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1f, 1.2f);
         sync(sp);

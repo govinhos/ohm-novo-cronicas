@@ -71,7 +71,9 @@ public final class Strikes {
      * @param perfectDodge ticks desde o início da esquiva que ainda contam como esquiva perfeita
      */
     public static Result resolve(ServerPlayer p, LivingEntity attacker, boolean blue, boolean red, int window, int perfectDodge) {
+        Spells.resolved(p, !blue && !red); // o Abrigo só cobre a pancada comum
         if (!red && Gestures.guards(p, attacker, blue)) return Result.PARRIED; // 0.10.0: Luz de guarda
+        if (!red && !blue && Support.deflects(p, attacker)) return Result.DODGED; // 0.10.1: o toque desvia, sem abrir outro apoio
         // 0.7.1 (doc 016 P1·4): só os quadros válidos do rolamento evitam o golpe (IFRAMES a partir do início);
         // os primeiros ticks dão o bônus de precisão. Fora da janela o contato real é resolvido (guarda ou acerto).
         int dodge = Vigor.sinceDodge(p);
@@ -89,7 +91,7 @@ public final class Strikes {
         // Sem o Epic Fight o toque é o do escudo (que o jogo só considera erguido 5 ticks depois do clique).
         int press = ef ? Vigor.sinceGuardPress(p) : p.getTicksUsingItem() - 5;
         if (blue) return press <= window ? Result.PARRIED : Result.HELD;
-        if (Vigor.spend(p, Vigor.GUARD)) return Result.BLOCKED;
+        if (Vigor.spend(p, com.ohm.equip.Suits.guardCost(p))) return Result.BLOCKED;
         Vigor.breakGuard(p); // sem saldo: a guarda quebra (0,6 s vulnerável, sem travar o jogador)
         return Result.BROKEN;
     }
@@ -113,6 +115,8 @@ public final class Strikes {
         com.ohm.progress.Progress.defended(p, attacker, r);
         com.ohm.progress.Arts.defended(p, r);
         com.ohm.yard.Report.defended(p, r);
+        com.ohm.equip.Suits.defended(p, r, attacker); // 0.10.0: participação no encontro e resposta do traje e do encaixe
+        if (r == Result.PARRIED) Counter.parried(p);
         if (r == Result.PARRIED || r == Result.PERFECT_DODGE) Support.open(p, attacker); // 0.8.0: a defesa certa abre o golpe de apoio
         ServerLevel sl = p.serverLevel();
         Vec3 at = p.getEyePosition().add(p.getLookAngle().scale(0.8));

@@ -36,7 +36,8 @@ public final class Creatures {
     public static final String SILEX = "silex", SILEX_PROLOGUE = "silex_prologo", DEVOURER = "devorador", DEVOURER_YARD = "devorador_treino", BOAR = "javali", HERON = "garca",
             COPPER = "dorso", WHEEL = "roda", BELL = "badalo";
 
-    private static final List<Species.Reward> FLINT = List.of(new Species.Reward("ohm:flint_plate", 1, 3, 1f),
+    /** O Bestiário grava a posição de cada recompensa: só acrescente no fim. Quanto e quando sai é com {@code equip/Spoils}. */
+    private static final List<Species.Reward> FLINT = List.of(new Species.Reward("ohm:flint_plate", 1, 1, 1f),
             new Species.Reward("ohm:sensory_crystal", 1, 1, 0.35f), new Species.Reward("ohm:vibrational_membrane", 1, 1, 0.25f));
 
     private static final Map<String, Species> ORIGINAL = originals();
@@ -70,29 +71,29 @@ public final class Creatures {
         // A lembrança do Pátio: mesmos golpes, sem recompensa. É ela que os arquivos podem ajustar.
         put(m, new Species(DEVOURER_YARD, DEVOURER, boss.health(), 0, boss.speed(), boss.territory(), boss.turns(), Species.Access.BEATEN, List.of(), boss.blows()));
         // Javali do Sulco: os números continuam na própria classe, que o modelo também lê.
-        put(m, new Species(BOAR, BOAR, Javali.HEALTH, Javali.MAX_POSTURE, 0.25, 34, List.of(), Species.Access.SEEN, List.of(), List.of(
+        put(m, new Species(BOAR, BOAR, Javali.HEALTH, Javali.MAX_POSTURE, 0.25, 34, List.of(), Species.Access.SEEN, List.of(new Species.Reward("ohm:presa_javali", 1, 1, 1f)), List.of(
                 Blow.of("cabecada", Blow.Sign.COMMON, 1.3, Javali.DAMAGE[1], Javali.COOL[1], Javali.PREP_T[1], 4, Javali.OPENING[1]),
                 Blow.of("arado", Blow.Sign.RED, 0.9, Javali.DAMAGE[2], Javali.COOL[2], Javali.PREP_T[2], 17, Javali.OPENING[2]))));
         // Garça-foice (021): vida, tempos e abertura do estudo; dano na mesma proporção em que o do Javali foi reduzido.
-        put(m, new Species(HERON, HERON, 52, 70, 0.27, 24, List.of(), Species.Access.SEEN, List.of(), List.of(
+        put(m, new Species(HERON, HERON, 52, 70, 0.27, 24, List.of(), Species.Access.SEEN, List.of(new Species.Reward("ohm:pena_garca", 1, 1, 1f), new Species.Reward("ohm:lasca_bico", 1, 1, 1f)), List.of(
                 Blow.of("bico", Blow.Sign.BLUE, 2.0, 8, 60, 20, 4, 12),
                 Blow.of("asa", Blow.Sign.COMMON, 1.1, 5, 44, 16, 4, 14))));
         // Dorso de Cobre, Quebra-Rodas e Último Badalo (021): sinais, faixas e tempos do estudo; dano a 0,4 dele, como nos outros.
         // 0.10: corpos maiores, um golpe-chave por espécie e tempos diferentes entre si. O contato das investidas é o tempo máximo de corrida.
         // Os movimentos do Blockbench foram desenhados com estes ticks: mudou aqui, o corpo se estica junto.
-        put(m, new Species(COPPER, COPPER, 96, 100, 0.2, 26, List.of(), Species.Access.SEEN, List.of(), List.of(
+        put(m, new Species(COPPER, COPPER, 96, 100, 0.2, 26, List.of(), Species.Access.SEEN, List.of(new Species.Reward("ohm:placa_cobre", 1, 1, 1f)), List.of(
                 Blow.of("sino", Blow.Sign.RING, 9.5, 11, 150, 34, 11, 30),
                 Blow.of("cinzel", Blow.Sign.FAN, 5.5, 8, 60, 22, 4, 20),
                 Blow.of("bola", Blow.Sign.RED, 18, 11, 190, 32, 26, 24),
                 Blow.of("ricochete", Blow.Sign.RED, 18, 11, 0, 17, 26, 24))));
-        put(m, new Species(WHEEL, WHEEL, 168, 160, 0.27, 34, List.of(0.5f), Species.Access.SEEN, List.of(), List.of(
+        put(m, new Species(WHEEL, WHEEL, 168, 160, 0.27, 34, List.of(0.5f), Species.Access.SEEN, List.of(new Species.Reward("ohm:eixo_acude", 1, 1, 1f)), List.of(
                 Blow.of("pinca", Blow.Sign.BLUE, 2.6, 9, 60, 22, 4, 18),
                 Blow.of("solta", Blow.Sign.RED, 14, 12, 150, 34, 27, 20),
                 Blow.of("vazante", Blow.Sign.FAN, 9, 10, 110, 26, 5, 22),
                 Blow.of("rebote", Blow.Sign.BLUE, 3.2, 10, 0, 31, 4, 24),
                 Blow.of("arrancada", Blow.Sign.RED, 21, 14, 170, 36, 34, 26),
                 Blow.of("cheia", Blow.Sign.RING, 20, 11, 260, 44, 16, 26))));
-        put(m, new Species(BELL, BELL, 220, 150, 0.26, 34, List.of(0.5f), Species.Access.SEEN, List.of(), List.of(
+        put(m, new Species(BELL, BELL, 220, 150, 0.26, 34, List.of(0.5f), Species.Access.SEEN, List.of(new Species.Reward("ohm:bronze_afinado", 1, 1, 1f)), List.of(
                 Blow.of("contrapeso", Blow.Sign.FAN, 10, 12, 110, 32, 10, 24),
                 Blow.of("corda", Blow.Sign.BLUE, 3, 10, 60, 23, 4, 22),
                 Blow.of("dobre", Blow.Sign.RING, 16, 11, 220, 32, 13, 12),

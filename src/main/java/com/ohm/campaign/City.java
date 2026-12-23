@@ -33,7 +33,7 @@ import net.minecraft.world.phys.Vec3;
  * da Q01. Quem anda, quem dorme e a luz da manhã derivam dele; nada é simulado com a cidade descarregada.</p>
  */
 public final class City extends SavedData {
-    public static final int CITY_VERSION = 2, PHASE_TICKS = 6000;
+    public static final int CITY_VERSION = 3, PHASE_TICKS = 6000;
     public static final int DAWN = 0, NOON = 1, DUSK = 2, NIGHT = 3;
     /** Consequências do prólogo visíveis na cidade (soma do que os jogadores deste mundo fizeram). */
     public static final int RESCUED = 1, MARKED = 2, LEFT = 4;
@@ -165,11 +165,12 @@ public final class City extends SavedData {
                 plaza();
                 merrow();
             }
-            yardFront(); // 0.9.1: só acrescenta, e só onde está livre
+            if (c.version < 2) yardFront(); // 0.9.1: só acrescenta, e só onde está livre
+            if (c.version < 3) armsRack(); // 0.10.0
             w = null;
             c.version = CITY_VERSION;
             c.setDirty();
-            OhmMod.LOGGER.info("[OHM] Havenfall completada para a 0.9.1 (traçado {}) em {} ms", Layout.VERSION, (System.nanoTime() - t0) / 1_000_000);
+            OhmMod.LOGGER.info("[OHM] Havenfall completada (traçado {}) em {} ms", Layout.VERSION, (System.nanoTime() - t0) / 1_000_000);
         }
         if (c.origin < 0) { c.origin = lvl.getGameTime(); c.setDirty(); }
     }
@@ -291,6 +292,37 @@ public final class City extends SavedData {
             trail(gx, Havenfall.cz() + 6, gx, z0 - 1);
             guidepost(gx + 3, Havenfall.cz() + 6, 180, "ohm.placa.rua.1", "ohm.placa.rua.2", "ohm.placa.rua.3");
         }
+    }
+
+    // ------------------------------------------------------------------ 0.10.0: o suporte de armas da praça
+    /** Onde se fica diante do suporte: na saída da praça para a rua principal, virado para ela. */
+    public static Vec3 rack() {
+        return Havenfall.walled() ? new Vec3(Layout.HAVENFALL_X + 54.5, Layout.GROUND, Havenfall.cz() + 11.5)
+                : new Vec3(HavenfallBuilder.PLAZA_X - 10.5, Layout.GROUND, Havenfall.cz() + 4.5);
+    }
+
+    /** Este bloco faz parte do suporte? */
+    static boolean rackBlock(BlockPos p) {
+        Vec3 r = rack();
+        return Math.abs(p.getX() + 0.5 - r.x) <= 2 && p.getZ() >= Mth.floor(r.z) + 1 && p.getZ() <= Mth.floor(r.z) + 2 && p.getY() >= Layout.GROUND && p.getY() <= Layout.GROUND + 3;
+    }
+
+    /** Painel de madeira com três armas, balcão baixo à frente e duas lanternas. Só ocupa espaço vazio. */
+    private static void armsRack() {
+        Vec3 r = rack();
+        int x = Mth.floor(r.x), z = Mth.floor(r.z) + 2, y = Layout.GROUND;
+        BlockState post = Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState();
+        for (int dx = -2; dx <= 2; dx++) for (int k = 0; k < 4; k++)
+            soft(x + dx, y + k, z, Math.abs(dx) == 2 ? post : k == 3 ? post.setValue(BlockStateProperties.AXIS, Direction.Axis.X) : Blocks.SPRUCE_PLANKS.defaultBlockState());
+        for (int s = -1; s <= 1; s += 2) {
+            soft(x + s * 2, y + 4, z, Blocks.LANTERN.defaultBlockState());
+            soft(x + s * 2, y + 2, z - 1, face(Blocks.BLUE_WALL_BANNER, Direction.NORTH));
+        }
+        for (int dx = -1; dx <= 1; dx++) soft(x + dx, y, z - 1, Blocks.DARK_OAK_SLAB.defaultBlockState());
+        if (soft(x, y + 3, z - 1, face(Blocks.DARK_OAK_WALL_SIGN, Direction.NORTH))) write(new BlockPos(x, y + 3, z - 1), "ohm.placa.suporte.1", "ohm.placa.suporte.2");
+        String[] shown = {"ohm:martelo_pratica", "ohm:lanca_patrulha", "ohm:foice_treino"};
+        for (int i = 0; i < 3; i++) prop(shown[i], x + i - 0.5, y + 1.75, z - 0.12, 1.3f, false, 180);
+        prop("ohm:adagas_treino", x + 0.5, y + 0.7, z - 0.5, 0.9f, false, 180);
     }
 
     private static final String PROP = "ohm_cenario";

@@ -3,6 +3,13 @@
   "values": [
     "ohm:flint_plate",
     "ohm:sensory_crystal",
-    "ohm:vibrational_membrane"
+    "ohm:vibrational_membrane",
+    "ohm:presa_javali",
+    "ohm:pena_garca",
+    "ohm:lasca_bico",
+    "ohm:placa_cobre",
+    "ohm:fragmento_eco",
+    "ohm:eixo_acude",
+    "ohm:bronze_afinado"
   ]
 }

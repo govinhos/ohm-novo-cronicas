@@ -29,8 +29,18 @@ public final class Energy {
         int e = get(sp);
         if (e < n) return false;
         sp.setData(OhmAttachments.ENERGY, e - n);
+        if (n > 0) com.ohm.equip.Suits.channelled(sp, false);
+        com.ohm.yard.Report.energy(sp, n);
         Journey.sync(sp);
         return true;
+    }
+
+    /** Devolve {@code n}, sem passar da reserva. */
+    public static void gain(ServerPlayer sp, int n) {
+        int e = get(sp), to = Math.min(MAX, e + n);
+        if (to == e) return;
+        sp.setData(OhmAttachments.ENERGY, to);
+        Journey.sync(sp);
     }
 
     public static void fill(ServerPlayer sp) {
@@ -44,13 +54,13 @@ public final class Energy {
     public static void tick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer sp) || sp.tickCount % 10 != 0 || !sp.isAlive()) return;
         int e = get(sp);
-        // 0.10.0: na Arena do criador a reserva volta em segundos, para repetir a forma com Energia (o saldo real volta na saída).
-        if (e < MAX && com.ohm.yard.Yard.in(sp) && com.ohm.yard.Arena.creator(sp)) {
+        // 0.10.0: na Arena do criador, e ao experimentar um caminho ou um nó, a reserva volta em segundos, para repetir a forma com Energia (o saldo real volta na saída).
+        if (e < MAX && com.ohm.yard.Yard.in(sp) && (com.ohm.yard.Arena.creator(sp) || com.ohm.yard.Yard.trying(sp) || com.ohm.yard.Yard.preview(sp) != null)) {
             sp.setData(OhmAttachments.ENERGY, Math.min(MAX, e + 2));
             Journey.sync(sp);
             return;
         }
-        if (sp.tickCount % REGEN_EVERY != 0) return;
+        if (sp.tickCount % com.ohm.equip.Suits.energyEvery(sp) != 0) return;
         if (e >= MAX || Rest.inCombat(sp)) return;
         sp.setData(OhmAttachments.ENERGY, e + 1);
         Journey.sync(sp);

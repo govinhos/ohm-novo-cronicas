@@ -1,0 +1,802 @@
+package com.ohm.combat;
+
+import com.ohm.equip.Fittings;
+import com.ohm.OhmMod;
+import com.ohm.campaign.Journey;
+import com.ohm.compat.EpicFightServer;
+import com.ohm.entity.Devorador;
+import com.ohm.entity.Manso;
+import com.ohm.entity.Morador;
+import com.ohm.entity.Survivor;
+import com.ohm.mount.Bruma;
+import com.ohm.net.Payloads;
+import com.ohm.progress.Arts;
+import com.ohm.progress.Family;
+import com.ohm.registry.OhmSounds;
+import com.ohm.yard.Boneco;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ItemParticleOption;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.joml.Vector3f;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Magias dos três instrumentos (doc 024, 02-Caminhos): cajado (Prisma), grimório (Entrelinhas) e foco (Abrigo). A forma do
+ * feitiço é da inscrição do instrumento e o viajante só fornece a {@link Energy}; a Manifestação pessoal continua em Elar (Q06).
+ *
+ * <p><b>Ataque básico.</b> É a cadeia de golpes do próprio instrumento: o Epic Fight cuida do clique, do ritmo e do vigor, e
+ * {@link #swing} é chamado quando a animação começa. O feitiço sai quando a animação chega ao contato ({@link #CONTACT}); se
+ * ela for interrompida antes, nada sai. A batida do objeto em si não fere ({@link #mute}).</p>
+ *
+ * <p><b>G.</b> Prisma e Entrelinhas têm dois tempos: apertar começa a mirar e soltar conjura ({@link #key}). O Abrigo sai ao
+ * apertar. A Energia é cobrada ao conjurar e volta se o gesto for desfeito antes do efeito.</p>
+ *
+ * <p>O que fica no mundo (folha em voo, selo, linha, círculo) é um {@link Mark}: some quando o dono morre, sai da sala, do
+ * mundo ou do jogo. Cores: marfim, violeta e latão claro; azul, vermelho e âmbar são dos golpes inimigos.</p>
+ */
+@EventBusSubscriber(modid = OhmMod.MOD_ID)
+public final class Spells {
+    // ------------------------------------------------------------------ números (valores de partida; ajuste depois do jogo)
+    /** Cajado: faísca e Prisma. */
+    public static final double SPARK_REACH = 10, PRISM_LENGTH = 14, PRISM_AT = 6;
+    public static final float SPARK = 4f, PRISM = 9f;
+    /** Tick da mira em que o prisma se fixa, e quanto tempo há depois disso antes de o raio sair sozinho. */
+    public static final int PRISM_FIX = 4, PRISM_AIM = 12;
+    /** Grimório: folha e Entrelinhas. */
+    public static final double PAGE_REACH = 8, SEAL_REACH = 8, SEAL_RADIUS = 2;
+    public static final float PAGE = 4f, SEAL = 5f, SEAL_POSTURE = 34f;
+    public static final int SEAL_ARM = 8, SEAL_LIFE = 100, SEAL_HOLD = 20, SEAL_AIM = 60;
+    /** Foco: toque de sino e Abrigo. */
+    public static final double BELL_REACH = 4.5, BELL_CONE = 0.6, SHELTER_RADIUS = 3;
+    public static final float BELL = 3.5f, SHELTER_KEEP = 0.7f, SHELTER_VIGOR = 5;
+    public static final int SHELTER_LIFE = 80, WARD_LIFE = 60;
+    /** Três acertos básicos do mesmo encontro devolvem Energia, no máximo uma vez a cada 3 s. */
+    public static final int CREDIT_HITS = 3, CREDIT = 4, CREDIT_EVERY = 60, ENCOUNTER_GAP = 200;
+
+    /** Instante do contato de cada golpe básico, em segundos da animação. Mudou em tools/anim/feiticos.py, mude aqui. */
+    private static final Map<String, Float> CONTACT = Map.ofEntries(
+            Map.entry("cajado_vidro_1", 0.22f), Map.entry("cajado_vidro_2", 0.24f), Map.entry("cajado_vidro_3", 0.34f),
+            Map.entry("cajado_vidro_corrida", 0.28f), Map.entry("cajado_vidro_ar", 0.26f),
+            Map.entry("grimorio_margens_1", 0.20f), Map.entry("grimorio_margens_2", 0.22f), Map.entry("grimorio_margens_3", 0.32f),
+            Map.entry("grimorio_margens_corrida", 0.26f), Map.entry("grimorio_margens_ar", 0.26f),
+            Map.entry("foco_lanterna_1", 0.20f), Map.entry("foco_lanterna_2", 0.22f), Map.entry("foco_lanterna_3", 0.32f),
+            Map.entry("foco_lanterna_corrida", 0.26f), Map.entry("foco_lanterna_ar", 0.26f));
+    /** Ticks até o efeito e até o corpo ficar livre, contados do gesto que conjura (ligação + contato no gerador). */
+    private static final int PRISM_HIT = 4, PRISM_FREE = 9, SEAL_HIT = 4, SEAL_FREE = 11, SHELTER_HIT = 10, SHELTER_FREE = 15;
+
+    private static final DustParticleOptions IVORY = dust(0xF5ECD8, 0.9f), VIOLET = dust(0xB79AF0, 1.1f), INK = dust(0x8E6CD8, 1f), BRASS = dust(0xE6D3A0, 1.1f);
+    private static final ResourceLocation STEP = OhmMod.id("feitico_passo"), AIMING = OhmMod.id("feitico_mira");
+
+    private static DustParticleOptions dust(int c, float size) {
+        return new DustParticleOptions(new Vector3f((c >> 16 & 255) / 255f, (c >> 8 & 255) / 255f, (c & 255) / 255f), size);
+    }
+
+    /** Pedaço de folha. Criado na hora: esta classe carrega antes de os itens estarem prontos. */
+    private static ParticleOptions leaf() { return new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(Items.PAPER)); }
+
+    private Spells() {}
+
+    // ------------------------------------------------------------------ o que um encaixe ou um nó pode mudar
+    /** Energia do G deste instrumento (0: não é catalisador). */
+    public static int cost(ItemStack s) { Arms.Profile p = Arms.of(s); return p == null ? 0 : p.art().energy() + (p.art().energy() > 0 && Fittings.has(s, Fittings.Fit.LENTE) ? 3 : 0); }
+    /** Caminho total do Prisma, em blocos. */
+    public static double prismLength(ItemStack s) { return PRISM_LENGTH; }
+    public static double shelterRadius(ItemStack s) { return SHELTER_RADIUS + (Fittings.has(s, Fittings.Fit.BRONZE) ? 1 : 0); }
+    public static int shelterTicks(ItemStack s) { return SHELTER_LIFE - (Fittings.has(s, Fittings.Fit.BRONZE) ? 20 : 0); }
+
+    // Bifurcações da maestria (progress/Node): 1 é o ramo da esquerda, 2 o da direita.
+    private static double sealRadius(ServerPlayer sp) { return Arts.way(sp, Family.GRIMORIO) == 2 ? 2.8 : SEAL_RADIUS; }
+
+    /** A arma conjura (cajado, grimório ou foco)? */
+    public static boolean wields(Arms.Profile p) { return p != null && p.art().energy() > 0; }
+
+    private static int now(ServerPlayer sp) { return sp.server.getTickCount(); }
+
+    // ------------------------------------------------------------------ mira
+    private static final Map<UUID, Vec3> aims = new HashMap<>();
+
+    /**
+     * Direção do olho ao ponto que está sob a mira da tela. A câmera fica no ombro, então o olhar do corpo passa ao lado do
+     * alvo; só o cliente sabe onde a mira pousa. Vem em um inteiro: guinada nos 16 bits altos, inclinação nos baixos.
+     */
+    public static void aim(ServerPlayer sp, int packed) {
+        aims.put(sp.getUUID(), Vec3.directionFromRotation((packed & 0xFFFF) * 180f / 65535f - 90f, (packed >>> 16) * 360f / 65536f - 180f));
+    }
+
+    /** O inverso de {@link #aim}, para o cliente. */
+    public static int pack(Vec3 dir) {
+        double yaw = Math.toDegrees(Math.atan2(-dir.x, dir.z)), pitch = -Math.toDegrees(Math.asin(Math.max(-1, Math.min(1, dir.y))));
+        return ((int) Math.round((yaw + 180) * 65536 / 360) & 0xFFFF) << 16 | (int) Math.round((pitch + 90) * 65535 / 180) & 0xFFFF;
+    }
+
+    /** A mira do cliente só vale perto do olhar que o servidor conhece. */
+    private static Vec3 dir(ServerPlayer sp) {
+        Vec3 look = sp.getLookAngle(), a = aims.get(sp.getUUID());
+        return a != null && a.dot(look) > 0.5 ? a : look;
+    }
+
+    private static Vec3 flat(Vec3 v) { return new Vec3(v.x, 0, v.z); }
+    private static Vec3 heading(ServerPlayer sp) { return Vec3.directionFromRotation(0, sp.getYRot()); }
+    private static Vec3 right(Vec3 d) { Vec3 r = new Vec3(-d.z, 0, d.x); return r.lengthSqr() < 1e-6 ? new Vec3(1, 0, 0) : r.normalize(); }
+    /** De onde a luz sai: a ponta do instrumento, à frente e à direita dos olhos. */
+    private static Vec3 tip(ServerPlayer sp, Vec3 d) { return sp.getEyePosition().add(d.scale(0.9)).add(right(d).scale(0.3)).add(0, -0.2, 0); }
+
+    // ------------------------------------------------------------------ ataque básico
+    private record Swing(Object anim, int start, Arms.Profile arm, int idx, float contact, float power) {}
+    private static final Map<UUID, Swing> swings = new HashMap<>();
+
+    /** Começou um golpe da cadeia. Sem vigor pago, o feitiço sai com metade da força (a regra dos cortes). Chamado por {@link Vigor}. */
+    static void swing(ServerPlayer sp, Object anim, int idx, boolean unpaid) {
+        Arms.Profile arm = Arms.of(sp.getMainHandItem());
+        if (!wields(arm)) return;
+        Cast c = casts.get(sp.getUUID());
+        if (c != null && c.fired >= 0) return; // o gesto do G já saiu: o clique não solta outro feitiço por cima
+        if (c != null) drop(sp);               // atacar desfaz a mira, sem custo
+        String name = String.valueOf(anim).toLowerCase(java.util.Locale.ROOT);
+        for (var e : CONTACT.entrySet()) if (name.contains(e.getKey())) {
+            swings.put(sp.getUUID(), new Swing(anim, now(sp), arm, idx, e.getValue(), unpaid ? Vigor.TIRED : 1f));
+            if (unpaid) Journey.say(sp, 1, "", "ohm.dica.feitico.cansado");
+            return;
+        }
+    }
+
+    /** A batida do cajado, do livro ou do sino não é o ataque: quem fere é o feitiço. */
+    static boolean mute(ServerPlayer sp) { return com.ohm.compat.Compat.epicFight() && Field.allowed(sp) && wields(Arms.of(sp.getMainHandItem())); }
+
+    private static void swingTick(ServerPlayer sp) {
+        Swing s = swings.get(sp.getUUID());
+        if (s == null) return;
+        if (EpicFightServer.animation(sp) != s.anim || !s.arm.is(sp.getMainHandItem()) || !sp.isAlive()) { swings.remove(sp.getUUID()); return; } // interrompido
+        float at = EpicFightServer.elapsed(sp);
+        if (at >= 0 ? at < s.contact : now(sp) - s.start < Math.round(s.contact * 20)) return;
+        swings.remove(sp.getUUID());
+        switch (s.arm.art()) {
+            case PRISMA -> spark(sp, s);
+            case ENTRELINHAS -> page(sp, s);
+            case ABRIGO -> toll(sp, s);
+            default -> { }
+        }
+    }
+
+    /** Faísca de vidro: linha reta até o primeiro alvo ou a primeira parede. */
+    private static void spark(ServerPlayer sp, Swing s) {
+        ServerLevel lvl = sp.serverLevel();
+        Vec3 d = dir(sp), eye = sp.getEyePosition(), end = wall(sp, eye, eye.add(d.scale(SPARK_REACH)));
+        List<LivingEntity> hit = along(sp, eye, end, 0.3);
+        LivingEntity second = hit.size() > 1 && Arts.way(sp, Family.CAJADO) == 2 ? hit.get(1) : null; // a faísca atravessa o primeiro
+        if (second != null) end = eye.add(d.scale(Math.max(0.6, second.getBoundingBox().getCenter().subtract(eye).dot(d))));
+        else if (!hit.isEmpty()) end = eye.add(d.scale(Math.max(0.6, hit.get(0).getBoundingBox().getCenter().subtract(eye).dot(d))));
+        line(lvl, IVORY, tip(sp, d), end, 0.4);
+        put(lvl, ParticleTypes.END_ROD, end, 3, 0.05);
+        sound(lvl, eye, SoundEvents.AMETHYST_BLOCK_CHIME, 1f, 1.5f + s.idx * 0.15f);
+        if (hit.isEmpty()) return;
+        sound(lvl, end, SoundEvents.GLASS_BREAK, 0.35f, 1.8f);
+        if (wound(sp, hit.get(0), SPARK * s.power, s.arm.posture(), d, 0)) credit(sp, hit.get(0));
+        if (second != null) wound(sp, second, SPARK * s.power * 0.5f, s.arm.posture() * 0.5f, d, 0);
+    }
+
+    /** Página cortante: a folha sai de um lado, faz um arco curto e volta à linha da mira no fim do alcance. */
+    private static void page(ServerPlayer sp, Swing s) {
+        Vec3 d = dir(sp), from = sp.getEyePosition().add(d.scale(0.5)).add(0, -0.25, 0), side = right(d).scale(s.idx % 2 == 0 ? -0.6 : 0.6);
+        sound(sp.serverLevel(), from, SoundEvents.BOOK_PAGE_TURN, 1.2f, 1.3f + s.idx * 0.1f);
+        marks.add(new Mark(sp, 6) {
+            Vec3 at(double k) { return from.add(d.scale((PAGE_REACH - 0.5) * k)).add(side.scale(Math.sin(Math.PI * k))); }
+            @Override boolean tick(ServerPlayer own, int age) {
+                Vec3 a = at(age / 6.0), b = at((age + 1) / 6.0), c = wall(own, a, b);
+                line(level, IVORY, a, c, 0.35);
+                put(level, leaf(), c, 2, 0.05);
+                List<LivingEntity> hit = along(own, a, c, 0.45);
+                if (!hit.isEmpty()) {
+                    sound(level, c, SoundEvents.BOOK_PUT, 0.9f, 1.5f);
+                    if (wound(own, hit.get(0), PAGE * s.power, s.arm.posture(), d, 0)) credit(own, hit.get(0));
+                }
+                return hit.isEmpty() && c.distanceToSqr(b) < 1e-4;
+            }
+        });
+    }
+
+    /** Toque de sino: um cone curto que alcança todos à frente. Vale um acerto para a Energia, não importa quantos. */
+    private static void toll(ServerPlayer sp, Swing s) {
+        ServerLevel lvl = sp.serverLevel();
+        Vec3 h = flat(dir(sp)).lengthSqr() < 1e-4 ? heading(sp) : flat(dir(sp)).normalize(), c = sp.position().add(0, 1.1, 0);
+        for (double r = 1.4; r <= BELL_REACH; r += 1.4) arc(lvl, BRASS, c, h, r, 0.9);
+        sound(lvl, c, SoundEvents.BELL_BLOCK, 0.7f, 1.4f + s.idx * 0.12f);
+        LivingEntity first = null;
+        for (LivingEntity e : near(sp, sp.position(), BELL_REACH + 1)) {
+            Vec3 to = flat(e.position().subtract(sp.position()));
+            double gap = to.length() - e.getBbWidth() / 2;
+            if (gap > BELL_REACH || Math.abs(e.getY() - sp.getY()) > 2.5 || gap > 0.5 && to.normalize().dot(h) < BELL_CONE || !sp.hasLineOfSight(e)) continue;
+            if (wound(sp, e, BELL * s.power, s.arm.posture(), h, 0.15) && first == null && creditable(e)) first = e;
+        }
+        if (first != null) credit(sp, first);
+    }
+
+    // ------------------------------------------------------------------ Energia devolvida pelos básicos
+    private static final class Tally { int hits, last = -10000, gain = -10000; }
+    private static final Map<UUID, Tally> tallies = new HashMap<>();
+
+    /** Boneco, companheiro e bicho manso não devolvem Energia. */
+    private static boolean creditable(LivingEntity e) {
+        return !(e instanceof Boneco) && (e instanceof Poised || e instanceof Devorador || e instanceof net.minecraft.world.entity.monster.Enemy);
+    }
+
+    private static void credit(ServerPlayer sp, LivingEntity e) {
+        if (!creditable(e)) return;
+        Tally t = tallies.computeIfAbsent(sp.getUUID(), k -> new Tally());
+        int now = now(sp);
+        t.hits = now - t.last > ENCOUNTER_GAP ? 1 : Math.min(CREDIT_HITS, t.hits + 1);
+        t.last = now;
+        if (t.hits < CREDIT_HITS || now - t.gain < CREDIT_EVERY) return;
+        t.hits = 0;
+        t.gain = now;
+        Energy.gain(sp, CREDIT);
+        put(sp.serverLevel(), ParticleTypes.ENCHANT, sp.position().add(0, 1.4, 0), 8, 0.3);
+    }
+
+    // ------------------------------------------------------------------ G
+    private static final class Cast {
+        final Arms.Profile arm;
+        final ResourceKey<Level> dim;
+        final int start;
+        /** Tick em que conjurou (−1: ainda mirando) e a Energia cobrada nesse instante. */
+        int fired = -1, paid;
+        /** Prisma no ar e a direção em que foi posto. */
+        Vec3 prism, toPrism;
+        /** Travados ao soltar: a direção do último trecho (Prisma) ou o lugar do selo (Entrelinhas). */
+        Vec3 aim, place;
+
+        Cast(ServerPlayer sp, Arms.Profile arm) {
+            this.arm = arm;
+            dim = sp.level().dimension();
+            start = now(sp);
+        }
+        int hit() { return switch (arm.art()) { case PRISMA -> PRISM_HIT; case ENTRELINHAS -> SEAL_HIT; default -> SHELTER_HIT; }; }
+        int free() { return switch (arm.art()) { case PRISMA -> PRISM_FREE; case ENTRELINHAS -> SEAL_FREE; default -> SHELTER_FREE; }; }
+    }
+
+    private static final Map<UUID, Cast> casts = new HashMap<>();
+    private static final Map<UUID, Integer> readyAt = new HashMap<>();
+
+    static boolean active(ServerPlayer sp) { return casts.containsKey(sp.getUUID()); }
+
+    /** A tecla da técnica desceu ou subiu, com um catalisador na mão. */
+    public static void key(ServerPlayer sp, boolean down) {
+        Cast c = casts.get(sp.getUUID());
+        if (!down) {
+            if (c == null || c.fired >= 0) return;
+            if (c.arm.is(sp.getMainHandItem())) conjure(sp, c); else drop(sp); // trocou de arma com a tecla apertada
+            return;
+        }
+        Arms.Profile arm = Arms.of(sp.getMainHandItem());
+        if (!wields(arm) || !sp.isAlive() || !Field.allowed(sp) || com.ohm.campaign.Talk.busy(sp) || Arms.scripted(sp)) return;
+        if (now(sp) < readyAt.getOrDefault(sp.getUUID(), 0)) return;
+        if (Energy.get(sp) < cost(sp.getMainHandItem())) { // recusado antes do gesto: nada é gasto
+            Journey.say(sp, 1, "", "ohm.dica.feitico.sem_energia");
+            sound(sp.serverLevel(), sp.position(), SoundEvents.AMETHYST_BLOCK_HIT, 0.6f, 0.6f);
+            return;
+        }
+        swings.remove(sp.getUUID());
+        c = new Cast(sp, arm);
+        casts.put(sp.getUUID(), c);
+        if (arm.art() == Arms.Art.ABRIGO) { conjure(sp, c); return; }
+        EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/" + arm.id() + "_mira");
+        sound(sp.serverLevel(), sp.position(), arm.art() == Arms.Art.PRISMA ? OhmSounds.RESONANCE_CHARGE.get() : SoundEvents.BOOK_PAGE_TURN, 0.8f, arm.art() == Arms.Art.PRISMA ? 1.4f : 0.8f);
+        slow(sp, true);
+    }
+
+    /** Soltou: trava a mira, cobra e toca o gesto. O efeito sai no contato. */
+    private static void conjure(ServerPlayer sp, Cast c) {
+        slow(sp, false);
+        if (c.arm.art() == Arms.Art.ENTRELINHAS) {
+            c.place = place(sp);
+            if (c.place == null) { casts.remove(sp.getUUID()); Journey.say(sp, 1, "", "ohm.dica.feitico.sem_chao"); return; }
+        }
+        int cost = cost(sp.getMainHandItem());
+        if (!Energy.spend(sp, cost)) { casts.remove(sp.getUUID()); Journey.say(sp, 1, "", "ohm.dica.feitico.sem_energia"); return; }
+        c.paid = cost;
+        c.fired = now(sp);
+        c.aim = c.prism == null ? dir(sp) : second(sp, c);
+        readyAt.put(sp.getUUID(), now(sp) + c.arm.costs().cool());
+        PacketDistributor.sendToPlayer(sp, new Payloads.Cine("espera:" + c.arm.costs().cool()));
+        EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/" + c.arm.id() + "_g");
+    }
+
+    private static void castTick(ServerPlayer sp) {
+        Cast c = casts.get(sp.getUUID());
+        if (c == null) return;
+        boolean lost = !sp.isAlive() || sp.level().dimension() != c.dim || !c.arm.is(sp.getMainHandItem()) || com.ohm.campaign.Talk.busy(sp);
+        if (c.fired < 0) {
+            // Mirar deixa exposto: um golpe recebido ou a esquiva desfaz o feitiço, sem custo.
+            if (lost || EpicFightServer.dodging(sp) || sp.hurtTime >= 9) { drop(sp); return; }
+            int t = now(sp) - c.start;
+            if (c.arm.art() == Arms.Art.PRISMA) {
+                aimPrism(sp, c, t);
+                if (t >= PRISM_FIX + PRISM_AIM) conjure(sp, c);
+            } else {
+                if (t % 2 == 0) { Vec3 p = place(sp); if (p != null) circle(sp.serverLevel(), IVORY, p, sealRadius(sp), 1); }
+                if (t >= SEAL_AIM) conjure(sp, c);
+            }
+            return;
+        }
+        int t = now(sp) - c.fired;
+        if (t < c.hit() && (lost || EpicFightServer.dodging(sp))) { drop(sp); return; }
+        if (t < c.hit() && c.arm.art() == Arms.Art.ABRIGO) put(sp.serverLevel(), BRASS, sp.position().add(0, 0.6 + t * 0.17, 0), 3, 0.25);
+        if (t == c.hit()) switch (c.arm.art()) {
+            case PRISMA -> prism(sp, c);
+            case ENTRELINHAS -> seal(sp, c.place);
+            default -> shelter(sp);
+        }
+        if (t >= c.free() || lost) casts.remove(sp.getUUID());
+    }
+
+    /** Desfaz o gesto. O que já foi cobrado e não fez efeito volta. */
+    private static void drop(ServerPlayer sp) {
+        Cast c = casts.remove(sp.getUUID());
+        slow(sp, false);
+        if (c == null || c.fired < 0 || now(sp) - c.fired >= c.hit()) return;
+        Energy.gain(sp, c.paid);
+        com.ohm.equip.Suits.channelled(sp, true);
+        readyAt.remove(sp.getUUID());
+    }
+
+    private static void slow(ServerPlayer sp, boolean on) {
+        var a = sp.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (a == null) return;
+        if (on) a.addOrUpdateTransientModifier(new AttributeModifier(AIMING, Arts.refined(sp, Family.CAJADO) && Arms.CAJADO.is(sp.getMainHandItem()) ? -0.25 : -0.55, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        else a.removeModifier(AIMING);
+    }
+
+    // ------------------------------------------------------------------ Prisma
+    /** Depois de quatro ticks o prisma se fixa onde a mira está; dali em diante os dois trechos aparecem como vão sair. */
+    private static void aimPrism(ServerPlayer sp, Cast c, int t) {
+        ServerLevel lvl = sp.serverLevel();
+        Vec3 eye = sp.getEyePosition();
+        if (t == PRISM_FIX) {
+            Vec3 d = dir(sp), end = wall(sp, eye, eye.add(d.scale(PRISM_AT)));
+            c.prism = end.subtract(d.scale(Math.min(0.4, end.distanceTo(eye) / 2)));
+            c.toPrism = d;
+            sound(lvl, c.prism, SoundEvents.AMETHYST_CLUSTER_PLACE, 1f, 1.3f);
+            put(lvl, ParticleTypes.END_ROD, c.prism, 6, 0.1);
+        }
+        if (c.prism == null || t % 2 != 0) return;
+        put(lvl, VIOLET, c.prism, 5, 0.12);
+        dots(lvl, tip(sp, c.toPrism), c.prism);
+        Vec3 d = second(sp, c);
+        dots(lvl, c.prism, wall(sp, c.prism, c.prism.add(d.scale(rest(sp, c)))));
+    }
+
+    /** O que sobra do alcance total depois do primeiro trecho. */
+    private static double rest(ServerPlayer sp, Cast c) {
+        // A Lente alonga só este trecho: o raio reto do toque continua do tamanho dele.
+        return (Arts.way(sp, Family.CAJADO) == 1 ? 4 : 0) + Math.max(1, prismLength(sp.getMainHandItem()) - c.prism.distanceTo(sp.getEyePosition())) + (Fittings.has(sp.getMainHandItem(), Fittings.Fit.LENTE) ? 2 : 0);
+    }
+
+    /** Do prisma para o que está sob a mira agora. Sem virar o olhar, o raio segue reto. */
+    private static Vec3 second(ServerPlayer sp, Cast c) {
+        Vec3 d = dir(sp);
+        if (d.dot(c.toPrism) > 0.9975) return c.toPrism; // menos de quatro graus: não virou
+        Vec3 eye = sp.getEyePosition(), at = wall(sp, eye, eye.add(d.scale(20)));
+        List<LivingEntity> seen = along(sp, eye, at, 0.3);
+        if (!seen.isEmpty()) at = seen.get(0).getBoundingBox().getCenter();
+        Vec3 way = at.subtract(c.prism);
+        return way.lengthSqr() < 0.25 ? d : way.normalize();
+    }
+
+    private static void prism(ServerPlayer sp, Cast c) {
+        ServerLevel lvl = sp.serverLevel();
+        Vec3 eye = sp.getEyePosition(), first = c.prism == null ? c.aim : c.prism.subtract(eye).normalize();
+        double length = prismLength(sp.getMainHandItem());
+        Vec3 want = c.prism == null ? eye.add(first.scale(length)) : c.prism, end = wall(sp, eye, want);
+        Set<Integer> struck = new HashSet<>();
+        ray(sp, eye, tip(sp, first), end, first, struck);
+        if (c.prism != null && end.distanceToSqr(want) < 0.01) { // o caminho até o prisma está livre: a luz dobra nele
+            Vec3 last = wall(sp, c.prism, c.prism.add(c.aim.scale(rest(sp, c))));
+            ray(sp, c.prism, c.prism, last, c.aim, struck);
+            put(lvl, ParticleTypes.END_ROD, c.prism, 10, 0.15);
+            sound(lvl, c.prism, SoundEvents.GLASS_BREAK, 0.7f, 1.4f);
+        }
+        sound(lvl, eye, OhmSounds.RESONANCE_CUT.get(), 1f, 1.35f);
+    }
+
+    private static void ray(ServerPlayer sp, Vec3 a, Vec3 drawn, Vec3 b, Vec3 d, Set<Integer> struck) {
+        line(sp.serverLevel(), VIOLET, drawn, b, 0.3);
+        line(sp.serverLevel(), IVORY, drawn, b, 0.45);
+        for (LivingEntity e : along(sp, a, b, 0.4)) if (struck.add(e.getId())) wound(sp, e, PRISM, 18, d, 0.3);
+    }
+
+    // ------------------------------------------------------------------ Entrelinhas
+    /** O chão sob a mira, a até oito blocos; null se ali não há chão. */
+    private static Vec3 place(ServerPlayer sp) {
+        Vec3 eye = sp.getEyePosition(), d = dir(sp), end = wall(sp, eye, eye.add(d.scale(SEAL_REACH + 1.5)));
+        Vec3 out = flat(end.subtract(sp.position()));
+        if (out.length() > SEAL_REACH) end = new Vec3(sp.getX(), end.y, sp.getZ()).add(out.normalize().scale(SEAL_REACH));
+        Vec3 top = end.subtract(d.scale(0.2)).add(0, 0.4, 0);
+        BlockHitResult hit = sp.level().clip(new ClipContext(top, top.add(0, -7, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, sp));
+        return hit.getType() == HitResult.Type.MISS ? null : hit.getLocation().add(0, 0.06, 0);
+    }
+
+    /** Um selo por vez: o novo apaga o anterior. Antes de armar as letras fecham de fora para dentro e nada acontece a quem sai. */
+    private static void seal(ServerPlayer sp, Vec3 at) {
+        clear(sp, "selo");
+        sound(sp.serverLevel(), at, SoundEvents.ENCHANTMENT_TABLE_USE, 1f, 1.2f);
+        int arm = Arts.way(sp, Family.GRIMORIO) == 1 ? SEAL_ARM / 2 : SEAL_ARM;
+        double wide = sealRadius(sp);
+        marks.add(new Mark(sp, arm + (Arts.refined(sp, Family.GRIMORIO) ? SEAL_LIFE + 60 : SEAL_LIFE)) {
+            @Override String kind() { return "selo"; }
+            @Override boolean tick(ServerPlayer own, int age) {
+                if (age < arm) {
+                    circle(level, INK, at, wide + 0.9 * (arm - age) / arm, 1);
+                    put(level, ParticleTypes.ENCHANT, at.add(0, 0.6, 0), 6, 0.9);
+                    return true;
+                }
+                if (age == arm) sound(level, at, SoundEvents.AMETHYST_BLOCK_RESONATE, 0.8f, 1.5f);
+                if (age % 5 == 0) { circle(level, VIOLET, at, wide, 1); circle(level, INK, at, wide * 0.55, 1); }
+                List<LivingEntity> in = inside(own, at, wide);
+                if (in.isEmpty()) return true;
+                fold(own, level, at, wide, in);
+                return false;
+            }
+        });
+    }
+
+    private static void fold(ServerPlayer sp, ServerLevel lvl, Vec3 at, double wide, List<LivingEntity> in) {
+        put(lvl, leaf(), at.add(0, 0.4, 0), 40, 0.8);
+        circle(lvl, IVORY, at.add(0, 0.5, 0), wide * 0.7, 1);
+        sound(lvl, at, SoundEvents.BOOK_PAGE_TURN, 1.6f, 0.6f);
+        sound(lvl, at, OhmSounds.PULSE_MUFFLED.get(), 0.8f, 1.4f);
+        for (LivingEntity e : in) {
+            boolean big = heavy(e);
+            wound(sp, e, SEAL, big ? SEAL_POSTURE : 12, Vec3.ZERO, 0);
+            if (big) continue;
+            if (e instanceof Poised p) p.interrupt(); // o vermelho não para
+            bind(e, 1, SEAL_HOLD);
+        }
+    }
+
+    // ------------------------------------------------------------------ Abrigo
+    private static final class Ward {
+        final ServerLevel level;
+        final int until;
+        Ward(ServerPlayer p) { level = p.serverLevel(); until = now(p) + WARD_LIFE; }
+    }
+    /** Proteção curta do apoio, por protegido. */
+    private static final Map<UUID, Ward> wards = new HashMap<>();
+    /** Último golpe comum (nem azul, nem vermelho, nem de área) resolvido contra cada jogador. */
+    private static final Map<UUID, Integer> plain = new HashMap<>();
+
+    /** {@link Strikes#resolve} avisa se o golpe que acabou de decidir era comum. */
+    static void resolved(ServerPlayer p, boolean common) { if (common) plain.put(p.getUUID(), now(p)); else plain.remove(p.getUUID()); }
+
+    private static abstract class Shelter extends Mark {
+        final Vec3 at;
+        final double radius;
+        final Set<UUID> used = new HashSet<>();
+        /** Um só: protege mais e acaba no primeiro golpe que segurar. */
+        final boolean single;
+        Shelter(ServerPlayer own, Vec3 at, double radius, int life, boolean single) { super(own, life); this.single = single; this.at = at; this.radius = radius; }
+        @Override String kind() { return "abrigo"; }
+        boolean covers(ServerPlayer p) { return p.level() == level && !used.contains(p.getUUID()) && flat(p.position().subtract(at)).length() <= radius && Math.abs(p.getY() - at.y) < 2.5; }
+    }
+
+    private static void shelter(ServerPlayer sp) {
+        clear(sp, "abrigo");
+        ItemStack held = sp.getMainHandItem();
+        int life = shelterTicks(held) + (Arts.refined(sp, Family.FOCO) ? 40 : 0), way = Arts.way(sp, Family.FOCO);
+        Vec3 at = sp.position().add(0, 0.06, 0);
+        sound(sp.serverLevel(), at, SoundEvents.BELL_BLOCK, 1.2f, 0.7f);
+        sound(sp.serverLevel(), at, SoundEvents.BELL_RESONATE, 0.7f, 1.2f);
+        marks.add(new Shelter(sp, at, shelterRadius(held) + (way == 1 ? 1.2 : 0), life, way == 2) {
+            @Override boolean tick(ServerPlayer own, int age) {
+                if (age % 4 == 0) ring(level, at, radius, 1 - age / (double) life);
+                if (age % 20 == 0) circle(level, IVORY, at, 0.8, 1);
+                return true;
+            }
+        });
+    }
+
+    /**
+     * A primeira pancada comum em quem está dentro chega com 30% a menos e devolve vigor. Um golpe gasta uma proteção só,
+     * mesmo com dois círculos sobrepostos. Azul, vermelho e área passam inteiros.
+     */
+    @SubscribeEvent
+    public static void sheltered(LivingDamageEvent.Pre event) {
+        if (wards.isEmpty() && marks.isEmpty() || !(event.getEntity() instanceof ServerPlayer sp) || event.getNewDamage() <= 0) return;
+        var src = event.getSource();
+        if (!(src.getEntity() instanceof LivingEntity foe) || foe == sp || src.is(Strikes.AREA)) return;
+        // Golpe de criatura do OHM chega já resolvido; o de outra criatura não passa por Strikes e conta como comum.
+        if (src.is(Strikes.PIERCING) && plain.getOrDefault(sp.getUUID(), -1) != now(sp)) return;
+        Ward w = wards.remove(sp.getUUID());
+        float keep = SHELTER_KEEP;
+        if (w == null || w.until < now(sp) || w.level != sp.level()) {
+            Shelter in = null;
+            for (Mark m : marks) if (m instanceof Shelter s && s.covers(sp)) { in = s; break; }
+            if (in == null) return;
+            in.used.add(sp.getUUID());
+            if (in.single) { keep = 0.5f; marks.remove(in); }
+        }
+        event.setNewDamage(event.getNewDamage() * keep);
+        Vigor.restore(sp, SHELTER_VIGOR);
+        ring(sp.serverLevel(), sp.position().add(0, 1, 0), 0.8, 1);
+        sound(sp.serverLevel(), sp.position(), SoundEvents.BELL_BLOCK, 0.8f, 1.7f);
+    }
+
+    // ------------------------------------------------------------------ F, com o instrumento na reserva
+    /** O contato do golpe de apoio com um catalisador. Não gasta Energia nem solta o G. Chamado por {@link Support}. */
+    static void support(ServerPlayer sp, Arms.Profile arm) {
+        switch (arm.art()) {
+            case PRISMA -> cutOff(sp, arm);
+            case ENTRELINHAS -> margin(sp);
+            default -> ward(sp);
+        }
+        com.ohm.campaign.Guild.supported(sp);
+        com.ohm.yard.Yard.supported(sp);
+    }
+
+    /** Pulso curto: dois traços de marfim e o leve que vinha perde a aproximação. */
+    private static void cutOff(ServerPlayer sp, Arms.Profile arm) {
+        ServerLevel lvl = sp.serverLevel();
+        Vec3 d = dir(sp), eye = sp.getEyePosition(), end = wall(sp, eye, eye.add(d.scale(arm.aid().reach()))), off = right(d).scale(0.18), a = tip(sp, d);
+        line(lvl, IVORY, a.add(off), end.add(off), 0.3);
+        line(lvl, IVORY, a.subtract(off), end.subtract(off), 0.3);
+        sound(lvl, eye, SoundEvents.AMETHYST_CLUSTER_BREAK, 1f, 1.6f);
+        List<LivingEntity> hit = along(sp, eye, end, 0.5);
+        if (hit.isEmpty()) return;
+        LivingEntity e = hit.get(0);
+        wound(sp, e, arm.aid().damage(), arm.aid().posture(), d, arm.aid().push());
+        if (!heavy(e)) { if (e instanceof Poised p) p.interrupt(); bind(e, 0.6, 15); }
+        com.ohm.progress.Arts.supported(sp, arm.family(), e);
+    }
+
+    /** Linha de atraso escrita à frente dos pés: quem a cruza fica lento, uma vez. */
+    private static void margin(ServerPlayer sp) {
+        clear(sp, "linha");
+        Vec3 h = heading(sp), mid = sp.position().add(h.scale(1.4)).add(0, 0.08, 0), a = mid.add(right(h).scale(2.5)), b = mid.subtract(right(h).scale(2.5));
+        sound(sp.serverLevel(), mid, SoundEvents.BOOK_PAGE_TURN, 1.2f, 0.9f);
+        Set<Integer> crossed = new HashSet<>();
+        marks.add(new Mark(sp, 60) {
+            @Override String kind() { return "linha"; }
+            @Override boolean tick(ServerPlayer own, int age) {
+                if (age % 4 == 0) line(level, INK, a, b, 0.35);
+                for (LivingEntity e : near(own, mid, 4)) {
+                    Vec3 to = e.position().subtract(mid);
+                    if (Math.abs(to.dot(h)) > 0.5 + e.getBbWidth() / 2 || Math.abs(to.dot(right(h))) > 2.5 + e.getBbWidth() / 2 || Math.abs(to.y) > 1.6 || !crossed.add(e.getId())) continue;
+                    put(level, leaf(), e.position().add(0, 0.4, 0), 10, 0.3);
+                    if (e instanceof Poised p) p.addPosture(8);
+                    if (!heavy(e)) bind(e, 0.6, 40);
+                }
+                return true;
+            }
+        });
+    }
+
+    /** Protege o aliado ferido mais perto; sem ninguém ferido, o próprio. */
+    private static void ward(ServerPlayer sp) {
+        ServerPlayer to = sp;
+        double best = 8 * 8;
+        for (var p : sp.serverLevel().players()) {
+            if (p == sp || !p.isAlive() || p.isSpectator() || p.getHealth() >= p.getMaxHealth() || p.distanceToSqr(sp) > best) continue;
+            best = p.distanceToSqr(sp);
+            to = p;
+        }
+        wards.put(to.getUUID(), new Ward(to));
+        sound(to.serverLevel(), to.position(), SoundEvents.BELL_BLOCK, 1f, 1.1f);
+        if (to != sp) line(sp.serverLevel(), BRASS, sp.position().add(0, 1, 0), to.position().add(0, 1, 0), 0.4);
+    }
+
+    // ------------------------------------------------------------------ o que fica no mundo
+    private static abstract class Mark {
+        final UUID owner;
+        final ServerLevel level;
+        final int born, life;
+        Mark(ServerPlayer own, int life) {
+            owner = own.getUUID();
+            level = own.serverLevel();
+            born = now(own);
+            this.life = life;
+        }
+        /** Só um por dono quando o tipo tem nome. */
+        String kind() { return ""; }
+        /** Falso: acabou antes da hora. */
+        abstract boolean tick(ServerPlayer own, int age);
+    }
+
+    private static final List<Mark> marks = new ArrayList<>();
+    /** Criaturas com o passo preso ou atrasado, e até quando. Fica fora dos donos: quem saiu do jogo não deixa ninguém parado. */
+    private static final Map<LivingEntity, Integer> bound = new HashMap<>();
+
+    private static void clear(ServerPlayer sp, String kind) { marks.removeIf(m -> m.owner.equals(sp.getUUID()) && m.kind().equals(kind)); }
+
+    /** Tira {@code part} do passo por alguns ticks (1 = parado). O mais forte vale enquanto durar. */
+    private static void bind(LivingEntity e, double part, int ticks) {
+        var a = e.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (a == null) return;
+        var had = a.getModifier(STEP);
+        if (had == null || -had.amount() <= part) a.addOrUpdateTransientModifier(new AttributeModifier(STEP, -part, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        bound.merge(e, e.level().getServer().getTickCount() + ticks, Math::max);
+        if (part >= 1 && e instanceof Mob m) m.getNavigation().stop();
+    }
+
+    @SubscribeEvent
+    public static void world(ServerTickEvent.Post event) {
+        MinecraftServer server = event.getServer();
+        int now = server.getTickCount();
+        for (Iterator<Map.Entry<LivingEntity, Integer>> it = bound.entrySet().iterator(); it.hasNext(); ) {
+            var b = it.next();
+            if (b.getValue() > now && !b.getKey().isRemoved()) continue;
+            var a = b.getKey().getAttribute(Attributes.MOVEMENT_SPEED);
+            if (a != null) a.removeModifier(STEP);
+            it.remove();
+        }
+        for (Iterator<Map.Entry<UUID, Ward>> it = wards.entrySet().iterator(); it.hasNext(); ) {
+            var w = it.next();
+            ServerPlayer p = server.getPlayerList().getPlayer(w.getKey());
+            int left = w.getValue().until - now;
+            if (p == null || !p.isAlive() || p.level() != w.getValue().level || left <= 0) it.remove();
+            else if (left % 4 == 0) ring(p.serverLevel(), p.position().add(0, 0.1, 0), 0.9, left / (double) WARD_LIFE);
+        }
+        if (marks.isEmpty()) return;
+        for (Mark m : new ArrayList<>(marks)) { // cópia: um efeito pode acrescentar ou apagar outro
+            if (!marks.contains(m)) continue;
+            ServerPlayer own = server.getPlayerList().getPlayer(m.owner);
+            int age = now - m.born;
+            if (own == null || !own.isAlive() || own.level() != m.level || age >= m.life || !m.tick(own, Math.max(0, age))) marks.remove(m);
+        }
+    }
+
+    @SubscribeEvent
+    public static void tick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer sp)) return;
+        if (!swings.isEmpty()) swingTick(sp);
+        if (!casts.isEmpty()) castTick(sp);
+        if (sp.tickCount % 20 == 3) introduce(sp);
+    }
+
+    private static final Set<String> met = new HashSet<>();
+
+    /** Primeira vez com cada instrumento na mão, por entrada no mundo: diz o que o clique e o G fazem. */
+    private static void introduce(ServerPlayer sp) {
+        Arms.Profile arm = Arms.of(sp.getMainHandItem());
+        if (wields(arm) && Field.allowed(sp) && !com.ohm.campaign.Talk.busy(sp) && met.add(sp.getUUID() + arm.id())) Journey.say(sp, 1, "", "ohm.dica.magia." + arm.id());
+    }
+
+    /** Encerra tudo o que este jogador conjurou (fim do exercício, troca pela Arena, saída da sala). */
+    public static void cancel(ServerPlayer sp) {
+        drop(sp);
+        swings.remove(sp.getUUID());
+        wards.remove(sp.getUUID());
+        marks.removeIf(m -> m.owner.equals(sp.getUUID()));
+    }
+
+    @SubscribeEvent
+    public static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
+        UUID id = event.getEntity().getUUID();
+        if (event.getEntity() instanceof ServerPlayer sp) cancel(sp);
+        aims.remove(id);
+        readyAt.remove(id);
+        tallies.remove(id);
+        plain.remove(id);
+        met.removeIf(k -> k.startsWith(id.toString()));
+    }
+
+    @SubscribeEvent
+    public static void stopped(ServerStoppedEvent event) {
+        marks.clear();
+        bound.clear();
+        wards.clear();
+        casts.clear();
+        swings.clear();
+        met.clear();
+    }
+
+    // ------------------------------------------------------------------ comum
+    /** Chefe ou criatura que não sai do lugar: recebe postura no lugar de prisão e empurrão. */
+    private static boolean heavy(LivingEntity e) { return e instanceof Devorador || e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) >= 0.95; }
+
+    /** Inimigo que um feitiço pode ferir. Jogadores, moradores, montarias e mansos ficam de fora. */
+    private static boolean foe(ServerPlayer sp, LivingEntity e) {
+        return e instanceof Mob && e.isAlive() && e != sp.getVehicle() && !(e instanceof Survivor) && !(e instanceof Morador) && !(e instanceof Manso) && !(e instanceof Bruma);
+    }
+
+    private static List<LivingEntity> near(ServerPlayer sp, Vec3 c, double r) {
+        return sp.level().getEntitiesOfClass(LivingEntity.class, new AABB(c, c).inflate(r, 3, r), e -> foe(sp, e));
+    }
+
+    private static List<LivingEntity> inside(ServerPlayer sp, Vec3 at, double r) {
+        List<LivingEntity> l = new ArrayList<>(near(sp, at, r + 1.5));
+        l.removeIf(e -> flat(e.position().subtract(at)).length() > r + e.getBbWidth() / 2 || Math.abs(e.getY() - at.y) > 1.6);
+        return l;
+    }
+
+    /** Inimigos que o segmento toca, do mais perto do começo ao mais longe. */
+    private static List<LivingEntity> along(ServerPlayer sp, Vec3 a, Vec3 b, double fat) {
+        List<LivingEntity> l = new ArrayList<>(sp.level().getEntitiesOfClass(LivingEntity.class, new AABB(a, b).inflate(fat + 1), e -> {
+            if (!foe(sp, e)) return false;
+            AABB box = e.getBoundingBox().inflate(fat);
+            return box.contains(a) || box.clip(a, b).isPresent();
+        }));
+        l.sort(Comparator.comparingDouble(e -> e.getBoundingBox().getCenter().distanceToSqr(a)));
+        return l;
+    }
+
+    /** Até onde a linha vai antes da primeira parede. */
+    private static Vec3 wall(ServerPlayer sp, Vec3 a, Vec3 b) {
+        return sp.level().clip(new ClipContext(a, b, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, sp)).getLocation();
+    }
+
+    /** Verdadeiro se o dano entrou (alvo invulnerável não conta). */
+    private static boolean wound(ServerPlayer sp, LivingEntity e, float damage, float posture, Vec3 way, double push) {
+        e.invulnerableTime = 0; // cada feitiço já fere uma vez só; dois acertos próximos (folha lenta, selo) valem os dois
+        boolean in = Technique.art(sp, e, damage);
+        if (e instanceof Poised p) p.addPosture(posture);
+        double k = push * (1 - e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
+        if (in && k > 0.01 && flat(way).lengthSqr() > 1e-6) {
+            Vec3 v = flat(way).normalize().scale(k);
+            e.setDeltaMovement(v.x, Math.max(e.getDeltaMovement().y, e.onGround() ? 0.1 : 0), v.z);
+            e.hurtMarked = true;
+        }
+        put(sp.serverLevel(), ParticleTypes.CRIT, e.getBoundingBox().getCenter(), 6, 0.3);
+        return in;
+    }
+
+    private static void sound(ServerLevel lvl, Vec3 at, SoundEvent s, float volume, float pitch) { lvl.playSound(null, at.x, at.y, at.z, s, SoundSource.PLAYERS, volume, pitch); }
+    private static void put(ServerLevel lvl, ParticleOptions p, Vec3 at, int n, double spread) { lvl.sendParticles(p, at.x, at.y, at.z, n, spread, spread, spread, 0); }
+
+    private static void line(ServerLevel lvl, ParticleOptions p, Vec3 a, Vec3 b, double step) {
+        int n = Math.max(1, (int) Math.ceil(a.distanceTo(b) / step));
+        for (int i = 0; i <= n; i++) put(lvl, p, a.lerp(b, i / (double) n), 1, 0.01);
+    }
+
+    /** Prévia: pontos soltos, para não se confundir com o raio. */
+    private static void dots(ServerLevel lvl, Vec3 a, Vec3 b) { line(lvl, IVORY, a, b, 0.9); }
+
+    private static void circle(ServerLevel lvl, ParticleOptions p, Vec3 c, double r, double part) {
+        int all = Math.max(8, (int) Math.round(r * 10));
+        for (int i = 0; i < all * part; i++) { double a = Math.PI * 2 * i / all; put(lvl, p, c.add(Math.cos(a) * r, 0, Math.sin(a) * r), 1, 0.01); }
+    }
+
+    /** Aro de latão que se apaga por setor conforme o tempo acaba. */
+    private static void ring(ServerLevel lvl, Vec3 c, double r, double left) { circle(lvl, BRASS, c, r, left); }
+
+    private static void arc(ServerLevel lvl, ParticleOptions p, Vec3 c, Vec3 d, double r, double half) {
+        double mid = Math.atan2(d.z, d.x);
+        for (double a = -half; a <= half; a += 0.3 / r) put(lvl, p, c.add(Math.cos(mid + a) * r, 0, Math.sin(mid + a) * r), 1, 0.02);
+    }
+}

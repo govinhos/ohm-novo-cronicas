@@ -18,7 +18,7 @@ import java.util.function.Supplier;
  * diário e a tecla de seguir leem a definição. O caminho completo, com um contrato de exemplo, está em docs/GUIAS/missao.md.</p>
  */
 public final class Quest {
-    public static final String Q00 = "q00", Q01 = "q01", Q02 = "q02", BRUMA = "bruma";
+    public static final String Q00 = "q00", Q01 = "q01", Q02 = "q02", BRUMA = "bruma", CAMINHO = "caminho", ESTILO = "estilo";
 
     /** O que o sinal quer dizer. A forma muda junto com a cor, para não depender dela. Só acrescente no fim (mapa). */
     public enum Mark {
@@ -48,6 +48,10 @@ public final class Quest {
         int q1() { return guild.getInt(Guild.Q1); }
         int q2() { return guild.getInt(Guild.Q2); }
         boolean mare() { return guild.getBoolean(Guild.HALE); }
+        /** O jeito de lutar já foi escolhido no suporte da praça (0.10.0). */
+        boolean path() { return Stand.chosen(guild); }
+        /** A escolha abre a chegada a Havenfall; adiada, ou com a Guilda já em curso, vira missão secundária. */
+        boolean pathFirst() { return q1() < 2 && !guild.getBoolean(Stand.LATER); }
         boolean city() { return journey.has(JourneyData.F_CITY_DONE); }
     }
 
@@ -88,6 +92,10 @@ public final class Quest {
 
     /** Na ordem em que a história as abre. */
     public static final List<Def> ALL = List.of(PROLOGUE,
+            new Def(CAMINHO, Kind.CAMPANHA, s -> s.city() && (s.path() || s.pathFirst()), State::path, null, List.of(
+                    new Stage("ohm.obj.caminho", s -> !s.path(), State::path, City::rack, null, Mark.NEW))),
+            new Def(ESTILO, Kind.SECUNDARIA, s -> s.city() && !s.path() && !s.pathFirst(), s -> false, null, List.of(
+                    new Stage("ohm.obj.caminho", s -> !s.path(), State::path, City::rack, null, Mark.SIDE))),
             new Def(Q01, Kind.CAMPANHA, State::city, s -> s.q1() >= 4, "q01", List.of(
                     new Stage("ohm.obj.q01.volta", s -> s.q1() == 0, null, Havenfall::plaza, null, Mark.NEXT),
                     new Stage("ohm.obj.q01.serah", s -> s.q1() == 2, s -> s.q1() >= 3, City::serah, Survivor.Role.SERAH, Mark.NEW),

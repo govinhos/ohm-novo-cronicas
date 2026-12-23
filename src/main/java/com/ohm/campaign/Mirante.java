@@ -76,7 +76,7 @@ public final class Mirante {
 
     // ------------------------------------------------------------------ lança de treino, na fogueira
     private static ItemStack lance(ServerPlayer sp) {
-        for (ItemStack s : sp.getInventory().items) if (Arms.LANCE.is(s)) return s;
+        for (ItemStack s : sp.getInventory().items) if (Arms.LANCE.is(s) && !com.ohm.equip.Kit.lent(s)) return s; // a emprestada não recebe a ponta
         ItemStack off = sp.getOffhandItem();
         return Arms.LANCE.is(off) ? off : ItemStack.EMPTY;
     }

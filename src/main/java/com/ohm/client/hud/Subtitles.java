@@ -105,6 +105,8 @@ public final class Subtitles {
              .replace("{descer}", name(o.keyShift))
              .replace("{pular}", name(o.keyJump))
              .replace("{alvo}", efKey("lock_on", "ohm.tecla.sem_alvo"))
+             .replace("{esquerda}", name(net.minecraft.client.Minecraft.getInstance().options.keyLeft))
+             .replace("{direita}", name(net.minecraft.client.Minecraft.getInstance().options.keyRight))
              .replace("{tecnica}", name(com.ohm.client.OhmClient.TECHNIQUE))
              .replace("{esquiva}", efKey("dodge", "ohm.tecla.sem_esquiva"))
              .replace("{modo}", efKey("switch", "ohm.tecla.sem_modo"));

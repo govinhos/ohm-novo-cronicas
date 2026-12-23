@@ -30,8 +30,20 @@ public final class OhmItems {
     public static final DeferredItem<Item> COSTELA_ACUDE = arm("costela_acude", () -> com.ohm.combat.Arms.COSTELA);
     public static final DeferredItem<Item> LUA_COBRE = arm("lua_cobre", () -> com.ohm.combat.Arms.LUA);
     public static final DeferredItem<Item> PUNHOS_FUNDIDOR = arm("punhos_fundidor", () -> com.ohm.combat.Arms.PUNHOS);
+    /** Doc 024: catalisadores das três classes mágicas. Modelos provisórios até o criador aprovar os do Blockbench. */
+    public static final DeferredItem<Item> CAJADO_VIDRO = arm("cajado_vidro", () -> com.ohm.combat.Arms.CAJADO);
+    public static final DeferredItem<Item> GRIMORIO_MARGENS = arm("grimorio_margens", () -> com.ohm.combat.Arms.GRIMORIO);
+    public static final DeferredItem<Item> FOCO_LANTERNA = arm("foco_lanterna", () -> com.ohm.combat.Arms.SINO);
     /** Peça da mão esquerda das armas em par: {@code equip/Pair} a põe e a tira; nunca é do jogador. */
     public static final DeferredItem<Item> DENTES_VAU_COPIA = copy("dentes_vau_copia"), PUNHOS_FUNDIDOR_COPIA = copy("punhos_fundidor_copia");
+    /** Armas de treino da Guilda (024): a forma das aprovadas em madeira e ferro, para a primeira escolha em Havenfall. */
+    public static final DeferredItem<Item> ADAGAS_TREINO = arm("adagas_treino", () -> com.ohm.combat.Arms.ADAGAS);
+    public static final DeferredItem<Item> MARTELO_PRATICA = arm("martelo_pratica", () -> com.ohm.combat.Arms.MARTELO);
+    public static final DeferredItem<Item> MONTANTE_TREINO = arm("montante_treino", () -> com.ohm.combat.Arms.MONTANTE);
+    public static final DeferredItem<Item> LAMINA_TREINO = arm("lamina_treino", () -> com.ohm.combat.Arms.LAMINA);
+    public static final DeferredItem<Item> FOICE_TREINO = arm("foice_treino", () -> com.ohm.combat.Arms.FOICE);
+    public static final DeferredItem<Item> MANOPLAS_TREINO = arm("manoplas_treino", () -> com.ohm.combat.Arms.MANOPLAS);
+    public static final DeferredItem<Item> ADAGAS_TREINO_COPIA = copy("adagas_treino_copia"), MANOPLAS_TREINO_COPIA = copy("manoplas_treino_copia");
     public static final DeferredItem<Item> PONTA_PATRULHA = ITEMS.registerSimpleItem("ponta_patrulha", new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
 
     // Materiais do Rastejante de Sílex (D-039).
@@ -41,6 +53,17 @@ public final class OhmItems {
     /** Recompensa do Devorador de Ecos: o órgão que ecoava, ainda morno. */
     public static final DeferredItem<Item> NUCLEO_ECO = ITEMS.registerSimpleItem("nucleo_eco",
             new Item.Properties().stacksTo(1).rarity(Rarity.RARE).fireResistant());
+    /** 0.10.0 (024, 03-Oficina): um material por criatura, sempre com um uso. Quem entrega é {@code equip/Spoils}. */
+    public static final DeferredItem<Item> PRESA_JAVALI = ITEMS.registerSimpleItem("presa_javali"), PENA_GARCA = ITEMS.registerSimpleItem("pena_garca"),
+            LASCA_BICO = ITEMS.registerSimpleItem("lasca_bico"), PLACA_COBRE = ITEMS.registerSimpleItem("placa_cobre"),
+            /** Do Devorador que volta. Não é um pedaço do Núcleo e não o refaz. */
+            FRAGMENTO_ECO = ITEMS.registerSimpleItem("fragmento_eco");
+    /** Únicos por personagem: protegidos, e devolvidos inteiros quando o encaixe é desfeito. */
+    public static final DeferredItem<Item> EIXO_ACUDE = unique("eixo_acude"), BRONZE_AFINADO = unique("bronze_afinado");
+    /** Peças que a oficina monta e que ficam na bolsa (as que entram na arma ou no traje são encaixes: {@code equip/Fittings}). */
+    public static final DeferredItem<Item> SOLA_ABAFADA = ITEMS.registerSimpleItem("sola_abafada", new Item.Properties().stacksTo(1).durability(600)),
+            GANCHO_RAIZES = ITEMS.registerSimpleItem("gancho_raizes", new Item.Properties().stacksTo(1));
+    public static final DeferredItem<Item> ISCA_SONORA = ITEMS.register("isca_sonora", () -> new com.ohm.item.IscaSonora(new Item.Properties().stacksTo(8)));
     public static final DeferredItem<Item> PAO_DE_VIAGEM = ITEMS.registerSimpleItem("pao_de_viagem",
             new Item.Properties().food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(2).saturationModifier(0.3f).alwaysEdible()
                     .effect(() -> new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.HEAL, 1, 0), 1.0f).build()));
@@ -59,6 +82,8 @@ public final class OhmItems {
     private static DeferredItem<Item> arm(String id, java.util.function.Supplier<com.ohm.combat.Arms.Profile> profile) {
         return ITEMS.register(id, () -> new com.ohm.item.ArmaOhm(weapon(profile.get())));
     }
+
+    private static DeferredItem<Item> unique(String id) { return ITEMS.registerSimpleItem(id, new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()); }
 
     private static DeferredItem<Item> copy(String id) { return ITEMS.register(id, () -> new Item(new Item.Properties().stacksTo(1))); }
 

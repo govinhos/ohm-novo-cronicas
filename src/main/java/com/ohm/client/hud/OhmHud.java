@@ -479,7 +479,8 @@ public final class OhmHud {
             g.setColor(1, 1, 1, 1);
         }
         g.fill(tx, ty, tx + ts, ty + ts, 0xE00C141E);
-        g.renderOutline(tx, ty, ts, ts, lit ? 0xFF000000 | AETHR : 0xFF5A4A2C);
+        boolean ready = arm.art().energy() > 0 && ClientState.energy() >= arm.art().energy() && com.ohm.client.QuickSwap.waiting(pt) <= 0;
+        g.renderOutline(tx, ty, ts, ts, lit || ready ? 0xFF000000 | AETHR : 0xFF5A4A2C);
         g.fill(tx - 2, ty, tx, ty + ts, 0xFFC8A766); // filete dourado à esquerda, como na prancha 018
         item(g, held, tx + 3, ty + 2, 1.25f);
         float wait = arm.charges() ? 0 : com.ohm.client.QuickSwap.waiting(pt);
@@ -512,8 +513,13 @@ public final class OhmHud {
             String nm = held.getHoverName().getString(), tq = key + " \u00B7 " + Component.translatable(arm.art().key()).getString();
             int right = w - 14;
             int up = ty - 15;
-            if (arm.art().power() != null) { // 0.10.0: o que a arma faz com Energia, segurando a mesma tecla
-                String pw = Component.translatable("ohm.arma.segurar", key, Component.translatable(arm.art().power())).getString();
+            if (arm.art().energy() > 0) { // doc 024: o G gasta Energia
+                String pw = Component.translatable("ohm.hud.custo.energia", com.ohm.combat.Spells.cost(held)).getString();
+                g.drawString(font, pw, right - font.width(pw), up, Subtitles.alpha(ENERGY_BLUE, a), true);
+                up -= 10;
+            }
+            if (arm.power() != null) { // 0.10.0: o que a arma faz com Energia, segurando a mesma tecla
+                String pw = Component.translatable("ohm.arma.segurar", key, Component.translatable(arm.power())).getString();
                 g.drawString(font, pw, right - font.width(pw), up, Subtitles.alpha(AETHR, a), true);
                 up -= 10;
             }

@@ -30,8 +30,12 @@ import java.util.UUID;
  */
 @EventBusSubscriber(modid = OhmMod.MOD_ID)
 public final class Thrust {
-    public static final int WINDUP = 7, RECOVER = 12;
-    private static final double REACH = 6.2, HALF = 0.8;
+    public static final int WINDUP = 8, RECOVER = 9;
+    /**
+     * 0.10.1 (doc 024): o alcance é o da ponta que se vê, do olho ao ferro com o braço estendido (tools/anim/golpes.py). Até a
+     * 0.10.0 eram 6,2 blocos, e a lança feria onde não chegava. Colado ao alvo, a haste passa do ponto e fere pouco.
+     */
+    private static final double REACH = 3.6, CLOSE = 1.3, HALF = 0.6;
     private static final DustParticleOptions STEEL = new DustParticleOptions(new Vector3f(0.86f, 0.82f, 0.70f), 0.9f);
 
     private static final Map<UUID, Long> pending = new HashMap<>(), lastUse = new HashMap<>();
@@ -51,7 +55,7 @@ public final class Thrust {
         lastUse.put(sp.getUUID(), now);
         pending.put(sp.getUUID(), now);
         net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp, new com.ohm.net.Payloads.Cine("espera:" + c.cool())); // a HUD mostra o tempo até a próxima
-        EpicFightServer.playAnimation(sp, 0.05f, "HEARTPIERCER", "SPEAR_DASH", "SWORD_DASH");
+        EpicFightServer.playAnimation(sp, 0.0f, "ohm:biped/skill/lanca_patrulha_g", "HEARTPIERCER", "SPEAR_DASH", "SWORD_DASH");
         sp.level().playSound(null, sp.blockPosition(), SoundEvents.ARMOR_EQUIP_CHAIN.value(), SoundSource.PLAYERS, 0.8f, 0.7f);
     }
 
@@ -65,8 +69,6 @@ public final class Thrust {
             pending.remove(sp.getUUID());
             return;
         }
-        Vec3 flat = sp.getLookAngle().multiply(1, 0, 1).normalize();
-        if (t == WINDUP - 2 && sp.onGround()) { sp.push(flat.x * 0.5, 0, flat.z * 0.5); sp.hurtMarked = true; }
         if (t == WINDUP) strike(sp, sp.serverLevel());
     }
 
@@ -74,7 +76,7 @@ public final class Thrust {
         Vec3 eye = sp.getEyePosition(), look = sp.getLookAngle();
         Vec3 dir = new Vec3(look.x, Math.max(-0.4, Math.min(0.3, look.y)), look.z).normalize(), from = eye.add(0, -0.3, 0);
         double len = lvl.clip(new ClipContext(from, from.add(dir.scale(REACH)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, sp)).getLocation().distanceTo(from);
-        lvl.playSound(null, sp.blockPosition(), OhmSounds.CLAW_WHOOSH.get(), SoundSource.PLAYERS, 1f, 1.5f);
+        lvl.playSound(null, sp.blockPosition(), OhmSounds.swing("lanca_patrulha"), SoundSource.PLAYERS, 1f, 0.8f);
         for (double s = 1; s <= len; s += 0.3) {
             Vec3 p = from.add(dir.scale(s));
             lvl.sendParticles(STEEL, p.x, p.y, p.z, 1, 0.02, 0.02, 0.02, 0);
@@ -84,10 +86,12 @@ public final class Thrust {
             Vec3 c = e.getBoundingBox().getCenter();
             double along = c.subtract(from).dot(dir), half = e.getBbWidth() / 2;
             if (along < 0 || along > len + half || c.subtract(from.add(dir.scale(along))).multiply(1, 0.5, 1).length() > HALF + half) continue;
-            if (Technique.art(sp, e, tip ? 7.5f : 5.5f)) e.knockback(1.1, -dir.x, -dir.z);
+            boolean close = along - half < CLOSE;
+            lvl.playSound(null, e.blockPosition(), OhmSounds.impact("lanca_patrulha"), SoundSource.PLAYERS, 1f, 1f);
+            if (Technique.art(sp, e, (tip ? 7.5f : 5.5f) * (close ? 0.5f : 1))) e.knockback(1.1, -dir.x, -dir.z);
             if (e instanceof Poised r) {
-                r.addPosture(18);
-                if (along >= REACH * 2 / 3) r.interrupt(); // 0.9.0: no terço final a ponta segura os leves
+                r.addPosture(close ? 8 : 18);
+                if (along - half * 0.5 >= REACH * 2 / 3) r.interrupt(); // 0.9.0: no terço final a ponta segura os leves
             }
         }
     }

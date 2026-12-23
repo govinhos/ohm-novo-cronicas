@@ -51,6 +51,20 @@ public final class Loadout {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<UUID>> BOND = COMPONENTS.registerComponentType("vinculo",
             b -> b.persistent(net.minecraft.core.UUIDUtil.CODEC).networkSynchronized(net.minecraft.core.UUIDUtil.STREAM_CODEC));
 
+    /** 0.10.0: encaixe da oficina nesta arma ou neste peitoral ({@link Fittings}). */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> FITTING = COMPONENTS.registerComponentType("encaixe",
+            b -> b.persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8));
+
+    /** 0.10.0: arma emprestada pela Guilda, com quem a levou e a série do empréstimo. Quem lê é {@link Kit}. */
+    public record Lent(UUID owner, int serial) {
+        static final Codec<Lent> CODEC = com.mojang.serialization.codecs.RecordCodecBuilder.create(i -> i.group(
+                net.minecraft.core.UUIDUtil.CODEC.fieldOf("de").forGetter(Lent::owner), Codec.INT.fieldOf("serie").forGetter(Lent::serial)).apply(i, Lent::new));
+        static final net.minecraft.network.codec.StreamCodec<io.netty.buffer.ByteBuf, Lent> STREAM = net.minecraft.network.codec.StreamCodec.composite(
+                net.minecraft.core.UUIDUtil.STREAM_CODEC, Lent::owner, ByteBufCodecs.VAR_INT, Lent::serial, Lent::new);
+    }
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Lent>> LENT = COMPONENTS.registerComponentType("emprestada",
+            b -> b.persistent(Lent.CODEC).networkSynchronized(Lent.STREAM));
+
     /** Fora de golpe a troca leva 0,3 s; durante um golpe, uma troca só fica guardada até a recuperação. */
     private static final int SWAP_TICKS = 6, SWAP_LIMIT = 60;
     private static final Map<UUID, int[]> pending = new HashMap<>(); // {pedido em, golpe terminou em}
@@ -159,7 +173,8 @@ public final class Loadout {
         sp.level().playSound(null, sp.blockPosition(), net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_CHAIN.value(), net.minecraft.sounds.SoundSource.PLAYERS, 0.5f, 1.2f);
     }
 
-    private static void bring(ServerPlayer sp, int to) {
+    /** Põe na mão a arma deste lugar da bolsa. */
+    static void bring(ServerPlayer sp, int to) {
         Inventory inv = sp.getInventory();
         if (Inventory.isHotbarSlot(to)) {
             inv.selected = to;

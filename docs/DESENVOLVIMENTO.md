@@ -1324,3 +1324,55 @@ Skills usadas: ohm-combate, ohm-animacao-3d, ohm-engenharia.
 - **Só por leitura ou conta:** aparência, encaixe das mãos, ritmo, rastros e leitura dos efeitos no chão.
 
 **Observar:** 1. As mãos ficam no cabo? 2. O dano sai no momento em que a arma encosta? 3. Dá para prever onde o eco, a faixa e o anel vão pegar? 4. A diferença entre tocar e segurar o G é clara? 5. Algum golpe parece lento ou curto demais?
+
+## 0.10.1-claude — Identidade das armas (orientação 024)
+
+Skills usadas: ohm-combate (tempos, defesa, cores e alcance), ohm-animacao-3d (poses, espelho, apoio dos pés), ohm-engenharia (transferência da peça do par, direção no pedido do G), ohm-arte (paleta dos efeitos), ohm-mods (tipos, estilos e sons do Epic Fight), ohm-otimizacao (menos partículas por contato).
+
+- **Três primeiras:** Mergulho escolhe o lado e usa contato 4 a 7; Reverberação bate no 12 e ecoa no 22 (65% e 35%); Refração cresce 1,5 bloco do 7 ao 9, com direção travada.
+- **Demais:** na Outra Margem só a onda volta, no arco parado; Luz de Guarda dura 4 ticks, pune o erro e não apara azul; Anel Mudo recolhe; Molde Partido pede a sequência; Costela tem arrasto, varredura e ombrada.
+- **Espada de Viagem, de treino e Lança da Patrulha** têm golpes, corpo do G e apoio próprios. A Estocada Longa caiu de 6,2 para 3,6 blocos e o colisor da lança para a ponta visível.
+- **Sons:** balanço e impacto de cada uma das onze e quatro sons de técnica, sintetizados por `tools/gen_sounds2.py`.
+- **Pares:** a peça da esquerda some antes de abrir baú, funil ou outra tela. Com a outra mão ocupada, sem segundo acerto.
+- **Arena:** a HUD e o resumo mostram postura tirada, vigor e Energia gastos.
+- **Substitui a 0.10.0:** a Luz acesa não para mais o azul.
+- **Só por leitura ou conta:** tudo o que se vê, ouve e sente; o dano por tempo (90 a 110 por conta).
+
+**Observar:** 1. O Mergulho sai para o lado da tecla e para na parede? 2. O eco do martelo fere quem ficou? 3. A luz do Farol pega só onde aparece? 4. A lança fere na ponta e fica ruim colada? 5. Os sons distinguem as armas de olhos fechados?
+
+## Magias (orientação 024, segunda prioridade, 23/12/2026) — entra no próximo JAR depois da 0.10.0
+
+Skills usadas: ohm-combate, ohm-animacao-3d, ohm-arte, ohm-engenharia, ohm-otimizacao.
+
+- **Três instrumentos:** `cajado_vidro` (Arcanista), `grimorio_margens` (Escriba) e `foco_lanterna` (Sacerdote). Perfil em `combat/Arms`, tudo o que é feitiço em `combat/Spells`..
+- **Ataque básico:** a animação do golpe manda; o feitiço sai no contato (`Spells.CONTACT`). Golpe interrompido não solta nada. Sem vigor, sai com metade da força. A batida do objeto não fere.
+- **G:** Prisma (18 de Energia), Entrelinhas (16) e Abrigo (20). Prisma e Entrelinhas miram com a tecla apertada e saem ao soltar. Gesto recusado ou desfeito antes do efeito não custa.
+- **Energia:** três acertos básicos na mesma luta devolvem 4, no máximo uma vez a cada 3 s. Boneco não devolve.
+- **F, com o instrumento na reserva:** pulso que atrasa, linha que deixa lento e proteção curta para o aliado ferido.
+- **Mira:** a câmera fica no ombro, então o cliente envia a direção do ponto sob a mira (`client/SpellAim`). O servidor só a aceita perto do olhar que ele conhece.
+- **Ponto de reutilização:** `Spells.Mark` (o que fica no mundo e some com o dono) e os quatro métodos `cost`, `prismLength`, `shelterRadius` e `shelterTicks`, por onde encaixes e nós mudam o feitiço.
+- **Provisório:** modelos com texturas do Minecraft (`tools/magia_provisoria.py`), à espera dos do Blockbench; dano, postura e custos.
+- **Só por leitura ou conta:** tudo. O código não foi compilado e nada foi visto em jogo.
+
+**Observar:** 1. O feitiço pega onde a mira aponta, de perto e de longe? 2. A faísca, a folha e o toque saem junto com o movimento? 3. Dá para prever onde o segundo trecho do Prisma vai passar? 4. O livro fica aberto para você ou de costas? 5. O Abrigo protege do golpe comum e deixa passar azul e vermelho? 6. A Energia volta num ritmo bom fora da Arena?
+
+## Caminhos e maestrias (orientação 024, terceira prioridade, 23/12/2026) — entra no JAR depois da 0.10.1
+
+Skills usadas: ohm-campanha, ohm-dialogo, ohm-arte, ohm-combate, ohm-engenharia.
+
+- **Escolha:** suporte de armas na praça (`campaign/Stand`), tela `client/yard/PathScreen`, empréstimo da Guilda (`equip/Kit`) e lista em `progress/Path`. Também na fogueira e, em saves antigos, pelo mapa e pelo guarda do portão.
+- **Armas de treino:** seis variantes das raras, geradas por `tools/gen_treino.py` (rode de novo se os arquivos das originais mudarem).
+- **Maestria:** nove bifurcações em `progress/Node` (57 dos 64 bits usados). Efeitos por `Arts.way` e `Arts.refined`, lidos em `combat/Gestures` e `combat/Spells`; textos em `tools/textos_maestria.py`.
+- **Ponto de reutilização:** caminho novo é uma linha em `Path.ALL` com os textos `ohm.caminho.<id>`.
+- **Pendente:** Arco da Mata (o caminho do Arqueiro fica oculto até o item existir).
+- **Só por leitura:** tudo. O código não foi compilado e nada foi visto em jogo.
+
+**Observar:** 1. O suporte aparece livre na entrada da praça? 2. O personagem da tela segura a arma certa? 3. A arma emprestada continua única depois de morrer, guardar ou largar? 4. A Q02 aceita outro caminho? 5. Trocar de ramo na fogueira não custa ponto?
+
+## Oficina (orientação 024, 03-Oficina)
+Skills: ohm-combate, ohm-arte, ohm-engenharia, ohm-campanha, ohm-dialogo. Só revisado por leitura; não compilado nem visto em jogo.
+- `equip/Spoils`: material por participante, uma vez por encontro, na bolsa ou no depósito (`ohm:oficina`). Nada do Pátio passa.
+- `equip/Fittings`: um encaixe por arma e um por peitoral (componente `ohm:encaixe`). `equip/Suits`: carga, esquiva em até 10% e vantagem de duas peças.
+- `equip/Workshop` e `WorkshopScreen`: bigorna ou bancada; botão Oficina no Arsenal da Arena, com encaixes de teste sem custo.
+- Pendente: Primeira saída (pomar, muda, ninho, raízes e o gancho), botões do Bestiário, página do Guia, amortecedor de sela, uso da pena e do cristal.
+- Sem fonte na campanha até os encontros existirem: presa, lasca, cobre, fragmentos, eixo e bronze. A membrana cai em 25% até haver mudas.

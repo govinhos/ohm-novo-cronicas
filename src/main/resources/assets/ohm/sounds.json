@@ -1088,5 +1088,213 @@
    }
   ],
   "subtitle": "ohm.som.support_ready"
+ },
+ "golpe_espada_viagem": {
+  "sounds": [
+   {
+    "name": "ohm:golpe_espada_viagem"
+   }
+  ],
+  "subtitle": "ohm.som.golpe_espada_viagem"
+ },
+ "impacto_espada_viagem": {
+  "sounds": [
+   {
+    "name": "ohm:impacto_espada_viagem"
+   }
+  ],
+  "subtitle": "ohm.som.impacto_espada_viagem"
+ },
+ "golpe_espada_treino": {
+  "sounds": [
+   {
+    "name": "ohm:golpe_espada_treino"
+   }
+  ],
+  "subtitle": "ohm.som.golpe_espada_treino"
+ },
+ "impacto_espada_treino": {
+  "sounds": [
+   {
+    "name": "ohm:impacto_espada_treino"
+   }
+  ],
+  "subtitle": "ohm.som.impacto_espada_treino"
+ },
+ "golpe_lanca_patrulha": {
+  "sounds": [
+   {
+    "name": "ohm:golpe_lanca_patrulha"
+   }
+  ],
+  "subtitle": "ohm.som.golpe_lanca_patrulha"
+ },
+ "impacto_lanca_patrulha": {
+  "sounds": [
+   {
+    "name": "ohm:impacto_lanca_patrulha"
+   }
+  ],
+  "subtitle": "ohm.som.impacto_lanca_patrulha"
+ },
+ "golpe_dentes_vau": {
+  "sounds": [
+   {
+    "name": "ohm:golpe_dentes_vau"
+   }
+  ],
+  "subtitle": "ohm.som.golpe_dentes_vau"
+ },
+ "impacto_dentes_vau": {
+  "sounds": [
+   {
+    "name": "ohm:impacto_dentes_vau"
+   }
+  ],
+  "subtitle": "ohm.som.impacto_dentes_vau"
+ },
+ "golpe_decima_batida": {
+  "sounds": [
+   {
+    "name": "ohm:golpe_decima_batida"
+   }
+  ],
+  "subtitle": "ohm.som.golpe_decima_batida"
+ },
+ "impacto_decima_batida": {
+  "sounds": [
+   {
+    "name": "ohm:impacto_decima_batida"
+   }
+  ],
+  "subtitle": "ohm.som.impacto_decima_batida"
+ },
+ "golpe_farol_submerso": {
+  "sounds": [
+   {
+    "name": "ohm:golpe_farol_submerso"
+   }
+  ],
+  "subtitle": "ohm.som.golpe_farol_submerso"
+ },
+ "impacto_farol_submerso": {
+  "sounds": [
+   {
+    "name": "ohm:impacto_farol_submerso"
+   }
+  ],
+  "subtitle": "ohm.som.impacto_farol_submerso"
+ },
+ "golpe_horizonte_partido": {
+  "sounds": [
+   {
+    "name": "ohm:golpe_horizonte_partido"
+   }
+  ],
+  "subtitle": "ohm.som.golpe_horizonte_partido"
+ },
+ "impacto_horizonte_partido": {
+  "sounds": [
+   {
+    "name": "ohm:impacto_horizonte_partido"
+   }
+  ],
+  "subtitle": "ohm.som.impacto_horizonte_partido"
+ },
+ "golpe_fio_vigilia": {
+  "sounds": [
+   {
+    "name": "ohm:golpe_fio_vigilia"
+   }
+  ],
+  "subtitle": "ohm.som.golpe_fio_vigilia"
+ },
+ "impacto_fio_vigilia": {
+  "sounds": [
+   {
+    "name": "ohm:impacto_fio_vigilia"
+   }
+  ],
+  "subtitle": "ohm.som.impacto_fio_vigilia"
+ },
+ "golpe_costela_acude": {
+  "sounds": [
+   {
+    "name": "ohm:golpe_costela_acude"
+   }
+  ],
+  "subtitle": "ohm.som.golpe_costela_acude"
+ },
+ "impacto_costela_acude": {
+  "sounds": [
+   {
+    "name": "ohm:impacto_costela_acude"
+   }
+  ],
+  "subtitle": "ohm.som.impacto_costela_acude"
+ },
+ "golpe_lua_cobre": {
+  "sounds": [
+   {
+    "name": "ohm:golpe_lua_cobre"
+   }
+  ],
+  "subtitle": "ohm.som.golpe_lua_cobre"
+ },
+ "impacto_lua_cobre": {
+  "sounds": [
+   {
+    "name": "ohm:impacto_lua_cobre"
+   }
+  ],
+  "subtitle": "ohm.som.impacto_lua_cobre"
+ },
+ "golpe_punhos_fundidor": {
+  "sounds": [
+   {
+    "name": "ohm:golpe_punhos_fundidor"
+   }
+  ],
+  "subtitle": "ohm.som.golpe_punhos_fundidor"
+ },
+ "impacto_punhos_fundidor": {
+  "sounds": [
+   {
+    "name": "ohm:impacto_punhos_fundidor"
+   }
+  ],
+  "subtitle": "ohm.som.impacto_punhos_fundidor"
+ },
+ "laminas_cruzam": {
+  "sounds": [
+   {
+    "name": "ohm:laminas_cruzam"
+   }
+  ],
+  "subtitle": "ohm.som.laminas_cruzam"
+ },
+ "martelo_eco": {
+  "sounds": [
+   {
+    "name": "ohm:martelo_eco"
+   }
+  ],
+  "subtitle": "ohm.som.martelo_eco"
+ },
+ "lente_feixe": {
+  "sounds": [
+   {
+    "name": "ohm:lente_feixe"
+   }
+  ],
+  "subtitle": "ohm.som.lente_feixe"
+ },
+ "onda_volta": {
+  "sounds": [
+   {
+    "name": "ohm:onda_volta"
+   }
+  ],
+  "subtitle": "ohm.som.onda_volta"
  }
 }

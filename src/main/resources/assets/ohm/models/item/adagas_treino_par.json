@@ -1,0 +1,8 @@
+{
+  "parent": "ohm:item/dentes_vau_par",
+  "gui_light": "front",
+  "textures": {
+    "0": "ohm:item/adagas_treino_3d",
+    "particle": "ohm:item/adagas_treino_3d"
+  }
+}

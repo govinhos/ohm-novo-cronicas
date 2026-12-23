@@ -79,4 +79,16 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 
 ## Regra 0.10.0: técnica por arma
 - Tocar o G é o corpo da arma; segurar gasta Energia e muda a **forma** do mesmo gesto, não só o número. Siga `docs/GUIAS/habilidade.md` e reutilize `combat/Gestures`.
-- Efeito que fere depois do gesto se desenha no lugar exato antes de pegar e espera ao menos 12 ticks do golpe anterior, senão a criatura ainda está invulnerável.
+- Efeito que fere depois do gesto se desenha no lugar exato antes de pegar. O contato zera `invulnerableTime` antes de ferir (`Gestures.wound`): sem isso a folga de 10 ticks do jogo engole o eco.
+
+## Regra 0.10.1: identidade da arma (doc 024)
+- Arma nova muda trajetória, ritmo, alcance, som e risco. Trocar partícula ou número não basta. Escreva o ponto fraco no Guia (`ohm.guia.armas.<arma>.limite`).
+- Cor de efeito do jogador: marfim, âmbar terroso ou violeta. Azul, vermelho e âmbar vivo são sinais do inimigo.
+- Técnica que apara nunca resolve o golpe azul pelo jogador, nem gastando Energia.
+- Alcance do servidor igual ao da ponta desenhada. Golpe que segue depois do gesto fica preso ao lugar em que nasceu.
+
+## Regra 024: feitiço e projétil
+- A câmera fica no ombro: o olhar do corpo passa ao lado do alvo. Feitiço que precisa de pontaria usa a direção enviada por `client/SpellAim`, conferida no servidor. Não use `getLookAngle` sozinho.
+- O efeito sai no contato da animação, não no clique. Gesto recusado ou desfeito antes do efeito devolve o que cobrou.
+- O que fica no mundo usa `Spells.Mark`: some com a morte, a saída e a troca de sala. Lentidão é modificador transitório com prazo no servidor.
+- Magia usa marfim, violeta e latão claro. Azul, vermelho e âmbar são dos ataques inimigos.

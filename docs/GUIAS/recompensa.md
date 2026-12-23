@@ -5,7 +5,8 @@
 | Experiência da Jornada | `Progress.milestone(sp, id, xp)` | personagem |
 | Item comum de missão | `RpgLoot.give(sp, pilha)`; grave a etapa só se devolver `true` | a chave que você gravou |
 | Peça da história | `Relics.give(sp, pilha)` | a chave que você gravou |
-| Material de criatura | `Species.Reward` descreve, a entidade entrega ao cair (`Rastejante`) e `RpgLoot` autoriza | queda |
+| Material de criatura | `Species.Reward` descreve, `equip/Spoils.share` entrega; fim sem morte chama `Spoils.resolve(criatura)` | encontro e participante |
+| Peça única de criatura | `Spoils.once(sp, item)` | personagem |
 
 O Pátio não dá recompensa: o perfil de treino tem a lista vazia.
 
@@ -20,4 +21,8 @@ O Pátio não dá recompensa: o perfil de treino tem a lista vazia.
 Vitória → `CORE_PENDING` → `Relics.give` → bolsa ou guarda → `CORE_DONE`. Quem já recebeu e não tem a peça **não ganha outra**: fica com o registro
 escrito, na página do Devorador, que diz se a peça original está na bolsa.
 
-Fragmentos de eco ficam reservados às variantes selvagens do Devorador. Nenhum item de fragmento foi criado.
+Fragmentos de eco são do Devorador que volta: o contrato chama `Spoils.fragments(sp)`.
+
+## Encaixe ou receita nova (0.10.0)
+Valor no fim de `Fittings.Fit` (custo e onde serve), textos `ohm.encaixe.<id>` e `.efeito`, e o efeito onde ele já existe: postura em
+`Fittings.posture`, vigor em `Fittings.extra`, magia em `Spells`. Peça para a bolsa: uma linha em `Workshop.CRAFTS`. Traje: `equip/Suits`.

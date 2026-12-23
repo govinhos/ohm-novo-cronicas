@@ -355,6 +355,7 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
         if (held || passive) return false;
         if (trial) return d < 40;
         if (p instanceof ServerPlayer lp && com.ohm.progress.Progress.has(lp, com.ohm.progress.Node.EXPEDICAO_3)) d /= 0.8; // Pisada leve
+        if (p instanceof ServerPlayer lp && com.ohm.equip.Workshop.muffled(lp)) d /= 0.8; // sola abafada
         if (blocker) return d < 13;
         if (young) return d < 10;
         if (calm) return d < 2.5;
@@ -444,7 +445,24 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
         if (fleeTime % 14 == 0) playSound(OhmSounds.CRAWLER_STEP.get(), 0.9f, 1.4f);
     }
 
+    private BlockPos lured;
+    private int lureLeft;
+
+    /** Isca sonora: quem ainda não notou ninguém vai até o ponto e fica lá enquanto ela bate. */
+    public void lure(BlockPos at, int ticks) {
+        if (held || passive || calm || young || blocker || trial || prologue() || state() != IDLE && !(state() == HOME && lured != null)) return;
+        lured = at;
+        lureLeft = ticks;
+        if (state() == IDLE) enter(HOME, NONE);
+    }
+
     private void goingHome() {
+        if (lured != null) {
+            if (--lureLeft <= 0) { lured = null; getNavigation().stop(); enter(IDLE, NONE); return; }
+            if (distanceToSqr(Vec3.atCenterOf(lured)) <= 6) { getNavigation().stop(); getLookControl().setLookAt(Vec3.atCenterOf(lured)); }
+            else if (tickCount % 10 == 0) getNavigation().moveTo(lured.getX() + 0.5, lured.getY(), lured.getZ() + 0.5, 1.1);
+            return;
+        }
         if (home == null) { enter(IDLE, NONE); return; }
         if (distanceToSqr(Vec3.atCenterOf(home)) > 4) {
             if (tickCount % 20 == 0) getNavigation().moveTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5, 1.1);
@@ -561,7 +579,7 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
                         if (e instanceof ServerPlayer sp) {
                             if (com.ohm.combat.Strikes.rolledThrough(sp)) continue;
                             if (sp.hurt(com.ohm.combat.Strikes.area(this), dmg(FRACTURE))) {
-                                Vec3 k = sp.position().subtract(position()).multiply(1, 0, 1).normalize().scale(0.7);
+                                Vec3 k = sp.position().subtract(position()).multiply(1, 0, 1).normalize().scale(0.7 * com.ohm.equip.Suits.steady(sp));
                                 sp.push(k.x, 0.18, k.z);
                                 sp.hurtMarked = true;
                             }
@@ -653,7 +671,7 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
     /** 0.7.0: dano no jogador já resolvido por Strikes; {@code pierce} impede a guarda de absorver de novo. */
     private void strikePlayer(net.minecraft.server.level.ServerPlayer p, float dmg, double push, boolean pierce) {
         if (p.hurt(pierce ? com.ohm.combat.Strikes.piercing(this) : damageSources().mobAttack(this), dmg)) {
-            Vec3 k = p.position().subtract(position()).multiply(1, 0, 1).normalize().scale(push);
+            Vec3 k = p.position().subtract(position()).multiply(1, 0, 1).normalize().scale(push * com.ohm.equip.Suits.steady(p));
             p.push(k.x, 0.25 * push, k.z);
             p.hurtMarked = true;
         }
@@ -682,9 +700,10 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
             else if (frontal && state() != BROKEN) mult = 0.60f; // carapaça frontal
             ItemStack held = le.getMainHandItem();
             var arm = com.ohm.combat.Arms.of(held);
-            if (arm != null) posture = arm.posture();
+            if (arm != null) posture = le instanceof ServerPlayer by ? com.ohm.equip.Fittings.posture(by, this, arm) : arm.posture();
             if (source.getDirectEntity() == le && le instanceof ServerPlayer sp && !calm && !passive) {
                 prey = sp;
+                lured = null;
                 if (state() == IDLE || state() == HOME) enter(STALK, NONE);
             }
         }
@@ -786,14 +805,6 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
     public void knockback(double strength, double x, double z) {
         if (state() == ACTIVE && attack() == CHARGE) return; // investida não é interrompida
         super.knockback(strength, x, z);
-    }
-
-    @Override
-    protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean recent) {
-        super.dropCustomDeathLoot(level, source, recent);
-        spawnAtLocation(new ItemStack(OhmItems.FLINT_PLATE.get(), 1 + random.nextInt(3)));
-        if (random.nextFloat() < 0.35f) spawnAtLocation(new ItemStack(OhmItems.SENSORY_CRYSTAL.get()));
-        if (random.nextFloat() < 0.25f) spawnAtLocation(new ItemStack(OhmItems.VIBRATIONAL_MEMBRANE.get()));
     }
 
     @Override

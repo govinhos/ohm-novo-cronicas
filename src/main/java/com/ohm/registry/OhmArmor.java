@@ -25,15 +25,28 @@ import java.util.Map;
  * Armaduras do OHM. O Couro da Estrada (0.9.5) é entregue por Garrick; os outros cinco conjuntos da orientação 023
  * (0.9.7) só saem pela Arena e pelo comando do criador. O corpo de cada um vem de {@code arte/blockbench/<id>.bbmodel}.
  *
- * <p>Os números da 023 são experimentais e ficam fora daqui: enquanto a aparência é avaliada, todos os conjuntos
- * protegem o mesmo que o Couro. Mude {@link #GUARDA} e {@link #material} quando houver decisão.</p>
+ * <p>0.10.0 (024): cada conjunto protege conforme o porte ({@link #guard}); a carga e a vantagem de duas peças ficam em
+ * {@code equip/Suits}. O Couro continua a referência e não mudou.</p>
  */
 public final class OhmArmor {
     /** @param id nome do material, do projeto do Blockbench e do texto {@code ohm.arsenal.conjunto.<id>}; peças da cabeça aos pés */
     public record Suit(String id, List<DeferredItem<ArmorItem>> pieces) {}
 
     private static final DeferredRegister<ArmorMaterial> MATERIALS = DeferredRegister.create(Registries.ARMOR_MATERIAL, OhmMod.MOD_ID);
-    private static final Map<ArmorItem.Type, Integer> GUARDA = Map.of(ArmorItem.Type.HELMET, 1, ArmorItem.Type.CHESTPLATE, 3, ArmorItem.Type.LEGGINGS, 2, ArmorItem.Type.BOOTS, 1, ArmorItem.Type.BODY, 3);
+    /** Proteção de cada peça, da cabeça aos pés, pelo porte do conjunto. Conjunto sem linha própria protege como o Couro. */
+    private static Map<ArmorItem.Type, Integer> guard(String id) {
+        return switch (id) {
+            case "cais", "arquivo", "cacador_sulco" -> guard(1, 2, 2, 1);
+            case "sineiro_bellmoor" -> guard(1, 4, 2, 1);
+            case "mergulhador_farol" -> guard(1, 3, 3, 1);
+            case "guarda" -> guard(2, 4, 2, 1);
+            case "haldrik" -> guard(2, 4, 3, 1);
+            default -> guard(1, 3, 2, 1);
+        };
+    }
+    private static Map<ArmorItem.Type, Integer> guard(int head, int chest, int legs, int feet) {
+        return Map.of(ArmorItem.Type.HELMET, head, ArmorItem.Type.CHESTPLATE, chest, ArmorItem.Type.LEGGINGS, legs, ArmorItem.Type.BOOTS, feet, ArmorItem.Type.BODY, chest);
+    }
 
     /** Os ids do Couro estão em mundos salvos: não mudam. */
     public static final Suit COURO = suit("couro_estrada", SoundEvents.ARMOR_EQUIP_LEATHER, "capuz_estrada", "gibao_estrada", "calca_estrada", "botas_estrada");
@@ -54,7 +67,7 @@ public final class OhmArmor {
     }
 
     private static DeferredHolder<ArmorMaterial, ArmorMaterial> material(String id, Holder<SoundEvent> sound) {
-        return MATERIALS.register(id, () -> new ArmorMaterial(GUARDA, 12, sound, () -> Ingredient.EMPTY, List.of(new ArmorMaterial.Layer(OhmMod.id(id))), 0, 0));
+        return MATERIALS.register(id, () -> new ArmorMaterial(guard(id), 12, sound, () -> Ingredient.EMPTY, List.of(new ArmorMaterial.Layer(OhmMod.id(id))), 0, 0));
     }
 
     private static DeferredItem<ArmorItem> piece(Holder<ArmorMaterial> material, String id, ArmorItem.Type type) {

@@ -28,6 +28,6 @@ public enum Kind {
         return null;
     }
 
-    /** Peça presa à história de quem a carrega: não se consome, não se vende, não se descarta e não se perde. */
-    public static boolean kept(ItemStack s) { return !s.isEmpty() && s.is(KEPT); }
+    /** Peça presa à história de quem a carrega: não se consome, não se vende, não se descarta e não se perde. Vale também para a que leva um encaixe único. */
+    public static boolean kept(ItemStack s) { return !s.isEmpty() && (s.is(KEPT) || Fittings.keeps(s)); }
 }
