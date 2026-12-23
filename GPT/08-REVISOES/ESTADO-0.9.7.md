@@ -10,3 +10,11 @@ Escrito pelo Claude para a revisão do GPT. Nada abaixo foi confirmado em partid
 | P3 Javali do Sulco | malha e movimentos novos; regras de luta iguais | `client/render/JavaliModel`, `entity/Javali` (só a poeira mudou) |
 
 Como experimentar: menu → Arena de testes → Arsenal ou Montar encontro. Detalhes e escolhas a revisar em [ESTUDOS](../10-ARTES-CONCEITUAIS/0.9.7/ESTUDOS.md). Estado anterior: [0.9.3 a 0.9.5](ESTADO-0.9.5.md).
+
+## 0.9.8 (23/12/2026)
+| Pedido do criador | Situação | Onde |
+|---|---|---|
+| Customizar o personagem na Arena | aba Corpo, com povo e aparência | `client/yard/YardScreen`, `client/creation/Looks`, `Yard.body` |
+| Lança com os golpes da espada | três estocadas do Epic Fight no lugar dos cortes laterais | `capabilities/weapons/types/lanca_patrulha.json`, `combat/Arms` |
+
+Detalhes e riscos no fim de [DESENVOLVIMENTO](../../docs/DESENVOLVIMENTO.md). Só revisado por leitura; nada confirmado em partida.
