@@ -36,5 +36,11 @@ As oito armas aprovadas usam animações do OHM, não do Epic Fight. A fonte é 
 - Cor do rastro: `assets/ohm/item_skins/<item>.json`.
 - As animações do Epic Fight não podem ser copiadas nem alteradas (todos os direitos reservados). Só chame as instaladas pelo nome.
 
+## Arma que conjura (doc 024)
+Cajado, grimório e foco são armas com `Art.energy()` maior que zero. O golpe do Epic Fight só dá o ritmo; quem fere é `combat/Spells`.
+- Animações em `tools/anim/feiticos.py`. O contato de cada golpe também está em `Spells.CONTACT`: mude os dois juntos.
+- No tipo do Epic Fight use `impact` 0 e colisor pequeno. Em `Costs`, o custo do G fica 0, porque a Energia vem de `Art.energy()`.
+- Novo instrumento da mesma família: perfil, modelo, tipo e os cinco golpes. Novo feitiço: um valor no fim de `Arms.Art` e um ramo em `Spells.conjure`/`castTick`.
+
 ## Conferir em jogo
 Os três cortes gastam o que o perfil diz? O G sai uma vez? O F funciona com ela na reserva? A guarda levanta?

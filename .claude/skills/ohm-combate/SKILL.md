@@ -80,3 +80,9 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 ## Regra 0.10.0: técnica por arma
 - Tocar o G é o corpo da arma; segurar gasta Energia e muda a **forma** do mesmo gesto, não só o número. Siga `docs/GUIAS/habilidade.md` e reutilize `combat/Gestures`.
 - Efeito que fere depois do gesto se desenha no lugar exato antes de pegar e espera ao menos 12 ticks do golpe anterior, senão a criatura ainda está invulnerável.
+
+## Regra 024: feitiço e projétil
+- A câmera fica no ombro: o olhar do corpo passa ao lado do alvo. Feitiço que precisa de pontaria usa a direção enviada por `client/SpellAim`, conferida no servidor. Não use `getLookAngle` sozinho.
+- O efeito sai no contato da animação, não no clique. Gesto recusado ou desfeito antes do efeito devolve o que cobrou.
+- O que fica no mundo usa `Spells.Mark`: some com a morte, a saída e a troca de sala. Lentidão é modificador transitório com prazo no servidor.
+- Magia usa marfim, violeta e latão claro. Azul, vermelho e âmbar são dos ataques inimigos.
