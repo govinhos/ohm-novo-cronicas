@@ -36,6 +36,14 @@ public final class OhmItems {
     public static final DeferredItem<Item> FOCO_LANTERNA = arm("foco_lanterna", () -> com.ohm.combat.Arms.SINO);
     /** Peça da mão esquerda das armas em par: {@code equip/Pair} a põe e a tira; nunca é do jogador. */
     public static final DeferredItem<Item> DENTES_VAU_COPIA = copy("dentes_vau_copia"), PUNHOS_FUNDIDOR_COPIA = copy("punhos_fundidor_copia");
+    /** Armas de treino da Guilda (024): a forma das aprovadas em madeira e ferro, para a primeira escolha em Havenfall. */
+    public static final DeferredItem<Item> ADAGAS_TREINO = arm("adagas_treino", () -> com.ohm.combat.Arms.ADAGAS);
+    public static final DeferredItem<Item> MARTELO_PRATICA = arm("martelo_pratica", () -> com.ohm.combat.Arms.MARTELO);
+    public static final DeferredItem<Item> MONTANTE_TREINO = arm("montante_treino", () -> com.ohm.combat.Arms.MONTANTE);
+    public static final DeferredItem<Item> LAMINA_TREINO = arm("lamina_treino", () -> com.ohm.combat.Arms.LAMINA);
+    public static final DeferredItem<Item> FOICE_TREINO = arm("foice_treino", () -> com.ohm.combat.Arms.FOICE);
+    public static final DeferredItem<Item> MANOPLAS_TREINO = arm("manoplas_treino", () -> com.ohm.combat.Arms.MANOPLAS);
+    public static final DeferredItem<Item> ADAGAS_TREINO_COPIA = copy("adagas_treino_copia"), MANOPLAS_TREINO_COPIA = copy("manoplas_treino_copia");
     public static final DeferredItem<Item> PONTA_PATRULHA = ITEMS.registerSimpleItem("ponta_patrulha", new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
 
     // Materiais do Rastejante de Sílex (D-039).

@@ -9,6 +9,8 @@ import com.ohm.entity.Morador;
 import com.ohm.entity.Survivor;
 import com.ohm.mount.Bruma;
 import com.ohm.net.Payloads;
+import com.ohm.progress.Arts;
+import com.ohm.progress.Family;
 import com.ohm.registry.OhmSounds;
 import com.ohm.yard.Boneco;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -119,6 +121,9 @@ public final class Spells {
     public static double shelterRadius(ItemStack s) { return SHELTER_RADIUS; }
     public static int shelterTicks(ItemStack s) { return SHELTER_LIFE; }
 
+    // Bifurcações da maestria (progress/Node): 1 é o ramo da esquerda, 2 o da direita.
+    private static double sealRadius(ServerPlayer sp) { return Arts.way(sp, Family.GRIMORIO) == 2 ? 2.8 : SEAL_RADIUS; }
+
     /** A arma conjura (cajado, grimório ou foco)? */
     public static boolean wields(Arms.Profile p) { return p != null && p.art().energy() > 0; }
 
@@ -195,13 +200,16 @@ public final class Spells {
         ServerLevel lvl = sp.serverLevel();
         Vec3 d = dir(sp), eye = sp.getEyePosition(), end = wall(sp, eye, eye.add(d.scale(SPARK_REACH)));
         List<LivingEntity> hit = along(sp, eye, end, 0.3);
-        if (!hit.isEmpty()) end = eye.add(d.scale(Math.max(0.6, hit.get(0).getBoundingBox().getCenter().subtract(eye).dot(d))));
+        LivingEntity second = hit.size() > 1 && Arts.way(sp, Family.CAJADO) == 2 ? hit.get(1) : null; // a faísca atravessa o primeiro
+        if (second != null) end = eye.add(d.scale(Math.max(0.6, second.getBoundingBox().getCenter().subtract(eye).dot(d))));
+        else if (!hit.isEmpty()) end = eye.add(d.scale(Math.max(0.6, hit.get(0).getBoundingBox().getCenter().subtract(eye).dot(d))));
         line(lvl, IVORY, tip(sp, d), end, 0.4);
         put(lvl, ParticleTypes.END_ROD, end, 3, 0.05);
         sound(lvl, eye, SoundEvents.AMETHYST_BLOCK_CHIME, 1f, 1.5f + s.idx * 0.15f);
         if (hit.isEmpty()) return;
         sound(lvl, end, SoundEvents.GLASS_BREAK, 0.35f, 1.8f);
         if (wound(sp, hit.get(0), SPARK * s.power, s.arm.posture(), d, 0)) credit(sp, hit.get(0));
+        if (second != null) wound(sp, second, SPARK * s.power * 0.5f, s.arm.posture() * 0.5f, d, 0);
     }
 
     /** Página cortante: a folha sai de um lado, faz um arco curto e volta à linha da mira no fim do alcance. */
@@ -342,7 +350,7 @@ public final class Spells {
                 aimPrism(sp, c, t);
                 if (t >= PRISM_FIX + PRISM_AIM) conjure(sp, c);
             } else {
-                if (t % 2 == 0) { Vec3 p = place(sp); if (p != null) circle(sp.serverLevel(), IVORY, p, SEAL_RADIUS, 1); }
+                if (t % 2 == 0) { Vec3 p = place(sp); if (p != null) circle(sp.serverLevel(), IVORY, p, sealRadius(sp), 1); }
                 if (t >= SEAL_AIM) conjure(sp, c);
             }
             return;
@@ -370,7 +378,7 @@ public final class Spells {
     private static void slow(ServerPlayer sp, boolean on) {
         var a = sp.getAttribute(Attributes.MOVEMENT_SPEED);
         if (a == null) return;
-        if (on) a.addOrUpdateTransientModifier(new AttributeModifier(AIMING, -0.55, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        if (on) a.addOrUpdateTransientModifier(new AttributeModifier(AIMING, Arts.refined(sp, Family.CAJADO) && Arms.CAJADO.is(sp.getMainHandItem()) ? -0.25 : -0.55, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
         else a.removeModifier(AIMING);
     }
 
@@ -394,7 +402,7 @@ public final class Spells {
     }
 
     /** O que sobra do alcance total depois do primeiro trecho. */
-    private static double rest(ServerPlayer sp, Cast c) { return Math.max(1, prismLength(sp.getMainHandItem()) - c.prism.distanceTo(sp.getEyePosition())); }
+    private static double rest(ServerPlayer sp, Cast c) { return (Arts.way(sp, Family.CAJADO) == 1 ? 4 : 0) + Math.max(1, prismLength(sp.getMainHandItem()) - c.prism.distanceTo(sp.getEyePosition())); }
 
     /** Do prisma para o que está sob a mira agora. Sem virar o olhar, o raio segue reto. */
     private static Vec3 second(ServerPlayer sp, Cast c) {
@@ -444,27 +452,29 @@ public final class Spells {
     private static void seal(ServerPlayer sp, Vec3 at) {
         clear(sp, "selo");
         sound(sp.serverLevel(), at, SoundEvents.ENCHANTMENT_TABLE_USE, 1f, 1.2f);
-        marks.add(new Mark(sp, SEAL_ARM + SEAL_LIFE) {
+        int arm = Arts.way(sp, Family.GRIMORIO) == 1 ? SEAL_ARM / 2 : SEAL_ARM;
+        double wide = sealRadius(sp);
+        marks.add(new Mark(sp, arm + (Arts.refined(sp, Family.GRIMORIO) ? SEAL_LIFE + 60 : SEAL_LIFE)) {
             @Override String kind() { return "selo"; }
             @Override boolean tick(ServerPlayer own, int age) {
-                if (age < SEAL_ARM) {
-                    circle(level, INK, at, SEAL_RADIUS + 0.9 * (SEAL_ARM - age) / SEAL_ARM, 1);
+                if (age < arm) {
+                    circle(level, INK, at, wide + 0.9 * (arm - age) / arm, 1);
                     put(level, ParticleTypes.ENCHANT, at.add(0, 0.6, 0), 6, 0.9);
                     return true;
                 }
-                if (age == SEAL_ARM) sound(level, at, SoundEvents.AMETHYST_BLOCK_RESONATE, 0.8f, 1.5f);
-                if (age % 5 == 0) { circle(level, VIOLET, at, SEAL_RADIUS, 1); circle(level, INK, at, SEAL_RADIUS * 0.55, 1); }
-                List<LivingEntity> in = inside(own, at, SEAL_RADIUS);
+                if (age == arm) sound(level, at, SoundEvents.AMETHYST_BLOCK_RESONATE, 0.8f, 1.5f);
+                if (age % 5 == 0) { circle(level, VIOLET, at, wide, 1); circle(level, INK, at, wide * 0.55, 1); }
+                List<LivingEntity> in = inside(own, at, wide);
                 if (in.isEmpty()) return true;
-                fold(own, level, at, in);
+                fold(own, level, at, wide, in);
                 return false;
             }
         });
     }
 
-    private static void fold(ServerPlayer sp, ServerLevel lvl, Vec3 at, List<LivingEntity> in) {
+    private static void fold(ServerPlayer sp, ServerLevel lvl, Vec3 at, double wide, List<LivingEntity> in) {
         put(lvl, leaf(), at.add(0, 0.4, 0), 40, 0.8);
-        circle(lvl, IVORY, at.add(0, 0.5, 0), SEAL_RADIUS * 0.7, 1);
+        circle(lvl, IVORY, at.add(0, 0.5, 0), wide * 0.7, 1);
         sound(lvl, at, SoundEvents.BOOK_PAGE_TURN, 1.6f, 0.6f);
         sound(lvl, at, OhmSounds.PULSE_MUFFLED.get(), 0.8f, 1.4f);
         for (LivingEntity e : in) {
@@ -494,7 +504,9 @@ public final class Spells {
         final Vec3 at;
         final double radius;
         final Set<UUID> used = new HashSet<>();
-        Shelter(ServerPlayer own, Vec3 at, double radius, int life) { super(own, life); this.at = at; this.radius = radius; }
+        /** Um só: protege mais e acaba no primeiro golpe que segurar. */
+        final boolean single;
+        Shelter(ServerPlayer own, Vec3 at, double radius, int life, boolean single) { super(own, life); this.single = single; this.at = at; this.radius = radius; }
         @Override String kind() { return "abrigo"; }
         boolean covers(ServerPlayer p) { return p.level() == level && !used.contains(p.getUUID()) && flat(p.position().subtract(at)).length() <= radius && Math.abs(p.getY() - at.y) < 2.5; }
     }
@@ -502,11 +514,11 @@ public final class Spells {
     private static void shelter(ServerPlayer sp) {
         clear(sp, "abrigo");
         ItemStack held = sp.getMainHandItem();
-        int life = shelterTicks(held);
+        int life = shelterTicks(held) + (Arts.refined(sp, Family.FOCO) ? 40 : 0), way = Arts.way(sp, Family.FOCO);
         Vec3 at = sp.position().add(0, 0.06, 0);
         sound(sp.serverLevel(), at, SoundEvents.BELL_BLOCK, 1.2f, 0.7f);
         sound(sp.serverLevel(), at, SoundEvents.BELL_RESONATE, 0.7f, 1.2f);
-        marks.add(new Shelter(sp, at, shelterRadius(held), life) {
+        marks.add(new Shelter(sp, at, shelterRadius(held) + (way == 1 ? 1.2 : 0), life, way == 2) {
             @Override boolean tick(ServerPlayer own, int age) {
                 if (age % 4 == 0) ring(level, at, radius, 1 - age / (double) life);
                 if (age % 20 == 0) circle(level, IVORY, at, 0.8, 1);
@@ -527,13 +539,15 @@ public final class Spells {
         // Golpe de criatura do OHM chega já resolvido; o de outra criatura não passa por Strikes e conta como comum.
         if (src.is(Strikes.PIERCING) && plain.getOrDefault(sp.getUUID(), -1) != now(sp)) return;
         Ward w = wards.remove(sp.getUUID());
+        float keep = SHELTER_KEEP;
         if (w == null || w.until < now(sp) || w.level != sp.level()) {
             Shelter in = null;
             for (Mark m : marks) if (m instanceof Shelter s && s.covers(sp)) { in = s; break; }
             if (in == null) return;
             in.used.add(sp.getUUID());
+            if (in.single) { keep = 0.5f; marks.remove(in); }
         }
-        event.setNewDamage(event.getNewDamage() * SHELTER_KEEP);
+        event.setNewDamage(event.getNewDamage() * keep);
         Vigor.restore(sp, SHELTER_VIGOR);
         ring(sp.serverLevel(), sp.position().add(0, 1, 0), 0.8, 1);
         sound(sp.serverLevel(), sp.position(), SoundEvents.BELL_BLOCK, 0.8f, 1.7f);

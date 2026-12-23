@@ -119,7 +119,7 @@ public final class Payloads {
      * do limite de 64 caracteres (desconexão com o ferido). Agora cada chave tem limite próprio e a lista é curta.
      */
     public record Choice(int session, int choice, java.util.List<String> keys) implements CustomPacketPayload {
-        public static final int MAX_KEYS = 4, MAX_KEY = 64;
+        public static final int MAX_KEYS = 5, MAX_KEY = 64;
         public static final Type<Choice> TYPE = typeOf("choice");
         public static final StreamCodec<ByteBuf, Choice> CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, Choice::session, ByteBufCodecs.VAR_INT, Choice::choice,

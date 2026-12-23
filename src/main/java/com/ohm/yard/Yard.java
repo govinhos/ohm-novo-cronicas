@@ -107,6 +107,10 @@ public final class Yard {
         /** Corpo de teste em uso (0.9.8): o do personagem volta na saída. */
         boolean body;
         Node preview;
+        /** Caminho em teste antes da escolha (0.10.0): um boneco ou uma criatura que volta, sem fim nem relatório. */
+        com.ohm.progress.Path path;
+        /** Prova com as armas do próprio viajante: conta principal e reserva, sejam quais forem. */
+        boolean own;
         /** Arena: sala vazia à espera de um encontro, volta da porteira e os últimos cinco contatos (atravessam as repetições). */
         boolean idle;
         int gateBack = -1;
@@ -206,8 +210,27 @@ public final class Yard {
         if (!in(sp) && !City.nearYard(sp)) { Journey.say(sp, 1, "", "ohm.patio.longe"); return; }
         // Nó que depende da defesa certa se experimenta contra o golpe; os outros, no boneco.
         boolean needsFoe = n == Node.ESPADA_REPLICA || n == Node.ESPADA_VOLTA || n == Node.ESPADA_RETORNO || n == Node.LANCA_CONTRA || n == Node.LANCA_ROTA || n == Node.LANCA_PASSO;
-        start(sp, new Spec(needsFoe ? Mode.BLUE : Mode.DUMMY, 0, 1, 0, true, false), n);
+        start(sp, new Spec(n.tree == Node.Tree.FOCO ? Mode.SURVIVE : needsFoe ? Mode.BLUE : Mode.DUMMY, 0, 1, 0, true, false), n); // o Abrigo só segura golpe comum
     }
+
+    public static boolean trying(ServerPlayer sp) { Session s = session(sp); return s != null && s.path != null; }
+
+    /** Experimentar um caminho: a arma dele na mão, contra o boneco ou contra um inimigo da estrada. A saída devolve tudo. */
+    public static void tryPath(ServerPlayer sp, com.ohm.progress.Path path, boolean foe) {
+        start(sp, new Spec(!foe ? Mode.DUMMY : path.family() == Family.FOCO ? Mode.SURVIVE : Mode.BLUE, 0, 1, 0, false, false), null);
+        Session s = session(sp);
+        if (s == null) return;
+        s.path = path;
+        int own = path.own(sp.getInventory()), at = own >= 0 && own < 9 ? own : put(sp, path.sample());
+        if (at >= 0) {
+            Loadout.assign(sp, Loadout.Role.PRINCIPAL.id << 8 | 36 + at);
+            sp.getInventory().selected = at;
+            sp.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(at));
+        }
+        hud(sp, s);
+    }
+
+    public static void pathFoe(ServerPlayer sp, boolean foe) { if (trying(sp)) tryPath(sp, session(sp).path, foe); }
 
     static void start(ServerPlayer sp, Spec spec, Node preview) {
         if (!sp.isAlive() || sp.isSpectator() || sp.level().dimension() != Layout.ELDHOLLOW) return;
@@ -228,10 +251,13 @@ public final class Yard {
             com.ohm.combat.Support.cancel(sp); // antes de mexer na bolsa: um golpe em curso está com a arma da reserva na mão
         }
         s.spec = spec;
+        s.path = null;
+        s.own = false;
         s.step = 0;
         Arena.room(sp.serverLevel(), s.centre(), s.setup().terrain());
         s.preview = preview;
-        if (spec.loan) loan(sp, preview == null ? null : preview.tree.family);
+        if ((spec.mode.trial() || spec.mode == Mode.APOIO && spec.loan) && com.ohm.campaign.Stand.chosen(Guild.tag(sp))) s.own = ownPair(sp);
+        if (spec.loan && !s.own) loan(sp, preview == null ? null : preview.tree.family);
         restart(sp);
     }
 
@@ -243,6 +269,11 @@ public final class Yard {
     private static void loan(ServerPlayer sp, Family first) {
         boolean lance = first == Family.LANCA;
         int a = put(sp, new ItemStack(OhmItems.ESPADA_TREINO.get())), b = put(sp, new ItemStack(OhmItems.LANCA_PATRULHA.get()));
+        if (first != null && first != Family.ESPADA && !lance) for (com.ohm.progress.Path p : com.ohm.progress.Path.ALL) if (p.family() == first && p.available()) {
+            int own = p.own(sp.getInventory()); // nó de outra família: a arma dela na principal, a espada na reserva
+            b = own >= 0 && own < 9 ? own : put(sp, p.lend());
+            lance = true;
+        }
         if (a >= 0) Loadout.assign(sp, (lance ? Loadout.Role.SECUNDARIA : Loadout.Role.PRINCIPAL).id << 8 | (a < 9 ? 36 + a : a));
         if (b >= 0) Loadout.assign(sp, (lance ? Loadout.Role.PRINCIPAL : Loadout.Role.SECUNDARIA).id << 8 | (b < 9 ? 36 + b : b));
         int hand = Loadout.slotOf(sp.getInventory(), Loadout.Role.PRINCIPAL);
@@ -250,6 +281,20 @@ public final class Yard {
             sp.getInventory().selected = hand;
             sp.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(hand));
         }
+    }
+
+    /** Prova com o caminho escolhido: a arma dele e a reserva do viajante; sem reserva, o suporte empresta uma. */
+    private static boolean ownPair(ServerPlayer sp) {
+        var inv = sp.getInventory();
+        int main = Loadout.slotOf(inv, Loadout.Role.PRINCIPAL);
+        if (main < 0) return false;
+        if (Loadout.slotOf(inv, Loadout.Role.SECUNDARIA) >= 0) return true;
+        Arms.Profile a = Arms.of(inv.items.get(main));
+        int b = put(sp, new ItemStack(a != null && a.family() == Family.ESPADA ? OhmItems.LANCA_PATRULHA.get() : OhmItems.ESPADA_TREINO.get()));
+        if (b < 0 || b == main) return false;
+        Loadout.assign(sp, Loadout.Role.PRINCIPAL.id << 8 | (main < 9 ? 36 + main : main));
+        Loadout.assign(sp, Loadout.Role.SECUNDARIA.id << 8 | 36 + b);
+        return true;
     }
 
     /** Coloca a arma emprestada na barra. Sem espaço, ocupa o lugar de um item comum: a cópia devolve tudo na saída. */
@@ -394,6 +439,10 @@ public final class Yard {
         boolean alive = false;
         for (LivingEntity f : s.foes) alive |= f.isAlive();
         Mode m = s.spec.mode;
+        if (s.path != null) { // sem vitória: cai um, vem outro
+            if (!alive && ++s.respawn >= 40) { s.respawn = 0; clear(s); spawn(sp, s); }
+            return;
+        }
         if (m == Mode.TRIAL && !s.flameStage) {
             if (s.swordHits >= 3 && s.lanceHits >= 3) {
                 clear(s);
@@ -485,7 +534,8 @@ public final class Yard {
         t.putInt("pedido", s.spec.pack());
         t.putInt("relogio", s.clock);
         if (s.flameStage) t.putFloat("chama", s.flame);
-        if (s.spec.mode == Mode.TRIAL && !s.flameStage) { t.putInt("espada", Math.min(3, s.swordHits)); t.putInt("lanca", Math.min(3, s.lanceHits)); }
+        if (s.spec.mode == Mode.TRIAL && !s.flameStage) { t.putInt("espada", Math.min(3, s.swordHits)); t.putInt("lanca", Math.min(3, s.lanceHits)); t.putBoolean("proprias", s.own); }
+        if (s.path != null) t.putString("caminho", s.path.id());
         t.putInt("posturas", s.report.breaks);
         t.putInt("ataques", s.report.attacks);
         t.putFloat("dano", s.report.dealt);
@@ -599,7 +649,8 @@ public final class Yard {
         if (!(event.getEntity() instanceof ServerPlayer sp) || !in(sp)) return;
         event.setCanceled(true);
         sp.setHealth(sp.getMaxHealth());
-        end(sp, false);
+        if (trying(sp)) restart(sp); // experimentar não tem derrota
+        else end(sp, false);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
@@ -641,7 +692,7 @@ public final class Yard {
             s.report.dealt += event.getNewDamage();
             s.report.hits++;
             Arms.Profile a = Arms.of(sp.getMainHandItem());
-            if (a != null && a.family() == Family.ESPADA) s.swordHits++;
+            if (s.own ? sp.getInventory().selected == Loadout.slotOf(sp.getInventory(), Loadout.Role.PRINCIPAL) : a != null && a.family() == Family.ESPADA) s.swordHits++;
             else if (a != null) s.lanceHits++;
         }
     }

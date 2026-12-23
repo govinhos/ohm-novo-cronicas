@@ -518,8 +518,8 @@ public final class OhmHud {
                 g.drawString(font, pw, right - font.width(pw), up, Subtitles.alpha(ENERGY_BLUE, a), true);
                 up -= 10;
             }
-            if (arm.art().power() != null) { // 0.10.0: o que a arma faz com Energia, segurando a mesma tecla
-                String pw = Component.translatable("ohm.arma.segurar", key, Component.translatable(arm.art().power())).getString();
+            if (arm.power() != null) { // 0.10.0: o que a arma faz com Energia, segurando a mesma tecla
+                String pw = Component.translatable("ohm.arma.segurar", key, Component.translatable(arm.power())).getString();
                 g.drawString(font, pw, right - font.width(pw), up, Subtitles.alpha(AETHR, a), true);
                 up -= 10;
             }

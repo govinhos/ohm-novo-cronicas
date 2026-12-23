@@ -105,10 +105,24 @@ public final class Arms {
     public record Profile(String id, Family family, Rarity rarity, Supplier<? extends Item> item, String preset,
                           Stats stats, float posture, Costs costs, Art art, Aid aid) {
         public boolean is(ItemStack s) { return s.is(item.get()); }
+        /** Arma de treino da Guilda: a mecânica central de uma arma rara, sem inscrição e com números menores. */
+        public boolean training() { return rarity == Rarity.COMMON; }
+        /** O que segurar o G faz nesta arma, ou null: sem inscrição não há forma com Energia. */
+        public String power() { return training() ? null : art.power(); }
+        /** Arma que explica esta no guia: a de treino aponta para a original. */
+        public String guide() { for (Profile p : ALL) if (!p.training() && p.art == art) return p.id; return id; }
         /** A técnica gasta cargas da inscrição (senão, só vigor e espera). */
         public boolean charges() { return costs.charges > 0; }
         /** Modelo do item, no lugar em que o jogo já procura: assets/&lt;ns&gt;/models/item/&lt;nome&gt;.json. */
         public ResourceLocation model() { return BuiltInRegistries.ITEM.getKey(item.get()).withPrefix("item/"); }
+    }
+
+    private static final double SOFT = 0.8;
+    private static Profile training(String id, Profile of, Supplier<? extends Item> item) {
+        Stats s = of.stats;
+        Aid a = of.aid;
+        return new Profile(id, of.family, Rarity.COMMON, item, of.preset, new Stats(s.damage * SOFT, s.speed, s.reach, id + "_alcance"), (float) (of.posture * SOFT), of.costs, of.art,
+                new Aid(a.reach, a.cone, (float) (a.damage * SOFT), a.push, (float) (a.posture * SOFT), a.animations, a.hit, a.trick));
     }
 
     /** 0.10.1: corte lateral com passo. */
@@ -164,6 +178,14 @@ public final class Arms {
             new Aid(2.2, 0.6, 3.5f, 0.4, 16f, aid("punhos_fundidor_apoio"), 5, Trick.INTERRUPT));
 
     /**
+     * Armas de treino da Guilda (024, 02-Caminhos): mesmos golpes, G, F e família da arma de origem, com {@link #SOFT} do dano e
+     * da postura e sem a forma com Energia. Modelo e arquivos saem de tools/gen_treino.py. Números de teste.
+     */
+    public static final Profile ADAGAS = training("adagas_treino", DENTES, OhmItems.ADAGAS_TREINO), MARTELO = training("martelo_pratica", BATIDA, OhmItems.MARTELO_PRATICA),
+            MONTANTE = training("montante_treino", COSTELA, OhmItems.MONTANTE_TREINO), LAMINA = training("lamina_treino", HORIZONTE, OhmItems.LAMINA_TREINO),
+            FOICE = training("foice_treino", LUA, OhmItems.FOICE_TREINO), MANOPLAS = training("manoplas_treino", PUNHOS, OhmItems.MANOPLAS_TREINO);
+
+    /**
      * Catalisadores (doc 024): o ataque básico é um feitiço que sai no contato do golpe ({@link Spells#swing}); o dano dele está em
      * {@link Spells}, e o do item só vale sem o Epic Fight. O tick do F é 1 + 2 de ligação + o contato da animação.
      */
@@ -179,7 +201,8 @@ public final class Arms {
             new Aid(8, 0.5, 0f, 0, 0f, aid("foco_lanterna_1"), 7));
 
     /** Só acrescente no fim. */
-    public static final List<Profile> ALL = List.of(SWORD, LANCE, PRACTICE, DENTES, BATIDA, FAROL, HORIZONTE, VIGILIA, COSTELA, LUA, PUNHOS, CAJADO, GRIMORIO, SINO);
+    public static final List<Profile> ALL = List.of(SWORD, LANCE, PRACTICE, DENTES, BATIDA, FAROL, HORIZONTE, VIGILIA, COSTELA, LUA, PUNHOS,
+            ADAGAS, MARTELO, MONTANTE, LAMINA, FOICE, MANOPLAS, CAJADO, GRIMORIO, SINO);
 
     private Arms() {}
 

@@ -13,6 +13,9 @@ import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
+import java.util.Map;
+import java.util.function.Supplier;
+
 /**
  * Armas em par (0.9.9): um item só na bolsa, duas peças nas mãos. Enquanto a arma está na mão principal e a outra está
  * livre, o servidor mantém nela a peça da esquerda, que não pode ser guardada, largada nem perdida: fora dali ela some.
@@ -23,12 +26,21 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 public final class Pair {
     private Pair() {}
 
-    private static Item copyOf(ItemStack main) {
-        if (Arms.DENTES.is(main)) return OhmItems.DENTES_VAU_COPIA.get();
-        return Arms.PUNHOS.is(main) ? OhmItems.PUNHOS_FUNDIDOR_COPIA.get() : null;
+    /** Arma em par e a peça da esquerda. Par novo é uma linha aqui e {@code copy(...)} em OhmItems. */
+    private static final Map<Arms.Profile, Supplier<Item>> PAIRS = Map.of(Arms.DENTES, OhmItems.DENTES_VAU_COPIA, Arms.PUNHOS, OhmItems.PUNHOS_FUNDIDOR_COPIA,
+            Arms.ADAGAS, OhmItems.ADAGAS_TREINO_COPIA, Arms.MANOPLAS, OhmItems.MANOPLAS_TREINO_COPIA);
+
+    /** Peça que esta arma põe na mão esquerda, ou null. */
+    public static Item copyOf(ItemStack main) {
+        Arms.Profile p = Arms.of(main);
+        Supplier<Item> c = p == null ? null : PAIRS.get(p);
+        return c == null ? null : c.get();
     }
 
-    public static boolean copy(ItemStack s) { return s.is(OhmItems.DENTES_VAU_COPIA.get()) || s.is(OhmItems.PUNHOS_FUNDIDOR_COPIA.get()); }
+    public static boolean copy(ItemStack s) {
+        if (!s.isEmpty()) for (Supplier<Item> c : PAIRS.values()) if (s.is(c.get())) return true;
+        return false;
+    }
 
     @SubscribeEvent
     public static void tick(PlayerTickEvent.Post event) {

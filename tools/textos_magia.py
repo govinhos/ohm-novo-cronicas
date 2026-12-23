@@ -27,10 +27,3 @@ _magia("foco_lanterna", "Foco da Lanterna", "Instrumento do Sacerdote. Sino e la
  "Consagra um círculo por quatro segundos. O primeiro golpe comum que cada aliado receber lá dentro fere 30% menos e devolve um pouco de vigor. Não vale contra ataque azul, vermelho ou de área.",
  "Uma proteção curta para o aliado ferido mais próximo. Sozinho, protege você.",
  "O ataque é um toque de sino em cone, de perto. {tecnica} abre um círculo que protege você e os aliados do primeiro golpe comum.")
-
-# Ponto fraco no Guia (0.10.1): como nas armas de corpo.
-L.update({
- "ohm.guia.armas.cajado_vidro.limite": "O pulso para no primeiro alvo. De perto, você não tem lâmina para afastar ninguém.",
- "ohm.guia.armas.grimorio_margens.limite": "O selo demora a fechar e fica onde foi escrito: quem desvia do lugar escapa.",
- "ohm.guia.armas.foco_lanterna.limite": "Dano baixo e curto alcance. O círculo não segura golpe azul, vermelho nem de área.",
-})
