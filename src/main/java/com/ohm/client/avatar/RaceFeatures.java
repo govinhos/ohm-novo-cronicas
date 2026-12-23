@@ -135,14 +135,27 @@ public final class RaceFeatures {
 
     /** Desenha os traços do povo copiando a pose da cabeça e do tronco do modelo humanoide. */
     public void render(HumanoidModel<?> model, OhmProfile p, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        head.copyFrom(model.head);
+        body.copyFrom(model.body);
+        pieces(p, pose, buffers, light, overlay, true, true);
+    }
+
+    /** 0.10.3: a pilha já está na articulação do corpo animado, com o pescoço na origem; a pose do modelo do jogo não vale. */
+    private void attached(boolean ofHead, OhmProfile p, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        ModelPart parent = ofHead ? head : body;
+        parent.setPos(0, 0, 0);
+        parent.setRotation(0, 0, 0);
+        parent.xScale = parent.yScale = parent.zScale = 1;
+        pieces(p, pose, buffers, light, overlay, ofHead, !ofHead);
+    }
+
+    private void pieces(OhmProfile p, PoseStack pose, MultiBufferSource buffers, int light, int overlay, boolean ofHead, boolean ofBody) {
         Race.Feature f = p.race().feature;
         if (f == Race.Feature.NONE) return;
         int v = Math.floorMod(p.get(OhmProfile.FEATURE), Catalog.featureCount(p.race()));
         VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
-        head.copyFrom(model.head);
-        body.copyFrom(model.body);
         for (Piece pc : PIECES) {
-            if (pc.feature != f || pc.variant != v) continue;
+            if (pc.feature != f || pc.variant != v || !(pc.head ? ofHead : ofBody)) continue;
             ModelPart parent = pc.head ? head : body;
             ModelPart part = parent.getChild(pc.name);
             pose.pushPose();
@@ -152,7 +165,44 @@ public final class RaceFeatures {
         }
     }
 
-    /** Camada para renderizadores humanoides (jogador e sobreviventes). */
+    /**
+     * Traços do jogador, uma camada por articulação (0.10.3). O Epic Fight troca o corpo pelo dele e só repete as camadas de
+     * classe que conhece: a anterior era anônima, passava por RenderLayer genérica e sumia em combate. Estas têm nome e são
+     * presas à cabeça e ao peito em {@link com.ohm.compat.EpicFightLooks}. No corpo do jogo desenham como sempre.
+     */
+    public abstract static class Traits extends net.minecraft.client.renderer.entity.layers.RenderLayer<net.minecraft.client.player.AbstractClientPlayer, net.minecraft.client.model.PlayerModel<net.minecraft.client.player.AbstractClientPlayer>> {
+        /** O corpo animado está sendo desenhado agora (o do jogo não chegou a ser). */
+        static boolean animated;
+        private final RaceFeatures feats;
+        private final boolean head;
+
+        Traits(net.minecraft.client.renderer.entity.player.PlayerRenderer parent, RaceFeatures feats, boolean head) {
+            super(parent);
+            this.feats = feats;
+            this.head = head;
+        }
+
+        @Override
+        public void render(PoseStack pose, MultiBufferSource buf, int light, net.minecraft.client.player.AbstractClientPlayer e, float limb, float limbAmt, float pt, float age, float yaw, float pitch) {
+            OhmProfile p = com.ohm.client.ClientState.profileOf(e.getUUID());
+            if (p == null || e.isInvisible()) return;
+            int overlay = LivingEntityRenderer.getOverlayCoords(e, 0);
+            if (animated) { feats.attached(head, p, pose, buf, light, overlay); return; }
+            feats.head.copyFrom(getParentModel().head);
+            feats.body.copyFrom(getParentModel().body);
+            feats.pieces(p, pose, buf, light, overlay, head, !head);
+        }
+    }
+
+    public static final class HeadTraits extends Traits {
+        HeadTraits(net.minecraft.client.renderer.entity.player.PlayerRenderer parent, RaceFeatures feats) { super(parent, feats, true); }
+    }
+
+    public static final class BodyTraits extends Traits {
+        BodyTraits(net.minecraft.client.renderer.entity.player.PlayerRenderer parent, RaceFeatures feats) { super(parent, feats, false); }
+    }
+
+    /** Camada para renderizadores humanoides sem o corpo do Epic Fight (sobreviventes e moradores). */
     public static <E extends net.minecraft.world.entity.LivingEntity, M extends HumanoidModel<E>> net.minecraft.client.renderer.entity.layers.RenderLayer<E, M> layer(
             LivingEntityRenderer<E, M> parent, RaceFeatures feats, java.util.function.Function<E, OhmProfile> profile) {
         return new net.minecraft.client.renderer.entity.layers.RenderLayer<>(parent) {
