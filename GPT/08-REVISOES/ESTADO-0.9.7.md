@@ -18,3 +18,12 @@ Como experimentar: menu → Arena de testes → Arsenal ou Montar encontro. Deta
 | Lança com os golpes da espada | três estocadas do Epic Fight no lugar dos cortes laterais | `capabilities/weapons/types/lanca_patrulha.json`, `combat/Arms` |
 
 Detalhes e riscos no fim de [DESENVOLVIMENTO](../../docs/DESENVOLVIMENTO.md). Só revisado por leitura; nada confirmado em partida.
+
+## 0.9.9 (23/12/2026)
+| Pedido do criador | Situação | Onde |
+|---|---|---|
+| Armaduras e armas aprovadas no jogo e na Arena | quatro conjuntos e oito armas; dois são pares, com a peça esquerda à parte | `registry/OhmArmor`, `registry/OhmItems`, `combat/Arms`, `equip/Pair` |
+| Mais modelos conforme a lore | estudos à espera do criador, fora do jogo: Quebra-Rodas, O Último Badalo, Dorso de Cobre, Mula, Cabra e Cervo | `arte/blockbench/estudos` (LEIA-ME.md) |
+| Animações e poderes por arma | em outra frente; os combos de agora são provisórios, do Epic Fight | `capabilities/weapons/types` |
+
+Só revisado por leitura; nada confirmado em partida.
