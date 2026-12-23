@@ -51,12 +51,22 @@ public final class Arms {
     /**
      * O que cada gesto cobra, por recurso. O vigor sai de um saldo só ({@link Vigor}).
      * @param chain   vigor de cada um dos três cortes da cadeia
+     * @param cuts    animação de cada corte, na ordem do tipo de arma; vazio quando os nomes já trazem o número
      * @param art     vigor do G
      * @param charges cargas de Ressonância do G (0: a arma não tem inscrição)
      * @param cool    espera do G, em ticks
      * @param aid     vigor do F
      */
-    public record Costs(List<Float> chain, float art, int charges, int cool, float aid) {}
+    public record Costs(List<Float> chain, List<String> cuts, float art, int charges, int cool, float aid) {
+        /** Golpes com número no nome (auto1, auto2, auto3): a ordem sai do próprio nome. */
+        public Costs(List<Float> chain, float art, int charges, int cool, float aid) { this(chain, List.of(), art, charges, cool, aid); }
+
+        /** Posição (0 a 2) deste golpe na sequência, ou −1 se o nome dele não está em {@link #cuts}. */
+        public int position(String animation) {
+            for (int i = 0; i < cuts.size(); i++) if (animation.contains(cuts.get(i))) return i;
+            return -1;
+        }
+    }
 
     /**
      * Golpe de apoio (F).
@@ -91,9 +101,11 @@ public final class Arms {
 
     public static final Profile SWORD = new Profile("espada", Family.ESPADA, Rarity.UNCOMMON, OhmItems.ESPADA_VIAGEM, "ohm:espada_viagem",
             SWORD_STATS, 8, new Costs(SWORD_CHAIN, 0, Technique.MAX_CHARGES, Technique.COOLDOWN, 15), Art.RESSONANCIA, SWORD_AID);
+    /** 0.9.8: três estocadas. As de duas mãos do Epic Fight são cortes laterais, quase iguais aos da espada. Mesma ordem do JSON do tipo. */
+    private static final List<String> LANCE_CUTS = List.of("spear_onehand_auto", "trident_auto1", "spear_dash");
     /** A lança paga mais no terceiro golpe, que é a estocada com o corpo todo. Sem a ponta de ferro; {@code LancaPatrulha} soma a ponta. */
     public static final Profile LANCE = new Profile("lanca", Family.LANCA, Rarity.UNCOMMON, OhmItems.LANCA_PATRULHA, "ohm:lanca_patrulha",
-            new Stats(3.2, -2.5, 0.8, "lanca_alcance"), 7, new Costs(List.of(11f, 9f, 16f), 20, 0, 70, 15), Art.ESTOCADA,
+            new Stats(3.2, -2.5, 0.8, "lanca_alcance"), 7, new Costs(List.of(11f, 9f, 16f), LANCE_CUTS, 20, 0, 70, 15), Art.ESTOCADA,
             new Aid(5.4, 0.9, 5.5f, 1.0, 16f, List.of("SPEAR_DASH", "SPEAR_TWOHAND_AUTO1", "SPEAR_ONEHAND_AUTO", "SWORD_DASH")));
     /** Espada de treino: divide família, corpo e maestria com a de viagem, sem a inscrição. O G dela é só corpo. */
     public static final Profile PRACTICE = new Profile("espada_treino", Family.ESPADA, Rarity.COMMON, OhmItems.ESPADA_TREINO, "ohm:espada_viagem",

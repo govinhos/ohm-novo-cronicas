@@ -15,10 +15,11 @@
   },
   "combos": {
     "two_hand": [
-      "epicfight:biped/combat/spear_twohand_auto1",
-      "epicfight:biped/combat/spear_twohand_auto2",
+      "epicfight:biped/combat/spear_onehand_auto",
+      "epicfight:biped/combat/trident_auto1",
       "epicfight:biped/combat/spear_dash",
-      "epicfight:biped/combat/spear_twohand_airslash"
+      "epicfight:biped/combat/spear_dash",
+      "epicfight:biped/combat/spear_onehand_airslash"
     ]
   },
   "innate_skills": {

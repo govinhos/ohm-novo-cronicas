@@ -1265,3 +1265,15 @@ O criador pediu as três coisas feitas no Blockbench, sem dizer quais. Escolha d
 ### Para observar na próxima partida
 1. De costas, na câmera de ombro, os seis conjuntos se distinguem? 2. No rolamento e correndo, alguma peça atravessa o corpo, sobretudo as abas do manto e a mochila? 3. A mão segura a lança no couro da empunhadura, em pé e na estocada?
 4. As patas do Javali raspam junto com o som e a poeira? 5. A corrida parece ter peso ou desliza? 6. A armadura continua igual ao entrar no modo de combate?
+
+## 0.9.8 — Golpes próprios da lança (relato de partida, 23/12/2026)
+
+**Só por leitura:** jar do Epic Fight 21.17.3.1 e arquivos de animação. Nada foi visto em jogo.
+- **Causa:** a lança tocava `spear_twohand_auto1/2`, cortes laterais de 123° e 160°. Eram as animações certas pelo nome e parecidas com as da espada no movimento.
+- **Mudança:** estocada curta (`spear_onehand_auto`), estocada avançando (`trident_auto1`) e estocada longa (`spear_dash`). A investida continua `spear_dash`; no ar, `spear_onehand_airslash`. São animações do Epic Fight, tocadas pelo nome.
+- **Vigor:** 11, 9 e 16, como antes, mas agora o terceiro golpe existe e cobra 16. Correr e atacar também cobra 16. A posição sai de `Costs.cuts`.
+- **Ritmo:** pelos tempos das animações, cada golpe demora cerca de 25% a mais que na 0.9.7. Dano e velocidade da arma não mudaram.
+- **Alcance:** o volume vai até 2,55 blocos da mão e a ponta visível até 1,95. Os dois acompanham a mão, então a sobra de 0,6 é a mesma; o golpe todo chega mais longe porque o braço estende.
+- **Risco:** as duas primeiras estocadas são de uma mão, e a esquerda pode soltar a haste. Alternativa: animação própria do OHM.
+
+**Observar:** 1. Os três golpes são estocadas diferentes entre si e da espada? 2. A ponta fica virada para a frente nos três? 3. A mão esquerda solta a haste? 4. O terceiro golpe avança demais?

@@ -166,7 +166,9 @@ public final class Vigor {
             } else if (EpicFightServer.isAttack(anim)) {
                 s.own = true; // também na recuperação de um gesto: é corte novo, cobra e fere
                 String n = String.valueOf(anim).toLowerCase();
-                int idx = n.contains("auto1") ? 0 : n.contains("auto2") ? 1 : n.contains("auto3") || n.contains("auto4") ? 2
+                Arms.Profile arm = Arms.of(sp.getMainHandItem());
+                int at = arm == null ? -1 : arm.costs().position(n); // 0.9.8: golpes sem número no nome
+                int idx = at >= 0 ? at : n.contains("auto1") ? 0 : n.contains("auto2") ? 1 : n.contains("auto3") || n.contains("auto4") ? 2
                         : (t - s.lastAttackEnd <= COMBO_GAP ? Math.min(2, s.combo + 1) : 0);
                 s.combo = idx;
                 // Sem saldo nada é cobrado e o corte fere pela metade (0.9.3; antes não feria).
