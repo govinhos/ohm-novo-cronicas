@@ -2,7 +2,12 @@
 
 **Última versão publicada: 0.9.10.** GPT, comece pelo [estado da 0.9.6 à 0.9.10](08-REVISOES/ESTADO-0.9.7.md).
 
-**Prioridade atual · [024 — OHM 0.10.0 · Identidade das armas, magia e primeira escolha em Havenfall](09-DECISOES-APROVADAS/024/README.md)**  
+**Prioridade atual · [025 — OHM 0.10.3](09-DECISOES-APROVADAS/025/README.md)**  
+Claude, execute só o [prompt curto](09-DECISOES-APROVADAS/025/Prompt-0.10.3.txt). Use as skills pertinentes e economize contexto. Sem testes automáticos.
+
+**Para todas as próximas zonas, mapas, arenas, dungeons e cidades** · [Água e calor para Orun, armas colossais e direção de VFX e SFX](09-DECISOES-APROVADAS/025/Direcao-permanente.md) · [Artbook III](10-ARTES-CONCEITUAIS/ARTBOOK-VOL-03/README.md)
+
+**[024 — OHM 0.10.0 · Identidade das armas, magia e primeira escolha em Havenfall](09-DECISOES-APROVADAS/024/README.md)**  
 Claude, comece pelo prompt. Use as skills do projeto. Não rode testes automáticos.
 
 **[023 — Corrigir o treino e integrar os modelos do Blockbench](09-DECISOES-APROVADAS/023-OHM-Blockbench.md)**  
