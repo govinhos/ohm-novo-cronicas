@@ -189,6 +189,7 @@ public final class Vigor {
                 if (cost > 0) cost += more; // a réplica continua de graça
                 s.unpaid = v >= 0 && v < cost;
                 if (!s.unpaid && cost > 0) spend(sp, cost);
+                Spells.swing(sp, anim, idx, s.unpaid); // catalisador: o feitiço sai no contato deste golpe
                 com.ohm.yard.Report.swing(sp);
                 v = EpicFightServer.stamina100(sp);
             } else if (EpicFightServer.isAttack(s.anim)) {
@@ -215,6 +216,7 @@ public final class Vigor {
     public static void unpaidHit(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {
         if (!(event.getSource().getEntity() instanceof ServerPlayer sp) || event.getSource().getDirectEntity() != sp) return;
         if (com.ohm.combat.Technique.striking(sp)) return;
+        if (Spells.mute(sp)) { event.setCanceled(true); return; }
         // 0.8.0: a animação do Epic Fight que veste a técnica ou o apoio não fere de novo (dano duplicado).
         State s = states.get(sp.getUUID());
         if (applies(sp) && Arms.scripted(sp) && (s == null || !s.own)) { event.setCanceled(true); return; }

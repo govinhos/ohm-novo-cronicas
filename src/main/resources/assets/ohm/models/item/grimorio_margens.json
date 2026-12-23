@@ -1,0 +1,672 @@
+{
+  "credit": "Provisório: tools/magia_provisoria.py",
+  "gui_light": "front",
+  "textures": {
+    "couro": "minecraft:block/brown_wool",
+    "papel": "minecraft:block/bone_block_side",
+    "tinta": "minecraft:block/purple_terracotta",
+    "particle": "minecraft:block/brown_wool"
+  },
+  "elements": [
+    {
+      "name": "lombada",
+      "from": [
+        7.2,
+        1.6,
+        6.6
+      ],
+      "to": [
+        8.8,
+        13,
+        7.6
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            1.6,
+            11.4
+          ],
+          "texture": "#couro"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            1.6,
+            11.4
+          ],
+          "texture": "#couro"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            1,
+            11.4
+          ],
+          "texture": "#couro"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            1,
+            11.4
+          ],
+          "texture": "#couro"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            1.6,
+            1
+          ],
+          "texture": "#couro"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            1.6,
+            1
+          ],
+          "texture": "#couro"
+        }
+      }
+    },
+    {
+      "name": "capa_esquerda",
+      "from": [
+        1,
+        1.6,
+        6.8
+      ],
+      "to": [
+        7.6,
+        13,
+        7.4
+      ],
+      "rotation": {
+        "origin": [
+          7.6,
+          7,
+          7.1
+        ],
+        "axis": "y",
+        "angle": 22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            6.6,
+            11.4
+          ],
+          "texture": "#couro"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            6.6,
+            11.4
+          ],
+          "texture": "#couro"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            1,
+            11.4
+          ],
+          "texture": "#couro"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            1,
+            11.4
+          ],
+          "texture": "#couro"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            6.6,
+            1
+          ],
+          "texture": "#couro"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            6.6,
+            1
+          ],
+          "texture": "#couro"
+        }
+      }
+    },
+    {
+      "name": "capa_direita",
+      "from": [
+        8.4,
+        1.6,
+        6.8
+      ],
+      "to": [
+        15,
+        13,
+        7.4
+      ],
+      "rotation": {
+        "origin": [
+          8.4,
+          7,
+          7.1
+        ],
+        "axis": "y",
+        "angle": -22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            6.6,
+            11.4
+          ],
+          "texture": "#couro"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            6.6,
+            11.4
+          ],
+          "texture": "#couro"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            1,
+            11.4
+          ],
+          "texture": "#couro"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            1,
+            11.4
+          ],
+          "texture": "#couro"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            6.6,
+            1
+          ],
+          "texture": "#couro"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            6.6,
+            1
+          ],
+          "texture": "#couro"
+        }
+      }
+    },
+    {
+      "name": "folhas_esquerda",
+      "from": [
+        1.6,
+        2.2,
+        7.4
+      ],
+      "to": [
+        7.8,
+        12.4,
+        8.4
+      ],
+      "rotation": {
+        "origin": [
+          7.6,
+          7,
+          7.1
+        ],
+        "axis": "y",
+        "angle": 22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            6.2,
+            10.2
+          ],
+          "texture": "#papel"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            6.2,
+            10.2
+          ],
+          "texture": "#papel"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            1,
+            10.2
+          ],
+          "texture": "#papel"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            1,
+            10.2
+          ],
+          "texture": "#papel"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            6.2,
+            1
+          ],
+          "texture": "#papel"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            6.2,
+            1
+          ],
+          "texture": "#papel"
+        }
+      }
+    },
+    {
+      "name": "folhas_direita",
+      "from": [
+        8.2,
+        2.2,
+        7.4
+      ],
+      "to": [
+        14.4,
+        12.4,
+        8.4
+      ],
+      "rotation": {
+        "origin": [
+          8.4,
+          7,
+          7.1
+        ],
+        "axis": "y",
+        "angle": -22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            6.2,
+            10.2
+          ],
+          "texture": "#papel"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            6.2,
+            10.2
+          ],
+          "texture": "#papel"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            1,
+            10.2
+          ],
+          "texture": "#papel"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            1,
+            10.2
+          ],
+          "texture": "#papel"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            6.2,
+            1
+          ],
+          "texture": "#papel"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            6.2,
+            1
+          ],
+          "texture": "#papel"
+        }
+      }
+    },
+    {
+      "name": "margem_esquerda",
+      "from": [
+        2.4,
+        3.2,
+        8.4
+      ],
+      "to": [
+        3,
+        11.4,
+        8.5
+      ],
+      "rotation": {
+        "origin": [
+          7.6,
+          7,
+          7.1
+        ],
+        "axis": "y",
+        "angle": 22.5
+      },
+      "shade": false,
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            1,
+            8.2
+          ],
+          "texture": "#tinta"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            1,
+            8.2
+          ],
+          "texture": "#tinta"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            1,
+            8.2
+          ],
+          "texture": "#tinta"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            1,
+            8.2
+          ],
+          "texture": "#tinta"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": "#tinta"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": "#tinta"
+        }
+      }
+    },
+    {
+      "name": "margem_direita",
+      "from": [
+        13,
+        3.2,
+        8.4
+      ],
+      "to": [
+        13.6,
+        11.4,
+        8.5
+      ],
+      "rotation": {
+        "origin": [
+          8.4,
+          7,
+          7.1
+        ],
+        "axis": "y",
+        "angle": -22.5
+      },
+      "shade": false,
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            1,
+            8.2
+          ],
+          "texture": "#tinta"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            1,
+            8.2
+          ],
+          "texture": "#tinta"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            1,
+            8.2
+          ],
+          "texture": "#tinta"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            1,
+            8.2
+          ],
+          "texture": "#tinta"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": "#tinta"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": "#tinta"
+        }
+      }
+    }
+  ],
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        0,
+        -90,
+        10
+      ],
+      "translation": [
+        0,
+        4,
+        0.5
+      ],
+      "scale": [
+        0.85,
+        0.85,
+        0.85
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        -90,
+        -20
+      ],
+      "translation": [
+        1.13,
+        3.2,
+        1.13
+      ],
+      "scale": [
+        0.6,
+        0.6,
+        0.6
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        0,
+        90,
+        -10
+      ],
+      "translation": [
+        0,
+        4,
+        0.5
+      ],
+      "scale": [
+        0.85,
+        0.85,
+        0.85
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        90,
+        20
+      ],
+      "translation": [
+        1.13,
+        3.2,
+        1.13
+      ],
+      "scale": [
+        0.6,
+        0.6,
+        0.6
+      ]
+    },
+    "gui": {
+      "rotation": [
+        0,
+        0,
+        -45
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        -45
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.57,
+        0.57,
+        0.57
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        180,
+        -45
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    }
+  }
+}

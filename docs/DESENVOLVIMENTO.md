@@ -1339,3 +1339,19 @@ Skills usadas: ohm-combate (tempos, defesa, cores e alcance), ohm-animacao-3d (p
 - **Só por leitura ou conta:** tudo o que se vê, ouve e sente; o dano por tempo (90 a 110 por conta).
 
 **Observar:** 1. O Mergulho sai para o lado da tecla e para na parede? 2. O eco do martelo fere quem ficou? 3. A luz do Farol pega só onde aparece? 4. A lança fere na ponta e fica ruim colada? 5. Os sons distinguem as armas de olhos fechados?
+
+## Magias (orientação 024, segunda prioridade, 23/12/2026) — entra no próximo JAR depois da 0.10.0
+
+Skills usadas: ohm-combate, ohm-animacao-3d, ohm-arte, ohm-engenharia, ohm-otimizacao.
+
+- **Três instrumentos:** `cajado_vidro` (Arcanista), `grimorio_margens` (Escriba) e `foco_lanterna` (Sacerdote). Perfil em `combat/Arms`, tudo o que é feitiço em `combat/Spells`..
+- **Ataque básico:** a animação do golpe manda; o feitiço sai no contato (`Spells.CONTACT`). Golpe interrompido não solta nada. Sem vigor, sai com metade da força. A batida do objeto não fere.
+- **G:** Prisma (18 de Energia), Entrelinhas (16) e Abrigo (20). Prisma e Entrelinhas miram com a tecla apertada e saem ao soltar. Gesto recusado ou desfeito antes do efeito não custa.
+- **Energia:** três acertos básicos na mesma luta devolvem 4, no máximo uma vez a cada 3 s. Boneco não devolve.
+- **F, com o instrumento na reserva:** pulso que atrasa, linha que deixa lento e proteção curta para o aliado ferido.
+- **Mira:** a câmera fica no ombro, então o cliente envia a direção do ponto sob a mira (`client/SpellAim`). O servidor só a aceita perto do olhar que ele conhece.
+- **Ponto de reutilização:** `Spells.Mark` (o que fica no mundo e some com o dono) e os quatro métodos `cost`, `prismLength`, `shelterRadius` e `shelterTicks`, por onde encaixes e nós mudam o feitiço.
+- **Provisório:** modelos com texturas do Minecraft (`tools/magia_provisoria.py`), à espera dos do Blockbench; dano, postura e custos.
+- **Só por leitura ou conta:** tudo. O código não foi compilado e nada foi visto em jogo.
+
+**Observar:** 1. O feitiço pega onde a mira aponta, de perto e de longe? 2. A faísca, a folha e o toque saem junto com o movimento? 3. Dá para prever onde o segundo trecho do Prisma vai passar? 4. O livro fica aberto para você ou de costas? 5. O Abrigo protege do golpe comum e deixa passar azul e vermelho? 6. A Energia volta num ritmo bom fora da Arena?

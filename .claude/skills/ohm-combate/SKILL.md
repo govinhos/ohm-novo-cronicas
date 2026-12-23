@@ -86,3 +86,9 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 - Cor de efeito do jogador: marfim, âmbar terroso ou violeta. Azul, vermelho e âmbar vivo são sinais do inimigo.
 - Técnica que apara nunca resolve o golpe azul pelo jogador, nem gastando Energia.
 - Alcance do servidor igual ao da ponta desenhada. Golpe que segue depois do gesto fica preso ao lugar em que nasceu.
+
+## Regra 024: feitiço e projétil
+- A câmera fica no ombro: o olhar do corpo passa ao lado do alvo. Feitiço que precisa de pontaria usa a direção enviada por `client/SpellAim`, conferida no servidor. Não use `getLookAngle` sozinho.
+- O efeito sai no contato da animação, não no clique. Gesto recusado ou desfeito antes do efeito devolve o que cobrou.
+- O que fica no mundo usa `Spells.Mark`: some com a morte, a saída e a troca de sala. Lentidão é modificador transitório com prazo no servidor.
+- Magia usa marfim, violeta e latão claro. Azul, vermelho e âmbar são dos ataques inimigos.

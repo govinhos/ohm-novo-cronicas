@@ -35,6 +35,14 @@ public final class Energy {
         return true;
     }
 
+    /** Devolve {@code n}, sem passar da reserva. */
+    public static void gain(ServerPlayer sp, int n) {
+        int e = get(sp), to = Math.min(MAX, e + n);
+        if (to == e) return;
+        sp.setData(OhmAttachments.ENERGY, to);
+        Journey.sync(sp);
+    }
+
     public static void fill(ServerPlayer sp) {
         if (get(sp) != MAX) {
             sp.setData(OhmAttachments.ENERGY, MAX);

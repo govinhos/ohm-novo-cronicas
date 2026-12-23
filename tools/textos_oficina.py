@@ -12,7 +12,7 @@ L.update({
  "ohm.item.fragmento_eco": "Do Devorador que volta. Não é parte do Núcleo.",
  "ohm.item.eixo_acude": "Peça única. Volta inteira se o encaixe for desfeito.",
  "ohm.item.bronze_afinado": "Peça única. Com ela na bolsa, a forja sabe fazer réplicas.",
- "ohm.item.flint_plate": "Casca de Rastejante. A forja compra o trabalho com ela.",
+ "ohm.item.flint_plate": "Casca de Rastejante. Entra em quase toda receita da forja.",
  "ohm.item.sensory_crystal": "Ainda vibra de leve.",
  "ohm.item.vibrational_membrane": "O Rastejante a deixa na muda. Abafa ou chama passos.",
  "ohm.item.sola_abafada": "Leve na bolsa. Andando, o Rastejante só ouve você mais de perto. Gasta enquanto abafa.",
