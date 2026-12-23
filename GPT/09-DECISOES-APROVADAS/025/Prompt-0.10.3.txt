@@ -1,0 +1,21 @@
+OHM 0.10.3 · primeira entrega para avaliação manual
+
+Prioridade artística máxima nesta entrega: o jogador precisa perceber o preparo, o instante de acerto e o resultado pelo movimento, VFX e SFX. Comece por Prisma e Entrelinhas do item 5. Crie sons próprios de preparo, lançamento, contato e dissipação. Diferencie acerto de erro. Sincronize o impacto ao contato real. Preserve os avisos inimigos e a visão em terceira pessoa, inclusive com partículas reduzidas. Não repita áudio por tick ou por jogador. Se faltar um recurso de áudio, declare o provisório.
+
+Economia de tokens: leia apenas este prompt da 025, depois trechos de código ligados à tarefa e as skills aplicáveis por etapa. Evite despejar arquivos, logs e diffs inteiros, reconsultar dados estáveis ou enviar relatos intermediários extensos. Não carregue as imagens agora. Regra futura: toda nova área precisa de água e fogo ou calor acessíveis para Orun. Planeje armas colossais com pegada, alcance, câmera e som próprios conforme Direcao-permanente.md. Isso não amplia o escopo atual.
+
+Parta da 0.10.2 (0b05bfa ou descendente). Esta mensagem não autoriza publicar na main. Trabalhe na branch atual. Leia CLAUDE.md e use só as skills pertinentes a cada alteração, principalmente ohm-combate, ohm-mods, ohm-animacao-3d, ohm-arte e ohm-engenharia. Procure símbolos específicos. Não releia o repositório, artbook ou histórico inteiros.
+
+1. Corrija os traços dos povos que somem no combate. Investigue RaceFeatures, OhmPlayerRenderer, AvatarHooks e a camada equivalente no modelo animado do Epic Fight. Orelhas, chifres e ramos devem acompanhar a cabeça sem duplicação, inclusive com elmo, em esquiva, em outros jogadores e na Arena. Não altere os retratos que funcionam.
+
+2. B fixa e libera um hostil. Corrija a integração real com o alvo do Epic Fight, a câmera, os ataques e o indicador. Tab alterna hostis visíveis em combate e Shift+Tab volta. Preserve o Tab da lista de jogadores fora de combate, setas e remapeamento. Não selecione aliados, NPCs ou inimigos atrás de parede.
+
+3. C restaura todo o vigor na troca válida entre duas armas diferentes e entra em recarga de 12 s, visível no HUD. Validar no servidor. Sem bônus por abrir inventário, repetir pacote, cancelar ação ou trocar slots manualmente. Aparo perfeito azul devolve 25% do vigor máximo uma só vez, substituindo valores locais como os 8 de Fera. Não acumule duas recompensas pelo mesmo contato.
+
+4. Golpe azul deve alcançar o jogador que só anda de lado ou segura a defesa. Acompanhar durante preparo, fixar direção no aviso final, mostrar o alcance real com avanço e calcular o contato pelo percurso. Dentro da área, exigir esquiva no tempo correto ou aparo frontal perfeito. Fora do alcance ou atrás de parede, respeitar a posição real. Vermelho continua sem aparo. Revise os caminhos de dano e defesa incluindo Strikes, Fera, Rastejante e Devorador.
+
+5. Cajado e grimório gastam apenas Energia em todos os lançamentos, inclusive básicos e apoio mágico. Retire a cobrança duplicada de vigor pelo Epic Fight. Preserve vigor físico de corrida, esquiva e guarda. Proposta inicial de básico 3, Prisma 18 e Entrelinhas 16, recuperação de 5/s após 1 s sem lançar em combate com catalisador, sem acumular bônus antigo. Sem mana, avise e não dê soco. Prisma precisa de cristal tridimensional, feixe contínuo em dois segmentos, refração e som de vidro. Entrelinhas precisa de página em movimento, selo que se preenche e duas folhas que fecham sobre o alvo com som de livro. Garanta leitura mesmo com partículas reduzidas. Use a colisão real do servidor.
+
+6. Inclua Ver golpes no Arsenal, equipamento e escolha de caminho. Reaproveite os textos do Guia. Mostre combo, G toque/segurar quando aplicável, F, custos, recarga, fraqueza e efeito da maestria, com teclas reais e texto sem cortes. Não reclassifique raridades nem altere IDs nesta entrega.
+
+Pare ao terminar esse bloco. Arco, Manifestações 1–3, novas fases de chefes e Havenfall ficam para as etapas seguintes. Não execute testes automáticos, Minecraft, servidor, capturas, simulações ou renderizadores. Sem agentes paralelos. Se precisar gerar o JAR, uma única compilação incremental sem testes, limitada a cinco minutos. Responda brevemente com commit, mudanças reais, pendências e o que devo observar em partida. Não inicie outra versão.
