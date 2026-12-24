@@ -177,7 +177,7 @@ public final class Yard {
         if (!Arena.creator(sp)) { Journey.say(sp, 1, "", "ohm.lab.so_criador"); return; }
         Session was = session(sp);
         boolean inside = was != null && was.spec.mode == Mode.ARENA;
-        Arena.Terrain t = p == com.ohm.combat.Powers.Power.ORUN ? Arena.Terrain.FONTES : inside && was.setup().terrain().tall <= 9 ? was.setup().terrain() : Arena.Terrain.PATIO;
+        Arena.Terrain t = p == com.ohm.combat.Powers.Power.ORUN || p.secret() ? Arena.Terrain.MOINHO : inside && was.setup().terrain().tall <= 9 ? was.setup().terrain() : Arena.Terrain.PATIO;
         // Nhar aprende com o golpe que recebe: um Javali que repete só a cabeçada, comum e aceita na guarda.
         boolean body = p == com.ohm.combat.Powers.Power.NHAR;
         Arena.Setup a = new Arena.Setup(body ? Arena.Creature.JAVALI : Arena.Creature.ALVO, body ? 1 : 3, t, 0, false, false, 0);

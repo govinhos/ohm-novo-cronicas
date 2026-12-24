@@ -79,7 +79,7 @@ public final class Arena {
     public static final String[] FUTURE = {"eco"};
 
     public enum Terrain {
-        PATIO(18, 18, 9), PISO(16, 16, 9), GALERIA(20, 16, 9), ACUDE(24, 20, 14), CAMPANARIO(24, 24, 20), FONTES(18, 18, 9);
+        PATIO(18, 18, 9), PISO(16, 16, 9), GALERIA(20, 16, 9), ACUDE(24, 20, 14), CAMPANARIO(24, 24, 20), FONTES(18, 18, 9), MOINHO(18, 18, 9);
         /** Meias medidas do piso e altura livre. */
         public final int hx, hz, tall;
         Terrain(int hx, int hz, int tall) { this.hx = hx; this.hz = hz; this.tall = tall; }
@@ -344,7 +344,7 @@ public final class Arena {
             set(x, g - 1, z, Blocks.DEEPSLATE);
             set(x, g, z, floor(t, dx, dz));
             for (int k = 1; k <= h; k++) set(x, g + k, z, !wall ? Blocks.AIR : k == 1 || k == h ? Blocks.POLISHED_DEEPSLATE : (dx + dz) % 6 == 0 ? Blocks.DARK_OAK_LOG
-                    : t == Terrain.GALERIA ? Blocks.TUFF_BRICKS : t == Terrain.PISO ? Blocks.STRIPPED_SPRUCE_LOG : t == Terrain.ACUDE ? Blocks.MOSSY_STONE_BRICKS : t == Terrain.CAMPANARIO ? Blocks.STONE_BRICKS : Blocks.BLUE_TERRACOTTA);
+                    : t == Terrain.MOINHO ? Blocks.SPRUCE_PLANKS : t == Terrain.GALERIA ? Blocks.TUFF_BRICKS : t == Terrain.PISO ? Blocks.STRIPPED_SPRUCE_LOG : t == Terrain.ACUDE ? Blocks.MOSSY_STONE_BRICKS : t == Terrain.CAMPANARIO ? Blocks.STONE_BRICKS : Blocks.BLUE_TERRACOTTA);
             set(x, g + h + 1, z, dx % 6 == 0 || dz % 6 == 0 ? Blocks.DARK_OAK_PLANKS : Blocks.DEEPSLATE_TILES);
             if (!wall && dx % 6 == 0 && dz % 6 == 0) {
                 set(x, g + h, z, Blocks.LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true));
@@ -356,6 +356,7 @@ public final class Arena {
         if (t == Terrain.ACUDE) weir(cx, cz, g);
         if (t == Terrain.CAMPANARIO) belfry(c, cx, cz, g);
         if (t == Terrain.FONTES) springs(cx, cz, g);
+        if (t == Terrain.MOINHO) mill(cx, cz, g);
         door(cx - hx, cz, g);
         set(cx, g - 1, cz, READY);
         w = null;
@@ -373,6 +374,8 @@ public final class Arena {
             case CAMPANARIO -> Math.abs(r - 6) < 0.5 || Math.abs(r - 16) < 0.5 ? Blocks.CUT_COPPER : worn ? Blocks.CRACKED_STONE_BRICKS : Blocks.POLISHED_ANDESITE;
             // Canal a −9, faixa úmida até o centro, uma laje seca de cada lado e o corredor livre no meio.
             case FONTES -> Math.abs(dx) <= 1 && dz >= -6 && dz <= 3 ? (worn ? Blocks.MOSS_BLOCK : Blocks.MUD) : Math.abs(Math.abs(dx) - 9) <= 2 && Math.abs(dz) <= 2 ? Blocks.SMOOTH_SANDSTONE : worn ? Blocks.CRACKED_STONE_BRICKS : dz > 5 ? Blocks.BRICKS : Blocks.STONE_BRICKS;
+            // Horta ao sul, faixa de terra solta no meio e tábua de moinho no resto: há terra a um passo de qualquer lugar.
+            case MOINHO -> dz >= 8 && dz <= 13 && dx >= -13 && dx <= -3 ? (worn ? Blocks.ROOTED_DIRT : Blocks.COARSE_DIRT) : Math.abs(dx) <= 2 && dz >= -2 && dz <= 4 ? Blocks.COARSE_DIRT : worn ? Blocks.MOSSY_COBBLESTONE : dx % 6 == 0 ? Blocks.STRIPPED_SPRUCE_LOG : Blocks.SPRUCE_PLANKS;
             case GALERIA -> worn ? Blocks.CRACKED_STONE_BRICKS : (dx + dz & 7) == 0 ? Blocks.COBBLESTONE : Blocks.STONE_BRICKS;
         };
     }
@@ -404,6 +407,28 @@ public final class Arena {
             for (int dx = -1; dx <= 1; dx++) for (int k = 2; k <= 4; k++) set(cx + sx * 6 + dx, g + k, cz + 10, Blocks.BRICKS); // fundo do nicho
         }
         for (int dz = 4; dz <= 6; dz++) for (int k = 1; k <= 3; k++) set(cx + 11, g + k, cz + dz, k == 3 ? Blocks.CHISELED_STONE_BRICKS : Blocks.STONE_BRICKS);
+    }
+
+    /**
+     * Corredor do moinho (0.10.7): as quatro matérias de Orun à vista do centro. Água na calha da roda, ao norte; fogo na fornalha, a
+     * sudeste; terra na horta, a sudoeste; vento nas velas de pano, dos dois lados. As mós, a leste, servem de abrigo.
+     */
+    private static void mill(int cx, int cz, int g) {
+        BlockState bed = Blocks.SPRUCE_SLAB.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, true);
+        for (int dx = -14; dx <= 14; dx++) for (int dz = -9; dz <= -7; dz++) set(cx + dx, g, cz + dz, bed);
+        for (int dx = -4; dx <= 4; dx++) for (int dy = -4; dy <= 4; dy++) { // a roda, encostada na parede da calha
+            double r = Math.hypot(dx, dy);
+            boolean rim = Math.abs(r - 3.6) < 0.5, spoke = r < 3.6 && (dx == 0 || dy == 0);
+            if (rim || spoke) set(cx + dx, g + 4 + dy, cz - 11, r < 0.5 ? Blocks.CUT_COPPER : rim ? Blocks.DARK_OAK_PLANKS : Blocks.STRIPPED_SPRUCE_LOG);
+        }
+        for (int dx = 4; dx <= 8; dx++) for (int dz = 10; dz <= 12; dz++) for (int k = 1; k <= 4; k++) { // fornalha com a boca virada para o centro
+            boolean mouth = Math.abs(dx - 6) <= 1 && dz == 10 && k >= 2;
+            set(cx + dx, g + k, cz + dz, mouth ? k == 2 ? Blocks.CAMPFIRE : Blocks.AIR : Blocks.BRICKS);
+        }
+        for (int s = -1; s <= 1; s += 2) for (int dz = -2; dz <= 2; dz++) for (int k = 3; k <= 8; k++) // velas penduradas, rasgadas na ponta
+            if (k > 3 || (dz & 1) == 0) set(cx + s * 14, g + k, cz + dz + (s < 0 ? 3 : -2), k == 8 ? Blocks.STRIPPED_SPRUCE_LOG : Blocks.WHITE_WOOL);
+        for (int i = 0; i < 2; i++) for (int dz = -1; dz <= 1; dz++) for (int k = 1; k <= 3; k++) set(cx + 11, g + k, cz + 5 + dz - 9 * i, dz == 0 && k == 2 ? Blocks.CHISELED_STONE_BRICKS : Blocks.SMOOTH_STONE); // as mós, em pé
+        for (int dx = -12; dx <= -4; dx += 4) set(cx + dx, g + 1, cz + 12, Blocks.ROOTED_DIRT);
     }
 
     /** Campanário: dois pilares que fazem sombra à onda e, ao norte, a manivela que puxa a corda do sino. */

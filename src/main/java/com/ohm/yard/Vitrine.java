@@ -51,7 +51,7 @@ public final class Vitrine {
     /** Encontro certo para esta habilidade. O que já está de pé serve se for igual. */
     private static boolean stage(ServerPlayer sp, Codex.Entry e) {
         boolean foe = Codex.needsFoe(e);
-        Arena.Terrain t = e.power() == Power.ORUN || e.secret() ? Arena.Terrain.FONTES : Arena.Terrain.PATIO;
+        Arena.Terrain t = e.power() == Power.ORUN || e.secret() ? Arena.Terrain.MOINHO : Arena.Terrain.PATIO;
         Arena.Setup want = new Arena.Setup(foe ? Arena.Creature.JAVALI : Arena.Creature.ALVO, foe ? 1 : 3, t, 0, false, false, 0);
         Yard.Session s = Yard.session(sp);
         int blow = foe ? 1 : 0; // o Javali repete a cabeçada, comum e aceita na guarda
