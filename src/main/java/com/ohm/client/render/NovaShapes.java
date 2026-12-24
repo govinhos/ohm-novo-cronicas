@@ -188,9 +188,9 @@ final class NovaShapes {
             case WATER -> { if (i % 2 == 0 || s != Powers.Shape.LINE) wave(pen, p.at, f, p.size * (s == Powers.Shape.ZONE ? 0.5 : 1.25), p.size * 0.65, Mth.clamp(age / 12, 0, 1), o); else for (int j = 0; j < 3; j++) bead(pen, p.at.add(f.scale(0.09 * age)).add(0, 0.5 + 0.2 * j + 0.10 * age - 0.012 * age * age, 0), 0.06, SEA, o); }
             case EARTH -> { double h = p.size * 1.7 * Math.min(1, age / 3); slab(pen, air ? p.at.add(0, -0.3, 0) : p.at, f, air ? h * 0.5 : h, p.size * 0.5, Math.min(1, o * 1.8f)); if (age > 1) WeaponShapes.chip(pen, p.at.add(0, 0.3, 0), 0.08, id, age, CLAY, o); }
             case WIND -> gust(pen, p.at.add(0, air ? 0 : 0.5, 0), p.at.add(p.way.scale(1.1)).add(0, air ? 0 : 0.7, 0), 0.32 * p.size, age, id, o);
-            case ICE -> { for (int j = -1; j <= 1; j++) spike(pen, p.at, UP.scale(air ? 0.1 : 1).add(f.scale(0.35 + 0.1 * j)).add(SpellMarks.side(f).scale(0.45 * j)).normalize(), p.size * (j == 0 ? 1.6 : 0.95) * Math.min(1, age / 2.5), 0.12, Math.min(1, o * 1.6f)); if (age > 3) WeaponShapes.chip(pen, p.at.add(0, 0.6, 0), 0.05, id, age - 3, RIME, o); }
+            case ICE -> { if (!air) for (int j = -1; j <= 1; j++) { Vec3 w = f.add(SpellMarks.side(f).scale(0.45 * j)).normalize(), m = p.at.add(w.scale(0.55 * p.size * Math.min(1, age / 3))); pen.tube(p.at.add(0, 0.03, 0), m.add(0, 0.03, 0), 0.035, 0.02, RIME, o, 0); pen.tube(m.add(0, 0.03, 0), m.add(w.scale(0.4 * p.size * Math.min(1, age / 5))).add(SpellMarks.side(f).scale(0.12 * (j == 0 ? 1 : -j))).add(0, 0.03, 0), 0.02, 0.003, ICE, o, 0); } for (int j = -1; j <= 1; j++) spike(pen, p.at, UP.scale(air ? 0.1 : 1).add(f.scale(0.35 + 0.1 * j)).add(SpellMarks.side(f).scale(0.45 * j)).normalize(), p.size * (j == 0 ? 1.6 : 0.95) * Math.min(1, age / 2.5), 0.12, Math.min(1, o * 1.6f)); if (age > 3) WeaponShapes.chip(pen, p.at.add(0, 0.6, 0), 0.05, id, age - 3, RIME, o); }
             case MUD -> blob(pen, p.at.add(0, 0.02, 0), p.size * 0.6, age, id, Math.min(1, o * 1.4f));
-            case SLAG -> { slag(pen, p.at.add(0, 0.45 * Math.min(1, age / 3), 0), UP.scale(0.4).add(f.scale(0.15)), SpellMarks.side(f).scale(0.34), Mth.clamp(1 - age / 14, 0, 1), Math.min(1, o * 1.6f)); if (i % 2 == 0) flame(pen, p.at, 0.4, age, id, o); }
+            case SLAG -> { if (age > 5) for (int j = -1; j <= 1; j++) shard(pen, p.at.add(SpellMarks.side(f).scale(0.24 * j)).add(0, 0.75 + 0.05 * j, 0), 0.10, j + i, 0x2A1C18, 0x77706A, o * SpellMarks.in(age - 5, 6)); slag(pen, p.at.add(0, 0.45 * Math.min(1, age / 3), 0), UP.scale(0.4).add(f.scale(0.15)), SpellMarks.side(f).scale(0.34), Mth.clamp(1 - age / 14, 0, 1), Math.min(1, o * 1.6f)); if (i % 2 == 0) flame(pen, p.at, 0.4, age, id, o); }
             case THERMAL -> { for (int j = 0; j < 3; j++) { double k = (age * 0.05 + j / 3.0 + SpellMarks.rnd(id, j)) % 1; Vec3 q = p.at.add(0, 2.4 * k, 0).add(SpellMarks.side(f).scale(0.2 * Math.sin(k * 9 + id))); pen.tube(q, q.add(SpellMarks.side(f).scale(0.12 * Math.cos(k * 9 + id))).add(0, 0.45, 0), 0.05, 0.015, j == 0 ? HOT : EMBER, o * (float) Math.sin(Math.PI * k), 0); } }
             case SAND -> { Vec3 q = SpellMarks.side(f); for (int j = 0; j < 4; j++) { double y = (air ? 0 : 0.3) + 0.32 * j, t = ((age * 0.14 + SpellMarks.rnd(id, j)) % 1 - 0.5) * 1.6; Vec3 u = p.at.add(q.scale(t)).add(0, y, 0); pen.tube(u, u.add(q.scale(0.55)), 0.035, 0.003, j % 2 == 0 ? GRIT : DUST, o, 0); } }
             default -> { if (i % 2 == 0) paper(pen, p.at.add(0, (air ? 0 : 0.7) + 0.03 * age, 0), UP.scale(0.34).add(f.scale(0.16 * Math.sin(age * 0.4 + id))), SpellMarks.side(f).scale(0.24), id, o); else stroke(pen, p.at.add(0, air ? -0.3 : 0.15, 0), p.at.add(p.way.scale(0.7)).add(0, air ? 0.4 : 0.95, 0), 0.08, o); }
@@ -231,16 +231,26 @@ final class NovaShapes {
         for (int i = 0; i < 12; i++) { double t = i * Math.PI / 6 + tick; Vec3 w = s.scale(Math.cos(t)).add(u.scale(Math.sin(t))); x.pen.tube(c.add(w.scale(r * 0.78)), c.add(w.scale(r * (i % 3 == 0 ? 1.18 : 0.94))), 0.02, 0.006, i % 3 == 0 ? IVORY : VIOLET, o, 0.01); }
     }
 
+    /** Ar que entorta a luz: três fatias marfim desencontradas, como olhar por um vidro grosso. */
+    private static void refraction(Fx x, Vec3 c, Vec3 d, double r, float o) {
+        for (int i = -1; i <= 1; i++) {
+            Vec3 p = c.add(d.scale(0.16 * i)).add(x.s.scale(0.05 * i * Math.sin(x.age * 0.17 + i)));
+            WeaponShapes.crescent(x.pen, p, UP, x.s, r * (1 - 0.18 * Math.abs(i)), 1.1, 0.045, 0.004, IVORY, o * (i == 0 ? 0.9f : 0.55f), 0, 1, 14);
+            WeaponShapes.crescent(x.pen, p, UP.scale(-1), x.s, r * (1 - 0.18 * Math.abs(i)), 1.1, 0.045, 0.004, i == 0 ? IVORY : VIOLET, o * (i == 0 ? 0.9f : 0.55f), 0, 1, 14);
+        }
+    }
+
     private static void kept(Fx x) {
         if (x.phase == 0) { // à espera: o mostrador pequeno na mão
             if (!x.close) dial(x, x.me.add(x.side.scale(-0.5)).add(x.mine.scale(0.35)).add(0, 1.25, 0), x.side, UP, 0.26, x.hold);
             hexagon(x.pen, x.me.add(0, 0.04, 0), 0.6, 0.04, x.age * 0.03, VIOLET, x.hold);
             return;
         }
-        if (x.phase == 3) { // solta: o ar atrasado chega de uma vez
+        if (x.phase == 3) { // solta: o traço interrompido termina de onde parou, e o ar atrasado chega de uma vez
             Vec3 c = x.at.add(0, x.at.y - Math.floor(x.at.y) < 0.2 ? 0.9 : 0, 0);
-            for (int i = 0; i < 4; i++) { float a = Math.max(0, x.age - i * 1.5f); WeaponShapes.halo(x.pen, c.subtract(x.d.scale(0.5 * i)), x.s, UP, 0.25 + 0.11 * a, 0.045, i % 2 == 0 ? IVORY : VIOLET, fade(a, 14), 20); }
-            lens(x.pen, c.subtract(x.d.scale(1.4)), x.d, UP, 3.2 * x.go(3), 0.22, NIGHT, x.out * 0.7f, IVORY, x.out);
+            refraction(x, c, x.d, 0.5 + 0.35 * x.go(3), x.out);
+            x.pen.tube(c, c.add(x.d.scale(2.2 * x.go(2))), 0.10 * x.out, 0.01, IVORY, x.out, 0.06);
+            for (int i = 0; i < 4; i++) { float a = Math.max(0, x.age - i * 1.5f); WeaponShapes.halo(x.pen, c.add(x.d.scale(0.45 * i)), x.s, UP, 0.18 + 0.10 * a, 0.045, i % 2 == 0 ? IVORY : VIOLET, fade(a, 14), 20); }
             return;
         }
         // guardado: o golpe (1) ou a flecha (2) pendurado no instante em que parou
@@ -249,6 +259,10 @@ final class NovaShapes {
         dial(x, c, x.s, UP, 0.62, x.hold);
         SpellMarks.ring(x.pen, new Vec3(c.x, x.at.y - (x.phase == 2 ? 1 : 0) + 0.05, c.z), 0.7, 0.06, left, IVORY, x.hold); // quanto falta para soltar sozinho
         for (int i = 0; i < 5; i++) { double t = i * 1.257; Vec3 w = x.s.scale(Math.cos(t)).add(0, Math.sin(t), 0); shard(x.pen, c.add(w.scale(0.42)).subtract(x.d.scale(0.12 * i)), 0.08, t, STONE, IVORY, x.hold); } // lascas paradas no ar
+        refraction(x, c, x.d, 0.34 + 0.02 * Math.sin(x.age * 0.2), x.hold);
+        x.pen.tube(c.subtract(x.d.scale(1.5)), c, 0.004, 0.07, IVORY, x.hold, 0.04); // vinha dali e parou aqui: o traço acaba reto, contra nada
+        WeaponShapes.halo(x.pen, c, x.s, UP, 0.12, 0.05, IVORY, x.hold, 6);
+        for (int i = 1; i <= 4; i++) x.pen.tube(c.add(x.d.scale(0.3 * i)), c.add(x.d.scale(0.3 * i + 0.14)), 0.014, 0.014, VIOLET, x.hold * (0.8f - 0.16f * i), 0); // e iria para lá
         if (x.phase == 1) for (int h = -1; h <= 1; h += 2) lens(x.pen, c.subtract(x.s.scale(0.7)).add(0, -0.45 * h, 0), x.s.add(0, 0.62 * h, 0).normalize(), UP, 1.5, 0.08, NIGHT, x.hold * 0.8f, IVORY, x.hold); // o corte congelado
     }
 
@@ -297,6 +311,10 @@ final class NovaShapes {
             return;
         }
         boolean up = x.phase == 3;
+        if (x.age < 5) for (int i = 0; i < 14; i++) { // o peso volta: a poeira da área inteira corre para o centro antes do baque
+            double q = r * (1.05 - 0.85 * x.go(4)) * (0.7 + 0.3 * x.r(i + 30)), t = i * 0.449 + 0.25 * x.go(4);
+            x.pen.tube(x.at.add(way(t).scale(q + 0.7)).add(0, 0.08, 0), x.at.add(way(t).scale(q)).add(0, 0.12 + 0.2 * x.r(i), 0), 0.004, 0.06, i % 3 == 0 ? IVORY : STONE, 1 - x.age / 6, 0);
+        }
         for (int i = 0; i < 12; i++) { double t = i * Math.PI / 6 + 0.3 * x.r(i), q = r * (0.35 + 0.6 * x.r(i + 5)), y = up ? 3.2 * g * (0.5 + 0.5 * x.r(i + 20)) : 3.2 * Math.max(0, 1 - x.age / 3.5); Vec3 p = x.at.add(way(t).scale(q)).add(0, y, 0); x.pen.tube(p.add(0, up ? -0.9 : 0.9, 0), p, 0.004, 0.06, i % 2 == 0 ? IVORY : VIOLET, x.out, 0); shard(x.pen, p, 0.2, t + x.age * 0.1, STONE, IVORY, x.out); }
         if (!up && x.age > 3) for (int i = 0; i < 8; i++) { Vec3 w = way(i * Math.PI / 4 + 0.2 * x.r(i)); lens(x.pen, x.at.add(0, 0.05, 0), w, SpellMarks.side(w), r * x.go(3, 4), 0.14, NIGHT, x.out, IVORY, x.out); }
         hexagon(x.pen, x.at.add(0, 0.06 + (up ? 1.8 * g : 0), 0), r * (up ? 1 - 0.4 * g : 0.4 + 0.6 * g), 0.12, x.age * 0.04, up ? VIOLET : IVORY, x.out);
@@ -537,18 +555,55 @@ final class NovaShapes {
     }
 
     // ------------------------------------------------------------------ Avesso
-    /** O cartão da regra em vigor: flutua ao lado de quem o assinou. A Cláusula o deixa duplo. */
-    private static void rule(Fx x, float o, boolean twice) {
-        for (int i = 0; i < (twice ? 2 : 1); i++) {
-            Vec3 w = x.close ? x.mine.scale(1.05).add(x.side.scale(-0.85 - 0.12 * i)).add(0, 0.55, 0) : x.side.scale(-0.75 - 0.18 * i).add(0, 1.35 + 0.04 * Math.sin(x.age * 0.1), 0);
-            paper(x.pen, x.me.add(w), UP.scale(x.close ? 0.15 : 0.24).add(x.mine.scale(0.03)), SpellMarks.side(x.mine).scale(x.close ? 0.10 : 0.17), x.id + i, o);
+    /**
+     * O cartão da regra em vigor, com três símbolos de cima para baixo: a condição (um desenho por regra), o preço (um peso, riscado
+     * quando a Cláusula ou o Tudo livre o perdoam) e a janela (a barra que encurta). O anel no chão repete a janela.
+     */
+    private static void rule(Fx x, float o, boolean waived) {
+        float left = Mth.clamp((x.life - x.age) / x.life, 0, 1), born = x.go(5);
+        double z = x.close ? 0.62 : 1;
+        Vec3 w = x.close ? x.mine.scale(1.05).add(x.side.scale(-0.85)).add(0, 0.55, 0) : x.side.scale(-0.75).add(0, 1.35 + 0.04 * Math.sin(x.age * 0.1), 0), c = x.me.add(w);
+        Vec3 u = UP, s = SpellMarks.side(x.mine), n = x.mine.scale(-0.045);
+        paper(x.pen, c, u.scale(0.30 * z * born).add(x.mine.scale(0.03)), s.scale(0.18 * z), x.id, o);
+        for (int h = -1; h <= 1; h += 2) { // legível pela frente e pelas costas
+            Vec3 at = c.add(n.scale(h));
+            glyph(x, x.k, at.add(u.scale(0.15 * z)), u, s, 0.085 * z, INK, o * born);
+            Vec3 p = at.add(u.scale(-0.05 * z));
+            for (int i = 0; i < 6; i++) { double t0 = i * Math.PI / 3, t1 = t0 + Math.PI / 3; x.pen.tube(ringed(p, u, s, 0.045 * z, t0), ringed(p, u, s, 0.045 * z, t1), 0.010 * z, 0.010 * z, INK, o, 0); }
+            x.pen.tube(p.add(u.scale(0.045 * z)), p.add(u.scale(0.075 * z)), 0.010 * z, 0.006 * z, INK, o, 0);
+            if (waived) x.pen.tube(p.add(u.scale(0.07 * z)).add(s.scale(-0.09 * z)), p.add(u.scale(-0.05 * z)).add(s.scale(0.09 * z)), 0.014 * z, 0.014 * z, PATINA, o * x.go(4, 4), 0.01);
+            Vec3 q = at.add(u.scale(-0.2 * z));
+            x.pen.tube(q.add(s.scale(-0.12 * z)), q.add(s.scale(-0.12 * z + 0.24 * z * left)), 0.016 * z, 0.016 * z, INK, o, 0);
+            x.pen.tube(q.add(s.scale(-0.12 * z)), q.add(s.scale(0.12 * z)), 0.005 * z, 0.005 * z, PATINA, o, 0);
         }
-        SpellMarks.ring(x.pen, x.me.add(0, 0.04, 0), 0.75, 0.06, Mth.clamp((x.life - x.age) / x.life, 0, 1), INK, o); // quanto da regra resta
+        SpellMarks.ring(x.pen, x.me.add(0, 0.04, 0), 0.75, 0.06, left, INK, o); // quanto da regra resta
         SpellMarks.ring(x.pen, x.me.add(0, 0.045, 0), 0.67, 0.02, 1, PATINA, o);
+    }
+    private static Vec3 ringed(Vec3 c, Vec3 u, Vec3 s, double r, double t) { return c.add(s.scale(Math.cos(t) * r)).add(u.scale(Math.sin(t) * r)); }
+
+    /** O símbolo da condição: 15 linha rompida, 16 três sílabas, 17 folha que fecha, 18 moldura vazia, 19 olho, 20 círculo com saída. */
+    private static void glyph(Fx x, int k, Vec3 c, Vec3 u, Vec3 s, double r, int rgb, float o) {
+        double w = r * 0.14;
+        switch (k) {
+            case 15 -> { x.pen.tube(c.add(s.scale(-r)), c.add(s.scale(-r * 0.2)).add(u.scale(r * 0.5)), w, w, rgb, o, 0); x.pen.tube(c.add(s.scale(r * 0.2)).add(u.scale(-r * 0.5)), c.add(s.scale(r)), w, w, rgb, o, 0); x.pen.tube(c.add(u.scale(r)), c.add(u.scale(-r)), w * 0.6, w * 0.6, rgb, o, 0); }
+            case 16 -> { for (int i = -1; i <= 1; i++) x.pen.tube(c.add(s.scale(r * 0.7 * i)).add(u.scale(r * 0.7)), c.add(s.scale(r * 0.7 * i)).add(u.scale(-r * (i == 0 ? 0.9 : 0.4))), w * 1.4, w * 0.5, rgb, o, 0); }
+            case 17 -> { x.pen.tube(c.add(s.scale(-r)).add(u.scale(r * 0.7)), c.add(u.scale(-r * 0.8)), w, w, rgb, o, 0); x.pen.tube(c.add(s.scale(r)).add(u.scale(r * 0.7)), c.add(u.scale(-r * 0.8)), w, w, rgb, o, 0); x.pen.tube(c.add(s.scale(-r)).add(u.scale(r * 0.7)), c.add(s.scale(r)).add(u.scale(r * 0.7)), w, w, rgb, o, 0); }
+            case 18 -> { for (int i = 0; i < 4; i++) x.pen.tube(ringed(c, u, s, r, i * Math.PI / 2 + Math.PI / 4), ringed(c, u, s, r, i * Math.PI / 2 + 3 * Math.PI / 4), w, w, rgb, o, 0); }
+            case 19 -> { for (int h = -1; h <= 1; h += 2) { x.pen.tube(c.add(s.scale(-r)), c.add(u.scale(r * 0.55 * h)), w * 0.5, w, rgb, o, 0); x.pen.tube(c.add(u.scale(r * 0.55 * h)), c.add(s.scale(r)), w, w * 0.5, rgb, o, 0); } x.pen.tube(c.add(u.scale(r * 0.2)), c.add(u.scale(-r * 0.2)), w * 1.6, w * 1.6, rgb, o, 0); }
+            default -> { for (int i = 0; i < 5; i++) x.pen.tube(ringed(c, u, s, r * 0.85, i * Math.PI / 3 + 0.5), ringed(c, u, s, r * 0.85, (i + 1) * Math.PI / 3 + 0.5), w, w, rgb, o, 0); x.pen.tube(c, c.add(s.scale(r * 1.15)).add(u.scale(-0.1 * r)), w, w * 0.3, rgb, o, 0); }
+        }
     }
 
     /** A regra perde um pedaço: a tira rasgada cai. */
     private static boolean torn(Fx x) {
+        if (x.phase == 41) { // expirou sem cumprir: a tinta escorre do cartão, e o papel limpo apaga. Nada estoura
+            Vec3 c = x.me.add(x.side.scale(-0.75)).add(0, 1.35, 0), s = SpellMarks.side(x.mine);
+            paper(x.pen, c, UP.scale(0.30 * (1 - 0.5 * x.go(20))), s.scale(0.18), x.id, x.out * 0.8f);
+            glyph(x, x.k, c.add(0, 0.12 - 0.02 * x.age, 0), UP.scale(1 + 0.06 * x.age), s, 0.09, INK, x.out);
+            for (int i = 0; i < 5; i++) { Vec3 a = c.add(s.scale(0.07 * (i - 2))).add(0, -0.05, 0); x.pen.tube(a, a.add(0, -(0.1 + 0.055 * x.age) * (0.5 + 0.7 * x.r(i)), 0), 0.018, 0.005, INK, x.out, 0); }
+            SpellMarks.disc(x.pen, x.me.add(x.side.scale(-0.75)).add(0, 0.03, 0), 0.05 + 0.018 * x.age, INK, x.out * 0.6f);
+            return true;
+        }
         if (x.phase != 40) return false;
         for (int i = 0; i < 4; i++) paper(x.pen, x.me.add(x.side.scale(-0.75 - 0.05 * x.age * x.r(i))).add(0, 1.4 + 0.02 * x.age - 0.006 * x.age * x.age + 0.1 * i, 0), way(x.age * 0.3 + i).scale(0.05).add(0, 0.08, 0), way(x.age * 0.3 + i + 1.57).scale(0.07), x.id + i, x.out);
         return true;
@@ -556,7 +611,7 @@ final class NovaShapes {
 
     private static void error(Fx x) {
         if (torn(x)) return;
-        if (x.phase == 0) { rule(x, x.hold, x.a > 0); for (int i = 0; i < 2; i++) { Vec3 c = x.me.add(x.mine.scale(1.1)).add(0, 0.06, 0), w = x.mine.add(x.side.scale(i == 0 ? 1 : -1)).normalize(); stroke(x.pen, c.subtract(w.scale(0.3)), c.add(w.scale(0.3)), 0.05, x.hold); } return; } // um X à espera do erro
+        if (x.phase == 0) { rule(x, x.hold, x.a > 0); for (int i = 0; i < 1; i++) { Vec3 c = x.me.add(x.mine.scale(1.1)).add(0, 0.06, 0), w = x.mine.add(x.side.scale(i == 0 ? 1 : -1)).normalize(); stroke(x.pen, c.subtract(w.scale(0.3)), c.add(w.scale(0.3)), 0.05, x.hold); } return; } // uma linha só, à espera do erro
         Vec3 up = new Vec3(0, 0.05, 0);
         if (x.phase == 1) { // a assinatura atravessada no caminho
             float g = x.go(6);
@@ -579,6 +634,10 @@ final class NovaShapes {
             Vec3 c = e.add(0, top, 0);
             for (int i = 0; i < 3; i++) { boolean on = i < x.phase; Vec3 p = c.add(x.side.scale(0.34 * (i - 1))); paper(x.pen, p, UP.scale(0.2), x.side.scale(0.13), x.id + i, x.hold * (on ? 1 : 0.45f)); if (on) { stroke(x.pen, p.add(x.side.scale(-0.09)).add(0, 0.12, 0).add(x.mine.scale(-0.03)), p.add(x.side.scale(0.09)).add(0, -0.12, 0).add(x.mine.scale(-0.03)), 0.04, x.hold); } }
             if (x.phase == 2) { SpellMarks.ring(x.pen, e.add(0, 0.05, 0), 1.0 + 0.06 * Math.sin(x.age * 0.3), 0.08, 1, INK, x.hold); SpellMarks.ring(x.pen, e.add(0, 0.055, 0), 0.88, 0.02, 1, PATINA, x.hold); } // a próxima tem nome
+            return;
+        }
+        if (x.phase == 11) { // mudou de inimigo ou perdeu a conta: a palavra se desmancha onde estava escrita
+            for (int i = 0; i < 6; i++) { Vec3 p = e.add(0, top - 0.004 * x.age * x.age, 0).add(x.side.scale(0.14 * (i - 2.5) * (1 + 0.05 * x.age))); stroke(x.pen, p, p.add(x.side.scale(0.07 * Math.cos(i * 2.2 + x.age * 0.2))).add(0, 0.10 * Math.sin(i * 2.2 + x.age * 0.2), 0), 0.04, x.out); }
             return;
         }
         Vec3 c = e.add(0, top * 0.5, 0);
@@ -604,8 +663,9 @@ final class NovaShapes {
         if (torn(x)) return;
         if (x.phase >= 10) { Vec3 c = x.at.add(0, 1, 0); for (int i = 0; i < 3; i++) lens(x.pen, c.subtract(x.s.scale(1.1)).add(0, 0.35 * (i - 1), 0), x.s, UP, 2.2 * SpellMarks.in(Math.max(0, x.age - i), 4), 0.16, INK, x.out, PAPER, x.out); for (int i = 0; i < 6; i++) WeaponShapes.diamond(x.pen, c.add(way(i * 1.05).scale(0.4 + 0.12 * x.age)), 0.10, x.age * 0.2, x.out); return; }
         rule(x, x.hold, x.a > 0);
-        for (int i = 0; i < 4; i++) { // quatro molduras vazias: o que foi entregue
-            Vec3 w = way(x.age * 0.025 + i * Math.PI / 2), p = x.me.add(w.scale(0.95)).add(0, x.close ? 0.35 : 0.9, 0), s = SpellMarks.side(w).scale(0.15), u = UP.scale(0.2);
+        { // uma moldura vazia, do lado da arma entregue; a esquiva exata a enche
+            int i = 0;
+            Vec3 w = x.side.scale(0.8).subtract(x.mine.scale(0.55)).normalize(), p = x.me.add(w.scale(0.95)).add(0, x.close ? 0.35 : 0.9, 0), s = SpellMarks.side(w).scale(0.15), u = UP.scale(0.2);
             boolean full = i < x.phase;
             Vec3[] q = {p.add(s).add(u), p.subtract(s).add(u), p.subtract(s).subtract(u), p.add(s).subtract(u)};
             for (int j = 0; j < 4; j++) x.pen.tube(q[j], q[(j + 1) % 4], 0.018, 0.018, full ? PATINA : INK, x.hold, 0);
@@ -642,9 +702,18 @@ final class NovaShapes {
 
     private static void duel(Fx x) {
         if (torn(x)) return;
-        if (x.phase == 1) { // a borda desfiada corre atrás de quem saiu
-            for (int j = 0; j < 4; j++) { Vec3 was = x.at.add(0, 0.1, 0); for (int i = 1; i <= 10; i++) { double k = i / 10.0; if (k > x.go(4)) break; Vec3 p = x.at.lerp(x.to, k).add(x.s.scale(0.5 * Math.sin(k * 6 + j * 1.6) * (1 - k))).add(0, 0.1 + 0.9 * k * k, 0); x.pen.tube(was, p, 0.09, 0.08, j % 2 == 0 ? INK : PATINA, x.out, 0); was = p; } }
-            if (x.age > 3) for (int i = 0; i < 6; i++) { Vec3 w = way(i * 1.047); stroke(x.pen, x.to.add(w.scale(1.1)).add(0, 0.1, 0), x.to.add(w.scale(0.25)).add(0, 1.8, 0), 0.10, x.out); }
+        if (x.phase == 1) { // saiu do círculo: um fio de tinta o segue pelo chão e a marca aponta o caminho; nada o puxa
+            Vec3 e = x.body(x.a, x.at), path = e.subtract(x.me), d = facing(path), s = SpellMarks.side(d);
+            double far = Math.min(16, path.horizontalDistance());
+            for (int i = 0; i < 9; i++) { double k = (i + (x.age * 0.04) % 1) / 9; Vec3 p = x.me.add(d.scale(far * k)).add(0, 0.06 + (e.y - x.me.y) * k, 0); for (int h = -1; h <= 1; h += 2) x.pen.strip(p, p.subtract(d.scale(0.28)).add(s.scale(0.2 * h)), s, 0.035, INK, x.hold * (float) Math.sin(Math.PI * k), 0.01); }
+            SpellMarks.ring(x.pen, e.add(0, 0.05, 0), 0.9, 0.08, Mth.clamp((x.life - x.age) / x.life, 0, 1), INK, x.hold); // a janela
+            for (int i = 0; i < 3; i++) { Vec3 w = way(i * 2.094 + x.age * 0.05); stroke(x.pen, e.add(w.scale(0.7)).add(0, 0.05, 0), e.add(w.scale(0.55)).add(0, 0.7, 0), 0.05, x.hold); }
+            return;
+        }
+        if (x.phase == 2) { // alcançou: o círculo quebrado se fecha em volta da presa
+            for (int i = 0; i < 6; i++) { Vec3 w = way(i * 1.047 + 0.3 * x.go(5)); stroke(x.pen, x.at.add(w.scale(1.5 - 0.9 * x.go(4))).add(0, 0.1, 0), x.at.add(w.scale(0.25)).add(0, 1.8, 0), 0.10, x.out); }
+            for (int i = 0; i < 2; i++) SpellMarks.ring(x.pen, x.at.add(0, 0.05, 0), 1.6 - 1.0 * x.go(4) + (x.age > 5 ? 0.16 * (x.age - 5) : 0) + 0.25 * i, 0.12 - 0.05 * i, 1, i == 0 ? INK : PATINA, x.out);
+            if (x.age > 4) for (int i = 0; i < 7; i++) paper(x.pen, x.at.add(way(i * 0.9).scale(0.4 + 0.10 * (x.age - 4))).add(0, 0.9 + 0.05 * x.age * x.r(i), 0), way(i + x.age * 0.2).scale(0.08).add(0, 0.10, 0), way(i + 1.57 + x.age * 0.2).scale(0.11), x.id + i, x.out);
             return;
         }
         double r = x.a > 0 ? x.a : 4.5;

@@ -19,9 +19,10 @@ final class WeaponShapes {
     private WeaponShapes() {}
 
     static int life(WeaponMarks.Fx f) {
-        if (f.kind > WeaponFx.FLY) return PowerShapes.life(f);
+        if (f.kind > WeaponFx.FLY && f.kind != WeaponFx.REPLY) return PowerShapes.life(f);
         return switch (f.kind) {
-            case WeaponFx.HIT -> 9;
+            case WeaponFx.HIT -> f.look.great() ? 16 : 9;
+            case WeaponFx.REPLY -> f.v[6] == 2 ? 18 : 10;
             case WeaponFx.CUT -> 13;
             case WeaponFx.SLAM -> (int) f.v[5] + 5;
             case WeaponFx.THRUST, WeaponFx.SHOT, WeaponFx.STEP -> 9;
@@ -44,7 +45,8 @@ final class WeaponShapes {
     static void draw(Telegraph.Pen pen, WeaponMarks.Fx f, float age, float pt) {
         WeaponLook l = f.look;
         switch (f.kind) {
-            case WeaponFx.HIT -> hit(pen, f, l, age);
+            case WeaponFx.HIT -> { hit(pen, f, l, age); if (l.great()) mass(pen, f, l, age); }
+            case WeaponFx.REPLY -> reply(pen, f, age);
             case WeaponFx.CUT -> cut(pen, f, l, age);
             case WeaponFx.SLAM -> slam(pen, f, l, age);
             case WeaponFx.ECHO -> echo(pen, f, l, age);
@@ -145,6 +147,48 @@ final class WeaponShapes {
             case REBITE -> plate(pen, c, s, u, (0.18 + 0.16 * g) * n, l, a, f.v[6] >= 1);
             case ARCO -> { slash(pen, c, d, 0.35, 0.025, l.edge(), a); for (int i = 0; i < 4; i++) chip(pen, c, 0.05, f.id * 3 + i, age, i % 2 == 0 ? l.core() : l.dust(), a); }
             default -> { }
+        }
+    }
+
+    /** Colossal: a pressão sai pelas costas do alvo, atrasada, e o material pesado sobe pouco e cai depressa. */
+    private static void mass(Telegraph.Pen pen, WeaponMarks.Fx f, WeaponLook l, float age) {
+        Vec3 c = f.at(0), d = f.at(3), s = SpellMarks.side(d), u = s.cross(d).normalize();
+        double n = 1 + 0.25 * f.v[6];
+        for (int i = 0; i < 3; i++) { // três frentes de ar, cada uma mais larga e mais fraca
+            float t = age - 1.5f * i;
+            if (t < 0) continue;
+            double go = 1 - Math.pow(1 - Math.min(1, t / 6), 3);
+            crescent(pen, c.add(d.scale((0.2 + 1.5 * go) * n)), u, s, (0.35 + 0.75 * go) * n, 1.25, (0.16 - 0.04 * i) * n, 0.01, i == 0 ? l.edge() : i == 1 ? l.core() : l.dust(), SpellMarks.out(t, 12) * (1 - 0.22f * i), 0, 1, 18);
+        }
+        for (int i = 0; i < 9; i++) { // lascas largas com queda
+            double r = SpellMarks.rnd(f.id, i) - 0.5, q = 0.4 + SpellMarks.rnd(f.id, i + 11);
+            Vec3 p = c.add(d.scale(0.16 * age * q)).add(s.scale(r * 0.22 * age)).add(0, 0.13 * age * q - 0.017 * age * age, 0), w = s.scale(Math.cos(i + age * 0.35)).add(u.scale(Math.sin(i + age * 0.35))).scale(0.11 * n * (1 - age / 22));
+            pen.quad(p.add(w), p.add(d.scale(0.07)), p.subtract(w), p.subtract(d.scale(0.07)), i % 3 == 0 ? STONE : i % 3 == 1 ? l.dust() : l.core(), SpellMarks.in(age, 1) * Mth.clamp((16 - age) / 6, 0, 1));
+        }
+        if (age < 5) pen.tube(c.subtract(d.scale(0.8 * n)), c.add(d.scale(0.9 * n)), 0.10 * n * (1 - age / 5), 0.01, l.edge(), 1 - age / 5, 0.05); // o eixo do peso
+    }
+
+    /** O corpo respondeu: cada resposta tem a sua forma, para não depender de cor. */
+    private static void reply(Telegraph.Pen pen, WeaponMarks.Fx f, float age) {
+        Vec3 c = f.at(0), d = f.at(3), s = SpellMarks.side(d), u = s.cross(d).normalize();
+        if (u.y < 0) u = u.scale(-1);
+        switch ((int) f.v[6]) {
+            case 1 -> { // a casca segurou o dano e cedeu na postura: três riscos que escorregam de lado
+                float a = SpellMarks.out(age, 10);
+                for (int i = -1; i <= 1; i++) pen.tube(c.add(u.scale(0.16 * i)).add(s.scale(-0.25 + 0.05 * age)), c.add(u.scale(0.16 * i + 0.05)).add(s.scale(0.15 + 0.09 * age)), 0.03, 0.004, i == 0 ? IVORY : STONE, a, 0.04);
+            }
+            case 2 -> { // quebrou: a guarda se parte em duas metades que se afastam, e o contorno racha
+                float a = SpellMarks.out(age, 18);
+                double g = 1 - Math.pow(1 - Math.min(1, age / 7), 3);
+                for (int h = -1; h <= 1; h += 2) crescent(pen, c.add(s.scale(h * (0.12 + 0.55 * g))).add(u.scale(-0.015 * age * age * 0.3)), s.scale(h), u, 0.62, 1.3, 0.13, 0.02, h < 0 ? IVORY : STONE, a, 0, 1, 16);
+                for (int i = 0; i < 6; i++) { double t = i * Math.PI / 3 + 0.4 * SpellMarks.rnd(f.id, i); Vec3 w = s.scale(Math.cos(t)).add(u.scale(Math.sin(t))), m = c.add(w.scale(0.35 + 0.5 * g)); pen.tube(c.add(w.scale(0.1)), m, 0.05, 0.03, IVORY, a, 0.03); pen.tube(m, m.add(w.scale(0.4 * g)).add(s.scale(0.18 * (i % 2 == 0 ? 1 : -1))), 0.03, 0.003, STONE, a, 0.03); }
+                for (int i = 0; i < 8; i++) chip(pen, c, 0.09, f.id * 3 + i, age, i % 2 == 0 ? IVORY : STONE, a);
+            }
+            default -> { // não entrou: anel fechado e parado, cortado por um traço
+                float a = SpellMarks.out(age, 10);
+                halo(pen, c, s, u, 0.3, 0.035, STONE, a, 8);
+                pen.tube(c.add(s.scale(-0.3)), c.add(s.scale(0.3)), 0.03, 0.03, STONE, a, 0.04);
+            }
         }
     }
 

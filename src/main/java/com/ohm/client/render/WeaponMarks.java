@@ -69,7 +69,7 @@ public final class WeaponMarks {
     private WeaponMarks() {}
 
     /** Quantos números cada tipo pede, na ordem de {@link WeaponFx}. */
-    private static final int[] SIZE = {5, 7, 8, 6, 4, 7, 7, 10, 5, 2, 9, 6, 7, 8, 6, 4, 6, 6, 2, 4, 6, 3, 5, 6, 3, 8, 7, 3, 0, 11, 12, 5, 8, 8, 5, 12, 8};
+    private static final int[] SIZE = {5, 7, 8, 6, 4, 7, 7, 10, 5, 2, 9, 6, 7, 8, 6, 4, 6, 6, 2, 4, 6, 3, 5, 6, 3, 8, 7, 3, 0, 11, 12, 5, 8, 8, 5, 12, 8, 7};
 
     /** Mensagem "arma" do servidor. */
     public static void receive(CompoundTag t) {
@@ -96,6 +96,7 @@ public final class WeaponMarks {
         f.life = WeaponShapes.life(f);
         if (kind == WeaponFx.TRAIL && v[0] == 3 && v[1] == 18 && v[2] >= 30) list.removeIf(o -> o.kind == kind && o.v[0] == 3 && o.v[1] == 18 && o.v[2] >= 10 && o.v[2] < 30 && o.at(4).distanceToSqr(f.at(4)) < 0.01); // a casca que cai deixa de esperar
         if (f.life > 0) list.add(f);
+        Weight.felt(f);
     }
 
     /** Tensão da corda de quem está puxando agora (0 a 1). O preparo da Fenda sem corda puxada não conta. */
@@ -106,6 +107,16 @@ public final class WeaponMarks {
 
     /** Alguma coisa do servidor sobre este jogador ainda vale (a HUD lê a fase do Aethr por aqui). */
     static boolean has(int kind, int id) { for (Fx f : list) if (f.kind == kind && f.id == id) return true; return false; }
+
+    private static final int CROWD = 36;
+    /** Contato, corte e resposta: bonitos de perto, dispensáveis a mais de 18 blocos. Formas, regras e áreas dizem algo e ficam. */
+    private static boolean fancy(Fx f) {
+        return switch (f.kind) { case WeaponFx.HIT, WeaponFx.PRESS, WeaponFx.CROSS, WeaponFx.STEP, WeaponFx.NODE, WeaponFx.LINK, WeaponFx.THREAD, WeaponFx.REPLY -> true; default -> false; };
+    }
+    private static boolean near(Fx f, Vec3 cam) {
+        int i = f.kind == WeaponFx.STEP || f.kind == WeaponFx.THREAD ? 1 : 0;
+        return f.v.length < i + 3 || f.at(i).distanceToSqr(cam) < 18 * 18;
+    }
 
     /** Tudo o que o servidor mandou e ainda vale, e há quantos ticks. */
     static List<Fx> alive() { return list; }
@@ -200,7 +211,8 @@ public final class WeaponMarks {
             ribbon(pen, k, k.right, t, false);
             ribbon(pen, k, k.left, t, true);
         }
-        for (Fx f : list) WeaponShapes.draw(pen, f, now - f.born + pt, pt);
+        boolean crowd = list.size() > CROWD; // muita gente lutando: primeiro caem os enfeites de longe; os sinais dos inimigos não passam por aqui
+        for (Fx f : list) if (!crowd || !fancy(f) || near(f, cam)) WeaponShapes.draw(pen, f, now - f.born + pt, pt);
         buf.endBatch(type);
         NharBody.world(list, pose, buf, pt); // peças inteiras, por cima das fitas
         pose.popPose();

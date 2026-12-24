@@ -84,6 +84,10 @@ L.update({
     "ohm.dica.avesso.aceitou": "Aceito. O próximo golpe se repete de onde o aliado está.",
     "ohm.lab.provar.avesso": "O Avesso cria regras. Comece por {manifesta1}, leia o preço na ficha e abra uma regra por vez. {manifesta4} perdoa o preço da próxima.",
     "ohm.som.avesso_cumpre": "Avesso: regra cumprida", "ohm.som.avesso_expira": "Avesso: tinta seca",
+    "ohm.som.golpe_imune": "O golpe não entra", "ohm.som.golpe_cede": "O golpe é segurado", "ohm.som.golpe_quebra": "A postura quebra",
+    "ohm.som.colosso_peso": "Peso de arma colossal", "ohm.som.aethr_contato": "Aethr: o peso chega", "ohm.som.orun_choque": "Orun: a matéria bate",
+    "ohm.som.orun_fusao": "Orun: duas matérias se juntam", "ohm.som.nhar_tendao": "Nhar: um tendão estica", "ohm.som.nhar_encaixe": "Nhar: ossos se encaixam",
+    "ohm.som.nhar_apara": "Nhar: o osso segura",
     "ohm.som.poder_avesso_24": "Avesso: Fogo Copiado",
     "block.ohm.vela_vento": "Vela ao Vento",
 })

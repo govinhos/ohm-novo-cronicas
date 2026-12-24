@@ -2600,5 +2600,101 @@
    }
   ],
   "subtitle": "ohm.som.poder_avesso_25"
+ },
+ "golpe_imune": {
+  "sounds": [
+   {
+    "name": "ohm:golpe_imune"
+   }
+  ],
+  "subtitle": "ohm.som.golpe_imune"
+ },
+ "golpe_cede": {
+  "sounds": [
+   {
+    "name": "ohm:golpe_cede"
+   }
+  ],
+  "subtitle": "ohm.som.golpe_cede"
+ },
+ "golpe_quebra": {
+  "sounds": [
+   {
+    "name": "ohm:golpe_quebra"
+   }
+  ],
+  "subtitle": "ohm.som.golpe_quebra"
+ },
+ "colosso_peso": {
+  "sounds": [
+   {
+    "name": "ohm:colosso_peso"
+   }
+  ],
+  "subtitle": "ohm.som.colosso_peso"
+ },
+ "aethr_contato": {
+  "sounds": [
+   {
+    "name": "ohm:aethr_contato"
+   }
+  ],
+  "subtitle": "ohm.som.aethr_contato"
+ },
+ "orun_choque": {
+  "sounds": [
+   {
+    "name": "ohm:orun_choque"
+   }
+  ],
+  "subtitle": "ohm.som.orun_choque"
+ },
+ "orun_fusao": {
+  "sounds": [
+   {
+    "name": "ohm:orun_fusao"
+   }
+  ],
+  "subtitle": "ohm.som.orun_fusao"
+ },
+ "nhar_tendao": {
+  "sounds": [
+   {
+    "name": "ohm:nhar_tendao"
+   }
+  ],
+  "subtitle": "ohm.som.nhar_tendao"
+ },
+ "nhar_encaixe": {
+  "sounds": [
+   {
+    "name": "ohm:nhar_encaixe"
+   }
+  ],
+  "subtitle": "ohm.som.nhar_encaixe"
+ },
+ "nhar_apara": {
+  "sounds": [
+   {
+    "name": "ohm:nhar_apara"
+   }
+  ],
+  "subtitle": "ohm.som.nhar_apara"
+ },
+ "avesso_cumpre": {
+  "sounds": [
+   {
+    "name": "ohm:avesso_cumpre"
+   }
+  ],
+  "subtitle": "ohm.som.avesso_cumpre"
+ },
+ "avesso_expira": {
+  "sounds": [
+   {
+    "name": "ohm:avesso_expira"
+   }
+  ],
+  "subtitle": "ohm.som.avesso_expira"
  }
 }

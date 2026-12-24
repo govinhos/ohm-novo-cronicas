@@ -148,7 +148,7 @@ final class AethrNova implements Manifest.Kit {
         else {
             Pause p = s.still;
             s.still = s.latest = null;
-            if (p != null) give(sp, p);
+            if (p != null && give(sp, p)) Manifest.sound(sp, at, "aethr_contato", 1f, 0.9f); // o peso só soa se chegou em alguém
             from(sp, s, A, KEPT, at, s.to[KEPT], 1);
             Manifest.react(sp, s);
         }

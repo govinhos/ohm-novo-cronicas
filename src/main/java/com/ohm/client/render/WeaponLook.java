@@ -17,6 +17,9 @@ import com.ohm.combat.Arms;
 record WeaponLook(Kind kind, int core, int edge, int dust, double root, double tip, float life, boolean raw) {
     enum Kind { FIO, FIBRA, HASTE, PAR, PEDRA, VIDRO, HORIZONTE, VIGIA, LAJE, COBRE, REBITE, CRISTAL, PAPEL, LATAO, ARCO }
 
+    /** Massa de colossal (também as de treino): a fita dela é a que mais demora. */
+    boolean great() { return life >= 11; }
+
     private static final int IVORY = 0xF8F0DE, VIOLET = 0xB79AF0, STRAW = 0xE2CFA4, IRON = 0xB9B4AC, ROPE = 0xC2A878;
     private static final WeaponLook BARE = new WeaponLook(Kind.FIBRA, STRAW, IVORY, ROPE, 0.4, 0.95, 5, true);
 

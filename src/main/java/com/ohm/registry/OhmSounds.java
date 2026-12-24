@@ -110,7 +110,9 @@ public final class OhmSounds {
                 // 0.10.7 (doc 029): as matérias novas e o que cada habilidade faz depois do gesto
                 "orun_agua", "orun_terra", "orun_ar", "orun_gelo", "avesso_papel", "avesso_tinta", "poder_aethr_16_para", "poder_aethr_16_solta", "poder_aethr_17_sai", "poder_aethr_18_cai", "poder_aethr_19_devolve",
                 "poder_orun_22_parte", "poder_orun_27_1", "poder_orun_27_2", "poder_orun_27_3", "poder_orun_27_4", "poder_nhar_16_golpe", "poder_nhar_17_fecha", "poder_nhar_18_1", "poder_nhar_18_2", "poder_nhar_18_3", "poder_nhar_19_casca",
-                "poder_avesso_16_assina", "poder_avesso_16_cobra", "poder_avesso_17_nome", "poder_avesso_18_rasga", "poder_avesso_19_guarda", "poder_avesso_19_gasta", "poder_avesso_20_fala", "poder_avesso_21_caca", "poder_avesso_22_vale"}) EXTRA.put(m, reg(m));
+                "poder_avesso_16_assina", "poder_avesso_16_cobra", "poder_avesso_17_nome", "poder_avesso_18_rasga", "poder_avesso_19_guarda", "poder_avesso_19_gasta", "poder_avesso_20_fala", "poder_avesso_21_caca", "poder_avesso_22_vale",
+                // 0.10.8 (doc 030): a resposta de quem levou, o peso das colossais, o contato separado da matéria e as três vozes do Avesso
+                "golpe_imune", "golpe_cede", "golpe_quebra", "colosso_peso", "aethr_contato", "orun_choque", "orun_fusao", "nhar_tendao", "nhar_encaixe", "nhar_apara", "avesso_cumpre", "avesso_expira"}) EXTRA.put(m, reg(m));
         // O gesto de cada técnica, de 4 até a última. O Encontro (orun_16) não tem voz: fala com a do que sai dele. Nomes soltos: consultar Powers aqui carregaria as armas cedo demais.
         Object[][] own = {{"aethr", 4, 19}, {"orun", 4, 27}, {"nhar", 4, 19}, {"avesso", 16, 25}};
         for (Object[] o : own) for (int k = (int) o[1]; k <= (int) o[2]; k++) { String m = "poder_" + o[0] + "_" + k; if (!m.equals("poder_orun_16")) EXTRA.put(m, reg(m)); }

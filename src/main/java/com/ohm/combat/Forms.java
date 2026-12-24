@@ -144,11 +144,12 @@ public final class Forms {
         in.removeIf(e -> !inside(b.shape(), at, dir, reach, w, e) || !Spells.clear(sp, at.add(0, 1, 0), e));
         int fed = 0;
         LivingEntity near = null;
+        int said = SILENT;
         for (LivingEntity e : in) {
             if (hit(sp, c, b, e, at, dir)) fed++; else if (fed > 0) continue;
-            if (near == null || e.distanceToSqr(at) < near.distanceToSqr(at)) near = e;
+            if (near == null || weight(reply) > weight(said) || reply == said && e.distanceToSqr(at) < near.distanceToSqr(at)) { near = e; said = reply; } // a resposta mais forte fala por todos
         }
-        if (near != null && (fed > 0 || first)) land(c, near.getBoundingBox().getCenter(), b, fed > 0, first); // uma voz por batida, no corpo atingido
+        if (near != null && (fed > 0 || first)) land(c, near.getBoundingBox().getCenter(), b, said, first); // uma voz por batida, no corpo atingido
     }
 
     static int life(Beat b) { return b.shape() == Powers.Shape.ZONE ? (int) b.b() : b.shape() == Powers.Shape.PILLAR ? 16 : 14; }
@@ -173,18 +174,20 @@ public final class Forms {
     /** Verdadeiro se feriu. Imune, protegido ou em transição: nada de marca, Ímpeto, controle nem conta de acerto. */
     private static boolean hit(ServerPlayer sp, Cast c, Beat b, LivingEntity e, Vec3 at, Vec3 dir) {
         boolean crown = Powers.crown(c.power, c.k);
+        reply = SILENT;
         if (crown && !crowned(c, e)) return false;
         boolean big = Spells.heavy(e);
         Vec3 out = e.position().subtract(at), way = b.act() == Act.PUSH && out.horizontalDistanceSqr() > 0.01 ? out : dir;
         striking = true;
         crowning = crown;
         float part = !crown ? 1 : big && c.k == Powers.CROWN + 1 && c.power == Power.ORUN && c.hits > 0 ? 0.3f : 1; // Bosque: o chefe só sente inteiro o primeiro pulso
-        boolean in;
+        boolean in, was = e instanceof Poised q0 && q0.broken();
         float bar = e instanceof Poised q ? q.posture() : 0;
         try { in = Spells.wound(sp, e, b.damage(), part * b.posture() * (b.act() == Act.BREAK ? 1.3f : 1) + (big && b.act() != Act.NONE ? 3 : 0), way, b.act() == Act.PUSH ? 0.55 : 0.05); }
         finally { striking = false; }
-        if (!in && !(e instanceof Poised q && (q.posture() > bar || q.broken()))) { crowning = false; return false; } // a casca que segura o dano mas cede na postura conta
+        if (!in && !(e instanceof Poised q && (q.posture() > bar || q.broken()))) { crowning = false; reply = IMMUNE; return false; } // a casca que segura o dano mas cede na postura conta
         c.hits++;
+        reply = !was && e instanceof Poised q && q.broken() ? BROKE : in ? HURT : HELD;
         if (!c.quiet) Manifest.marked(sp, c, e);
         crowning = false;
         if (c.owes) { c.owes = false; Manifest.paid(sp, c); }
@@ -247,8 +250,8 @@ public final class Forms {
             seen.add(to.getId());
             Vec3 at = to.getBoundingBox().getCenter();
             WeaponFx.send(c.level, at, WeaponFx.THREAD, c.arm, c.k, c.power.ordinal(), from, at, 12);
-            boolean fed = hit(sp, c, b, to, from, flat(at.subtract(from)));
-            if (i < 2) land(c, at, b, fed, true);
+            hit(sp, c, b, to, from, flat(at.subtract(from)));
+            if (i < 2) land(c, at, b, reply, true);
             if (!b.self()) from = at;
         }
     }
@@ -268,14 +271,28 @@ public final class Forms {
         return (float) Math.max(0.75, 1.2 - 0.08 * wide);
     }
 
+    /** O que o corpo respondeu ao último golpe: feriu, a casca segurou e a postura cedeu, a postura quebrou, não entrou. */
+    private static final int SILENT = -1, HURT = 0, HELD = 1, BROKE = 2, IMMUNE = 3;
+    private static int reply;
+    private static int weight(int said) { return switch (said) { case BROKE -> 4; case HURT -> 3; case HELD -> 2; case IMMUNE -> 1; default -> 0; }; }
+
     /** O golpe passa: a matéria do poder no ar, fina e baixa. É tudo o que se ouve quando ele erra. */
     private static void pass(Cast c, Vec3 at, Beat b) {
         play(c, at, OhmSounds.extra(voice(c)), 0.42f, deep(b) * 1.18f);
     }
 
-    /** E chega. Feriu: a voz inteira do poder com a matéria da arma por baixo. Não feriu: um toque seco, sem peso. */
-    private static void land(Cast c, Vec3 at, Beat b, boolean fed, boolean first) {
-        if (!fed) { play(c, at, net.minecraft.sounds.SoundEvents.SHIELD_BLOCK, 0.45f, 1.5f); return; }
+    /**
+     * E chega. Feriu: a voz inteira do poder com a matéria da arma por baixo. A casca segurou: raspa. Quebrou: estala por cima de
+     * tudo. Não entrou: um toque morto, sem peso. O erro não passa por aqui; dele só se ouve {@link #pass}.
+     */
+    private static void land(Cast c, Vec3 at, Beat b, int said, boolean first) {
+        if (said == SILENT) return;
+        if (said != HURT && (first || said == BROKE)) WeaponFx.send(c.level, at, WeaponFx.REPLY, c.arm, c.k, at, c.dir, said);
+        if (said == IMMUNE) { play(c, at, OhmSounds.extra("golpe_imune"), 0.55f, 1f); return; }
+        if (said == HELD) { play(c, at, OhmSounds.extra("golpe_cede"), first ? 0.8f : 0.4f, 1f); return; }
+        if (said == BROKE) play(c, at, OhmSounds.extra("golpe_quebra"), 1f, 1f);
+        if (first && c.power == Power.ORUN) play(c, at, OhmSounds.extra("orun_choque"), 0.6f, deep(b));
+        if (first && c.power == Power.AETHR) play(c, at, OhmSounds.extra("aethr_contato"), 0.6f, deep(b)); // o grave do Aethr só existe no contato
         float v = first ? 1 : 0.5f; // as batidas seguintes de uma zona não repetem o impacto cheio
         play(c, at, OhmSounds.extra(voice(c)), 0.9f * v, deep(b));
         if (!Spells.wields(c.arm)) play(c, at, OhmSounds.impact(c.arm.preset()), 0.5f * v, Powers.crown(c.power, c.k) ? 0.7f : 0.85f);

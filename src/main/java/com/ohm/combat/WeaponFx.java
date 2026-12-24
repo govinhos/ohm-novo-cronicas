@@ -60,9 +60,12 @@ public final class WeaponFx {
             SOURCE = 34, // 0 calor, 1 água; lugar xyz; ticks
             TRAIL = 35,  // 0.10.6: poder, habilidade, fase, quem, lugar xyz, outro xyz, medida, ticks (TrailShapes)
             PACT = 36,   // reação de grupo: qual, lugar xyz, frente xyz, ticks
-            LAST = PACT;
+            REPLY = 37,  // 0.10.8: a resposta do corpo atingido: lugar xyz, frente xyz, 1 cedeu só na postura, 2 postura quebrada, 3 imune
+            LAST = REPLY;
 
     private static final double RANGE = 48;
+
+    private static int heard = -1;
 
     private WeaponFx() {}
 
@@ -113,6 +116,10 @@ public final class WeaponFx {
         Vec3 eye = sp.getEyePosition().add(0, -0.35, 0), mid = e.getBoundingBox().getCenter(), way = mid.subtract(eye);
         Vec3 at = e.getBoundingBox().clip(eye, mid).orElse(mid);
         way = way.lengthSqr() < 1e-6 ? sp.getLookAngle() : way.normalize();
+        if (arm.great() && sp.tickCount != heard) { // um corpo por batida, por mais inimigos que ela pegue
+            heard = sp.tickCount;
+            sp.serverLevel().playSound(null, at.x, at.y, at.z, com.ohm.registry.OhmSounds.extra("colosso_peso"), net.minecraft.sounds.SoundSource.PLAYERS, Technique.striking(sp) ? 1f : 0.75f, arm.art() == Arms.Art.ANEL_MUDO ? 1.15f : 1f);
+        }
         send(sp.serverLevel(), at, HIT, arm, Arts.shape(sp, arm.family()), at, way, Technique.striking(sp) ? 2 : Vigor.finished(sp) ? 1 : 0);
     }
 }

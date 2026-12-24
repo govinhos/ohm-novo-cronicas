@@ -901,8 +901,8 @@ def tique(f=1900): return modos(0.06, ((f, 0.32, 0.010), (f * 1.62, 0.16, 0.008)
 NOVAS = {
     # Aethr: o relógio que engasga, a passagem, a queda
     "poder_aethr_16": lambda: G.reverb(junta(*[(tique(2100 - 260 * i) * (1 - 0.12 * i), 0.07 * i + 0.018 * i * i) for i in range(5)], (sobe(420, 140, 0.5, 0.05, 0.2, 0.6) * 0.3, 0.05)), 0.3, 0.16),
-    "poder_aethr_16_para": lambda: G.reverb(junta((volta(ar_arma(0.26, 900, 6200, 0.4, 0.2)) * 0.8, 0), (tique(1500), 0.24), (modos(0.9, ((494, 0.24, 0.3), (497, 0.20, 0.3), (1482, 0.06, 0.15)), 0.004), 0.25)), 0.4, 0.2),
-    "poder_aethr_16_solta": lambda: G.reverb(junta((tique(2400), 0), (sobe(140, 620, 0.10, 0.01, 0.04) * 0.4, 0), (ar_arma(0.26, 1400, 8200, 0.3, 0.3), 0.06), (thump(66, 0.35, 0.45, 0.3), 0.10), (vidro(1318, 0.4, 0.9, 0.1) * 0.5, 0.10)), 0.3, 0.16),
+    "poder_aethr_16_para": lambda: junta((volta(ar_arma(0.26, 900, 6200, 0.4, 0.2)) * 0.9, 0), (tique(1500), 0.262), (tique(1500) * 0.45, 0.50), (modos(0.45, ((1482, 0.05, 0.12), (1487, 0.05, 0.12)), 0.004), 0.265)), # a viagem é cortada no meio; depois, quase silêncio
+    "poder_aethr_16_solta": lambda: junta((tique(2400), 0), (crack(0.05, 2600, 9800) * 1.0, 0.03), (sobe(140, 620, 0.10, 0.01, 0.04) * 0.35, 0.02), (ar_arma(0.24, 1400, 8200, 0.25, 0.2), 0.04)), # só o estalo; o grave é do contato (aethr_contato)
     "poder_aethr_17": lambda: G.reverb(junta((crack(0.05, 2600, 9000) * 0.6, 0), (sobe(196, 392, 0.55, 0.1, 0.3, 0.7) * 0.32, 0), (sobe(199, 590, 0.55, 0.15, 0.3, 0.8) * 0.16, 0.02), (sopro(300, 2400, 0.5, 0.2, 0.25) * 0.45, 0.02)), 0.4, 0.22),
     "poder_aethr_17_sai": lambda: G.reverb(junta((sopro(400, 5200, 0.14, 0.12, 0.02) * 0.8, 0), (crack(0.05, 3000, 9600) * 0.8, 0.14), (ar_arma(0.24, 1200, 7600, 0.2, 0.3), 0.14), (modos(0.5, ((784, 0.24, 0.12), (1175, 0.14, 0.09))), 0.14)), 0.35, 0.18),
     "poder_aethr_18": lambda: G.reverb(junta((sobe(110, 41, 0.9, 0.1, 0.4, 0.6) * 0.75, 0), (volta(graos(0.8, 44, 140, 1200, 0.7, 111)) * 0.7, 0), (modos(0.9, ((82, 0.3, 0.35), (123, 0.16, 0.28)), 0.01), 0.10)), 0.35, 0.18),
@@ -963,6 +963,26 @@ NOVAS = {
     "poder_avesso_23": lambda: junta((pena(0.18, 3, 153), 0), (volta(vidro(1318, 0.2, 0.6, 0.06)) * 0.6, 0.06), (sopro(1100, 6200, 0.2, 0.02, 0.14) * 0.5, 0.18)),
     "poder_avesso_24": lambda: junta((pena(0.18, 3, 154), 0), (thump(90, 0.24, 0.45, 0.25) * 0.6, 0.12), (sopro(280, 3200, 0.36, 0.02, 0.26) * 0.7, 0.12), (graos(0.36, 18, 1200, 6400, 0.3, 155) * 0.5, 0.14)),
     "poder_avesso_25": lambda: junta((pena(0.18, 3, 156), 0), *[(osso(440 - 50 * i, 0.14) * 0.8, 0.12 + 0.05 * i) for i in range(4)]),
+}
+NEW.update(NOVAS)
+
+# 0.10.8 (doc 030): resposta do corpo atingido, contato separado do trajeto, tendão e encaixe de Nhar, e as três vozes do Avesso
+NOVAS = {
+    # quem levou: não entrou (morto), segurou (raspa), quebrou (racha e desaba). Nenhum se confunde com o aparo do jogador
+    "golpe_imune": lambda: junta((thump(150, 0.10, 0.6, 0.2) * 0.8, 0), (modos(0.09, ((410, 0.22, 0.014), (655, 0.10, 0.010))), 0.002)),
+    "golpe_cede": lambda: junta((toque(0.18, 120, ((350, 0.24, 0.03), (590, 0.14, 0.02)), (0.7, 700, 3400)) * 0.9, 0), (graos(0.24, 22, 900, 4200, 0.2, 161) * 0.7, 0.03), (sobe(300, 170, 0.2, 0.01, 0.12) * 0.12, 0.02)),
+    "golpe_quebra": lambda: G.reverb(junta((crack(0.10, 900, 9000) * 1.1, 0), (thump(58, 0.5, 0.45, 0.35) * 1.1, 0.02), *[(toque(0.22, 110 - 14 * i, ((300 - 36 * i, 0.3, 0.05), (505 - 50 * i, 0.16, 0.03)), (0.8, 500, 3600)) * (0.9 - 0.16 * i), 0.07 + 0.075 * i + 0.01 * i * i) for i in range(4)], (graos(0.5, 34, 300, 3000, 0.4, 162) * 0.8, 0.06)), 0.3, 0.14),
+    # colossal: só o que a massa acrescenta por baixo da matéria da arma: ar empurrado, baque curto e o pó que assenta
+    "colosso_peso": lambda: junta((sopro(60, 420, 0.10, 0.08, 0.02) * 0.8, 0), (thump(41, 0.5, 0.42, 0.25) * 1.25, 0.05), (thump(82, 0.18, 0.5, 0.35) * 0.7, 0.05), (graos(0.55, 36, 130, 1200, 0.45, 163) * 0.6, 0.12)),
+    "aethr_contato": lambda: junta((thump(47, 0.55, 0.38, 0.12) * 1.1, 0), (modos(0.4, ((94, 0.24, 0.12), (141, 0.12, 0.08)), 0.01), 0.01), (crack(0.03, 3000, 9000) * 0.35, 0)),
+    "orun_choque": lambda: junta((thump(74, 0.28, 0.5, 0.45) * 1.0, 0), (graos(0.3, 26, 260, 2600, 0.22, 164) * 0.8, 0.01), (sopro(180, 1500, 0.24, 0.01, 0.18) * 0.5, 0.01)),
+    "orun_fusao": lambda: junta((sobe(180, 420, 0.24, 0.12, 0.06) * 0.2, 0), (chuva(0.26, 16, 500, 1700) * 0.7, 0), (sopro(900, 6400, 0.28, 0.20, 0.05) * 0.6, 0), (toque(0.12, 130, ((330, 0.24, 0.03),), (0.5, 600, 3200)), 0.25)),
+    "nhar_tendao": lambda: junta((graos(0.22, 16, 160, 760, 0.18, 165) * 0.8, 0), (sobe(88, 210, 0.20, 0.10, 0.04) * 0.42, 0), (thump(170, 0.07, 0.5, 0.4) * 0.6, 0.20)),
+    "nhar_encaixe": lambda: junta(*[(osso(330 + 52 * i, 0.12) * (0.6 + 0.12 * i), 0.05 * i) for i in range(4)], (toque(0.14, 160, ((460, 0.3, 0.03),), (0.9, 700, 3600)), 0.23)),
+    "nhar_apara": lambda: junta((toque(0.24, 96, ((265, 0.4, 0.06), (430, 0.22, 0.04), (700, 0.1, 0.02)), (0.7, 500, 3000)), 0), (osso(240, 0.2) * 0.7, 0.02), (graos(0.16, 8, 180, 800, 0.12, 166) * 0.6, 0.05)),
+    # Avesso: assinar é pena; cumprir é carimbo e página que fecha; expirar é tinta que escorre, sem baque nenhum
+    "avesso_cumpre": lambda: G.reverb(junta((thump(112, 0.14, 0.4, 0.45) * 0.9, 0), (papel(0.22, 1200, 7600, 3) * 0.7, 0.06), (modos(0.6, ((349, 0.16, 0.2), (523, 0.12, 0.17), (698, 0.06, 0.12)), 0.004), 0.05)), 0.3, 0.16),
+    "avesso_expira": lambda: junta((volta(pena(0.3, 3, 167, 0.6)) * 0.7, 0), *[(gota(230 - 34 * i, 0.16) * (0.5 - 0.1 * i), 0.18 + 0.15 * i) for i in range(3)], (sobe(262, 196, 0.5, 0.05, 0.35) * 0.08, 0.05)),
 }
 NEW.update(NOVAS)
 

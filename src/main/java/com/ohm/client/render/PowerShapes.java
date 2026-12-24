@@ -416,11 +416,11 @@ final class PowerShapes {
 
     /** Voluta de vapor: três folhas moles que giram e abrem. */
     static void puff(Telegraph.Pen pen, Vec3 p, double size, float age, int id, float alpha) {
-        double y = 0.25 + 0.35 * (0.5 + 0.5 * Math.sin(age * 0.09 + id));
+        double y = 0.14 + 0.2 * (0.5 + 0.5 * Math.sin(age * 0.09 + id)); // o vapor corre rente ao chão, largo e baixo
         Vec3 c = p.add(Math.sin(age * 0.07 + id) * 0.12, y, Math.cos(age * 0.06 + id) * 0.12);
         for (int i = 0; i < 3; i++) {
             double t = i * Math.PI / 3 + age * 0.03 + id;
-            Vec3 a = new Vec3(Math.cos(t), 0, Math.sin(t)).scale(size), u = UP.scale(size * 0.55);
+            Vec3 a = new Vec3(Math.cos(t), 0, Math.sin(t)).scale(size * 1.2), u = UP.scale(size * 0.42);
             pen.quad(c.add(u), c.add(a), c.subtract(u), c.subtract(a), STEAM, alpha * 0.22f);
             pen.quad(c.add(u.scale(0.55)), c.add(a.scale(0.55)), c.subtract(u.scale(0.55)), c.subtract(a.scale(0.55)), 0xFFFFFF, alpha * 0.20f);
         }

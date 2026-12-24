@@ -111,6 +111,8 @@ public final class Arms {
         public boolean training() { return rarity == Rarity.COMMON; }
         /** Versão colossal: desde a 0.10.7 é a única jogável destas armas, também na campanha. */
         public boolean colossal() { return id.endsWith("_colossal"); }
+        /** Massa de colossal, contando as de treino: decide peso de som, pó e o tranco da câmera. */
+        public boolean great() { return colossal() || id.equals("malho_treino") || id.equals("foice_alta_treino"); }
         /** O que segurar o G faz nesta arma, ou null: sem inscrição não há forma com Energia. */
         public String power() { return training() ? null : art.power(); }
         /** Arma que explica esta no guia: a de treino aponta para a original. */

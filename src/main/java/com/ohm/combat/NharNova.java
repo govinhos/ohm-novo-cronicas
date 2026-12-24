@@ -72,7 +72,7 @@ final class NharNova implements Manifest.Kit {
         if (k == RIBS) { // a proteção muda de lado: pede leitura, não só tempo
             s.n[k] = side == 1 ? -1 : side == 2 ? 1 : -s.n[k];
             Manifest.draw(sp, s, k, 0, me, me, s.n[k], left(sp, s, k), true);
-            Manifest.sound(sp, "nhar_placa", 0.8f, 1.25f);
+            Manifest.sound(sp, "nhar_encaixe", 0.9f, 1f);
         } else if (k == CORTEGE && s.kept.size() < 2) {
             Vec3 d = Forms.flat(Spells.dir(sp));
             s.kept.add(new Vec3[] {me, d});
@@ -83,7 +83,11 @@ final class NharNova implements Manifest.Kit {
     }
 
     // ------------------------------------------------------------------ o combate avisa
-    @Override public void swung(ServerPlayer sp, State s) { if (s.open(ARMS, now(sp))) s.dueAt = now(sp) + 14; }
+    @Override public void swung(ServerPlayer sp, State s) {
+        if (!s.open(ARMS, now(sp))) return;
+        if (s.dueAt < 0) Manifest.sound(sp, "nhar_tendao", 0.45f, 1f); // os tendões se armam; o osso só fala se acertar
+        s.dueAt = now(sp) + 14;
+    }
 
     @Override public void contact(ServerPlayer sp, State s, Vec3 at, LivingEntity e) {
         int n = now(sp);
@@ -129,7 +133,7 @@ final class NharNova implements Manifest.Kit {
     @Override public float guard(ServerPlayer sp, State s, LivingEntity foe, boolean common) {
         if (!common || !s.open(RIBS, now(sp)) || from(sp, foe) != s.n[RIBS]) return 1;
         Manifest.draw(sp, s, RIBS, 2, sp.position(), foe.position(), s.n[RIBS], 14, false);
-        Manifest.sound(sp, "nhar_placa", 1f, 0.8f);
+        Manifest.sound(sp, "nhar_apara", 1f, 1f); // absorver não soa como aparar (poder_nhar_17_fecha)
         Manifest.gain(sp, s, Manifest.SHIELD);
         return 0.5f;
     }

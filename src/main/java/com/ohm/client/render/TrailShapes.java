@@ -21,7 +21,7 @@ final class TrailShapes {
     static final class Fx {
         final Telegraph.Pen pen;
         final Vec3 at, to, d, s, me, mine, side;
-        final int phase, id;
+        final int phase, id, k;
         final float age, life, hold, out, pt;
         final double a, far;
         final Player who;
@@ -35,6 +35,7 @@ final class TrailShapes {
             look = f.look;
             id = f.id;
             phase = (int) f.v[2];
+            k = (int) f.v[1];
             at = f.at(4);
             to = f.at(7);
             a = f.v[10];

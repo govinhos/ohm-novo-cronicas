@@ -126,6 +126,7 @@ final class OrunNova implements Manifest.Kit {
             }
             default -> { Forms.run(sp, O, f, me, 1); Manifest.draw(sp, s, f, 0, me, me.add(d), 3.4, 24, false); }
         }
+        if (f >= JET && f <= SAND) Manifest.sound(sp, "orun_fusao", 0.55f, 1f); // duas matérias diferentes: primeiro se ouvem elas se comendo
         Manifest.sound(sp, Manifest.voice(O, f), 1f, 1f);
     }
 
