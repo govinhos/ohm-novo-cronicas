@@ -1,5 +1,7 @@
 # 031 · O peso do golpe · OHM 0.10.9
 
+**[Complemento aprovado · Integrar Photon 2 na 0.10.9](Complemento-Photon.md)** · Criar efeitos em Java sem exigir edição manual. Aplicar primeiro à Foice Colossal e à Marreta Colossal, depois às três Manifestações.
+
 Começar após fechar a 0.10.8 na branch de desenvolvimento. Ler [prompt](Prompt-0.10.9.txt) e apenas a seção necessária do [roadmap](031-Roadmap.md). O [protótipo interativo](031-Movimento.html) é para avaliação humana. Baixar o HTML e abrir no navegador. É uma demonstração silenciosa de ritmo e interface.
 
 ## Entrega por ordem

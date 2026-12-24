@@ -27,5 +27,5 @@ Marreta deixa um sulco curto de poeira junto à cabeça. Na queda a faixa fica e
 
 1. [Blockbench](https://www.blockbench.net/) para forma, pivôs e peças de Nhar. Adaptar clipes ao esqueleto realmente usado no projeto. Não presumir importação direta de animação do jogador.
 2. Começar pela [trilha do Epic Fight](https://github.com/Antikythera-Studios/epic-fight.github.io/blob/main/docs/Guides/Weapons/page3.en.md). Conferir o formato da versão instalada. Associar junta, extremos, textura com transparência e janela do golpe. Priorizar uma fita contínua. Usar geometria própria no cliente para ondas que se desprendem do fio.
-3. [Photon](https://low-drag-mc.github.io/LowDragMC-Doc/en/photon2/getting-started.html) é alternativa de autoria visual no Minecraft com LDLib2. Avaliar versões, licença, integração e custo antes de adicionar dependências. Nenhuma instalação ou abertura do jogo nesta tarefa. Se o caminho nativo atender, mantê-lo.
+3. Integrar Photon 2 e LDLib2 conforme o [complemento aprovado](Complemento-Photon.md). Usar a pose do Epic Fight para ancorar a fita e as ondas do Photon. Evitar dois rastros sobre o mesmo fio. Criar os efeitos em Java sem abrir o editor.
 4. O criador pode avaliar depois no Atlas em câmera lenta e na Arena em velocidade real. Não rodar testes nem produzir renders automáticos.
