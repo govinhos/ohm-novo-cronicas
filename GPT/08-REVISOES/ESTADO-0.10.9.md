@@ -1,6 +1,6 @@
 # Estado: 0.10.9 · Movimento, habilidades e Photon 2 (24/12/2026)
 
-Cumpre a orientação 031 e o complemento do Photon. Revisado só por leitura; nada foi visto nem ouvido em jogo. Compilação e instalação: ver o fim deste arquivo.
+Cumpre a orientação 031 e o complemento do Photon. Revisado só por leitura; nada foi visto nem ouvido em jogo. Código `98eac95`: compilou na única tentativa, sem erros. SHA-256 `714771d9a7560a347b4358b002a393c561b264098357ef4834ad8c179fa2a410`. Ainda não instalada: o TLauncher estava aberto no PC. O JAR não está no GitHub.
 
 - **Biblioteca de efeitos:** `client/vfx`. `Vfx` é a única porta; `Mats` guarda a matéria, `Geo` as formas em blocos, `Stage` a cena com limite e fim, `Blades` a fita presa à lâmina que o Epic Fight move. Cenas em `WeaponScenes` e `PowerScenes`. Quinze pincéis próprios em `textures/fx` (`tools/gen_fx.py`). Sem Photon, ou se ele falhar, as malhas antigas do OHM voltam sozinhas.
 - **Foice Colossal:** clipes próprios, cortes de cobre em três folhas, aro de três lâminas no raio exato, pivô no primeiro ataque depois da esquiva.
