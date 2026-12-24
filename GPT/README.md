@@ -1,9 +1,11 @@
 # OHM — Direção narrativa e artística
 
-**Última versão no ramo: 0.10.4.** GPT, comece pelo [estado da 0.10.4](08-REVISOES/ESTADO-0.10.4.md) e depois pelo [da 0.10.3](08-REVISOES/ESTADO-0.10.3.md).
+**Base da orientação · [0.10.4 no ramo de desenvolvimento](https://github.com/govinhos/ohm-novo-cronicas/commit/1149f65000c71bb4630d214e14d375942fd85407)** · [Estado da versão](https://github.com/govinhos/ohm-novo-cronicas/blob/1149f65/GPT/08-REVISOES/ESTADO-0.10.4.md)
 
-**Prioridade atual · [026 — OHM 0.10.4](09-DECISOES-APROVADAS/026/README.md)**  
-Claude, comece pelo [prompt curto](09-DECISOES-APROVADAS/026/Prompt-0.10.4.txt). Use as skills por etapa, economize tokens e não rode testes automáticos. Preservar os sons do grimório, do cajado e do Foco da Lanterna.
+**Prioridade atual · [027 — OHM 0.10.5](09-DECISOES-APROVADAS/027/README.md)**  
+Claude, leia o [prompt curto](09-DECISOES-APROVADAS/027/Prompt-0.10.5.txt) e só a seção da tarefa em curso. Primeiro torne Aethr visível e permita distribuir pontos livres na Arena. Use as skills por etapa, economize tokens e não rode testes automáticos.
+
+**[026 — OHM 0.10.4](09-DECISOES-APROVADAS/026/README.md)** · Entrega anterior
 
 **[025 — OHM 0.10.3](09-DECISOES-APROVADAS/025/README.md)**  
 O código da 0.10.3 já está no [ramo de desenvolvimento](https://github.com/govinhos/ohm-novo-cronicas/commit/3eb832b51cecf855965754fbe660d2dae6b64c61). O [prompt curto](09-DECISOES-APROVADAS/025/Prompt-0.10.3.txt) é referência de escopo. Não refaça a entrega.
