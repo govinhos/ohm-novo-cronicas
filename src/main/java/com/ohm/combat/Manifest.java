@@ -5,6 +5,7 @@ import com.ohm.campaign.Journey;
 import com.ohm.combat.Powers.Power;
 import com.ohm.compat.EpicFightServer;
 import com.ohm.net.Payloads;
+import com.ohm.progress.Elar;
 import com.ohm.registry.OhmSounds;
 import com.ohm.yard.Arena;
 import com.ohm.yard.Lab;
@@ -35,37 +36,62 @@ import java.util.UUID;
  *
  * <p>Esta classe guarda o que as três têm em comum: a escolha, a reserva própria ({@link Powers#RESERVE}), as recargas, as janelas e
  * os avisos ao cliente. O que cada uma faz está no {@link Kit} dela, e os golpes por arma na tabela {@link Powers}.</p>
+ *
+ * <p>0.10.6 (orientação 028): os fundamentos continuam em {@link Aethr}, {@link Orun} e {@link Nhar}; o resto da árvore está em
+ * {@code AethrTrail}, {@code OrunTrail} e {@code NharTrail}. As teclas usam o que {@link Elar} guarda, e a quarta gasta Ímpeto.</p>
  */
 @EventBusSubscriber(modid = OhmMod.MOD_ID)
 public final class Manifest {
     static final class State {
         Power power = Power.NENHUMA;
         /** Último tick em que cada janela vale; −1 fechada. */
-        final int[] until = {-1, -1, -1};
+        final int[] until = new int[Powers.N];
+        { java.util.Arrays.fill(until, -1); }
+        /** Lugares e contagem de cada técnica em curso. */
+        final Vec3[] at = new Vec3[Powers.N], to = new Vec3[Powers.N];
+        final int[] n = new int[Powers.N];
+        /** O que o corpo fez há pouco: último acerto, aparo, defesa certa, placa gasta e a última vez em luta. */
+        int hitAt = -1000, parryAt = -1000, rightAt = -1000, plateAt = -1000, foughtAt = -1000;
+        Vec3 hitOn;
+        LivingEntity prey;
+        /** Firmeza contra o empurrão deste tick. */
+        double brace;
+        int braceAt = -1000;
+        /** Ímpeto (0 a 100): quando cada categoria pagou, e o que entrou nos últimos cinco segundos. */
+        float surge;
+        final int[] paidAt = {-1000, -1000, -1000};
+        final java.util.ArrayDeque<int[]> paid = new java.util.ArrayDeque<>();
+        int eventAt = -1000, eventPaid;
         float reserve = Powers.RESERVE;
         int spentAt = -1000, sent = -1;
         /** Arma e dimensão de quando a habilidade começou: trocar encerra. */
         Arms.Profile arm;
         ResourceKey<Level> dim;
         // Aethr
-        int heavy = -1, side = 1, curve, beamAt = -1000;
+        int heavy = -1, side = 1, curve, foldAt = -1000, beamAt = -1000;
         Vec3 anchor, ahead, beam;
         // Orun
-        int confirm = -1, friction = -1000, pulsed = -1000;
+        int confirm = -1, confirm2 = -1, friction = -1000, pulsed = -1000, sunAt = -1000;
+        LivingEntity seedOn;
         double reach = 1;
         boolean wet;
         Vec3 front, frontDir;
         // Nhar
         String memory;
         boolean left;
-        int form, bitten = -1000, checkAt = -1;
+        int form, bitten = -1000, checkAt = -1, dashAt = -1, pulseAt = -1000, huntAt = -1000;
+        /** Forma Ancestral: 0 à espera do aparo, 2 mudou e tem resposta, 3 respondeu. */
+        int answer;
+        LivingEntity quarry;
+        Vec3 was = Vec3.ZERO;
         Forms.Cast claw;
         // Resumo do encontro
-        final int[] used = new int[3];
+        final int[] used = new int[Powers.N];
         int spent, reactions, refused;
 
         boolean open(int k, int now) { return until[k] >= now; }
-        boolean any(int now) { return open(0, now) || open(1, now) || open(2, now) || heavy >= now || curve > 0; }
+        boolean basic(int now) { return open(0, now) || open(1, now) || open(2, now) || heavy >= now || curve > 0; }
+        boolean any(int now) { for (int u : until) if (u >= now) return true; return heavy >= now || curve > 0; }
     }
 
     /** O que distingue uma Manifestação. {@code again} é a segunda ordem: verdadeiro se a tecla já fez o seu, sem novo custo. */
@@ -86,14 +112,40 @@ public final class Manifest {
         default void defended(ServerPlayer sp, State s, Strikes.Result r, LivingEntity foe) {}
         /** Quanto do golpe passa (1: tudo). */
         default float guard(ServerPlayer sp, State s, LivingEntity foe, boolean common) { return 1; }
+        /** Outro jogador do grupo tocou alguém: a suprema de quem a abriu pode deixá-lo participar. */
+        default void joined(ServerPlayer owner, State s, ServerPlayer ally, Vec3 at, LivingEntity e) {}
         /** O que a fita do golpe mostra (WeaponMarks). */
-        int shape(State s, int now);
+        default int shape(State s, int now) { return 0; }
     }
 
-    private static final Map<Power, Kit> KITS = Map.of(Power.AETHR, new Aethr(), Power.ORUN, new Orun(), Power.NHAR, new Nhar());
+    private static final Map<Power, Kit> KITS = Map.of(Power.AETHR, new Aethr(), Power.ORUN, new Orun(), Power.NHAR, new Nhar()),
+            TRAILS = Map.of(Power.AETHR, new AethrTrail(), Power.ORUN, new OrunTrail(), Power.NHAR, new NharTrail());
     private static final Map<UUID, State> states = new HashMap<>();
     /** Recargas por jogador, poder e habilidade: escolher outra Manifestação, ou nenhuma, não as apaga. */
     private static final Map<UUID, int[][]> cools = new HashMap<>();
+
+    /** O que cada jogador escolheu na Arena para as teclas, e o eco de treino. Dura enquanto o mundo está aberto; nunca vai para o save. */
+    private static final Map<UUID, Elar> sheets = new HashMap<>();
+
+    private static Kit kit(Power p, int k) { return (k < Powers.SIDE ? KITS : TRAILS).get(p); }
+    static Elar sheet(ServerPlayer sp) { return Yard.in(sp) ? sheets.computeIfAbsent(sp.getUUID(), x -> Elar.free()) : Elar.saved(sp); }
+
+    /** Pedido da árvore: tecla e habilidade ({@code slot | k << 2 | poder << 6}). */
+    public static void equip(ServerPlayer sp, int arg) {
+        Power p = Power.byId(arg >> 6 & 3);
+        if (!here(sp)) { Journey.say(sp, 1, "", "ohm.lab.so_arena"); return; }
+        if (sheet(sp).equip(p, arg & 3, arg >> 2 & 15)) sync(sp);
+    }
+
+    /** Conjuntos sugeridos na orientação 028, um por poder. */
+    public static void preset(ServerPlayer sp, int id) {
+        Power p = Power.byId(id);
+        if (p == Power.NENHUMA || !here(sp)) return;
+        int[] set = PRESETS[p.ordinal()];
+        for (int i = 0; i < Elar.SLOTS; i++) sheet(sp).equip(p, i, set[i]);
+        sync(sp);
+    }
+    private static final int[][] PRESETS = {{}, {0, 5, 2, 12}, {0, 1, 2, 14}, {4, 1, 2, 13}};
 
     private Manifest() {}
 
@@ -101,7 +153,7 @@ public final class Manifest {
     /** Onde se pode experimentar: só o criador, só dentro da sala. */
     private static boolean here(ServerPlayer sp) { return Yard.in(sp) && Arena.creator(sp); }
     static State of(ServerPlayer sp) { return states.get(sp.getUUID()); }
-    private static int[] ready(ServerPlayer sp, Power p) { return cools.computeIfAbsent(sp.getUUID(), k -> new int[Power.values().length][3])[p.ordinal()]; }
+    private static int[] ready(ServerPlayer sp, Power p) { return cools.computeIfAbsent(sp.getUUID(), k -> new int[Power.values().length][Powers.N])[p.ordinal()]; }
 
     // ------------------------------------------------------------------ escolha
     /** Escolher (ordinal de {@link Power}) ou limpar (0). As recargas e a reserva seguem como estavam. */
@@ -120,33 +172,100 @@ public final class Manifest {
     }
 
     /** O que a fita do golpe mostra: 0 nada; 1 eixo, 2 leve, 3 massa; 4 brasa; 5 garra, 6 predador. */
-    static int shape(ServerPlayer sp) { State s = of(sp); return s == null ? 0 : KITS.get(s.power).shape(s, now(sp)); }
+    static int shape(ServerPlayer sp) {
+        State s = of(sp);
+        if (s == null) return 0;
+        int own = TRAILS.get(s.power).shape(s, now(sp));
+        return own != 0 ? own : KITS.get(s.power).shape(s, now(sp));
+    }
 
-    /** Teclas 1 a 3. Bits 2 e 3: lado pedido pela tecla de movimento (1 esquerda, 2 direita). */
+    /** Teclas 1 a 4: três técnicas e a suprema. Bits 3 e 4: lado pedido pela tecla de movimento (1 esquerda, 2 direita). */
     public static void press(ServerPlayer sp, int arg) {
         State s = of(sp);
-        int k = (arg & 3) - 1, side = arg >> 2 & 3, n = now(sp);
+        int slot = (arg & 7) - 1, side = arg >> 3 & 3, n = now(sp);
         Arms.Profile arm = Arms.of(sp.getMainHandItem());
-        if (s == null || k < 0 || arm == null || !here(sp) || !sp.isAlive() || !Field.allowed(sp) || com.ohm.campaign.Talk.busy(sp) || Support.active(sp)) return;
-        Kit kit = KITS.get(s.power);
+        if (s == null || slot < 0 || slot >= Elar.SLOTS || arm == null || !here(sp) || !sp.isAlive() || !Field.allowed(sp) || com.ohm.campaign.Talk.busy(sp) || Support.active(sp)) return;
+        int k = sheet(sp).slots(s.power)[slot];
+        if (k < 0) { Journey.say(sp, 1, "", "ohm.dica.poder.vazia"); return; }
+        Kit kit = kit(s.power, k);
         if (kit.again(sp, s, k, side)) { sync(sp); return; }
         if (n < ready(sp, s.power)[k]) return;
+        boolean crown = k >= Powers.CROWN, freed = crown ? Lab.surge(sp) : Lab.reserve(sp);
         int cost = Powers.cost(s.power, k);
-        if (s.reserve < cost && !Lab.reserve(sp)) { s.refused++; com.ohm.yard.Report.refused(sp); Journey.say(sp, 1, "", "ohm.dica.poder.sem_reserva"); sync(sp); return; }
+        if (!freed && (crown ? s.surge < SURGE : s.reserve < cost)) { s.refused++; com.ohm.yard.Report.refused(sp); Journey.say(sp, 1, "", crown ? "ohm.dica.poder.sem_impeto" : "ohm.dica.poder.sem_reserva"); sync(sp); return; }
         String no = kit.refuse(sp, s, k);
-        if (no != null) { Journey.say(sp, 1, "", no); return; }
-        if (!Lab.reserve(sp)) s.reserve -= cost;
+        if (no != null) { if (!no.isEmpty()) Journey.say(sp, 1, "", no); return; }
+        if (!freed) { if (crown) s.surge = 0; else s.reserve -= cost; }
         s.spentAt = n;
         s.used[k]++;
         com.ohm.yard.Report.cast(sp);
         s.spent += cost;
-        ready(sp, s.power)[k] = Lab.swift(sp) ? n + 6 : n + Powers.cool(s.power, k); // sem recarga ainda há o gesto
+        ready(sp, s.power)[k] = Lab.swift(sp) ? n + (crown ? 30 : 6) : n + Powers.cool(s.power, k); // sem recarga ainda há o gesto
         s.arm = arm;
         s.dim = sp.level().dimension();
+        s.n[k] = 0;
         if (Powers.window(s.power, k) > 0) s.until[k] = n + Powers.window(s.power, k);
-        if (!Arms.scripted(sp) && !Bow.active(sp) && !Spells.active(sp)) EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/poder_" + s.power.id() + "_" + (k + 1));
+        if (k >= Powers.SIDE) sound(sp, voice(s.power, k), crown ? 1.2f : 0.9f, 1f);
         kit.start(sp, s, k, side);
+        if (!Arms.scripted(sp) && !Bow.active(sp) && !Spells.active(sp)) EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/poder_" + s.power.id() + "_" + (k + 1));
         sync(sp);
+    }
+
+    static String voice(Power p, int k) { return "poder_" + p.id() + "_" + (k + 1); }
+
+    // ------------------------------------------------------------------ Ímpeto
+    public static final int SURGE = 100;
+    /** Categorias: resposta perfeita, reação de poder, proteção ou controle útil. */
+    static final int PERFECT = 0, REACTION = 1, SHIELD = 2;
+    private static final int[] PAYS = {15, 10, 10};
+    private static final int GAP = 60, SPAN = 100, CAP = 25, CALM = 300;
+
+    /** Paga uma vez por acontecimento (o maior valor), com intervalo por categoria e teto por janela. */
+    static void gain(ServerPlayer sp, State s, int cat) {
+        int n = now(sp), left = CAP;
+        s.foughtAt = n;
+        if (Forms.crowning() || n - s.paidAt[cat] < GAP) return;
+        s.paid.removeIf(p -> n - p[0] > SPAN);
+        for (int[] p : s.paid) left -= p[1];
+        int add = Math.min(left, PAYS[cat] - (s.eventAt == n ? s.eventPaid : 0));
+        if (add <= 0 || s.surge >= SURGE) return;
+        s.paidAt[cat] = n;
+        s.eventPaid = (s.eventAt == n ? s.eventPaid : 0) + add;
+        s.eventAt = n;
+        s.paid.add(new int[] {n, add});
+        s.surge = Math.min(SURGE, s.surge + add);
+        if (s.surge >= SURGE) sound(sp, "impeto", 0.8f, 1f);
+        sync(sp);
+    }
+
+    /** Uma habilidade alcançou o que prometia. */
+    static void react(ServerPlayer sp, State s) { s.reactions++; gain(sp, s, REACTION); }
+
+    // ------------------------------------------------------------------ ajudas das trilhas
+    /** Desenho de uma técnica. Com {@code keep} há um por jogador e habilidade, e ele acaba com a janela. */
+    static void draw(ServerPlayer sp, State s, int k, int phase, Vec3 at, Vec3 to, double a, int ticks, boolean keep) {
+        WeaponFx.mark(sp.serverLevel(), at, WeaponFx.TRAIL, s.arm == null ? Arms.of(sp.getMainHandItem()) : s.arm, k, keep ? mark(sp, s.power, k) : SpellFx.next(), s.power.ordinal(), k, phase, sp.getId(), at, to, a, ticks);
+    }
+    private static int mark(ServerPlayer sp, Power p, int k) { return -600_000_000 - ((p.ordinal() - 1) * Powers.N + k) * 5_000_000 - sp.getId(); }
+
+    /** Passo do corpo, sem atravessar parede nem sair do chão. Devolve quanto havia de espaço. */
+    static double step(ServerPlayer sp, Vec3 way, double max) {
+        Vec3 d = Forms.flat(way);
+        double far = Bow.room(sp, d, max);
+        if (far < 0.25) return 0;
+        sp.setDeltaMovement(d.x * far * 0.42, sp.onGround() ? 0.08 : sp.getDeltaMovement().y, d.z * far * 0.42);
+        sp.hurtMarked = true;
+        return far;
+    }
+
+    /** Segura parte do empurrão que este contato traz (a criatura o aplica logo depois do dano). */
+    static void brace(ServerPlayer sp, State s, double part) { s.brace = Math.max(s.braceAt == now(sp) ? s.brace : 0, part); s.braceAt = now(sp); }
+
+    /** Quem pode agir junto: vivo, perto e no mesmo lugar da luta. */
+    static java.util.List<ServerPlayer> group(ServerPlayer sp, double r) {
+        java.util.List<ServerPlayer> out = new java.util.ArrayList<>();
+        for (ServerPlayer o : sp.serverLevel().players()) if (o != sp && o.isAlive() && !o.isSpectator() && o.distanceTo(sp) <= r && Yard.in(o) == Yard.in(sp)) out.add(o);
+        return out;
     }
 
     // ------------------------------------------------------------------ o que o combate avisa
@@ -155,12 +274,19 @@ public final class Manifest {
         Arms.Profile arm = Arms.of(sp.getMainHandItem());
         if (s == null || Bow.wields(arm) || Spells.wields(arm)) return; // estes agem no contato
         KITS.get(s.power).swung(sp, s);
+        TRAILS.get(s.power).swung(sp, s);
     }
 
     /** Flecha e feitiço dizem onde chegaram; o corpo a corpo passa por {@link #hurt}. */
     static void touch(ServerPlayer sp, Vec3 at, LivingEntity e) {
+        if (Forms.striking() || states.isEmpty()) return;
         State s = of(sp);
-        if (s != null && !Forms.striking()) KITS.get(s.power).contact(sp, s, at, e);
+        for (ServerPlayer o : group(sp, 16)) { State os = of(o); if (os != null) TRAILS.get(os.power).joined(o, os, sp, at, e); }
+        if (s == null) return;
+        if (e != null) s.foughtAt = now(sp);
+        KITS.get(s.power).contact(sp, s, at, e);
+        TRAILS.get(s.power).contact(sp, s, at, e);
+        if (e != null) { s.hitAt = now(sp); s.hitOn = at; s.prey = e; }
     }
 
     @SubscribeEvent
@@ -171,23 +297,37 @@ public final class Manifest {
 
     static void marked(ServerPlayer sp, Forms.Cast c, LivingEntity e) {
         State s = of(sp);
-        if (s != null && s.power == c.power) KITS.get(s.power).marked(sp, s, c.k, e);
+        if (s != null && s.power == c.power) { KITS.get(s.power).marked(sp, s, c.k, e); TRAILS.get(s.power).marked(sp, s, c.k, e); }
     }
 
     /** {@link Strikes#feedback}: a defesa já decidida. */
     static void defended(ServerPlayer sp, Strikes.Result r, LivingEntity foe) {
         State s = of(sp);
-        if (s != null && foe != null) KITS.get(s.power).defended(sp, s, r, foe);
+        if (s == null || foe == null) return;
+        int n = now(sp);
+        s.foughtAt = n;
+        boolean right = r == Strikes.Result.PARRIED || r == Strikes.Result.BLOCKED;
+        KITS.get(s.power).defended(sp, s, r, foe);
+        TRAILS.get(s.power).defended(sp, s, r, foe);
+        if (right) s.rightAt = n;
+        if (r == Strikes.Result.PARRIED) s.parryAt = n;
+        if (r == Strikes.Result.PARRIED || r == Strikes.Result.PERFECT_DODGE) gain(sp, s, PERFECT);
     }
 
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void guard(LivingDamageEvent.Pre event) {
         if (states.isEmpty() || !(event.getEntity() instanceof ServerPlayer sp) || event.getNewDamage() <= 0) return;
-        State s = of(sp);
         var src = event.getSource();
-        if (s == null || !(src.getEntity() instanceof LivingEntity foe) || foe == sp) return;
+        if (!(src.getEntity() instanceof LivingEntity foe) || foe == sp) return;
+        State s = of(sp);
         boolean common = !src.is(Strikes.AREA) && (!src.is(Strikes.PIERCING) || Spells.common(sp));
-        event.setNewDamage(event.getNewDamage() * KITS.get(s.power).guard(sp, s, foe, common));
+        // Várias proteções no mesmo golpe: vale a maior, sem somar.
+        float part = Math.min(OrunTrail.barked(sp, foe, common), NharTrail.behind(sp, foe, common));
+        if (s != null) {
+            s.foughtAt = now(sp);
+            part = Math.min(part, Math.min(KITS.get(s.power).guard(sp, s, foe, common), TRAILS.get(s.power).guard(sp, s, foe, common)));
+        }
+        if (part < 1) event.setNewDamage(event.getNewDamage() * part);
     }
 
     /** Verdadeiro uma vez se a massa do Aethr cai agora (a flecha sai mais pesada). */
@@ -207,11 +347,14 @@ public final class Manifest {
         if (s.any(n) && (!sp.isAlive() || sp.level().dimension() != s.dim || !Support.active(sp) && Arms.of(sp.getMainHandItem()) != s.arm)) { drop(sp); return; }
         Kit kit = KITS.get(s.power);
         kit.tick(sp, s, n);
-        for (int k = 0; k < 3; k++) if (s.until[k] == n - 1) { s.until[k] = -1; kit.shut(sp, s, k); sync(sp); }
+        TRAILS.get(s.power).tick(sp, s, n);
+        if (s.braceAt == n && sp.hurtMarked) { Vec3 v = sp.getDeltaMovement(); sp.setDeltaMovement(v.x * (1 - s.brace), v.y * (1 - s.brace * 0.6), v.z * (1 - s.brace)); s.braceAt = -1000; }
+        for (int k = 0; k < Powers.N; k++) if (s.until[k] == n - 1) { close(sp, s, k); sync(sp); }
+        if (n - s.foughtAt > CALM && s.surge > 0) { s.surge = Math.max(0, s.surge - 0.25f); if (n % 10 == 0 || s.surge == 0) sync(sp); } // fora da luta ele esfria
         // A reserva volta sozinha, igual com qualquer arma; segurar um catalisador não a acelera.
         float was = s.reserve;
         if (Lab.reserve(sp)) s.reserve = Powers.RESERVE;
-        else if (s.reserve < Powers.RESERVE && n - s.spentAt > Powers.QUIET && !s.any(n)) s.reserve = Math.min(Powers.RESERVE, s.reserve + Powers.BACK / 20f);
+        else if (s.reserve < Powers.RESERVE && n - s.spentAt > Powers.QUIET && !s.basic(n)) s.reserve = Math.min(Powers.RESERVE, s.reserve + Powers.BACK / 20f);
         if (was != s.reserve && (n % 10 == 0 || s.reserve >= Powers.RESERVE)) sync(sp);
         int look = Bow.bendable(sp) ? 1 : 0;
         if (look != s.sent) { s.sent = look; sync(sp); }
@@ -219,21 +362,28 @@ public final class Manifest {
 
     static void close(ServerPlayer sp, State s, int k) {
         s.until[k] = -1;
-        KITS.get(s.power).shut(sp, s, k);
+        kit(s.power, k).shut(sp, s, k);
+        if (k < Powers.SIDE) return;
+        WeaponFx.end(sp.serverLevel(), sp.position(), mark(sp, s.power, k));
+        s.at[k] = s.to[k] = null;
+        s.n[k] = 0;
     }
 
     /** Encerra o que está ativo; a escolha e as recargas ficam (morte, troca de arma, fim do exercício). */
     public static void drop(ServerPlayer sp) {
         State s = of(sp);
         if (s == null) return;
-        for (int k = 0; k < 3; k++) close(sp, s, k);
-        s.heavy = s.confirm = s.checkAt = -1;
+        for (int k = 0; k < Powers.N; k++) if (k < Powers.SIDE || s.until[k] >= 0) close(sp, s, k);
+        s.heavy = s.confirm = s.confirm2 = s.checkAt = -1;
         s.curve = s.form = 0;
         s.beam = s.anchor = s.front = null;
         s.memory = null;
         s.claw = null;
+        s.prey = null;
         Forms.cancel(sp);
-        Orun.clean();
+        if (!sp.isAlive()) s.surge = 0;
+        Pact.forget(sp);
+        Orun.clean(sp);
         sync(sp);
     }
 
@@ -247,6 +397,8 @@ public final class Manifest {
         s.spentAt = -1000;
         java.util.Arrays.fill(s.used, 0);
         s.spent = s.reactions = s.refused = 0;
+        s.surge = 0; // cada tentativa começa do zero
+        s.paid.clear();
         sync(sp);
     }
 
@@ -262,7 +414,7 @@ public final class Manifest {
         State s = of(sp);
         if (s == null) return;
         t.putInt("poder", s.power.ordinal());
-        t.putInt("poder_usos", s.used[0] + s.used[1] + s.used[2]);
+        t.putInt("poder_usos", java.util.Arrays.stream(s.used).sum());
         t.putInt("poder_gasto", s.spent);
         t.putInt("poder_reacoes", s.reactions);
         t.putInt("poder_recusas", s.refused);
@@ -275,9 +427,17 @@ public final class Manifest {
         t.putInt("poder", s == null ? 0 : s.power.ordinal());
         if (s != null) {
             int n = now(sp);
-            int[] cool = new int[3], open = new int[3], ready = ready(sp, s.power);
-            for (int k = 0; k < 3; k++) { cool[k] = Math.max(0, ready[k] - n); open[k] = Math.max(0, s.until[k] - n); }
-            if (s.power == Power.AETHR && Bow.bendable(sp)) open[0] = Math.max(open[0], 20);
+            int[] slots = sheet(sp).slots(s.power), cool = new int[Elar.SLOTS], open = new int[Elar.SLOTS], ready = ready(sp, s.power);
+            for (int i = 0; i < Elar.SLOTS; i++) {
+                int k = slots[i];
+                if (k < 0) continue;
+                cool[i] = Math.max(0, ready[k] - n);
+                open[i] = Math.max(0, s.until[k] - n);
+                if (k == 0 && s.power == Power.AETHR && Bow.bendable(sp)) open[i] = Math.max(open[i], 20);
+            }
+            t.putIntArray("teclas", slots);
+            t.putFloat("impeto", s.surge);
+            t.putInt("eco", Pact.echo(sp));
             t.putIntArray("cool", cool);
             t.putIntArray("open", open);
             t.putInt("heavy", Math.max(0, s.heavy - n));
@@ -293,10 +453,12 @@ public final class Manifest {
         if (event.getEntity() instanceof ServerPlayer sp && of(sp) != null) drop(sp);
         states.remove(event.getEntity().getUUID());
         cools.remove(event.getEntity().getUUID());
+        sheets.remove(event.getEntity().getUUID());
+        if (event.getEntity() instanceof ServerPlayer sp) Pact.gone(sp);
     }
 
     @SubscribeEvent
-    public static void stopped(ServerStoppedEvent event) { states.clear(); cools.clear(); Orun.clean(); }
+    public static void stopped(ServerStoppedEvent event) { states.clear(); cools.clear(); sheets.clear(); AethrTrail.clean(); OrunTrail.clean(); Orun.clean(null); Pact.clean(); }
 
     static void sound(ServerPlayer sp, String name, float volume, float pitch) { sound(sp, sp.position().add(0, 1, 0), name, volume, pitch); }
     /** Som posicional de poder, somado ao da arma. Com um catalisador na mão sai mais baixo: o áudio dele continua na frente. */

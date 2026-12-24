@@ -25,18 +25,35 @@ import java.util.WeakHashMap;
  */
 final class Orun implements Manifest.Kit {
     static final int REACH = 9;
-    private static final int FRICTION = 80, CONFIRM = 50, MARK = 120, GAP = 9;
+    static final int MARK = 120;
+    private static final int FRICTION = 80, CONFIRM = 50, GAP = 9;
     private static final float VITAL = 4;
     private static final double DEEP = 7, WIDE = 3;
 
     /** Calor (0) e umidade (1) em cada criatura: até que tick. */
     private static final Map<LivingEntity, int[]> marks = new WeakHashMap<>();
 
-    static void clean() { marks.clear(); }
+    /** Fontes que as técnicas deixam no chão: calor (0) ou água (1), de quem, onde, até quando. Valem para o grupo. */
+    record Spot(java.util.UUID owner, net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dim, Vec3 at, int what, int until) {}
+    private static final java.util.List<Spot> spots = new java.util.ArrayList<>();
+    static void spot(ServerPlayer sp, Vec3 at, int what, int ticks) { if (spots.size() < 40) spots.add(new Spot(sp.getUUID(), sp.level().dimension(), at, what, Manifest.now(sp) + ticks)); }
+    static void unspot(ServerPlayer sp, int what) { spots.removeIf(p -> p.what == what && p.owner.equals(sp.getUUID())); }
+    static Vec3 spotted(ServerPlayer sp, Vec3 from, int what, double r) {
+        int n = Manifest.now(sp);
+        spots.removeIf(p -> p.until < n);
+        for (Spot p : spots) if (p.what == what && p.dim == sp.level().dimension() && p.at.distanceTo(from) <= r) return p.at;
+        return null;
+    }
 
-    private static int[] on(LivingEntity e) { return marks.computeIfAbsent(e, k -> new int[2]); }
+    static void clean(ServerPlayer sp) {
+        if (sp == null) { marks.clear(); spots.clear(); return; }
+        spots.removeIf(p -> p.owner.equals(sp.getUUID()));
+        for (LivingEntity e : Spells.near(sp, sp.position(), 32)) marks.remove(e);
+    }
+
+    static int[] on(LivingEntity e) { return marks.computeIfAbsent(e, k -> new int[2]); }
     /** Marca de poder, ou o próprio lugar: quem pisa no canal ou no barro está molhado, quem queima está quente. */
-    private static boolean has(LivingEntity e, int what, int now) {
+    static boolean has(LivingEntity e, int what, int now) {
         int[] m = marks.get(e);
         return m != null && m[what] >= now || (what == 0 ? e.isOnFire() : e.isInWaterOrRain() || e.getBlockStateOn().is(Blocks.MUD));
     }
@@ -50,7 +67,9 @@ final class Orun implements Manifest.Kit {
                 || (b.is(BlockTags.CAMPFIRES) || b.is(Blocks.FURNACE) || b.is(Blocks.BLAST_FURNACE) || b.is(Blocks.SMOKER)) && b.getValue(BlockStateProperties.LIT);
     }
 
-    private static Vec3 source(ServerPlayer sp, int what, int r) {
+    static Vec3 source(ServerPlayer sp, int what, int r) {
+        Vec3 left = spotted(sp, sp.position(), what, r);
+        if (left != null) return left;
         BlockPos at = sp.blockPosition();
         Vec3 best = null;
         double far = r * r + 1;
@@ -76,9 +95,17 @@ final class Orun implements Manifest.Kit {
             return "ohm.dica.orun.vital";
         }
         if (k == 1) return null; // sem água, a semente do cinto brota com menos alcance
-        boolean heat = s.open(0, n) || n - s.friction <= FRICTION || source(sp, 0, REACH) != null || near(sp, 0, n), wet = source(sp, 1, REACH) != null || near(sp, 1, n);
+        return lacking(sp, s, n);
+    }
+
+    static String lacking(ServerPlayer sp, State s, int n) {
+        boolean heat = heat(sp, s, n), wet = water(sp, n);
         return heat && wet ? null : heat ? "ohm.dica.orun.falta_agua" : wet ? "ohm.dica.orun.falta_calor" : "ohm.dica.orun.falta_tudo";
     }
+
+    /** Há calor de onde tirar: arma acesa, atrito recente, fonte, brasa no chão ou alvo quente. */
+    static boolean heat(ServerPlayer sp, State s, int n) { return s.open(0, n) || n - s.friction <= FRICTION || source(sp, 0, REACH) != null || near(sp, 0, n); }
+    static boolean water(ServerPlayer sp, int n) { return source(sp, 1, REACH) != null || near(sp, 1, n); }
 
     private static boolean near(ServerPlayer sp, int what, int n) {
         for (LivingEntity e : Spells.near(sp, sp.position(), REACH)) if (has(e, what, n)) return true;
@@ -135,7 +162,7 @@ final class Orun implements Manifest.Kit {
             Manifest.close(sp, s, 0);
             if (e != null) on(e)[0] = n + MARK;
             Forms.run(sp, Power.ORUN, 0, at, 1);
-            s.reactions++;
+            Manifest.react(sp, s);
             Manifest.sync(sp);
         } else if (e != null && s.open(2, n) && inside(s, e)) on(e)[0] = Math.max(on(e)[0], n + 20); // dentro da frente, o golpe é o calor
         if (e != null && s.open(2, n)) react(sp, s, e, n);
@@ -145,6 +172,9 @@ final class Orun implements Manifest.Kit {
         int n = Manifest.now(sp);
         if (k == 0) on(e)[0] = n + MARK;
         if (k == 1 && s.wet) on(e)[1] = n + MARK;
+        if (k == 0) Pact.act(sp, Pact.EMBER, e);
+        if (k == 1) Pact.act(sp, Pact.ROOT, e);
+        if (k == 2) Pact.act(sp, Pact.STEAM, e);
     }
 
     /** As duas marcas juntas viram um pulso, e se gastam. */
@@ -152,7 +182,7 @@ final class Orun implements Manifest.Kit {
         if (n - s.pulsed < GAP || !has(e, 0, n) || !has(e, 1, n)) return;
         s.pulsed = n;
         marks.remove(e);
-        s.reactions++;
+        Manifest.react(sp, s);
         Forms.run(sp, Power.ORUN, 2, e.position().add(0, 0.2, 0), 1);
     }
 

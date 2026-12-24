@@ -97,7 +97,7 @@ final class Aethr implements Manifest.Kit {
         s.ahead = Vec3.directionFromRotation(0, sp.getYRot());
         bent(sp, sp.position().add(0, 0.9, 0));
         Forms.run(sp, Power.AETHR, 0, sp.position(), 1);
-        s.reactions++;
+        Manifest.react(sp, s);
     }
 
     private static void curve(ServerPlayer sp, State s) {
@@ -129,12 +129,14 @@ final class Aethr implements Manifest.Kit {
         return true;
     }
 
+    @Override public void marked(ServerPlayer sp, State s, int k, LivingEntity e) { if (k == 0) Pact.act(sp, Pact.AXIS, e); }
+
     /** A flecha que levou o eixo ou a massa chegou. */
     static void landed(ServerPlayer sp, Vec3 at, boolean axis, boolean heavy) {
         State s = Manifest.of(sp);
         if (s == null || s.power != Power.AETHR) return;
-        if (axis) { Forms.run(sp, Power.AETHR, 0, at, 1); s.reactions++; }
-        if (heavy) { Forms.run(sp, Power.AETHR, 1, at, 1); s.reactions++; }
+        if (axis) { Forms.run(sp, Power.AETHR, 0, at, 1); Manifest.react(sp, s); }
+        if (heavy) { Forms.run(sp, Power.AETHR, 1, at, 1); for (LivingEntity e : Spells.near(sp, at, 1)) { Pact.act(sp, Pact.WEIGHT, e); break; } Manifest.react(sp, s); }
     }
 
     @Override public void contact(ServerPlayer sp, State s, Vec3 at, LivingEntity e) {
@@ -144,12 +146,13 @@ final class Aethr implements Manifest.Kit {
             Manifest.close(sp, s, 0);
             bent(sp, at);
             Forms.run(sp, Power.AETHR, 0, at, 1);
-            s.reactions++;
+            Manifest.react(sp, s);
         }
         if (e == null || !fall(sp)) return; // a massa só cai em alguém
         if (arm.family() == Family.MARTELO || arm.family() == Family.MONTANTE) Bow.slowFor(sp, 14); // a volta do corpo paga a concentração
         Forms.run(sp, Power.AETHR, 1, e.position(), 1);
-        s.reactions++;
+        Pact.act(sp, Pact.WEIGHT, e);
+        Manifest.react(sp, s);
     }
 
     private static void part(ServerPlayer sp, net.minecraft.core.Holder<Attribute> at, double by) {
@@ -192,14 +195,14 @@ final class Aethr implements Manifest.Kit {
             for (LivingEntity e : Spells.along(sp, a, b, 0.5)) Spells.wound(sp, e, 5f, 12f, way, 0.1);
         }
         Forms.run(sp, Power.AETHR, 2, from, 1);
-        s.reactions++;
+        Manifest.react(sp, s);
     }
 
     /**
      * Onde o fio se parte entre os dois pontos (parede ou vão), ou null se a rota está livre. O caminho aceita degrau e beirada
      * baixa, porque o corpo só passa; o lugar da chegada tem a própria regra ({@link #stands}).
      */
-    private static Vec3 rupture(ServerPlayer sp, Vec3 a, Vec3 b) {
+    static Vec3 rupture(ServerPlayer sp, Vec3 a, Vec3 b) {
         int n = Math.max(1, (int) Math.ceil(a.distanceTo(b) / 0.35));
         for (int i = 1; i < n; i++) {
             Vec3 p = a.lerp(b, i / (double) n), off = p.subtract(a);
@@ -211,7 +214,7 @@ final class Aethr implements Manifest.Kit {
     }
 
     /** Na chegada: piso firme logo sob os pés, espaço para o corpo inteiro, dentro da sala e fora d'água. */
-    private static boolean stands(ServerPlayer sp, Vec3 to) {
+    static boolean stands(ServerPlayer sp, Vec3 to) {
         var box = sp.getBoundingBox().move(to.subtract(sp.position())).deflate(0.02);
         return Yard.within(sp, to, 0.3) && sp.level().noCollision(sp, box.move(0, 0.03, 0)) && !sp.level().containsAnyLiquid(box)
                 && !sp.level().noCollision(sp, box.inflate(-0.1, 0, -0.1).move(0, -0.25, 0)); // desceu um palmo e encostou: há chão

@@ -135,6 +135,9 @@ public final class Journey {
             case "arco" -> com.ohm.combat.Bow.key(sp, arg); // 0.10.4: 1 desceu, 0 subiu, 2 a guarda desfez
             case "aethr" -> com.ohm.combat.Manifest.press(sp, arg);
             case "manifestacao" -> com.ohm.combat.Manifest.choose(sp, arg);
+            case "elar_tecla" -> com.ohm.combat.Manifest.equip(sp, arg);
+            case "elar_conjunto" -> com.ohm.combat.Manifest.preset(sp, arg);
+            case "elar_eco" -> com.ohm.combat.Pact.choose(sp, arg);
             case "poder_provar" -> com.ohm.yard.Yard.tryPower(sp, arg);
             case "bancada" -> com.ohm.yard.Lab.ask(sp, arg);
             case "drink" -> Rest.drink(sp);

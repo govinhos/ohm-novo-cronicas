@@ -53,6 +53,8 @@ public final class OhmAttachments {
 
     /** 0.10.0: depósito de materiais, o que já foi recebido e a receita marcada (equip/Spoils, equip/Workshop). */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<CompoundTag>> WORKSHOP = tag("oficina");
+    /** 0.10.6: Manifestação, técnicas aprendidas, teclas e marcos (progress/Elar). */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<CompoundTag>> ELAR = tag("elar");
 
     private static DeferredHolder<AttachmentType<?>, AttachmentType<CompoundTag>> tag(String id) {
         return TYPES.register(id, () -> AttachmentType.builder(() -> new CompoundTag()).serialize(CompoundTag.CODEC).copyOnDeath().build());

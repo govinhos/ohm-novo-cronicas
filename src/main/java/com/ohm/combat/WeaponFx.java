@@ -58,7 +58,9 @@ public final class WeaponFx {
             THREAD = 32, // poder, a xyz, b xyz, ticks
             FRONT = 33,  // chão xyz, frente xyz, meia largura, ticks
             SOURCE = 34, // 0 calor, 1 água; lugar xyz; ticks
-            LAST = SOURCE;
+            TRAIL = 35,  // 0.10.6: poder, habilidade, fase, quem, lugar xyz, outro xyz, medida, ticks (TrailShapes)
+            PACT = 36,   // reação de grupo: qual, lugar xyz, frente xyz, ticks
+            LAST = PACT;
 
     private static final double RANGE = 48;
 

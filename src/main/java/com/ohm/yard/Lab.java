@@ -18,7 +18,7 @@ import net.minecraft.server.level.ServerPlayer;
  */
 public final class Lab {
     /** Interruptores (bits do pedido e do que a tela mostra). */
-    public static final int MANA = 1, VIGOR = 2, RESERVE = 4, COOL = 8, MODEL_B = 16, SIM = 32;
+    public static final int MANA = 1, VIGOR = 2, RESERVE = 4, COOL = 8, MODEL_B = 16, SIM = 32, SURGE = 64;
     /** Pedidos da tela: interruptor = bit; os demais somam a uma destas bases. */
     public static final int CLEAR = 100, CLEAR_ALL = 150, CAMPAIGN = 151, SAVE = 160, USE = 170;
 
@@ -47,6 +47,8 @@ public final class Lab {
     public static boolean mana(ServerPlayer sp) { return on(sp, MANA); }
     public static boolean vigor(ServerPlayer sp) { return on(sp, VIGOR); }
     public static boolean reserve(ServerPlayer sp) { return on(sp, RESERVE); }
+    /** Ímpeto sempre cheio para a suprema. */
+    public static boolean surge(ServerPlayer sp) { return on(sp, SURGE); }
     /** Sem recargas. */
     public static boolean swift(ServerPlayer sp) { return on(sp, COOL); }
     /** Modelo B: cajado e grimório pagam com vigor. Vale também na simulação, que existe para comparar os dois. */
@@ -67,7 +69,7 @@ public final class Lab {
     public static void ask(ServerPlayer sp, int arg) {
         Lab l = of(sp);
         if (l == null || !Arena.creator(sp)) { Journey.say(sp, 1, "", "ohm.lab.so_arena"); return; }
-        if (arg > 0 && arg <= SIM) {
+        if (arg > 0 && arg <= SURGE) {
             if (Integer.bitCount(arg) != 1) return;
             l.flags ^= arg;
             if (arg == SIM || arg == MODEL_B) l.dirty = sp.server.getTickCount(); // outra comparação: recomeça igual
@@ -119,5 +121,5 @@ public final class Lab {
     }
 
     /** O que está fora do normal, para o relatório e para a HUD: resultado assim não se compara. */
-    static int altered(ServerPlayer sp) { Lab l = of(sp); return l == null || (l.flags & SIM) != 0 ? 0 : l.flags & (MANA | VIGOR | RESERVE | COOL); }
+    static int altered(ServerPlayer sp) { Lab l = of(sp); return l == null || (l.flags & SIM) != 0 ? 0 : l.flags & (MANA | VIGOR | RESERVE | COOL | SURGE); }
 }

@@ -161,7 +161,7 @@ public final class Vigor {
         // Esquiva: no tick seguinte ao início, completa o que o Epic Fight não cobrou até 18.
         if (d && t - s.dodgeStart == 1 && s.dodgeBefore >= 0 && v >= 0) {
             float native_ = Math.max(0, s.dodgeBefore - v);
-            float cost = com.ohm.equip.Suits.dodgeCost(sp); // 0.10.0: a carga do traje move o custo em até 10%
+            float cost = com.ohm.equip.Suits.dodgeCost(sp) * OrunTrail.stride(sp); // 0.10.0: a carga do traje move o custo em até 10%
             if (native_ < cost) spend(sp, cost - native_); else if (native_ > cost) restore(sp, native_ - cost);
             v = EpicFightServer.stamina100(sp);
         }

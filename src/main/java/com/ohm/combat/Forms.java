@@ -44,6 +44,10 @@ public final class Forms {
         final double scale;
         /** Quantos toques feriram: a ação que erra custa mais (Tendão de Caça). */
         int hits;
+        /** Rente ao chão: o primeiro degrau alto para o golpe (Linha Rasante). */
+        boolean low;
+        /** Reação de grupo: fere, mas não deixa outra marca. */
+        boolean quiet;
         Cast(ServerPlayer sp, Power power, int k, Vec3 contact, Vec3 dir, double scale) {
             owner = sp.getUUID(); level = sp.serverLevel(); start = now(sp); arm = Arms.of(sp.getMainHandItem());
             this.power = power; this.k = k; this.contact = contact; this.dir = dir;
@@ -54,13 +58,15 @@ public final class Forms {
     private record Task(Cast cast, Beat beat, int at) {}
 
     private static final List<Task> tasks = new ArrayList<>();
-    private static boolean striking;
+    private static boolean striking, crowning;
 
     private Forms() {}
 
     private static int now(ServerPlayer sp) { return sp.server.getTickCount(); }
     /** Um golpe de poder está ferindo agora. */
     static boolean striking() { return striking; }
+    /** E é de uma suprema: os pulsos dela não rendem Ímpeto. */
+    static boolean crowning() { return crowning; }
 
     static Vec3 flat(Vec3 d) { Vec3 f = new Vec3(d.x, 0, d.z); return f.lengthSqr() < 1e-6 ? new Vec3(1, 0, 0) : f.normalize(); }
 
@@ -68,11 +74,22 @@ public final class Forms {
         Arms.Profile arm = Arms.of(sp.getMainHandItem());
         Cast c = new Cast(sp, p, k, contact, flat(Spells.dir(sp)), scale);
         if (arm == null) return c;
-        for (Beat b : Powers.beats(p, k, Powers.Grip.of(arm.family()))) {
+        queue(c, Powers.beats(p, k, arm));
+        return c;
+    }
+
+    /** Golpe de medidas próprias (reações de grupo, trajetos), com o corpo e as regras dos demais. */
+    static Cast run(ServerPlayer sp, Power p, int k, Vec3 contact, Vec3 dir, double scale, List<Beat> beats) {
+        Cast c = new Cast(sp, p, k, contact, flat(dir), scale);
+        queue(c, beats);
+        return c;
+    }
+
+    private static void queue(Cast c, List<Beat> beats) {
+        for (Beat b : beats) {
             if (tasks.size() >= LIMIT) break;
             tasks.add(new Task(c, b, c.start + b.delay()));
         }
-        return c;
     }
 
     static void cancel(ServerPlayer sp) { tasks.removeIf(t -> t.cast.owner.equals(sp.getUUID())); }
@@ -100,7 +117,7 @@ public final class Forms {
         Vec3 at = base.add(dir.scale(b.ahead()));
         double a = b.shape() == Powers.Shape.CHAIN ? b.a() : b.a() * c.scale, w = b.shape() == Powers.Shape.LINE || b.shape() == Powers.Shape.CROSS ? b.b() * c.scale : b.b();
         if (b.shape() == Powers.Shape.LINE) { // para na parede, na altura do peito
-            Vec3 up = at.add(0, 1, 0);
+            Vec3 up = at.add(0, c.low ? 0.35 : 1, 0);
             a = Math.max(0.6, Spells.wall(sp, up, up.add(dir.scale(a))).distanceTo(up));
         }
         if (b.shape() == Powers.Shape.CHAIN) { chain(sp, c, b, b.self() ? at.add(0, 1.1, 0) : c.contact); return; }
@@ -131,13 +148,18 @@ public final class Forms {
     }
 
     private static void hit(ServerPlayer sp, Cast c, Beat b, LivingEntity e, Vec3 at, Vec3 dir) {
+        boolean crown = c.k >= Powers.CROWN;
+        if (crown && !crowned(c, e)) return;
         c.hits++;
         boolean big = Spells.heavy(e);
         Vec3 out = e.position().subtract(at), way = b.act() == Act.PUSH && out.horizontalDistanceSqr() > 0.01 ? out : dir;
         striking = true;
-        try { Spells.wound(sp, e, b.damage(), b.posture() * (b.act() == Act.BREAK ? 1.3f : 1) + (big && b.act() != Act.NONE ? 3 : 0), way, b.act() == Act.PUSH ? 0.55 : 0.05); }
+        crowning = crown;
+        float part = !crown ? 1 : big && c.k == Powers.CROWN + 1 && c.power == Power.ORUN && c.hits > 1 ? 0.3f : 1; // Bosque: o chefe só sente inteiro o primeiro pulso
+        try { Spells.wound(sp, e, b.damage(), part * b.posture() * (b.act() == Act.BREAK ? 1.3f : 1) + (big && b.act() != Act.NONE ? 3 : 0), way, b.act() == Act.PUSH ? 0.55 : 0.05); }
         finally { striking = false; }
-        Manifest.marked(sp, c, e);
+        if (!c.quiet) Manifest.marked(sp, c, e);
+        crowning = false;
         if (b.act() == Act.HOOK) hook(sp, c, e, big);
         if (big) return;
         switch (b.act()) {
@@ -147,6 +169,16 @@ public final class Forms {
             case BREAK -> { if (e instanceof Poised p) p.interrupt(); }
             default -> { }
         }
+    }
+
+    /** Duas supremas ao mesmo tempo não se somam no mesmo alvo: vale a de quem chegou primeiro, por dois segundos. */
+    private static final java.util.Map<LivingEntity, Object[]> crowns = new java.util.WeakHashMap<>();
+    private static boolean crowned(Cast c, LivingEntity e) {
+        int n = c.level.getServer().getTickCount();
+        Object[] was = crowns.get(e);
+        if (was != null && !was[0].equals(c.owner) && n - (int) was[1] < 40) return false;
+        crowns.put(e, new Object[] {c.owner, n});
+        return true;
     }
 
     static void pull(LivingEntity e, Vec3 to, double k) {
@@ -202,6 +234,6 @@ public final class Forms {
 
     private static void sound(Cast c, Vec3 at, Beat b) {
         double wide = b.shape() == Powers.Shape.RING || b.shape() == Powers.Shape.ARC ? b.a() : b.shape() == Powers.Shape.LINE ? 2 : 1;
-        c.level.playSound(null, at.x, at.y, at.z, OhmSounds.extra(VOICE[c.power.ordinal()][c.k]), SoundSource.PLAYERS, 0.9f, (float) Math.max(0.75, 1.2 - 0.08 * wide));
+        c.level.playSound(null, at.x, at.y, at.z, OhmSounds.extra(VOICE[c.power.ordinal()][Powers.branch(c.k)]), SoundSource.PLAYERS, 0.9f, (float) Math.max(0.75, 1.2 - 0.08 * wide));
     }
 }

@@ -62,13 +62,36 @@ public final class Powers {
 
     /** Reserva própria das habilidades, volta por segundo e silêncio antes de voltar (Recursos.md). */
     public static final int RESERVE = 60, BACK = 4, QUIET = 40;
-    /** Custo, recarga e janela, por poder (na ordem de {@link Power}) e habilidade. */
-    private static final int[][] COST = {{0, 0, 0}, {10, 12, 22}, {8, 12, 20}, {9, 12, 22}},
-            COOL = {{0, 0, 0}, {100, 180, 440}, {120, 220, 480}, {120, 240, 480}},
-            WINDOW = {{0, 0, 0}, {80, 40, 100}, {120, 0, 120}, {100, 120, 140}};
+    /**
+     * Cada poder tem quinze habilidades em três ramos (0.10.6, orientação 028). O número {@code k} é estável: 0 a 2 fundamentos, 3 a 8
+     * laterais (duas por ramo), 9 a 11 domínios, 12 a 14 supremas. O save usa o nome ({@link #id}), nunca o número.
+     */
+    public static final int N = 15, SIDE = 3, MASTER = 9, CROWN = 12;
+    private static final String[][] IDS = {{},
+            {"desvio", "peso", "retorno", "finta", "rasante", "pluma", "prumo", "volta", "margem", "angulo", "contrapeso", "corte", "prismas", "firmamento", "constelacao"},
+            {"brasa", "seiva", "vapor", "fagulha", "tempera", "enxerto", "casca", "orvalho", "respiro", "rastro", "caminho", "valvula", "sol", "bosque", "mare"},
+            {"tendao", "memoria", "muda", "garra", "fibra", "escama", "breve", "feral", "pedra", "segundo", "resposta", "troca", "cacada", "bastiao", "ancestral"}};
+
+    /** Coluna da árvore (0 a 2). */
+    public static int branch(int k) { return k < SIDE ? k : k < MASTER ? (k - SIDE) / 2 : (k - MASTER) % 3; }
+    /** 0 fundamento, 1 lateral, 2 domínio, 3 suprema. */
+    public static int tier(int k) { return k < SIDE ? 0 : k < MASTER ? 1 : k < CROWN ? 2 : 3; }
+    /** Pontos que o nó custa. */
+    public static int price(int k) { return Math.min(2, tier(k)); }
+    /** Nome no save e nos marcos. */
+    public static String id(Power p, int k) { return p.id() + "." + IDS[p.ordinal()][k]; }
+    public static int byId(Power p, String id) { for (int k = 0; k < IDS[p.ordinal()].length; k++) if (id(p, k).equals(id)) return k; return -1; }
+
+    /** Custo na reserva (as supremas pagam com Ímpeto), recarga em segundos e janela em ticks, por poder e habilidade. */
+    private static final int[][] COST = {new int[N],
+            {10, 12, 22, 8, 12, 8, 12, 10, 14, 16, 16, 18, 0, 0, 0}, {8, 12, 20, 9, 12, 8, 14, 8, 12, 16, 16, 17, 0, 0, 0}, {9, 12, 22, 8, 11, 9, 12, 10, 12, 15, 16, 17, 0, 0, 0}},
+            COOL = {new int[N],
+            {5, 9, 22, 6, 8, 7, 9, 8, 12, 12, 13, 15, 90, 90, 100}, {6, 11, 24, 7, 10, 7, 13, 6, 10, 14, 14, 16, 90, 100, 95}, {6, 12, 24, 6, 8, 7, 11, 8, 10, 13, 14, 15, 85, 100, 100}},
+            WINDOW = {new int[N],
+            {80, 40, 100, 30, 100, 30, 40, 80, 80, 120, 60, 160, 140, 44, 120}, {120, 0, 120, 0, 120, 120, 80, 100, 0, 100, 120, 60, 160, 140, 100}, {100, 120, 140, 0, 40, 60, 0, 40, 60, 120, 80, 100, 140, 140, 180}};
 
     public static int cost(Power p, int k) { return COST[p.ordinal()][k]; }
-    public static int cool(Power p, int k) { return COOL[p.ordinal()][k]; }
+    public static int cool(Power p, int k) { return COOL[p.ordinal()][k] * 20; }
     public static int window(Power p, int k) { return WINDOW[p.ordinal()][k]; }
 
     private static final double PI = Math.PI;
@@ -78,7 +101,55 @@ public final class Powers {
         TABLE.computeIfAbsent(p, x -> List.of(new EnumMap<>(Grip.class), new EnumMap<>(Grip.class), new EnumMap<>(Grip.class))).get(k).put(g, List.of(beats));
     }
 
-    public static List<Beat> beats(Power p, int k, Grip g) { var t = TABLE.get(p); return t == null ? List.of() : t.get(k).getOrDefault(g, List.of()); }
+    private static List<Beat> table(Power p, int k, Grip g) { var t = TABLE.get(p); return t == null ? List.of() : t.get(k).getOrDefault(g, List.of()); }
+
+    /** Armas que dividem o jeito de outra, mas respondem ao fundamento com desenho próprio: nome da arma + poder + ramo. */
+    private static final Map<String, List<Beat>> OWN = new java.util.HashMap<>();
+    private static void own(Arms.Profile arm, Power p, int k, Beat... beats) { OWN.put(arm.id() + p.ordinal() + k, List.of(beats)); }
+
+    /** Golpe de uma técnica da árvore: tamanho e força; a arma dá o gesto ({@link #gesture}). */
+    private record Tech(double size, float damage, float posture, Act act, int delay, boolean self) {}
+    private static final Map<Integer, Tech> TECHS = new java.util.HashMap<>();
+    private static final Map<Integer, List<Beat>> FIXED = new java.util.HashMap<>();
+    private static void tech(Power p, int k, double size, double damage, double posture, Act act, int delay, boolean self) { TECHS.put(p.ordinal() * N + k, new Tech(size, (float) damage, (float) posture, act, delay, self)); }
+    private static void fixed(Power p, int k, Beat... beats) { FIXED.put(p.ordinal() * N + k, List.of(beats)); }
+
+    /** O caminho natural de cada arma até o alvo. */
+    private static Beat gesture(Grip g, Tech t) {
+        boolean me = t.self;
+        return switch (g) {
+            case ESPADA -> new Beat(Shape.CROSS, 3 * t.size, 1.2, t.damage, t.posture, t.act, t.delay, me, me ? 1.8 : 0);
+            case LANCA -> new Beat(Shape.LINE, 5.5 * t.size, 0.6, t.damage, t.posture, t.act, t.delay, true, 0);
+            case FOICE -> new Beat(Shape.ARC, 3.8 * t.size, 1.9, t.damage, t.posture, t.act, t.delay, true, 0);
+            case MARTELO -> new Beat(Shape.RING, 2.6 * t.size, 0, t.damage, t.posture, t.act, t.delay + 2, me, me ? 2 : 0);
+            case MANOPLA -> new Beat(Shape.PILLAR, 1.3 * t.size, 2, t.damage, t.posture, t.act, t.delay, me, me ? 1.5 : 0);
+            case ARCO -> me ? new Beat(Shape.LINE, 8 * t.size, 0.55, t.damage, t.posture, t.act, t.delay, true, 0) : new Beat(Shape.RING, 1.7 * t.size, 0, t.damage, t.posture, t.act, t.delay, false, 0);
+            case CAJADO -> me ? new Beat(Shape.LINE, 7 * t.size, 0.5, t.damage, t.posture, t.act, t.delay, true, 0) : new Beat(Shape.CHAIN, 5 * t.size, 2, t.damage * 0.7f, t.posture * 0.7f, t.act, t.delay, false, 0);
+            case GRIMORIO -> new Beat(Shape.RING, 2.2 * t.size, 0, t.damage, t.posture, t.act, t.delay, me, me ? 2.4 : 0);
+        };
+    }
+
+    /** O que a habilidade golpeia com esta arma. Vazio: ela age no corpo, no terreno ou na defesa, sem ferir por si. */
+    public static List<Beat> beats(Power p, int k, Arms.Profile arm) {
+        if (p == Power.NENHUMA || arm == null) return List.of();
+        Grip g = Grip.of(arm.family());
+        List<Beat> out;
+        if (k < SIDE) {
+            out = OWN.get(root(arm) + p.ordinal() + k);
+            if (out == null) out = table(p, k, g);
+        } else if (FIXED.containsKey(p.ordinal() * N + k)) return FIXED.get(p.ordinal() * N + k); // regra própria: supremas e trajetos
+        else {
+            Tech t = TECHS.get(p.ordinal() * N + k);
+            out = t == null ? List.of() : List.of(gesture(g, t));
+        }
+        return arm.colossal() ? out.stream().map(b -> new Beat(b.shape, b.a * 1.12, b.b, b.damage, b.posture, b.act, b.delay + 3, b.self, b.ahead)).toList() : out; // maior e mais tarde
+    }
+
+    /** Arma de origem: a de treino e a colossal seguem o gesto dela. A espada de treino é uma arma à parte. */
+    public static String root(Arms.Profile arm) {
+        if (arm == Arms.PRACTICE) return arm.id();
+        return arm.guide();
+    }
 
     static {
         // AETHR 1
@@ -162,6 +233,114 @@ public final class Powers {
         put(Power.NHAR, 2, Grip.ARCO, new Beat(Shape.CHAIN, 5, 1, 3f, 6f, Act.NONE, 2, false, 0));
         put(Power.NHAR, 2, Grip.CAJADO, new Beat(Shape.CROSS, 2.4, 1, 2.5f, 5f, Act.NONE, 2, false, 0));
         put(Power.NHAR, 2, Grip.GRIMORIO, new Beat(Shape.PILLAR, 1.2, 2, 2.5f, 5f, Act.NONE, 2, false, 0));
+    }
+
+    private static Beat line(double len, double wide, double dmg, double post, Act act, int delay) { return new Beat(Shape.LINE, len, wide, (float) dmg, (float) post, act, delay, true, 0); }
+    private static Beat ring(double r, double dmg, double post, Act act, int delay, boolean self, double ahead) { return new Beat(Shape.RING, r, 0, (float) dmg, (float) post, act, delay, self, ahead); }
+    private static Beat arc(double r, double half, double dmg, double post, Act act, int delay) { return new Beat(Shape.ARC, r, half, (float) dmg, (float) post, act, delay, true, 0); }
+    private static Beat cross(double len, double dmg, double post, Act act, int delay, boolean self, double ahead) { return new Beat(Shape.CROSS, len, 1.2, (float) dmg, (float) post, act, delay, self, ahead); }
+    private static Beat pillar(double r, double tall, double dmg, double post, Act act, int delay) { return new Beat(Shape.PILLAR, r, tall, (float) dmg, (float) post, act, delay, false, 0); }
+
+    static { // gestos próprios (Trilhas.md, tabelas por arma)
+        Power a = Power.AETHR, o = Power.ORUN, n = Power.NHAR;
+        // Espada de treino: pomo, contragolpe curto e distância de treino
+        own(Arms.PRACTICE, a, 0, line(2.4, 0.7, 2, 8, Act.BREAK, 3), cross(2.8, 3, 6, Act.NONE, 8, true, 1.6));
+        own(Arms.PRACTICE, a, 1, pillar(1, 2, 5, 16, Act.NONE, 2));
+        own(Arms.PRACTICE, a, 2, line(4, 0.6, 5, 10, Act.PUSH, 3));
+        own(Arms.PRACTICE, o, 0, arc(2.6, 0.9, 4, 8, Act.NONE, 2));
+        own(Arms.PRACTICE, o, 1, ring(2, 3, 12, Act.PIN, 4, true, 1.6));
+        own(Arms.PRACTICE, o, 2, arc(3.4, 1.2, 3, 12, Act.PUSH, 1));
+        own(Arms.PRACTICE, n, 0, line(4, 0.6, 4, 9, Act.NONE, 3));
+        own(Arms.PRACTICE, n, 1, arc(2.8, 0.9, 4, 14, Act.PUSH, 2));
+        own(Arms.PRACTICE, n, 2, pillar(1.1, 2, 3, 6, Act.NONE, 2));
+        // Dentes do Vau: duas lâminas, dois tempos
+        own(Arms.DENTES, a, 0, cross(2.4, 2.5, 5, Act.NONE, 3, true, 1.3), cross(2.4, 2.5, 5, Act.NONE, 7, true, 2.4));
+        own(Arms.DENTES, a, 1, pillar(1, 2, 3, 6, Act.PIN, 1), pillar(1, 3, 3, 8, Act.BREAK, 5));
+        own(Arms.DENTES, a, 2, line(5, 0.45, 6, 9, Act.NONE, 2));
+        own(Arms.DENTES, o, 0, pillar(1, 2, 2, 3, Act.NONE, 1), arc(2.6, 1.4, 3.5, 6, Act.NONE, 5));
+        own(Arms.DENTES, o, 1, ring(1.8, 3, 9, Act.PIN, 3, true, 1));
+        own(Arms.DENTES, o, 2, cross(2.4, 2.5, 5, Act.NONE, 1, false, 0), ring(2, 2.5, 5, Act.NONE, 6, true, 0));
+        own(Arms.DENTES, n, 0, line(4.5, 0.4, 2.5, 5, Act.NONE, 2), line(5.5, 0.4, 3, 6, Act.HOOK, 6));
+        own(Arms.DENTES, n, 1, arc(2.4, Math.PI, 4, 12, Act.NONE, 2));
+        own(Arms.DENTES, n, 2, cross(1.9, 1.4, 3, Act.NONE, 1, false, 0), cross(1.9, 1.4, 3, Act.NONE, 4, false, 0));
+        // Fio da Vigília: guarda que responde
+        own(Arms.VIGILIA, a, 0, arc(3.4, 0.8, 5, 12, Act.NONE, 4));
+        own(Arms.VIGILIA, a, 1, arc(3, 1.1, 5, 18, Act.BREAK, 1));
+        own(Arms.VIGILIA, a, 2, line(6, 0.55, 6, 14, Act.NONE, 4));
+        own(Arms.VIGILIA, o, 0, arc(3.2, 1.0, 5, 10, Act.NONE, 2));
+        own(Arms.VIGILIA, o, 1, ring(2.4, 3, 14, Act.PIN, 4, true, 0));
+        own(Arms.VIGILIA, o, 2, line(4.5, 1.6, 4, 10, Act.PUSH, 1));
+        own(Arms.VIGILIA, n, 0, line(5.5, 0.7, 5, 12, Act.NONE, 4));
+        own(Arms.VIGILIA, n, 1, arc(3.4, 1.2, 5, 18, Act.BREAK, 2));
+        own(Arms.VIGILIA, n, 2, arc(2.8, 1, 3, 8, Act.NONE, 2));
+        // Costela do Açude: comporta que abre para os lados
+        own(Arms.COSTELA, a, 0, new Beat(Shape.LINE, 5.5, 1.3, 6f, 14f, Act.NONE, 8, true, 0));
+        own(Arms.COSTELA, a, 1, new Beat(Shape.LINE, 4.5, 0.9, 7f, 22f, Act.BREAK, 1, true, 0));
+        own(Arms.COSTELA, a, 2, new Beat(Shape.LINE, 7, 1.1, 6f, 14f, Act.PUSH, 3, true, 0));
+        own(Arms.COSTELA, o, 0, new Beat(Shape.LINE, 5, 1, 6f, 10f, Act.NONE, 4, true, 0));
+        own(Arms.COSTELA, o, 1, new Beat(Shape.ARC, 5, 1.5, 4f, 14f, Act.PIN, 5, true, 0));
+        own(Arms.COSTELA, o, 2, ring(2, 3, 8, Act.PUSH, 1, false, 0), new Beat(Shape.ARC, 4.6, 1.3, 4f, 10f, Act.PUSH, 6, true, 0));
+        own(Arms.COSTELA, n, 0, new Beat(Shape.LINE, 6, 1.1, 6f, 14f, Act.NONE, 9, true, 0));
+        own(Arms.COSTELA, n, 1, new Beat(Shape.ARC, 3.8, 1.1, 5f, 24f, Act.PUSH, 2, true, 0));
+        own(Arms.COSTELA, n, 2, new Beat(Shape.LINE, 3.6, 1, 3.5f, 9f, Act.NONE, 3, true, 0));
+        // Horizonte Partido: ida e volta, uma marca só
+        own(Arms.HORIZONTE, a, 0, new Beat(Shape.LINE, 5.5, 0.6, 3f, 5f, Act.NONE, 3, true, 0), new Beat(Shape.LINE, 5.5, 0.6, 3f, 6f, Act.PULL, 12, true, 0));
+        own(Arms.HORIZONTE, a, 1, arc(4, 0.9, 6, 16, Act.PULL, 7));
+        own(Arms.HORIZONTE, a, 2, arc(4, 1.6, 6, 11, Act.NONE, 4));
+        own(Arms.HORIZONTE, o, 0, arc(4.4, 1, 5, 8, Act.NONE, 2));
+        own(Arms.HORIZONTE, o, 1, new Beat(Shape.ARC, 5, 0.8, 4f, 12f, Act.PIN, 4, true, 0));
+        own(Arms.HORIZONTE, o, 2, new Beat(Shape.LINE, 5, 0.8, 5f, 9f, Act.PULL, 7, true, 0));
+        own(Arms.HORIZONTE, n, 0, new Beat(Shape.LINE, 6.5, 0.5, 5f, 9f, Act.NONE, 4, true, 0));
+        own(Arms.HORIZONTE, n, 1, arc(3.4, 2.2, 4, 13, Act.NONE, 2));
+        own(Arms.HORIZONTE, n, 2, cross(2.4, 3, 6, Act.NONE, 6, false, 0));
+        // Farol Submerso: o ponto onde o feixe acaba
+        own(Arms.FAROL, a, 0, line(5, 0.5, 2.5, 5, Act.NONE, 4), pillar(1.3, 3, 3, 8, Act.NONE, 8));
+        own(Arms.FAROL, a, 1, pillar(1.1, 4, 6, 15, Act.BREAK, 2));
+        own(Arms.FAROL, a, 2, line(9, 0.45, 6, 11, Act.NONE, 3));
+        own(Arms.FAROL, o, 0, pillar(1.6, 3, 5, 9, Act.NONE, 4));
+        own(Arms.FAROL, o, 1, new Beat(Shape.RING, 2.2, 0, 4f, 13f, Act.PIN, 5, true, 5));
+        own(Arms.FAROL, o, 2, line(7, 0.4, 5, 10, Act.BREAK, 1));
+        own(Arms.FAROL, n, 0, line(8, 0.5, 5, 9, Act.NONE, 5));
+        own(Arms.FAROL, n, 1, line(4.5, 0.8, 4, 14, Act.PUSH, 2));
+        own(Arms.FAROL, n, 2, pillar(1.1, 2, 2.5, 6, Act.NONE, 3));
+        // Foco da Lanterna: protege o lado de trás
+        own(Arms.SINO, a, 0, ring(1.8, 2.5, 6, Act.PUSH, 2, false, 0));
+        own(Arms.SINO, a, 1, ring(2.4, 3, 12, Act.PIN, 1, false, 0));
+        own(Arms.SINO, a, 2, ring(2.8, 3, 10, Act.PUSH, 2, true, 0));
+        own(Arms.SINO, o, 0, new Beat(Shape.ZONE, 1.8, 40, 1.2f, 2f, Act.NONE, 1, false, 0));
+        own(Arms.SINO, o, 1, ring(3, 2, 10, Act.PIN, 4, true, 0));
+        own(Arms.SINO, o, 2, arc(4, 1.2, 3, 10, Act.PUSH, 1));
+        own(Arms.SINO, n, 0, arc(5, 0.6, 3, 9, Act.PUSH, 2));
+        own(Arms.SINO, n, 1, ring(2.6, 2, 14, Act.PUSH, 1, true, 0));
+        own(Arms.SINO, n, 2, arc(3, 1.2, 2, 7, Act.PUSH, 2));
+
+        fixed(a, 4, line(5, 0.55, 6, 12, Act.BREAK, 3));                 // Linha Rasante: o mesmo risco com qualquer arma
+        fixed(a, 6, ring(2.8, 2, 14, Act.PUSH, 2, true, 0));             // Prumo, quando segura um golpe
+        fixed(a, 11, pillar(1.1, 2, 5, 22, Act.PIN, 1));                 // Linha de Corte, onde o fio foi cruzado
+        fixed(o, 3, ring(1.4, 3, 4, Act.NONE, 8, false, 0));             // Fagulha Errante, ao pousar
+        fixed(o, 9, line(6, 0.8, 4, 8, Act.NONE, 2));                    // Rastro de Forja, ao ser riscado
+        fixed(o, 11, arc(5.5, 0.55, 7, 20, Act.BREAK, 1));               // Válvula com os três anéis
+        tech(a, 5, 1, 5, 12, Act.NONE, 1, true);        // Passo de Pluma, no pouso
+        tech(a, 7, 0.9, 4, 8, Act.NONE, 1, false);      // Passo de Volta
+        tech(a, 9, 0.9, 5, 9, Act.NONE, 2, false);      // Ângulo Cego, na segunda mira
+        tech(a, 10, 1.1, 6, 28, Act.BREAK, 1, false);   // Contrapeso
+        tech(o, 4, 1, 3, 14, Act.PUSH, 1, false);       // Têmpera, contra quem bateu
+        tech(o, 5, 0.8, 3, 10, Act.PIN, 4, false);      // Enxerto
+        tech(n, 4, 1.05, 5, 22, Act.BREAK, 1, false);   // Fibra Tensa solta no pulso
+        tech(n, 7, 0.9, 4, 7, Act.NONE, 1, false);      // Passo Feral
+        tech(n, 9, 1.1, 6, 12, Act.NONE, 3, false);     // Segundo Pulso
+        tech(n, 10, 1, 4, 24, Act.BREAK, 1, false);     // Pele de Retorno
+        tech(n, 11, 1, 4, 14, Act.NONE, 1, false);      // Troca de Pele
+
+        fixed(a, 12, pillar(1.6, 3, 5, 9, Act.NONE, 3));                                                    // por ataque desviado
+        fixed(a, 13, ring(4, 10, 36, Act.PIN, 40, false, 0));
+        fixed(a, 14, cross(3.6, 7, 14, Act.NONE, 2, false, 0));                                            // corte que cada volta deixa
+        fixed(o, 12, ring(2.6, 7, 14, Act.NONE, 2, false, 0));                                              // por impacto
+        fixed(o, 13, ring(2.6, 5, 26, Act.PUSH, 12, true, 3), ring(2.6, 5, 26, Act.PUSH, 58, true, 6), ring(2.6, 5, 26, Act.PUSH, 104, true, 9));
+        fixed(o, 14, new Beat(Shape.LINE, 10, 2.6, 9f, 10f, Act.PUSH, 14, true, 0), new Beat(Shape.LINE, 10, 2.6, 3f, 32f, Act.PULL, 58, true, 0));
+        fixed(n, 12, cross(2.8, 6, 10, Act.NONE, 2, false, 0));                                            // por acerto na presa
+        fixed(n, 13, arc(3.2, 1.0, 3, 16, Act.PUSH, 2));                                                   // por contato absorvido
+        fixed(n, 14, cross(3.2, 5, 10, Act.NONE, 2, false, 0));
     }
 
     private Powers() {}
