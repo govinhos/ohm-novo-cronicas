@@ -103,6 +103,7 @@ public final class OhmHud {
         LanternHud.render(g, font, p, w, h, calm, box[0], box[1], pt);
         enemy(g, font, mc, p, w);
         if (!quiet && !com.ohm.client.ClientGuild.inYard()) LessonHud.render(g, font, p, w, h, pt);
+        if (mc.screen == null) com.ohm.client.yard.EffectsScreen.panel(g, font, w, h);
     }
 
     /** Barra ornamentada: moldura escura com fio dourado, rastro claro do dano e pontas em losango. */

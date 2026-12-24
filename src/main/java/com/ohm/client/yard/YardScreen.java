@@ -178,10 +178,10 @@ public final class YardScreen extends Folio {
         plate(lx, lines + row, bw, row - 2, "ohm.lab.arsenal", () -> go(3));
         plate(lx + bw + 4, lines + row, bw, row - 2, "ohm.lab.maestrias", () -> tree(false)).active = in;
         plate(lx, lines + 2 * row, bw, row - 2, "ohm.arena.criatura." + setup.creature().id(), () -> go(2));
-        boolean photon = com.ohm.client.vfx.Vfx.on();
-        Plate vfx = plate(lx + bw + 4, lines + 2 * row, bw, row - 2, photon ? "ohm.efeitos." + com.ohm.client.Graphics.VFX[com.ohm.client.Graphics.vfx()] : "ohm.efeitos.sem", () -> { com.ohm.client.Graphics.setVfx(com.ohm.client.Graphics.vfx() + 1); rebuildWidgets(); });
-        vfx.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable(photon ? "ohm.efeitos.desc" : "ohm.efeitos.sem.desc")));
-        vfx.active = photon;
+        boolean photon = com.ohm.client.vfx.Vfx.installed();
+        var shown = com.ohm.client.vfx.Vfx.look();
+        Plate vfx = plate(lx + bw + 4, lines + 2 * row, bw, row - 2, !photon ? "ohm.efeitos.sem" : shown == com.ohm.client.vfx.Vfx.Look.NORMAL ? "ohm.efeitos.abrir" : "ohm.efeitos.abrir." + shown.id(), () -> minecraft.setScreen(new EffectsScreen(this)));
+        vfx.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable(photon ? "ohm.efeitos.abrir.desc" : "ohm.efeitos.sem.desc")));
         // Recursos: três controles que não dependem um do outro, e o modelo em comparação.
         String[] names = {"mana", "vigor", "reserva", "recarga"};
         int rw5 = (full - 76 - 16) / 5;
