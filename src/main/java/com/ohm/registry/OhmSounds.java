@@ -95,7 +95,7 @@ public final class OhmSounds {
     public static SoundEvent swing(String preset) { return arm("golpe_", preset); }
     public static SoundEvent impact(String preset) { return arm("impacto_", preset); }
     private static SoundEvent arm(String kind, String preset) {
-        String id = preset.substring(preset.indexOf(':') + 1);
+        String id = switch (preset.substring(preset.indexOf(':') + 1)) { case "malho_treino" -> "martelo_pratica"; case "foice_alta_treino" -> "foice_treino"; case String s -> s; }; // as grandes de treino são da mesma matéria
         return ARMS.getOrDefault(kind + id, ARMS.get(kind + "espada_viagem")).get();
     }
 

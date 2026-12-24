@@ -24,6 +24,7 @@ import java.util.UUID;
 /**
  * Contragolpe (0.9.0), a técnica da espada de treino: ferro sem inscrição, então o G é só corpo. Custa vigor, não lê nem
  * gasta cargas. Logo depois de um aparo, ou contra quem já começou o golpe, o pomo abre a guarda do alvo (0.10.1).
+ * Desde a 0.10.8 é também uma maestria de espada: com ela, qualquer espada responde assim a um aparo ({@link #answers}).
  */
 @EventBusSubscriber(modid = OhmMod.MOD_ID)
 public final class Counter {
@@ -40,6 +41,13 @@ public final class Counter {
 
     /** Esquece a recarga ({@link Fresh}). Verdadeiro se havia alguma guardada. */
     static boolean fresh(ServerPlayer sp) { return lastUse.remove(sp.getUUID()) != null; }
+
+    /** Espada na mão, maestria ligada e um aparo há instantes: um toque no G vira Contragolpe. Segurar continua sendo a forma da arma. */
+    static boolean answers(ServerPlayer sp, Arms.Profile arm) {
+        Long at = parries.get(sp.getUUID());
+        long now = sp.level().getGameTime();
+        return at != null && now >= at && now - at <= AFTER_PARRY && arm.family() == com.ohm.progress.Family.ESPADA && arm.art() != Arms.Art.CONTRAGOLPE && com.ohm.progress.Progress.has(sp, com.ohm.progress.Node.ESPADA_CONTRA);
+    }
 
     static void parried(ServerPlayer sp) { parries.put(sp.getUUID(), sp.level().getGameTime()); }
 
@@ -61,13 +69,15 @@ public final class Counter {
         sp.level().playSound(null, sp.blockPosition(), SoundEvents.ARMOR_EQUIP_IRON.value(), SoundSource.PLAYERS, 0.8f, 1.3f);
     }
 
+    private static boolean sword(ServerPlayer sp) { Arms.Profile a = Arms.of(sp.getMainHandItem()); return a != null && a.family() == com.ohm.progress.Family.ESPADA; }
+
     @SubscribeEvent
     public static void tick(PlayerTickEvent.Post event) {
         if (pending.isEmpty() || !(event.getEntity() instanceof ServerPlayer sp)) return;
         Long start = pending.get(sp.getUUID());
         if (start == null) return;
         long t = sp.level().getGameTime() - start;
-        if (t < 0 || t > WINDUP + RECOVER || !sp.isAlive() || t <= WINDUP && Arms.holding(sp, Arms.Art.CONTRAGOLPE) == null) {
+        if (t < 0 || t > WINDUP + RECOVER || !sp.isAlive() || t <= WINDUP && !sword(sp)) {
             pending.remove(sp.getUUID());
             return;
         }

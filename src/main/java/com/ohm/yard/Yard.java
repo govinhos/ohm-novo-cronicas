@@ -249,7 +249,7 @@ public final class Yard {
         if (in(sp) && Arena.creator(sp) && session(sp).spec.mode == Mode.ARENA) { adopt(sp, n); return; }
         if (!in(sp) && !City.nearYard(sp)) { Journey.say(sp, 1, "", "ohm.patio.longe"); return; }
         // Nó que depende da defesa certa se experimenta contra o golpe; os outros, no boneco.
-        boolean needsFoe = n == Node.ESPADA_REPLICA || n == Node.ESPADA_VOLTA || n == Node.ESPADA_RETORNO || n == Node.LANCA_CONTRA || n == Node.LANCA_ROTA || n == Node.LANCA_PASSO;
+        boolean needsFoe = n == Node.ESPADA_REPLICA || n == Node.ESPADA_CONTRA || n == Node.ESPADA_VOLTA || n == Node.ESPADA_RETORNO || n == Node.LANCA_CONTRA || n == Node.LANCA_ROTA || n == Node.LANCA_PASSO;
         start(sp, new Spec(n.tree == Node.Tree.FOCO ? Mode.SURVIVE : needsFoe ? Mode.BLUE : Mode.DUMMY, 0, 1, 0, true, false), n); // o Abrigo só segura golpe comum
     }
 

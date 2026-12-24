@@ -35,6 +35,8 @@ record WeaponLook(Kind kind, int core, int edge, int dust, double root, double t
             case "lua_cobre" -> new WeaponLook(Kind.COBRE, 0xC98560, 0xF4C8A0, 0x7F4A34, 1.1, 1.75, 8, false);
             case "punhos_fundidor" -> new WeaponLook(Kind.REBITE, 0xD8A070, 0xFFE2B8, 0x7C5238, 0.0, 0.42, 5, false);
             case "adagas_treino" -> new WeaponLook(Kind.PAR, STRAW, 0xEADCB8, ROPE, 0.3, 0.8, 4, true);
+            case "malho_treino" -> new WeaponLook(Kind.PEDRA, ROPE, STRAW, 0x7A6A54, 1.0, 1.85, 11, true);
+            case "foice_alta_treino" -> new WeaponLook(Kind.COBRE, IRON, STRAW, ROPE, 0.9, 1.7, 11, true);
             case "martelo_pratica" -> new WeaponLook(Kind.PEDRA, ROPE, STRAW, 0x7A6A54, 1.05, 1.9, 7, true);
             case "montante_treino" -> new WeaponLook(Kind.LAJE, IRON, STRAW, 0x7C766C, 0.75, 2.0, 7, true);
             case "lamina_treino" -> new WeaponLook(Kind.HORIZONTE, STRAW, 0xF2E4C2, ROPE, 0.75, 1.7, 7, true);

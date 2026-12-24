@@ -39,7 +39,9 @@ public enum Node {
     GRIMORIO_BASE(Tree.GRIMORIO, "grimorio.base", 1, 0), GRIMORIO_A(Tree.GRIMORIO, "grimorio.rapida", 0, 1, GRIMORIO_BASE), GRIMORIO_B(Tree.GRIMORIO, "grimorio.margem", 2, 1, GRIMORIO_BASE), GRIMORIO_FIM(Tree.GRIMORIO, "grimorio.rodape", 1, 2, GRIMORIO_A, GRIMORIO_B),
     FOCO_BASE(Tree.FOCO, "foco.base", 1, 0), FOCO_A(Tree.FOCO, "foco.amplo", 0, 1, FOCO_BASE), FOCO_B(Tree.FOCO, "foco.um", 2, 1, FOCO_BASE), FOCO_FIM(Tree.FOCO, "foco.longo", 1, 2, FOCO_A, FOCO_B),
     // 0.10.4: posições 57 a 60. Restam três no long; antes da próxima família, passe o save para nomes.
-    ARCO_BASE(Tree.ARCO, "arco.base", 1, 0), ARCO_A(Tree.ARCO, "arco.passo", 0, 1, ARCO_BASE), ARCO_B(Tree.ARCO, "arco.prego", 2, 1, ARCO_BASE), ARCO_FIM(Tree.ARCO, "arco.pena", 1, 2, ARCO_A, ARCO_B);
+    ARCO_BASE(Tree.ARCO, "arco.base", 1, 0), ARCO_A(Tree.ARCO, "arco.passo", 0, 1, ARCO_BASE), ARCO_B(Tree.ARCO, "arco.prego", 2, 1, ARCO_BASE), ARCO_FIM(Tree.ARCO, "arco.pena", 1, 2, ARCO_A, ARCO_B),
+    // 0.10.8: posição 61, a técnica da antiga espada de treino. Restam duas.
+    ESPADA_CONTRA(Tree.ESPADA, "espada.contra", 1, 1, ESPADA_BASE);
 
     public enum Tree {
         ESPADA(Family.ESPADA), LANCA(Family.LANCA), VIAJANTE(null),

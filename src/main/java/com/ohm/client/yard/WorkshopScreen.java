@@ -34,7 +34,7 @@ public final class WorkshopScreen extends Folio {
     private static boolean trial() { return state.getBoolean("teste"); }
     private static Fittings.Fit fit() { for (Fittings.Fit f : Fittings.Fit.values()) if (f.id.equals(pick)) return f; return null; }
     private static Workshop.Craft craft() { for (Workshop.Craft c : Workshop.CRAFTS) if (c.id().equals(pick)) return c; return null; }
-    private static List<Fittings.Part> cost() { return fit() != null ? fit().cost : craft() != null ? craft().cost() : Workshop.REDO_COST; }
+    private static List<Fittings.Part> cost() { return pick.equals(Workshop.CONVERT) ? List.of() : fit() != null ? fit().cost : craft() != null ? craft().cost() : Workshop.REDO_COST; }
 
     private int have(Fittings.Part p) {
         return minecraft.player.getInventory().countItem(p.item().get()) + state.getCompound("deposito").getInt(BuiltInRegistries.ITEM.getKey(p.item().get()).toString());
@@ -44,11 +44,13 @@ public final class WorkshopScreen extends Folio {
     protected void init() {
         super.init();
         if (trial() && fit() == null) pick = Fittings.Fit.SERRILHA.id; // na Arena só há encaixes
+        if (pick.equals(Workshop.CONVERT) && com.ohm.equip.Retired.offer(minecraft.player.getMainHandItem()) == null) pick = Fittings.Fit.SERRILHA.id; // já convertida, ou outra arma na mão
         int lw = 138, y = top + 32;
         for (Fittings.Fit f : Fittings.Fit.values()) { entry(f.id, f.key(), y, lw); y += 18; }
         if (!trial()) {
             for (Workshop.Craft c : Workshop.CRAFTS) { entry(c.id(), c.key(), y, lw); y += 18; }
             entry(Workshop.REDO, "ohm.oficina.recuperar_sola", y, lw);
+            if (com.ohm.equip.Retired.offer(minecraft.player.getMainHandItem()) != null) entry(Workshop.CONVERT, "ohm.oficina.converter", y + 18, lw);
         }
         boolean suit = fit() == Fittings.Fit.OMBREIRA;
         foot(0, 4, sure.equals(pick) ? "ohm.oficina.confirmar" : "ohm.oficina.montar", () -> twice(pick, 0));
@@ -92,6 +94,11 @@ public final class WorkshopScreen extends Folio {
                 y = para(g, Component.translatable("ohm.traje.esquiva", String.format("%.1f", after), String.format("%.1f", before)), x, y, tw, after > before ? CORAL : MUTED) + 6;
             }
         } else y = para(g, Component.translatable("ohm.oficina.nota." + pick), x, y, tw, INK) + 6;
+        var bigger = pick.equals(Workshop.CONVERT) ? com.ohm.equip.Retired.offer(minecraft.player.getMainHandItem()) : null;
+        if (pick.equals(Workshop.CONVERT)) {
+            if (bigger != null) { g.renderItem(new ItemStack(bigger.item().get()), x, y); g.drawString(font, new ItemStack(bigger.item().get()).getHoverName(), x + 20, y + 4, JADE, false); }
+            return;
+        }
         g.drawString(font, Component.translatable("ohm.oficina.custo"), x, y, GOLD, false);
         y += 12;
         for (Fittings.Part p : cost()) {

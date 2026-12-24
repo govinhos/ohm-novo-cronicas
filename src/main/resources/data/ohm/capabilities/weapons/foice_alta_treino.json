@@ -1,0 +1,23 @@
+{
+  "type": "ohm:foice_alta_treino",
+  "attributes": {
+    "common": {
+      "armor_negation": 0.0,
+      "impact": 1.0,
+      "max_strikes": 4
+    }
+  },
+  "collider": {
+    "number": 3,
+    "size": [
+      0.35,
+      1.05,
+      0.56
+    ],
+    "center": [
+      0.0,
+      0.0,
+      -1.08
+    ]
+  }
+}

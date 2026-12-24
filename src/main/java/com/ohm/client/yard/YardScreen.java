@@ -341,7 +341,9 @@ public final class YardScreen extends Folio {
             int k = i;
             ItemStack s = arms.get(i);
             Plate p = plate(left + 8, y, lw, row - 1, "", () -> pick(k)).left().chosen(Arsenal.same(minecraft.player.getMainHandItem(), s));
-            p.setMessage(s.getHoverName());
+            boolean lance = com.ohm.combat.Arms.LANCE.is(s), mine = lance && com.ohm.combat.Arms.LANCE.is(minecraft.player.getMainHandItem());
+            p.setMessage(mine ? minecraft.player.getMainHandItem().getHoverName() : s.getHoverName());
+            if (lance) p.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable(mine ? "ohm.arsenal.ponta" : "ohm.arsenal.ponta.antes")));
             y += row;
         }
         suitX = left + 8 + lw + 6;

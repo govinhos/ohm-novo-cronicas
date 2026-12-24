@@ -1,0 +1,8 @@
+{
+  "parent": "ohm:item/decima_batida_colossal",
+  "gui_light": "front",
+  "textures": {
+    "0": "ohm:item/malho_treino_3d",
+    "particle": "ohm:item/malho_treino_3d"
+  }
+}

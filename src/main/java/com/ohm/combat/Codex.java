@@ -71,7 +71,7 @@ public final class Codex {
     }
 
     /** Depende de defender: experimenta-se contra quem ataca. */
-    public static boolean needsFoe(Node n) { return n == Node.ESPADA_REPLICA || n == Node.ESPADA_VOLTA || n == Node.ESPADA_RETORNO || n == Node.LANCA_CONTRA || n == Node.LANCA_ROTA || n == Node.LANCA_PASSO || n.tree == Node.Tree.FOCO; }
+    public static boolean needsFoe(Node n) { return n == Node.ESPADA_REPLICA || n == Node.ESPADA_CONTRA || n == Node.ESPADA_VOLTA || n == Node.ESPADA_RETORNO || n == Node.LANCA_CONTRA || n == Node.LANCA_ROTA || n == Node.LANCA_PASSO || n.tree == Node.Tree.FOCO; }
     public static boolean needsFoe(Entry e) {
         if (e.node != null) return needsFoe(e.node);
         if (e.kind == Kind.GRUPO) return e.power == Power.NHAR && opener(e.k) != 2;

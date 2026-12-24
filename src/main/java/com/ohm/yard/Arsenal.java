@@ -38,18 +38,14 @@ public final class Arsenal {
 
     private Arsenal() {}
 
-    /** Pilhas novas, sem uso. A lança entra duas vezes: com a ponta de ferro e como arma de treino. */
+    /** Pilhas novas, sem uso, uma por arma. A lança vem com a ponta de ferro; pedir de novo troca a ponta. */
     public static List<ItemStack> weapons() {
         List<ItemStack> l = new ArrayList<>();
         for (var e : OhmItems.ITEMS.getEntries()) {
             ItemStack s = new ItemStack(e.get());
             Arms.Profile a = Arms.of(s);
-            if (!Loadout.weapon(s) || a != null && Arms.RETIRED.containsKey(a)) continue; // das duas escalas fica a grande
-            if (Arms.LANCE.is(s)) {
-                ItemStack tipped = s.copy();
-                LancaPatrulha.fitTip(tipped);
-                l.add(tipped);
-            }
+            if (!Loadout.weapon(s) || a != null && !Arms.PLAYABLE.contains(a)) continue; // das duas escalas fica a grande
+            if (Arms.LANCE.is(s)) LancaPatrulha.fitTip(s);
             l.add(s);
         }
         return l;
@@ -69,8 +65,8 @@ public final class Arsenal {
 
     private static EquipmentSlot slot(ItemStack s) { return ((ArmorItem) s.getItem()).getEquipmentSlot(); }
 
-    /** A mesma arma, com a mesma ponta. */
-    public static boolean same(ItemStack a, ItemStack b) { return ItemStack.isSameItem(a, b) && LancaPatrulha.tipped(a) == LancaPatrulha.tipped(b); }
+    /** A mesma arma, com qualquer ponta. */
+    public static boolean same(ItemStack a, ItemStack b) { return ItemStack.isSameItem(a, b); }
 
     public static boolean worn(net.minecraft.world.entity.LivingEntity e, ItemStack piece) { return e.getItemBySlot(slot(piece)).is(piece.getItem()); }
 
@@ -85,7 +81,11 @@ public final class Arsenal {
         }
         List<ItemStack> arms = weapons();
         List<Suit> suits = suits();
-        if (code >= 0 && code < arms.size() && code < PIECE) { hold(sp, arms.get(code)); Yard.chose(sp); }
+        if (code >= 0 && code < arms.size() && code < PIECE) {
+            if (Arms.LANCE.is(arms.get(code)) && Arms.LANCE.is(sp.getMainHandItem()) && !Arms.scripted(sp)) LancaPatrulha.flipTip(sp.getMainHandItem()); // já na mão: troca a ponta
+            else hold(sp, arms.get(code));
+            Yard.chose(sp);
+        }
         else if (code >= PIECE && code < SUIT) {
             int s = (code - PIECE) / 8, p = (code - PIECE) % 8;
             if (s >= suits.size() || p >= suits.get(s).pieces.size()) return;

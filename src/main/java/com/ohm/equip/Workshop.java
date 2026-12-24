@@ -50,6 +50,8 @@ public final class Workshop {
             new Craft("sola_abafada", OhmItems.SOLA_ABAFADA, List.of(Fittings.part(OhmItems.FLINT_PLATE, 2), Fittings.part(OhmItems.VIBRATIONAL_MEMBRANE, 1))),
             new Craft("isca_sonora", OhmItems.ISCA_SONORA, List.of(Fittings.part(OhmItems.VIBRATIONAL_MEMBRANE, 1))));
     public static final String REDO = "recuperar_sola";
+    /** 0.10.8: martelo ou foice de treino antigos viram a versão grande, também de treino. Sem custo e sem perder nada. */
+    public static final String CONVERT = "converter";
     public static final List<Fittings.Part> REDO_COST = List.of(Fittings.part(OhmItems.FLINT_PLATE, 1));
 
     private static final Map<UUID, BlockPos> bench = new HashMap<>();
@@ -96,6 +98,7 @@ public final class Workshop {
             case "tirar" -> undo(sp, target(sp, arg == 1), trial);
             case "retirar" -> { if (!trial) Spoils.withdraw(sp); yield null; }
             case REDO -> trial ? null : redo(sp);
+            case CONVERT -> Retired.convert(sp) ? null : "ohm.oficina.nao_serve";
             default -> make(sp, what, trial);
         };
         if (no != null) Journey.say(sp, 1, "", no);

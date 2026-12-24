@@ -30,7 +30,7 @@ public final class Elar {
     public static int pack(Power p, int slot, int k) { return 2 << 28 | k << 8 | p.ordinal() << 4 | slot; }
     public static boolean valid(int arg) { return arg >>> 28 == 2; }
 
-    /** O que dá ponto. Q06 a Q10 e as quatro provas de domínio ainda não existem como missão: cada uma chamará {@link #grant}. */
+    /** O que dá ponto. Q06 a Q10 e as quatro provas de domínio ainda não existem como missão: quem paga é {@link com.ohm.campaign.Chapter#complete}. */
     public enum Marco {
         Q06(2), Q07(1), Q08(1), Q09(1), Q10(1), PASSAGEM(1), FAMILIAS(1), RESPOSTA(1), REACAO(1);
         final int points;

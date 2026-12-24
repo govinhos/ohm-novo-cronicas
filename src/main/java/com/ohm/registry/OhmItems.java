@@ -85,6 +85,10 @@ public final class OhmItems {
     public static final DeferredItem<Item> COSTELA_COLOSSAL = arm("costela_acude_colossal", () -> com.ohm.combat.Arms.COSTELA_COLOSSAL);
     public static final DeferredItem<Item> LUA_COLOSSAL = arm("lua_cobre_colossal", () -> com.ohm.combat.Arms.LUA_COLOSSAL);
 
+    /** 0.10.8: as armas grandes de treino, em que a oficina converte o martelo e a foice antigos. */
+    public static final DeferredItem<Item> MALHO_TREINO = arm("malho_treino", () -> com.ohm.combat.Arms.MALHO);
+    public static final DeferredItem<Item> FOICE_ALTA_TREINO = arm("foice_alta_treino", () -> com.ohm.combat.Arms.FOICE_ALTA);
+
     private static DeferredItem<Item> arm(String id, java.util.function.Supplier<com.ohm.combat.Arms.Profile> profile) {
         return ITEMS.register(id, () -> new com.ohm.item.ArmaOhm(weapon(profile.get())));
     }

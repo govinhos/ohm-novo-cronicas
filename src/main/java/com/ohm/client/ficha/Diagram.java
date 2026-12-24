@@ -68,6 +68,7 @@ final class Diagram {
         put("espada.talho", 4, 2.2, 6, 3, 9, List.of(line(1.2, -1.1, 2.7, 0.7, false), line(1.2, 1.1, 2.7, -0.7, true), line(1.2, 1.3, 2.7, -0.5, true)), m("vigor3", to(cut.get(2), cut.get(2) - Arts.TALHO_LESS)), m("dano", part(Arts.TALHO_HURT - 1)));
         put("espada.replica", 4, 2.2, 1, Arts.REPLY - 1, 4, List.of(fan(0.5, 0.75, 1.1, true), line(2.0, 0, 0.9, 0, false), line(1.0, 0, 2.7, 0, true)), m("janela", sec(Arts.REPLY)), m("vigor", "0"));
         put("espada.volta", 4, 2.2, 1, com.ohm.combat.Support.WINDOW, 4, List.of(fan(0.5, 0.75, 1.1, true), line(2.0, 0, 0.9, 0, false), go(0.2, 1.0, 1.9, 0.5)), m("janela", sec(com.ohm.combat.Support.WINDOW)));
+        put("espada.contra", 4, 2.2, com.ohm.combat.Counter.WINDUP, 2, com.ohm.combat.Counter.RECOVER, List.of(fan(0.5, 2.4, 1.1, true), line(2.0, 0, 0.9, 0, false)), m("janela", sec(30)), m("vigor", String.valueOf((int) Arms.PRACTICE.costs().art())));
         put("espada.retorno", 4, 2.2, 7, 3, 10, List.of(box(0.4, 3.8, 0.35, true)), m("cargas", "0 → 1"));
 
         double far = Thrust.REACH, w = 0.25;

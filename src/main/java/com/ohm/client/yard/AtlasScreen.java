@@ -64,7 +64,13 @@ public final class AtlasScreen extends Folio {
     /** Equipar: à espera da tecla. */
     private boolean keys;
 
-    public AtlasScreen(Screen back) { super(Component.translatable("ohm.atlas.titulo"), back, 470, 254); }
+    /** Aberto do painel da Arena, ou já dentro dela. Do Guia da campanha, nem o criador vê ou testa o que o personagem não descobriu (0.10.8). */
+    private final boolean arena;
+
+    public AtlasScreen(Screen back) {
+        super(Component.translatable("ohm.atlas.titulo"), back, 470, 254);
+        arena = !(back instanceof com.ohm.client.hud.GuideScreen) || lab();
+    }
 
     public static AtlasScreen at(Screen back, Power p, int k) { pick = Codex.at(Codex.index(p, k)); return new AtlasScreen(back); }
 
@@ -81,8 +87,10 @@ public final class AtlasScreen extends Folio {
     }
 
     private static boolean creator() { return ClientGuild.guild().getBoolean("criador"); }
+    /** Privilégio de criador, e só no contexto da Arena. */
+    private boolean open() { return arena && creator(); }
     private static boolean lab() { return ClientGuild.inLab(); }
-    private static boolean hidden(Entry e) { return e.secret() && !creator(); }
+    private boolean hidden(Entry e) { return e.secret() && !open() && !ClientGuild.guild().getBoolean("avesso"); }
 
     @Override
     protected void init() {
@@ -104,7 +112,7 @@ public final class AtlasScreen extends Folio {
         }
         Plate star = plate(left + w - 8 - 18, y, 18, 15, "ohm.atlas.estrela", () -> { onlyStarred = !onlyStarred; from = 0; rebuildWidgets(); }).chosen(onlyStarred);
         star.setTooltip(Tooltip.create(Component.translatable("ohm.atlas.filtro.favoritas")));
-        if (creator()) {
+        if (open()) {
             boolean free = FreeScreen.on();
             int fx = Math.min(96, w / 4);
             Plate all = plate(left + w - 70 - fx, top + 7, fx, 15, free ? "ohm.livre.desligar" : "ohm.livre.ligar", () -> ask("tudo_livre", 0)).chosen(free);
@@ -125,7 +133,7 @@ public final class AtlasScreen extends Folio {
 
     /** Rodapé conforme a habilidade: ação primeiro, consulta depois. */
     private void foot() {
-        boolean can = pick != null && !hidden(pick) && creator() && !ClientGuild.lab(Lab.SIM);
+        boolean can = pick != null && !hidden(pick) && open() && !ClientGuild.lab(Lab.SIM);
         if (keys && pick != null && pick.skill()) { // qual tecla? cada botão diz o que sai dela
             boolean crown = Powers.crown(pick.power(), pick.k()), mine = AethrKeys.on() && AethrKeys.power() == pick.power();
             int first = crown ? 3 : 0, count = crown ? 1 : Elar.SLOTS - 1, bw = (w - 16 - 54 - count * 3) / count, x = left + 8;
@@ -145,7 +153,7 @@ public final class AtlasScreen extends Folio {
         foot(4, n, "ohm.atlas.experimentar", this::attempt).active = can;
         Plate eq = foot(3, n, "ohm.atlas.equipar", this::take);
         eq.active = can && lab() && !Powers.fruit(pick.power(), pick.k()) && pick.kind() != Kind.GRUPO && (pick.node() == null || !pick.node().free());
-        if (!lab() && creator()) eq.setTooltip(Tooltip.create(Component.translatable("ohm.atlas.equipar.arena")));
+        if (!lab() && open()) eq.setTooltip(Tooltip.create(Component.translatable("ohm.atlas.equipar.arena")));
         if (trial) foot(2, n, "ohm.atlas.restaurar", () -> ask("atlas_voltar", 0)).setTooltip(Tooltip.create(Component.translatable("ohm.atlas.restaurar.desc")));
         else foot(2, n, pick != null && Stars.has(pick.id()) ? "ohm.atlas.desfavoritar" : "ohm.atlas.favoritar", () -> { Stars.flip(pick.id()); sift(); rebuildWidgets(); }).active = pick != null;
         int half = (Math.min(110, (w - 16 - (n - 1) * 4) / n) - 3) / 2, x = left + w - 8 - 2 * Math.min(110, (w - 16 - (n - 1) * 4) / n) - 4;
@@ -194,7 +202,12 @@ public final class AtlasScreen extends Folio {
     private static Component label(int f) { return filter[f] == 0 ? Component.translatable("ohm.atlas.filtro." + FILTERS[f]) : option(f, filter[f] - 1); }
 
     private void turn(int f, int step) {
-        filter[f] = Math.floorMod(filter[f] + step, options(f) + 1);
+        do filter[f] = Math.floorMod(filter[f] + step, options(f) + 1);
+        while (f == 1 && filter[f] != 0 && Power.values()[filter[f]].secret() && !open() && !ClientGuild.guild().getBoolean("avesso"));
+        if (f == 2 && filter[f] != 0) { // a ficha dos poderes passa a mostrar a arma do filtro
+            Family fam = Family.values()[filter[f] - 1];
+            if (shownArm().family() != fam) Arms.PLAYABLE.stream().filter(a -> a.family() == fam).findFirst().ifPresent(a -> arm = a);
+        }
         from = 0;
         knobs[f].setMessage(label(f));
         knobs[f].chosen(filter[f] != 0);
@@ -207,9 +220,9 @@ public final class AtlasScreen extends Folio {
         shown.clear();
         String q = plain(query.trim());
         for (Entry e : Codex.all()) {
-            if (hidden(e)) { if (q.isEmpty() && !onlyStarred && filter[0] + filter[1] + filter[2] + filter[3] == 0) shown.add(e); continue; }
+            if (hidden(e)) continue; // o que não foi descoberto não aparece, nem em silhueta
             if (filter[0] != 0 && e.kind().ordinal() != filter[0] - 1 || filter[1] != 0 && e.power().ordinal() != filter[1] || filter[3] != 0 && e.role().ordinal() != filter[3] - 1) continue;
-            if (filter[2] != 0 && e.family() != Family.values()[filter[2] - 1]) continue;
+            if (filter[2] != 0 && e.family() != Family.values()[filter[2] - 1] && !(e.family() == null && e.power() != Power.NENHUMA)) continue; // poder e reação servem a qualquer arma
             if (filter[4] != 0 && status(e).ordinal() != filter[4] - 1 || onlyStarred && !Stars.has(e.id())) continue;
             if (!q.isEmpty() && !plain(name(e).getString() + " " + owner(e).getString() + " " + Component.translatable("ohm.atlas.tipo." + e.kind().id()).getString()).contains(q)) continue;
             shown.add(e);
@@ -234,7 +247,7 @@ public final class AtlasScreen extends Folio {
     private void move(int d) { if (!shown.isEmpty()) choose(shown.get(Math.floorMod(shown.indexOf(pick) + d, shown.size()))); }
 
     // ------------------------------------------------------------------ o que cada uma é
-    private static Component name(Entry e) { return hidden(e) ? Component.translatable("ohm.atlas.oculta") : e.kind() == Kind.APOIO ? Component.translatable("ohm.atlas.apoio", Codex.stack(e.arm()).getHoverName()) : Component.translatable(e.key()); }
+    private Component name(Entry e) { return hidden(e) ? Component.translatable("ohm.atlas.oculta") : e.kind() == Kind.APOIO ? Component.translatable("ohm.atlas.apoio", Codex.stack(e.arm()).getHoverName()) : Component.translatable(e.key()); }
 
     /** De quem é: a arma, a família da maestria, a jornada ou a Manifestação. */
     private static Component owner(Entry e) {
@@ -245,15 +258,15 @@ public final class AtlasScreen extends Folio {
         if (hidden(e)) return Status.BLOQUEADA;
         if (e.arm() != null) {
             if (Arms.of(minecraft.player.getMainHandItem()) == e.arm()) return Status.EM_USO;
-            return lab() || creator() || minecraft.player.getInventory().items.stream().anyMatch(s -> Arms.of(s) == e.arm()) ? Status.DISPONIVEL : Status.BLOQUEADA;
+            return lab() || open() || minecraft.player.getInventory().items.stream().anyMatch(s -> Arms.of(s) == e.arm()) ? Status.DISPONIVEL : Status.BLOQUEADA;
         }
         if (e.node() != null) { var m = ClientGuild.mastery(); return m.has(e.node()) ? Status.EM_USO : lab() || m.canLearn(e.node()) ? Status.DISPONIVEL : Status.BLOQUEADA; }
-        if (e.kind() == Kind.GRUPO) return lab() || creator() ? Status.DISPONIVEL : Status.BLOQUEADA;
+        if (e.kind() == Kind.GRUPO) return lab() || open() ? Status.DISPONIVEL : Status.BLOQUEADA;
         if (AethrKeys.on() && AethrKeys.power() == e.power()) for (int k : AethrKeys.slots()) if (k == e.k() || Powers.fruit(e.power(), e.k()) && k == Powers.parent(e.power(), e.k())) return Status.EM_USO;
-        return creator() ? Status.DISPONIVEL : Status.BLOQUEADA;
+        return open() ? Status.DISPONIVEL : Status.BLOQUEADA;
     }
 
-    private static int tint(Entry e) { return hidden(e) ? 0x7C828C : e.power() != Power.NENHUMA ? PowerMark.tint(e.power()) : e.node() != null ? 0x6FD39A : 0xD9B25F; }
+    private int tint(Entry e) { return hidden(e) ? 0x7C828C : e.power() != Power.NENHUMA ? PowerMark.tint(e.power()) : e.node() != null ? 0x6FD39A : 0xD9B25F; }
 
     // ------------------------------------------------------------------ entrada
     @Override

@@ -228,18 +228,21 @@ public final class Arms {
                 new Aid(a.reach + 0.5, a.cone, a.damage, a.push, a.posture, a.animations.stream().map(n -> n.replace(of.id + "_", id + "_")).toList(), hit, a.trick));
     }
 
+    /** As grandes em versão de treino (0.10.8): comuns, sem inscrição, para quem já tinha o martelo ou a foice de prática. */
+    public static final Profile MALHO = training("malho_treino", BATIDA_COLOSSAL, OhmItems.MALHO_TREINO), FOICE_ALTA = training("foice_alta_treino", LUA_COLOSSAL, OhmItems.FOICE_ALTA_TREINO);
+
     /** Só acrescente no fim. */
     public static final List<Profile> ALL = List.of(SWORD, LANCE, PRACTICE, DENTES, BATIDA, FAROL, HORIZONTE, VIGILIA, COSTELA, LUA, PUNHOS, CAJADO, GRIMORIO, SINO,
-            ADAGAS, MARTELO, MONTANTE, LAMINA, FOICE, MANOPLAS, ARCO, BATIDA_COLOSSAL, COSTELA_COLOSSAL, LUA_COLOSSAL);
+            ADAGAS, MARTELO, MONTANTE, LAMINA, FOICE, MANOPLAS, ARCO, BATIDA_COLOSSAL, COSTELA_COLOSSAL, LUA_COLOSSAL, MALHO, FOICE_ALTA);
 
     /**
      * O que sai de circulação (0.10.7, doc 029 §2) e o que fica no lugar: havendo duas escalas da mesma arma, fica a grande. Os
      * registros antigos continuam existindo só para ler saves; {@link com.ohm.equip.Retired} os converte.
      */
     public static final java.util.Map<Profile, Profile> RETIRED = java.util.Map.of(BATIDA, BATIDA_COLOSSAL, COSTELA, COSTELA_COLOSSAL, LUA, LUA_COLOSSAL,
-            PRACTICE, MONTANTE, MARTELO, BATIDA_COLOSSAL, FOICE, LUA_COLOSSAL);
+            PRACTICE, MONTANTE, MARTELO, MALHO, FOICE, FOICE_ALTA);
     /** Uma linha por arma jogável: seletor, Atlas, guia e fichas leem daqui. Índice de rede e save é sempre o de {@link #ALL}. */
-    public static final List<Profile> PLAYABLE = ALL.stream().filter(p -> !RETIRED.containsKey(p)).toList();
+    public static final List<Profile> PLAYABLE = ALL.stream().filter(p -> !RETIRED.containsKey(p) && p != MALHO && p != FOICE_ALTA).toList(); // as duas de treino repetem as grandes: existem, mas não abrem linha própria
 
     private Arms() {}
 

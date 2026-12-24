@@ -35,6 +35,13 @@ public class LancaPatrulha extends Item {
         s.set(DataComponents.ATTRIBUTE_MODIFIERS, Arms.LANCE.stats().damage(TIPPED).modifiers());
     }
 
+    /** Arena (0.10.8): troca entre a ponta de ferro e a de treino na mesma lança. */
+    public static void flipTip(ItemStack s) {
+        if (!tipped(s)) { fitTip(s); return; }
+        s.remove(Loadout.TIP.get());
+        s.set(DataComponents.ATTRIBUTE_MODIFIERS, Arms.LANCE.stats().modifiers());
+    }
+
     @Override
     public Component getName(ItemStack s) {
         return Component.translatable(tipped(s) ? "item.ohm.lanca_patrulha" : "item.ohm.lanca_patrulha.treino");

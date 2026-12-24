@@ -83,7 +83,9 @@ public final class Gestures {
     private static final Map<String, Move> COLOSSI = Map.of(
             "decima_batida_colossal", new Move("decima_batida_colossal_g", 14, 32, 0xB89A78),
             "costela_acude_colossal", new Move("costela_acude_colossal_g", 12, 22, 0xDCD0B2),
-            "lua_cobre_colossal", new Move("lua_cobre_colossal_g", 8, 25, 0xC08468));
+            "lua_cobre_colossal", new Move("lua_cobre_colossal_g", 8, 25, 0xC08468),
+            "malho_treino", new Move("decima_batida_colossal_g", 14, 32, 0xB89A78),
+            "foice_alta_treino", new Move("lua_cobre_colossal_g", 8, 25, 0xC08468));
 
     /** Contato e volta do corpo da técnica, em ticks: a barra de tempo do diagrama lê daqui. */
     public static int[] times(Arms.Profile arm) { Move m = move(arm); return new int[] {m.hit, m.free}; }
