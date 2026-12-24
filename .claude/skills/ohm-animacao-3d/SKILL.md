@@ -21,3 +21,7 @@ Em client/render procure DevoradorModel, RastejanteModel ou art/CarriageModel. L
 - Golpe de combo é `ComboAttackAnimation`; corpo de técnica é `ActionAnimation`, que não fere nem cobra. O dano fica no servidor, no tick do contato (`Gestures.Move`, `Arms.Aid.hit`), que inclui a ligação.
 - Não copie animações do Epic Fight: são de uso reservado.
 - Tempo da técnica vem do doc (preparo, contato, livre): ligação + quadro do contato, × 20, tem de cair no tick de `Gestures.Move`. Mudou um, confira o outro.
+
+## Lição 0.10.4
+- Tensionar andando: animação composta do Epic Fight, com o arquivo irmão `data/<nome>.json` (`COMPOSITE_LAYER`, máscara `root_upper_joints`). As pernas continuam do jogo.
+- Rastro de arma: leia a pose real da mão a cada tick e corte pela janela de contato (`trilhas.json`). Trajetória desenhada à mão não acompanha o corpo.

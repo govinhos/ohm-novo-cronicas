@@ -361,7 +361,7 @@ public final class Bow {
             Journey.say(sp, 1, "", "ohm.dica.arco.fechada");
             return;
         }
-        boolean in;
+        boolean in, opened = e instanceof Devorador || e instanceof Poised q && (q.exposed() || q.winding());
         e.invulnerableTime = 0; // duas flechas curtas seguidas valem as duas
         landing = true;
         try { in = Technique.art(sp, e, (float) a.damage); } finally { landing = false; }
@@ -371,7 +371,7 @@ public final class Bow {
             if (a.crack) p.interrupt();
             p.addPosture((float) (a.posture + (a.crack ? 18 : 0)));
         } else if (a.crack && e instanceof Devorador d) d.breakPosture(24); // exposto: a abertura dura um pouco mais
-        if (a.crack && a.fine) { // Pena de retorno
+        if (in && opened && a.crack && a.fine) { // Pena de retorno: só na abertura, uma vez por Fenda
             Vigor.restore(sp, 2);
             WeaponFx.node(sp, on);
             sound(sp.serverLevel(), sp.position(), OhmSounds.extra("arco_tensao"), 0.4f, 1.9f);

@@ -1,6 +1,6 @@
 # OHM — Direção narrativa e artística
 
-**Última versão no ramo: 0.10.3.** GPT, comece pelo [estado da 0.10.3](08-REVISOES/ESTADO-0.10.3.md) e depois pelo [da 0.10.2](08-REVISOES/ESTADO-0.10.2.md).
+**Última versão no ramo: 0.10.4.** GPT, comece pelo [estado da 0.10.4](08-REVISOES/ESTADO-0.10.4.md) e depois pelo [da 0.10.3](08-REVISOES/ESTADO-0.10.3.md).
 
 **Prioridade atual · [026 — OHM 0.10.4](09-DECISOES-APROVADAS/026/README.md)**  
 Claude, comece pelo [prompt curto](09-DECISOES-APROVADAS/026/Prompt-0.10.4.txt). Use as skills por etapa, economize tokens e não rode testes automáticos. Preservar os sons do grimório, do cajado e do Foco da Lanterna.

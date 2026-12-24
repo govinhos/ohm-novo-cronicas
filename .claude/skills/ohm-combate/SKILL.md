@@ -98,3 +98,9 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 - Aparo azul perfeito paga uma vez, em `Strikes.feedback`. Criatura, nó e encaixe não somam outra recompensa ao mesmo contato (`Strikes.repaid`).
 - Magia cobra só Energia, no contato. Sem saldo, avise e não deixe o corpo socar.
 - Texto de arma mora no Guia. Outra tela que precise dele abre `GuideScreen.weapon`.
+
+## Lição 0.10.4: arma que não usa o combo
+- O Epic Fight lê o clique no fim do tick do cliente (`consumeClick`). Arma de segurar e soltar gasta os cliques em `ClientTickEvent.Pre`, com prioridade HIGH, depois da trava de entrada (`client/BowInput`), e cancela `InteractionKeyMappingTriggered`.
+- Efeito que chega depois do gesto (flecha) não é da arma que está na mão: marque o contato (`Bow.landing`) e faça maestria e impacto ignorarem.
+- Número de identificação fixo num desenho vai em `WeaponFx.mark`; `send` com número vira dado.
+- Família nova de maestria: três posições livres em `Node`. Antes da próxima, passe o save para nomes. Desenhe o golpe em `client/ficha/Diagram`.
