@@ -20,4 +20,4 @@ Cumpre a orientação 029 na Arena. Só revisado por leitura; nada foi visto nem
 
 **Não existe ainda:** as três missões que abrem o Avesso, o caminho das técnicas novas na campanha e as provas de Elar. O Contragolpe, que era só da espada de treino, está fora de circulação.
 
-**Skills:** ohm-engenharia, ohm-combate, ohm-animacao-3d, ohm-arte, ohm-otimizacao. As de mods e campanha não foram abertas: nenhuma integração nem missão mudou.
+**Skills:** ohm-engenharia, ohm-combate, ohm-animacao-3d, ohm-arte, ohm-otimizacao e ohm-campanha (esta só para conferência; nenhuma missão mudou). ohm-mods não foi aberta: nenhuma integração mudou.
