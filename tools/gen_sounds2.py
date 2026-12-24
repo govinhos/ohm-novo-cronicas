@@ -868,10 +868,109 @@ TRILHAS = {
 NEW.update(TRILHAS)
 
 
+# ---------------------------------------------------------------- 0.10.7 (doc 029): matérias novas, tempo, membros e o Avesso
+# Água: gotas e corpo grave que ondula. Terra: grão e pancada surda. Vento: só ar que canta. Gelo: vidro curto e seco. Avesso: papel e pena, sem nota afinada.
+def onda(d, lo=140, hi=1500, cresce=0.4):
+    """Massa de água que chega: grave que ondula por baixo, chiado que abre na quebra."""
+    tt = t(d)
+    x = band(noise(d), lo, hi) * (0.65 + 0.35 * np.sin(2 * np.pi * 7 * tt + 3 * tt / d)) * env(len(tt), d * cresce, d * (0.9 - cresce))
+    return x + band(noise(d), 1800, 7200) * env(len(tt), d * (cresce + 0.12), d * 0.4) * 0.45
+
+
+def assobio(f, d, f1=None):
+    """Vento num vão: faixa estreita que sobe e desce."""
+    tt = t(d)
+    f1 = f1 or f * 1.35
+    curva = f + (f1 - f) * np.sin(np.pi * tt / d)
+    return (np.sin(2 * np.pi * np.cumsum(curva * (1 + 0.006 * np.sin(2 * np.pi * 9 * tt))) / SR) * 0.14 + band(noise(d), f * 0.8, f1 * 2.4) * 0.6) * env(len(tt), d * 0.35, d * 0.5)
+
+
+def pena(d, n, id=1, forte=0.7):
+    """Pena no papel: riscos curtos, cada um com o arranque mais áspero que o fim."""
+    r, x = np.random.default_rng(id), np.zeros(int(SR * d) + int(SR * 0.12))
+    for i in range(n):
+        q = 0.05 + 0.05 * r.random()
+        place(x, band(noise(q), 1500 + 900 * r.random(), 5200 + 1800 * r.random()) * env(int(SR * q), 0.006, q * 0.7)[: int(SR * q)] * forte * (0.6 + 0.4 * r.random()), d * (i + 0.3 * r.random()) / n)
+    return x
+
+
+def rasgo(d, id=1): return junta((graos(d, int(90 * d) + 12, 900, 6800, d * 0.9, id) * 0.9, 0), (band(noise(d), 1400, 7600) * env(int(SR * d), d * 0.5, d * 0.35)[: int(SR * d)] * 0.5, 0))
+def tique(f=1900): return modos(0.06, ((f, 0.32, 0.010), (f * 1.62, 0.16, 0.008)))
+
+
+NOVAS = {
+    # Aethr: o relógio que engasga, a passagem, a queda
+    "poder_aethr_16": lambda: G.reverb(junta(*[(tique(2100 - 260 * i) * (1 - 0.12 * i), 0.07 * i + 0.018 * i * i) for i in range(5)], (sobe(420, 140, 0.5, 0.05, 0.2, 0.6) * 0.3, 0.05)), 0.3, 0.16),
+    "poder_aethr_16_para": lambda: G.reverb(junta((volta(ar_arma(0.26, 900, 6200, 0.4, 0.2)) * 0.8, 0), (tique(1500), 0.24), (modos(0.9, ((494, 0.24, 0.3), (497, 0.20, 0.3), (1482, 0.06, 0.15)), 0.004), 0.25)), 0.4, 0.2),
+    "poder_aethr_16_solta": lambda: G.reverb(junta((tique(2400), 0), (sobe(140, 620, 0.10, 0.01, 0.04) * 0.4, 0), (ar_arma(0.26, 1400, 8200, 0.3, 0.3), 0.06), (thump(66, 0.35, 0.45, 0.3), 0.10), (vidro(1318, 0.4, 0.9, 0.1) * 0.5, 0.10)), 0.3, 0.16),
+    "poder_aethr_17": lambda: G.reverb(junta((crack(0.05, 2600, 9000) * 0.6, 0), (sobe(196, 392, 0.55, 0.1, 0.3, 0.7) * 0.32, 0), (sobe(199, 590, 0.55, 0.15, 0.3, 0.8) * 0.16, 0.02), (sopro(300, 2400, 0.5, 0.2, 0.25) * 0.45, 0.02)), 0.4, 0.22),
+    "poder_aethr_17_sai": lambda: G.reverb(junta((sopro(400, 5200, 0.14, 0.12, 0.02) * 0.8, 0), (crack(0.05, 3000, 9600) * 0.8, 0.14), (ar_arma(0.24, 1200, 7600, 0.2, 0.3), 0.14), (modos(0.5, ((784, 0.24, 0.12), (1175, 0.14, 0.09))), 0.14)), 0.35, 0.18),
+    "poder_aethr_18": lambda: G.reverb(junta((sobe(110, 41, 0.9, 0.1, 0.4, 0.6) * 0.75, 0), (volta(graos(0.8, 44, 140, 1200, 0.7, 111)) * 0.7, 0), (modos(0.9, ((82, 0.3, 0.35), (123, 0.16, 0.28)), 0.01), 0.10)), 0.35, 0.18),
+    "poder_aethr_18_cai": lambda: G.reverb(junta((sobe(260, 60, 0.16, 0.01, 0.05) * 0.6, 0), (thump(38, 0.8, 0.45, 0.4) * 1.2, 0.13), (crack(0.12, 200, 3200) * 0.9, 0.13), (graos(0.7, 40, 200, 2200, 0.5, 112) * 0.8, 0.15)), 0.35, 0.16),
+    "poder_aethr_19": lambda: G.reverb(junta(*[(modos(1.5, ((f, 0.20, 0.5), (f * 1.003, 0.16, 0.5)), 0.003), 0.16 * i) for i, f in enumerate((220, 330, 494))], *[(tique(1700) * 0.8, 0.30 * i) for i in range(4)], (sobe(55, 82, 1.4, 0.5, 0.5) * 0.5, 0)), 0.5, 0.26),
+    "poder_aethr_19_devolve": lambda: G.reverb(junta((volta(modos(0.35, ((988, 0.3, 0.14), (1318, 0.2, 0.12)))), 0), (thump(42, 0.8, 0.45, 0.35) * 1.1, 0.32), (crack(0.09, 1800, 9600), 0.32), *[(vidro(f, 0.7, 0.9, 0.2) * 0.5, 0.33 + 0.05 * i) for i, f in enumerate((988, 784, 659))]), 0.4, 0.2),
+    # Orun: as quatro matérias, colhidas e no golpe
+    "orun_agua": lambda: junta((onda(0.5, 160, 1300, 0.3) * 0.7, 0), (chuva(0.35, 9, 340, 900) * 0.8, 0.06)),
+    "orun_terra": lambda: junta((toque(0.28, 84, ((170, 0.34, 0.05), (265, 0.16, 0.03)), (0.6, 240, 1700)), 0), (graos(0.42, 34, 160, 1400, 0.34, 121) * 0.9, 0.02)),
+    "orun_ar": lambda: junta((assobio(620, 0.46, 1050) * 0.9, 0), (sopro(500, 5200, 0.42, 0.14, 0.24) * 0.45, 0)),
+    "orun_gelo": lambda: G.reverb(junta((crack(0.05, 2600, 9400) * 0.8, 0), *[(vidro(f, 0.16, 0.8, 0.035) * 0.7, 0.022 * i) for i, f in enumerate((2637, 3322, 2217, 3951))], (graos(0.28, 18, 2200, 8200, 0.22, 122) * 0.5, 0.02)), 0.2, 0.12),
+    "poder_orun_17": lambda: junta((sopro(260, 3600, 0.5, 0.06, 0.4) * 0.8, 0), (graos(0.55, 34, 1100, 6800, 0.5, 123) * 0.6, 0), (ar_arma(0.3, 400, 3200, 0.3, 0.3), 0)),
+    "poder_orun_18": lambda: junta((onda(0.85, 110, 1300, 0.35) * 1.0, 0), (thump(62, 0.35, 0.4, 0.3) * 0.7, 0.34), (chuva(0.5, 14, 420, 1300) * 0.8, 0.38)),
+    "poder_orun_19": lambda: junta((thump(58, 0.4, 0.4, 0.4) * 1.0, 0), (graos(0.6, 60, 140, 1500, 0.45, 124) * 1.0, 0.01), (toque(0.35, 76, ((150, 0.36, 0.07), (228, 0.18, 0.05)), (0.7, 220, 1800)), 0.10)),
+    "poder_orun_20": lambda: junta((assobio(480, 0.6, 1250) * 1.0, 0), (sopro(700, 7600, 0.45, 0.04, 0.36) * 0.6, 0.02)),
+    "poder_orun_21": lambda: G.reverb(junta((sobe(700, 2300, 0.26, 0.1, 0.02) * 0.14, 0), (sopro(1500, 7800, 0.28, 0.24, 0.02) * 0.5, 0), (thump(60, 0.5, 0.45, 0.4) * 1.0, 0.27), (sopro(420, 9200, 0.7, 0.008, 0.6) * 1.0, 0.27)), 0.25, 0.14),
+    "poder_orun_22": lambda: G.reverb(junta((onda(0.3, 200, 1600, 0.4) * 0.5, 0), *[(vidro(1568 + 210 * i, 0.2, 0.8, 0.05) * 0.5, 0.10 + 0.045 * i) for i in range(8)], (graos(0.5, 34, 1900, 8200, 0.42, 125) * 0.6, 0.10)), 0.25, 0.14),
+    "poder_orun_22_parte": lambda: G.reverb(junta((crack(0.10, 1500, 9600) * 1.1, 0), (cacos(0.7, 26, 1800, 6400) * 1.0, 0.01), (thump(90, 0.2, 0.5, 0.3) * 0.6, 0)), 0.3, 0.15),
+    "poder_orun_23": lambda: junta((thump(70, 0.3, 0.6, 0.5) * 0.9, 0), *[(gota(110 + 24 * i, 0.22) * 0.9, 0.08 + 0.10 * i) for i in range(5)], (graos(0.6, 26, 120, 700, 0.5, 126) * 0.9, 0.04)),
+    "poder_orun_24": lambda: junta((sopro(160, 1300, 0.6, 0.05, 0.45) * 0.9, 0), (toque(0.45, 72, ((190, 0.34, 0.09), (301, 0.2, 0.06)), (0.9, 260, 2600)), 0.04), (graos(0.6, 40, 900, 5200, 0.5, 127) * 0.6, 0.08), (sopro(2600, 9200, 0.5, 0.02, 0.45) * 0.35, 0.16)),
+    "poder_orun_25": lambda: junta((sobe(70, 168, 0.8, 0.25, 0.35) * 0.45, 0), (sopro(180, 2200, 0.85, 0.3, 0.45) * 0.8, 0), (assobio(330, 0.7, 700) * 0.6, 0.12)),
+    "poder_orun_26": lambda: junta(*[(sopro(1900, 8800, 0.22, 0.07, 0.12) * 0.8, 0.16 * i) for i in range(3)], (graos(0.6, 90, 1500, 7800, 0.55, 128) * 0.7, 0), (assobio(540, 0.55, 860) * 0.4, 0)),
+    "poder_orun_27": lambda: G.reverb(junta((onda(1.2, 90, 1300, 0.45) * 1.0, 0), (sobe(49, 98, 1.0, 0.4, 0.4) * 0.6, 0), (chuva(0.8, 20, 380, 1200), 0.4)), 0.4, 0.2),
+    "poder_orun_27_1": lambda: G.reverb(junta((sopro(600, 7200, 0.95, 0.35, 0.5) * 0.8, 0), (sobe(120, 300, 0.8, 0.3, 0.3) * 0.25, 0), (chuva(0.5, 10, 300, 700) * 0.6, 0)), 0.3, 0.18),
+    "poder_orun_27_2": lambda: G.reverb(junta((thump(44, 0.9, 0.3, 0.35) * 0.7, 0), (chuva(1.1, 60, 700, 2300) * 0.9, 0.08), (sopro(2200, 8200, 1.0, 0.2, 0.6) * 0.4, 0.08)), 0.35, 0.2),
+    "poder_orun_27_3": lambda: G.reverb(junta((volta(cacos(0.5, 22, 2100, 7000)) * 0.9, 0), (crack(0.08, 2200, 9600) * 0.9, 0.46), (modos(0.7, ((1175, 0.16, 0.2), (1760, 0.12, 0.16), (2637, 0.06, 0.1)), 0.004), 0.46)), 0.35, 0.18),
+    "poder_orun_27_4": lambda: G.reverb(junta((crack(0.14, 700, 9800) * 1.2, 0), (thump(40, 0.9, 0.45, 0.4) * 1.2, 0), (cacos(1.0, 44, 1500, 6800) * 1.1, 0.02), (onda(0.8, 120, 1500, 0.1) * 0.6, 0.05)), 0.4, 0.18),
+    # Nhar: osso que nasce, caixa que fecha, bicho morto que volta por um instante
+    "poder_nhar_16": lambda: junta((graos(0.5, 40, 200, 1500, 0.44, 131) * 0.9, 0), *[(osso(360 + 60 * i, 0.16), 0.16 + 0.10 * i) for i in range(4)], (rosna(74, 0.5) * 0.4, 0.05)),
+    "poder_nhar_16_golpe": lambda: junta((osso(520, 0.14) * 0.8, 0), (ar_arma(0.2, 600, 4600, 0.4, 0.3), 0.01), (toque(0.2, 98, ((290, 0.34, 0.035),), (0.8, 600, 3600)), 0.08)),
+    "poder_nhar_17": lambda: junta(*[(osso(300 + 46 * i, 0.16) * (0.7 + 0.06 * i), 0.055 * i) for i in range(5)], (graos(0.4, 26, 180, 1200, 0.34, 132) * 0.7, 0)),
+    "poder_nhar_17_fecha": lambda: G.reverb(junta((ar_arma(0.16, 300, 2600, 0.7, 0.2) * 0.7, 0), *[(osso(f, 0.24) * 1.1, 0.12 + 0.012 * i) for i, f in enumerate((250, 330, 410, 200))], (crack(0.10, 400, 5200), 0.12), (thump(54, 0.4, 0.45, 0.35) * 0.9, 0.12)), 0.25, 0.14),
+    "poder_nhar_18": lambda: G.reverb(junta((volta(graos(0.45, 30, 260, 2200, 0.4, 133)) * 0.8, 0), (rosna(56, 0.55, 0.3, 21) * 0.6, 0.06), (osso(340, 0.2), 0.38)), 0.35, 0.2),
+    "poder_nhar_18_1": lambda: G.reverb(junta((rosna(62, 0.5, 0.5, 34) * 1.1, 0), *[(thump(72, 0.14, 0.5, 0.4) * (0.6 + 0.1 * i), 0.14 + 0.09 * i) for i in range(4)], (toque(0.3, 70, ((230, 0.34, 0.05),), (0.9, 400, 3000)), 0.52)), 0.3, 0.16),
+    "poder_nhar_18_2": lambda: G.reverb(junta(*[(osso(700 - 50 * i, 0.10) * 0.6, 0.035 * i) for i in range(7)], (rosna(150, 0.35, 0.6, 46) * 0.6, 0.04), (graos(0.3, 26, 700, 4600, 0.24, 134) * 0.8, 0.44), (thump(80, 0.25, 0.5, 0.4), 0.44)), 0.3, 0.16),
+    "poder_nhar_18_3": lambda: G.reverb(junta((sobe(520, 880, 0.24, 0.05, 0.12) * 0.24, 0), (rosna(210, 0.26, 0.5, 52) * 0.4, 0), (ar_arma(0.3, 1200, 8200, 0.4, 0.2), 0.18), (ar_arma(0.3, 1000, 7200, 0.4, 0.2), 0.46), (osso(620, 0.2) * 0.7, 0.30)), 0.3, 0.18),
+    "poder_nhar_19": lambda: G.reverb(junta((bate(48), 0), (rosna(41, 1.2, 0.5, 17) * 1.0, 0.15), (graos(1.1, 80, 170, 1900, 1.0, 135) * 0.9, 0.1), *[(osso(280 + 34 * i, 0.22), 0.45 + 0.08 * i) for i in range(6)], (modos(1.2, ((65, 0.3, 0.5), (98, 0.18, 0.4)), 0.012), 0.6)), 0.45, 0.24),
+    "poder_nhar_19_casca": lambda: G.reverb(junta((osso(390, 0.16), 0), (ar_arma(0.24, 500, 3800, 0.4, 0.25), 0.05), (toque(0.24, 88, ((260, 0.32, 0.04), (415, 0.16, 0.03)), (0.8, 500, 3300)), 0.15)), 0.3, 0.2),
+    # Avesso: papel, pena e silêncio
+    "avesso_papel": lambda: junta((papel(0.30, 1000, 7400, 5, 0.2) * 0.9, 0), (toque(0.10, 170, ((420, 0.16, 0.02),), (0.3, 500, 2600)), 0.05)),
+    "avesso_tinta": lambda: junta((pena(0.30, 4, 141), 0), (gota(160, 0.18) * 0.7, 0.20)),
+    "poder_avesso_16": lambda: junta((papel(0.35, 900, 7000, 4, 0.2) * 0.7, 0), (pena(0.45, 6, 142), 0.14)),
+    "poder_avesso_16_assina": lambda: junta((pena(0.6, 9, 143, 0.9), 0), (thump(120, 0.12, 0.4, 0.4) * 0.7, 0.62)),
+    "poder_avesso_16_cobra": lambda: G.reverb(junta((volta(pena(0.25, 5, 144)) * 0.9, 0), (rasgo(0.32, 145), 0.22), (thump(56, 0.45, 0.45, 0.4) * 1.0, 0.24)), 0.25, 0.14),
+    "poder_avesso_17": lambda: junta((pena(0.5, 3, 146, 0.9), 0), (modos(0.4, ((311, 0.14, 0.10), (329, 0.14, 0.10)), 0.006), 0.34)),
+    "poder_avesso_17_nome": lambda: G.reverb(junta((thump(104, 0.16, 0.4, 0.5), 0), (pena(0.3, 3, 147, 1.0), 0.08), (volta(modos(0.35, ((311, 0.2, 0.12), (466, 0.12, 0.1)))) * 0.8, 0.10), (crack(0.08, 700, 5200) * 0.8, 0.44)), 0.35, 0.18),
+    "poder_avesso_18": lambda: junta((papel(0.55, 700, 6800, 7, 0.4) * 1.0, 0), (thump(82, 0.2, 0.4, 0.3) * 0.6, 0.30)),
+    "poder_avesso_18_rasga": lambda: G.reverb(junta((rasgo(0.34, 148) * 1.2, 0), (thump(60, 0.4, 0.45, 0.4) * 1.0, 0.05), (papel(0.5, 1200, 8000, 9) * 0.7, 0.20)), 0.25, 0.14),
+    "poder_avesso_19": lambda: junta((volta(papel(0.4, 1000, 7000, 5)) * 0.8, 0), (sobe(300, 90, 0.4, 0.02, 0.3, 0.5) * 0.3, 0.05)),
+    "poder_avesso_19_guarda": lambda: junta((volta(sopro(700, 6000, 0.16, 0.01, 0.14)) * 0.6, 0), (toque(0.10, 200, ((640, 0.2, 0.02),), (0.5, 900, 4200)), 0.15)),
+    "poder_avesso_19_gasta": lambda: G.reverb(junta((papel(0.18, 1400, 8200, 3) * 0.9, 0), (ar_arma(0.26, 900, 6800, 0.35, 0.35), 0.04), (thump(74, 0.3, 0.45, 0.3) * 0.8, 0.12)), 0.25, 0.14),
+    "poder_avesso_20": lambda: G.reverb(junta((pena(0.35, 4, 149, 0.8), 0), (modos(0.7, ((233, 0.2, 0.24), (247, 0.18, 0.24)), 0.008), 0.22)), 0.35, 0.2),
+    "poder_avesso_20_fala": lambda: G.reverb(junta((rosna(128, 0.22, -0.2, 40) * 0.45, 0), (rosna(150, 0.18, 0.2, 40) * 0.40, 0.18), (pena(0.2, 3, 150, 0.9), 0.02), (crack(0.07, 900, 6200) * 0.8, 0.34)), 0.45, 0.24),
+    "poder_avesso_21": lambda: G.reverb(junta((pena(0.9, 14, 151, 0.9), 0), (thump(50, 0.5, 0.35, 0.3) * 0.9, 0.86), (modos(0.7, ((155, 0.24, 0.24), (164, 0.2, 0.24)), 0.01), 0.86)), 0.3, 0.18),
+    "poder_avesso_21_caca": lambda: junta((rasgo(0.42, 152), 0), (ar_arma(0.3, 300, 3400, 0.7, 0.3), 0.02), (thump(66, 0.3, 0.5, 0.4), 0.26)),
+    "poder_avesso_22": lambda: G.reverb(junta((thump(36, 1.0, 0.35, 0.3) * 1.0, 0), *[(papel(0.35, 900, 7600, 5) * 0.8, 0.12 * i) for i in range(7)], (volta(modos(1.0, ((155, 0.24, 0.4), (164, 0.22, 0.4), (311, 0.1, 0.3)))) * 0.9, 0.1), (crack(0.08, 600, 6200), 1.08)), 0.45, 0.24),
+    "poder_avesso_22_vale": lambda: G.reverb(junta((papel(0.3, 1000, 8000, 6) * 0.8, 0), (thump(98, 0.16, 0.4, 0.5) * 0.9, 0.18), (thump(98, 0.16, 0.4, 0.5) * 0.9, 0.32), (modos(0.6, ((233, 0.2, 0.2), (349, 0.14, 0.18)), 0.006), 0.32)), 0.3, 0.18),
+    "poder_avesso_23": lambda: junta((pena(0.18, 3, 153), 0), (volta(vidro(1318, 0.2, 0.6, 0.06)) * 0.6, 0.06), (sopro(1100, 6200, 0.2, 0.02, 0.14) * 0.5, 0.18)),
+    "poder_avesso_24": lambda: junta((pena(0.18, 3, 154), 0), (thump(90, 0.24, 0.45, 0.25) * 0.6, 0.12), (sopro(280, 3200, 0.36, 0.02, 0.26) * 0.7, 0.12), (graos(0.36, 18, 1200, 6400, 0.3, 155) * 0.5, 0.14)),
+    "poder_avesso_25": lambda: junta((pena(0.18, 3, 156), 0), *[(osso(440 - 50 * i, 0.14) * 0.8, 0.12 + 0.05 * i) for i in range(4)]),
+}
+NEW.update(NOVAS)
+
+
 if __name__ == "__main__":
     path = G.OUT.parent / "sounds.json"
     js = json.loads(path.read_text(encoding="utf-8"))
-    only = set(TRILHAS) if sys.argv[1:] == ["trilhas"] else set(sys.argv[1:])  # nomes na linha de comando: gera só esses, sem regravar os demais
+    only = set(TRILHAS) if sys.argv[1:] == ["trilhas"] else set(NOVAS) if sys.argv[1:] == ["novas"] else set(sys.argv[1:])  # nomes na linha de comando: gera só esses, sem regravar os demais
     for name, fn in NEW.items():
         if only and name not in only:
             continue

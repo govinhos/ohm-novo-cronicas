@@ -2120,5 +2120,485 @@
    }
   ],
   "subtitle": "ohm.som.pacto_trio"
+ },
+ "poder_aethr_16": {
+  "sounds": [
+   {
+    "name": "ohm:poder_aethr_16"
+   }
+  ],
+  "subtitle": "ohm.som.poder_aethr_16"
+ },
+ "poder_aethr_16_para": {
+  "sounds": [
+   {
+    "name": "ohm:poder_aethr_16_para"
+   }
+  ],
+  "subtitle": "ohm.som.poder_aethr_16_para"
+ },
+ "poder_aethr_16_solta": {
+  "sounds": [
+   {
+    "name": "ohm:poder_aethr_16_solta"
+   }
+  ],
+  "subtitle": "ohm.som.poder_aethr_16_solta"
+ },
+ "poder_aethr_17": {
+  "sounds": [
+   {
+    "name": "ohm:poder_aethr_17"
+   }
+  ],
+  "subtitle": "ohm.som.poder_aethr_17"
+ },
+ "poder_aethr_17_sai": {
+  "sounds": [
+   {
+    "name": "ohm:poder_aethr_17_sai"
+   }
+  ],
+  "subtitle": "ohm.som.poder_aethr_17_sai"
+ },
+ "poder_aethr_18": {
+  "sounds": [
+   {
+    "name": "ohm:poder_aethr_18"
+   }
+  ],
+  "subtitle": "ohm.som.poder_aethr_18"
+ },
+ "poder_aethr_18_cai": {
+  "sounds": [
+   {
+    "name": "ohm:poder_aethr_18_cai"
+   }
+  ],
+  "subtitle": "ohm.som.poder_aethr_18_cai"
+ },
+ "poder_aethr_19": {
+  "sounds": [
+   {
+    "name": "ohm:poder_aethr_19"
+   }
+  ],
+  "subtitle": "ohm.som.poder_aethr_19"
+ },
+ "poder_aethr_19_devolve": {
+  "sounds": [
+   {
+    "name": "ohm:poder_aethr_19_devolve"
+   }
+  ],
+  "subtitle": "ohm.som.poder_aethr_19_devolve"
+ },
+ "orun_agua": {
+  "sounds": [
+   {
+    "name": "ohm:orun_agua"
+   }
+  ],
+  "subtitle": "ohm.som.orun_agua"
+ },
+ "orun_terra": {
+  "sounds": [
+   {
+    "name": "ohm:orun_terra"
+   }
+  ],
+  "subtitle": "ohm.som.orun_terra"
+ },
+ "orun_ar": {
+  "sounds": [
+   {
+    "name": "ohm:orun_ar"
+   }
+  ],
+  "subtitle": "ohm.som.orun_ar"
+ },
+ "orun_gelo": {
+  "sounds": [
+   {
+    "name": "ohm:orun_gelo"
+   }
+  ],
+  "subtitle": "ohm.som.orun_gelo"
+ },
+ "poder_orun_17": {
+  "sounds": [
+   {
+    "name": "ohm:poder_orun_17"
+   }
+  ],
+  "subtitle": "ohm.som.poder_orun_17"
+ },
+ "poder_orun_18": {
+  "sounds": [
+   {
+    "name": "ohm:poder_orun_18"
+   }
+  ],
+  "subtitle": "ohm.som.poder_orun_18"
+ },
+ "poder_orun_19": {
+  "sounds": [
+   {
+    "name": "ohm:poder_orun_19"
+   }
+  ],
+  "subtitle": "ohm.som.poder_orun_19"
+ },
+ "poder_orun_20": {
+  "sounds": [
+   {
+    "name": "ohm:poder_orun_20"
+   }
+  ],
+  "subtitle": "ohm.som.poder_orun_20"
+ },
+ "poder_orun_21": {
+  "sounds": [
+   {
+    "name": "ohm:poder_orun_21"
+   }
+  ],
+  "subtitle": "ohm.som.poder_orun_21"
+ },
+ "poder_orun_22": {
+  "sounds": [
+   {
+    "name": "ohm:poder_orun_22"
+   }
+  ],
+  "subtitle": "ohm.som.poder_orun_22"
+ },
+ "poder_orun_22_parte": {
+  "sounds": [
+   {
+    "name": "ohm:poder_orun_22_parte"
+   }
+  ],
+  "subtitle": "ohm.som.poder_orun_22_parte"
+ },
+ "poder_orun_23": {
+  "sounds": [
+   {
+    "name": "ohm:poder_orun_23"
+   }
+  ],
+  "subtitle": "ohm.som.poder_orun_23"
+ },
+ "poder_orun_24": {
+  "sounds": [
+   {
+    "name": "ohm:poder_orun_24"
+   }
+  ],
+  "subtitle": "ohm.som.poder_orun_24"
+ },
+ "poder_orun_25": {
+  "sounds": [
+   {
+    "name": "ohm:poder_orun_25"
+   }
+  ],
+  "subtitle": "ohm.som.poder_orun_25"
+ },
+ "poder_orun_26": {
+  "sounds": [
+   {
+    "name": "ohm:poder_orun_26"
+   }
+  ],
+  "subtitle": "ohm.som.poder_orun_26"
+ },
+ "poder_orun_27": {
+  "sounds": [
+   {
+    "name": "ohm:poder_orun_27"
+   }
+  ],
+  "subtitle": "ohm.som.poder_orun_27"
+ },
+ "poder_orun_27_1": {
+  "sounds": [
+   {
+    "name": "ohm:poder_orun_27_1"
+   }
+  ],
+  "subtitle": "ohm.som.poder_orun_27_1"
+ },
+ "poder_orun_27_2": {
+  "sounds": [
+   {
+    "name": "ohm:poder_orun_27_2"
+   }
+  ],
+  "subtitle": "ohm.som.poder_orun_27_2"
+ },
+ "poder_orun_27_3": {
+  "sounds": [
+   {
+    "name": "ohm:poder_orun_27_3"
+   }
+  ],
+  "subtitle": "ohm.som.poder_orun_27_3"
+ },
+ "poder_orun_27_4": {
+  "sounds": [
+   {
+    "name": "ohm:poder_orun_27_4"
+   }
+  ],
+  "subtitle": "ohm.som.poder_orun_27_4"
+ },
+ "poder_nhar_16": {
+  "sounds": [
+   {
+    "name": "ohm:poder_nhar_16"
+   }
+  ],
+  "subtitle": "ohm.som.poder_nhar_16"
+ },
+ "poder_nhar_16_golpe": {
+  "sounds": [
+   {
+    "name": "ohm:poder_nhar_16_golpe"
+   }
+  ],
+  "subtitle": "ohm.som.poder_nhar_16_golpe"
+ },
+ "poder_nhar_17": {
+  "sounds": [
+   {
+    "name": "ohm:poder_nhar_17"
+   }
+  ],
+  "subtitle": "ohm.som.poder_nhar_17"
+ },
+ "poder_nhar_17_fecha": {
+  "sounds": [
+   {
+    "name": "ohm:poder_nhar_17_fecha"
+   }
+  ],
+  "subtitle": "ohm.som.poder_nhar_17_fecha"
+ },
+ "poder_nhar_18": {
+  "sounds": [
+   {
+    "name": "ohm:poder_nhar_18"
+   }
+  ],
+  "subtitle": "ohm.som.poder_nhar_18"
+ },
+ "poder_nhar_18_1": {
+  "sounds": [
+   {
+    "name": "ohm:poder_nhar_18_1"
+   }
+  ],
+  "subtitle": "ohm.som.poder_nhar_18_1"
+ },
+ "poder_nhar_18_2": {
+  "sounds": [
+   {
+    "name": "ohm:poder_nhar_18_2"
+   }
+  ],
+  "subtitle": "ohm.som.poder_nhar_18_2"
+ },
+ "poder_nhar_18_3": {
+  "sounds": [
+   {
+    "name": "ohm:poder_nhar_18_3"
+   }
+  ],
+  "subtitle": "ohm.som.poder_nhar_18_3"
+ },
+ "poder_nhar_19": {
+  "sounds": [
+   {
+    "name": "ohm:poder_nhar_19"
+   }
+  ],
+  "subtitle": "ohm.som.poder_nhar_19"
+ },
+ "poder_nhar_19_casca": {
+  "sounds": [
+   {
+    "name": "ohm:poder_nhar_19_casca"
+   }
+  ],
+  "subtitle": "ohm.som.poder_nhar_19_casca"
+ },
+ "avesso_papel": {
+  "sounds": [
+   {
+    "name": "ohm:avesso_papel"
+   }
+  ],
+  "subtitle": "ohm.som.avesso_papel"
+ },
+ "avesso_tinta": {
+  "sounds": [
+   {
+    "name": "ohm:avesso_tinta"
+   }
+  ],
+  "subtitle": "ohm.som.avesso_tinta"
+ },
+ "poder_avesso_16": {
+  "sounds": [
+   {
+    "name": "ohm:poder_avesso_16"
+   }
+  ],
+  "subtitle": "ohm.som.poder_avesso_16"
+ },
+ "poder_avesso_16_assina": {
+  "sounds": [
+   {
+    "name": "ohm:poder_avesso_16_assina"
+   }
+  ],
+  "subtitle": "ohm.som.poder_avesso_16_assina"
+ },
+ "poder_avesso_16_cobra": {
+  "sounds": [
+   {
+    "name": "ohm:poder_avesso_16_cobra"
+   }
+  ],
+  "subtitle": "ohm.som.poder_avesso_16_cobra"
+ },
+ "poder_avesso_17": {
+  "sounds": [
+   {
+    "name": "ohm:poder_avesso_17"
+   }
+  ],
+  "subtitle": "ohm.som.poder_avesso_17"
+ },
+ "poder_avesso_17_nome": {
+  "sounds": [
+   {
+    "name": "ohm:poder_avesso_17_nome"
+   }
+  ],
+  "subtitle": "ohm.som.poder_avesso_17_nome"
+ },
+ "poder_avesso_18": {
+  "sounds": [
+   {
+    "name": "ohm:poder_avesso_18"
+   }
+  ],
+  "subtitle": "ohm.som.poder_avesso_18"
+ },
+ "poder_avesso_18_rasga": {
+  "sounds": [
+   {
+    "name": "ohm:poder_avesso_18_rasga"
+   }
+  ],
+  "subtitle": "ohm.som.poder_avesso_18_rasga"
+ },
+ "poder_avesso_19": {
+  "sounds": [
+   {
+    "name": "ohm:poder_avesso_19"
+   }
+  ],
+  "subtitle": "ohm.som.poder_avesso_19"
+ },
+ "poder_avesso_19_guarda": {
+  "sounds": [
+   {
+    "name": "ohm:poder_avesso_19_guarda"
+   }
+  ],
+  "subtitle": "ohm.som.poder_avesso_19_guarda"
+ },
+ "poder_avesso_19_gasta": {
+  "sounds": [
+   {
+    "name": "ohm:poder_avesso_19_gasta"
+   }
+  ],
+  "subtitle": "ohm.som.poder_avesso_19_gasta"
+ },
+ "poder_avesso_20": {
+  "sounds": [
+   {
+    "name": "ohm:poder_avesso_20"
+   }
+  ],
+  "subtitle": "ohm.som.poder_avesso_20"
+ },
+ "poder_avesso_20_fala": {
+  "sounds": [
+   {
+    "name": "ohm:poder_avesso_20_fala"
+   }
+  ],
+  "subtitle": "ohm.som.poder_avesso_20_fala"
+ },
+ "poder_avesso_21": {
+  "sounds": [
+   {
+    "name": "ohm:poder_avesso_21"
+   }
+  ],
+  "subtitle": "ohm.som.poder_avesso_21"
+ },
+ "poder_avesso_21_caca": {
+  "sounds": [
+   {
+    "name": "ohm:poder_avesso_21_caca"
+   }
+  ],
+  "subtitle": "ohm.som.poder_avesso_21_caca"
+ },
+ "poder_avesso_22": {
+  "sounds": [
+   {
+    "name": "ohm:poder_avesso_22"
+   }
+  ],
+  "subtitle": "ohm.som.poder_avesso_22"
+ },
+ "poder_avesso_22_vale": {
+  "sounds": [
+   {
+    "name": "ohm:poder_avesso_22_vale"
+   }
+  ],
+  "subtitle": "ohm.som.poder_avesso_22_vale"
+ },
+ "poder_avesso_23": {
+  "sounds": [
+   {
+    "name": "ohm:poder_avesso_23"
+   }
+  ],
+  "subtitle": "ohm.som.poder_avesso_23"
+ },
+ "poder_avesso_24": {
+  "sounds": [
+   {
+    "name": "ohm:poder_avesso_24"
+   }
+  ],
+  "subtitle": "ohm.som.poder_avesso_24"
+ },
+ "poder_avesso_25": {
+  "sounds": [
+   {
+    "name": "ohm:poder_avesso_25"
+   }
+  ],
+  "subtitle": "ohm.som.poder_avesso_25"
  }
 }
