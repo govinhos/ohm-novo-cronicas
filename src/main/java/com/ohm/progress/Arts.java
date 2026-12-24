@@ -160,7 +160,7 @@ public final class Arts {
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void hit(LivingIncomingDamageEvent event) {
         if (event.isCanceled() || !(event.getSource().getEntity() instanceof ServerPlayer sp) || event.getSource().getDirectEntity() != sp
-                || !com.ohm.combat.Field.allowed(sp)) return;
+                || !com.ohm.combat.Field.allowed(sp) || com.ohm.combat.Bow.landing()) return;
         Family f = hand(sp);
         if (f == null) return;
         LivingEntity e = event.getEntity();

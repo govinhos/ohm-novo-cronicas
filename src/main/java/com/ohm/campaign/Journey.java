@@ -132,6 +132,9 @@ public final class Journey {
             }
             case "technique" -> Technique.use(sp, (arg & 1) != 0, (arg & 2) != 0 ? -1 : (arg & 4) != 0 ? 1 : 0); // bit 1: canalizado (G segurado 0,35 s); bits 2 e 4: flanco esquerdo ou direito
             case "magia" -> com.ohm.combat.Spells.key(sp, arg == 1); // doc 024: a tecla da técnica desceu (1) ou subiu (0)
+            case "arco" -> com.ohm.combat.Bow.key(sp, arg); // 0.10.4: 1 desceu, 0 subiu, 2 a guarda desfez
+            case "aethr" -> com.ohm.combat.Aethr.press(sp, arg);
+            case "manifestacao" -> com.ohm.combat.Aethr.choose(sp, arg);
             case "drink" -> Rest.drink(sp);
             case "tutorial" -> Tutorial.replay(sp);
             case "licao_ok" -> com.ohm.combat.Lesson.confirm(sp);

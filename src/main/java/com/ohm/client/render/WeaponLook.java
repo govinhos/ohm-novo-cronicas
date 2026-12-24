@@ -45,9 +45,9 @@ record WeaponLook(Kind kind, int core, int edge, int dust, double root, double t
             case "foco_lanterna" -> new WeaponLook(Kind.LATAO, 0xE6D3A0, 0xFFF0C4, 0xA07C40, 0.05, 0.55, 7, false);
             case "arco_mata" -> new WeaponLook(Kind.ARCO, 0xCDB98C, IVORY, 0x7D8F5A, 0.1, 0.5, 5, false);
             // colossais: a mesma matéria, medida no modelo maior
-            case "decima_batida_colossal" -> new WeaponLook(Kind.PEDRA, 0xB89A78, 0xE8CFA4, 0x5E4E42, 1.35, 2.35, 11, false);
-            case "costela_acude_colossal" -> new WeaponLook(Kind.LAJE, 0xD9CDB0, 0xF2EAD6, 0x7A705A, 0.85, 2.55, 11, false);
-            case "lua_cobre_colossal" -> new WeaponLook(Kind.COBRE, 0xC98560, 0xF4C8A0, 0x6E3E2C, 1.3, 2.3, 11, false);
+            case "decima_batida_colossal" -> new WeaponLook(Kind.PEDRA, 0xB89A78, 0xE8CFA4, 0x5E4E42, 1.0, 1.85, 11, false);
+            case "costela_acude_colossal" -> new WeaponLook(Kind.LAJE, 0xD9CDB0, 0xF2EAD6, 0x7A705A, 0.6, 2.2, 11, false);
+            case "lua_cobre_colossal" -> new WeaponLook(Kind.COBRE, 0xC98560, 0xF4C8A0, 0x6E3E2C, 0.9, 1.7, 11, false);
             default -> BARE;
         };
     }

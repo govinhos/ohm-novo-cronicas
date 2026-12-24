@@ -86,6 +86,8 @@ public final class Support {
         end(sp);
         Spells.cancel(sp);
         Gestures.cancel(sp); // 0.10.0: e o que uma técnica deixou no chão some junto
+        Bow.cancel(sp);
+        Aethr.drop(sp);
     }
 
     static void grant(ServerPlayer sp) {
@@ -125,7 +127,7 @@ public final class Support {
         if (t >= m.arm.aid().hit() + BACK || !sp.isAlive() || com.ohm.campaign.Talk.busy(sp) || !m.arm.is(sp.getMainHandItem())) { end(sp); return; }
         if (t == PLAY) {
             WeaponFx.swing(sp, m.arm, 2, 0);
-            WeaponFx.send(sp.serverLevel(), sp.position(), WeaponFx.STEP, m.arm, 0, sp.getId(), Vec3.directionFromRotation(0, sp.getYRot()));
+            WeaponFx.send(sp.serverLevel(), sp.position(), WeaponFx.STEP, m.arm, 0, sp.getId(), Vec3.directionFromRotation(0, sp.getYRot()).scale(Bow.wields(m.arm) ? -1 : 1));
         }
         if (t == PLAY) EpicFightServer.playAnimation(sp, 0.0f, m.arm.aid().animations().toArray(String[]::new)); // um tick depois: o Epic Fight já leu a arma nova
         if (t == m.arm.aid().hit()) strike(sp, m.arm);
@@ -146,6 +148,7 @@ public final class Support {
 
     private static void strike(ServerPlayer sp, Arms.Profile arm) {
         if (Spells.wields(arm)) { Spells.support(sp, arm); return; }
+        if (Bow.wields(arm)) { Bow.support(sp, arm); return; }
         ServerLevel lvl = sp.serverLevel();
         Arms.Aid aid = arm.aid();
         Vec3 look = sp.getLookAngle().multiply(1, 0, 1).normalize(), eye = sp.getEyePosition();

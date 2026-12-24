@@ -1,0 +1,431 @@
+package com.ohm.combat;
+
+import com.ohm.OhmMod;
+import com.ohm.campaign.Journey;
+import com.ohm.compat.EpicFightServer;
+import com.ohm.entity.Devorador;
+import com.ohm.net.Payloads;
+import com.ohm.progress.Arts;
+import com.ohm.progress.Family;
+import com.ohm.registry.OhmSounds;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Arco da Mata (0.10.4, orientação 026). O cliente só diz que o ataque desceu, subiu ou foi cancelado e para onde a mira aponta
+ * ({@link Spells#aim}); a tensão, o vigor, a flecha e o que ela toca são do servidor.
+ *
+ * <p><b>Uma trajetória só.</b> O ponto sob a mira é achado a partir dos olhos; a flecha parte do arco, cai com a gravidade, passa
+ * por esse ponto e para no primeiro obstáculo. O desenho do cliente repete a mesma conta com os mesmos números. Não há flecha do
+ * Minecraft: nada a recolher, nada a gastar da bolsa.</p>
+ */
+@EventBusSubscriber(modid = OhmMod.MOD_ID)
+public final class Bow {
+    /** Ticks até a tensão plena, tensão mínima de um toque, validade da Fenda e limite de quem segura sem soltar. */
+    public static final int FULL = 14, QUICK = 4, CRACK_FOR = 80, HOLD = 100;
+    /** Vigor do tiro mais curto e do pleno. O da Fenda está no perfil (Costs.art) e entra no lugar destes. */
+    public static final float LOW = 7, HIGH = 13;
+    /** Valores de partida: dano, postura e blocos por tick, do tiro curto ao pleno. */
+    private static final double[] DAMAGE = {4, 8.5}, POSTURE = {5, 14}, SPEED = {1.7, 3.0};
+    private static final double SIGHT = 40, GRAVITY = 0.05, HEAVY = 0.16;
+    private static final int LIFE = 50, STUCK = 40;
+    /** Números fixos dos desenhos de cada pessoa: o novo substitui o anterior. */
+    private static final int DRAW_MARK = -200_000_000, KNEE_MARK = -210_000_000;
+    private static final net.minecraft.resources.ResourceLocation SLOW = OhmMod.id("arco_tensao");
+
+    private static final class Draw {
+        final int start;
+        final ResourceKey<Level> dim;
+        final int way;
+        boolean loose;
+        /** Desvio de Eixo pedido durante a tensão: a direção do primeiro trecho. */
+        Vec3 knee, last;
+        int still;
+        Draw(ServerPlayer sp) { start = now(sp); dim = sp.level().dimension(); way = Arts.way(sp, Family.ARCO); last = sp.position(); }
+    }
+
+    private static final class Arrow {
+        final UUID owner;
+        final ServerLevel level;
+        final int born, way;
+        final double tension, damage, posture, gravity;
+        final boolean crack, aid, fine, axis;
+        int id, turnAt = -1;
+        boolean bent;
+        Vec3 at, speed, to;
+        Arrow(ServerPlayer sp, double tension, double damage, double posture, double gravity, boolean crack, boolean aid, boolean axis) {
+            owner = sp.getUUID(); level = sp.serverLevel(); born = now(sp); id = SpellFx.next(); way = Arts.way(sp, Family.ARCO);
+            this.tension = tension; this.damage = damage; this.posture = posture; this.gravity = gravity; this.crack = crack; this.aid = aid; this.axis = axis;
+            fine = Arts.refined(sp, Family.ARCO);
+        }
+    }
+
+    private static final Map<UUID, Draw> draws = new HashMap<>();
+    private static final List<Arrow> arrows = new ArrayList<>();
+    private static final Map<UUID, Integer> readyAt = new HashMap<>(), crackAt = new HashMap<>(), crackUntil = new HashMap<>();
+    /** Uma flecha está ferindo agora: o golpe não é da arma que estiver na mão. */
+    private static boolean landing;
+
+    private Bow() {}
+
+    private static int now(ServerPlayer sp) { return sp.server.getTickCount(); }
+    public static boolean wields(Arms.Profile p) { return p != null && p.art() == Arms.Art.FENDA; }
+    static boolean active(ServerPlayer sp) { return draws.containsKey(sp.getUUID()); }
+    public static boolean landing() { return landing; }
+    private static boolean cracked(ServerPlayer sp) { return crackUntil.getOrDefault(sp.getUUID(), -1) >= now(sp); }
+    private static double mix(double[] v, double k) { return v[0] + (v[1] - v[0]) * k; }
+
+    /** Tensão de agora, limitada pelo vigor que há para pagá-la. */
+    private static double tension(ServerPlayer sp, Draw d) {
+        double k = Math.min(1, Math.max(QUICK, now(sp) - d.start) / (double) FULL);
+        float v = EpicFightServer.stamina100(sp);
+        return v < 0 || cracked(sp) ? k : Math.max(0, Math.min(k, (v - LOW) / (HIGH - LOW)));
+    }
+
+    // ------------------------------------------------------------------ pedidos
+    /** Tecla de ataque com o arco na mão: 1 desceu, 0 subiu, 2 a guarda desfez. */
+    public static void key(ServerPlayer sp, int what) {
+        Draw d = draws.get(sp.getUUID());
+        if (what == 0) { if (d != null) d.loose = true; return; }
+        if (what == 2) { if (d != null) relax(sp); return; }
+        if (d != null || !wields(Arms.of(sp.getMainHandItem())) || !sp.isAlive() || !Field.allowed(sp) || com.ohm.campaign.Talk.busy(sp) || Arms.scripted(sp)) return;
+        if (now(sp) < readyAt.getOrDefault(sp.getUUID(), 0) || Vigor.guarding(sp) || EpicFightServer.dodging(sp)) return;
+        float v = EpicFightServer.stamina100(sp);
+        if (v >= 0 && v < (cracked(sp) ? Arms.ARCO.costs().art() : LOW)) { Journey.say(sp, 1, "", "ohm.dica.sem_vigor"); return; }
+        d = new Draw(sp);
+        draws.put(sp.getUUID(), d);
+        slow(sp, d.way == 1 ? -0.05 : -0.2);
+        EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/arco_mata_tensao");
+        sound(sp.serverLevel(), sp.position(), OhmSounds.extra("arco_tensao"), 0.8f, 1f);
+    }
+
+    /** G: a próxima flecha leva a Fenda. O vigor só sai no disparo. */
+    static void prepare(ServerPlayer sp) {
+        if (!Field.allowed(sp) || com.ohm.campaign.Talk.busy(sp) || Support.active(sp) || cracked(sp) || now(sp) < crackAt.getOrDefault(sp.getUUID(), 0)) return;
+        float v = EpicFightServer.stamina100(sp);
+        if (v >= 0 && v < Arms.ARCO.costs().art()) { Journey.say(sp, 1, "", "ohm.dica.sem_vigor"); return; }
+        crackUntil.put(sp.getUUID(), now(sp) + CRACK_FOR);
+        sound(sp.serverLevel(), sp.position(), OhmSounds.extra("latao_encaixe"), 0.6f, 1.3f);
+    }
+
+    /** Desvio de Eixo durante a tensão: prende o primeiro trecho; a mira livre passa a ser a do segundo. */
+    static boolean knee(ServerPlayer sp) {
+        Draw d = draws.get(sp.getUUID());
+        if (d == null) return false;
+        d.knee = d.knee == null ? Spells.dir(sp) : null; // de novo: solta o vértice
+        return true;
+    }
+
+    // ------------------------------------------------------------------ tensão
+    @SubscribeEvent
+    public static void tick(PlayerTickEvent.Post event) {
+        if (draws.isEmpty() && crackUntil.isEmpty() || !(event.getEntity() instanceof ServerPlayer sp)) return;
+        Draw d = draws.get(sp.getUUID());
+        boolean crack = cracked(sp), held = wields(Arms.of(sp.getMainHandItem()));
+        if (!crack || !held && !Support.active(sp)) crackUntil.remove(sp.getUUID());
+        if (d == null) {
+            if (crack && held && now(sp) % 2 == 0) draw(sp, 0, true, 0);
+            return;
+        }
+        int t = now(sp) - d.start;
+        if (!held || !sp.isAlive() || sp.level().dimension() != d.dim || com.ohm.campaign.Talk.busy(sp) || Vigor.guarding(sp) || EpicFightServer.dodging(sp) || sp.hurtTime >= 9 || t > HOLD) { relax(sp); return; }
+        d.still = sp.position().distanceToSqr(d.last) < 1e-4 ? d.still + 1 : 0;
+        d.last = sp.position();
+        double k = tension(sp, d);
+        if (t == FULL && k >= 1) sound(sp.serverLevel(), sp.position(), OhmSounds.extra("arco_tensao"), 0.45f, 1.7f); // a pena vibra
+        if (t == 8) slow(sp, d.way == 1 ? -0.3 : -0.45);
+        if (t % 2 == 0) draw(sp, k, crack, d.way);
+        if (d.knee != null && t % 3 == 0) preview(sp, d);
+        if (d.loose && t >= QUICK) fire(sp, d, k, crack);
+    }
+
+    private static void draw(ServerPlayer sp, double k, boolean crack, int way) { WeaponFx.mark(sp.serverLevel(), sp.position(), WeaponFx.DRAW, Arms.ARCO, way, DRAW_MARK - sp.getId(), sp.getId(), k, crack ? 1 : 0); }
+
+    /** Solta a corda sem disparo nem cobrança. */
+    private static void relax(ServerPlayer sp) {
+        if (draws.remove(sp.getUUID()) == null) return;
+        slow(sp, 0);
+        clean(sp);
+        if (sp.isAlive() && wields(Arms.of(sp.getMainHandItem())) && !EpicFightServer.dodging(sp)) EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/arco_mata_relaxa");
+        readyAt.put(sp.getUUID(), now(sp) + 4);
+    }
+
+    private static void clean(ServerPlayer sp) {
+        for (int i = 0; i < 2; i++) WeaponFx.end(sp.serverLevel(), sp.position(), KNEE_MARK - i * 5_000_000 - sp.getId());
+        WeaponFx.end(sp.serverLevel(), sp.position(), DRAW_MARK - sp.getId());
+    }
+
+    private static void slow(ServerPlayer sp, double part) {
+        var a = sp.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (a == null) return;
+        if (part == 0) a.removeModifier(SLOW);
+        else a.addOrUpdateTransientModifier(new AttributeModifier(SLOW, part, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+    }
+
+    private static void fire(ServerPlayer sp, Draw d, double k, boolean crack) {
+        draws.remove(sp.getUUID());
+        slow(sp, 0);
+        clean(sp);
+        float cost = crack ? Arms.ARCO.costs().art() : (float) (LOW + (HIGH - LOW) * k), v = EpicFightServer.stamina100(sp);
+        if (v >= 0 && v < cost - 0.01f) { // o vigor sumiu durante a tensão (golpe recebido): nada sai, nada é cobrado
+            Journey.say(sp, 1, "", "ohm.dica.sem_vigor");
+            EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/arco_mata_relaxa");
+            return;
+        }
+        Vigor.spend(sp, cost);
+        com.ohm.yard.Report.swing(sp);
+        if (crack) {
+            crackUntil.remove(sp.getUUID());
+            crackAt.put(sp.getUUID(), now(sp) + Arms.ARCO.costs().cool());
+            PacketDistributor.sendToPlayer(sp, new Payloads.Cine("espera:" + Arms.ARCO.costs().cool()));
+        }
+        boolean firm = d.way == 2 && k >= 1 && sp.onGround() && d.still >= 3; // Prego de freixo: tensão plena e pés firmes
+        double posture = mix(POSTURE, k) * (d.way == 1 ? 0.7 : firm ? 1.7 : 1);
+        readyAt.put(sp.getUUID(), now(sp) + (int) Math.round(7 + 5 * k) + (firm ? 10 : 0));
+        if (firm) slowFor(sp, 14);
+        EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/arco_mata_solta");
+        launch(sp, k, mix(DAMAGE, k), posture, crack, false, d.knee);
+    }
+
+    /** Recuperação paga com o corpo: passo curto por alguns ticks. */
+    static void slowFor(ServerPlayer sp, int ticks) { sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, ticks, 2, false, false)); }
+
+    // ------------------------------------------------------------------ flecha
+    /** Lugar da flecha na corda: à esquerda do rosto, no braço estendido; nunca dentro de uma parede. */
+    private static Vec3 nock(ServerPlayer sp, Vec3 d) {
+        Vec3 eye = sp.getEyePosition(), want = eye.add(d.scale(0.75)).add(Spells.right(d).scale(-0.24)).add(0, -0.12, 0), at = Spells.wall(sp, eye, want);
+        return at.distanceToSqr(want) < 1e-6 ? want : eye.lerp(at, 0.7);
+    }
+
+    /** O que está sob a mira, visto dos olhos: a primeira criatura ou o primeiro bloco. */
+    private static Vec3 sight(ServerPlayer sp, Vec3 d, double far) {
+        Vec3 eye = sp.getEyePosition(), end = Spells.wall(sp, eye, eye.add(d.scale(far)));
+        List<LivingEntity> seen = Spells.along(sp, eye, end, 0.15);
+        return seen.isEmpty() ? end : Spells.touch(seen.get(0), eye, end);
+    }
+
+    /** Velocidade que leva de {@code a} a {@code b}, caindo {@code g} por tick, com {@code speed} blocos por tick no caminho reto. */
+    private static Vec3 cast(Vec3 a, Vec3 b, double speed, double g) {
+        double n = Math.max(1, a.distanceTo(b) / speed);
+        return b.subtract(a).scale(1 / n).add(0, g * (n - 1) / 2, 0);
+    }
+
+    private static Vec3 vertex(ServerPlayer sp, Vec3 knee) {
+        Vec3 eye = sp.getEyePosition(), end = Spells.wall(sp, eye, eye.add(knee.scale(5)));
+        return end.subtract(knee.scale(Math.min(0.5, end.distanceTo(eye) / 2)));
+    }
+
+    /** Mostra os dois trechos enquanto a corda está puxada: o que se vê é o que sai. */
+    private static void preview(ServerPlayer sp, Draw d) {
+        Vec3 dir = Spells.dir(sp), s = nock(sp, d.knee), v = vertex(sp, d.knee), way = limit(v.subtract(s).normalize(), sight(sp, dir, SIGHT).subtract(v).normalize());
+        Vec3 end = Spells.wall(sp, v, v.add(way.scale(8)));
+        WeaponFx.mark(sp.serverLevel(), v, WeaponFx.LINK, Arms.ARCO, 0, KNEE_MARK - sp.getId(), s, v);
+        WeaponFx.mark(sp.serverLevel(), v, WeaponFx.LINK, Arms.ARCO, 0, KNEE_MARK - 5_000_000 - sp.getId(), v, end);
+    }
+
+    /** {@code b} a no máximo 45 graus de {@code a}. As duas têm tamanho 1. */
+    static Vec3 limit(Vec3 a, Vec3 b) {
+        double c = a.dot(b), max = Math.PI / 4;
+        if (c >= Math.cos(max)) return b;
+        Vec3 side = b.subtract(a.scale(c));
+        side = side.lengthSqr() < 1e-6 ? Spells.right(a) : side.normalize();
+        return a.scale(Math.cos(max)).add(side.scale(Math.sin(max)));
+    }
+
+    private static void launch(ServerPlayer sp, double k, double damage, double posture, boolean crack, boolean aid, Vec3 knee) {
+        boolean heavy = !aid && Aethr.fall(sp), axis = !aid && Aethr.axis(sp);
+        Vec3 d = Spells.dir(sp), from = nock(sp, knee != null && axis ? knee : d);
+        double speed = mix(SPEED, k) * (heavy ? 0.6 : 1), g = heavy ? HEAVY : GRAVITY;
+        Vec3 to = sight(sp, d, heavy ? 14 : SIGHT);
+        Arrow a = new Arrow(sp, k, damage, posture * (heavy ? 1.5 : 1), g, crack, aid, axis);
+        a.at = from;
+        if (knee != null && axis) { // o vértice já estava escolhido: a dobra sai sozinha
+            Vec3 v = vertex(sp, knee);
+            a.turnAt = Math.max(1, (int) Math.ceil(from.distanceTo(v) / speed));
+            a.speed = v.subtract(from).scale(1.0 / a.turnAt).add(0, g * (a.turnAt - 1) / 2, 0);
+            a.to = to;
+        } else a.speed = cast(from, to, speed, g);
+        arrows.add(a);
+        ServerLevel lvl = sp.serverLevel();
+        WeaponFx.send(lvl, from, WeaponFx.SHOT, Arms.ARCO, a.way, from, a.speed.normalize(), k, crack ? 1 : 0);
+        fly(a);
+        sound(lvl, from, OhmSounds.swing(Arms.ARCO.preset()), 0.9f, (float) (1.25 - 0.3 * k));
+    }
+
+    private static void fly(Arrow a) { WeaponFx.mark(a.level, a.at, WeaponFx.FLY, Arms.ARCO, a.way, a.id, a.at, a.speed, a.gravity, LIFE - (a.level.getServer().getTickCount() - a.born), a.tension, a.crack ? 1 : 0, 1); }
+    private static void rest(Arrow a, Vec3 at) {
+        WeaponFx.end(a.level, at, a.id);
+        WeaponFx.mark(a.level, at, WeaponFx.FLY, Arms.ARCO, a.way, SpellFx.next(), at, a.speed, 0, STUCK, a.tension, 0, 0);
+    }
+
+    /** Segunda ordem do Desvio de Eixo: a flecha que ainda voa muda de direção uma vez. */
+    static boolean bend(ServerPlayer sp) {
+        for (int i = arrows.size() - 1; i >= 0; i--) {
+            Arrow a = arrows.get(i);
+            if (!a.owner.equals(sp.getUUID()) || !a.axis || a.bent || a.turnAt >= 0 || now(sp) - a.born < 1) continue;
+            turn(sp, a, sight(sp, Spells.dir(sp), SIGHT));
+            return true;
+        }
+        return false;
+    }
+
+    static boolean bendable(ServerPlayer sp) {
+        for (Arrow a : arrows) if (a.owner.equals(sp.getUUID()) && a.axis && !a.bent) return true;
+        return false;
+    }
+
+    /** Dobra no lugar em que a flecha está: mesma velocidade, mesmo tempo de voo restante. */
+    private static void turn(ServerPlayer sp, Arrow a, Vec3 to) {
+        a.bent = true;
+        a.turnAt = -1;
+        Vec3 was = a.speed.normalize(), want = to.subtract(a.at);
+        a.speed = limit(was, want.lengthSqr() < 0.01 ? was : want.normalize()).scale(a.speed.length());
+        WeaponFx.end(a.level, a.at, a.id);
+        a.id = SpellFx.next();
+        fly(a);
+        Aethr.bent(sp, a.at);
+    }
+
+    @SubscribeEvent
+    public static void world(ServerTickEvent.Post event) {
+        if (arrows.isEmpty()) return;
+        MinecraftServer server = event.getServer();
+        for (Arrow a : new ArrayList<>(arrows)) {
+            ServerPlayer sp = server.getPlayerList().getPlayer(a.owner);
+            int age = server.getTickCount() - a.born;
+            if (sp == null || !sp.isAlive() || sp.level() != a.level || age >= LIFE) { arrows.remove(a); WeaponFx.end(a.level, a.at, a.id); continue; }
+            if (a.turnAt >= 0 && age >= a.turnAt) turn(sp, a, a.to);
+            if (!step(sp, a)) arrows.remove(a);
+        }
+    }
+
+    /** Um tick de voo. Falso: tocou alguma coisa. */
+    private static boolean step(ServerPlayer sp, Arrow a) {
+        Vec3 next = a.at.add(a.speed), end = Spells.wall(sp, a.at, next);
+        List<LivingEntity> hit = Spells.along(sp, a.at, end, 0.12);
+        if (!hit.isEmpty()) { strike(sp, a, hit.get(0), Spells.touch(hit.get(0), a.at, end)); return false; }
+        if (end.distanceToSqr(next) > 1e-6) {
+            rest(a, end);
+            var block = a.level.getBlockState(net.minecraft.core.BlockPos.containing(end.add(a.speed.normalize().scale(0.05))));
+            if (!block.isAir()) a.level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, block), end.x, end.y, end.z, 5, 0.05, 0.05, 0.05, 0.02);
+            sound(a.level, end, OhmSounds.impact(Arms.ARCO.preset()), 0.5f, 0.8f);
+            return false;
+        }
+        a.at = next;
+        a.speed = a.speed.add(0, -a.gravity, 0);
+        return true;
+    }
+
+    /** Chefe com a carapaça fechada: a Fenda não entra. Criatura comum não tem carapaça que a pare. */
+    private static boolean closed(LivingEntity e) {
+        if (e instanceof Devorador d) return !d.exposed();
+        return Spells.heavy(e) && e instanceof Poised p && !p.exposed();
+    }
+
+    private static void strike(ServerPlayer sp, Arrow a, LivingEntity e, Vec3 on) {
+        ServerLevel lvl = a.level;
+        Vec3 way = a.speed.normalize();
+        WeaponFx.end(lvl, on, a.id);
+        boolean shut = a.crack && closed(e);
+        if (a.crack) {
+            WeaponFx.send(lvl, on, WeaponFx.SPLIT, Arms.ARCO, a.way, on, way, shut ? 0 : 1);
+            sound(lvl, on, shut ? net.minecraft.sounds.SoundEvents.SHIELD_BLOCK : OhmSounds.extra("arco_fenda"), 0.9f, shut ? 1.4f : 1f);
+        }
+        if (shut) { // desvia à vista: a flecha resvala e cai
+            Vec3 off = way.scale(-0.25).add(Spells.right(way).scale(0.35)).add(0, 0.2, 0);
+            WeaponFx.mark(lvl, on, WeaponFx.FLY, Arms.ARCO, a.way, SpellFx.next(), on, off, 0.08, 10, a.tension, 0, 1);
+            Journey.say(sp, 1, "", "ohm.dica.arco.fechada");
+            return;
+        }
+        boolean in;
+        e.invulnerableTime = 0; // duas flechas curtas seguidas valem as duas
+        landing = true;
+        try { in = Technique.art(sp, e, (float) a.damage); } finally { landing = false; }
+        if (in) WeaponFx.send(lvl, on, WeaponFx.HIT, Arms.ARCO, a.way, on, way, a.tension >= 1 ? 1 : 0);
+        sound(lvl, on, OhmSounds.impact(Arms.ARCO.preset()), 0.9f, (float) (1.1 - 0.2 * a.tension));
+        if (e instanceof Poised p) {
+            if (a.crack) p.interrupt();
+            p.addPosture((float) (a.posture + (a.crack ? 18 : 0)));
+        } else if (a.crack && e instanceof Devorador d) d.breakPosture(24); // exposto: a abertura dura um pouco mais
+        if (a.crack && a.fine) { // Pena de retorno
+            Vigor.restore(sp, 2);
+            WeaponFx.node(sp, on);
+            sound(sp.serverLevel(), sp.position(), OhmSounds.extra("arco_tensao"), 0.4f, 1.9f);
+        }
+        if (in && a.aid) {
+            com.ohm.campaign.Guild.supported(sp);
+            com.ohm.yard.Yard.supported(sp);
+            Arts.supported(sp, Family.ARCO, e);
+        }
+    }
+
+    // ------------------------------------------------------------------ F · Disparo de recuo
+    /** Chamado por {@link Support} no contato: flecha curta à frente e um passo para trás que respeita parede e beirada. */
+    static void support(ServerPlayer sp, Arms.Profile arm) {
+        launch(sp, 0.35, arm.aid().damage(), arm.aid().posture(), false, true, null);
+        Vec3 back = Vec3.directionFromRotation(0, sp.getYRot()).scale(-1);
+        double far = room(sp, back, 1.8);
+        if (far < 0.3) return;
+        sp.setDeltaMovement(back.x * far * 0.36, sp.onGround() ? 0.1 : sp.getDeltaMovement().y, back.z * far * 0.36);
+        sp.hurtMarked = true;
+        Vec3 dust = sp.position().add(back.scale(0.4));
+        sp.serverLevel().sendParticles(ParticleTypes.CLOUD, dust.x, dust.y + 0.05, dust.z, 5, 0.2, 0.02, 0.2, 0.01);
+    }
+
+    /** Quanto se pode andar nesta direção sem bater nem sair do chão, até {@code max}. */
+    static double room(ServerPlayer sp, Vec3 way, double max) {
+        double free = 0;
+        for (double s = 0.25; s <= max + 1e-6; s += 0.25) {
+            Vec3 off = way.scale(s), foot = sp.position().add(off);
+            if (!sp.level().noCollision(sp, sp.getBoundingBox().move(off).move(0, 0.05, 0))) break;
+            if (Spells.wall(sp, foot.add(0, 0.3, 0), foot.add(0, -1.3, 0)).y <= foot.y - 1.29) break;
+            free = s;
+        }
+        return free;
+    }
+
+    // ------------------------------------------------------------------ fim
+    /** Encerra tudo deste jogador: corda, preparo e flechas em voo. */
+    public static void cancel(ServerPlayer sp) {
+        relax(sp);
+        crackUntil.remove(sp.getUUID());
+        for (Arrow a : new ArrayList<>(arrows)) if (a.owner.equals(sp.getUUID())) { arrows.remove(a); WeaponFx.end(a.level, a.at, a.id); }
+    }
+
+    @SubscribeEvent
+    public static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer sp) cancel(sp);
+        UUID id = event.getEntity().getUUID();
+        readyAt.remove(id);
+        crackAt.remove(id);
+    }
+
+    @SubscribeEvent
+    public static void stopped(ServerStoppedEvent event) { draws.clear(); arrows.clear(); readyAt.clear(); crackAt.clear(); crackUntil.clear(); }
+
+    private static void sound(ServerLevel lvl, Vec3 at, SoundEvent s, float volume, float pitch) { lvl.playSound(null, at.x, at.y, at.z, s, SoundSource.PLAYERS, volume, pitch); }
+}

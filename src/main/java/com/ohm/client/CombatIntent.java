@@ -38,6 +38,11 @@ public final class CombatIntent {
             event.setSwingHand(false);
             return;
         }
+        if (BowInput.holding()) { // 0.10.4: segurar e soltar é do arco
+            event.setCanceled(true);
+            event.setSwingHand(false);
+            return;
+        }
         boolean combat = EpicFightBridge.isCombat();
         if (!combat) {
             if (mc.hitResult instanceof EntityHitResult eh && eh.getEntity() instanceof LivingEntity) {

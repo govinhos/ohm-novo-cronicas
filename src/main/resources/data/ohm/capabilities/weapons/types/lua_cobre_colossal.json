@@ -1,0 +1,44 @@
+{
+  "category": "longsword",
+  "collider": {
+    "number": 3,
+    "size": [
+      0.35,
+      1.05,
+      0.56
+    ],
+    "center": [
+      0.0,
+      0.0,
+      -1.08
+    ]
+  },
+  "combos": {
+    "two_hand": [
+      "ohm:biped/combat/lua_cobre_colossal_1",
+      "ohm:biped/combat/lua_cobre_colossal_2",
+      "ohm:biped/combat/lua_cobre_colossal_3",
+      "ohm:biped/combat/lua_cobre_colossal_corrida",
+      "ohm:biped/combat/lua_cobre_colossal_ar"
+    ]
+  },
+  "innate_skills": {
+    "two_hand": "epicfight:grasping_spire"
+  },
+  "livingmotion_modifier": {
+    "two_hand": {
+      "idle": "epicfight:biped/living/hold_spear",
+      "walk": "epicfight:biped/living/walk_spear",
+      "chase": "epicfight:biped/living/walk_spear",
+      "run": "epicfight:biped/living/run_spear",
+      "swim": "epicfight:biped/living/hold_spear",
+      "block": "epicfight:biped/skill/guard_spear"
+    }
+  },
+  "styles": {
+    "default": "two_hand",
+    "cases": []
+  },
+  "swing_sound": "ohm:golpe_lua_cobre_colossal",
+  "hit_sound": "ohm:impacto_lua_cobre_colossal"
+}

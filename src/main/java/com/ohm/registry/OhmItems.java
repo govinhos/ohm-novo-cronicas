@@ -79,6 +79,12 @@ public final class OhmItems {
         return new Item.Properties().stacksTo(1).durability(420).rarity(p.rarity()).attributes(p.stats().modifiers());
     }
 
+    /** 0.10.4 (orientação 026): arco e versões colossais. */
+    public static final DeferredItem<Item> ARCO_MATA = arm("arco_mata", () -> com.ohm.combat.Arms.ARCO);
+    public static final DeferredItem<Item> DECIMA_COLOSSAL = arm("decima_batida_colossal", () -> com.ohm.combat.Arms.BATIDA_COLOSSAL);
+    public static final DeferredItem<Item> COSTELA_COLOSSAL = arm("costela_acude_colossal", () -> com.ohm.combat.Arms.COSTELA_COLOSSAL);
+    public static final DeferredItem<Item> LUA_COLOSSAL = arm("lua_cobre_colossal", () -> com.ohm.combat.Arms.LUA_COLOSSAL);
+
     private static DeferredItem<Item> arm(String id, java.util.function.Supplier<com.ohm.combat.Arms.Profile> profile) {
         return ITEMS.register(id, () -> new com.ohm.item.ArmaOhm(weapon(profile.get())));
     }

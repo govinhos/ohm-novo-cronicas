@@ -69,14 +69,14 @@ public final class WeaponMarks {
     private WeaponMarks() {}
 
     /** Quantos números cada tipo pede, na ordem de {@link WeaponFx}. */
-    private static final int[] SIZE = {5, 7, 8, 6, 4, 7, 7, 10, 5, 2, 9, 6, 7, 8, 6, 4, 6, 6, 2, 4, 6, 3, 5, 6, 3, 8, 7, 3, 0};
+    private static final int[] SIZE = {5, 7, 8, 6, 4, 7, 7, 10, 5, 2, 9, 6, 7, 8, 6, 4, 6, 6, 2, 4, 6, 3, 5, 6, 3, 8, 7, 3, 0, 11};
 
     /** Mensagem "arma" do servidor. */
     public static void receive(CompoundTag t) {
         int kind = t.getInt("k"), id = t.getInt("i"), a = t.getInt("a");
         int[] raw = t.getIntArray("v");
         if (kind == WeaponFx.END) { list.removeIf(f -> f.id == id); return; }
-        if (kind < 0 || kind > WeaponFx.END || raw.length < SIZE[kind]) return;
+        if (kind < 0 || kind > WeaponFx.FLY || raw.length < SIZE[kind]) return;
         float[] v = new float[raw.length];
         for (int i = 0; i < v.length; i++) v[i] = Float.intBitsToFloat(raw[i]);
         Arms.Profile arm = a < 0 || a >= Arms.ALL.size() ? null : Arms.ALL.get(a);
@@ -95,6 +95,12 @@ public final class WeaponMarks {
         Fx f = new Fx(kind, id, WeaponLook.of(arm), t.getInt("w"), v, now);
         f.life = WeaponShapes.life(f);
         if (f.life > 0) list.add(f);
+    }
+
+    /** Tensão da corda de quem está puxando agora (0 a 1). O preparo da Fenda sem corda puxada não conta. */
+    public static float tension(int id) {
+        for (Fx f : list) if (f.kind == WeaponFx.DRAW && (int) f.v[0] == id) return f.v[1];
+        return 0;
     }
 
     /** Alguma coisa do servidor sobre este jogador ainda vale (a HUD lê a fase do Aethr por aqui). */

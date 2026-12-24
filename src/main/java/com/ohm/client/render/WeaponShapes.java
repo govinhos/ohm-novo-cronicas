@@ -35,6 +35,7 @@ final class WeaponShapes {
             case WeaponFx.AXIS -> (int) f.v[5];
             case WeaponFx.WEIGHT -> (int) f.v[2];
             case WeaponFx.DRAW -> 4;
+            case WeaponFx.FLY -> (int) f.v[7];
             default -> 12;
         };
     }
@@ -67,6 +68,7 @@ final class WeaponShapes {
             case WeaponFx.RETURN -> { float a = SpellMarks.out(age, 12); SpellMarks.light(pen, f.at(0), f.at(3), 0.06, IVORY, a); for (int i = 1; i < 4; i++) diamond(pen, f.at(0).lerp(f.at(3), i / 4.0), 0.16, age * 0.2 + i, a * 0.8f); }
             case WeaponFx.DRAW -> bow(pen, f, l, age, pt);
             case WeaponFx.SHOT -> shot(pen, f, l, age);
+            case WeaponFx.FLY -> arrow(pen, f, l, age);
             case WeaponFx.SPLIT -> split(pen, f, l, age);
             case WeaponFx.NODE -> { float a = SpellMarks.out(age, 12); for (int i = 0; i < 4; i++) { double r = Math.PI / 4 + i * Math.PI / 2; Vec3 d = new Vec3(Math.cos(r), 0.3, Math.sin(r)); pen.tube(f.at(0).add(d.scale(0.12 + age * 0.02)), f.at(0).add(d.scale(0.34 + age * 0.03)), 0.022, 0.004, IVORY, a, 0.04); } }
             default -> { }
@@ -417,12 +419,38 @@ final class WeaponShapes {
     private static void bow(Telegraph.Pen pen, WeaponMarks.Fx f, WeaponLook l, float age, float pt) {
         Entity e = who(f);
         if (e == null) return;
-        Vec3 d = e.getViewVector(pt), s = SpellMarks.side(d), c = e.getEyePosition(pt).add(0, -0.18, 0).add(s.scale(0.16)).add(d.scale(0.95));
+        Vec3 d = e.getViewVector(pt), s = SpellMarks.side(d), c = e.getEyePosition(pt).add(0, -0.18, 0).add(s.scale(-0.24)).add(d.scale(0.95));
         float k = f.v[1], o = 1 - Mth.clamp((age - 2) / 2, 0, 1);
         pen.tube(c, c.add(d.scale(0.25 + 0.25 * k)), 0.006, 0.002, k >= 1 ? l.edge() : l.core(), o * (0.35f + 0.55f * k), 0.02);
         if (f.v[2] > 0.5f) for (int i = -1; i <= 1; i += 2) pen.tube(c.add(s.scale(i * 0.07)), c.add(d.scale(0.4)).add(s.scale(i * 0.03)), 0.016, 0.008, IVORY, o, 0.02);
         if (f.way == 1) pen.tube(c.add(0, -0.06, 0), c.add(d.scale(0.2)).add(0, -0.06, 0), 0.01, 0.002, l.dust(), o, 0.02); // Passo de caça: pena baixa
         if (f.way == 2) halo(pen, c.add(d.scale(0.35)), s, UP, 0.05, 0.012, l.edge(), o * k, 8); // Prego de freixo: a ponta calçada
+    }
+
+    /** A flecha: a mesma conta do servidor (anda, depois cai), quadro a quadro. Cravada, fica parada na direção em que chegou. */
+    private static void arrow(Telegraph.Pen pen, WeaponMarks.Fx f, WeaponLook l, float age) {
+        boolean flies = f.v[10] > 0.5f;
+        Vec3 v = f.at(3), c = f.at(0), d = v;
+        if (flies) {
+            c = c.add(v.scale(age)).add(0, -f.v[6] * age * (age - 1) / 2, 0);
+            d = v.add(0, -f.v[6] * (age - 0.5), 0);
+        }
+        if (d.lengthSqr() < 1e-6) return;
+        d = d.normalize();
+        Vec3 s = SpellMarks.side(d), u = s.cross(d).normalize(), tail = c.subtract(d.scale(0.8)), nock = c.subtract(d.scale(0.72));
+        float o = flies ? 1 : Mth.clamp((f.life - age) / 10, 0, 1);
+        pen.tube(tail, c.subtract(d.scale(0.08)), 0.018, 0.018, 0xB99A66, o, 0);
+        pen.tube(c.subtract(d.scale(0.12)), c, 0.035, 0.004, 0xC9CDD3, o, 0);
+        int wings = f.way == 1 ? 4 : 2; // Passo de caça: mais duas penas dos lados
+        for (int i = 0; i < wings; i++) {
+            Vec3 w = i < 2 ? u.scale(i == 0 ? 0.07 : -0.07) : s.scale(i == 2 ? 0.09 : -0.09);
+            pen.quad(nock, nock.add(w), nock.add(w).add(d.scale(0.12)), nock.add(d.scale(0.22)), i < 2 ? IVORY : l.dust(), o);
+        }
+        if (!flies) return;
+        float k = f.v[8];
+        pen.tube(tail, tail.subtract(d.scale(0.5 + 1.1 * k)), 0.012 + 0.012 * k, 0.001, l.edge(), 0.55f * o, 0.01);
+        if (f.way == 2 && k >= 1) halo(pen, c.subtract(d.scale(0.05)), s, u, 0.09, 0.02, l.edge(), 0.7f * o, 10); // Prego de freixo: ponta calçada
+        if (f.v[9] > 0.5f) for (int i = -1; i <= 1; i += 2) pen.tube(c.add(s.scale(i * 0.07)).subtract(d.scale(0.5)), c.add(s.scale(i * 0.025)).add(d.scale(0.05)), 0.02, 0.008, IVORY, o, 0.03);
     }
 
     /** Soltura: a corda vibra e o ar abre em volta da flecha. A força do traço é a da tensão. */

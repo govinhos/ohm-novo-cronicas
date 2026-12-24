@@ -150,14 +150,14 @@ public final class Spells {
     }
 
     /** A mira do cliente só vale perto do olhar que o servidor conhece. */
-    private static Vec3 dir(ServerPlayer sp) {
+    static Vec3 dir(ServerPlayer sp) {
         Vec3 look = sp.getLookAngle(), a = aims.get(sp.getUUID());
         return a != null && a.dot(look) > 0.5 ? a : look;
     }
 
     private static Vec3 flat(Vec3 v) { return new Vec3(v.x, 0, v.z); }
     private static Vec3 heading(ServerPlayer sp) { return Vec3.directionFromRotation(0, sp.getYRot()); }
-    private static Vec3 right(Vec3 d) { Vec3 r = new Vec3(-d.z, 0, d.x); return r.lengthSqr() < 1e-6 ? new Vec3(1, 0, 0) : r.normalize(); }
+    static Vec3 right(Vec3 d) { Vec3 r = new Vec3(-d.z, 0, d.x); return r.lengthSqr() < 1e-6 ? new Vec3(1, 0, 0) : r.normalize(); }
     /** De onde a luz sai: a ponta do instrumento, à frente e à direita dos olhos. */
     private static Vec3 tip(ServerPlayer sp, Vec3 d) { return sp.getEyePosition().add(d.scale(0.9)).add(right(d).scale(0.3)).add(0, -0.2, 0); }
 
@@ -187,7 +187,7 @@ public final class Spells {
     }
 
     /** A batida do cajado, do livro ou do sino não é o ataque: quem fere é o feitiço. */
-    static boolean mute(ServerPlayer sp) { return com.ohm.compat.Compat.epicFight() && Field.allowed(sp) && wields(Arms.of(sp.getMainHandItem())); }
+    static boolean mute(ServerPlayer sp) { if (!com.ohm.compat.Compat.epicFight() || !Field.allowed(sp)) return false; Arms.Profile p = Arms.of(sp.getMainHandItem()); return wields(p) || Bow.wields(p); }
 
     private static void swingTick(ServerPlayer sp) {
         Swing s = swings.get(sp.getUUID());
@@ -214,12 +214,23 @@ public final class Spells {
         if (second != null) end = eye.add(d.scale(Math.max(0.6, second.getBoundingBox().getCenter().subtract(eye).dot(d))));
         else if (!hit.isEmpty()) end = eye.add(d.scale(Math.max(0.6, hit.get(0).getBoundingBox().getCenter().subtract(eye).dot(d))));
         SpellFx.send(lvl, end, SpellFx.SPARK, SpellFx.next(), tip(sp, d), end, hit.isEmpty() ? 0 : 1);
+        Aethr.beam(sp, end);
         sound(lvl, eye, OhmSounds.spell("faisca"), 0.9f, 0.94f + s.idx * 0.08f);
         if (hit.isEmpty()) { SpellFx.send(lvl, end, SpellFx.FADE, SpellFx.next(), end, 0); return; }
         sound(lvl, end, OhmSounds.spell("faisca_contato"), 1f, 0.96f + s.idx * 0.06f);
         glass(lvl, hit.get(0), end, 0.7);
         wound(sp, hit.get(0), SPARK, s.arm.posture(), d, 0.12);
         if (second != null) { glass(lvl, second, second.getBoundingBox().getCenter(), 0.5); wound(sp, second, SPARK * 0.5f, s.arm.posture() * 0.5f, d, 0); }
+    }
+
+    /** Ponto de Retorno com o cajado: o último feixe sai de novo, do lugar da volta até onde ele tinha parado. O gesto não tem som próprio. */
+    static void again(ServerPlayer sp, Vec3 to) {
+        Vec3 eye = sp.getEyePosition(), way = to.subtract(eye);
+        if (way.lengthSqr() < 0.25) return;
+        Vec3 d = way.normalize(), end = wall(sp, eye, eye.add(d.scale(Math.min(PRISM_LENGTH, way.length() + 0.5))));
+        List<LivingEntity> hit = along(sp, eye, end, 0.3);
+        SpellFx.send(sp.serverLevel(), end, SpellFx.SPARK, SpellFx.next(), tip(sp, d), end, hit.isEmpty() ? 0 : 1);
+        for (LivingEntity e : hit) { glass(sp.serverLevel(), e, touch(e, eye, end), 0.7); wound(sp, e, SPARK, 8f, d, 0); }
     }
 
     /** Página cortante: a folha sai de um lado, faz um arco curto e volta à linha da mira no fim do alcance. */
@@ -424,6 +435,7 @@ public final class Spells {
         SpellFx.send(lvl, eye, SpellFx.END, SpellFx.preview(sp));
         SpellFx.send(lvl, eye, SpellFx.BEAM, SpellFx.next(), tip(sp, first), bent ? c.prism : end, last, bent ? 1 : 0);
         sound(lvl, eye, OhmSounds.spell("prisma_feixe"), 1.1f, bent ? 1f : 1.12f);
+        Aethr.beam(sp, last);
         ray(sp, eye, end, first, struck);
         if (bent) ray(sp, c.prism, last, c.aim, struck);
         if (struck.isEmpty()) { SpellFx.send(lvl, last, SpellFx.FADE, SpellFx.next(), last, 0); sound(lvl, last, OhmSounds.spell("prisma_dissipa"), 0.8f, 1f); }
@@ -439,7 +451,7 @@ public final class Spells {
     }
 
     /** Onde a linha toca o corpo, para o desenho do contato. */
-    private static Vec3 touch(LivingEntity e, Vec3 a, Vec3 b) { return e.getBoundingBox().inflate(0.1).clip(a, b).orElse(e.getBoundingBox().getCenter()); }
+    static Vec3 touch(LivingEntity e, Vec3 a, Vec3 b) { return e.getBoundingBox().inflate(0.1).clip(a, b).orElse(e.getBoundingBox().getCenter()); }
 
     private static void glass(ServerLevel lvl, LivingEntity e, Vec3 on, double size) { SpellFx.send(lvl, on, SpellFx.SHARD, SpellFx.next(), on, Math.min(1.8, size * (0.8 + 0.25 * e.getBbWidth()))); }
 
@@ -759,7 +771,7 @@ public final class Spells {
 
     // ------------------------------------------------------------------ comum
     /** Chefe ou criatura que não sai do lugar: recebe postura no lugar de prisão e empurrão. */
-    private static boolean heavy(LivingEntity e) { return e instanceof Devorador || e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) >= 0.95; }
+    static boolean heavy(LivingEntity e) { return e instanceof Devorador || e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) >= 0.95; }
 
     /** Inimigo que um feitiço pode ferir. Jogadores, moradores, montarias e mansos ficam de fora. */
     private static boolean foe(ServerPlayer sp, LivingEntity e) {
@@ -777,7 +789,7 @@ public final class Spells {
     }
 
     /** Inimigos que o segmento toca, do mais perto do começo ao mais longe. */
-    private static List<LivingEntity> along(ServerPlayer sp, Vec3 a, Vec3 b, double fat) {
+    static List<LivingEntity> along(ServerPlayer sp, Vec3 a, Vec3 b, double fat) {
         List<LivingEntity> l = new ArrayList<>(sp.level().getEntitiesOfClass(LivingEntity.class, new AABB(a, b).inflate(fat + 1), e -> {
             if (!foe(sp, e)) return false;
             AABB box = e.getBoundingBox().inflate(fat);
@@ -788,12 +800,12 @@ public final class Spells {
     }
 
     /** Até onde a linha vai antes da primeira parede. */
-    private static Vec3 wall(ServerPlayer sp, Vec3 a, Vec3 b) {
+    static Vec3 wall(ServerPlayer sp, Vec3 a, Vec3 b) {
         return sp.level().clip(new ClipContext(a, b, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, sp)).getLocation();
     }
 
     /** Verdadeiro se o dano entrou (alvo invulnerável não conta). */
-    private static boolean wound(ServerPlayer sp, LivingEntity e, float damage, float posture, Vec3 way, double push) {
+    static boolean wound(ServerPlayer sp, LivingEntity e, float damage, float posture, Vec3 way, double push) {
         e.invulnerableTime = 0; // cada feitiço já fere uma vez só; dois acertos próximos (folha lenta, selo) valem os dois
         boolean in = Technique.art(sp, e, damage);
         if (e instanceof Poised p) p.addPosture(posture);

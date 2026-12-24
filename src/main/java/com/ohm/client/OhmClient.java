@@ -68,6 +68,7 @@ public final class OhmClient {
             event.register(LockOn.TARGET); // 0.10.3: fixar e alternar alvo
             event.register(LockOn.NEXT);
             event.register(QuickSwap.SUPPORT); // 0.8.0: golpe de apoio
+            for (KeyMapping k : AethrKeys.KEYS) event.register(k); // 0.10.4: Manifestação
             event.register(DRINK);
             event.register(com.ohm.client.hud.Subtitles.ADVANCE);
             event.register(ShoulderCam.SWAP);
@@ -81,6 +82,9 @@ public final class OhmClient {
         public static void setup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
             event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(com.ohm.registry.OhmItems.LANCA_PATRULHA.get(), OhmMod.id("ponta"),
                     (stack, level, entity, seed) -> stack.getOrDefault(com.ohm.equip.Loadout.TIP.get(), false) ? 1f : 0f));
+            // 0.10.4: a corda do arco segue a tensão que o servidor manda, em qualquer jogador à vista
+            event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(com.ohm.registry.OhmItems.ARCO_MATA.get(), OhmMod.id("tensao"),
+                    (stack, level, entity, seed) -> entity == null || entity.getMainHandItem() != stack ? 0 : com.ohm.client.render.WeaponMarks.tension(entity.getId())));
         }
 
         @SubscribeEvent

@@ -539,6 +539,7 @@ public final class OhmHud {
             if (glow > 0.03f) support(g, font, spare, rx + rs / 2, ry - 34, open, glow, time);
             left = rx - 6;
         }
+        if (com.ohm.client.AethrKeys.on()) left = manifest(g, font, left, ty + ts - 18, ty + ts + 4, time, pt);
         // Nome da arma e da técnica, 1,5 s ao trocar, por cima do bloco.
         float age = p.tickCount + pt - armAt, a = Mth.clamp(age < 24 ? 1 : 1 - (age - 24) / 6f, 0, 1);
         if (a > 0.05f && com.ohm.client.QuickSwap.glow(pt) <= 0) {
@@ -572,6 +573,34 @@ public final class OhmHud {
             }
         }
         return left;
+    }
+
+    /** Manifestação (0.10.4): três casas com custo, recarga e, quando a segunda ordem vale, moldura acesa que se esgota. */
+    private static int manifest(GuiGraphics g, Font font, int right, int y, int keyY, float time, float pt) {
+        int s = 18, x0 = right - 3 * (s + 5);
+        for (int k = 0; k < 3; k++) {
+            int x = x0 + k * (s + 5), cx = x + s / 2, cy = y + s / 2;
+            float cool = com.ohm.client.AethrKeys.cool(k, pt), open = com.ohm.client.AethrKeys.open(k, pt), all = com.ohm.combat.Aethr.COOL[k];
+            boolean again = open > 0, heavy = k == 1 && com.ohm.client.AethrKeys.heavy(pt) > 0, can = cool <= 0 && ClientState.energy() >= com.ohm.combat.Aethr.COST[k];
+            int ink = 0xFF000000 | (again || heavy ? 0xF8F0DE : can ? AETHR : 0x6B6880);
+            g.fill(x, y, x + s, y + s, 0xC00C141E);
+            // sinal de cada uma, em traço: caminho que dobra, pedra suspensa, fio até a âncora
+            switch (k) {
+                case 0 -> { g.fill(cx - 5, cy + 3, cx + 1, cy + 4, ink); for (int i = 0; i < 6; i++) g.fill(cx + i, cy + 3 - i, cx + i + 1, cy + 4 - i, ink); }
+                case 1 -> { int up = heavy ? 2 : 0; g.fill(cx - 3, cy - 3 + up, cx + 3, cy + 1 + up, ink); g.fill(cx - 5, cy + 5, cx + 5, cy + 6, ink); }
+                default -> { for (int i = 0; i < 3; i++) g.fill(cx - 6 + i * 3, cy, cx - 4 + i * 3, cy + 1, ink); for (int i = 0; i < 4; i++) g.fill(cx + 4 - i, cy - 3 + i, cx + 5 + i, cy - 2 + i, ink); for (int i = 0; i < 3; i++) g.fill(cx + 2 + i, cy + 1 + i, cx + 7 - i, cy + 2 + i, ink); }
+            }
+            if (cool > 0 && !again) {
+                g.fill(x + 1, y + 1, x + s - 1, y + 1 + Math.round((s - 2) * Math.min(1, cool / all)), 0xA0101820);
+                if (cool > 20) { String t = String.valueOf((int) Math.ceil(cool / 20)); g.drawString(font, t, cx - font.width(t) / 2, cy - 4, 0xFFB8B4AC, true); }
+            }
+            g.renderOutline(x, y, s, s, again || heavy ? 0xFFF8F0DE : can ? 0xFF000000 | AETHR : 0xFF2E3848);
+            if (again) { g.fill(x, y - 3, x + Math.round(s * Math.min(1, open / com.ohm.combat.Aethr.WINDOW[k])), y - 2, 0xFFF8F0DE); if (((int) time & 8) == 0) g.renderOutline(x - 1, y - 1, s + 2, s + 2, 0x80B79AF0); }
+            else { String c = String.valueOf(com.ohm.combat.Aethr.COST[k]); g.drawString(font, c, cx - font.width(c) / 2, y - 10, can ? 0xFF000000 | ENERGY_BLUE : 0xFF6B6880, true); }
+            String key = com.ohm.client.AethrKeys.KEYS[k].getTranslatedKeyMessage().getString();
+            keyCap(g, font, key, cx - keyCapW(font, key) / 2, keyY);
+        }
+        return x0 - 6;
     }
 
     /** Uma informação por vez: objetivo e guia somem durante falas e quando há inimigo por perto (a barra dele ocupa o alto). */

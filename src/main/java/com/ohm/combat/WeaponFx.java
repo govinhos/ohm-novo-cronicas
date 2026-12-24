@@ -50,7 +50,8 @@ public final class WeaponFx {
             SHOT = 25,   // flecha solta: ponta xyz, direção xyz, tensão, com G
             SPLIT = 26,  // Fenda na Casca: lugar xyz, direção xyz, abriu
             NODE = 27,   // aperfeiçoamento: lugar xyz
-            END = 28;    // apaga o desenho com este número
+            END = 28,    // apaga o desenho com este número
+            FLY = 29;    // flecha: lugar xyz, velocidade xyz por tick, queda por tick, ticks de vida, tensão, com G, voando (0: cravada)
 
     private static final double RANGE = 48;
 
@@ -81,6 +82,7 @@ public final class WeaponFx {
     /** Começo confirmado de um golpe: o corpo já toca a animação, e a fita precisa saber o ramo dela. */
     public static void swing(ServerPlayer sp, Arms.Profile arm, int act, int extra) {
         if (arm == null) return;
+        if (act == 0) Aethr.swung(sp);
         send(sp.serverLevel(), sp.position(), SWING, arm, Arts.shape(sp, arm.family()), sp.getId(), act, Arts.shape(sp, arm.family()), extra, Aethr.shape(sp));
     }
 
@@ -97,7 +99,7 @@ public final class WeaponFx {
     public static void hurt(LivingDamageEvent.Post event) {
         if (event.getNewDamage() <= 0 || !(event.getSource().getDirectEntity() instanceof ServerPlayer sp)) return;
         Arms.Profile arm = Arms.of(sp.getMainHandItem());
-        if (arm == null || Spells.wields(arm)) return;
+        if (arm == null || Spells.wields(arm) || Bow.landing()) return; // a flecha manda o próprio contato
         LivingEntity e = event.getEntity();
         Vec3 eye = sp.getEyePosition().add(0, -0.35, 0), mid = e.getBoundingBox().getCenter(), way = mid.subtract(eye);
         Vec3 at = e.getBoundingBox().clip(eye, mid).orElse(mid);

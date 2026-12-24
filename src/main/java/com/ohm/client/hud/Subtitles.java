@@ -126,6 +126,7 @@ public final class Subtitles {
         String[] ids = switch (part) {
             case "dodge" -> new String[] {"key.epicfight.dodge"};
             case "guard" -> new String[] {"key.epicfight.guard"};
+            case "attack" -> new String[] {"key.epicfight.attack"};
             case "lock_on" -> new String[] {"key.epicfight.lock_on"};
             default -> new String[] {"key.epicfight.switch_mode", "key.epicfight.toggle_mode", "key.epicfight.mode"};
         };

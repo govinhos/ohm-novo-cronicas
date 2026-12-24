@@ -20,6 +20,10 @@
     "ohm:montante_treino",
     "ohm:lamina_treino",
     "ohm:foice_treino",
-    "ohm:manoplas_treino"
+    "ohm:manoplas_treino",
+    "ohm:arco_mata",
+    "ohm:decima_batida_colossal",
+    "ohm:costela_acude_colossal",
+    "ohm:lua_cobre_colossal"
   ]
 }

@@ -79,6 +79,14 @@ public final class Gestures {
             Arms.Art.ANEL_MUDO, new Move("lua_cobre_g", 7, 20, 0xC08468),
             Arms.Art.MOLDE_PARTIDO, new Move("punhos_fundidor_g", 8, 14, 0xD8A070));
 
+    /** Colossais: o gesto da original com outro tempo (tools/anim/colossais.py). */
+    private static final Map<String, Move> COLOSSI = Map.of(
+            "decima_batida_colossal", new Move("decima_batida_colossal_g", 14, 32, 0xB89A78),
+            "costela_acude_colossal", new Move("costela_acude_colossal_g", 12, 22, 0xDCD0B2),
+            "lua_cobre_colossal", new Move("lua_cobre_colossal_g", 8, 25, 0xC08468));
+
+    private static Move move(Arms.Profile arm) { Move m = COLOSSI.get(arm.id()); return m != null ? m : MOVES.get(arm.art()); }
+
     /** Luz de guarda: último tick em que a lâmina apara, com e sem Energia, e o tick do contato da resposta. */
     private static final int GUARD = 6, LIGHT = 54, ANSWER = 5, ANSWER_END = 10;
     /** Eco da batida e volta da onda, contados do contato. */
@@ -125,7 +133,7 @@ public final class Gestures {
         int back() { return way == 2 ? 5 : RETURN; }
         double band() { return way == 1 ? 4.6 : way == 2 ? 7.5 : BAND; }
         double side() { return way == 1 ? 2.4 : way == 2 ? 1.3 : SIDE; }
-        double sweep() { return way == 1 ? 4 : way == 2 ? 2.6 : 3.2; }
+        double sweep() { return (way == 1 ? 4 : way == 2 ? 2.6 : 3.2) + (arm.colossal() ? 0.5 : 0); }
         /** O corpo ainda é do gesto (a luz com Energia dura mais que ele). */
         boolean holds(int t) { return answer >= 0 ? t <= answer + ANSWER_END : t <= free(); }
     }
@@ -147,7 +155,7 @@ public final class Gestures {
 
     // ------------------------------------------------------------------ começo
     static void use(ServerPlayer sp, Arms.Profile arm, boolean channel, int side) {
-        Move m = MOVES.get(arm.art());
+        Move m = move(arm);
         if (m == null || com.ohm.campaign.Talk.busy(sp) || Arms.scripted(sp)) return;
         if (now(sp) < readyAt.getOrDefault(sp.getUUID(), 0)) return;
         float v = EpicFightServer.stamina100(sp);
@@ -174,7 +182,7 @@ public final class Gestures {
     public static boolean shows(Arms.Profile arm) { return arm != null; }
 
     private static String clip(Arms.Profile arm) {
-        Move m = MOVES.get(arm.art());
+        Move m = move(arm);
         if (m != null) return m.clip;
         return switch (arm.art()) { case RESSONANCIA -> "espada_viagem_g"; case ESTOCADA -> "lanca_patrulha_g"; case CONTRAGOLPE -> "espada_treino_g"; default -> arm.id() + "_g"; };
     }
@@ -300,7 +308,7 @@ public final class Gestures {
      * O eco não segue ninguém. Com Energia, um segundo eco vem mais largo.
      */
     private static void slam(ServerPlayer sp, ServerLevel lvl, Run r) {
-        Vec3 at = ground(lvl, sp.position().add(r.dir.scale(1.7)));
+        Vec3 from = sp.position().add(0, 0.6, 0), at = ground(lvl, stop(sp, lvl, from, from.add(r.dir.scale(r.arm.colossal() ? 2.2 : 1.7)))); // onde a cabeça caiu, nunca além da parede
         double base = r.way == 1 ? 3.4 : r.way == 2 ? 1.6 : 2.4;
         quake(sp, lvl, r, at, r.way == 2 ? 1.6 : 2.4, r.way == 2 ? 11.4f : 9.1f, r.way == 2 ? 35 : 28, false);
         show(lvl, at, WeaponFx.SLAM, r, at, r.way == 2 ? 1.6 : 2.4, base, ECHO);

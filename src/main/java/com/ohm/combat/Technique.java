@@ -113,6 +113,7 @@ public final class Technique {
             case RESSONANCIA -> cut(sp, channel);
             case ESTOCADA -> Thrust.use(sp, arm.costs());
             case CONTRAGOLPE -> Counter.use(sp, arm.costs());
+            case FENDA -> Bow.prepare(sp);
             default -> Gestures.use(sp, arm, channel, side);
         }
     }

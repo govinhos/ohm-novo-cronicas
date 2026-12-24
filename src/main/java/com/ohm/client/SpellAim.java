@@ -26,6 +26,11 @@ public final class SpellAim {
     private SpellAim() {}
 
     private static boolean holding(Minecraft mc) { return mc.player != null && ClientState.inCampaign() && Spells.wields(Arms.of(mc.player.getMainHandItem())); }
+    /** A mira também viaja com o arco e enquanto há Manifestação para usar (0.10.4). */
+    private static boolean aiming(Minecraft mc) { return holding(mc) || BowInput.holding() || AethrKeys.live(); }
+
+    /** Manda a mira já, para um pedido que sai neste tick. */
+    static void now(Minecraft mc) { if (mc.player != null) aim(mc); }
 
     /** @return a tecla é das magias neste tick (a técnica comum não deve contar o tempo dela) */
     static boolean key(Minecraft mc, boolean pressed) {
@@ -41,7 +46,7 @@ public final class SpellAim {
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
-        if (holding(mc)) aim(mc); else sent = false;
+        if (aiming(mc)) aim(mc); else sent = false;
     }
 
     private static void aim(Minecraft mc) {

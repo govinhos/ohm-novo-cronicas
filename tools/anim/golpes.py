@@ -708,6 +708,7 @@ def main():
         peles = ASSETS / "item_skins"
         peles.mkdir(exist_ok=True)
         for arma, (_, cor, longe) in ARMAS.items():
+            if not cor: continue
             t = {"trail": {"color": list(cor), "begin_pos": [0.0, 0.0, -round(longe * 0.45, 2)], "end_pos": [0.0, 0.1, -longe], "lifetime": 6, "interpolations": 4,
                            "texture_path": "epicfight:textures/particle/swing_trail.png", "particle_type": "epicfight:swing_trail"}}
             for item in (arma, arma + "_copia") if arma in ("dentes_vau", "punhos_fundidor") else (arma,):

@@ -35,11 +35,13 @@ public final class Arms {
         /** 0.10.0: uma por arma aprovada, em {@link Gestures}. Tocar o G é a técnica do corpo; segurar gasta Energia e dá a ela a forma de {@link #power}. */
         MERGULHO, REVERBERACAO, REFRACAO, OUTRA_MARGEM, LUZ_DE_GUARDA, COMPORTA, ANEL_MUDO, MOLDE_PARTIDO,
         /** Doc 024: magias do cajado, do grimório e do foco, em {@link Spells}. Gastam só Energia e não têm segunda forma. */
-        PRISMA, ENTRELINHAS, ABRIGO;
+        PRISMA, ENTRELINHAS, ABRIGO,
+        /** 0.10.4: Fenda na Casca, do arco ({@link Bow}). Prepara a próxima flecha e cobra só no disparo. */
+        FENDA;
         /** Energia que o G cobra (0: a técnica é do corpo e gasta vigor ou cargas). */
         public int energy() { return switch (this) { case PRISMA -> 18; case ENTRELINHAS -> 16; case ABRIGO -> 20; default -> 0; }; }
         /** Nome da forma com Energia, ou null se segurar não muda nada nesta arma. */
-        public String power() { return this == ESTOCADA || this == CONTRAGOLPE || energy() > 0 ? null : "ohm.arma.poder." + name().toLowerCase(java.util.Locale.ROOT); }
+        public String power() { return this == ESTOCADA || this == CONTRAGOLPE || this == FENDA || energy() > 0 ? null : "ohm.arma.poder." + name().toLowerCase(java.util.Locale.ROOT); }
         public String key() { return "ohm.arma.tecnica." + name().toLowerCase(java.util.Locale.ROOT); }
     }
 
@@ -107,6 +109,8 @@ public final class Arms {
         public boolean is(ItemStack s) { return s.is(item.get()); }
         /** Arma de treino da Guilda: a mecânica central de uma arma rara, sem inscrição e com números menores. */
         public boolean training() { return rarity == Rarity.COMMON; }
+        /** Versão colossal: arma de mostra, que nenhum caminho empresta. */
+        public boolean colossal() { return id.endsWith("_colossal"); }
         /** O que segurar o G faz nesta arma, ou null: sem inscrição não há forma com Energia. */
         public String power() { return training() ? null : art.power(); }
         /** Arma que explica esta no guia: a de treino aponta para a original. */
@@ -200,9 +204,33 @@ public final class Arms {
             MONTANTE = training("montante_treino", COSTELA, OhmItems.MONTANTE_TREINO), LAMINA = training("lamina_treino", HORIZONTE, OhmItems.LAMINA_TREINO),
             FOICE = training("foice_treino", LUA, OhmItems.FOICE_TREINO), MANOPLAS = training("manoplas_treino", PUNHOS, OhmItems.MANOPLAS_TREINO);
 
+    /**
+     * Arco da Mata (0.10.4, orientação 026). Não tem cadeia: segurar e soltar é de {@link Bow}, que também guarda dano, postura e
+     * vigor de cada tensão. O dano do item só vale sem o Epic Fight.
+     */
+    public static final Profile ARCO = new Profile("arco_mata", Family.ARCO, Rarity.UNCOMMON, OhmItems.ARCO_MATA, "ohm:arco_mata",
+            new Stats(1, -2.4, 0, "arco_mata_alcance"), 4, new Costs(List.of(0f, 0f, 0f), 18, 0, 60, 15), Art.FENDA,
+            new Aid(12, 0.9, 3.5f, 0.3, 8f, aid("arco_mata_apoio"), 7));
+
+    /**
+     * Versões colossais (026), só na Arena: mesma família, técnica e dano da original. O alcance maior se paga em preparo, volta e
+     * vigor; os golpes são os de tools/anim/colossais.py.
+     */
+    public static final Profile BATIDA_COLOSSAL = colossal(BATIDA, OhmItems.DECIMA_COLOSSAL, List.of(19f, 28f, 28f), 34, 21f, 17),
+            COSTELA_COLOSSAL = colossal(COSTELA, OhmItems.COSTELA_COLOSSAL, List.of(20f, 22f, 25f), 30, 17f, 14),
+            LUA_COLOSSAL = colossal(LUA, OhmItems.LUA_COLOSSAL, List.of(14f, 12f, 19f), 31, 11f, 11);
+
+    private static Profile colossal(Profile of, Supplier<? extends Item> item, List<Float> chain, float art, float posture, int hit) {
+        String id = of.id + "_colossal";
+        Aid a = of.aid;
+        return new Profile(id, of.family, of.rarity, item, "ohm:" + id, new Stats(of.stats.damage, of.stats.speed, of.stats.reach + 0.4, id + "_alcance"), posture,
+                new Costs(chain, own(id, of.costs.cuts.size()), art, 0, of.costs.cool, of.costs.aid), of.art,
+                new Aid(a.reach + 0.5, a.cone, a.damage, a.push, a.posture, a.animations.stream().map(n -> n.replace(of.id + "_", id + "_")).toList(), hit, a.trick));
+    }
+
     /** Só acrescente no fim. */
     public static final List<Profile> ALL = List.of(SWORD, LANCE, PRACTICE, DENTES, BATIDA, FAROL, HORIZONTE, VIGILIA, COSTELA, LUA, PUNHOS, CAJADO, GRIMORIO, SINO,
-            ADAGAS, MARTELO, MONTANTE, LAMINA, FOICE, MANOPLAS);
+            ADAGAS, MARTELO, MONTANTE, LAMINA, FOICE, MANOPLAS, ARCO, BATIDA_COLOSSAL, COSTELA_COLOSSAL, LUA_COLOSSAL);
 
     private Arms() {}
 
@@ -224,7 +252,7 @@ public final class Arms {
      * não cobra vigor de corte comum nem fere por conta própria; o dano sai uma vez, de quem dirige o gesto.
      */
     public static boolean scripted(ServerPlayer sp) {
-        return Technique.active(sp) || Thrust.active(sp) || Counter.active(sp) || Gestures.active(sp) || Spells.active(sp) || Support.active(sp);
+        return Technique.active(sp) || Thrust.active(sp) || Counter.active(sp) || Gestures.active(sp) || Spells.active(sp) || Support.active(sp) || Bow.active(sp);
     }
 
     /** Arma sem arquivo do Epic Fight vira soco sem avisar (aconteceu na 0.6.5). Aqui o log diz qual e por quê. */

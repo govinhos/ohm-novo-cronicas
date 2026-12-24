@@ -1,0 +1,80 @@
+package com.ohm.client;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import com.ohm.OhmMod;
+import com.ohm.combat.Arms;
+import com.ohm.net.Payloads;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.nbt.CompoundTag;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.settings.KeyConflictContext;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.lwjgl.glfw.GLFW;
+
+/**
+ * Teclas da Manifestação (0.10.4): 1, 2 e 3, remapeáveis. Só existem enquanto há habilidade para usar, com arma da campanha na mão e
+ * sem tela, conversa ou cena; fora disso os números continuam sendo da barra de itens.
+ */
+@EventBusSubscriber(modid = OhmMod.MOD_ID, value = Dist.CLIENT)
+public final class AethrKeys {
+    public static final KeyMapping[] KEYS = {key("ohm.tecla.manifesta1", GLFW.GLFW_KEY_1), key("ohm.tecla.manifesta2", GLFW.GLFW_KEY_2), key("ohm.tecla.manifesta3", GLFW.GLFW_KEY_3)};
+
+    private static KeyMapping key(String id, int k) { return new KeyMapping(id, KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, k, "ohm.tecla.categoria"); }
+
+    private static boolean on;
+    private static int[] cool = new int[3], open = new int[3];
+    private static int heavy, at;
+
+    private AethrKeys() {}
+
+    /** Mensagem "aethr" do servidor. */
+    public static void receive(CompoundTag t) {
+        Minecraft mc = Minecraft.getInstance();
+        on = t.getBoolean("on");
+        at = mc.player == null ? 0 : mc.player.tickCount;
+        cool = three(t.getIntArray("cool"));
+        open = three(t.getIntArray("open"));
+        heavy = t.getInt("heavy");
+    }
+
+    private static int[] three(int[] v) { return v.length == 3 ? v : new int[3]; }
+
+    public static boolean on() { return on; }
+    private static float since(float pt) { Minecraft mc = Minecraft.getInstance(); return mc.player == null ? 0 : mc.player.tickCount + pt - at; }
+    /** Ticks de recarga e da janela da segunda ordem que ainda faltam. */
+    public static float cool(int k, float pt) { return Math.max(0, cool[k] - since(pt)); }
+    public static float open(int k, float pt) { return Math.max(0, open[k] - since(pt)); }
+    public static float heavy(float pt) { return Math.max(0, heavy - since(pt)); }
+
+    /** As teclas são da Manifestação agora? */
+    public static boolean live() {
+        Minecraft mc = Minecraft.getInstance();
+        return on && mc.player != null && mc.screen == null && ClientState.inCampaign() && !com.ohm.client.cinema.Cinema.active() && !InputGate.locked() && Arms.of(mc.player.getMainHandItem()) != null;
+    }
+
+    // Antes de o jogo ler a barra de itens: o mesmo número não troca de arma e usa a habilidade.
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void tick(ClientTickEvent.Pre event) {
+        Minecraft mc = Minecraft.getInstance();
+        boolean live = live();
+        for (int i = 0; i < 3; i++) {
+            boolean tap = false;
+            while (KEYS[i].consumeClick()) tap = true;
+            if (!live) continue;
+            for (KeyMapping h : mc.options.keyHotbarSlots) if (h.getKey().equals(KEYS[i].getKey())) while (h.consumeClick()) { /* a barra não responde a esta tecla */ }
+            if (!tap) continue;
+            int side = mc.options.keyLeft.isDown() == mc.options.keyRight.isDown() ? 0 : mc.options.keyLeft.isDown() ? 1 : 2;
+            SpellAim.now(mc);
+            PacketDistributor.sendToServer(new Payloads.Action("aethr", i + 1 | side << 2));
+        }
+    }
+
+    @SubscribeEvent
+    public static void left(ClientPlayerNetworkEvent.LoggingOut event) { on = false; cool = new int[3]; open = new int[3]; heavy = 0; }
+}

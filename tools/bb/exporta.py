@@ -20,6 +20,11 @@ ARMAS = {
     "espada_treino": ("espada_treino", (), {}),
     "lanca_patrulha": ("lanca_patrulha", ("ponta_ferro",), {"overrides": [{"predicate": {"ohm:ponta": 1}, "model": "ohm:item/lanca_ponta"}]}),
     "lanca_ponta": ("lanca_patrulha", ("ponta_madeira",), {}),
+    # 0.10.4: uma figura por tensão da corda (client/BowInput diz qual)
+    "arco_mata": ("arco_mata", ("t1", "t2", "flecha_t1", "flecha_t2"), {"overrides": [{"predicate": {"ohm:tensao": 0.05}, "model": "ohm:item/arco_mata_t1"}, {"predicate": {"ohm:tensao": 0.6}, "model": "ohm:item/arco_mata_t2"}]}),
+    "arco_mata_t1": ("arco_mata", ("repouso", "t2", "flecha_t2"), {}),
+    "arco_mata_t2": ("arco_mata", ("repouso", "t1", "flecha_t1"), {}),
+    **{a: (a, (), {}) for a in ("decima_batida_colossal", "costela_acude_colossal", "lua_cobre_colossal")},
     **{a: (a, (), {}) for a in ("decima_batida", "farol_submerso", "horizonte_partido", "fio_vigilia", "costela_acude", "lua_cobre")},
 }
 LUVA = {"rotation": [-90, -90, 0], "translation": [0, -2, 2.26], "scale": [0.9, 0.55, 0.9]} # veste a mão: dedos para baixo, dorso para fora
