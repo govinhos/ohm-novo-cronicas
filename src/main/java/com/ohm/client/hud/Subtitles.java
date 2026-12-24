@@ -112,6 +112,7 @@ public final class Subtitles {
              .replace("{manifesta1}", name(com.ohm.client.AethrKeys.KEYS[0]))
              .replace("{manifesta2}", name(com.ohm.client.AethrKeys.KEYS[1]))
              .replace("{manifesta3}", name(com.ohm.client.AethrKeys.KEYS[2]))
+             .replace("{manifesta4}", name(com.ohm.client.AethrKeys.KEYS[3]))
              .replace("{modo}", efKey("switch", "ohm.tecla.sem_modo"));
         return s;
     }

@@ -150,14 +150,19 @@ public final class YardScreen extends Folio {
             b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("ohm.poder." + p.id() + ".frase")));
         }
         skills = cards + ch + 3;
-        int sw = (full - 12) / 4;
-        for (int i = 0; i < 3 && now != Powers.Power.NENHUMA; i++) {
-            int k = i;
+        int sw = (full - 16) / 5;
+        for (int i = 0; i < 4 && now != Powers.Power.NENHUMA; i++) {
+            int k = AethrKeys.on() && ClientGuild.inYard() ? AethrKeys.slot(i) : i < 3 ? i : Powers.CROWN;
+            if (k < 0) continue;
             Plate b = plate(x + i * (sw + 4), skills, sw, 15, "", () -> minecraft.setScreen(new PowerScreen(this, now, k)));
-            b.setMessage(Component.literal(AethrKeys.KEYS[i].getTranslatedKeyMessage().getString() + "  ").append(PowerMark.skill(now, i)));
-            b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("ohm.poder." + now.id() + "." + (i + 1) + ".faz")));
+            b.setMessage(Component.literal(AethrKeys.KEYS[i].getTranslatedKeyMessage().getString() + "  ").append(PowerMark.skill(now, k)));
+            b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("ohm.poder." + now.id() + "." + (k + 1) + ".faz")));
         }
-        if (now != Powers.Power.NENHUMA) plate(x + 3 * (sw + 4), skills, sw, 15, "ohm.lab.demonstracao", () -> minecraft.setScreen(new PowerScreen(this, now, 0)));
+        if (now != Powers.Power.NENHUMA) {
+            Plate tree = plate(x + 4 * (sw + 4), skills, sw, 15, "ohm.lab.trilhas", () -> minecraft.setScreen(new TrailScreen(this)));
+            tree.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("ohm.lab.trilhas.desc")));
+            tree.active = in;
+        }
         phrase = skills + 19;
         lines = phrase + (tight ? 12 : 22);
         int row = tight ? 16 : 18, lx = x + 76, bw = (full - 76 - 4) / 2;

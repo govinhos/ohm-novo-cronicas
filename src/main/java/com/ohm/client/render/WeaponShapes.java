@@ -112,7 +112,7 @@ final class WeaponShapes {
     }
 
     /** Traço que afina nas duas pontas. */
-    private static void slash(Telegraph.Pen pen, Vec3 c, Vec3 way, double len, double w, int rgb, float alpha) {
+    static void slash(Telegraph.Pen pen, Vec3 c, Vec3 way, double len, double w, int rgb, float alpha) {
         pen.tube(c, c.add(way.scale(len)), w, 0.002, rgb, alpha, 0.05);
         pen.tube(c, c.subtract(way.scale(len)), w, 0.002, rgb, alpha, 0.05);
     }

@@ -581,17 +581,28 @@ public final class OhmHud {
     }
 
     /**
-     * Manifestação: três casas com o sinal da habilidade, custo, recarga e, quando a janela vale, moldura acesa que se esgota. Por baixo,
+     * Manifestação: três casas com o sinal da habilidade escolhida e a da suprema, que enche com o Ímpeto;, custo, recarga e, quando a janela vale, moldura acesa que se esgota. Por baixo,
      * o arco fino da reserva própria (Modelo A; no B ela é a barra de Mana). Falta de reserva aparece no custo e no traço que corta o sinal.
      */
     private static int manifest(GuiGraphics g, Font font, int right, int y, int keyY, float time, float pt) {
         var p = com.ohm.client.AethrKeys.power();
-        int s = 18, x0 = right - 3 * (s + 5), tint = com.ohm.client.ui.PowerMark.tint(p);
+        int s = 18, x0 = right - 4 * (s + 5), tint = com.ohm.client.ui.PowerMark.tint(p);
         float have = com.ohm.client.ClientGuild.lab(com.ohm.yard.Lab.RESERVE) && !com.ohm.client.ClientGuild.lab(com.ohm.yard.Lab.SIM) ? com.ohm.combat.Powers.RESERVE : com.ohm.client.AethrKeys.reserve();
-        for (int k = 0; k < 3; k++) {
-            int x = x0 + k * (s + 5), cx = x + s / 2, cy = y + s / 2, cost = com.ohm.combat.Powers.cost(p, k);
-            float cool = com.ohm.client.AethrKeys.cool(k, pt), open = com.ohm.client.AethrKeys.open(k, pt), all = com.ohm.combat.Powers.cool(p, k);
-            boolean again = open > 0, held = p == com.ohm.combat.Powers.Power.AETHR && k == 1 && com.ohm.client.AethrKeys.heavy(pt) > 0, poor = have < cost && !again && !held;
+        boolean freeSurge = com.ohm.client.ClientGuild.lab(com.ohm.yard.Lab.SURGE) && !com.ohm.client.ClientGuild.lab(com.ohm.yard.Lab.SIM);
+        int surge = freeSurge ? 100 : com.ohm.client.AethrKeys.surge();
+        for (int slot = 0; slot < 4; slot++) {
+            int k = com.ohm.client.AethrKeys.slot(slot), x = x0 + slot * (s + 5), cx = x + s / 2, cy = y + s / 2;
+            String cap = com.ohm.client.AethrKeys.KEYS[slot].getTranslatedKeyMessage().getString();
+            if (k < 0) { // tecla sem habilidade
+                g.fill(x, y, x + s, y + s, 0x900C141E);
+                g.renderOutline(x, y, s, s, 0xFF2E3848);
+                keyCap(g, font, cap, cx - keyCapW(font, cap) / 2, keyY);
+                continue;
+            }
+            boolean crown = slot == 3;
+            int cost = com.ohm.combat.Powers.cost(p, k);
+            float cool = com.ohm.client.AethrKeys.cool(slot, pt), open = com.ohm.client.AethrKeys.open(slot, pt), all = com.ohm.combat.Powers.cool(p, k);
+            boolean again = open > 0, held = p == com.ohm.combat.Powers.Power.AETHR && k == 1 && com.ohm.client.AethrKeys.heavy(pt) > 0, poor = (crown ? surge < 100 : have < cost) && !again && !held;
             boolean waits = p == com.ohm.combat.Powers.Power.NHAR && k == 1 && !com.ohm.client.AethrKeys.memory() && !again; // nada guardado para defender
             boolean can = cool <= 0 && !poor && !waits;
             g.fill(x, y, x + s, y + s, 0xC00C141E);
@@ -600,14 +611,15 @@ public final class OhmHud {
                 g.fill(x + 1, y + 1, x + s - 1, y + 1 + Math.round((s - 2) * Math.min(1, cool / all)), 0xA0101820);
                 if (cool > 20) { String t = String.valueOf((int) Math.ceil(cool / 20)); g.drawString(font, t, cx - font.width(t) / 2, cy - 4, 0xFFB8B4AC, true); }
             }
-            if (poor) for (int i = 0; i < s - 4; i++) g.fill(x + 2 + i, y + s - 3 - i, x + 3 + i, y + s - 2 - i, 0xFFF08A78);
+            if (crown && surge < 100) g.fill(x + 1, y + 1 + Math.round((s - 2) * (1 - surge / 100f)), x + s - 1, y + s - 1, 0x50000000 | tint);
+            else if (crown && can && ((int) time & 16) == 0) g.renderOutline(x - 2, y - 2, s + 4, s + 4, 0xC0F8F0DE); // pronta
+            if (poor && !crown) for (int i = 0; i < s - 4; i++) g.fill(x + 2 + i, y + s - 3 - i, x + 3 + i, y + s - 2 - i, 0xFFF08A78);
             g.renderOutline(x, y, s, s, again || held ? 0xFFF8F0DE : can ? 0xFF000000 | tint : 0xFF2E3848);
             if (again) {
                 g.fill(x, y - 3, x + Math.round(s * Math.min(1, open / Math.max(1, com.ohm.combat.Powers.window(p, k)))), y - 2, 0xFFF8F0DE);
                 if (((int) time & 8) == 0) g.renderOutline(x - 1, y - 1, s + 2, s + 2, 0x80000000 | tint);
-            } else { String c = String.valueOf(cost); g.drawString(font, c, cx - font.width(c) / 2, y - 10, poor ? 0xFFF08A78 : can ? 0xFFF5ECD8 : 0xFF6B6880, true); }
-            String key = com.ohm.client.AethrKeys.KEYS[k].getTranslatedKeyMessage().getString();
-            keyCap(g, font, key, cx - keyCapW(font, key) / 2, keyY);
+            } else { String c = crown ? surge + "%" : String.valueOf(cost); g.drawString(font, c, cx - font.width(c) / 2, y - 10, poor ? 0xFFF08A78 : can ? 0xFFF5ECD8 : 0xFF6B6880, true); }
+            keyCap(g, font, cap, cx - keyCapW(font, cap) / 2, keyY);
         }
         int wide = 3 * s + 10;
         if (!manaIsReserve()) for (int i = 0; i < wide; i++) { // o arco cede no meio, como uma corda

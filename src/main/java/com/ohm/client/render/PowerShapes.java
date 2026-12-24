@@ -16,23 +16,28 @@ import net.minecraft.world.phys.Vec3;
  * <p>Tudo fica abaixo da linha dos olhos ou é fino. Azul, vermelho vivo e âmbar chapado continuam sendo dos golpes inimigos.</p>
  */
 final class PowerShapes {
-    private static final Vec3 UP = new Vec3(0, 1, 0);
-    private static final int IVORY = 0xF8F0DE, VIOLET = 0xB79AF0, NIGHT = 0x2C2050, STONE = 0x9A8E80;
-    private static final int COAL = 0x5A2E22, EMBER = 0xC8573A, HOT = 0xFFE4C0, BARK = 0x5E4A32, LEAF = 0x8FAE6A, SAP = 0xD8E4A8, STEAM = 0xE6ECEC;
-    private static final int SINEW = 0x8E4A44, FIBER = 0xC98A78, BONE = 0xEDE1C8, HORN = 0x57483C;
+    static final Vec3 UP = new Vec3(0, 1, 0);
+    static final int IVORY = 0xF8F0DE, VIOLET = 0xB79AF0, NIGHT = 0x2C2050, STONE = 0x9A8E80;
+    static final int COAL = 0x5A2E22, EMBER = 0xC8573A, HOT = 0xFFE4C0, BARK = 0x5E4A32, LEAF = 0x8FAE6A, SAP = 0xD8E4A8, STEAM = 0xE6ECEC;
+    static final int SINEW = 0x8E4A44, FIBER = 0xC98A78, BONE = 0xEDE1C8, HORN = 0x57483C;
 
-    private enum Matter { RIFT, FIRE, ROOT, VAPOR, CLAW, PLATE }
+    enum Matter { RIFT, FIRE, ROOT, VAPOR, CLAW, PLATE }
 
     private PowerShapes() {}
 
-    private static Matter matter(int power, int k) {
-        return power == 1 ? Matter.RIFT : power == 2 ? k == 0 ? Matter.FIRE : k == 1 ? Matter.ROOT : Matter.VAPOR : k == 1 ? Matter.PLATE : Matter.CLAW;
+    static Matter matter(int power, int k) {
+        int b = Powers.branch(k);
+        if (power == 1) return Matter.RIFT;
+        if (power == 2) return k == 13 ? Matter.ROOT : k == 14 || k == 4 ? Matter.VAPOR : k == 9 || k == 12 ? Matter.FIRE : b == 0 ? Matter.FIRE : b == 1 ? Matter.ROOT : Matter.VAPOR;
+        return b == 1 ? Matter.PLATE : Matter.CLAW;
     }
 
     static int life(WeaponMarks.Fx f) {
         return switch (f.kind) {
             case WeaponFx.FORM -> (int) f.v[11] + 6; // o desenho assenta depois do golpe
             case WeaponFx.BODY -> (int) f.v[3];
+            case WeaponFx.TRAIL -> (int) f.v[11];
+            case WeaponFx.PACT -> (int) f.v[7];
             case WeaponFx.THREAD, WeaponFx.FRONT -> (int) f.v[7];
             default -> (int) f.v[4];
         };
@@ -40,7 +45,9 @@ final class PowerShapes {
 
     static void draw(Telegraph.Pen pen, WeaponMarks.Fx f, float age, float pt) {
         switch (f.kind) {
-            case WeaponFx.FORM -> form(pen, f, age);
+            case WeaponFx.FORM -> { form(pen, f, age); ArmSeals.form(pen, f, age); }
+            case WeaponFx.TRAIL -> TrailShapes.draw(pen, f, age, pt);
+            case WeaponFx.PACT -> TrailShapes.pact(pen, f, age);
             case WeaponFx.BODY -> body(pen, f, age, pt);
             case WeaponFx.THREAD -> thread(pen, f, age);
             case WeaponFx.FRONT -> front(pen, f, age);
@@ -338,10 +345,10 @@ final class PowerShapes {
     }
 
     // ------------------------------------------------------------------ peças
-    private static Vec3 turn(Vec3 d, Vec3 s, double a) { return d.scale(Math.cos(a)).add(s.scale(Math.sin(a))); }
+    static Vec3 turn(Vec3 d, Vec3 s, double a) { return d.scale(Math.cos(a)).add(s.scale(Math.sin(a))); }
 
     /** Fenda em forma de folha: escura por dentro, borda acesa. */
-    private static void lens(Telegraph.Pen pen, Vec3 a, Vec3 d, Vec3 u, double len, double w, int in, float ia, int edge, float ea) {
+    static void lens(Telegraph.Pen pen, Vec3 a, Vec3 d, Vec3 u, double len, double w, int in, float ia, int edge, float ea) {
         Vec3 was = null, low = null;
         final int n = 10;
         for (int i = 0; i <= n; i++) {
@@ -353,7 +360,7 @@ final class PowerShapes {
         }
     }
 
-    private static void hexagon(Telegraph.Pen pen, Vec3 c, double r, double w, double turn, int rgb, float alpha) {
+    static void hexagon(Telegraph.Pen pen, Vec3 c, double r, double w, double turn, int rgb, float alpha) {
         for (int i = 0; i < 6; i++) {
             double a = turn + i * Math.PI / 3, b = a + Math.PI / 3;
             Vec3 p = new Vec3(Math.cos(a), 0, Math.sin(a)), q = new Vec3(Math.cos(b), 0, Math.sin(b));
@@ -362,7 +369,7 @@ final class PowerShapes {
     }
 
     /** Pedra facetada com uma aresta acesa. */
-    private static void shard(Telegraph.Pen pen, Vec3 p, double size, double turn, int rgb, int edge, float alpha) {
+    static void shard(Telegraph.Pen pen, Vec3 p, double size, double turn, int rgb, int edge, float alpha) {
         Vec3 a = new Vec3(Math.cos(turn), 0.25, Math.sin(turn)).scale(size), b = new Vec3(-Math.sin(turn), -0.15, Math.cos(turn)).scale(size * 0.8), u = UP.scale(size * 0.7);
         pen.quad(p.add(u), p.add(a), p.subtract(u), p.subtract(a), rgb, alpha);
         pen.quad(p.add(u), p.add(b), p.subtract(u), p.subtract(b), SpellMarks.mix(rgb, 0x3A332C, 0.4f), alpha);
@@ -371,7 +378,7 @@ final class PowerShapes {
     }
 
     /** Língua de brasa: escura no pé, clara no meio, some na ponta. */
-    private static void flame(Telegraph.Pen pen, Vec3 p, double h, float age, int id, float alpha) {
+    static void flame(Telegraph.Pen pen, Vec3 p, double h, float age, int id, float alpha) {
         if (age <= 0) return;
         double k = Math.min(1, age / 3), sway = Math.sin(age * 0.6 + id) * 0.12 * h;
         Vec3 m = p.add(sway * 0.5, h * 0.45 * k, 0), t = p.add(sway, h * k, sway * 0.6);
@@ -381,7 +388,7 @@ final class PowerShapes {
     }
 
     /** Raiz que sai do chão em arcos: cada segmento levanta o próximo. */
-    private static void root(Telegraph.Pen pen, Vec3 a, Vec3 b, double tall, double grow, int id, float alpha) {
+    static void root(Telegraph.Pen pen, Vec3 a, Vec3 b, double tall, double grow, int id, float alpha) {
         Vec3 d = b.subtract(a), s = SpellMarks.side(d), was = null;
         int n = Math.max(4, (int) Math.ceil(d.length() / 0.4));
         for (int i = 0; i <= n; i++) {
@@ -400,13 +407,13 @@ final class PowerShapes {
         }
     }
 
-    private static void leaf(Telegraph.Pen pen, Vec3 p, double turn, double size, float alpha) {
+    static void leaf(Telegraph.Pen pen, Vec3 p, double turn, double size, float alpha) {
         Vec3 d = new Vec3(Math.cos(turn), 0.5, Math.sin(turn)).scale(size), s = SpellMarks.side(d).scale(size * 0.4);
         pen.quad(p, p.add(d.scale(0.5)).add(s), p.add(d), p.add(d.scale(0.5)).subtract(s), LEAF, alpha);
     }
 
     /** Voluta de vapor: três folhas moles que giram e abrem. */
-    private static void puff(Telegraph.Pen pen, Vec3 p, double size, float age, int id, float alpha) {
+    static void puff(Telegraph.Pen pen, Vec3 p, double size, float age, int id, float alpha) {
         double y = 0.25 + 0.35 * (0.5 + 0.5 * Math.sin(age * 0.09 + id));
         Vec3 c = p.add(Math.sin(age * 0.07 + id) * 0.12, y, Math.cos(age * 0.06 + id) * 0.12);
         for (int i = 0; i < 3; i++) {
@@ -418,7 +425,7 @@ final class PowerShapes {
     }
 
     /** Três fios torcidos que se retesam. */
-    private static void fiber(Telegraph.Pen pen, Vec3 a, Vec3 b, double r, float age, float alpha) {
+    static void fiber(Telegraph.Pen pen, Vec3 a, Vec3 b, double r, float age, float alpha) {
         Vec3 d = b.subtract(a);
         if (d.lengthSqr() < 1e-4) return;
         Vec3 s = SpellMarks.side(d), u = s.cross(d.normalize());
@@ -434,7 +441,7 @@ final class PowerShapes {
     }
 
     /** Garra curva de osso. */
-    private static void hook(Telegraph.Pen pen, Vec3 p, Vec3 d, double len, int rgb, float alpha) {
+    static void hook(Telegraph.Pen pen, Vec3 p, Vec3 d, double len, int rgb, float alpha) {
         if (len < 0.02) return;
         Vec3 bend = Math.abs(d.y) > 0.8 ? new Vec3(d.x, 0, d.z).scale(0.6) : new Vec3(0, -0.35, 0), m = p.add(d.scale(len * 0.55)), t = p.add(d.scale(len)).add(bend.scale(len * 0.5));
         pen.tube(p, m, len * 0.10, len * 0.08, rgb, alpha, 0);
@@ -443,7 +450,7 @@ final class PowerShapes {
     }
 
     /** Placa: osso com borda escura e uma nervura. {@code u} e {@code s} são as meias medidas. */
-    private static void plate(Telegraph.Pen pen, Vec3 c, Vec3 u, Vec3 s, float alpha) {
+    static void plate(Telegraph.Pen pen, Vec3 c, Vec3 u, Vec3 s, float alpha) {
         Vec3 out = u.cross(s), n = out.lengthSqr() < 1e-8 ? Vec3.ZERO : out.normalize().scale(0.03);
         pen.quad(c.add(u).add(s.scale(0.7)), c.subtract(u).add(s), c.subtract(u).subtract(s), c.add(u).subtract(s.scale(0.7)), HORN, alpha);
         Vec3 k = u.scale(0.82), w = s.scale(0.82);

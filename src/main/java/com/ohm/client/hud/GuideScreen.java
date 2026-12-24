@@ -172,10 +172,11 @@ public final class GuideScreen extends Folio {
         if (com.ohm.client.AethrKeys.on()) {
             var ks = com.ohm.client.AethrKeys.KEYS;
             var p = com.ohm.client.AethrKeys.power();
-            String grip = com.ohm.combat.Powers.Grip.of(arm.family()).id();
-            for (int i = 0; i < 3; i++) { // o que cada habilidade faz com esta arma
-                y = para(g, Component.literal(ks[i].getTranslatedKeyMessage().getString() + " \u00B7 ").append(com.ohm.client.ui.PowerMark.skill(p, i)), tx, y, tw, VIOLET);
-                y = para(g, Component.translatable("ohm.poder." + p.id() + "." + (i + 1) + "." + grip), tx, y, tw, INK) + 2;
+            for (int i = 0; i < 4; i++) { // o que cada habilidade escolhida faz com esta arma
+                int k = com.ohm.client.AethrKeys.slot(i);
+                if (k < 0) continue;
+                y = para(g, Component.literal(ks[i].getTranslatedKeyMessage().getString() + " \u00B7 ").append(com.ohm.client.ui.PowerMark.skill(p, k)), tx, y, tw, VIOLET);
+                y = para(g, com.ohm.client.yard.PowerScreen.gesture(p, k, arm), tx, y, tw, INK) + 2;
             }
             y += 2;
         }
