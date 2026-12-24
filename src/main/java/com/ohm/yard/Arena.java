@@ -426,7 +426,7 @@ public final class Arena {
             set(cx + dx, g + k, cz + dz, mouth ? k == 2 ? Blocks.CAMPFIRE : Blocks.AIR : Blocks.BRICKS);
         }
         for (int s = -1; s <= 1; s += 2) for (int dz = -2; dz <= 2; dz++) for (int k = 3; k <= 8; k++) // velas penduradas, rasgadas na ponta
-            if (k > 3 || (dz & 1) == 0) set(cx + s * 14, g + k, cz + dz + (s < 0 ? 3 : -2), k == 8 ? Blocks.STRIPPED_SPRUCE_LOG : Blocks.WHITE_WOOL);
+            if (k > 3 || (dz & 1) == 0) set(cx + s * 14, g + k, cz + dz + (s < 0 ? 3 : -2), k == 8 ? Blocks.STRIPPED_SPRUCE_LOG : com.ohm.registry.OhmBlocks.VELA_VENTO.get());
         for (int i = 0; i < 2; i++) for (int dz = -1; dz <= 1; dz++) for (int k = 1; k <= 3; k++) set(cx + 11, g + k, cz + 5 + dz - 9 * i, dz == 0 && k == 2 ? Blocks.CHISELED_STONE_BRICKS : Blocks.SMOOTH_STONE); // as mós, em pé
         for (int dx = -12; dx <= -4; dx += 4) set(cx + dx, g + 1, cz + 12, Blocks.ROOTED_DIRT);
     }

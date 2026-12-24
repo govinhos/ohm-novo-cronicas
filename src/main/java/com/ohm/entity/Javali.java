@@ -331,6 +331,7 @@ public class Javali extends PathfinderMob implements Lesson.Attacker, Cue.Source
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (level().isClientSide || isInvulnerableTo(source)) return super.hurt(source, amount);
+        if (com.ohm.combat.Manifest.caught(this, source, amount)) return false; // 0.10.8: o golpe parou no ar
         float mult = 1, posture = 4;
         if (source.getEntity() instanceof ServerPlayer sp) {
             Vec3 to = sp.position().subtract(position()).multiply(1, 0, 1).normalize();

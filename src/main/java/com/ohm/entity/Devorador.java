@@ -1139,6 +1139,7 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
     public boolean hurt(DamageSource source, float amount) {
         if (level().isClientSide) return false;
         if (state() == INTRO || state() == WAIT || isInvulnerableTo(source)) return false;
+        if (com.ohm.combat.Manifest.caught(this, source, amount)) return false; // 0.10.8: o golpe parou no ar
         // Garganta: área frontal generosa sob o pescoço (atacante dentro de ~80° da frente dele).
         boolean frontal = true;
         net.minecraft.world.entity.Entity src = source.getEntity();

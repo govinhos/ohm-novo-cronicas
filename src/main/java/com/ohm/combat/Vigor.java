@@ -220,6 +220,17 @@ public final class Vigor {
         return cost(arm, lastAttackEndAgo <= COMBO_GAP ? Math.min(2, combo + 1) : 0, light);
     }
 
+    /** A animação do Epic Fight só veste um gesto do OHM: ela não é um golpe e não fere. */
+    static boolean dressing(ServerPlayer sp) {
+        State s = states.get(sp.getUUID());
+        return Spells.mute(sp) || applies(sp) && Arms.scripted(sp) && (s == null || !s.own);
+    }
+    /** Quanto vale o corte em curso: inteiro, ou a parte de quem não tinha vigor para ele. */
+    static float worth(ServerPlayer sp) {
+        State s = states.get(sp.getUUID());
+        return s != null && s.unpaid && applies(sp) ? TIRED : 1;
+    }
+
     /** Golpe do jogador sem vigor pago: fere pela metade (a técnica não passa por aqui). */
     @SubscribeEvent
     public static void unpaidHit(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {

@@ -15,6 +15,9 @@ import java.util.List;
 /**
  * Aethr fora da árvore (0.10.7, orientação 029): tempo (Segundo Guardado e Horizonte Suspenso), espaço (Dobra de Margem) e gravidade
  * (Centro de Queda). Nada aqui para o mundo nem o inimigo: só o golpe do próprio jogador atrasa, muda de lugar ou de peso.
+ *
+ * <p>0.10.8 (030): o golpe guardado é pego antes de ferir ({@link #take}). O inimigo não sente nada até a devolução ({@link #give}),
+ * e aí recebe uma vez só o dano e a postura que aquele golpe tinha.</p>
  */
 final class AethrNova implements Manifest.Kit {
     static final int KEPT = 15, FOLD = 16, FALL = 17, HORIZON = 18;
@@ -22,6 +25,21 @@ final class AethrNova implements Manifest.Kit {
     private static final double WELL = 3.4, MOUTH = 3.2;
     /** Ticks entre as ações que o Horizonte devolve. */
     private static final int BEAT = 8;
+    /** Quanto o alvo pode ter se afastado do ponto suspenso, e em quantos ticks outro corpo ainda é do mesmo gesto. */
+    private static final double LEASH = 6;
+    private static final int GESTURE = 3;
+
+    /** Um toque que ainda não feriu. */
+    private record Blow(LivingEntity foe, float damage, float posture, Vec3 way, double push) {}
+    /** Um gesto parado no ar: onde, para onde e quem ele ia ferir. */
+    static final class Pause {
+        final Vec3 at, dir;
+        final int when;
+        final List<Blow> blows = new java.util.ArrayList<>();
+        Pause(Vec3 at, Vec3 dir, int when) { this.at = at; this.dir = dir; this.when = when; }
+    }
+    /** O que está sendo devolvido agora não pode ser guardado de novo. */
+    private static boolean giving;
 
     private static int now(ServerPlayer sp) { return Manifest.now(sp); }
     private static int left(ServerPlayer sp, State s, int k) { return Math.max(1, s.until[k] - now(sp)); }
@@ -44,7 +62,7 @@ final class AethrNova implements Manifest.Kit {
                 s.at[k] = Orun.aim(sp, 12);
                 Manifest.draw(sp, s, k, 0, s.at[k], me, WELL, life, true);
             }
-            default -> { s.kept.clear(); s.gapAt = -1000; s.dueAt = -1; Manifest.draw(sp, s, k, 0, me, me, 0, life, true); }
+            default -> { s.paused.clear(); s.latest = null; s.dueAt = -1; Manifest.draw(sp, s, k, 0, me, me, 0, life, true); }
         }
     }
 
@@ -75,6 +93,44 @@ final class AethrNova implements Manifest.Kit {
         return true;
     }
 
+    /** Há uma janela aberta esperando golpe: o próximo toque não vai ferir agora. */
+    static boolean waits(ServerPlayer sp, State s) {
+        int n = now(sp);
+        return !giving && (s.open(KEPT, n) && s.n[KEPT] == 0 || s.open(HORIZON, n) && s.dueAt < 0 && s.paused.size() < 3);
+    }
+
+    /** Antes do dano. Verdadeiro se o golpe ficou suspenso: quem chamou não fere, não soma postura e não toca impacto. */
+    static boolean take(ServerPlayer sp, State s, LivingEntity e, float damage, float posture, Vec3 way, double push) {
+        if (giving || damage <= 0 || !e.isAlive()) return false;
+        int n = now(sp);
+        Pause p = s.latest;
+        if (p == null || n - p.when > GESTURE) {
+            if (!waits(sp, s)) return false;
+            Vec3 at = e.getBoundingBox().getCenter();
+            s.latest = p = new Pause(at, Forms.flat(Spells.dir(sp)), n);
+            if (s.open(KEPT, n) && s.n[KEPT] == 0) { s.still = p; keep(sp, s, at, 1); } else store(sp, s, p);
+        }
+        for (Blow b : p.blows) if (b.foe == e) { s.tookAt = n; return true; } // o mesmo gesto não conta duas vezes no mesmo corpo
+        if (p.blows.size() < 8) p.blows.add(new Blow(e, damage, posture, way, push));
+        s.tookAt = n;
+        return true;
+    }
+
+    /** Devolve o que estava parado, uma vez: só em quem continua vivo, por perto e sem parede no caminho. */
+    private static boolean give(ServerPlayer sp, Pause p) {
+        boolean any = false;
+        giving = true;
+        try {
+            for (Blow b : p.blows) {
+                LivingEntity e = b.foe;
+                if (!e.isAlive() || e.isRemoved() || e.level() != sp.level() || e.getBoundingBox().getCenter().distanceTo(p.at) > LEASH + e.getBbWidth() / 2 || !Spells.clear(sp, p.at, e)) continue;
+                any |= Spells.wound(sp, e, b.damage, b.posture, b.way, b.push);
+            }
+        } finally { giving = false; }
+        p.blows.clear();
+        return any;
+    }
+
     private static void keep(ServerPlayer sp, State s, Vec3 at, int what) {
         s.at[KEPT] = at;
         s.to[KEPT] = Forms.flat(Spells.dir(sp));
@@ -89,7 +145,13 @@ final class AethrNova implements Manifest.Kit {
         Vec3 at = s.at[KEPT];
         if (s.n[KEPT] == 0 || at == null || !sp.isAlive()) return;
         if (s.n[KEPT] == 2) Bow.release(sp);
-        else { from(sp, s, A, KEPT, at, s.to[KEPT], 1); Manifest.react(sp, s); }
+        else {
+            Pause p = s.still;
+            s.still = s.latest = null;
+            if (p != null) give(sp, p);
+            from(sp, s, A, KEPT, at, s.to[KEPT], 1);
+            Manifest.react(sp, s);
+        }
         Manifest.draw(sp, s, KEPT, 3, at, at.add(s.to[KEPT]), 0, 18, false);
         Manifest.sound(sp, at, "poder_aethr_16_solta", 1f, 1f);
     }
@@ -120,30 +182,28 @@ final class AethrNova implements Manifest.Kit {
     }
 
     // ------------------------------------------------------------------ Horizonte Suspenso
-    private static void store(ServerPlayer sp, State s, Vec3 at) {
-        int n = now(sp);
-        if (s.kept.size() >= 3 || s.dueAt >= 0 || n - s.gapAt < 6) return;
-        s.gapAt = n;
-        Vec3 d = Forms.flat(Spells.dir(sp));
-        s.kept.add(new Vec3[] {at, d});
-        Manifest.draw(sp, s, HORIZON, 10 + s.kept.size(), at, at.add(d), 0, left(sp, s, HORIZON) + 30, false);
-        Manifest.draw(sp, s, HORIZON, s.kept.size(), sp.position(), sp.position(), 0, left(sp, s, HORIZON), true);
-        Manifest.sound(sp, at, "poder_aethr_16_para", 0.8f, 0.85f + 0.12f * s.kept.size());
-        if (s.kept.size() == 3) release(sp, s);
+    private static void store(ServerPlayer sp, State s, Pause p) {
+        s.paused.add(p);
+        int size = s.paused.size();
+        Vec3 at = Forms.ground(sp, p.at);
+        Manifest.draw(sp, s, HORIZON, 10 + size, at, at.add(p.dir), 0, left(sp, s, HORIZON) + 30, false);
+        Manifest.draw(sp, s, HORIZON, size, sp.position(), sp.position(), 0, left(sp, s, HORIZON), true);
+        Manifest.sound(sp, p.at, "poder_aethr_16_para", 0.8f, 0.85f + 0.12f * size);
+        if (size == 3) release(sp, s);
+        else Manifest.sync(sp);
     }
 
     /** Começa a devolver: uma ação a cada {@link #BEAT} ticks, na ordem em que foram feitas. */
     private static void release(ServerPlayer sp, State s) {
-        if (s.dueAt >= 0 || s.kept.isEmpty()) return;
+        if (s.dueAt >= 0 || s.paused.isEmpty()) return;
         s.dueAt = now(sp) + 4;
-        s.until[HORIZON] = s.dueAt + BEAT * s.kept.size() + 2;
+        s.until[HORIZON] = s.dueAt + BEAT * s.paused.size() + 2;
         Manifest.sync(sp);
     }
 
     // ------------------------------------------------------------------ o combate avisa
     @Override public void contact(ServerPlayer sp, State s, Vec3 at, LivingEntity e) {
         int n = now(sp);
-        if (s.open(KEPT, n) && s.n[KEPT] == 0 && !Bow.landing()) keep(sp, s, at, 1);
         if (s.open(FOLD, n) && s.to[FOLD] != null) { // perto de uma face, o golpe sai pela outra
             Vec3 a = s.at[FOLD], b = s.to[FOLD], in = at.subtract(a).horizontalDistance() < MOUTH || sp.position().subtract(a).horizontalDistance() < MOUTH ? a : at.subtract(b).horizontalDistance() < MOUTH ? b : null;
             if (in != null) {
@@ -156,7 +216,6 @@ final class AethrNova implements Manifest.Kit {
                 Manifest.sync(sp);
             }
         }
-        if (s.open(HORIZON, n)) store(sp, s, e == null ? at : e.position());
     }
 
     @Override public void tick(ServerPlayer sp, State s, int n) {
@@ -164,18 +223,26 @@ final class AethrNova implements Manifest.Kit {
         if (s.open(FALL, n) && n % 5 == 0) for (LivingEntity e : Spells.near(sp, s.at[FALL], WELL)) if (!Spells.heavy(e)) Forms.pull(e, s.at[FALL], 0.10); else Spells.bind(e, 0.2, 8);
         if (!s.open(HORIZON, n)) return;
         if (s.dueAt < 0 && s.until[HORIZON] - n <= 2) release(sp, s);
-        if (s.dueAt < 0 || n < s.dueAt || s.kept.isEmpty()) return;
-        Vec3[] one = s.kept.remove(0);
+        if (s.dueAt < 0 || n < s.dueAt || s.paused.isEmpty()) return;
+        Pause one = s.paused.remove(0);
+        if (s.latest == one) s.latest = null;
         s.dueAt = n + BEAT;
-        from(sp, s, A, HORIZON, one[0], one[1], 1);
-        Manifest.draw(sp, s, HORIZON, 20, one[0], one[0].add(one[1]), 0, 24, false);
-        Manifest.sound(sp, one[0], "poder_aethr_19_devolve", 1.2f, 1.15f - 0.1f * s.kept.size());
+        Vec3 at = Forms.ground(sp, one.at);
+        give(sp, one);
+        from(sp, s, A, HORIZON, at, one.dir, 1);
+        Manifest.react(sp, s);
+        Manifest.draw(sp, s, HORIZON, 20, at, at.add(one.dir), 0, 24, false);
+        Manifest.sound(sp, one.at, "poder_aethr_19_devolve", 1.2f, 1.15f - 0.1f * s.paused.size());
     }
 
     @Override public int shape(State s, int n) { return s.open(HORIZON, n) ? 1 : 0; }
 
     @Override public void shut(ServerPlayer sp, State s, int k) {
-        if (k == KEPT) loose(sp, s);
-        if (k == HORIZON) { s.kept.clear(); s.dueAt = -1; }
+        if (k == KEPT) {
+            if (!s.quit) loose(sp, s); // o tempo acabou: sai sozinho
+            else if (s.n[KEPT] == 2) Bow.release(sp); // trocou de arma, caiu ou saiu: o golpe se perde, a flecha só volta a voar
+            s.still = null;
+        }
+        if (k == HORIZON) { s.paused.clear(); s.dueAt = -1; }
     }
 }

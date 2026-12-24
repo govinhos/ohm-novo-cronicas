@@ -64,6 +64,9 @@ public final class OhmBlocks {
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).strength(0.8f).sound(SoundType.WOOL));
     public static final DeferredBlock<Block> WAGON_CANVAS_EMBLEM = BLOCKS.registerSimpleBlock("wagon_canvas_emblem",
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).strength(0.8f).sound(SoundType.WOOL));
+    /** Pano de vela cheio: fonte de vento de Orun (0.10.8, tag ohm:fonte_vento). */
+    public static final DeferredBlock<Block> VELA_VENTO = BLOCKS.registerSimpleBlock("vela_vento",
+            BlockBehaviour.Properties.of().mapColor(MapColor.WOOL).strength(0.8f).sound(SoundType.WOOL));
     public static final DeferredBlock<RotatedPillarBlock> WAGON_WHEEL = BLOCKS.registerBlock("wagon_wheel",
             RotatedPillarBlock::new, wood().noOcclusion());
 

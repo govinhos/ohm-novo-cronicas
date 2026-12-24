@@ -696,6 +696,7 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (level().isClientSide || isInvulnerableTo(source)) return super.hurt(source, amount);
+        if (com.ohm.combat.Manifest.caught(this, source, amount)) return false; // 0.10.8: o golpe parou no ar
         Entity attacker = source.getEntity();
         float mult = 1f;
         float posture = 4f;

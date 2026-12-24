@@ -44,12 +44,8 @@ final class OrunNova implements Manifest.Kit {
         } else {
             int m = Matter.aimed(sp);
             Vec3 from = Matter.from(sp);
-            if (m != 0 && m != 1) { // o que uma técnica deixou no chão também serve
-                if (Orun.spotted(sp, from, 0, 1.8) != null) m = 0;
-                else if (Orun.spotted(sp, from, 1, 1.8) != null) m = 1;
-            }
+            // 0.10.8 (030): só fonte do mundo. Brasa e poça deixadas por uma técnica servem à luta, não voltam a ser carga.
             if (m < 0) { Journey.say(sp, 1, "", "ohm.dica.orun.nada_na_mira"); return; }
-            if (s.held[0] == m || s.held[1] == m) { Journey.say(sp, 1, "", "ohm.dica.orun.ja_tem"); return; }
             if (s.held[1] >= 0 && s.swapAt < n) { s.swapAt = n + 60; Journey.say(sp, 1, "", "ohm.dica.orun.substituir"); return; } // cheias: só o segundo pedido troca a de trás
             s.swapAt = -1;
             s.held[1] = s.held[0];
@@ -92,8 +88,10 @@ final class OrunNova implements Manifest.Kit {
             turn(sp, s);
             return;
         }
-        int f = Matter.fruit(s.held[0], s.both ? s.held[1] : -1), life = Powers.window(O, f);
-        if (Lab.free(sp)) { /* a escolha fica para o próximo uso */ } else if (s.both) s.held[0] = s.held[1] = -1; else { s.held[0] = s.held[1]; s.held[1] = -1; }
+        boolean mix = s.both && s.held[1] >= 0 && s.held[0] != s.held[1]; // duas iguais são dois usos simples, não uma fusão
+        if (s.both && !mix) Journey.say(sp, 1, "", "ohm.dica.orun.iguais");
+        int f = Matter.fruit(s.held[0], mix ? s.held[1] : -1), life = Powers.window(O, f);
+        if (Lab.free(sp)) { /* a escolha fica para o próximo uso */ } else if (mix) s.held[0] = s.held[1] = -1; else { s.held[0] = s.held[1]; s.held[1] = -1; }
         orbit(sp, s);
         if (s.until[f] >= n) Manifest.close(sp, s, f); // uma obra de cada por vez
         s.cast = f;

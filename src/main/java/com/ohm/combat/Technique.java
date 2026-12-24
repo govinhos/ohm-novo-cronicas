@@ -104,6 +104,44 @@ public final class Technique {
         return true;
     }
 
+    // ------------------------------------------------------------------ técnica paga antes (0.10.8, Página de Outro Fim)
+    /** O que falta para pagar agora a técnica desta arma (chave do aviso), ou null se há saldo. */
+    static String lacks(ServerPlayer sp) {
+        Arms.Profile arm = Arms.of(sp.getMainHandItem());
+        if (arm == null) return "ohm.dica.avesso.sem_tecnica";
+        if (com.ohm.yard.Lab.free(sp)) return null;
+        if (Spells.wields(arm)) return Spells.affords(sp, arm) ? null : "ohm.dica.feitico.sem_energia";
+        if (arm.art() == Arms.Art.RESSONANCIA) return charges(sp) < MAX_CHARGES ? "ohm.dica.sem_carga" : null;
+        float v = com.ohm.compat.EpicFightServer.stamina100(sp);
+        return v >= 0 && v < arm.costs().art() ? "ohm.dica.sem_vigor" : null;
+    }
+
+    /** Cobra a técnica sem executá-la. Só depois de {@link #lacks}. */
+    static void prepay(ServerPlayer sp) {
+        Arms.Profile arm = Arms.of(sp.getMainHandItem());
+        if (com.ohm.yard.Lab.free(sp)) return;
+        if (Spells.wields(arm)) Spells.prepay(sp, arm);
+        else if (arm.art() == Arms.Art.RESSONANCIA) { sp.setData(OhmAttachments.RESONANCE, 0); Journey.sync(sp); }
+        else Vigor.spend(sp, arm.costs().art());
+    }
+
+    /** Executa a técnica já paga, com o gesto e o tempo dela. Falso se o corpo ainda está ocupado: dá para tentar de novo. */
+    static boolean redeem(ServerPlayer sp) {
+        if (Arms.scripted(sp) || Spells.active(sp) || Bow.active(sp) || Support.active(sp) || com.ohm.campaign.Talk.busy(sp)) return false;
+        float v = com.ohm.compat.EpicFightServer.stamina100(sp);
+        int energy = Energy.get(sp), had = charges(sp);
+        Fresh.techniques(sp); // a recarga é a da página
+        if (v >= 0) com.ohm.compat.EpicFightServer.setStamina100(sp, 100, -1);
+        sp.setData(OhmAttachments.ENERGY, Energy.MAX);
+        sp.setData(OhmAttachments.RESONANCE, MAX_CHARGES);
+        use(sp, false);
+        Vigor.recall(sp, v); // o saldo volta ao que era: o preço saiu quando a página foi escrita
+        sp.setData(OhmAttachments.ENERGY, energy);
+        sp.setData(OhmAttachments.RESONANCE, had);
+        Journey.sync(sp);
+        return true;
+    }
+
     /** G: a técnica é a da arma que está na mão; as cargas da espada só valem com a espada. */
     public static void use(ServerPlayer sp, boolean channel) { use(sp, channel, 0); }
 

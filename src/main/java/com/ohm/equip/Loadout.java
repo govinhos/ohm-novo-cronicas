@@ -144,7 +144,7 @@ public final class Loadout {
 
     /** Tecla C: pede a troca principal ↔ secundária. Um pedido por vez. */
     public static void requestSwap(ServerPlayer sp) {
-        if (!sp.isAlive() || sp.isSpectator() || com.ohm.campaign.Talk.busy(sp)) return;
+        if (!sp.isAlive() || sp.isSpectator() || com.ohm.campaign.Talk.busy(sp) || com.ohm.combat.Manifest.barred(sp)) return;
         if (slotOf(sp.getInventory(), Role.PRINCIPAL) < 0 && weapon(sp.getOffhandItem())) { recover(sp); return; }
         if (resting(sp)) { refuse(sp); return; } // antes do Passo atrás: a espera não gasta a janela dele
         if (!com.ohm.combat.Arms.scripted(sp) && com.ohm.progress.Arts.stepBack(sp)) { pending.remove(sp.getUUID()); apply(sp); return; } // Passo atrás

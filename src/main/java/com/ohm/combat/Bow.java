@@ -426,6 +426,8 @@ public final class Bow {
             Journey.say(sp, 1, "", "ohm.dica.arco.fechada");
             return;
         }
+        float bar = (float) (a.posture * (a.kept ? 1.4 : 1) + (a.crack ? 18 : 0));
+        if (!a.aid && Manifest.caught(sp, e, (float) a.damage, bar, way, 0)) return; // 0.10.8: Aethr a parou antes de ferir
         boolean in, opened = e instanceof Devorador || e instanceof Poised q && (q.exposed() || q.winding());
         Contacts.fresh(e); // duas flechas curtas seguidas valem as duas; a proteção da própria criatura (carapaça, aparição, troca de fase) fica
         landing = true;
@@ -434,7 +436,7 @@ public final class Bow {
         sound(lvl, on, OhmSounds.impact(Arms.ARCO.preset()), 0.9f, (float) (1.1 - 0.2 * a.tension));
         if (e instanceof Poised p) {
             if (a.crack) p.interrupt();
-            p.addPosture((float) (a.posture * (a.kept ? 1.4 : 1) + (a.crack ? 18 : 0)));
+            p.addPosture(bar);
         } else if (a.crack && e instanceof Devorador d) d.breakPosture(24); // exposto: a abertura dura um pouco mais
         if (in && opened && a.crack && a.fine) { // Pena de retorno: só na abertura, uma vez por Fenda
             Vigor.restore(sp, 2);

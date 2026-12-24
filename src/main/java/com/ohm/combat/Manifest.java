@@ -99,6 +99,17 @@ public final class Manifest {
         /** Gesto do último derrubado (NharNova) e a carta aberta pela Cláusula (Avesso). */
         int relic;
         boolean wild;
+        /** Golpes parados no ar (AethrNova): os do Horizonte, o do Segundo Guardado e o gesto que ainda recebe alvos. */
+        final java.util.List<AethrNova.Pause> paused = new java.util.ArrayList<>();
+        AethrNova.Pause still, latest;
+        int tookAt = -1000;
+        /** Encerrando por troca de arma, morte ou saída: o que estava guardado se perde, não sai. */
+        boolean quit;
+        /** Avesso: até quando a página rasgada tenta soltar a técnica selada, e o aliado que cedeu os olhos. */
+        int sealAt = -1;
+        ServerPlayer seer;
+        /** A regra em vigor já deu o que prometia: fechar não é expirar. */
+        boolean done;
         // Resumo do encontro
         final int[] used = new int[Powers.N];
         int spent, reactions, refused;
@@ -430,10 +441,52 @@ public final class Manifest {
     static java.util.List<ServerPlayer> group(ServerPlayer sp, double r) {
         java.util.List<ServerPlayer> out = new java.util.ArrayList<>();
         if (Yard.in(sp)) return out;
-        for (ServerPlayer o : sp.serverLevel().players()) if (o != sp && o.isAlive() && !o.isSpectator() && o.distanceTo(sp) <= r && !Yard.in(o)) out.add(o);
+        for (ServerPlayer o : sp.serverLevel().players()) if (o != sp && o.isAlive() && !o.isSpectator() && o.distanceTo(sp) <= r && !Yard.in(o) && allied(sp, o)) out.add(o);
         return out;
     }
     static boolean together(ServerPlayer a, ServerPlayer b) { return a == b || b != null && group(a, 32).contains(b); }
+
+    // ------------------------------------------------------------------ luta em comum (0.10.8, orientação 030)
+    /** Com quem cada um está lutando e desde quando: é o que separa um encontro do outro no mesmo mundo. */
+    private record Fight(LivingEntity foe, int at) {}
+    private static final Map<UUID, Fight> fights = new HashMap<>();
+    private static final int FRESH = 200;
+    private static final double SCENE = 24;
+    private static void fighting(ServerPlayer sp, LivingEntity foe) { if (!(foe instanceof ServerPlayer)) fights.put(sp.getUUID(), new Fight(foe, now(sp))); }
+
+    /** Do mesmo time (ou ambos sem time) e na mesma luta há até 10 s. Estar perto não basta para ser do grupo. */
+    private static boolean allied(ServerPlayer a, ServerPlayer b) {
+        if ((a.getTeam() != null || b.getTeam() != null) && !a.isAlliedTo(b)) return false;
+        Fight x = fights.get(a.getUUID()), y = fights.get(b.getUUID());
+        int n = now(a);
+        return x != null && y != null && n - x.at <= FRESH && n - y.at <= FRESH && a.getLastHurtByMob() != b && b.getLastHurtByMob() != a
+                && x.foe.level() == y.foe.level() && (x.foe == y.foe || x.foe.distanceTo(y.foe) <= SCENE);
+    }
+
+    // ------------------------------------------------------------------ golpe suspenso (0.10.8)
+    /** O próximo golpe comum vai ficar no ar em vez de ferir: sem som nem marca de contato. */
+    static boolean waits(ServerPlayer sp) { State s = of(sp); return s != null && s.power == Power.AETHR && !Forms.striking() && AethrNova.waits(sp, s); }
+
+    /** Flecha e feitiço, um instante antes de ferir. Verdadeiro: o golpe ficou suspenso e ninguém deve somar dano nem postura. */
+    static boolean caught(ServerPlayer sp, LivingEntity e, float damage, float posture, Vec3 way, double push) {
+        if (states.isEmpty() || Forms.striking()) return false;
+        State s = of(sp);
+        return s != null && s.power == Power.AETHR && AethrNova.take(sp, s, e, damage, posture, way, push);
+    }
+
+    /** Corpo a corpo, na primeira linha do hurt de cada criatura do OHM: antes da casca, da ripostada e da postura dela. */
+    public static boolean caught(LivingEntity e, net.minecraft.world.damagesource.DamageSource src, float amount) {
+        if (states.isEmpty() || !(src.getDirectEntity() instanceof ServerPlayer sp) || !here(sp) || Technique.striking(sp) || Bow.landing() || Vigor.dressing(sp)) return false;
+        return caught(sp, e, amount * Vigor.worth(sp), 0, Vec3.ZERO, 0); // a postura vem do próprio hurt, na devolução
+    }
+
+    /** O mesmo para criaturas que não são do OHM. */
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void incoming(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {
+        if (states.isEmpty() || event.isCanceled() || event.getEntity() instanceof ServerPlayer || event.getEntity() instanceof Poised || event.getEntity() instanceof com.ohm.entity.Devorador) return;
+        if (!(event.getSource().getDirectEntity() instanceof ServerPlayer sp) || !here(sp) || Technique.striking(sp) || Bow.landing()) return;
+        if (caught(sp, event.getEntity(), event.getAmount(), 0, Vec3.ZERO, 0)) event.setCanceled(true);
+    }
 
     // ------------------------------------------------------------------ o que o combate avisa
     static void swung(ServerPlayer sp) {
@@ -447,6 +500,8 @@ public final class Manifest {
     static void touch(ServerPlayer sp, Vec3 at, LivingEntity e) {
         if (Forms.striking() || states.isEmpty()) return;
         State s = of(sp);
+        if (e != null && s != null && s.tookAt == now(sp)) return; // suspenso: ainda não tocou ninguém
+        if (e != null) fighting(sp, e);
         for (ServerPlayer o : group(sp, 16)) { State os = of(o); if (os != null) for (Kit k : kits(os.power)) k.joined(o, os, sp, at, e); }
         if (s == null) return;
         if (e != null) s.foughtAt = now(sp);
@@ -476,6 +531,7 @@ public final class Manifest {
     /** {@link Strikes#feedback}: a defesa já decidida. */
     static void defended(ServerPlayer sp, Strikes.Result r, LivingEntity foe) {
         State s = of(sp);
+        if (foe != null && !states.isEmpty()) fighting(sp, foe);
         if (s == null || foe == null) return;
         int n = now(sp);
         s.foughtAt = n;
@@ -505,6 +561,13 @@ public final class Manifest {
 
     /** Verdadeiro uma vez se a massa do Aethr cai agora (a flecha sai mais pesada). */
     static boolean aethr(ServerPlayer sp) { State s = of(sp); return s != null && s.power == Power.AETHR; }
+
+    /** Inventário de Ausências: a arma reserva está entregue, com o apoio e o fôlego que a troca daria. Avisa. */
+    public static boolean barred(ServerPlayer sp) {
+        if (!Avesso.barred(sp)) return false;
+        Journey.say(sp, 1, "", "ohm.dica.avesso.entregue");
+        return true;
+    }
 
     /** Tendão de Caça na corda: a tensão sobe em dobro. */
     static boolean quick(ServerPlayer sp) { State s = of(sp); return s != null && s.power == Power.NHAR && s.open(0, now(sp)); }
@@ -550,7 +613,13 @@ public final class Manifest {
     public static void drop(ServerPlayer sp) {
         State s = of(sp);
         if (s == null) return;
+        s.quit = true;
         for (int k : Powers.list(s.power)) if (k < Powers.SIDE || s.until[k] >= 0) close(sp, s, k);
+        s.quit = false;
+        s.paused.clear();
+        s.still = s.latest = null;
+        s.sealAt = -1;
+        s.seer = null;
         s.heavy = s.confirm = s.confirm2 = s.checkAt = s.dueAt = -1;
         s.kept.clear();
         s.wild = false;
@@ -639,11 +708,12 @@ public final class Manifest {
         states.remove(event.getEntity().getUUID());
         cools.remove(event.getEntity().getUUID());
         sheets.remove(event.getEntity().getUUID());
+        fights.remove(event.getEntity().getUUID());
         if (event.getEntity() instanceof ServerPlayer sp) Pact.gone(sp);
     }
 
     @SubscribeEvent
-    public static void stopped(ServerStoppedEvent event) { states.clear(); cools.clear(); sheets.clear(); AethrTrail.clean(); OrunTrail.clean(); Orun.clean(null); Pact.clean(); }
+    public static void stopped(ServerStoppedEvent event) { states.clear(); cools.clear(); sheets.clear(); fights.clear(); AethrTrail.clean(); OrunTrail.clean(); Orun.clean(null); Pact.clean(); }
 
     static void sound(ServerPlayer sp, String name, float volume, float pitch) { sound(sp, sp.position().add(0, 1, 0), name, volume, pitch); }
     /** Som posicional de poder, somado ao da arma. Com um catalisador na mão sai mais baixo: o áudio dele continua na frente. */

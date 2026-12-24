@@ -92,6 +92,7 @@ public class Badalo extends Colosso {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (level().isClientSide || silenced || isDeadOrDying()) return super.hurt(source, amount);
+        if (com.ohm.combat.Manifest.caught(this, source, amount)) return false; // 0.10.8: o golpe parou no ar
         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) { silenced = true; return super.hurt(source, amount); }
         if (state() == BROKEN && source.getEntity() instanceof ServerPlayer && tickCount - lastTurn >= GAP) {
             lastTurn = tickCount;

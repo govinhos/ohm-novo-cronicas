@@ -144,6 +144,10 @@ public final class Spells {
         Vigor.spend(sp, vigor);
         return true;
     }
+    /** O G deste catalisador pode ser pago agora? E a cobrança dele sem o gesto (Página de Outro Fim). */
+    static boolean affords(ServerPlayer sp, Arms.Profile arm) { return has(sp, arm, cost(sp.getMainHandItem()), arm.art() == Arms.Art.ABRIGO ? 0 : bodyCost(sp, arm)); }
+    static void prepay(ServerPlayer sp, Arms.Profile arm) { charge(sp, arm, cost(sp.getMainHandItem()), arm.art() == Arms.Art.ABRIGO ? 0 : bodyCost(sp, arm)); }
+
     /** Diz qual recurso faltou. */
     static void lack(ServerPlayer sp, Arms.Profile arm) {
         Journey.say(sp, 1, "", body(sp, arm) ? "ohm.dica.sem_vigor" : "ohm.dica.feitico.sem_energia");
@@ -244,8 +248,10 @@ public final class Spells {
         Aethr.beam(sp, end);
         sound(lvl, eye, OhmSounds.spell("faisca"), 0.9f, 0.94f + s.idx * 0.08f);
         if (hit.isEmpty()) { SpellFx.send(lvl, end, SpellFx.FADE, SpellFx.next(), end, 0); Manifest.touch(sp, end, null); return; }
-        sound(lvl, end, OhmSounds.spell("faisca_contato"), 1f, 0.96f + s.idx * 0.06f);
-        glass(lvl, hit.get(0), end, 0.7);
+        if (!Manifest.waits(sp)) {
+            sound(lvl, end, OhmSounds.spell("faisca_contato"), 1f, 0.96f + s.idx * 0.06f);
+            glass(lvl, hit.get(0), end, 0.7);
+        }
         wound(sp, hit.get(0), SPARK, s.arm.posture(), d, 0.12);
         if (second != null) { glass(lvl, second, second.getBoundingBox().getCenter(), 0.5); wound(sp, second, SPARK * 0.5f, s.arm.posture() * 0.5f, d, 0); }
         Manifest.touch(sp, touch(hit.get(0), eye, eye.add(d.scale(SPARK_REACH))), hit.get(0));
@@ -276,8 +282,10 @@ public final class Spells {
                     LivingEntity e = hit.get(0);
                     Vec3 on = touch(e, a, c);
                     SpellFx.send(level, on, SpellFx.END, id);
-                    SpellFx.send(level, on, SpellFx.CUT, SpellFx.next(), on, 0.75);
-                    sound(level, on, OhmSounds.spell("folha_corte"), 1f, 0.96f + s.idx * 0.06f);
+                    if (!Manifest.waits(own)) {
+                        SpellFx.send(level, on, SpellFx.CUT, SpellFx.next(), on, 0.75);
+                        sound(level, on, OhmSounds.spell("folha_corte"), 1f, 0.96f + s.idx * 0.06f);
+                    }
                     wound(own, e, PAGE, s.arm.posture(), d, 0.12);
                     Manifest.touch(own, on, e);
                     return false;
@@ -856,6 +864,7 @@ public final class Spells {
 
     /** Verdadeiro se o dano entrou (alvo invulnerável não conta). */
     static boolean wound(ServerPlayer sp, LivingEntity e, float damage, float posture, Vec3 way, double push) {
+        if (Manifest.caught(sp, e, damage, posture, way, push)) return false; // 0.10.8: Aethr o parou antes de ferir
         Contacts.fresh(e); // cada feitiço já fere uma vez só; dois acertos próximos (folha lenta, selo) valem os dois
         boolean in = Technique.art(sp, e, damage);
         if (e instanceof Poised p && (in || !(e instanceof Cue.Source s) || s.targetable())) p.addPosture(posture); // entrando em cena ou em transição, nem a postura cede

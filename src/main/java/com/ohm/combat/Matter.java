@@ -37,7 +37,7 @@ public enum Matter {
     /** As cargas que dão a habilidade {@code k}: a da frente e a de trás (−1: basta uma). */
     public static int[] parts(int k) { int i = k - FIRST; return i < 0 || i > 9 ? new int[] {-1, -1} : i < 4 ? new int[] {i, -1} : PAIRS[i - 4].clone(); }
 
-    /** O que a mira colhe agora (ordinal), ou −1. Fogo aceso e água de verdade, chão ou rocha, e o vento do alto, da corrida ou de um pano ao vento. */
+    /** O que a mira colhe agora (ordinal), ou −1. Fogo aceso e água de verdade, chão ou rocha, e o vento de uma vela, ou do alto e da corrida onde o ar corre. */
     public static int aimed(Player p) {
         Vec3 eye = p.getEyePosition(), end = eye.add(p.getLookAngle().scale(REACH));
         BlockHitResult h = p.level().clip(new ClipContext(eye, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.ANY, p));
@@ -47,11 +47,21 @@ public enum Matter {
             BlockState b = p.level().getBlockState(at), up = p.level().getBlockState(at.above());
             if (Orun.hot(b) || Orun.hot(up)) return FOGO.ordinal();
             if (b.getFluidState().is(FluidTags.WATER) || up.getFluidState().is(FluidTags.WATER)) return AGUA.ordinal();
-            if (b.is(BlockTags.WOOL)) return AR.ordinal();
+            if (b.is(WIND)) return AR.ordinal();
+            return soil(b) ? TERRA.ordinal() : -1;
         }
-        if (p.getXRot() < -40) return AR.ordinal();
-        if (hit) return soil(p.level().getBlockState(h.getBlockPos())) ? TERRA.ordinal() : -1;
-        return p.getXRot() < -20 || p.isSprinting() ? AR.ordinal() : -1;
+        return (p.getXRot() < -20 || p.isSprinting()) && airy(p) ? AR.ordinal() : -1;
+    }
+
+    /** Blocos que são vento preso num pano (0.10.8): lã de parede ou de cama não conta. */
+    private static final net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> WIND = BlockTags.create(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("ohm", "fonte_vento"));
+
+    /** Corre ar aqui: céu aberto sobre a cabeça ou uma vela a até 6 blocos. Debaixo de teto fechado não há vento a colher. */
+    private static boolean airy(Player p) {
+        BlockPos at = p.blockPosition().above();
+        if (p.level().canSeeSky(at)) return true;
+        for (BlockPos q : BlockPos.betweenClosed(at.offset(-6, -1, -6), at.offset(6, 6, 6))) if (p.level().getBlockState(q).is(WIND)) return true;
+        return false;
     }
 
     private static boolean soil(BlockState b) {

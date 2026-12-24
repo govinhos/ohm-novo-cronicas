@@ -54,8 +54,13 @@ public final class Pact {
     private static final Map<LivingEntity, Board> boards = new WeakHashMap<>();
     private static final Map<UUID, Integer> echoes = new HashMap<>();
     private static final List<Late> late = new ArrayList<>();
-    /** Quem faz o papel do parceiro que não existe. */
-    private static final UUID ECHO = new UUID(0, 28);
+    /** Quem faz o papel do parceiro que não existe: um por jogador, para o eco de um não completar a dupla de outro. */
+    private static UUID ghost(ServerPlayer sp) { return ghost(sp.getUUID()); }
+    private static UUID ghost(UUID who) { return new UUID(who.getMostSignificantBits() ^ 0x0E0C0L, ~who.getLeastSignificantBits()); }
+    /** Esta mão pode reagir com a de {@code sp}: a dele, a do eco dele ou a de alguém do mesmo grupo, na mesma luta. */
+    private static boolean mates(ServerPlayer sp, UUID who) {
+        return who.equals(sp.getUUID()) || who.equals(ghost(sp)) || Manifest.together(sp, sp.server.getPlayerList().getPlayer(who));
+    }
 
     private Pact() {}
 
@@ -95,14 +100,14 @@ public final class Pact {
         int n = now(sp);
         Board b = boards.computeIfAbsent(e, x -> new Board());
         b.marks.removeIf(m -> m.until < n);
-        if (trio(sp, hand, b, what, e, n) || hand == ECHO && echo(sp) == 4) return; // no trio o eco não abre dupla
+        if (trio(sp, hand, b, what, e, n) || hand.equals(ghost(sp)) && echo(sp) == 4) return; // no trio o eco não abre dupla
         if (what == HUNTER && n >= b.ready[HOUND]) { // o caçador volta para a margem que outro abriu
-            Vec3 to = hand == ECHO ? null : AethrTrail.margin(sp, e);
+            Vec3 to = hand.equals(ghost(sp)) ? null : AethrTrail.margin(sp, e);
             if (to != null) { fire(sp, hand, b, HOUND, e, n, to); return; }
         }
         for (Mark m : b.marks) {
             int p = pair(m.what, what);
-            if (p < 0 || m.who.equals(hand) || n < b.ready[p]) continue;
+            if (p < 0 || m.who.equals(hand) || n < b.ready[p] || !mates(sp, m.who)) continue;
             b.marks.remove(m);
             fire(sp, m.who, b, p, e, n, null);
             return;
@@ -126,7 +131,8 @@ public final class Pact {
         if (n > b.stepUntil) b.loose();
         if (what == STEAM && b.step == 0) { b.step = 1; b.hands.add(hand); b.stepUntil = n + LIFE; return false; }
         boolean next = b.step == 1 && what == WEIGHT || b.step == 2 && what == CLAW;
-        if (!next || !hand.equals(ECHO) && b.hands.contains(hand)) return false;
+        if (!next || !hand.equals(ghost(sp)) && b.hands.contains(hand)) return false;
+        for (UUID u : b.hands) if (!mates(sp, u)) return false; // outra sala ou outra luta: não completa
         b.hands.add(hand);
         b.stepUntil = n + LIFE;
         if (++b.step < 3) { // vapor e peso: cada marca serve a uma reação só
@@ -138,7 +144,7 @@ public final class Pact {
             for (ServerPlayer o : Manifest.group(sp, 24)) Journey.say(o, 1, "", "ohm.pacto.janela");
             return true;
         }
-        List<UUID> all = new ArrayList<>(b.hands);
+        List<UUID> all = b.hands.stream().distinct().toList(); // cada mão recebe uma vez
         b.loose();
         held.removeIf(h -> h.foe == e);
         b.marks.clear();
@@ -209,7 +215,7 @@ public final class Pact {
             int[] chain = {STEAM, WEIGHT, CLAW};
             int mine = what == STEAM ? 0 : what == WEIGHT ? 1 : what == CLAW ? 2 : -1;
             if (mine < 0 || late.stream().anyMatch(l -> l.foe == e)) return;
-            if (mine > 0 && b.step < mine) for (int i = b.step; i < mine; i++) act(sp, ECHO, chain[i], e); // o eco já tinha feito a parte dele
+            if (mine > 0 && b.step < mine) for (int i = b.step; i < mine; i++) act(sp, ghost(sp), chain[i], e); // o eco já tinha feito a parte dele
             if (mine > 0) act(sp, sp.getUUID(), what, e);
             for (int i = mine + 1; i < 3; i++) late.add(new Late(sp.getUUID(), e, chain[i], n + 14 * (i - mine)));
             return;
@@ -234,25 +240,25 @@ public final class Pact {
             Board b = boards.get(h.foe);
             if (b != null) b.loose();
             if (b == null || sp == null || !h.foe.isAlive() || Manifest.of(sp) == null || h.foe.level() != sp.level() || n < b.ready[STOVE]) continue;
-            if (!h.other.equals(ECHO) && (o == null || !Manifest.together(sp, o))) continue;
+            if (!h.other.equals(ghost(sp)) && (o == null || !Manifest.together(sp, o))) continue;
             fire(sp, h.other, b, STOVE, h.foe, n, null);
         }
         for (Late l : new ArrayList<>(late)) {
             if (n < l.at || !late.remove(l)) continue;
             ServerPlayer sp = event.getServer().getPlayerList().getPlayer(l.player);
             if (sp == null || !l.foe.isAlive() || Manifest.of(sp) == null || l.foe.level() != sp.level()) continue;
-            if (l.what >= 100) { fire(sp, ECHO, boards.computeIfAbsent(l.foe, x -> new Board()), l.what - 100, l.foe, n, l.what == 100 + HOUND ? sp.position().subtract(Spells.dir(sp)) : null); continue; }
+            if (l.what >= 100) { fire(sp, ghost(sp), boards.computeIfAbsent(l.foe, x -> new Board()), l.what - 100, l.foe, n, l.what == 100 + HOUND ? sp.position().subtract(Spells.dir(sp)) : null); continue; }
             Vec3 mid = l.foe.getBoundingBox().getCenter(), from = mid.add(Spells.right(Forms.flat(Spells.dir(sp))).scale(2.2)).add(0, 0.8, 0);
             WeaponFx.send(sp.serverLevel(), mid, WeaponFx.THREAD, Arms.of(sp.getMainHandItem()), 0, FROM[l.what].ordinal(), from, mid, 16); // o gesto do eco
-            act(sp, ECHO, l.what, l.foe);
+            act(sp, ghost(sp), l.what, l.foe);
         }
     }
 
     // ------------------------------------------------------------------ fim
     /** Desfaz o que este jogador deixou por marcar (morte, troca de arma, saída). */
     static void forget(ServerPlayer sp) {
-        UUID me = sp.getUUID();
-        for (Board b : boards.values()) { b.marks.removeIf(m -> m.who.equals(me)); if (b.hands.contains(me)) b.loose(); }
+        UUID me = sp.getUUID(), echo = ghost(me);
+        for (Board b : boards.values()) { b.marks.removeIf(m -> m.who.equals(me) || m.who.equals(echo)); if (b.hands.contains(me) || b.hands.contains(echo)) b.loose(); }
         late.removeIf(l -> l.player.equals(me));
         held.removeIf(h -> h.player.equals(me) || h.other.equals(me));
     }
