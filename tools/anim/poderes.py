@@ -4,7 +4,7 @@ Rodar: python3 tools/anim/poderes.py          (grava os JSON e as máscaras em a
        python3 tools/anim/poderes.py --medir  (só a conferência por conta)
 
 A mão direita guarda a arma e quem fala é a esquerda; onde o poder nasce no corpo todo, os dois braços participam. Não ferem e não
-prendem (prioridade MIDDLE: um golpe começado em seguida cobre o gesto): combat/Manifest toca `poder_<poder>_<1..3>` só quando nenhum golpe, tensão ou feitiço está em curso. Preparo curto, um
+prendem (prioridade MIDDLE: um golpe começado em seguida cobre o gesto): combat/Manifest toca `poder_<poder>_<1..15>` só quando nenhum golpe, tensão ou feitiço está em curso. Preparo curto, um
 instante parado para a mão ser lida, e volta.
 """
 import json
@@ -91,6 +91,66 @@ c.key(0.32, lean=19, clean=25, z=0.575)
 c.key(0.42, laz=-72, lel=-24, lr=0.56, az=74, el=-26, r=0.55, baz=58, bel=-4, lean=-8, clean=-16, z=0.71, lelbow=0.35)
 c.key(0.62, laz=-74, lel=-26, az=76, el=-28, clean=-14).key(0.92, **BASE)
 gesto("nhar_3", c)
+
+# ================================================================ 0.10.6 · as 36 técnicas das trilhas (orientação 028)
+# Cada linha é (tempo, o que muda). A última volta à base sozinha.
+def trilha(nome, fim, *quadros):
+    c = pose()
+    for t, q in quadros: c.key(t, **q)
+    c.key(fim, **BASE)
+    gesto(nome, c)
+
+
+FECHADO = dict(laz=16, lel=-6, lr=0.32, lelbow=0.5, az=10, el=-20, r=0.40, baz=-30, bel=58)
+ABERTO = dict(laz=-84, lel=6, lr=0.55, lelbow=0.3, az=80, el=2, r=0.54, baz=68, bel=24)
+
+# ---------------------------------------------------------------- Aethr
+trilha("aethr_4", 0.56, (0.08, dict(cyaw=26, clean=8, laz=10, lel=-6, lr=0.40, az=52)),                       # Finta: o ombro promete um lado e o corpo sai pelo outro
+       (0.18, dict(cyaw=-30, clean=2, laz=-70, lel=-14, lr=0.50, az=18, r=0.42)), (0.34, dict(cyaw=-26, laz=-66)))
+trilha("aethr_5", 0.66, (0.14, dict(laz=-6, lel=30, lr=0.46, clean=0)), (0.26, dict(laz=-10, lel=-60, lr=0.54, lean=14, clean=18, z=0.60, el=-52, bel=2)),  # Rasante: a palma empurra a linha para baixo
+       (0.40, dict(laz=-34, lel=-62, cyaw=-12)))
+trilha("aethr_6", 0.64, (0.12, dict(laz=-22, lel=-56, lr=0.46, z=0.62, clean=14, lean=8)), (0.26, dict(laz=-66, lel=44, lr=0.56, az=62, el=26, r=0.52, baz=50, bel=60, z=0.74, clean=-8)),  # Pluma: braços sobem como asas
+       (0.44, dict(laz=-72, lel=20, az=68, el=6)))
+trilha("aethr_7", 0.70, (0.16, dict(laz=-4, lel=66, lr=0.52, clean=-6)), (0.30, dict(laz=-6, lel=-30, lr=0.40, z=0.62, clean=10)), (0.40, dict(laz=-8, lel=-68, lr=0.54, z=0.59, clean=16, lean=8)), (0.52, dict(lel=-69)))  # Prumo: o dedo desce uma linha da testa ao chão
+trilha("aethr_8", 0.62, (0.14, dict(laz=-86, lel=-10, lr=0.54, cyaw=-34, clean=-2)), (0.30, dict(laz=-24, lel=-34, lr=0.30, cyaw=14, clean=8, lelbow=0.7)), (0.42, dict(cyaw=16)))  # Volta de Arco: pega um fio atrás e o prende à cintura
+trilha("aethr_9", 0.72, (0.14, dict(laz=20, lel=-38, lr=0.46, clean=10, cyaw=10)), (0.24, dict(laz=-30, lel=-44, lr=0.55, cyaw=-6)), (0.36, dict(laz=-84, lel=-40, lr=0.55, cyaw=-22)), (0.46, dict(lr=0.54)))  # Margem: risca um círculo em volta de si
+trilha("aethr_10", 0.70, (0.12, dict(laz=-30, lel=0, lr=0.34, lelbow=0.6)), (0.22, dict(laz=2, lel=12, lr=0.57, lelbow=0.2, cyaw=10)), (0.34, dict(laz=2, lel=12, lbaz=60, cyaw=10)), (0.46, dict(laz=-20, lel=16, lbaz=-40, cyaw=-6)))  # Ângulo: encosta a palma na face e a gira
+trilha("aethr_11", 0.80, (0.18, dict(laz=-74, lel=-36, lr=0.52, az=70, el=30, r=0.50, baz=40, bel=50, clean=0, yaw=6)), (0.38, dict(laz=-68, lel=42, lr=0.52, az=72, el=-42, baz=50, bel=-10, clean=4, yaw=-6)), (0.54, dict(laz=-70, lel=44)))  # Contrapeso: as mãos são os pratos de uma balança
+trilha("aethr_12", 0.78, (0.14, dict(laz=8, lel=-10, lr=0.36, lelbow=0.6, clean=6)), (0.26, dict(laz=4, lel=-20, lr=0.56, cyaw=12)), (0.44, dict(laz=-60, lel=-8, lr=0.55, cyaw=-20)), (0.52, dict(laz=-62, lel=-6, lr=0.50)))  # Corte Preso: prende uma ponta e estica a outra
+trilha("aethr_13", 1.20, (0.22, dict(FECHADO, clean=12, lean=8, z=0.64)), (0.42, dict(laz=-14, lel=46, lr=0.54, az=20, el=44, r=0.52, baz=-10, bel=70, clean=-8, z=0.72, lelbow=0.4)),  # Câmara de Prismas: ergue três faces e abre a sala
+       (0.62, dict(laz=-56, lel=22, az=56, el=24, baz=40, bel=50)), (0.84, dict(laz=-60, lel=20, az=58, el=22)))
+trilha("aethr_14", 1.50, (0.24, dict(laz=-24, lel=-66, lr=0.54, az=30, el=-62, r=0.52, baz=20, bel=-20, z=0.56, lean=18, clean=20)), (0.62, dict(laz=-34, lel=64, lr=0.56, az=36, el=60, r=0.55, baz=30, bel=70, z=0.74, lean=-4, clean=-14)),  # Firmamento: agarra o chão com as duas mãos e o levanta acima da cabeça
+       (1.00, dict(laz=-32, lel=67, clean=-15)), (1.14, dict(laz=-20, lel=-46, lr=0.54, az=28, el=-46, baz=20, bel=-6, z=0.58, lean=16, clean=20)))
+trilha("aethr_15", 1.10, (0.20, dict(laz=-10, lel=10, lr=0.30, lelbow=0.7, clean=4)), (0.38, dict(laz=-22, lel=60, lr=0.57, cyaw=-10, clean=-6)), (0.56, dict(laz=30, lel=40, lr=0.48, cyaw=14)), (0.74, dict(laz=-50, lel=20, lr=0.55, cyaw=-16)))  # Constelação: aponta uma estrela, outra e outra
+
+# ---------------------------------------------------------------- Orun
+trilha("orun_4", 0.52, (0.10, dict(laz=-46, lel=-46, lr=0.44, cyaw=-16, clean=10)), (0.22, dict(laz=10, lel=6, lr=0.57, cyaw=20, lelbow=0.25)), (0.32, dict(laz=14, lel=2)))  # Fagulha Errante: varre a fagulha para a frente
+trilha("orun_5", 0.74, (0.14, dict(laz=18, lel=-24, lr=0.40, az=30, el=-6, r=0.46, baz=-14, bel=62)), (0.30, dict(laz=8, lel=26, lr=0.50, bel=66)), (0.46, dict(laz=-50, lel=-20, lr=0.50, az=34, el=-48, bel=-4, clean=10)))  # Têmpera: corre a mão pela arma e a mergulha
+trilha("orun_6", 0.62, (0.14, dict(laz=-20, lel=-10, lr=0.28, lelbow=0.75, cyaw=-12)), (0.26, dict(laz=0, lel=0, lr=0.57, lelbow=0.15, cyaw=16, clean=8)), (0.38, dict(laz=0, lel=2, lbaz=50)))  # Enxerto: planta a semente com a palma e gira
+trilha("orun_7", 0.80, (0.18, dict(laz=-12, lel=-62, lr=0.52, z=0.60, clean=16, lean=12)), (0.40, dict(laz=20, lel=0, lr=0.36, z=0.68, clean=6, lelbow=0.6, az=-2, el=-10, r=0.40, baz=-40, bel=50)), (0.56, dict(laz=22, lel=4)))  # Casca: puxa do chão e veste o peito
+trilha("orun_8", 0.76, (0.16, dict(laz=-30, lel=-44, lr=0.42, clean=8)), (0.32, dict(laz=-20, lel=52, lr=0.56, clean=-6)), (0.46, dict(laz=-56, lel=34, lr=0.56, cyaw=-14)), (0.56, dict(laz=-70, lel=10, cyaw=-18)))  # Orvalho: joga a água para o alto e a mão se abre
+trilha("orun_9", 0.62, (0.12, dict(laz=10, lel=-46, lr=0.38, lean=10, clean=14, z=0.62)), (0.22, dict(laz=-8, lel=-58, lr=0.57, lean=-8, clean=-12, z=0.70, lelbow=0.2)), (0.36, dict(lel=-54, clean=-12)))  # Respiro: empurra o chão e o corpo é lançado
+trilha("orun_10", 0.72, (0.16, dict(az=62, el=30, r=0.50, baz=30, bel=72, laz=-40, lel=-20, clean=-4, cyaw=-16)), (0.32, dict(az=24, el=-56, r=0.55, baz=10, bel=-30, laz=-60, lel=-30, clean=18, lean=12, z=0.61, cyaw=14)), (0.46, dict(clean=19)))  # Rastro: risca o piso com a arma
+trilha("orun_11", 0.84, (0.18, dict(laz=-6, lel=-64, lr=0.54, clean=18, lean=12, z=0.60)), (0.34, dict(laz=-4, lel=-8, lr=0.57, clean=6, z=0.68, cyaw=12)), (0.50, dict(laz=-40, lel=4, lr=0.56, cyaw=-10)), (0.60, dict(laz=-44)))  # Caminho: ergue a raiz e mostra a passagem
+trilha("orun_12", 0.86, (0.16, dict(laz=30, lel=-4, lr=0.40, lelbow=0.5, az=-8, el=-6, r=0.42, baz=-50, bel=50, clean=8)), (0.44, dict(laz=12, lel=-14, lr=0.28, az=8, el=-20, r=0.36, lean=8, clean=14, z=0.65)), (0.64, dict(lr=0.27, z=0.645)))  # Válvula: aperta o ar entre as mãos até tremer
+trilha("orun_13", 1.30, (0.22, dict(laz=-40, lel=-50, lr=0.46, clean=12, lean=10, z=0.62)), (0.50, dict(laz=-34, lel=70, lr=0.57, clean=-12, lean=-4, z=0.74, cyaw=-12)), (0.72, dict(laz=-34, lel=71, lr=0.52)), (0.90, dict(laz=-40, lel=36, lr=0.40, az=30, el=24, r=0.52, baz=6, bel=74, clean=0)))  # Sol de Oficina: ergue o disco acima do ombro
+trilha("orun_14", 1.40, (0.24, dict(laz=-20, lel=-68, lr=0.55, az=28, el=-48, r=0.52, baz=16, bel=-10, z=0.54, lean=20, clean=22)), (0.44, dict(z=0.535)), (0.74, dict(laz=-70, lel=56, lr=0.57, az=70, el=52, r=0.55, baz=56, bel=66, z=0.75, lean=-4, clean=-14)), (1.00, dict(laz=-74, lel=52, az=74, el=48)))  # Bosque: enterra as mãos e levanta as árvores
+trilha("orun_15", 1.30, (0.26, dict(laz=-88, lel=-20, lr=0.55, az=84, el=-16, r=0.55, baz=80, bel=20, cyaw=-30, clean=-6)), (0.50, dict(laz=-60, lel=-56, lr=0.54, cyaw=-10, clean=16, z=0.60)), (0.74, dict(laz=6, lel=16, lr=0.58, az=8, el=10, r=0.56, baz=0, bel=40, cyaw=18, clean=14, lean=14, lelbow=0.2)), (0.94, dict(laz=8, lel=20)))  # Maré: puxa a onda de trás e a lança
+
+# ---------------------------------------------------------------- Nhar
+trilha("nhar_4", 0.52, (0.10, dict(laz=-56, lel=10, lr=0.44, lelbow=0.7, z=0.64, clean=10, cyaw=-20)), (0.20, dict(laz=26, lel=-20, lr=0.55, cyaw=28, z=0.60, clean=16)), (0.30, dict(laz=30, lel=-26)))  # Garra Lateral: unhas rasgam na passada
+trilha("nhar_5", 0.74, (0.18, dict(az=70, el=4, r=0.36, baz=60, bel=40, laz=10, lel=0, lr=0.44, cyaw=-26, clean=2)), (0.52, dict(az=76, el=6, r=0.33, cyaw=-32, lr=0.46)))  # Fibra Tensa: arma o braço para trás e segura
+trilha("nhar_6", 0.60, (0.14, dict(laz=-60, lel=34, lr=0.30, lelbow=0.95, cyaw=24, clean=10, z=0.66)), (0.36, dict(laz=-62, lel=36, cyaw=26)))  # Escama de Ombro: levanta o ombro como escudo
+trilha("nhar_7", 0.66, (0.14, dict(laz=24, lel=30, lr=0.34, lelbow=0.7, clean=16, z=0.62)), (0.26, dict(laz=-80, lel=-34, lr=0.56, clean=-14, lean=-6, cyaw=-16)), (0.40, dict(laz=-84, lel=-40)))  # Muda Breve: agarra a gola da pele e a atira fora
+trilha("nhar_8", 0.60, (0.10, dict(z=0.56, lean=22, clean=22, laz=-30, lel=-64, lr=0.52, az=60, el=-44, r=0.48)), (0.22, dict(z=0.66, lean=24, clean=14, laz=-66, lel=-40, lr=0.55, az=72, el=-30)), (0.36, dict(lean=20)))  # Arranque Feral: quatro apoios e salto
+trilha("nhar_9", 0.74, (0.14, dict(z=0.73, clean=-4, laz=-50, lel=14, lr=0.48, az=52, el=6)), (0.26, dict(z=0.58, clean=8, lean=4, laz=-58, lel=-44, lr=0.48, az=60, el=-44, bel=0)), (0.50, dict(z=0.575)))  # Pele de Pedra: bate os pés e trava os punhos
+trilha("nhar_10", 0.72, (0.12, dict(laz=12, lel=-6, lr=0.26, lelbow=0.6, clean=8)), (0.20, dict(lr=0.34, clean=2)), (0.30, dict(lr=0.25, clean=10)), (0.42, dict(laz=-40, lel=6, lr=0.52, clean=-8, cyaw=-10)))  # Segundo Pulso: duas batidas no peito
+trilha("nhar_11", 0.70, (0.14, dict(laz=18, lel=8, lr=0.34, lelbow=0.75, az=2, el=2, r=0.38, baz=-30, bel=74, clean=6)), (0.36, dict(lr=0.31, r=0.36, cyaw=-16, z=0.66)), (0.46, dict(cyaw=-18)))  # Resposta de Osso: guarda fechada, braço enrolado
+trilha("nhar_12", 0.80, (0.16, dict(laz=-60, lel=20, lr=0.50, lbaz=60, az=20, el=-40, r=0.42, cyaw=18)), (0.34, dict(laz=16, lel=-30, lr=0.42, lbaz=-40, az=70, el=14, r=0.52, baz=50, bel=50, cyaw=-20)), (0.52, dict(cyaw=-22)))  # Troca de Pele: um lado abre, o outro fecha, e inverte
+trilha("nhar_13", 1.20, (0.20, dict(z=0.56, lean=22, clean=26, laz=-20, lel=-60, lr=0.50, az=40, el=-56, r=0.46, bel=-20)), (0.40, dict(z=0.57, clean=20, cyaw=16)), (0.58, dict(z=0.73, lean=6, clean=-16, laz=-76, lel=30, lr=0.56, az=76, el=26, r=0.54, baz=66, bel=50, cyaw=0)), (0.84, dict(clean=-18, laz=-80)))  # Caçada: fareja o chão e abre o peito num rugido
+trilha("nhar_14", 1.20, (0.22, dict(laz=-80, lel=24, lr=0.54, az=78, el=22, r=0.52, baz=70, bel=50, clean=-8, z=0.73)), (0.42, dict(laz=20, lel=2, lr=0.42, az=-4, el=-4, r=0.42, baz=-46, bel=60, clean=14, lean=10, z=0.60, lelbow=0.5)), (0.80, dict(z=0.595, clean=15)))  # Bastião: fecha os braços e planta o corpo
+trilha("nhar_15", 1.50, (0.24, dict(laz=14, lel=-30, lr=0.30, az=10, el=-42, r=0.34, baz=-20, bel=10, z=0.52, lean=24, clean=30)), (0.56, dict(z=0.51, clean=32, cyaw=8)), (0.74, dict(laz=-82, lel=44, lr=0.57, az=80, el=40, r=0.55, baz=70, bel=60, z=0.77, lean=-8, clean=-22, cyaw=0)), (1.10, dict(laz=-86, lel=38, az=84, el=34, clean=-24)))  # Forma Ancestral: some dentro de si e sai maior
+
 
 if __name__ == "__main__":
     G.main()

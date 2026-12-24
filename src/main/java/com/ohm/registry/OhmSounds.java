@@ -103,7 +103,11 @@ public final class OhmSounds {
     private static final java.util.Map<String, DeferredHolder<SoundEvent, SoundEvent>> EXTRA = new java.util.HashMap<>();
     static {
         for (String m : new String[] {"prensa", "latao_encaixe", "laje_arrasto", "anel_cobre", "arco_tensao", "arco_fenda", "aethr_eixo", "aethr_peso", "aethr_ancora", "aethr_retorno",
-                "aethr_corte", "aethr_poco", "orun_brasa", "orun_raiz", "orun_vapor", "orun_acende", "nhar_garra", "nhar_placa", "nhar_fibra", "nhar_muda"}) EXTRA.put(m, reg(m));
+                "aethr_corte", "aethr_poco", "orun_brasa", "orun_raiz", "orun_vapor", "orun_acende", "nhar_garra", "nhar_placa", "nhar_fibra", "nhar_muda",
+                // 0.10.6 (doc 028): o que as supremas e a casca fazem depois do gesto, o Ímpeto cheio e as reações de grupo
+                "poder_aethr_13_dobra", "poder_aethr_14_queda", "poder_aethr_15_volta", "poder_orun_7_racha", "poder_orun_12_solta", "poder_orun_13_impacto",
+                "poder_nhar_13_fecho", "poder_nhar_14_racha", "poder_nhar_15_vira", "poder_nhar_15_resposta", "impeto", "pacto", "pacto_trio"}) EXTRA.put(m, reg(m));
+        for (String p : new String[] {"aethr", "orun", "nhar"}) for (int k = 4; k <= 15; k++) { String m = "poder_" + p + "_" + k; EXTRA.put(m, reg(m)); } // o gesto de cada técnica
     }
     public static SoundEvent extra(String name) { return EXTRA.get(name).get(); }
 

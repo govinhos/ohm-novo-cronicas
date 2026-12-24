@@ -235,5 +235,6 @@ public final class Forms {
     private static void sound(Cast c, Vec3 at, Beat b) {
         double wide = b.shape() == Powers.Shape.RING || b.shape() == Powers.Shape.ARC ? b.a() : b.shape() == Powers.Shape.LINE ? 2 : 1;
         c.level.playSound(null, at.x, at.y, at.z, OhmSounds.extra(VOICE[c.power.ordinal()][Powers.branch(c.k)]), SoundSource.PLAYERS, 0.9f, (float) Math.max(0.75, 1.2 - 0.08 * wide));
+        if (!Spells.wields(c.arm)) c.level.playSound(null, at.x, at.y, at.z, OhmSounds.impact(c.arm.preset()), SoundSource.PLAYERS, 0.5f, c.k >= Powers.CROWN ? 0.7f : 0.85f); // a matéria da arma por baixo da do poder
     }
 }
