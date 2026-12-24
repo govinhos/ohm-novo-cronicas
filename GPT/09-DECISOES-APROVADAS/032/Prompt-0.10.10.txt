@@ -1,0 +1,7 @@
+Claude, implemente a 0.10.10 a partir da sua branch mais recente da 0.10.9. Leia CLAUDE.md e GPT/09-DECISOES-APROVADAS/032/README.md na main. Use as skills indicadas por etapa.
+
+O criador achou a 0.10.9 visualmente idêntica à 0.10.8. Rastreie o caminho do golpe até o desenho do Photon. Corrija falhas, sobreposição indevida e retorno silencioso ao efeito antigo. Na Arena, permita comparar Antigos, Só Photon e Photon cinematográfico no mesmo golpe, com diagnóstico curto e sem abrir editor.
+
+Refaça primeiro o combo e o G da Foice Colossal, depois os da Marreta Colossal. Quero arcos tridimensionais, impacto e coreografia reconhecíveis já no padrão. Aplique a correção aos poderes. Preserve os avisos inimigos, os tempos de dano e a regra de nenhuma versão menor nos pares Grande ou Colossal.
+
+Economize tokens. Use buscas dirigidas, diffs curtos e uma referência por vez. Sem subagentes ou releituras extensas. Não rode testes automáticos, Minecraft, servidor, editor, simulações, renders, capturas ou benchmarks. No máximo uma compilação incremental final sem testes. Entregue commits, skills usadas, causas confirmadas, hipóteses restantes, JAR se gerado e o caminho para comparar na Arena. A validação visual e sonora é minha.
