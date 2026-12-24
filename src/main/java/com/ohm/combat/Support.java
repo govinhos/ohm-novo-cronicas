@@ -87,7 +87,7 @@ public final class Support {
         Spells.cancel(sp);
         Gestures.cancel(sp); // 0.10.0: e o que uma técnica deixou no chão some junto
         Bow.cancel(sp);
-        Aethr.drop(sp);
+        Manifest.drop(sp);
     }
 
     static void grant(ServerPlayer sp) {
@@ -106,7 +106,7 @@ public final class Support {
         if (arm == null || Arms.of(sp.getMainHandItem()) == null) { close(sp); return; }
         float v = EpicFightServer.stamina100(sp);
         if (v >= 0 && v < arm.costs().aid()) { Journey.say(sp, 1, "", "ohm.dica.apoio.vigor"); return; } // a abertura continua valendo
-        if (Spells.wields(arm) && !Energy.pay(sp, Spells.AID)) { Journey.say(sp, 1, "", "ohm.dica.feitico.sem_energia"); return; } // 0.10.3: apoio mágico gasta só Energia
+        if (Spells.wields(arm) && !Spells.charge(sp, arm, Spells.AID, Spells.BODY_AID)) { Spells.lack(sp, arm); return; } // 0.10.3: apoio mágico gasta só Energia
         openUntil.remove(sp.getUUID());
         if (arm.costs().aid() > 0) Vigor.spend(sp, arm.costs().aid());
         moves.put(sp.getUUID(), new Move(sp.server.getTickCount(), arm, Loadout.lend(sp, slot)));

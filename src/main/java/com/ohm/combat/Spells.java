@@ -90,6 +90,8 @@ public final class Spells {
     public static final int SHELTER_LIFE = 80, WARD_LIFE = 60;
     /** Energia de cada ataque básico e do golpe de apoio. O G está em {@link Arms.Art#energy}. */
     public static final int BASIC = 3, AID = 6;
+    /** Modelo B da Arena (027): vigor no lugar da Energia, só para cajado e grimório. Básico, apoio, Prisma e Entrelinhas. */
+    public static final int BODY_BASIC = 4, BODY_AID = 7, BODY_PRISM = 20, BODY_SEAL = 18;
     /** Ticks entre as folhas do selo se erguerem e se encontrarem: é aí que ferem. */
     public static final int SEAL_SHUT = 3;
 
@@ -116,6 +118,9 @@ public final class Spells {
 
     private Spells() {}
 
+    /** Esquece a recarga ({@link Fresh}). Verdadeiro se havia alguma guardada. */
+    static boolean fresh(ServerPlayer sp) { return readyAt.remove(sp.getUUID()) != null; }
+
     // ------------------------------------------------------------------ o que um encaixe ou um nó pode mudar
     /** Energia do G deste instrumento (0: não é catalisador). */
     public static int cost(ItemStack s) { Arms.Profile p = Arms.of(s); return p == null ? 0 : p.art().energy() + (p.art().energy() > 0 && Fittings.has(s, Fittings.Fit.LENTE) ? 3 : 0); }
@@ -123,6 +128,27 @@ public final class Spells {
     public static double prismLength(ItemStack s) { return PRISM_LENGTH; }
     public static double shelterRadius(ItemStack s) { return SHELTER_RADIUS + (Fittings.has(s, Fittings.Fit.BRONZE) ? 1 : 0); }
     public static int shelterTicks(ItemStack s) { return SHELTER_LIFE - (Fittings.has(s, Fittings.Fit.BRONZE) ? 20 : 0); }
+
+    /** Este instrumento é pago com o corpo agora? O Foco segue a regra dele nos dois modelos. */
+    static boolean body(ServerPlayer sp, Arms.Profile arm) { return arm != null && (arm.art() == Arms.Art.PRISMA || arm.art() == Arms.Art.ENTRELINHAS) && com.ohm.yard.Lab.bodyPays(sp); }
+    private static int bodyCost(ServerPlayer sp, Arms.Profile arm) { return (arm.art() == Arms.Art.PRISMA ? BODY_PRISM : BODY_SEAL) + cost(sp.getMainHandItem()) - arm.art().energy(); }
+    private static boolean has(ServerPlayer sp, Arms.Profile arm, int energy, int vigor) {
+        if (!body(sp, arm)) return Energy.get(sp) >= energy;
+        float v = EpicFightServer.stamina100(sp);
+        return v < 0 || v >= vigor;
+    }
+    /** Cobra no recurso do modelo em vigor. Falso, sem cobrar, quando falta. */
+    static boolean charge(ServerPlayer sp, Arms.Profile arm, int energy, int vigor) {
+        if (!has(sp, arm, energy, vigor)) return false;
+        if (!body(sp, arm)) return Energy.pay(sp, energy);
+        Vigor.spend(sp, vigor);
+        return true;
+    }
+    /** Diz qual recurso faltou. */
+    static void lack(ServerPlayer sp, Arms.Profile arm) {
+        Journey.say(sp, 1, "", body(sp, arm) ? "ohm.dica.sem_vigor" : "ohm.dica.feitico.sem_energia");
+        com.ohm.yard.Report.refused(sp);
+    }
 
     // Bifurcações da maestria (progress/Node): 1 é o ramo da esquerda, 2 o da direita.
     private static double sealRadius(ServerPlayer sp) { return Arts.way(sp, Family.GRIMORIO) == 2 ? 2.8 : SEAL_RADIUS; }
@@ -172,7 +198,7 @@ public final class Spells {
         Cast c = casts.get(sp.getUUID());
         if (c != null && c.fired >= 0) return; // o gesto do G já saiu: o clique não solta outro feitiço por cima
         if (c != null) drop(sp);               // atacar desfaz a mira, sem custo
-        if (Energy.get(sp) < BASIC) { empty(sp); return; }
+        if (!has(sp, arm, BASIC, BODY_BASIC)) { empty(sp); return; }
         String name = String.valueOf(anim).toLowerCase(java.util.Locale.ROOT);
         for (var e : CONTACT.entrySet()) if (name.contains(e.getKey())) {
             swings.put(sp.getUUID(), new Swing(anim, now(sp), arm, idx, e.getValue()));
@@ -182,7 +208,7 @@ public final class Spells {
 
     /** Sem Energia: avisa e estala seco. Nada é gasto. */
     private static void empty(ServerPlayer sp) {
-        Journey.say(sp, 1, "", "ohm.dica.feitico.sem_energia");
+        lack(sp, Arms.of(sp.getMainHandItem()));
         sound(sp.serverLevel(), sp.position(), SoundEvents.AMETHYST_BLOCK_HIT, 0.6f, 0.6f);
     }
 
@@ -196,7 +222,8 @@ public final class Spells {
         float at = EpicFightServer.elapsed(sp);
         if (at >= 0 ? at < s.contact : now(sp) - s.start < Math.round(s.contact * 20)) return;
         swings.remove(sp.getUUID());
-        if (!Energy.pay(sp, BASIC)) { empty(sp); return; }
+        if (!charge(sp, s.arm, BASIC, BODY_BASIC)) { empty(sp); return; }
+        com.ohm.yard.Report.cast(sp);
         switch (s.arm.art()) {
             case PRISMA -> spark(sp, s);
             case ENTRELINHAS -> page(sp, s);
@@ -216,11 +243,12 @@ public final class Spells {
         SpellFx.send(lvl, end, SpellFx.SPARK, SpellFx.next(), tip(sp, d), end, hit.isEmpty() ? 0 : 1);
         Aethr.beam(sp, end);
         sound(lvl, eye, OhmSounds.spell("faisca"), 0.9f, 0.94f + s.idx * 0.08f);
-        if (hit.isEmpty()) { SpellFx.send(lvl, end, SpellFx.FADE, SpellFx.next(), end, 0); return; }
+        if (hit.isEmpty()) { SpellFx.send(lvl, end, SpellFx.FADE, SpellFx.next(), end, 0); Manifest.touch(sp, end, null); return; }
         sound(lvl, end, OhmSounds.spell("faisca_contato"), 1f, 0.96f + s.idx * 0.06f);
         glass(lvl, hit.get(0), end, 0.7);
         wound(sp, hit.get(0), SPARK, s.arm.posture(), d, 0.12);
         if (second != null) { glass(lvl, second, second.getBoundingBox().getCenter(), 0.5); wound(sp, second, SPARK * 0.5f, s.arm.posture() * 0.5f, d, 0); }
+        Manifest.touch(sp, touch(hit.get(0), eye, eye.add(d.scale(SPARK_REACH))), hit.get(0));
     }
 
     /** Ponto de Retorno com o cajado: o último feixe sai de novo, do lugar da volta até onde ele tinha parado. O gesto não tem som próprio. */
@@ -251,12 +279,14 @@ public final class Spells {
                     SpellFx.send(level, on, SpellFx.CUT, SpellFx.next(), on, 0.75);
                     sound(level, on, OhmSounds.spell("folha_corte"), 1f, 0.96f + s.idx * 0.06f);
                     wound(own, e, PAGE, s.arm.posture(), d, 0.12);
+                    Manifest.touch(own, on, e);
                     return false;
                 }
                 if (c.distanceToSqr(b) < 1e-4 && age < 5) return true;
                 SpellFx.send(level, c, SpellFx.END, id); // parede ou fim do alcance: a folha se desfaz
                 SpellFx.send(level, c, SpellFx.FADE, SpellFx.next(), c, 1);
                 sound(level, c, OhmSounds.spell("folha_solta"), 0.6f, 1f);
+                Manifest.touch(own, c, null);
                 return false;
             }
         });
@@ -268,12 +298,15 @@ public final class Spells {
         Vec3 h = flat(dir(sp)).lengthSqr() < 1e-4 ? heading(sp) : flat(dir(sp)).normalize(), c = sp.position().add(0, 1.1, 0);
         WeaponFx.send(lvl, c, WeaponFx.CONE, s.arm, Arts.way(sp, Family.FOCO), c, h, BELL_REACH, Math.acos(BELL_CONE)); // só o desenho mudou: o sino é o mesmo
         sound(lvl, c, SoundEvents.BELL_BLOCK, 0.7f, 1.4f + s.idx * 0.12f);
+        LivingEntity first = null;
         for (LivingEntity e : near(sp, sp.position(), BELL_REACH + 1)) {
             Vec3 to = flat(e.position().subtract(sp.position()));
             double gap = to.length() - e.getBbWidth() / 2;
             if (gap > BELL_REACH || Math.abs(e.getY() - sp.getY()) > 2.5 || gap > 0.5 && to.normalize().dot(h) < BELL_CONE || !sp.hasLineOfSight(e)) continue;
             wound(sp, e, BELL, s.arm.posture(), h, 0.15);
+            if (first == null) first = e;
         }
+        if (first != null) Manifest.touch(sp, first.getBoundingBox().getCenter(), first);
     }
 
     // ------------------------------------------------------------------ G
@@ -283,6 +316,8 @@ public final class Spells {
         final int start;
         /** Tick em que conjurou (−1: ainda mirando) e a Energia cobrada nesse instante. */
         int fired = -1, paid;
+        /** Cobrado do vigor (Modelo B). */
+        boolean body;
         /** Prisma no ar e a direção em que foi posto. */
         Vec3 prism, toPrism;
         /** Travados ao soltar: a direção do último trecho (Prisma) ou o lugar do selo (Entrelinhas). */
@@ -313,7 +348,7 @@ public final class Spells {
         Arms.Profile arm = Arms.of(sp.getMainHandItem());
         if (!wields(arm) || !sp.isAlive() || !Field.allowed(sp) || com.ohm.campaign.Talk.busy(sp) || Arms.scripted(sp)) return;
         if (now(sp) < readyAt.getOrDefault(sp.getUUID(), 0)) return;
-        if (Energy.get(sp) < cost(sp.getMainHandItem())) { empty(sp); return; } // recusado antes do gesto: nada é gasto
+        if (!has(sp, arm, cost(sp.getMainHandItem()), arm.art() == Arms.Art.ABRIGO ? 0 : bodyCost(sp, arm))) { empty(sp); return; } // recusado antes do gesto: nada é gasto
         swings.remove(sp.getUUID());
         c = new Cast(sp, arm);
         casts.put(sp.getUUID(), c);
@@ -330,8 +365,11 @@ public final class Spells {
             c.place = place(sp);
             if (c.place == null) { casts.remove(sp.getUUID()); Journey.say(sp, 1, "", "ohm.dica.feitico.sem_chao"); return; }
         }
-        int cost = cost(sp.getMainHandItem());
-        if (!Energy.spend(sp, cost)) { casts.remove(sp.getUUID()); Journey.say(sp, 1, "", "ohm.dica.feitico.sem_energia"); return; }
+        c.body = body(sp, c.arm);
+        int cost = c.body ? bodyCost(sp, c.arm) : cost(sp.getMainHandItem());
+        if (!(c.body ? charge(sp, c.arm, 0, cost) : Energy.spend(sp, cost))) { casts.remove(sp.getUUID()); lack(sp, c.arm); return; }
+        if (c.body) com.ohm.equip.Suits.channelled(sp, false);
+        com.ohm.yard.Report.cast(sp);
         c.paid = cost;
         c.fired = now(sp);
         c.aim = c.prism == null ? dir(sp) : second(sp, c);
@@ -379,7 +417,7 @@ public final class Spells {
             sound(sp.serverLevel(), at, OhmSounds.spell(c.arm.art() == Arms.Art.PRISMA ? "prisma_dissipa" : "folha_solta"), 0.6f, 1.1f);
         }
         if (c == null || c.fired < 0 || now(sp) - c.fired >= c.hit()) return;
-        Energy.gain(sp, c.paid);
+        if (c.body) Vigor.restore(sp, c.paid); else Energy.gain(sp, c.paid);
         com.ohm.equip.Suits.channelled(sp, true);
         readyAt.remove(sp.getUUID());
     }
@@ -429,7 +467,7 @@ public final class Spells {
         Vec3 eye = sp.getEyePosition(), first = c.prism == null ? c.aim : c.prism.subtract(eye).normalize();
         double length = prismLength(sp.getMainHandItem());
         Vec3 want = c.prism == null ? eye.add(first.scale(length)) : c.prism, end = wall(sp, eye, want);
-        Set<Integer> struck = new HashSet<>();
+        Set<Integer> struck = new java.util.LinkedHashSet<>(); // na ordem em que o raio os achou
         boolean bent = c.prism != null && end.distanceToSqr(want) < 0.01; // o caminho até o prisma está livre: a luz dobra nele
         Vec3 last = bent ? wall(sp, c.prism, c.prism.add(c.aim.scale(rest(sp, c)))) : end;
         SpellFx.send(lvl, eye, SpellFx.END, SpellFx.preview(sp));
@@ -439,6 +477,8 @@ public final class Spells {
         ray(sp, eye, end, first, struck);
         if (bent) ray(sp, c.prism, last, c.aim, struck);
         if (struck.isEmpty()) { SpellFx.send(lvl, last, SpellFx.FADE, SpellFx.next(), last, 0); sound(lvl, last, OhmSounds.spell("prisma_dissipa"), 0.8f, 1f); }
+        LivingEntity e = struck.isEmpty() || !(lvl.getEntity(struck.iterator().next()) instanceof LivingEntity l) ? null : l;
+        Manifest.touch(sp, e == null ? last : e.getBoundingBox().getCenter(), e);
     }
 
     private static void ray(ServerPlayer sp, Vec3 a, Vec3 b, Vec3 d, Set<Integer> struck) {
@@ -517,6 +557,8 @@ public final class Spells {
             if (e instanceof Poised p) p.interrupt(); // o vermelho não para
             bind(e, 1, SEAL_HOLD);
         }
+        List<LivingEntity> in = inside(sp, at, wide);
+        if (!in.isEmpty()) Manifest.touch(sp, in.get(0).getBoundingBox().getCenter(), in.get(0));
     }
 
     // ------------------------------------------------------------------ Abrigo
@@ -689,7 +731,7 @@ public final class Spells {
     }
 
     /** Tira {@code part} do passo por alguns ticks (1 = parado). O mais forte vale enquanto durar. */
-    private static void bind(LivingEntity e, double part, int ticks) {
+    static void bind(LivingEntity e, double part, int ticks) {
         var a = e.getAttribute(Attributes.MOVEMENT_SPEED);
         if (a == null) return;
         var had = a.getModifier(STEP);
@@ -778,7 +820,7 @@ public final class Spells {
         return e instanceof Mob && e.isAlive() && e != sp.getVehicle() && !(e instanceof Survivor) && !(e instanceof Morador) && !(e instanceof Manso) && !(e instanceof Bruma);
     }
 
-    private static List<LivingEntity> near(ServerPlayer sp, Vec3 c, double r) {
+    static List<LivingEntity> near(ServerPlayer sp, Vec3 c, double r) {
         return sp.level().getEntitiesOfClass(LivingEntity.class, new AABB(c, c).inflate(r, 3, r), e -> foe(sp, e));
     }
 
@@ -799,6 +841,12 @@ public final class Spells {
         return l;
     }
 
+    /** Nada sólido entre o ponto e o corpo da criatura? */
+    static boolean clear(ServerPlayer sp, Vec3 from, LivingEntity e) {
+        Vec3 to = e.getBoundingBox().getCenter();
+        return wall(sp, from, to).distanceToSqr(to) < 0.05 || wall(sp, from.add(0, 0.8, 0), to).distanceToSqr(to) < 0.05;
+    }
+
     /** Até onde a linha vai antes da primeira parede. */
     static Vec3 wall(ServerPlayer sp, Vec3 a, Vec3 b) {
         return sp.level().clip(new ClipContext(a, b, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, sp)).getLocation();
@@ -806,7 +854,7 @@ public final class Spells {
 
     /** Verdadeiro se o dano entrou (alvo invulnerável não conta). */
     static boolean wound(ServerPlayer sp, LivingEntity e, float damage, float posture, Vec3 way, double push) {
-        e.invulnerableTime = 0; // cada feitiço já fere uma vez só; dois acertos próximos (folha lenta, selo) valem os dois
+        Contacts.fresh(e); // cada feitiço já fere uma vez só; dois acertos próximos (folha lenta, selo) valem os dois
         boolean in = Technique.art(sp, e, damage);
         if (e instanceof Poised p) p.addPosture(posture);
         double k = push * (1 - e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));

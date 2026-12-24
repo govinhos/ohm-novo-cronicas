@@ -107,6 +107,10 @@ public final class Yard {
         /** Corpo de teste em uso (0.9.8): o do personagem volta na saída. */
         boolean body;
         Node preview;
+        /** Bancada de treino (0.10.5): só o criador a tem, e só enquanto está na sala. */
+        Lab lab;
+        /** A arma da mão foi escolhida pelo jogador: abrir um poder não a troca. */
+        boolean kit;
         /** Caminho em teste antes da escolha (0.10.0): um boneco ou uma criatura que volta, sem fim nem relatório. */
         com.ohm.progress.Path path;
         /** Prova com as armas do próprio viajante: conta principal e reserva, sejam quais forem. */
@@ -159,6 +163,36 @@ public final class Yard {
         else s.body = true;
         // Quem pediu já mostra o corpo novo; a resposta atrasada de um clique desfaria o seguinte.
         for (ServerPlayer o : sp.server.getPlayerList().getPlayers()) if (o != sp) PacketDistributor.sendToPlayer(o, new Payloads.ProfileSync(sp.getUUID(), look));
+    }
+
+    static void chose(ServerPlayer sp) { Session s = session(sp); if (s != null) s.kit = true; }
+
+    /**
+     * "Experimentar" uma Manifestação (0.10.5): entra na sala, traz a arma que melhor a apresenta e põe o alvo móvel no trilho.
+     * Quem já escolheu a própria arma fica com ela. O poder só vale depois disso, e a tela só o mostra quando a resposta chega.
+     */
+    public static void tryPower(ServerPlayer sp, int id) {
+        com.ohm.combat.Powers.Power p = com.ohm.combat.Powers.Power.byId(id);
+        if (p == com.ohm.combat.Powers.Power.NENHUMA) return;
+        if (!Arena.creator(sp)) { Journey.say(sp, 1, "", "ohm.lab.so_criador"); return; }
+        Session was = session(sp);
+        boolean inside = was != null && was.spec.mode == Mode.ARENA;
+        Arena.Terrain t = p == com.ohm.combat.Powers.Power.ORUN ? Arena.Terrain.FONTES : inside && was.setup().terrain().tall <= 9 ? was.setup().terrain() : Arena.Terrain.PATIO;
+        Arena.Setup a = new Arena.Setup(Arena.Creature.ALVO, 3, t, 0, false, false, 0);
+        String no = Arena.request(sp, new Spec(Mode.ARENA, 0, 1, 0, false, false, a.pack()), false);
+        Session s = session(sp);
+        if (no != null || s == null) { Journey.say(sp, 1, "", no == null ? "ohm.patio.luta" : no); return; }
+        if (!s.kit) Arsenal.give(sp, p.show());
+        com.ohm.combat.Manifest.choose(sp, id);
+        Journey.say(sp, 1, "", "ohm.lab.provar." + p.id());
+    }
+
+    /** O ponto está dentro da sala deste jogador, com folga de {@code edge} até a parede? */
+    public static boolean within(ServerPlayer sp, Vec3 at, double edge) {
+        Session s = session(sp);
+        if (s == null) return true;
+        Vec3 c = s.centre();
+        return Math.abs(at.x - c.x) <= s.setup().terrain().hx - edge && Math.abs(at.z - c.z) <= s.setup().terrain().hz - edge && at.y >= c.y - 1.2 && at.y <= c.y + s.setup().terrain().tall;
     }
 
     static Spec spec(ServerPlayer sp) { Session s = session(sp); return s == null ? null : s.spec; }
@@ -221,7 +255,8 @@ public final class Yard {
     private static void adopt(ServerPlayer sp, Node n) {
         Session s = session(sp);
         com.ohm.combat.Support.cancel(sp);
-        s.preview = n;
+        s.preview = null;
+        if (s.lab != null && !n.free() && !s.lab.build.has(n)) Lab.toggle(sp, n);
         Arms.Profile held = Arms.of(sp.getMainHandItem());
         if (held == null || held.family() != n.tree.family) {
             com.ohm.progress.Path p = com.ohm.progress.Path.ALL.stream().filter(q -> q.family() == n.tree.family && q.available()).findFirst().orElse(null);
@@ -268,6 +303,7 @@ public final class Yard {
             com.ohm.combat.Support.cancel(sp);
             sp.setData(OhmAttachments.YARD, snapshot(sp)); // primeiro a cópia, depois qualquer mudança
             open.put(sp.getUUID(), s);
+            if (Arena.creator(sp)) s.lab = new Lab(sp);
         } else {
             clear(s);
             com.ohm.combat.Support.cancel(sp); // antes de mexer na bolsa: um golpe em curso está com a arma da reserva na mão
@@ -343,6 +379,7 @@ public final class Yard {
         s.sluiceBack[0] = s.sluiceBack[1] = -1;
         s.crank = s.crankBack = 0;
         com.ohm.combat.Support.cancel(sp);
+        com.ohm.combat.Fresh.all(sp);
         s.flameStage = s.spec.mode == Mode.LANTERN || s.spec.mode == Mode.TRIAL_SHORT;
         sp.removeAllEffects();
         sp.clearFire();
@@ -359,6 +396,7 @@ public final class Yard {
         Arena.gate(sp.serverLevel(), c, s.spec.mode == Mode.ARENA && s.setup().creature() == Arena.Creature.JAVALI);
         Arena.shut(sp.serverLevel(), c, s.setup().terrain());
         Journey.sync(sp);
+        com.ohm.progress.Progress.sync(sp);
         hud(sp, s);
     }
 
@@ -429,6 +467,7 @@ public final class Yard {
             return;
         }
         if (Arena.leaving(sp, c, s.setup().terrain())) { leave(sp); return; } // atravessou a porta azul
+        Lab.tick(sp, s);
         if (s.over || s.idle) return;
         // Um cartão de lição aberto para este exercício inteiro, inclusive o relógio.
         for (LivingEntity f : s.foes) if (Lesson.holds(f)) return;
@@ -547,6 +586,8 @@ public final class Yard {
         CompoundTag t = s.report.tag(s.spec.mode, Math.max(0, s.clock), won);
         t.putInt("pedido", s.spec.pack());
         if (s.before != null && s.before.getInt("modo") == s.spec.mode.ordinal()) t.put("anterior", s.before);
+        if (Lab.altered(sp) != 0) t.putInt("alterado", Lab.altered(sp));
+        com.ohm.combat.Manifest.report(sp, t);
         CompoundTag keep = t.copy();
         keep.remove("anterior");
         s.before = keep;
@@ -555,8 +596,11 @@ public final class Yard {
         if (won && s.spec.mode.trial()) Guild.trialDone(sp);
     }
 
+    static void show(ServerPlayer sp) { Session s = session(sp); if (s != null) hud(sp, s); }
+
     private static void hud(ServerPlayer sp, Session s) {
         CompoundTag t = new CompoundTag();
+        if (s.lab != null && s.spec.mode == Mode.ARENA) t.putInt("bancada", s.lab.flags);
         t.putInt("modo", s.spec.mode.ordinal());
         t.putInt("pedido", s.spec.pack());
         t.putInt("relogio", s.clock);
@@ -651,6 +695,7 @@ public final class Yard {
         restore(sp, true);
         if (s.body) PacketDistributor.sendToAllPlayers(new Payloads.ProfileSync(sp.getUUID(), sp.getData(OhmAttachments.PROFILE)));
         PacketDistributor.sendToPlayer(sp, new Payloads.State("patio", new CompoundTag()));
+        com.ohm.progress.Progress.sync(sp); // a árvore da campanha volta a ser a que vale
         if (Guild.q2(sp) == 1) Journey.say(sp, 1, "", "ohm.dica.garrick.volta");
     }
 

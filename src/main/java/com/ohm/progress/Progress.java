@@ -15,6 +15,7 @@ import com.ohm.entity.Rastejante;
 import com.ohm.equip.Loadout;
 import com.ohm.net.Payloads;
 import com.ohm.registry.OhmAttachments;
+import com.ohm.yard.Lab;
 import com.ohm.yard.Yard;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -62,13 +63,17 @@ public final class Progress {
 
     private Progress() {}
 
-    public static Mastery of(ServerPlayer sp) { return new Mastery(sp.getData(OhmAttachments.MASTERY)); }
+    /** O que vale agora: a cópia de treino da Arena, se houver, ou o progresso da campanha. Só para ler. */
+    public static Mastery of(ServerPlayer sp) { Mastery m = Lab.mastery(sp); return m == null ? saved(sp) : m; }
+
+    /** O progresso da campanha. Tudo o que grava passa por aqui. */
+    public static Mastery saved(ServerPlayer sp) { return new Mastery(sp.getData(OhmAttachments.MASTERY)); }
 
     /** O nó vale agora? Aprendido, fundamental, ou emprestado pelo "Experimentar" do pátio. */
     public static boolean has(ServerPlayer sp, Node n) { return Yard.preview(sp) == n || of(sp).has(n); }
 
     public static void sync(ServerPlayer sp) {
-        PacketDistributor.sendToPlayer(sp, new Payloads.State("maestria", sp.getData(OhmAttachments.MASTERY).copy()));
+        PacketDistributor.sendToPlayer(sp, new Payloads.State("maestria", of(sp).tag().copy()));
     }
 
     // ------------------------------------------------------------------ participação
@@ -112,7 +117,7 @@ public final class Progress {
         m.forEach((id, s) -> {
             ServerPlayer sp = lvl.getServer().getPlayerList().getPlayer(id);
             if (sp == null || s.total() < max * 0.1f && s.saves() < 2) return; // só encostou: não conta
-            if (of(sp).mark(key)) award(sp, s, worth);
+            if (saved(sp).mark(key)) award(sp, s, worth);
         });
     }
 
@@ -138,7 +143,7 @@ public final class Progress {
 
     // ------------------------------------------------------------------ entrega
     private static void give(ServerPlayer sp, Family f, int xp) {
-        Mastery m = of(sp);
+        Mastery m = saved(sp);
         int before = m.grade(f);
         m.addXp(f, xp);
         toast(sp, f.id, xp, m.grade(f) > before ? m.grade(f) : 0);
@@ -146,7 +151,7 @@ public final class Progress {
 
     /** Marco da jornada: vale uma vez por personagem, mesmo se a condição já era verdadeira antes desta versão. */
     public static void milestone(ServerPlayer sp, String key, int xp) {
-        Mastery m = of(sp);
+        Mastery m = saved(sp);
         if (!m.mark("marco:" + key)) return;
         int before = m.level();
         m.addJourney(xp);
@@ -156,7 +161,7 @@ public final class Progress {
 
     /** Prova do Garrick: 40 na família que o personagem mais usou, uma vez, mesmo com arma emprestada. */
     public static void trial(ServerPlayer sp, Family f) {
-        if (!of(sp).mark("prova")) return;
+        if (!saved(sp).mark("prova")) return;
         give(sp, f, 40);
         sync(sp);
     }
@@ -174,7 +179,7 @@ public final class Progress {
     @SubscribeEvent
     public static void login(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer sp)) return;
-        Mastery m = of(sp);
+        Mastery m = saved(sp);
         if (m.mark("migrado") && Journey.data(sp).has(JourneyData.F_BOSS_DEFEATED)) {
             m.mark("devorador"); // já venceu: recebe um crédito fixo e não volta a receber pelo mesmo chefe
             m.addXp(Family.ESPADA, 40);
@@ -195,7 +200,8 @@ public final class Progress {
     // ------------------------------------------------------------------ pedidos da ficha
     public static void learn(ServerPlayer sp, int id) {
         Node n = Node.byId(id);
-        Mastery m = of(sp);
+        if (Lab.of(sp) != null) { Lab.toggle(sp, n); return; }
+        Mastery m = saved(sp);
         if (n == null || !m.canLearn(n) || Yard.in(sp) || Rest.inCombat(sp)) return;
         if (m.swaps(n)) { // trocar de ramo não custa ponto, mas pede cidade ou fogueira
             if (!safe(sp)) { Journey.say(sp, 1, "", "ohm.arvore.inseguro"); return; }
@@ -212,9 +218,10 @@ public final class Progress {
     }
 
     public static void respec(ServerPlayer sp, int tree) {
+        if (Lab.of(sp) != null) { Lab.ask(sp, Lab.CLEAR + tree); return; }
         if (tree < 0 || tree >= Node.Tree.values().length || Yard.in(sp)) return;
         if (!safe(sp)) { Journey.say(sp, 1, "", "ohm.arvore.inseguro"); return; }
-        Mastery m = of(sp);
+        Mastery m = saved(sp);
         long keep = m.nodes();
         for (Node n : Node.Tree.values()[tree].nodes()) keep &= ~n.bit();
         m.nodes(keep);
@@ -223,7 +230,7 @@ public final class Progress {
 
     /** Conjunto = os nós, a família da principal e a da reserva. Nunca copia item: ao usar, procura na bolsa. */
     public static void saveSet(ServerPlayer sp, int i) {
-        if (i < 0 || i >= Mastery.SETS || Yard.in(sp)) return;
+        if (i < 0 || i >= Mastery.SETS || Yard.in(sp) && !Lab.usable(sp)) return;
         CompoundTag s = new CompoundTag();
         s.putLong("nos", of(sp).nodes());
         s.putString("p", idAt(sp, Loadout.Role.PRINCIPAL));
@@ -240,14 +247,15 @@ public final class Progress {
     }
 
     public static void useSet(ServerPlayer sp, int i) {
-        if (i < 0 || i >= Mastery.SETS || Yard.in(sp)) return;
+        if (i < 0 || i >= Mastery.SETS || Yard.in(sp) && !Lab.usable(sp)) return;
         Mastery m = of(sp);
         CompoundTag s = m.set(i);
         if (!s.getBoolean("ok")) return;
-        if (!safe(sp)) { Journey.say(sp, 1, "", "ohm.arvore.inseguro"); return; }
+        if (Lab.of(sp) == null && !safe(sp)) { Journey.say(sp, 1, "", "ohm.arvore.inseguro"); return; }
         if (m.valid(s.getLong("nos"))) m.nodes(s.getLong("nos"));
         boolean all = equip(sp, s.getString("p"), Loadout.Role.PRINCIPAL) & equip(sp, s.getString("s"), Loadout.Role.SECUNDARIA);
         Journey.say(sp, 1, "", all ? "ohm.arvore.conjunto.pronto" : "ohm.arvore.conjunto.falta");
+        Lab.loaded(sp);
         sync(sp);
     }
 

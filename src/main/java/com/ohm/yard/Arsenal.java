@@ -93,7 +93,7 @@ public final class Arsenal {
         }
         List<ItemStack> arms = weapons();
         List<Suit> suits = suits();
-        if (code >= 0 && code < arms.size() && code < PIECE) hold(sp, arms.get(code));
+        if (code >= 0 && code < arms.size() && code < PIECE) { hold(sp, arms.get(code)); Yard.chose(sp); }
         else if (code >= PIECE && code < SUIT) {
             int s = (code - PIECE) / 8, p = (code - PIECE) % 8;
             if (s >= suits.size() || p >= suits.get(s).pieces.size()) return;
@@ -106,6 +106,11 @@ public final class Arsenal {
             for (EquipmentSlot e : EquipmentSlot.values()) if (e.getType() == EquipmentSlot.Type.HUMANOID_ARMOR) sp.setItemSlot(e, ItemStack.EMPTY);
         } else return;
         sp.inventoryMenu.broadcastChanges();
+    }
+
+    /** A primeira arma da coleção com este perfil vem à mão. */
+    static void give(ServerPlayer sp, Arms.Profile arm) {
+        for (ItemStack s : weapons()) if (Arms.of(s) == arm) { hold(sp, s); sp.inventoryMenu.broadcastChanges(); return; }
     }
 
     /** Arma nova na mão, como principal. A que já estava na bolsa é trocada por uma inteira. */

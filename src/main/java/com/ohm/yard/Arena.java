@@ -79,7 +79,7 @@ public final class Arena {
     public static final String[] FUTURE = {"eco"};
 
     public enum Terrain {
-        PATIO(18, 18, 9), PISO(16, 16, 9), GALERIA(20, 16, 9), ACUDE(24, 20, 14), CAMPANARIO(24, 24, 20);
+        PATIO(18, 18, 9), PISO(16, 16, 9), GALERIA(20, 16, 9), ACUDE(24, 20, 14), CAMPANARIO(24, 24, 20), FONTES(18, 18, 9);
         /** Meias medidas do piso e altura livre. */
         public final int hx, hz, tall;
         Terrain(int hx, int hz, int tall) { this.hx = hx; this.hz = hz; this.tall = tall; }
@@ -355,6 +355,7 @@ public final class Arena {
         if (t == Terrain.GALERIA) gallery(cx, cz, g, h);
         if (t == Terrain.ACUDE) weir(cx, cz, g);
         if (t == Terrain.CAMPANARIO) belfry(c, cx, cz, g);
+        if (t == Terrain.FONTES) springs(cx, cz, g);
         door(cx - hx, cz, g);
         set(cx, g - 1, cz, READY);
         w = null;
@@ -370,6 +371,8 @@ public final class Arena {
             case PISO -> Math.abs(r - 3) < 0.5 || Math.abs(r - 6) < 0.5 ? Blocks.CUT_COPPER : Math.abs(r - 9) < 0.5 ? Blocks.CUT_SANDSTONE : worn ? Blocks.COARSE_DIRT : Blocks.PACKED_MUD;
             case ACUDE -> worn ? Blocks.PRISMARINE : (dx + dz & 7) == 0 ? Blocks.MOSSY_COBBLESTONE : Blocks.PRISMARINE_BRICKS;
             case CAMPANARIO -> Math.abs(r - 6) < 0.5 || Math.abs(r - 16) < 0.5 ? Blocks.CUT_COPPER : worn ? Blocks.CRACKED_STONE_BRICKS : Blocks.POLISHED_ANDESITE;
+            // Canal a −9, faixa úmida até o centro, uma laje seca de cada lado e o corredor livre no meio.
+            case FONTES -> Math.abs(dx) <= 1 && dz >= -6 && dz <= 3 ? (worn ? Blocks.MOSS_BLOCK : Blocks.MUD) : Math.abs(Math.abs(dx) - 9) <= 2 && Math.abs(dz) <= 2 ? Blocks.SMOOTH_SANDSTONE : worn ? Blocks.CRACKED_STONE_BRICKS : dz > 5 ? Blocks.BRICKS : Blocks.STONE_BRICKS;
             case GALERIA -> worn ? Blocks.CRACKED_STONE_BRICKS : (dx + dz & 7) == 0 ? Blocks.COBBLESTONE : Blocks.STONE_BRICKS;
         };
     }
@@ -389,6 +392,18 @@ public final class Arena {
             set(cx + dx, g + y, z, edge ? Blocks.CUT_COPPER : Blocks.WAXED_CUT_COPPER);
             set(cx + dx, g + y, z + s, edge ? Blocks.DEEPSLATE_TILES : Blocks.WATER);
         }
+    }
+
+    /** Duas Fontes: canal raso à esquerda de quem entra, braseiros recuados à direita e um muro curto para esconder a mira. */
+    private static void springs(int cx, int cz, int g) {
+        BlockState bed = Blocks.STONE_BRICK_SLAB.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, true);
+        for (int dx = -14; dx <= 14; dx++) for (int dz = -9; dz <= -7; dz++) set(cx + dx, g, cz + dz, bed); // meio bloco de fundo: atravessa-se andando
+        for (int sx = -1; sx <= 1; sx += 2) {
+            for (int dx = -1; dx <= 1; dx++) for (int dz = 8; dz <= 10; dz++) set(cx + sx * 6 + dx, g + 1, cz + dz, Blocks.DEEPSLATE_TILES);
+            set(cx + sx * 6, g + 2, cz + 8, Blocks.CAMPFIRE);
+            for (int dx = -1; dx <= 1; dx++) for (int k = 2; k <= 4; k++) set(cx + sx * 6 + dx, g + k, cz + 10, Blocks.BRICKS); // fundo do nicho
+        }
+        for (int dz = 4; dz <= 6; dz++) for (int k = 1; k <= 3; k++) set(cx + 11, g + k, cz + dz, k == 3 ? Blocks.CHISELED_STONE_BRICKS : Blocks.STONE_BRICKS);
     }
 
     /** Campanário: dois pilares que fazem sombra à onda e, ao norte, a manivela que puxa a corda do sino. */

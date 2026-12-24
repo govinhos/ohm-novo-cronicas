@@ -74,6 +74,8 @@ public final class Bow {
         final int born, way;
         final double tension, damage, posture, gravity;
         final boolean crack, aid, fine, axis;
+        /** Peso Suspenso: a massa viaja com ela e cai onde ela parar. */
+        boolean mass;
         int id, turnAt = -1;
         boolean bent;
         Vec3 at, speed, to;
@@ -92,6 +94,9 @@ public final class Bow {
 
     private Bow() {}
 
+    /** Esquece a recarga ({@link Fresh}). Verdadeiro se havia alguma guardada. */
+    static boolean fresh(ServerPlayer sp) { return crackAt.remove(sp.getUUID()) != null; }
+
     private static int now(ServerPlayer sp) { return sp.server.getTickCount(); }
     public static boolean wields(Arms.Profile p) { return p != null && p.art() == Arms.Art.FENDA; }
     static boolean active(ServerPlayer sp) { return draws.containsKey(sp.getUUID()); }
@@ -101,7 +106,7 @@ public final class Bow {
 
     /** Tensão de agora, limitada pelo vigor que há para pagá-la. */
     private static double tension(ServerPlayer sp, Draw d) {
-        double k = Math.min(1, Math.max(QUICK, now(sp) - d.start) / (double) FULL);
+        double k = Math.min(1, Math.max(QUICK, (now(sp) - d.start) * (Manifest.quick(sp) ? 2 : 1)) / (double) FULL);
         float v = EpicFightServer.stamina100(sp);
         return v < 0 || cracked(sp) ? k : Math.max(0, Math.min(k, (v - LOW) / (HIGH - LOW)));
     }
@@ -263,6 +268,7 @@ public final class Bow {
         Vec3 to = sight(sp, d, heavy ? 14 : SIGHT);
         Arrow a = new Arrow(sp, k, damage, posture * (heavy ? 1.5 : 1), g, crack, aid, axis);
         a.at = from;
+        a.mass = heavy;
         if (knee != null && axis) { // o vértice já estava escolhido: a dobra sai sozinha
             Vec3 v = vertex(sp, knee);
             a.turnAt = Math.max(1, (int) Math.ceil(from.distanceTo(v) / speed));
@@ -330,6 +336,7 @@ public final class Bow {
         if (!hit.isEmpty()) { strike(sp, a, hit.get(0), Spells.touch(hit.get(0), a.at, end)); return false; }
         if (end.distanceToSqr(next) > 1e-6) {
             rest(a, end);
+            if (!a.aid) { Aethr.landed(sp, end, a.axis && a.bent, a.mass); Manifest.touch(sp, end, null); }
             var block = a.level.getBlockState(net.minecraft.core.BlockPos.containing(end.add(a.speed.normalize().scale(0.05))));
             if (!block.isAir()) a.level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, block), end.x, end.y, end.z, 5, 0.05, 0.05, 0.05, 0.02);
             sound(a.level, end, OhmSounds.impact(Arms.ARCO.preset()), 0.5f, 0.8f);
@@ -362,7 +369,7 @@ public final class Bow {
             return;
         }
         boolean in, opened = e instanceof Devorador || e instanceof Poised q && (q.exposed() || q.winding());
-        e.invulnerableTime = 0; // duas flechas curtas seguidas valem as duas
+        Contacts.fresh(e); // duas flechas curtas seguidas valem as duas; a proteção da própria criatura (carapaça, aparição, troca de fase) fica
         landing = true;
         try { in = Technique.art(sp, e, (float) a.damage); } finally { landing = false; }
         if (in) WeaponFx.send(lvl, on, WeaponFx.HIT, Arms.ARCO, a.way, on, way, a.tension >= 1 ? 1 : 0);
@@ -376,6 +383,7 @@ public final class Bow {
             WeaponFx.node(sp, on);
             sound(sp.serverLevel(), sp.position(), OhmSounds.extra("arco_tensao"), 0.4f, 1.9f);
         }
+        if (in && !a.aid) { Aethr.landed(sp, on, a.axis && a.bent, a.mass); Manifest.touch(sp, on, e); }
         if (in && a.aid) {
             com.ohm.campaign.Guild.supported(sp);
             com.ohm.yard.Yard.supported(sp);

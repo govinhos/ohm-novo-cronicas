@@ -51,7 +51,14 @@ public final class WeaponFx {
             SPLIT = 26,  // Fenda na Casca: lugar xyz, direção xyz, abriu
             NODE = 27,   // aperfeiçoamento: lugar xyz
             END = 28,    // apaga o desenho com este número
-            FLY = 29;    // flecha: lugar xyz, velocidade xyz por tick, queda por tick, ticks de vida, tensão, com G, voando (0: cravada)
+            FLY = 29,    // flecha: lugar xyz, velocidade xyz por tick, queda por tick, ticks de vida, tensão, com G, voando (0: cravada)
+            // 0.10.5: Manifestações. "poder" é o ordinal de Powers.Power; o ramo da mensagem leva a habilidade
+            FORM = 30,   // poder, forma (Powers.Shape), lugar xyz, frente xyz, a, b, ato, ticks
+            BODY = 31,   // quem, poder, parte (PowerShapes.body), ticks, extra
+            THREAD = 32, // poder, a xyz, b xyz, ticks
+            FRONT = 33,  // chão xyz, frente xyz, meia largura, ticks
+            SOURCE = 34, // 0 calor, 1 água; lugar xyz; ticks
+            LAST = SOURCE;
 
     private static final double RANGE = 48;
 
@@ -82,8 +89,8 @@ public final class WeaponFx {
     /** Começo confirmado de um golpe: o corpo já toca a animação, e a fita precisa saber o ramo dela. */
     public static void swing(ServerPlayer sp, Arms.Profile arm, int act, int extra) {
         if (arm == null) return;
-        if (act == 0) Aethr.swung(sp);
-        send(sp.serverLevel(), sp.position(), SWING, arm, Arts.shape(sp, arm.family()), sp.getId(), act, Arts.shape(sp, arm.family()), extra, Aethr.shape(sp));
+        if (act == 0) Manifest.swung(sp);
+        send(sp.serverLevel(), sp.position(), SWING, arm, Arts.shape(sp, arm.family()), sp.getId(), act, Arts.shape(sp, arm.family()), extra, Manifest.shape(sp));
     }
 
     /** Rebite: moldura acesa na arma até o próximo golpe direto. */

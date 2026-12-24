@@ -39,6 +39,9 @@ public final class Thrust {
 
     private Thrust() {}
 
+    /** Esquece a recarga ({@link Fresh}). Verdadeiro se havia alguma guardada. */
+    static boolean fresh(ServerPlayer sp) { return lastUse.remove(sp.getUUID()) != null; }
+
     static boolean active(ServerPlayer sp) { return pending.containsKey(sp.getUUID()); }
 
     static void use(ServerPlayer sp, Arms.Costs c) {

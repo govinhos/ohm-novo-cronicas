@@ -35,6 +35,9 @@ public final class Technique {
 
     private Technique() {}
 
+    /** Esquece a recarga ({@link Fresh}). Verdadeiro se havia alguma guardada. */
+    static boolean fresh(ServerPlayer sp) { return lastUse.remove(sp.getUUID()) != null; }
+
     public static int charges(ServerPlayer sp) {
         return sp.getData(OhmAttachments.RESONANCE);
     }

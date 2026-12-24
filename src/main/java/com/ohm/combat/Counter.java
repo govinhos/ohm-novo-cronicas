@@ -38,6 +38,9 @@ public final class Counter {
 
     private Counter() {}
 
+    /** Esquece a recarga ({@link Fresh}). Verdadeiro se havia alguma guardada. */
+    static boolean fresh(ServerPlayer sp) { return lastUse.remove(sp.getUUID()) != null; }
+
     static void parried(ServerPlayer sp) { parries.put(sp.getUUID(), sp.level().getGameTime()); }
 
     static boolean active(ServerPlayer sp) { return pending.containsKey(sp.getUUID()); }

@@ -1,0 +1,149 @@
+package com.ohm.combat;
+
+import com.ohm.OhmMod;
+import com.ohm.combat.Manifest.State;
+import com.ohm.combat.Powers.Power;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Nhar, o corpo que se adapta (0.10.5). Tendão de Caça estica a próxima ação e cobra caro o erro; Memória da Pele guarda o último
+ * impacto comum e responde se ele se repetir; Muda de Combate escolhe Predador no primeiro ataque ou Carapaça na primeira defesa, e
+ * a escolha não volta atrás. Golpe azul e vermelho continuam pedindo aparo e esquiva.
+ */
+final class Nhar implements Manifest.Kit {
+    static final int PREDATOR = 1, SHELL = 2;
+    private static final int GAP = 8;
+    private static final ResourceLocation STEP = OhmMod.id("nhar_passo");
+
+    @Override public int shape(State s, int n) { return s.open(2, n) && s.form == PREDATOR ? 6 : s.open(0, n) ? 5 : 0; }
+
+    @Override public boolean again(ServerPlayer sp, State s, int k, int side) { return s.open(k, Manifest.now(sp)); }
+
+    @Override public String refuse(ServerPlayer sp, State s, int k) { return k == 1 && s.memory == null ? "ohm.dica.nhar.sem_memoria" : null; }
+
+    @Override public void start(ServerPlayer sp, State s, int k, int side) {
+        int life = Powers.window(Power.NHAR, k);
+        switch (k) {
+            case 0 -> {
+                Manifest.body(sp, Power.NHAR, 1, life, 0);
+                if (Spells.wields(s.arm)) step(sp, 0.25); // conjurando, o tendão solta o passo
+                Manifest.sound(sp, "nhar_fibra", 0.9f, 1f);
+            }
+            case 1 -> {
+                Manifest.body(sp, Power.NHAR, 2, life, s.left ? -1 : 1);
+                step(sp, -0.15);
+                Manifest.sound(sp, "nhar_placa", 0.8f, 1.1f);
+            }
+            default -> {
+                s.form = 0;
+                Manifest.body(sp, Power.NHAR, 3, life, 0);
+                Manifest.sound(sp, "nhar_muda", 1f, 1f);
+            }
+        }
+    }
+
+    private static void step(ServerPlayer sp, double by) {
+        var a = sp.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (a == null) return;
+        if (by == 0) a.removeModifier(STEP);
+        else a.addOrUpdateTransientModifier(new AttributeModifier(STEP, by, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+    }
+
+    private static void become(ServerPlayer sp, State s, int form) {
+        s.form = form;
+        Manifest.body(sp, Power.NHAR, 3, Math.max(1, s.until[2] - Manifest.now(sp)), form);
+        Manifest.sound(sp, form == PREDATOR ? "nhar_garra" : "nhar_placa", 1f, 0.8f);
+        Manifest.sync(sp);
+    }
+
+    // ------------------------------------------------------------------ ataque
+    @Override public void swung(ServerPlayer sp, State s) {
+        int n = Manifest.now(sp);
+        if (s.open(2, n) && s.form == 0) become(sp, s, PREDATOR);
+        if (!s.open(0, n)) return;
+        Manifest.close(sp, s, 0);
+        s.claw = Forms.run(sp, Power.NHAR, 0, sp.position(), 1);
+        s.checkAt = n + 14;
+        s.reactions++;
+        Manifest.sync(sp);
+    }
+
+    @Override public void contact(ServerPlayer sp, State s, Vec3 at, LivingEntity e) {
+        int n = Manifest.now(sp);
+        if (s.open(0, n) && Powers.Grip.of(s.arm.family()).far()) { // arco e catalisador: a garra nasce onde o tiro chega
+            Manifest.close(sp, s, 0);
+            if (e == null) Bow.slowFor(sp, 14);
+            else { Forms.run(sp, Power.NHAR, 0, at, 1); s.reactions++; }
+            Manifest.sync(sp);
+        }
+        if (e == null || !s.open(2, n)) return;
+        if (s.form == 0) become(sp, s, PREDATOR);
+        if (s.form != PREDATOR || n - s.bitten < GAP) return;
+        s.bitten = n;
+        s.reactions++;
+        Forms.run(sp, Power.NHAR, 2, e.position(), 1);
+        if (Powers.Grip.of(s.arm.family()).far()) return;
+        Vec3 way = Forms.flat(e.position().subtract(sp.position())); // o passo curto de quem persegue
+        double gap = Math.min(0.9, sp.distanceTo(e) - e.getBbWidth() / 2 - 1), far = gap < 0.25 ? 0 : Bow.room(sp, way, gap);
+        if (far < 0.25) return;
+        sp.setDeltaMovement(way.x * far * 0.4, sp.getDeltaMovement().y, way.z * far * 0.4);
+        sp.hurtMarked = true;
+    }
+
+    // ------------------------------------------------------------------ defesa
+    private static String kind(LivingEntity e) { return BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString(); }
+
+    private static void remember(ServerPlayer sp, State s, LivingEntity foe) {
+        boolean news = s.memory == null;
+        s.memory = kind(foe);
+        s.left = Spells.right(sp.getLookAngle()).dot(foe.position().subtract(sp.position())) < 0;
+        if (news) Manifest.sync(sp);
+    }
+
+    @Override public void defended(ServerPlayer sp, State s, Strikes.Result r, LivingEntity foe) {
+        boolean right = r == Strikes.Result.PARRIED || r == Strikes.Result.BLOCKED;
+        if (right && Spells.common(sp)) remember(sp, s, foe);
+        if (!right || !s.open(2, Manifest.now(sp))) return;
+        if (s.form == 0) become(sp, s, SHELL);
+        if (s.form != SHELL) return;
+        s.reactions++;
+        Manifest.body(sp, Power.NHAR, 4, 14, 0); // as placas batem de volta
+        if (foe instanceof Poised p) p.addPosture(r == Strikes.Result.PARRIED ? 14 : 7);
+        Forms.run(sp, Power.NHAR, 1, foe.position(), 0.8);
+    }
+
+    /** A repetição do impacto guardado encontra a placa pronta. */
+    @Override public float guard(ServerPlayer sp, State s, LivingEntity foe, boolean common) {
+        if (!common) return 1;
+        if (!s.open(1, Manifest.now(sp)) || !kind(foe).equals(s.memory)) { remember(sp, s, foe); return s.open(2, Manifest.now(sp)) && s.form == SHELL ? 0.75f : 1; }
+        Manifest.close(sp, s, 1);
+        s.memory = null;
+        s.reactions++;
+        Manifest.body(sp, Power.NHAR, 4, 14, 0);
+        Manifest.sound(sp, "nhar_placa", 1f, 0.75f);
+        Forms.run(sp, Power.NHAR, 1, foe.position(), 1);
+        Manifest.sync(sp);
+        return 0;
+    }
+
+    // ------------------------------------------------------------------ andamento
+    @Override public void tick(ServerPlayer sp, State s, int n) {
+        if (Bow.active(sp) && s.open(0, n)) s.until[0] = Math.max(s.until[0], n + 4);
+        if (s.checkAt < 0 || n < s.checkAt) return;
+        s.checkAt = -1;
+        if (s.claw != null && s.claw.hits == 0) Bow.slowFor(sp, 16); // errou: a fibra demora a recolher
+        s.claw = null;
+    }
+
+    @Override public void shut(ServerPlayer sp, State s, int k) {
+        Manifest.unbody(sp, k + 1);
+        if (k < 2) step(sp, 0);
+        else s.form = 0;
+    }
+}

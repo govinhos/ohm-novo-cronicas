@@ -12,6 +12,7 @@ import net.minecraft.server.level.ServerPlayer;
 public final class Report {
     float dealt, taken, vigor, posture;
     int energy;
+    int casts, refusals, winded;
     int swings, hits, doses, parried, held, perfect, dodged, blocked, broken, struck, attacks, breaks, firstBreak = -1;
     /** Soma e quantidade de aparos medidos: ticks entre o toque da guarda e o contato. */
     int leadSum, leadCount, earlySum, earlyCount;
@@ -24,6 +25,10 @@ public final class Report {
     public static void vigor(ServerPlayer sp, float v) { Report r = of(sp); if (r != null) r.vigor += v; }
     public static void energy(ServerPlayer sp, int n) { Report r = of(sp); if (r != null) r.energy += n; }
     public static void swing(ServerPlayer sp) { Report r = of(sp); if (r != null) r.swings++; }
+    /** Lançamento pago, recusa por falta de recurso e ticks sem vigor para uma esquiva: o que se compara entre os modelos A e B. */
+    public static void cast(ServerPlayer sp) { Report r = of(sp); if (r != null) r.casts++; }
+    public static void refused(ServerPlayer sp) { Report r = of(sp); if (r != null) r.refusals++; }
+    static void winded(ServerPlayer sp, int ticks) { Report r = of(sp); if (r != null) r.winded += ticks; }
     public static void drank(ServerPlayer sp) { Report r = of(sp); if (r != null) r.doses++; }
 
     /** Resultado de um contato, já decidido por Strikes. */
@@ -58,6 +63,9 @@ public final class Report {
         t.putFloat("vigor", vigor);
         t.putFloat("postura", posture);
         t.putInt("energia", energy);
+        t.putInt("lancados", casts);
+        t.putInt("recusas", refusals);
+        t.putInt("sem_esquiva", winded);
         t.putInt("golpes", swings);
         t.putInt("acertos", hits);
         t.putInt("doses", doses);

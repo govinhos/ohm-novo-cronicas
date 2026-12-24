@@ -146,6 +146,9 @@ public final class Gestures {
 
     private Gestures() {}
 
+    /** Esquece a recarga ({@link Fresh}). Verdadeiro se havia alguma guardada. */
+    static boolean fresh(ServerPlayer sp) { return readyAt.remove(sp.getUUID()) != null; }
+
     private static int now(ServerPlayer sp) { return sp.server.getTickCount(); }
 
     static boolean active(ServerPlayer sp) {
@@ -583,7 +586,7 @@ public final class Gestures {
     private static boolean once(Run r, LivingEntity e) { return r.struck.add(e.getId()); }
 
     private static void wound(ServerPlayer sp, Run r, LivingEntity e, float damage, float posture, Vec3 away, double push) {
-        e.invulnerableTime = 0; // o gesto já fere uma vez por contato: a folga do jogo engoliria o eco
+        Contacts.fresh(e); // o gesto já fere uma vez por contato: a folga do jogo engoliria o eco
         if (Technique.art(sp, e, damage) && push > 0) shove(e, away, push);
         sound(sp.serverLevel(), e.position(), OhmSounds.impact(r.arm.preset()), 0.9f, 1f);
         if (e instanceof Poised p) p.addPosture(posture);

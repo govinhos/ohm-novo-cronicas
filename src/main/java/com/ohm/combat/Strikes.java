@@ -141,6 +141,7 @@ public final class Strikes {
         com.ohm.progress.Arts.defended(p, r);
         com.ohm.yard.Report.defended(p, r);
         com.ohm.equip.Suits.defended(p, r, attacker); // 0.10.0: participação no encontro e resposta do traje e do encaixe
+        Manifest.defended(p, r, attacker);
         if (r == Result.PARRIED) Counter.parried(p);
         if (r == Result.PARRIED || r == Result.PERFECT_DODGE) Support.open(p, attacker); // 0.8.0: a defesa certa abre o golpe de apoio
         ServerLevel sl = p.serverLevel();

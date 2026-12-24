@@ -383,7 +383,7 @@ public final class Guild {
     }
 
     private static Family favourite(ServerPlayer sp) {
-        Mastery m = Progress.of(sp);
+        Mastery m = Progress.saved(sp);
         Arms.Profile hand = Arms.of(sp.getMainHandItem());
         Family best = hand == null ? Family.ESPADA : hand.family(); // empate: a que está na mão
         for (Family f : Family.values()) if (m.xp(f) > m.xp(best)) best = f;

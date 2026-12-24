@@ -9,6 +9,8 @@ import net.minecraft.nbt.CompoundTag;
  * <pre>jornada int · familias int[] · nos long (bits de Node) · chaves {id:1b} · conjuntos {0:{nos,p,s},1:{...}}</pre>
  */
 public final class Mastery {
+    /** Marca da cópia de treino da Arena: pontos à vontade. Nunca aparece no progresso salvo. */
+    public static final String FREE = "livre";
     public static final int MAX_LEVEL = 10, PER_LEVEL = 100, SETS = 2;
     private final CompoundTag t;
 
@@ -31,7 +33,10 @@ public final class Mastery {
     public long nodes() { return t.getLong("nos"); }
     public boolean has(Node n) { return n.free() || (nodes() & n.bit()) != 0; }
 
-    public int total(Node.Tree tree) { return Math.min(tree.capacity(), tree.family == null ? level() - 1 : grade(tree.family) - 1); }
+    /** Cópia de treino, com pontos ilimitados? */
+    public boolean unlimited() { return t.getBoolean(FREE); }
+
+    public int total(Node.Tree tree) { return unlimited() ? 999 : Math.min(tree.capacity(), tree.family == null ? level() - 1 : grade(tree.family) - 1); }
 
     public int spent(Node.Tree tree) {
         int s = 0;
@@ -73,6 +78,33 @@ public final class Mastery {
     }
 
     void nodes(long bits) { t.putLong("nos", bits); }
+
+    /** Grava os nós da cópia de treino ({@link com.ohm.yard.Lab}); a árvore salva só muda por {@link Progress}. */
+    public void put(long bits) { if (unlimited()) nodes(bits); }
+
+    /** Os nós com este, com tudo o que ele pede e sem o que não convive com ele. */
+    public long with(Node n) {
+        long b = nodes();
+        if (n.rival() != null) b &= ~n.rival().bit();
+        b |= n.free() ? 0 : n.bit();
+        if (n.any()) {
+            final long now = b;
+            if (n.requires.stream().noneMatch(r -> r.free() || (now & r.bit()) != 0)) b = new Mastery(copy(b)).with(n.requires.get(0));
+        } else for (Node r : n.requires) if (!r.free() && (b & r.bit()) == 0) b = new Mastery(copy(b)).with(r);
+        return b;
+    }
+
+    /** Os nós sem este e sem os que ficaram sem requisito. */
+    public long without(Node n) {
+        Mastery m = new Mastery(copy(nodes() & ~n.bit()));
+        for (boolean again = true; again; ) {
+            again = false;
+            for (Node o : Node.values()) if ((m.nodes() & o.bit()) != 0 && !m.ready(o)) { m.nodes(m.nodes() & ~o.bit()); again = true; }
+        }
+        return m.nodes();
+    }
+
+    private static CompoundTag copy(long bits) { CompoundTag c = new CompoundTag(); c.putLong("nos", bits); return c; }
 
     public CompoundTag set(int i) { return t.getCompound("conjuntos").getCompound(String.valueOf(i)); }
 
