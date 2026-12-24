@@ -4,7 +4,7 @@ Rodar: python3 tools/anim/poderes.py          (grava os JSON e as máscaras em a
        python3 tools/anim/poderes.py --medir  (só a conferência por conta)
 
 A mão direita guarda a arma e quem fala é a esquerda; onde o poder nasce no corpo todo, os dois braços participam. Não ferem e não
-prendem: combat/Manifest toca `poder_<poder>_<1..3>` só quando nenhum golpe, tensão ou feitiço está em curso. Preparo curto, um
+prendem (prioridade MIDDLE: um golpe começado em seguida cobre o gesto): combat/Manifest toca `poder_<poder>_<1..3>` só quando nenhum golpe, tensão ou feitiço está em curso. Preparo curto, um
 instante parado para a mão ser lida, e volta.
 """
 import json
@@ -97,4 +97,4 @@ if __name__ == "__main__":
     if "--medir" not in sys.argv:
         pasta = G.ASSETS / "animmodels/animations/biped/skill/data"
         for n in FEITOS:
-            (pasta / f"{n}.json").write_text(json.dumps({"layer": "COMPOSITE_LAYER", "priority": "HIGHEST", "masks": [{"livingmotion": "ALL", "type": "root_upper_joints"}]}, indent=2) + "\n", encoding="utf-8")
+            (pasta / f"{n}.json").write_text(json.dumps({"layer": "COMPOSITE_LAYER", "priority": "MIDDLE", "masks": [{"livingmotion": "ALL", "type": "root_upper_joints"}]}, indent=2) + "\n", encoding="utf-8")

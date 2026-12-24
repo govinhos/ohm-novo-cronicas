@@ -25,3 +25,7 @@ Em client/render procure DevoradorModel, RastejanteModel ou art/CarriageModel. L
 ## Lição 0.10.4
 - Tensionar andando: animação composta do Epic Fight, com o arquivo irmão `data/<nome>.json` (`COMPOSITE_LAYER`, máscara `root_upper_joints`). As pernas continuam do jogo.
 - Rastro de arma: leia a pose real da mão a cada tick e corte pela janela de contato (`trilhas.json`). Trajetória desenhada à mão não acompanha o corpo.
+
+## Lição 0.10.5
+- Mira vertical numa pose composta: gere o mesmo clipe em faixas (`tools/anim/arco.py`, FAIXAS) e troque no servidor com folga na divisa (`Bow.band`).
+- Gesto que não pode cobrir um golpe usa prioridade MIDDLE no arquivo irmão; HIGHEST só quando ele é a própria ação.

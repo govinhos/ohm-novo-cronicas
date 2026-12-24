@@ -16,7 +16,7 @@ import java.util.WeakHashMap;
  * nasceu de um golpe de jogador, reconhecida pela idade dela; qualquer outra continua valendo.
  */
 @EventBusSubscriber(modid = OhmMod.MOD_ID)
-final class Contacts {
+public final class Contacts {
     private static final Map<LivingEntity, Integer> struck = new WeakHashMap<>();
     /** O que o jogo põe depois de um golpe, e a partir de quanto ele de fato protege. */
     private static final int GUARD = 20, OPEN = 10;

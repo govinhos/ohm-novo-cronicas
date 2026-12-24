@@ -104,3 +104,10 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 - Efeito que chega depois do gesto (flecha) não é da arma que está na mão: marque o contato (`Bow.landing`) e faça maestria e impacto ignorarem.
 - Número de identificação fixo num desenho vai em `WeaponFx.mark`; `send` com número vira dado.
 - Família nova de maestria: três posições livres em `Node`. Antes da próxima, passe o save para nomes. Desenhe o golpe em `client/ficha/Diagram`.
+
+## Lição 0.10.5: poder por arma
+- Efeito que muda com a arma é uma linha da tabela `combat/Powers` (forma, medidas, dano, tick). O golpe (`Forms`), o desenho (`PowerShapes`) e a ficha (`PowerScreen`) leem a mesma linha. Texto: `ohm.poder.<poder>.<n>.<arma>` em `tools/textos_0105.py`.
+- Poder novo implementa `Manifest.Kit`. Diga em `refuse` por que não sai, antes de cobrar.
+- Dano secundário fere com `Forms.striking` ligado: não ativa outro poder, maestria nem recompensa.
+- Número que muda com o ramo da maestria mora em `combat/Numbers`, nunca repetido na tela.
+- Nunca zere `invulnerableTime`: use `Contacts.fresh`, que respeita a proteção da própria criatura.

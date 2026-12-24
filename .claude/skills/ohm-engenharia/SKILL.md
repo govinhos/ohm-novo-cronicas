@@ -32,3 +32,6 @@ Comece pelo sintoma e localize a menor cadeia de chamadas que o explica. Siga de
 
 ## Lição 0.9.6: sala temporária na dimensão da campanha
 - Sintoma: o treino devolvia o jogador ao último chão firme. Causa: `Outland.guard` media a sala do Pátio, a 4000 blocos, como fora do relevo. Regra: todo evento por posição em Eldhollow (limite, gatilho, entrega) pergunta antes `Yard.in(sp)`. Ao criar uma regra dessas, procure os outros `PlayerTickEvent` da dimensão.
+
+## Lição 0.10.5: cópia de treino
+- Leitura de maestria passa por `Progress.of` (cópia da Arena, se houver); tudo o que grava passa por `Progress.saved`. Trocar um pelo outro vaza o treino para a campanha.
