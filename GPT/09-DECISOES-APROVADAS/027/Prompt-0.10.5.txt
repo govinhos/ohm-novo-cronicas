@@ -1,0 +1,10 @@
+Implemente a 0.10.5 a partir de 1149f65 ou descendente no ramo de desenvolvimento. A main contém GPT/09-DECISOES-APROVADAS/027. Preserve seu código. Leia CLAUDE.md e apenas a seção do documento necessária à etapa.
+
+1. Arena.md. Primeiro torne Aethr acessível por Experimentar Aethr na entrada, sem depender de encontrar “Manifestação: nenhuma”. Confirme sessão e permissões no servidor. Simplifique a interface. Pontos ilimitados para Viajante e todas as famílias de arma, builds A/B e redefinição livre só na Arena. Nunca gravar na campanha.
+2. Combate.md, seção Antes de expandir. Revise a invulnerabilidade das flechas, apoio do destino e recargas de Aethr, mira vertical, repouso das colossais e Diagram. Preserve o C e o aparo já corrigidos.
+3. Recursos.md. Compare no treino mana de conjuração separada da reserva de poderes, e vigor para cajado/grimório com mana para os poderes. Sem alterar a economia da campanha. Recursos infinitos são opcionais e independentes dos pontos livres.
+4. Combate.md, demais seções. Entregue o Pátio das Duas Fontes, Orun e Nhar, três habilidades cada em 1–3, com gestos, VFX e interação real com armas. Aethr continua disponível. Preserve Elar e o áudio de cajado, grimório e Foco. Água e calor acessíveis em todo cenário novo.
+
+Use por tarefa ohm-engenharia, ohm-combate, ohm-arte, ohm-animacao-3d, ohm-mods, ohm-otimizacao e ohm-campanha. Consulte só a prancha necessária do Artbook III. Sem leitura geral, agentes paralelos, PDFs ou relatórios extensos. NÃO RODE TESTES AUTOMÁTICOS. ohm.autotest desligado. Sem Minecraft, servidor, renderizadores, capturas ou simulações. Revisão estática e, se necessário, uma compilação incremental final sem testes, no máximo 5 minutos.
+
+Commits separados por bloco. Se a cota apertar, registre último commit e próxima tarefa. Publique o código e o JAR válido no ramo de desenvolvimento. Informe de forma curta como acessar os poderes, o que ficou pendente e quais skills usou. Horizonte.md é apenas contexto futuro. Pare na 0.10.5.
