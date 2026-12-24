@@ -1,6 +1,6 @@
 # Estado: 0.10.8 · Combate e treino sem custo (24/12/2026)
 
-Cumpre a orientação 030. Revisado só por leitura; nada foi visto nem ouvido em jogo. O resultado da compilação fica no fim deste arquivo.
+Cumpre a orientação 030. Revisado só por leitura; nada foi visto nem ouvido em jogo. Código `e558697`: compilou na única tentativa e está instalada no PC do criador (0.10.7 guardada em `versoes`). SHA-256 `4abdcdd6aba669f182adf745e698d7a84193fa7c251370a93f906b5ee18d77f4`. O JAR não está no GitHub.
 
 - **Coleta de Orun:** saiu do Y (emotes) e passou a **U**. `client/KeyCare` move uma vez a configuração antiga que ainda estava em Y; se U estiver ocupada, procura outra livre. A troca à mão fica em Opções, Controles, e a tela de aviso (`KeyScreen`) também permite escolher. HUD, Atlas e tutoriais leem a tecla em vigor.
 - **Tudo livre:** botão único na tela da Arena e no Atlas aberto dentro dela. `yard/Lab.FREE` é a isenção central: vigor, Mana, reserva, Ímpeto, recargas, vida, cargas, poções e preços do Avesso. `client/yard/FreeScreen` escolhe matérias e vestígio. Desliga ao sair, e o Pátio devolve a cópia do jogador. Nada disso vale fora da Arena.
