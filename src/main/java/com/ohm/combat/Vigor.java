@@ -53,7 +53,7 @@ public final class Vigor {
 
     private static final class State {
         Object anim;
-        int unpaidLog = -100, combo, lastAttackEnd = -100, guardStart = -100, dodgeStart = -100, vulnerableUntil = -100;
+        int unpaidLog = -100, combo, lastAttackEnd = -100, guardStart = -100, dodgeStart = -100, pivoted = -100, vulnerableUntil = -100;
         boolean guarding, dodging, unpaid;
         /** Gesto dirigido em curso: a animação que o veste já apareceu; o golpe atual é um corte do próprio jogador. */
         boolean dressed, own;
@@ -124,6 +124,25 @@ public final class Vigor {
     public static void drain(ServerPlayer sp) {
         EpicFightServer.setStamina100(sp, 0, REGEN_AWAIT);
         st(sp).last = 0;
+    }
+
+    /** Até quando, contado do começo da esquiva, o próximo ataque sai como pivô (031). */
+    private static final int PIVOT = 24;
+
+    /**
+     * Primeiro ataque logo depois da esquiva, com o martelo ou a foice: o corpo já saiu da linha e o golpe nasce do passo. Vale um
+     * por esquiva. Quem chama cancela o golpe comum; o custo é o do primeiro da sequência, cobrado em {@link #tick} como qualquer outro.
+     */
+    public static boolean pivot(ServerPlayer sp) {
+        if (!applies(sp) || Arms.scripted(sp)) return false;
+        State s = st(sp);
+        Arms.Profile arm = Arms.of(sp.getMainHandItem());
+        String own = arm == null || !arm.great() || !sp.onGround() ? null : switch (arm.art()) { case REVERBERACAO -> "decima_batida_colossal"; case ANEL_MUDO -> "lua_cobre_colossal"; default -> null; };
+        if (own == null || s.pivoted == s.dodgeStart || now(sp) - s.dodgeStart > PIVOT) return false;
+        if (!EpicFightServer.playAnimation(sp, 0f, "ohm:biped/combat/" + own + "_pivo")) return false;
+        s.pivoted = s.dodgeStart;
+        s.lastAttackEnd = -100; // o pivô abre uma sequência nova
+        return true;
     }
 
     /** Ticks desde o último início de esquiva, em curso ou já terminada. */
@@ -197,6 +216,7 @@ public final class Vigor {
                 if (cost > 0) cost += more; // a réplica continua de graça
                 s.unpaid = v >= 0 && v < cost;
                 if (!s.unpaid && cost > 0) spend(sp, cost);
+                if (arm != null && arm.great() && arm.art() == Arms.Art.REVERBERACAO) sp.serverLevel().playSound(null, sp.getX(), sp.getY(), sp.getZ(), com.ohm.registry.OhmSounds.extra("madeira_tensa"), net.minecraft.sounds.SoundSource.PLAYERS, 0.5f, 1.1f);
                 if (EpicFightServer.ours(anim)) WeaponFx.swing(sp, arm, 0, arm != null && arm.charges() ? Technique.charges(sp) : 0);
                 Spells.swing(sp, anim, idx); // catalisador: o feitiço sai no contato deste golpe
                 com.ohm.yard.Report.swing(sp);

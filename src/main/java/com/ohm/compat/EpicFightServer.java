@@ -328,6 +328,33 @@ public final class EpicFightServer {
         if (event.getEntity().tickCount % 10 == 0 && com.ohm.combat.Arms.LANCE.is(held)) tuneLance(held);
     }
 
+    // ---- 0.10.9 (doc 031): o ataque que segue a esquiva vira pivô, antes de o Epic Fight escolher o golpe comum
+    private static boolean pivotReady;
+
+    @net.neoforged.bus.api.SubscribeEvent
+    public static void readyPivot(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
+        if (pivotReady || !Compat.epicFight()) return;
+        pivotReady = true;
+        try {
+            Object hook = Class.forName("yesman.epicfight.api.event.EpicFightEventHooks$Player").getField("COMBO_ATTACK").get(null);
+            Class<?> type = Class.forName("yesman.epicfight.api.event.subscription.DefaultEventSubscription");
+            Object ear = java.lang.reflect.Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] {type}, (self, m, args) -> switch (m.getName()) {
+                case "hashCode" -> System.identityHashCode(self);
+                case "equals" -> self == args[0];
+                case "toString" -> "ohm:pivo";
+                default -> { if (args != null && args.length == 1) pivot(args[0]); yield null; }
+            });
+            hook.getClass().getMethod("registerEvent", type, String.class).invoke(hook, ear, "ohm:pivo");
+        } catch (Throwable t) { com.ohm.OhmMod.LOGGER.warn("[OHM] pivô depois da esquiva indisponível ({}); sai o golpe comum", t.toString()); }
+    }
+
+    private static void pivot(Object event) {
+        try {
+            Object patch = event.getClass().getMethod("getPlayerPatch").invoke(event);
+            if (patch.getClass().getMethod("getOriginal").invoke(patch) instanceof ServerPlayer sp && com.ohm.combat.Vigor.pivot(sp)) event.getClass().getMethod("cancel").invoke(event);
+        } catch (ReflectiveOperationException e) { com.ohm.OhmMod.LOGGER.debug("[OHM] pivô: {}", e.toString()); }
+    }
+
     // ---- 0.7.1 (doc 016 P1·4): animação corporal do Epic Fight tocada pelo servidor (sincronizada com o cliente)
     private static Object[] animCache;
     private static boolean animBroken;

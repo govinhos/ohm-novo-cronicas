@@ -2696,5 +2696,53 @@
    }
   ],
   "subtitle": "ohm.som.avesso_expira"
+ },
+ "madeira_tensa": {
+  "sounds": [
+   {
+    "name": "ohm:madeira_tensa"
+   }
+  ],
+  "subtitle": "ohm.som.madeira_tensa"
+ },
+ "marreta_queda": {
+  "sounds": [
+   {
+    "name": "ohm:marreta_queda"
+   }
+  ],
+  "subtitle": "ohm.som.marreta_queda"
+ },
+ "marreta_chao": {
+  "sounds": [
+   {
+    "name": "ohm:marreta_chao"
+   }
+  ],
+  "subtitle": "ohm.som.marreta_chao"
+ },
+ "eco_chao": {
+  "sounds": [
+   {
+    "name": "ohm:eco_chao"
+   }
+  ],
+  "subtitle": "ohm.som.eco_chao"
+ },
+ "foice_cabo": {
+  "sounds": [
+   {
+    "name": "ohm:foice_cabo"
+   }
+  ],
+  "subtitle": "ohm.som.foice_cabo"
+ },
+ "foice_prende": {
+  "sounds": [
+   {
+    "name": "ohm:foice_prende"
+   }
+  ],
+  "subtitle": "ohm.som.foice_prende"
  }
 }

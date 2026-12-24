@@ -118,7 +118,7 @@ public final class WeaponFx {
         way = way.lengthSqr() < 1e-6 ? sp.getLookAngle() : way.normalize();
         if (arm.great() && sp.tickCount != heard) { // um corpo por batida, por mais inimigos que ela pegue
             heard = sp.tickCount;
-            sp.serverLevel().playSound(null, at.x, at.y, at.z, com.ohm.registry.OhmSounds.extra("colosso_peso"), net.minecraft.sounds.SoundSource.PLAYERS, Technique.striking(sp) ? 1f : 0.75f, arm.art() == Arms.Art.ANEL_MUDO ? 1.15f : 1f);
+            sp.serverLevel().playSound(null, at.x, at.y, at.z, com.ohm.registry.OhmSounds.extra(arm.art() == Arms.Art.ANEL_MUDO ? "foice_prende" : "colosso_peso"), net.minecraft.sounds.SoundSource.PLAYERS, Technique.striking(sp) ? 1f : 0.75f, 1f); // a foice prende e puxa, não esmaga
         }
         send(sp.serverLevel(), at, HIT, arm, Arts.shape(sp, arm.family()), at, way, Technique.striking(sp) ? 2 : Vigor.finished(sp) ? 1 : 0);
     }

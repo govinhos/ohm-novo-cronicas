@@ -81,11 +81,11 @@ public final class Gestures {
 
     /** Colossais: o gesto da original com outro tempo (tools/anim/colossais.py). */
     private static final Map<String, Move> COLOSSI = Map.of(
-            "decima_batida_colossal", new Move("decima_batida_colossal_g", 14, 32, 0xB89A78),
+            "decima_batida_colossal", new Move("decima_batida_colossal_g", 14, 22, 0xB89A78),
             "costela_acude_colossal", new Move("costela_acude_colossal_g", 12, 22, 0xDCD0B2),
-            "lua_cobre_colossal", new Move("lua_cobre_colossal_g", 8, 25, 0xC08468),
-            "malho_treino", new Move("decima_batida_colossal_g", 14, 32, 0xB89A78),
-            "foice_alta_treino", new Move("lua_cobre_colossal_g", 8, 25, 0xC08468));
+            "lua_cobre_colossal", new Move("lua_cobre_colossal_g", 8, 17, 0xC08468),
+            "malho_treino", new Move("decima_batida_colossal_g", 14, 22, 0xB89A78),
+            "foice_alta_treino", new Move("lua_cobre_colossal_g", 8, 17, 0xC08468));
 
     /** Contato e volta do corpo da técnica, em ticks: a barra de tempo do diagrama lê daqui. */
     public static int[] times(Arms.Profile arm) { Move m = move(arm); return new int[] {m.hit, m.free}; }
@@ -258,14 +258,18 @@ public final class Gestures {
                 if (t == hit + 4 && r.power) interval(sp, r, sp.position());
                 if (t == r.move.free && r.way > 0) leave(sp, r);
             }
-            case REVERBERACAO -> { if (t == hit) slam(sp, lvl, r); }
+            case REVERBERACAO -> {
+                if (r.arm.great() && t == 1) sound(lvl, sp.position(), OhmSounds.extra("madeira_tensa"), 0.8f, 1f); // a mão fecha no cabo e a madeira range
+                if (r.arm.great() && t == hit - 4) sound(lvl, sp.position(), OhmSounds.extra("marreta_queda"), 0.9f, 1f);
+                if (t == hit) slam(sp, lvl, r);
+            }
             case REFRACAO -> refract(sp, lvl, r, t - hit);
             case OUTRA_MARGEM -> {
                 if (t == hit) { r.at = sp.position(); shore(sp, lvl, r); }
             }
             case LUZ_DE_GUARDA -> guardTick(sp, lvl, r, t);
             case COMPORTA -> { if (t == hit) gate(sp, lvl, r); }
-            case ANEL_MUDO -> { if (t >= hit && t <= hit + 5) ring(sp, lvl, r, t - hit); }
+            case ANEL_MUDO -> { if (t == 2 && r.arm.great()) sound(lvl, sp.position(), OhmSounds.extra("foice_cabo"), 0.7f, 1f); if (t >= hit && t <= hit + 5) ring(sp, lvl, r, t - hit); }
             case MOLDE_PARTIDO -> { if (t == hit) mould(sp, lvl, r); }
             default -> { }
         }
@@ -332,14 +336,16 @@ public final class Gestures {
     private static void quake(ServerPlayer sp, ServerLevel lvl, Run r, Vec3 at, double wide, float damage, float posture, boolean echo) {
         if (echo) { // a pedra veio antes; agora responde o bronze
             show(lvl, at, WeaponFx.ECHO, r, at, wide);
-            sound(lvl, at, OhmSounds.HAMMER_ECHO.get(), 1.1f, 1f);
-        } else sound(lvl, at, OhmSounds.GROUND_SLAM.get(), 1f, 0.8f);
+        } else sound(lvl, at, r.arm.great() ? OhmSounds.extra("marreta_chao") : OhmSounds.GROUND_SLAM.get(), 1f, r.arm.great() ? 1f : 0.8f);
+        int met = 0;
         put(lvl, ParticleTypes.CLOUD, at.add(0, 0.1, 0), echo ? 6 : 12, echo ? 0.3 : wide / 3);
         for (LivingEntity e : near(sp, at, wide + 1)) {
             if (flat(e.position().subtract(at)).length() > wide + e.getBbWidth() / 2 || Math.abs(e.getY() - at.y) > 1.6) continue;
             wound(sp, r, e, damage, posture, flat(e.position().subtract(at)), echo ? 0 : 0.35);
+            met++;
             if (echo && r.fine && e instanceof Poised p) { p.interrupt(); WeaponFx.node(sp, e.getBoundingBox().getCenter()); }
         }
+        if (echo) sound(lvl, at, met > 0 || !r.arm.great() ? OhmSounds.HAMMER_ECHO.get() : OhmSounds.extra("eco_chao"), 1.1f, 1f); // sem ninguém no anel, só a terra responde
     }
 
     // ------------------------------------------------------------------ Farol Submerso
@@ -540,6 +546,7 @@ public final class Gestures {
             if (to.length() - e.getBbWidth() / 2 > r.sweep() || Math.abs(e.getY() - c.y) > 2 || !sp.hasLineOfSight(e) || !once(r, e)) continue;
             boolean edge = r.way == 2 || to.length() > Numbers.RING_CORE; // quem está colado ao cabo mal sente
             wound(sp, r, e, (edge ? Numbers.RING_HURT : Numbers.RING_NEAR)[r.way], edge ? 18 : 6, to.scale(-1), edge ? 0.25 + 0.16 * to.length() : 0); // a resistência do chefe anula o puxão
+            if (edge && r.arm.great() && r.struck.size() == 1) sound(lvl, e.position(), OhmSounds.extra("foice_prende"), 1f, 0.9f); // um toque só, por mais inimigos que o aro pegue
             if (r.fine && r.struck.size() <= 3) { Vigor.restore(sp, 2); WeaponFx.node(sp, e.getBoundingBox().getCenter()); }
         }
         if (step == 5) sound(lvl, c, OhmSounds.extra("anel_cobre"), 0.7f, 1f); // a foice parou, o anel ainda não

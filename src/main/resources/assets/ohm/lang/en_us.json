@@ -3676,5 +3676,11 @@
  "item.ohm.malho_treino": "Malho de prática",
  "item.ohm.malho_treino.desc": "Tora cintada de ferro no fim de um cabo comprido. Pede o corpo todo.",
  "item.ohm.foice_alta_treino": "Foice alta de treino",
- "item.ohm.foice_alta_treino.desc": "Cabo mais alto que quem a leva e lâmina cega."
+ "item.ohm.foice_alta_treino.desc": "Cabo mais alto que quem a leva e lâmina cega.",
+ "ohm.som.madeira_tensa": "Cabo range sob o peso",
+ "ohm.som.marreta_queda": "Marreta corta o ar",
+ "ohm.som.marreta_chao": "Marreta racha o chão",
+ "ohm.som.eco_chao": "Eco se perde na terra",
+ "ohm.som.foice_cabo": "Haste da foice tensiona",
+ "ohm.som.foice_prende": "Foice prende"
 }

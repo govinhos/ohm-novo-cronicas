@@ -37,7 +37,8 @@ public final class Weight {
             Arms.Profile arm = Arms.of(me.getMainHandItem());
             if (arm == null || !arm.great() || !f.look.great() || f.at(0).distanceToSqr(me.position()) > 36 || now() - hitAt < 5) return;
             hitAt = now();
-            force = f.kind == WeaponFx.SLAM ? 1.3f : 0.75f + 0.25f * f.v[6];
+            force = f.kind == WeaponFx.SLAM ? 1f : 0.6f + 0.2f * f.v[6];
+            if (f.kind == WeaponFx.HIT && arm.art() != Arms.Art.ANEL_MUDO) com.ohm.compat.EpicFightPose.hold(); // a foice passa, não para
         } else if (f.kind == WeaponFx.TRAIL && (int) f.v[3] == me.getId()) {
             Powers.Power[] all = Powers.Power.values();
             int p = (int) f.v[0];
@@ -52,12 +53,18 @@ public final class Weight {
         }
     }
 
+    @SubscribeEvent
+    public static void tick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null && !mc.isPaused()) com.ohm.compat.EpicFightPose.settle(mc.player);
+    }
+
     private static float since(long t, double pt) { return (float) (now() - t + pt); }
 
     @SubscribeEvent
     public static void angles(ViewportEvent.ComputeCameraAngles event) {
         float a = since(hitAt, event.getPartialTick()), c = since(crownAt, event.getPartialTick());
-        if (a >= 0 && a < DIP) event.setPitch(event.getPitch() + Cinema.comfort() * force * 1.1f * Mth.sin(Mth.PI * Mth.sqrt(a / DIP)) * (1 - a / DIP));
+        if (a >= 0 && a < DIP) event.setPitch(event.getPitch() + Cinema.comfort() * force * 0.74f * Mth.sin(Mth.PI * Mth.sqrt(a / DIP)) * (1 - a / DIP));
         if (crown == 3 && c >= 0 && c < LENS) event.setRoll(event.getRoll() + Cinema.comfort() * 1.6f * Mth.sin(Mth.PI * c / LENS) * (1 - c / LENS)); // Nhar: o corpo muda de lado antes de firmar
     }
 

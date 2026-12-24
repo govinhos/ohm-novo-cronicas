@@ -986,6 +986,17 @@ NOVAS = {
 }
 NEW.update(NOVAS)
 
+# 0.10.9 (doc 031): Décima Batida e Lua de Cobre. A mão fecha e a madeira range; o ar pesa na queda; o chão responde curto e depois grave; o eco sem ninguém é só terra. Na foice, haste que tensiona e cobre curto
+NOVAS = {
+    "madeira_tensa": lambda: junta((graos(0.26, 11, 240, 900, 0.22, 171) * 0.8, 0), (sobe(112, 148, 0.24, 0.06, 0.10) * 0.26, 0.01), (toque(0.09, 190, ((380, 0.2, 0.02), (610, 0.1, 0.014)), (0.4, 400, 1900)), 0)),
+    "marreta_queda": lambda: junta((sopro(48, 520, 0.30, 0.20, 0.06) * 1.1, 0), (sobe(96, 52, 0.26, 0.10, 0.08) * 0.3, 0.02)),
+    "marreta_chao": lambda: G.reverb(junta((crack(0.05, 700, 6200) * 0.9, 0), (toque(0.16, 128, ((330, 0.34, 0.03), (545, 0.18, 0.02)), (0.9, 500, 3000)), 0.004), (thump(38, 0.9, 0.42, 0.3) * 1.35, 0.045), (thump(76, 0.24, 0.5, 0.35) * 0.7, 0.05), (graos(0.7, 48, 140, 1700, 0.55, 172) * 0.8, 0.10)), 0.28, 0.12),
+    "eco_chao": lambda: G.reverb(junta((thump(50, 0.55, 0.36, 0.2) * 0.9, 0), (graos(0.6, 40, 120, 800, 0.45, 173) * 0.9, 0.03), (modos(0.5, ((92, 0.16, 0.16),), 0.03), 0.02)), 0.4, 0.2),
+    "foice_cabo": lambda: junta((graos(0.16, 9, 420, 1500, 0.13, 174) * 0.6, 0), (sobe(190, 330, 0.20, 0.10, 0.05) * 0.16, 0), (sopro(1500, 7200, 0.24, 0.16, 0.04) * 0.45, 0)),
+    "foice_prende": lambda: junta((toque(0.10, 210, ((880, 0.26, 0.05), (1320, 0.14, 0.035), (2210, 0.06, 0.02)), (0.5, 1400, 6000)), 0), (sobe(240, 170, 0.20, 0.02, 0.12) * 0.18, 0.05), (graos(0.18, 10, 380, 1400, 0.14, 175) * 0.6, 0.06)),
+}
+NEW.update(NOVAS)
+
 
 if __name__ == "__main__":
     path = G.OUT.parent / "sounds.json"

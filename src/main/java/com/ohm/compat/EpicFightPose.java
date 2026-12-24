@@ -56,6 +56,28 @@ public final class EpicFightPose {
         } catch (Throwable t) { return fail(t); }
     }
 
+    private static int hold;
+    private static float owed;
+
+    /** Contato forte de colossal (031): a pose de quem bateu fica parada um tick (50 ms) e recupera o atraso nos dois seguintes. Só o desenho espera. */
+    public static void hold() { if (hold == 0) hold = 3; }
+
+    /** Uma vez por tick do cliente, depois de o Epic Fight andar. */
+    public static void settle(Player p) {
+        if (hold == 0 || broken || !Compat.epicFight()) return;
+        try {
+            Playing g = playing(p);
+            float step = g == null ? 0 : g.to() - g.from();
+            if (g == null || hold == 3 && (step <= 0 || step > 0.2f)) { hold = 0; return; }
+            Object animator = Calls.call(patch(p), "getAnimator");
+            Object player = Calls.find(animator.getClass(), "getPlayerFor", c -> c.getParameterCount() == 1).invoke(animator, (Object) null);
+            Method set = player.getClass().getMethod("setElapsedTime", float.class, float.class);
+            if (hold == 3) { owed = step / 2; set.invoke(player, g.from(), g.from()); }
+            else set.invoke(player, g.from(), g.to() + owed);
+            hold--;
+        } catch (Throwable t) { hold = 0; }
+    }
+
     /**
      * Pontos da arma no mundo, na fração {@code pt} deste tick. {@code along}: distâncias da mão para a ponta, em blocos.
      * Devolve null se não houver leitura.
