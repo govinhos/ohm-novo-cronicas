@@ -361,7 +361,7 @@ public final class YardScreen extends Folio {
         }
         Arena.Creature c = setup.creature();
         column = 0;
-        int rows = (3 + (c.attacks() > 0 ? 1 : 0) + (c.phases() > 1 ? 1 : 0) + (c == Arena.Creature.DEVORADOR ? 1 : 0) + (c.max > 1 ? 1 : 0) + (creator() ? 3 : 0) + 1) / 2;
+        int rows = (3 + (c.attacks() > 0 ? 1 : 0) + (c.phases() > 1 ? 1 : 0) + (c == Arena.Creature.DEVORADOR ? 1 : 0) + (c.max > 1 ? 1 : 0) + (creator() ? 3 : 0) + (creator() && ClientGuild.inYard() ? 1 : 0) + 1) / 2;
         oy = top + h - 28 - rows * 17;
         pair("ohm.arena.terreno." + setup.terrain().id(), () -> {
             Arena.Terrain[] ts = Arena.Terrain.values();
@@ -382,6 +382,7 @@ public final class YardScreen extends Folio {
             pair(setup.passive() ? "ohm.arena.passivo.sim" : "ohm.arena.passivo.nao", () -> change(setup.count(), setup.terrain(), setup.phase(), !setup.passive(), setup.immune(), setup.posture()));
             pair(setup.immune() ? "ohm.arena.imune.sim" : "ohm.arena.imune.nao", () -> change(setup.count(), setup.terrain(), setup.phase(), setup.passive(), !setup.immune(), setup.posture()));
             pair("ohm.arena.postura." + setup.posture(), () -> change(setup.count(), setup.terrain(), setup.phase(), setup.passive(), setup.immune(), (setup.posture() + 1) % 3));
+            if (ClientGuild.inYard()) pair(aethr(), () -> ClientGuild.ask("manifestacao", com.ohm.client.AethrKeys.on() ? 0 : 1)); // 0.10.4: escolher ou limpar
         }
         boolean in = ClientGuild.inYard();
         int n = in ? 5 : 3;
@@ -414,6 +415,10 @@ public final class YardScreen extends Folio {
     }
 
     /** Opções em duas colunas: a lista cabe mesmo com a interface grande. */
+    private static String aethr() { return com.ohm.client.AethrKeys.on() ? "ohm.arena.aethr.sim" : "ohm.arena.aethr.nao"; }
+    /** A resposta do servidor sobre a Manifestação chegou: o botão diz a verdade. */
+    public void refresh() { rebuildWidgets(); }
+
     private void pair(String key, Runnable r) {
         int cw = (rw - 4) / 2;
         plate(rx + (column & 1) * (cw + 4), oy + (column >> 1) * 17, cw, 15, key, () -> { r.run(); rebuildWidgets(); }).left();

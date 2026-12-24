@@ -19,9 +19,9 @@ import org.lwjgl.glfw.GLFW;
 import java.util.function.Consumer;
 
 /**
- * Árvore de técnicas dentro da ficha (0.9.0). À esquerda o desenho (losango da família ou trilhas do viajante); à
- * direita o nó em foco: o que muda, como executar, custo, requisito, antes e depois. Forma e símbolo dizem o estado
- * junto com a cor: ◆ aprendida, ◇ disponível, × falta requisito ou ponto.
+ * Árvore de técnicas dentro da ficha (0.9.0; refeita na 0.10.4, doc 026). No alto a arma, os pontos e o gesto; à esquerda a árvore;
+ * à direita uma ficha só, com o golpe desenhado ({@link Diagram}), duas medidas e o comando. Forma diz o estado junto com a cor:
+ * moldura cheia é sua, contorno aberto está disponível, cadeado falta requisito ou ponto. Em tela estreita, árvore e ficha se alternam.
  *
  * <p>Uma família nova aparece sozinha: a aba vem de {@link Node.Tree}, a posição de {@code col}/{@code row}.</p>
  */
@@ -38,7 +38,10 @@ public final class TreeView {
 
     private int x, y, w, h, dw, scroll, over;
     private boolean confirm;
-    private Plate learn, trial, respec;
+    /** Dois ramos lado a lado; e, em tela estreita, a ficha no lugar da árvore. */
+    private static boolean compare;
+    private boolean narrow, card;
+    private Plate learn, trial, respec, versus, flip;
     private final Plate[] save = new Plate[Mastery.SETS], use = new Plate[Mastery.SETS];
 
     public static String roman(int g) { return new String[] {"0", "I", "II", "III", "IV", "V"}[Mth.clamp(g, 0, 5)]; }
@@ -59,21 +62,25 @@ public final class TreeView {
         this.y = y;
         this.w = w;
         this.h = h;
-        dw = Mth.clamp(w * 2 / 5, 96, 170);
+        narrow = w < 250;
+        dw = narrow ? w : Mth.clamp(w * 2 / 5, 96, 170);
         var arm = com.ohm.combat.Arms.of(Minecraft.getInstance().player.getMainHandItem());
         if (arm != null && arm.family() != held && Node.Tree.of(arm.family()) != null) { // trocou de arma: a árvore dela abre primeiro
             held = arm.family();
             pick(Node.Tree.of(held).ordinal());
         }
-        int by = y + h - 16, bw = (w - dw - 14) / 2;
-        add.accept(learn = new Plate(x + dw + 10, by, bw, 16, Component.empty(), this::learn));
-        add.accept(trial = new Plate(x + dw + 14 + bw, by, bw, 16, Component.translatable("ohm.arvore.experimentar"), () -> {
+        int by = y + h - 16, bx = cardX(), room = x + w - bx - (narrow ? 20 : 0), bw = (room - 8) / 3;
+        add.accept(versus = new Plate(bx, by, bw, 16, Component.translatable("ohm.arvore.comparar"), () -> { compare = !compare; confirm = false; scroll = 0; }));
+        add.accept(flip = new Plate(x + w - 16, by, 16, 16, Component.literal("\u21C4"), () -> card = !card));
+        flip.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("ohm.arvore.alternar")));
+        add.accept(learn = new Plate(bx + 2 * (bw + 4), by, bw, 16, Component.empty(), this::learn));
+        add.accept(trial = new Plate(bx + bw + 4, by, bw, 16, Component.translatable("ohm.arvore.experimentar"), () -> {
             if (focus() == null) return;
             ClientGuild.ask("experimentar", focus().ordinal());
             Minecraft.getInstance().setScreen(null);
         }));
         // Sob o desenho: dois conjuntos guardados (usar / guardar) e refazer.
-        int cw = (dw - 8) / 5;
+        int cw = (dw - 8 - (narrow ? 20 : 0)) / 5;
         for (int i = 0; i < Mastery.SETS; i++) {
             int n = i, cx = x + i * 2 * (cw + 2);
             add.accept(use[i] = new Plate(cx, by, cw, 16, Component.literal(String.valueOf(i + 1)), () -> ClientGuild.ask("conjunto_usar", n)));
@@ -87,15 +94,18 @@ public final class TreeView {
 
     void visible(boolean on) {
         if (learn == null) return;
-        boolean t = on && tab < ELAR;
+        boolean t = on && tab < ELAR, side = t && (!narrow || card), tree = t && (!narrow || !card);
+        flip.visible = t && narrow;
+        versus.visible = side && pair() != null;
+        versus.chosen(compare);
         Mastery m = ClientGuild.mastery();
         Node n = t ? focus() : null;
-        learn.visible = t && n != null && !m.has(n);
-        trial.visible = t && n != null && n.tree.family != null && ClientGuild.q2() >= 2;
-        respec.visible = t;
+        learn.visible = side && n != null && !m.has(n);
+        trial.visible = side && n != null && n.tree.family != null && (ClientGuild.q2() >= 2 || ClientGuild.inYard() && ClientGuild.guild().getBoolean("criador"));
+        respec.visible = tree;
         respec.active = t && m.spent(tree()) > 0;
         for (int i = 0; i < Mastery.SETS; i++) {
-            save[i].visible = use[i].visible = t;
+            save[i].visible = use[i].visible = tree;
             use[i].active = m.set(i).getBoolean("ok");
         }
         if (n != null && learn.visible) {
@@ -104,11 +114,24 @@ public final class TreeView {
         }
     }
 
+    private int cardX() { return narrow ? x : x + dw + 10; }
+    private int cardW() { return x + w - cardX() - (narrow ? 2 : 4); }
+
+    /** Os dois lados que se comparam: a bifurcação ou, na espada e na lança, os vizinhos da mesma linha do foco. */
+    private static Node[] pair() {
+        Node f = focus();
+        if (f == null || f.tree.family == null) return null;
+        int row = f.col == 1 ? 1 : f.row;
+        Node a = null, b = null;
+        for (Node n : f.tree.nodes()) if (n.row == row) { if (n.col == 0) a = n; else if (n.col == 2) b = n; }
+        return a == null || b == null ? null : new Node[] {a, b};
+    }
+
     /** Dois toques: o primeiro mostra o que muda, o segundo gasta o ponto. */
     private void learn() {
         Node n = focus();
         if (n == null || !ClientGuild.mastery().canLearn(n)) return;
-        if (!confirm) { confirm = true; scroll = 0; return; }
+        if (!confirm) { confirm = true; compare = false; scroll = 0; return; }
         confirm = false;
         ClientGuild.ask("aprender", n.ordinal());
     }
@@ -119,8 +142,8 @@ public final class TreeView {
     private static int target(int cell) { return cell == 0 ? fam : cell == 1 ? Node.Tree.VIAJANTE.ordinal() : ELAR; }
 
     private int[] at(Node n) {
-        int rows = n.tree.family == null || n.tree.forks ? 3 : 4, area = h - 16 - 30 - 20;
-        return new int[] {x + dw * (n.col * 2 + 1) / 6, y + 30 + area * n.row / (rows - 1) + (rows == 3 ? 6 : 4)};
+        int rows = n.tree.family == null || n.tree.forks ? 3 : 4, area = h - 16 - 44 - 20;
+        return new int[] {x + dw * (n.col * 2 + 1) / 6, y + 44 + area * n.row / (rows - 1) + (rows == 3 ? 6 : 4)};
     }
 
     void render(GuiGraphics g, Font font, int mx, int my) {
@@ -145,37 +168,97 @@ public final class TreeView {
         }
         Node.Tree tr = tree();
         Component pts = Component.translatable(m.points(tr) == 1 ? "ohm.arvore.ponto" : "ohm.arvore.pontos", m.points(tr));
-        g.drawString(font, pts, x + 2, y + 16, m.points(tr) > 0 ? GOLD : DIM, false);
-        g.fill(x + dw + 3, y + 20, x + dw + 4, y + h, RULE);
-        for (Node n : tr.nodes()) for (Node r : n.requires) link(g, at(r), at(n), m.has(r) && m.has(n) ? GOLD : m.has(r) ? MUTED : 0xFF3A4252);
-        for (Node n : tr.nodes()) node(g, font, n, at(n), m);
-        detail(g, font, focus(), m);
+        top(g, font, tr, pts, m.points(tr) > 0);
+        if (!narrow) g.fill(x + dw + 3, y + 34, x + dw + 4, y + h, RULE);
+        if (!narrow || !card) {
+            // o caminho de quem joga é contínuo; o outro lado da bifurcação e o que ainda falta, tracejado
+            for (Node n : tr.nodes()) for (Node r : n.requires) {
+                boolean mine = m.has(r) && m.has(n), other = tr.forks && (n.row == 1 && m.swaps(n) || r.row == 1 && !m.has(r) && m.has(r.rival()));
+                link(g, at(r), at(n), mine ? GOLD : other ? DIM : m.has(r) ? MUTED : 0xFF3A4252, !mine);
+            }
+            for (Node n : tr.nodes()) node(g, font, n, at(n), m);
+        }
+        if (narrow && !card) return;
+        if (compare && pair() != null) versus(g, font, pair(), m);
+        else detail(g, font, focus(), m);
+    }
+
+    /** Arma da família, pontos livres e o gesto do G, com a tecla em uso. */
+    private void top(GuiGraphics g, Font font, Node.Tree tr, Component pts, boolean any) {
+        int at = x + 2;
+        var mc = Minecraft.getInstance();
+        var arm = com.ohm.combat.Arms.of(mc.player.getMainHandItem());
+        if (tr.family != null) {
+            if (arm == null || arm.family() != tr.family) arm = com.ohm.combat.Arms.ALL.stream().filter(a -> a.family() == tr.family).findFirst().orElse(null);
+            if (arm != null) { g.renderItem(new net.minecraft.world.item.ItemStack(arm.item().get()), at, y + 15); at += 20; }
+        }
+        g.drawString(font, pts, at, y + 19, any ? GOLD : DIM, false);
+        at += font.width(pts) + 10;
+        if (tr.family == null || arm == null) return;
+        Component c = Component.literal(com.ohm.client.OhmClient.TECHNIQUE.getTranslatedKeyMessage().getString() + " \u00B7 ").append(Component.translatable(arm.art().key()));
+        if (at + font.width(c) <= x + w) g.drawString(font, c, x + w - font.width(c) - 2, y + 19, MUTED, false);
     }
 
     /** Ligação em linha quebrada: desce, cruza, desce. */
-    private static void link(GuiGraphics g, int[] a, int[] b, int c) {
+    private static void link(GuiGraphics g, int[] a, int[] b, int c, boolean dashed) {
         int my = (a[1] + b[1]) / 2;
-        g.fill(a[0], a[1], a[0] + 1, my + 1, c);
-        g.fill(Math.min(a[0], b[0]), my, Math.max(a[0], b[0]) + 1, my + 1, c);
-        g.fill(b[0], my, b[0] + 1, b[1], c);
+        run(g, a[0], a[1], a[0], my, c, dashed);
+        run(g, Math.min(a[0], b[0]), my, Math.max(a[0], b[0]), my, c, dashed);
+        run(g, b[0], my, b[0], b[1], c, dashed);
+    }
+
+    private static void run(GuiGraphics g, int x0, int y0, int x1, int y1, int c, boolean dashed) {
+        if (!dashed) { g.fill(x0, y0, x1 + 1, y1 + 1, c); return; }
+        for (int i = x0; x1 > x0 && i <= x1; i += 5) g.fill(i, y0, Math.min(x1 + 1, i + 3), y0 + 1, c);
+        for (int i = y0; y1 > y0 && i <= y1; i += 5) g.fill(x0, i, x0 + 1, Math.min(y1 + 1, i + 3), c);
+    }
+
+    /** Os dois ramos na mesma escala, um sobre o outro: nome, desenho e medidas. O que vale agora leva o losango. */
+    private void versus(GuiGraphics g, Font font, Node[] two, Mastery m) {
+        int dx = cardX(), wd = cardW(), top = y + 36, each = (y + h - 20 - top) / 2;
+        for (int i = 0; i < 2; i++) {
+            Node n = two[i];
+            int yy = top + i * each;
+            boolean has = m.has(n);
+            g.drawString(font, Component.literal(has ? "\u25C6 " : "\u25C7 ").append(Component.translatable("ohm.no." + n.key)), dx, yy, has ? GOLD : n == focus() ? INK : MUTED, false);
+            Diagram.draw(g, n, dx, yy + 11, wd, Math.max(20, each - 26));
+            Diagram.measures(g, font, n, dx, yy + each - 12, wd);
+        }
     }
 
     private static void node(GuiGraphics g, Font font, Node n, int[] p, Mastery m) {
         boolean has = m.has(n), can = m.canLearn(n), sel = n == focus();
         int r = 11;
-        if (sel) Serif.diamond(g, p[0], p[1], r + 3, 0xFFF2E8D5);
-        Serif.diamond(g, p[0], p[1], r + 1, has ? GOLD : can ? JADE : 0xFF3A4252);
-        Serif.diamond(g, p[0], p[1], r, has ? 0xFF3A2F16 : 0xFF11161E);
+        if (sel) Serif.diamond(g, p[0], p[1], r + 4, 0xFFF2E8D5);
+        Serif.diamond(g, p[0], p[1], r + 2, 0xFF11161E);
+        if (has) { // moldura completa, em dois fios, e fundo gravado
+            Serif.diamond(g, p[0], p[1], r + 2, GOLD);
+            Serif.diamond(g, p[0], p[1], r, 0xFF11161E);
+            Serif.diamond(g, p[0], p[1], r - 1, 0xFF3A2F16);
+        } else { // só o contorno; com as pontas abertas, se dá para aprender
+            int c = can ? JADE : 0xFF3A4252;
+            for (int d = can ? 3 : 0; d <= r + 1 - (can ? 3 : 0); d++) for (int s = 0; s < 4; s++) {
+                int ax = (s & 1) == 0 ? d : -d, ay = (s & 2) == 0 ? r + 1 - d : d - r - 1;
+                g.fill(p[0] + ax, p[1] + ay, p[0] + ax + 1, p[1] + ay + 1, c);
+            }
+        }
         RenderSystem.enableBlend();
         float k = has ? 1 : can ? 0.85f : 0.4f;
         g.setColor(k, k * (has ? 0.88f : 1), k * (has ? 0.6f : 1), 1);
         g.blit(OhmMod.id("textures/gui/no/" + n.key.replace('.', '_') + ".png"), p[0] - 7, p[1] - 7, 14, 14, 0f, 0f, 64, 64, 64, 64);
         g.setColor(1, 1, 1, 1);
-        g.drawString(font, has ? "\u25C6" : can ? "\u25C7" : "\u00D7", p[0] + 9, p[1] + 5, has ? GOLD : can ? JADE : DIM, true);
+        if (can && !has) g.drawString(font, m.swaps(n) ? "\u21C4" : String.valueOf(n.cost()), p[0] + 10, p[1] + 5, JADE, true);
+        else if (!has) lock(g, p[0] + 10, p[1] + 4);
+    }
+
+    private static void lock(GuiGraphics g, int x, int y) {
+        g.renderOutline(x + 1, y, 5, 5, MUTED);
+        g.fill(x, y + 3, x + 7, y + 8, MUTED);
+        g.fill(x + 3, y + 5, x + 4, y + 7, 0xFF11161E);
     }
 
     private void detail(GuiGraphics g, Font font, Node n, Mastery m) {
-        int dx = x + dw + 10, wd = w - dw - 14, top = y + 18, bottom = y + h - 20, yy = top - scroll;
+        int dx = cardX(), wd = cardW(), top = y + 34, bottom = y + h - 20, yy = top - scroll;
         g.enableScissor(dx - 2, top, x + w, bottom);
         String k = "ohm.no." + n.key;
         yy = para(g, font, Serif.of(Component.translatable(k), Serif.TITLE), dx, yy, wd, INK) + 5;
@@ -190,15 +273,16 @@ public final class TreeView {
             yy = para(g, font, Subtitles.keyed(k + ".antes"), dx, yy, wd, MUTED) + 4;
             yy = head(g, font, "ohm.arvore.depois", dx, yy, wd);
             yy = para(g, font, Subtitles.keyed(k + ".depois"), dx, yy, wd, JADE) + 4;
+            if (m.swaps(n)) yy = para(g, font, Component.translatable("ohm.arvore.sai", Component.translatable("ohm.no." + n.rival().key), Component.translatable("ohm.no." + n.rival().key + ".depois")), dx, yy, wd, CORAL) + 4;
             yy = para(g, font, Component.translatable("ohm.arvore.sobra", m.points(n.tree) - (m.swaps(n) ? 0 : n.cost())), dx, yy, wd, DIM);
         } else {
-            yy = para(g, font, Subtitles.keyed(k + ".faz"), dx, yy, wd, INK) + 4;
-            yy = head(g, font, "ohm.arvore.como", dx, yy, wd);
-            yy = para(g, font, Subtitles.keyed(k + ".como"), dx, yy, wd, MUTED) + 4;
-            if (!n.free()) {
-                yy = head(g, font, "ohm.arvore.muda", dx, yy, wd);
-                yy = para(g, font, Component.empty().append(Subtitles.keyed(k + ".antes")).append(" \u2192 ").append(Subtitles.keyed(k + ".depois")), dx, yy, wd, MUTED) + 4;
+            if (Diagram.has(n)) {
+                int dh = Mth.clamp((bottom - top) * 2 / 5, 40, 76);
+                Diagram.draw(g, n, dx, yy, wd, dh);
+                yy = Diagram.measures(g, font, n, dx, yy + dh + 4, wd) + 2;
             }
+            yy = para(g, font, Subtitles.keyed(k + (n.free() ? ".faz" : ".depois")), dx, yy, wd, INK) + 4;
+            yy = para(g, font, Subtitles.keyed(k + ".como"), dx, yy, wd, MUTED) + 4;
         }
         g.disableScissor();
         over = Math.max(0, yy + scroll - bottom);
@@ -246,7 +330,9 @@ public final class TreeView {
     }
 
     private void focus(Node n) {
-        if (n == null || n == focusOf[tab]) return;
+        if (n == null) return;
+        if (narrow) card = true; // em tela estreita, escolher o nó abre a ficha dele
+        if (n == focusOf[tab]) return;
         focusOf[tab] = n;
         confirm = false;
         scroll = 0;
@@ -263,6 +349,7 @@ public final class TreeView {
             return true;
         }
         if (tab == ELAR) return false;
+        if (narrow && card) return false;
         for (Node n : tree().nodes()) {
             int[] p = at(n);
             if (Math.abs(mx - p[0]) + Math.abs(my - p[1]) <= 14) { focus(n); return true; }
@@ -271,7 +358,7 @@ public final class TreeView {
     }
 
     boolean scroll(double mx, double my, double dy) {
-        if (mx < x + dw || mx > x + w || my < y || my > y + h) return false;
+        if (compare || narrow && !card || mx < cardX() - 10 || mx > x + w || my < y || my > y + h) return false;
         scroll = Mth.clamp(scroll - (int) Math.round(dy * 12), 0, over);
         return true;
     }

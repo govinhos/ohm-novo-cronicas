@@ -50,6 +50,7 @@ public final class Arts {
         if (t == null || !t.forks) return 0;
         Node p = com.ohm.yard.Yard.preview(sp);
         if (p != null && p.tree == t && p.row == 1) return p.col == 0 ? 1 : 2;
+        if (p != null && p.tree == t && p.row == 0) return 0; // experimentar o fundamento é jogar sem ramo
         for (Node n : t.nodes()) if (n.row == 1 && Progress.of(sp).has(n)) return n.col == 0 ? 1 : 2;
         return 0;
     }

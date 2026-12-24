@@ -209,11 +209,30 @@ public final class Yard {
     /** "Experimentar" na árvore: o nó vale só aqui dentro, com a arma da família na mão. */
     public static void tryNode(ServerPlayer sp, int id) {
         Node n = Node.byId(id);
-        if (n == null || n.tree.family == null || Guild.q2(sp) < 2) return;
+        if (n == null || n.tree.family == null || Guild.q2(sp) < 2 && !(in(sp) && Arena.creator(sp))) return;
+        if (in(sp) && Arena.creator(sp) && session(sp).spec.mode == Mode.ARENA) { adopt(sp, n); return; }
         if (!in(sp) && !City.nearYard(sp)) { Journey.say(sp, 1, "", "ohm.patio.longe"); return; }
         // Nó que depende da defesa certa se experimenta contra o golpe; os outros, no boneco.
         boolean needsFoe = n == Node.ESPADA_REPLICA || n == Node.ESPADA_VOLTA || n == Node.ESPADA_RETORNO || n == Node.LANCA_CONTRA || n == Node.LANCA_ROTA || n == Node.LANCA_PASSO;
         start(sp, new Spec(n.tree == Node.Tree.FOCO ? Mode.SURVIVE : needsFoe ? Mode.BLUE : Mode.DUMMY, 0, 1, 0, true, false), n); // o Abrigo só segura golpe comum
+    }
+
+    /** Na Arena do Criador o ramo troca sem desfazer o encontro (0.10.4). A arma da família vem à mão se outra estiver nela; tudo sai com a cópia. */
+    private static void adopt(ServerPlayer sp, Node n) {
+        Session s = session(sp);
+        com.ohm.combat.Support.cancel(sp);
+        s.preview = n;
+        Arms.Profile held = Arms.of(sp.getMainHandItem());
+        if (held == null || held.family() != n.tree.family) {
+            com.ohm.progress.Path p = com.ohm.progress.Path.ALL.stream().filter(q -> q.family() == n.tree.family && q.available()).findFirst().orElse(null);
+            int at = p == null ? -1 : put(sp, p.sample());
+            if (at >= 0) {
+                Loadout.assign(sp, Loadout.Role.PRINCIPAL.id << 8 | 36 + at);
+                sp.getInventory().selected = at;
+                sp.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(at));
+            }
+        }
+        hud(sp, s);
     }
 
     public static boolean trying(ServerPlayer sp) { Session s = session(sp); return s != null && s.path != null; }
@@ -373,8 +392,8 @@ public final class Yard {
         switch (s.spec.mode) {
             case ARENA -> Arena.spawn(s, lvl);
             case APOIO -> crawler(s, lvl, s.step == 0 ? 1 : s.step == 1 ? 2 : 0, 6 + Math.min(1, s.step), 0);
-            case DUMMY -> dummy(s, lvl, 0, 0);
-            case TRIAL -> { if (s.flameStage) crawler(s, lvl, 1, 9, 0); else dummy(s, lvl, 0, 0); }
+            case DUMMY -> dummy(s, lvl, 0, 0, 0);
+            case TRIAL -> { if (s.flameStage) crawler(s, lvl, 1, 9, 0); else dummy(s, lvl, 0, 0, 0); }
             case BLUE, SURVIVE -> crawler(s, lvl, s.spec.mode == Mode.BLUE ? 1 : 0, 6, 0);
             case RED -> crawler(s, lvl, 2, 7, 0);
             case PAIR -> { crawler(s, lvl, 1, 6, -5); crawler(s, lvl, 2, 7, 5); }
@@ -389,10 +408,12 @@ public final class Yard {
         }
     }
 
-    static void dummy(Session s, ServerLevel lvl, double dx, double dz) {
+    /** @param rail meio curso do trilho, em blocos: 0 fica parado */
+    static void dummy(Session s, ServerLevel lvl, double dx, double dz, double rail) {
         Boneco b = foe(s, OhmEntities.BONECO.get().create(lvl), dx, dz);
         if (b == null) return;
         b.plate(s.spec.plate);
+        b.slide(rail);
         lvl.addFreshEntity(b);
     }
 

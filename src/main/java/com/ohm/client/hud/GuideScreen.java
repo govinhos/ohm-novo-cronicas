@@ -140,7 +140,7 @@ public final class GuideScreen extends Folio {
         boolean magic = arm.art().energy() > 0;
         g.drawString(font, Serif.of(new ItemStack(arm.item().get()).getHoverName(), Serif.TITLE), tx, y, INK, false);
         y = move(g, key(minecraft.options.keyAttack, "ohm.caminho.golpes"), k + ".golpes", y + 17, GOLD);
-        y = note(g, magic ? Component.translatable("ohm.guia.armas.custo.basico", com.ohm.combat.Spells.BASIC)
+        y = note(g, arm.art() == Arms.Art.FENDA ? Component.translatable("ohm.guia.armas.custo.arco", (int) com.ohm.combat.Bow.LOW, (int) com.ohm.combat.Bow.HIGH) : magic ? Component.translatable("ohm.guia.armas.custo.basico", com.ohm.combat.Spells.BASIC)
                 : Component.translatable("ohm.guia.armas.custo.combo", String.join(" · ", arm.costs().chain().stream().map(c -> String.valueOf(c.intValue())).toList())), y);
         y = move(g, Component.literal(key + " \u00B7 ").append(Component.translatable(arm.art().key())), k + ".tecnica", y, GOLD);
         y = para(g, arm.charges() ? Component.translatable("ohm.guia.armas.custo.carga") : magic ? Component.translatable("ohm.guia.armas.custo.magia", arm.art().energy())
@@ -164,6 +164,17 @@ public final class GuideScreen extends Folio {
         var tree = com.ohm.progress.Node.Tree.of(arm.family());
         if (tree == null) return y;
         var m = ClientGuild.mastery();
+        // Ramo que vale agora: o que se experimenta na Arena passa à frente do aprendido.
+        var trying = ClientGuild.inYard() && ClientGuild.yard().contains("no") ? com.ohm.progress.Node.byId(ClientGuild.yard().getInt("no")) : null;
+        com.ohm.progress.Node now = null;
+        if (tree.forks) for (var n : tree.nodes()) if (n.row == 1 && (trying != null && trying.tree == tree && trying.row < 2 ? n == trying : m.has(n))) now = n;
+        if (now != null) y = para(g, Component.translatable("ohm.guia.armas.ramo", Component.translatable("ohm.no." + now.key), Subtitles.keyed("ohm.no." + now.key + ".depois")), tx, y, tw, GOLD) + 4;
+        if (com.ohm.client.AethrKeys.on()) {
+            var ks = com.ohm.client.AethrKeys.KEYS;
+            y = para(g, Component.translatable("ohm.guia.armas.aethr", ks[0].getTranslatedKeyMessage(), ks[1].getTranslatedKeyMessage(), ks[2].getTranslatedKeyMessage()), tx, y, tw, VIOLET);
+            String k = "ohm.guia.armas.aethr." + arm.family().id;
+            y = para(g, Subtitles.keyed(I18n.exists(k) ? k : "ohm.guia.armas.aethr.corpo"), tx, y, tw, INK) + 4;
+        }
         g.drawString(font, Component.translatable("ohm.guia.armas.maestria"), tx, y, JADE, false);
         y += 11;
         for (var n : tree.nodes()) {

@@ -61,7 +61,7 @@ public final class Arena {
     /** Espécies que existem no jogo. Só acrescente no fim: o ordinal viaja no pedido. */
     public enum Creature {
         BONECO(3, null), SILEX(3, Creatures.SILEX), DEVORADOR(1, Creatures.DEVOURER_YARD), JAVALI(3, Creatures.BOAR), GARCA(3, Creatures.HERON),
-        DORSO(2, Creatures.COPPER), RODA(1, Creatures.WHEEL), BADALO(1, Creatures.BELL), MULA(3, null), CABRA(3, null), CERVO(3, null);
+        DORSO(2, Creatures.COPPER), RODA(1, Creatures.WHEEL), BADALO(1, Creatures.BELL), MULA(3, null), CABRA(3, null), CERVO(3, null), ALVO(3, null);
         /** Quantos cabem na sala. */
         public final int max;
         private final String profile;
@@ -166,7 +166,8 @@ public final class Arena {
         for (int i = 0; i < a.count; i++) {
             double z = a.count == 1 ? 0 : (i - (a.count - 1) / 2.0) * 5, x = 8;
             switch (a.creature) {
-                case BONECO -> Yard.dummy(s, lvl, 0, z);
+                case BONECO -> Yard.dummy(s, lvl, 0, z, 0);
+                case ALVO -> Yard.dummy(s, lvl, 3 + i * 3, 0, 3.5); // cada um mais longe, no mesmo trilho
                 case SILEX -> {
                     Rastejante r = Yard.foe(s, OhmEntities.RASTEJANTE.get().create(lvl), x, z);
                     if (r == null) return;

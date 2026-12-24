@@ -11,6 +11,7 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
 /** Boneco do pátio (0.9.0): recebe o mesmo dano que um inimigo com a armadura escolhida, e nunca cai. */
 public class Boneco extends PathfinderMob {
@@ -47,9 +48,19 @@ public class Boneco extends PathfinderMob {
     @Override public boolean removeWhenFarAway(double d) { return false; }
     @Override protected SoundEvent getHurtSound(DamageSource s) { return plate() == 2 ? SoundEvents.ARMOR_EQUIP_IRON.value() : SoundEvents.WOOL_HIT; }
 
+    private double rail;
+    private Vec3 home;
+
+    /** Alvo móvel (0.10.4): vai e volta por {@code half} blocos para cada lado, de través para quem entra na sala. */
+    void slide(double half) { rail = half; home = position(); }
+
     @Override
     public void tick() {
         super.tick();
+        if (!level().isClientSide && rail > 0) { // seno: freia nas pontas, sem salto; não empurra ninguém
+            double z = home.z + rail * Math.sin(tickCount * 0.045);
+            moveTo(home.x, getY(), z, getYRot(), 0);
+        }
         if (!level().isClientSide && tickCount % 20 == 0) setHealth(getMaxHealth());
     }
 

@@ -49,7 +49,17 @@ public final class Arsenal {
                 LancaPatrulha.fitTip(tipped);
                 l.add(tipped);
             }
-            l.add(s);
+            Arms.Profile a = Arms.of(s);
+            if (a != null && a.colossal()) { // 0.10.4: ao lado da original, para comparar
+                for (int i = 0; i < l.size(); i++) {
+                    Arms.Profile b = Arms.of(l.get(i));
+                    if (b == null || !a.id().equals(b.id() + "_colossal")) continue;
+                    l.add(i + 1, s);
+                    s = null;
+                    break;
+                }
+            }
+            if (s != null) l.add(s);
         }
         return l;
     }

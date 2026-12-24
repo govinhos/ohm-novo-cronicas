@@ -36,7 +36,9 @@ public final class AethrKeys {
     /** Mensagem "aethr" do servidor. */
     public static void receive(CompoundTag t) {
         Minecraft mc = Minecraft.getInstance();
+        boolean was = on;
         on = t.getBoolean("on");
+        if (was != on && mc.screen instanceof com.ohm.client.yard.YardScreen y) y.refresh();
         at = mc.player == null ? 0 : mc.player.tickCount;
         cool = three(t.getIntArray("cool"));
         open = three(t.getIntArray("open"));
