@@ -40,3 +40,8 @@ Lição da 0.6.5.1 (Epic Fight). Sintoma: a espada da viagem atacava como soco. 
 
 ## Lição 0.10.8: tecla nova
 - Sintoma: a coleta de Orun abria os emotes. Causa: a tecla padrão foi escolhida sem olhar as dos mods instalados. Regra: confira o `options.txt` do criador antes de escolher, e corrija a configuração salva com `client/KeyCare`; mudar só o padrão não alcança quem já jogou.
+
+## Regra 0.10.9: Photon 2 como dependência opcional
+- Só `client/vfx` conhece o Photon, e só `Vfx` é chamada de fora. Sem o mod, ou se ele falhar, `Vfx.on()` é falso e a malha antiga do OHM desenha. Nunca importe `com.lowdragmc` fora dessa pasta.
+- Para jogar: os JARs `-all` de Photon 2.2.14 e LDLib2 2.2.52. Para compilar: os simples dos dois e o KilaGraph, em `dependencias/`, fora do repositório.
+- Photon é GPL-3.0 e LDLib2 é LGPL-3.0: use só a API, não copie código nem redistribua os JARs. Distribuir o OHM ligado ao Photon exige decidir a licença antes.

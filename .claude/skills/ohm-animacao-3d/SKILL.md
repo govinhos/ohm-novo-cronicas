@@ -32,3 +32,9 @@ Em client/render procure DevoradorModel, RastejanteModel ou art/CarriageModel. L
 
 ## Lição 0.10.8: peça presa ao corpo do Epic Fight
 - Arm_ e Hand_ têm o eixo y para baixo, Hand_ nasce no cotovelo. O Epic Fight aplica uma articulação por camada: use uma classe por articulação (`NharBody`) e registre cada uma em `compat/EpicFightLooks`.
+
+## Lição 0.10.9: movimento fora do mundo e golpe que nasce da esquiva
+- Prévia de habilidade: `client/render/Marionette` lê os mesmos JSON que o combate toca e monta o corpo por juntas, sem criatura e sem Epic Fight. `Rehearsal` encena com as tabelas `Powers` e `Numbers`. Habilidade nova aparece se o clipe tiver o nome de sempre (`skill/poder_<via>_<n>`).
+- O arquivo guarda cada matriz por linhas e em relação à junta de cima; transponha antes de usar.
+- Golpe que segue a esquiva: ouça `COMBO_ATTACK` do Epic Fight e cancele o golpe comum (`EpicFightServer.readyPivot`). Trocar a animação depois de começada dá dois custos.
+- Parada no contato mexe só no desenho de quem bateu (`EpicFightPose.hold`); o relógio do golpe no servidor não espera.

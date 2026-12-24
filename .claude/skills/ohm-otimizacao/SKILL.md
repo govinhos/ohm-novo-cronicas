@@ -25,3 +25,8 @@ Consulte client/Graphics e o chamador do efeito. Separe trabalho por quadro, por
 ## Lição 0.9.3: queda nativa
 - Sintoma: fecha com `-1073740791`. Antes de mexer em efeitos, leia o `hs_err_pid*.log` (quadro problemático) e a placa no `latest.log`. Causa provável do caso: jogo na Intel integrada, sem memória, com a GTX parada. Aumentar o `-Xmx` piora, porque o vídeo integrado divide a mesma RAM.
 - Reflexão em tick ou quadro passa por `compat/Calls`.
+
+## Lição 0.10.9: efeitos em Photon
+- Cena nova: componha com `Stage` (folhas de `Geo`, pincéis de `Mats`, jatos), sem criar outro gerente. O palco limita cenas por perfil (12, 28, 56) e corta primeiro as distantes; `rule()` protege o que mostra área ou prazo.
+- Cada par de pincel e modo é um material dividido por todas as cenas. A cor vai na partícula: não crie material por cor.
+- Folha viva refaz os pontos só uma vez por quadro e só se for desenhada (`Sheet.revision`). Largura e raio vêm do servidor em todos os perfis; o perfil muda quantidade, distorção e luz, nunca a área.

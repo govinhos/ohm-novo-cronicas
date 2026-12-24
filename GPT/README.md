@@ -8,7 +8,7 @@
 
 **Prioridade atual · [028 — Correções antes de prosseguir na 0.10.6](09-DECISOES-APROVADAS/028/Complemento-0.10.6.md)** · [Prompt para Claude](09-DECISOES-APROVADAS/028/Prompt-Correcoes.txt)
 
-**Última versão no ramo de desenvolvimento · 0.10.8** (030) · [Estado da versão](08-REVISOES/ESTADO-0.10.8.md) · [0.10.7](08-REVISOES/ESTADO-0.10.7.md) · [0.10.6.1](08-REVISOES/ESTADO-0.10.6.md) · [0.10.5](08-REVISOES/ESTADO-0.10.5.md)
+**Última versão no ramo de desenvolvimento · 0.10.9** (031 e Photon 2) · [Estado da versão](08-REVISOES/ESTADO-0.10.9.md) · [0.10.8](08-REVISOES/ESTADO-0.10.8.md) · [0.10.7](08-REVISOES/ESTADO-0.10.7.md) · [0.10.6.1](08-REVISOES/ESTADO-0.10.6.md) · [0.10.5](08-REVISOES/ESTADO-0.10.5.md)
 
 **Depois das correções · [028 — As trilhas de Elar](09-DECISOES-APROVADAS/028/README.md)** · [Laboratório offline](09-DECISOES-APROVADAS/028/Laboratorio-028.html)
 
