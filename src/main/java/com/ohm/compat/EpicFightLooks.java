@@ -2,6 +2,7 @@ package com.ohm.compat;
 
 import com.ohm.OhmMod;
 import com.ohm.client.avatar.RaceFeatures;
+import com.ohm.client.render.NharBody;
 import net.minecraft.world.entity.Entity;
 
 import java.lang.reflect.Constructor;
@@ -34,6 +35,13 @@ public final class EpicFightLooks {
             if (add == null) throw new NoSuchMethodException("addPatchedLayerAlways");
             add.invoke(patched, RaceFeatures.HeadTraits.class, joint.newInstance("Head", at.newInstance(0f, 0f, 0f), at.newInstance(0f, 0f, 0f)));
             add.invoke(patched, RaceFeatures.BodyTraits.class, joint.newInstance("Chest", at.newInstance(0f, NECK, 0f), at.newInstance(0f, 0f, 0f)));
+            add.invoke(patched, NharBody.Back.class, joint.newInstance("Chest", at.newInstance(0f, NECK, 0f), at.newInstance(0f, 0f, 0f)));
+            // Ombro e cotovelo têm o eixo para baixo no esqueleto (biped.json): meia volta em x os põe como o braço do jogo.
+            Object zero = at.newInstance(0f, 0f, 0f), flip = at.newInstance(180f, 0f, 0f);
+            add.invoke(patched, NharBody.ArmRight.class, joint.newInstance("Arm_R", zero, flip));
+            add.invoke(patched, NharBody.ArmLeft.class, joint.newInstance("Arm_L", zero, flip));
+            add.invoke(patched, NharBody.ForeRight.class, joint.newInstance("Hand_R", zero, flip));
+            add.invoke(patched, NharBody.ForeLeft.class, joint.newInstance("Hand_L", zero, flip));
             done.add(patched);
             OhmMod.LOGGER.info("[OHM] traços dos povos presos ao corpo do Epic Fight");
         } catch (Throwable t) {

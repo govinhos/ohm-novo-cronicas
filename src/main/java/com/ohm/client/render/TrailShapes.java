@@ -691,7 +691,7 @@ final class TrailShapes {
         WeaponShapes.crescent(x.pen, x.me.add(0, 0.05, 0), x.mine.scale(-1), x.side, 3.2, 0.9, 0.06, 0.01, BONE, x.hold * 0.7f, 0, 1, 22); // onde o aliado fica protegido
     }
 
-    /** Forma Ancestral: o bicho que o povo já foi aparece em volta do corpo, em osso e fibra. 1 Predador, 2 Carapaça; +10 na virada; 20 a resposta. */
+    /** Forma Ancestral: o corpo é peça ({@link NharBody}); aqui, o rasgo da virada, o chão e as mãos em primeira pessoa. 1 Predador, 2 Carapaça; +10 na virada; 20 a resposta. */
     private static void ancient(Fx x) {
         if (x.phase == 20) {
             Vec3 c = x.at.add(0, 1, 0);
@@ -705,22 +705,9 @@ final class TrailShapes {
         if (flash > 0) for (int i = 0; i < 8; i++) { double t = i * Math.PI / 4; Vec3 a = ring(x.me, 1.6 * (1 - g) + 0.5, t + g * 2, 0.1), b = ring(x.me, 0.4, t + 1.4 + g * 2, 1.7); fiber(x.pen, a, b, 0.14, x.age * 2, flash); }
         SpellMarks.ring(x.pen, x.me.add(0, 0.05, 0), beast ? 1.0 : 1.25, 0.08, 1, beast ? SINEW : HORN, x.hold);
         if (beast) {
-            if (!x.close) {
-                Vec3 was = null;
-                for (int i = 0; i < 9; i++) { // coluna que passa da cabeça e termina em cauda
-                    double k = i / 8.0;
-                    Vec3 p = x.me.subtract(x.mine.scale(0.25 + 1.5 * k * k)).add(x.side.scale(0.14 * Math.sin(x.age * 0.12 + i) * k)).add(0, 1.95 - 1.55 * k, 0);
-                    if (was != null) x.pen.tube(was, p, 0.11 * (1.1 - k), 0.10 * (1.0 - 0.9 * k), BONE, x.hold * g, 0);
-                    hook(x.pen, p, x.mine.scale(-0.5).add(0, 1, 0).normalize(), (0.55 - 0.045 * i) * g, HORN, x.hold);
-                    was = p;
-                }
-                for (int h = -1; h <= 1; h += 2) { Vec3 e = x.me.add(0, 1.95, 0).add(x.side.scale(0.14 * h)); hook(x.pen, e, x.mine.add(0, 0.25, 0).add(x.side.scale(0.15 * h)).normalize(), 0.65 * g, BONE, x.hold); hook(x.pen, e.add(0, -0.15, 0), x.side.scale(h).add(x.mine.scale(-0.6)).add(0, 0.6, 0).normalize(), 0.6 * g, HORN, x.hold); }
-            }
-            for (int h = 0; h < 2; h++) { Vec3[] b = x.blade(h == 1); Vec3 w = b[1].subtract(b[0]).normalize(); for (int i = -1; i <= 1; i++) hook(x.pen, b[0].add(x.side.scale(0.09 * i)), w.add(x.side.scale(0.25 * i)).normalize(), 0.85 * g, BONE, x.hold); }
+            if (x.close) for (int h = 0; h < 2; h++) { Vec3[] b = x.blade(h == 1); Vec3 w = b[1].subtract(b[0]).normalize(); for (int i = -1; i <= 1; i++) hook(x.pen, b[0].add(x.side.scale(0.09 * i)), w.add(x.side.scale(0.25 * i)).normalize(), 0.85 * g, BONE, x.hold); }
         } else {
-            int rows = x.close ? 1 : 4;
-            for (int row = 0; row < rows; row++) for (int i = 0; i < 7; i++) { double t = i * Math.PI * 2 / 7 + row * 0.45 + x.age * 0.006, r = 0.95 - 0.13 * row; Vec3 w = dir(t); plate(x.pen, x.me.add(w.scale(r + 0.6 * (1 - g))).add(0, 0.35 + 0.48 * row, 0), UP.scale(0.29).add(w.scale(-0.08)), SpellMarks.side(w).scale(0.33 - 0.03 * row), x.hold); }
-            if (!x.close) for (int h = -1; h <= 1; h += 2) { hook(x.pen, x.me.add(x.side.scale(0.35 * h)).add(0, 1.9, 0), x.side.scale(h).add(0, 0.5, 0).normalize(), 1.0 * g, HORN, x.hold); hook(x.pen, x.me.add(x.side.scale(0.55 * h)).add(0, 1.6, 0), x.side.scale(h).add(x.mine.scale(0.8)).add(0, 0.2, 0).normalize(), 0.8 * g, HORN, x.hold); }
+            for (int row = 0; x.close && row < 1; row++) for (int i = 0; i < 7; i++) { double t = i * Math.PI * 2 / 7 + row * 0.45 + x.age * 0.006, r = 0.95 - 0.13 * row; Vec3 w = dir(t); plate(x.pen, x.me.add(w.scale(r + 0.6 * (1 - g))).add(0, 0.35 + 0.48 * row, 0), UP.scale(0.29).add(w.scale(-0.08)), SpellMarks.side(w).scale(0.33 - 0.03 * row), x.hold); }
         }
     }
 

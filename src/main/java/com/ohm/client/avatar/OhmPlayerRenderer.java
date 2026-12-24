@@ -2,6 +2,7 @@ package com.ohm.client.avatar;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.ohm.client.ClientState;
+import com.ohm.client.render.NharBody;
 import com.ohm.profile.OhmProfile;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -18,6 +19,11 @@ public class OhmPlayerRenderer extends PlayerRenderer {
         super(ctx, false);
         addLayer(new RaceFeatures.HeadTraits(this, feats));
         addLayer(new RaceFeatures.BodyTraits(this, feats));
+        addLayer(new NharBody.Back(this)); // 0.10.8: o corpo de Nhar, uma camada por articulação
+        addLayer(new NharBody.ArmRight(this));
+        addLayer(new NharBody.ArmLeft(this));
+        addLayer(new NharBody.ForeRight(this));
+        addLayer(new NharBody.ForeLeft(this));
     }
 
     /**

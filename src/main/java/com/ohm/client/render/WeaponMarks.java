@@ -94,6 +94,7 @@ public final class WeaponMarks {
         if (list.size() >= LIMIT) list.remove(0);
         Fx f = new Fx(kind, id, WeaponLook.of(arm), t.getInt("w"), v, now);
         f.life = WeaponShapes.life(f);
+        if (kind == WeaponFx.TRAIL && v[0] == 3 && v[1] == 18 && v[2] >= 30) list.removeIf(o -> o.kind == kind && o.v[0] == 3 && o.v[1] == 18 && o.v[2] >= 10 && o.v[2] < 30 && o.at(4).distanceToSqr(f.at(4)) < 0.01); // a casca que cai deixa de esperar
         if (f.life > 0) list.add(f);
     }
 
@@ -105,6 +106,10 @@ public final class WeaponMarks {
 
     /** Alguma coisa do servidor sobre este jogador ainda vale (a HUD lê a fase do Aethr por aqui). */
     static boolean has(int kind, int id) { for (Fx f : list) if (f.kind == kind && f.id == id) return true; return false; }
+
+    /** Tudo o que o servidor mandou e ainda vale, e há quantos ticks. */
+    static List<Fx> alive() { return list; }
+    static float age(Fx f, float pt) { return now - f.born + pt; }
 
     private static List<Window> windows(String clip) {
         if (windows == null) {
@@ -197,6 +202,7 @@ public final class WeaponMarks {
         }
         for (Fx f : list) WeaponShapes.draw(pen, f, now - f.born + pt, pt);
         buf.endBatch(type);
+        NharBody.world(list, pose, buf, pt); // peças inteiras, por cima das fitas
         pose.popPose();
     }
 

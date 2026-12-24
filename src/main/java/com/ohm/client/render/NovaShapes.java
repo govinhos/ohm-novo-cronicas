@@ -429,119 +429,111 @@ final class NovaShapes {
     }
 
     // ------------------------------------------------------------------ Nhar
-    /** Braços da Ossatura: dois membros a mais, das costas para a frente, com cotovelo e garra; o golpe os estica até o alvo. */
+    /**
+     * Braços da Ossatura. Os braços são peça do Blockbench ({@link NharBody}); aqui fica o que o osso faz com o ar: o tendão que estica
+     * até o alvo, os três sulcos onde a garra entrou e a lasca que salta. Em primeira pessoa não há corpo, e eles entram pelas bordas.
+     */
     private static void arms(Fx x) {
         if (x.phase == 1) {
-            Vec3 goal = x.to.add(0, 1, 0), root = x.me.add(x.side.scale(0.35 * x.a)).add(0, 1.45, 0).subtract(x.mine.scale(0.25));
-            float g = x.go(4) * (1 - SpellMarks.in(Math.max(0, x.age - 9), 6));
-            Vec3 hand = root.lerp(goal, Math.min(1, g)), elbow = root.lerp(hand, 0.5).add(x.side.scale(0.7 * x.a)).add(0, 0.7 * (1 - 0.5 * g), 0);
-            arm(x.pen, root, elbow, hand, 0.085, x.age, Mth.clamp((x.life - x.age) / 4, 0, 1));
+            Vec3 goal = x.to.add(0, 1, 0), root = x.me.add(x.side.scale(0.62 * x.a)).add(0, 1.5, 0).add(x.mine.scale(0.3));
+            float g = x.go(2, 3) * (1 - SpellMarks.in(Math.max(0, x.age - 8), 5));
+            if (g > 0.02f) for (int i = -1; i <= 1; i++) fiber(x.pen, root.add(x.side.scale(0.07 * i)), root.lerp(goal, g).add(0, 0.13 * i, 0), 0.05, x.age * 2 + i, Mth.clamp((x.life - x.age) / 4, 0, 1));
             for (int i = 0; i < 3; i++) WeaponShapes.crescent(x.pen, goal.add(0, 0.25 * (i - 1), 0), x.d, x.s, 1.2, 0.9, 0.14, 0, i == 1 ? SINEW : BONE, x.out, 0, x.go(3, 4), 14);
+            if (x.age > 4) for (int i = 0; i < 5; i++) WeaponShapes.chip(x.pen, goal, 0.07, x.id + i, x.age - 4, i % 2 == 0 ? BONE : HORN, x.out);
             return;
         }
         float g = SpellMarks.in(x.age, 10);
-        for (int h = -1; h <= 1; h += 2) {
+        if (x.close) for (int h = -1; h <= 1; h += 2) {
             double sway = 0.08 * Math.sin(x.age * 0.13 + h);
-            Vec3 root = x.me.subtract(x.mine.scale(0.22)).add(x.side.scale(0.2 * h)).add(0, 1.4, 0), elbow = root.add(x.side.scale(h * (0.75 * g + sway))).add(0, 0.55 * g, 0).subtract(x.mine.scale(0.15)), hand = elbow.add(x.mine.scale(0.75 * g)).add(x.side.scale(h * 0.12)).add(0, -0.35 * g + sway, 0);
-            if (x.close) { root = x.me.add(x.side.scale(0.95 * h)).add(x.mine.scale(0.2)).add(0, 0.7, 0); elbow = root.add(x.side.scale(0.25 * h)).add(x.mine.scale(0.45)).add(0, 0.3 * g, 0); hand = elbow.add(x.mine.scale(0.55 * g)).add(x.side.scale(-0.2 * h)); } // em primeira pessoa eles entram pelas bordas de baixo
-            arm(x.pen, root, elbow, hand, 0.07, x.age, x.hold);
+            Vec3 root = x.me.add(x.side.scale(0.95 * h)).add(x.mine.scale(0.2)).add(0, 0.7, 0), elbow = root.add(x.side.scale(0.25 * h)).add(x.mine.scale(0.45)).add(0, 0.3 * g + sway, 0);
+            arm(x.pen, root, elbow, elbow.add(x.mine.scale(0.55 * g)).add(x.side.scale(-0.2 * h)), 0.07, x.age, x.hold);
         }
-        if (!x.close) for (int i = 0; i < 5; i++) plate(x.pen, x.me.subtract(x.mine.scale(0.3)).add(0, 1.5 - 0.2 * i, 0), UP.scale(0.08), x.side.scale(0.13), x.hold);
+        else if (x.age < 12) for (int i = 0; i < 6; i++) { // a pele cede: fios das costas para fora
+            Vec3 a = x.me.subtract(x.mine.scale(0.2)).add(0, 1.4 - 0.12 * i, 0);
+            fiber(x.pen, a, a.add(x.side.scale((i % 2 == 0 ? 1 : -1) * 0.9 * g)).add(0, 0.5 * g - 0.1 * i, 0).subtract(x.mine.scale(0.3)), 0.07 * (1 - g), x.age * 2, x.out);
+        }
         SpellMarks.ring(x.pen, x.me.add(0, 0.04, 0), 0.9, 0.05, Mth.clamp((x.life - x.age) / x.life, 0, 1), BONE, x.hold);
     }
 
+    /** Costelas de Vigília: a peça mostra o lado; no chão, o arco coberto (largo) e o aberto (fio). */
     private static void ribs(Fx x) {
-        if (x.phase == 1) { // a caixa fecha no inimigo
-            Vec3 c = x.at.add(0, 0.55, 0);
-            double open = 1.5 * (1 - x.go(4));
-            for (int row = 0; row < 4; row++) for (int h = -1; h <= 1; h += 2) { Vec3 was = null; for (int i = 0; i <= 6; i++) { double t = i / 6.0 * 1.5; Vec3 p = c.add(x.s.scale(h * (Math.cos(t) * 0.9 + open))).add(x.d.scale(Math.sin(t) * 0.8 - 0.4)).add(0, 0.36 * row + 0.1 * Math.sin(t), 0); if (was != null) x.pen.tube(was, p, 0.075 * (1.1 - i / 9.0), 0.07 * (1.05 - i / 8.0), row % 2 == 0 ? BONE : 0xD8C9A8, x.out, 0); was = p; } }
-            if (x.age > 3) { WeaponShapes.halo(x.pen, c.add(0, 0.5, 0), x.s, UP, 0.3 + 0.17 * (x.age - 3), 0.10, 0xFFFFFF, x.out, 22); for (int i = 0; i < 7; i++) WeaponShapes.chip(x.pen, c.add(0, 0.5, 0), 0.1, x.id + i, x.age - 3, BONE, x.out); }
+        if (x.phase == 1) { // a caixa (peça) fecha no inimigo: pó e choque só quando as pontas se encontram
+            Vec3 c = x.at.add(0, 0.9, 0);
+            if (x.age < 4) return;
+            WeaponShapes.halo(x.pen, c, x.s, UP, 0.3 + 0.17 * (x.age - 4), 0.10, 0xFFFFFF, x.out, 22);
+            for (int h = -1; h <= 1; h += 2) WeaponShapes.crescent(x.pen, c.add(0, 0.3 * h, 0), x.d, x.s.scale(h), 1.1 + 0.05 * x.age, 0.8, 0.10, 0, BONE, x.out, 0, 1, 14);
+            for (int i = 0; i < 9; i++) WeaponShapes.chip(x.pen, c, 0.1, x.id + i, x.age - 4, i % 3 == 0 ? HORN : BONE, x.out);
             return;
         }
         double h = x.a >= 0 ? 1 : -1;
-        boolean hit = x.phase == 2;
-        float g = hit ? 1 : SpellMarks.in(x.age, 6), o = hit ? x.out : x.hold;
-        Vec3 c = x.close ? x.me.add(x.side.scale(0.55 * h)).add(x.mine.scale(0.35)).add(0, 0.55, 0) : x.me.add(0, 0.75, 0);
-        for (int row = 0; row < 5; row++) { // cinco costelas longas do lado que protege
-            Vec3 was = null;
-            double y = 0.19 * row * (x.close ? 0.6 : 1), r = (0.62 + 0.05 * (2 - Math.abs(row - 2)) + (hit ? 0.03 * x.age : 0)) * g;
-            for (int i = 0; i <= 7; i++) { double t = -1.35 + 2.5 * i / 7; Vec3 p = c.add(x.side.scale(h * Math.cos(t) * r)).add(x.mine.scale(Math.sin(t) * r)).add(0, y - 0.06 * i / 7, 0); if (was != null) x.pen.tube(was, p, 0.055 * (1.1 - i / 10.0), 0.05 * (1.05 - i / 9.0), hit && row % 2 == 0 ? 0xFFFFFF : BONE, o, 0); was = p; }
+        if (x.phase == 2) { // absorveu: a onda corre pelas costelas, de fora para as costas
+            Vec3 c = x.me.add(x.side.scale(0.75 * h)).add(0, 1.15, 0);
+            WeaponShapes.halo(x.pen, c, x.mine, UP, 0.16 + 0.05 * x.age, 0.06, BONE, x.out, 16);
+            for (int i = 0; i < 4; i++) WeaponShapes.chip(x.pen, c, 0.06, x.id + i, x.age, HORN, x.out);
+            return;
+        }
+        float g = SpellMarks.in(x.age, 6), o = x.hold;
+        if (x.close) for (int row = 0; row < 5; row++) {
+            Vec3 c = x.me.add(x.side.scale(0.55 * h)).add(x.mine.scale(0.35)).add(0, 0.55, 0), was = null;
+            double y = 0.114 * row, r = (0.62 + 0.05 * (2 - Math.abs(row - 2))) * g;
+            for (int i = 0; i <= 7; i++) { double t = -1.35 + 2.5 * i / 7; Vec3 p = c.add(x.side.scale(h * Math.cos(t) * r)).add(x.mine.scale(Math.sin(t) * r)).add(0, y - 0.06 * i / 7, 0); if (was != null) x.pen.tube(was, p, 0.055 * (1.1 - i / 10.0), 0.05 * (1.05 - i / 9.0), BONE, o, 0); was = p; }
             hook(x.pen, was, x.mine.add(x.side.scale(-0.4 * h)).normalize(), 0.16, HORN, o);
         }
-        if (hit) return;
-        WeaponShapes.crescent(x.pen, x.me.add(0, 0.05, 0), x.side.scale(h), x.mine, 1.05, 1.3, 0.09, 0.02, BONE, o, 0, 1, 18); // coberto
-        WeaponShapes.crescent(x.pen, x.me.add(0, 0.05, 0), x.side.scale(-h), x.mine, 1.05, 1.0, 0.025, 0.02, SINEW, o * 0.8f, 0, 1, 14); // aberto
+        WeaponShapes.crescent(x.pen, x.me.add(0, 0.05, 0), x.side.scale(h), x.mine, 1.05, 1.3, 0.09, 0.02, BONE, o, 0, g, 18); // coberto
+        WeaponShapes.crescent(x.pen, x.me.add(0, 0.05, 0), x.side.scale(-h), x.mine, 1.05, 1.0, 0.025, 0.02, SINEW, o * 0.8f, 0, g, 14); // aberto
     }
 
-    /** O molde do morto: só osso e fio, faz o gesto uma vez e desmonta. 0 básico, 1 Javali, 2 Rastejante, 3 Garça. */
+    /** O molde do morto: a ossada é peça ({@link NharBody}); aqui, os fios que a puxam do chão e o que o gesto deixa. */
     private static void relic(Fx x) {
         if (x.phase == 20) { // o gesto sai do corpo que caiu
             for (int i = 0; i < 6; i++) { double q = Mth.clamp(x.age / 16 - 0.06 * i, 0, 1); Vec3 p = x.at.add(0, 0.6, 0).lerp(x.me.add(0, 1, 0), q).add(0, 0.6 * Math.sin(Math.PI * q), 0); hook(x.pen, p, x.d.add(0, 0.3, 0).normalize(), 0.3, BONE, Mth.clamp((x.life - x.age) / 10, 0, 1)); }
             fiber(x.pen, x.at.add(0, 0.6, 0), x.at.add(0, 0.6, 0).lerp(x.me.add(0, 1, 0), x.go(16)), 0.12, x.age, x.out);
             return;
         }
-        float o = Mth.clamp((x.life - x.age) / 12, 0, 1), rise = x.go(5);
-        for (int i = 0; i < 5; i++) fiber(x.pen, x.at.add(way(i * 1.26).scale(0.7)), x.at.add(x.d.scale(0.8)).add(0, 1.1 * rise, 0), 0.08, x.age, x.out * 0.8f); // fios puxam a ossada para cima
+        float o = Mth.clamp((x.life - x.age) / 12, 0, 1);
         double run = SpellMarks.in(Math.max(0, x.age - 4), 9);
+        Vec3 grave = x.at.add(x.d.scale(x.phase == 1 ? 0.9 : x.phase == 2 ? 0.6 : 0.4)).add(0, 0.03, 0);
+        if (x.age < 9) for (int i = 0; i < 6; i++) { Vec3 w = way(i * 1.05); fiber(x.pen, grave.add(w.scale(1.1)), grave.add(w.scale(0.25)).add(0, 1.3 * x.go(5), 0), 0.08, x.age * 2, x.out); } // fios puxam a ossada para cima
+        for (int i = 0; i < 7; i++) { Vec3 w = way(i * 0.9 + x.r(i)); double q = 0.25 + 0.55 * x.go(6); x.pen.tube(grave.add(w.scale(q * 0.5)), grave.add(w.scale(q * (0.9 + 0.5 * x.r(i + 9)))), 0.035, 0.004, HORN, o * 0.8f, 0); } // o chão rachado de onde ela saiu
         switch (x.phase) {
-            case 1 -> { // Javali: crânio com presas, dorso em arco e cascos, em carga
+            case 1 -> { // Javali: torrões atrás do galope e o choque na ponta da carga
                 Vec3 p = x.at.add(x.d.scale(0.9 + 7.5 * run));
-                double bob = 0.12 * Math.sin(x.age * 1.3);
-                for (int i = 0; i < 6; i++) { Vec3 b = p.subtract(x.d.scale(0.38 * i)).add(0, (1.25 - 0.05 * (i - 2) * (i - 2)) * rise + bob * (i % 2), 0); for (int h = -1; h <= 1; h += 2) { x.pen.tube(b, b.add(x.s.scale(0.45 * h)).add(0, -0.55, 0), 0.06, 0.03, BONE, o, 0); } hook(x.pen, b, UP.subtract(x.d.scale(0.5)).normalize(), 0.45, HORN, o); if (i > 0) x.pen.tube(b, b.add(x.d.scale(0.38)), 0.10, 0.10, BONE, o, 0); }
-                Vec3 head = p.add(x.d.scale(0.55)).add(0, 0.95 * rise, 0);
-                plate(x.pen, head, UP.scale(0.32), x.s.scale(0.3), o);
-                plate(x.pen, head.add(x.d.scale(0.3)).add(0, -0.12, 0), UP.scale(0.2), x.s.scale(0.18), o);
-                for (int h = -1; h <= 1; h += 2) { hook(x.pen, head.add(x.d.scale(0.35)).add(x.s.scale(0.22 * h)).add(0, -0.2, 0), x.d.add(x.s.scale(0.5 * h)).add(0, 0.7, 0).normalize(), 0.75, BONE, o); for (int j = 0; j < 2; j++) x.pen.tube(p.subtract(x.d.scale(1.4 * j)).add(x.s.scale(0.35 * h)).add(0, 0.7, 0), p.subtract(x.d.scale(1.4 * j - 0.35 * Math.sin(x.age * 0.9 + j * 2 + h))).add(x.s.scale(0.35 * h)), 0.07, 0.04, HORN, o, 0); }
-                for (int i = 0; i < 6; i++) x.pen.tube(p.subtract(x.d.scale(1.5 + 0.5 * i)).add(x.s.scale((x.r(i) - 0.5))).add(0, 0.2 + 0.8 * x.r(i + 6), 0), p.subtract(x.d.scale(2.2 + 0.5 * i)).add(x.s.scale((x.r(i) - 0.5))).add(0, 0.2 + 0.8 * x.r(i + 6), 0), 0.05, 0.003, i % 2 == 0 ? BONE : SINEW, x.out, 0);
+                for (int h = -1; h <= 1; h += 2) x.pen.strip(grave.add(x.s.scale(0.35 * h)), p.add(x.s.scale(0.35 * h)).add(0, 0.03, 0), x.s, 0.09, HORN, o * 0.7f, 0.012);
+                if (run < 1) for (int i = 0; i < 6; i++) x.pen.tube(p.subtract(x.d.scale(1.3 + 0.5 * i)).add(x.s.scale(x.r(i) - 0.5)).add(0, 0.1 + 0.7 * x.r(i + 6), 0), p.subtract(x.d.scale(2.0 + 0.5 * i)).add(x.s.scale(x.r(i) - 0.5)).add(0, 0.1 + 0.6 * x.r(i + 6), 0), 0.05, 0.003, i % 2 == 0 ? BONE : SINEW, x.out, 0);
+                else for (int i = 0; i < 2; i++) WeaponShapes.crescent(x.pen, p.add(x.d.scale(0.6)).add(0, 0.7 + 0.4 * i, 0), x.d, x.s, 0.9 + 0.12 * (x.age - 13), 1.0, 0.12, 0, i == 0 ? BONE : HORN, SpellMarks.out(x.age - 13, 9), 0, 1, 14);
             }
-            case 2 -> { // Rastejante: seis patas, salta e cai aberto
-                double q = SpellMarks.in(x.age, 9);
-                Vec3 p = x.at.add(x.d.scale(0.6 + 2.9 * q)).add(0, 0.35 + 1.9 * Math.sin(Math.PI * q), 0);
-                for (int i = 0; i < 4; i++) { Vec3 b = p.subtract(x.d.scale(0.32 * i)); plate(x.pen, b, x.d.scale(0.2).add(0, 0.05, 0), x.s.scale(0.3 - 0.03 * i), o); }
-                for (int i = 0; i < 3; i++) for (int h = -1; h <= 1; h += 2) { Vec3 a = p.subtract(x.d.scale(0.35 * i)).add(x.s.scale(0.22 * h)), k = a.add(x.s.scale(0.55 * h)).add(x.d.scale(0.3 * (1 - i))).add(0, 0.45, 0), f = k.add(x.s.scale(0.35 * h)).add(x.d.scale(0.25 * (1 - i))).add(0, -0.85 - 0.2 * Math.sin(Math.PI * q), 0); x.pen.tube(a, k, 0.06, 0.05, BONE, o, 0); x.pen.tube(k, f, 0.05, 0.006, HORN, o, 0); }
-                for (int h = -1; h <= 1; h += 2) hook(x.pen, p.add(x.d.scale(0.25)).add(x.s.scale(0.16 * h)), x.d.add(x.s.scale(-0.35 * h)).normalize(), 0.5, BONE, o);
-                if (x.age > 9) for (int i = 0; i < 8; i++) { Vec3 w = way(i * 0.785); hook(x.pen, x.at.add(x.d.scale(3.5)).add(w.scale(0.6 + 0.2 * (x.age - 9) * 0.7)).add(0, 0.05, 0), w.add(0, 0.5, 0).normalize(), 0.6, BONE, x.out); }
+            case 2 -> { // Rastejante: cai aberto e prende o chão em volta
+                if (x.age > 9) for (int i = 0; i < 8; i++) { Vec3 w = way(i * 0.785); hook(x.pen, x.at.add(x.d.scale(3.5)).add(w.scale(0.6 + 0.14 * (x.age - 9))).add(0, 0.05, 0), w.add(0, 0.5, 0).normalize(), 0.6, BONE, x.out); }
+                if (x.age > 9) SpellMarks.ring(x.pen, x.at.add(x.d.scale(3.5)).add(0, 0.05, 0), 0.6 + 2.0 * SpellMarks.in(x.age - 9, 5), 0.12, 1, SINEW, SpellMarks.out(x.age - 9, 12));
             }
-            case 3 -> { // Garça: pernas longas, pescoço e o bico em foice, dois ceifes
-                Vec3 p = x.at.add(x.d.scale(0.4));
-                for (int h = -1; h <= 1; h += 2) { Vec3 knee = p.add(x.s.scale(0.22 * h)).add(x.d.scale(-0.2)).add(0, 0.85 * rise, 0); x.pen.tube(p.add(x.s.scale(0.3 * h)), knee, 0.05, 0.04, HORN, o, 0); x.pen.tube(knee, p.add(0, 1.65 * rise, 0), 0.05, 0.07, BONE, o, 0); for (int i = 0; i < 4; i++) x.pen.tube(p.add(0, 1.75 * rise, 0), p.add(x.s.scale(h * (1.3 - 0.15 * i))).add(0, (2.3 - 0.35 * i) * rise, 0).subtract(x.d.scale(0.2 * i)), 0.045, 0.004, i % 2 == 0 ? BONE : FIBER, o, 0); }
-                double t = x.age < 11 ? -1.3 + 2.6 * SpellMarks.in(Math.max(0, x.age - 4), 5) : 1.3 - 2.6 * SpellMarks.in(x.age - 11, 5);
-                Vec3 w = turn(x.d, x.s, t), neck = p.add(0, 2.4 * rise, 0).add(w.scale(0.5)), head = p.add(w.scale(1.3)).add(0, 1.7 * rise, 0);
-                x.pen.tube(p.add(0, 1.75 * rise, 0), neck, 0.08, 0.06, BONE, o, 0);
-                x.pen.tube(neck, head, 0.06, 0.07, BONE, o, 0);
-                hook(x.pen, head, w.add(0, -0.15, 0).normalize(), 2.2, BONE, o);
-                for (int j = 0; j < 2; j++) if (x.age > 5 + 6 * j) WeaponShapes.crescent(x.pen, x.at.add(0, 0.9 + 0.2 * j, 0), x.d, j == 0 ? x.s : x.s.scale(-1), 4, 1.3, 0.35, 0, j == 0 ? BONE : SINEW, fade(x.age - 5 - 6 * j, 12), 0, SpellMarks.in(x.age - 5 - 6 * j, 4), 20);
-            }
-            default -> { // molde sem nome: meia ossada humana que golpeia em cruz
-                Vec3 p = x.at.add(x.d.scale(0.9 + 0.8 * run));
-                for (int i = 0; i < 5; i++) for (int h = -1; h <= 1; h += 2) x.pen.tube(p.add(0, (0.85 + 0.16 * i) * rise, 0), p.add(x.s.scale(h * (0.36 - 0.03 * Math.abs(i - 2)))).add(x.d.scale(0.16)).add(0, (0.8 + 0.16 * i) * rise, 0), 0.045, 0.02, BONE, o, 0);
-                x.pen.tube(p, p.add(0, 1.6 * rise, 0), 0.06, 0.06, BONE, o, 0);
-                plate(x.pen, p.add(0, 1.85 * rise, 0), UP.scale(0.17), x.s.scale(0.14), o);
-                for (int h = -1; h <= 1; h += 2) { double k = SpellMarks.in(Math.max(0, x.age - 4), 4); Vec3 a = p.add(x.s.scale(0.38 * h)).add(0, 1.5 * rise, 0), e = a.add(x.s.scale(0.35 * h * (1 - k))).add(x.d.scale(0.3)).add(0, 0.3 * (1 - k), 0); arm(x.pen, a, e, e.add(x.d.scale(0.6)).add(x.s.scale(-0.8 * h * k)).add(0, -0.7 * k, 0), 0.05, x.age, o); }
-            }
+            case 3 -> { for (int j = 0; j < 2; j++) if (x.age > 5 + 6 * j) WeaponShapes.crescent(x.pen, x.at.add(0, 0.9 + 0.2 * j, 0), x.d, j == 0 ? x.s : x.s.scale(-1), 4, 1.3, 0.35, 0, j == 0 ? BONE : SINEW, fade(x.age - 5 - 6 * j, 12), 0, SpellMarks.in(x.age - 5 - 6 * j, 4), 20); } // Garça: dois ceifes
+            default -> { if (x.age > 8) for (int i = 0; i < 3; i++) WeaponShapes.crescent(x.pen, x.at.add(x.d.scale(1.6)).add(0, 0.8 + 0.22 * i, 0), x.d, x.s, 1.3, 1.0, 0.10, 0, i == 1 ? SINEW : BONE, SpellMarks.out(x.age - 8, 9), 0, SpellMarks.in(x.age - 8, 3), 14); }
         }
         if (x.age > x.life - 12) for (int i = 0; i < 6; i++) WeaponShapes.chip(x.pen, x.at.add(x.d.scale(1 + x.r(i) * 2)).add(0, 0.8, 0), 0.09, x.id + i, x.age - x.life + 12, i % 2 == 0 ? BONE : HORN, o);
     }
 
-    /** Uma casca de Nhar em pé, vazia: placas em volta de nada, com a garra armada. */
-    private static void husk(Fx x, Vec3 p, Vec3 d, double strike, float o) {
-        Vec3 s = SpellMarks.side(d);
-        for (int i = 0; i < 4; i++) { plate(x.pen, p.add(d.scale(0.2)).add(0, 0.55 + 0.34 * i, 0), UP.scale(0.16), s.scale(0.3 - 0.03 * Math.abs(i - 2)), o); plate(x.pen, p.subtract(d.scale(0.2)).add(0, 0.55 + 0.34 * i, 0), UP.scale(0.16), s.scale(0.26), o); }
-        for (int h = -1; h <= 1; h += 2) { x.pen.tube(p.add(s.scale(0.17 * h)), p.add(s.scale(0.15 * h)).add(0, 0.55, 0), 0.07, 0.09, HORN, o, 0); hook(x.pen, p.add(s.scale(0.2 * h)).add(0, 1.95, 0), s.scale(h).add(0, 1.1, 0).normalize(), 0.6, HORN, o); Vec3 a = p.add(s.scale(0.42 * h)).add(0, 1.55, 0), e = a.add(s.scale(0.4 * h)).add(0, 0.25, 0); arm(x.pen, a, e, e.add(d.scale(0.4 + 1.3 * strike)).add(s.scale(-0.5 * h * strike)).add(0, -0.5 * strike, 0), 0.07, x.age, o); }
-    }
-
+    /** Cortejo das Mudas: a ossatura e as cascas são peças; aqui, o chão que elas marcam e o fio que as liga ao dono. */
     private static void cortege(Fx x) {
-        if (x.phase >= 30) { float o = Mth.clamp((x.life - x.age) / 14, 0, 1); for (int i = 0; i < 9; i++) { Vec3 w = way(i * 0.7); plate(x.pen, x.at.add(w.scale(0.3 + 0.05 * x.age)).add(0, Math.max(0.05, 0.3 + 0.2 * i - 0.012 * x.age * x.age), 0), UP.scale(0.14).add(w.scale(0.02 * x.age)), SpellMarks.side(w).scale(0.18), o); } return; }
-        if (x.phase >= 20) { Vec3 d = x.to.subtract(x.at).multiply(1, 0, 1); husk(x, x.at.add(d.scale(0.35 * x.go(5))), d.lengthSqr() < 1e-4 ? x.d : d.normalize(), Math.sin(Math.PI * Mth.clamp(x.age / 12, 0, 1)), x.out > 0 ? Mth.clamp((x.life - x.age) / 6, 0, 1) : 0); return; }
-        if (x.phase >= 10) { husk(x, x.at, x.d, 0.08 + 0.05 * Math.sin(x.age * 0.15), x.hold * 0.9f); SpellMarks.ring(x.pen, x.at.add(0, 0.04, 0), 0.8, 0.07, Mth.clamp((x.life - x.age) / x.life, 0, 1), BONE, x.hold); fiber(x.pen, x.at.add(0, 1, 0), x.me.add(0, 1, 0), 0.10, x.age, x.hold * 0.35f); return; }
-        // a ossatura que carrega o cortejo: mais alta que o corpo, com o manto de fios
+        if (x.phase >= 30) { if (x.age > 11) for (int i = 0; i < 8; i++) WeaponShapes.chip(x.pen, x.at.add(0, 0.3, 0), 0.09, x.id + i, x.age - 11, i % 2 == 0 ? BONE : HORN, x.out); return; } // só racha quando bate no chão
+        if (x.phase >= 20) { // três sulcos no lugar em que a casca acerta
+            Vec3 w = facing(x.to.subtract(x.at));
+            if (x.age > 5) for (int i = 0; i < 3; i++) WeaponShapes.crescent(x.pen, x.to.add(0, 0.8 + 0.25 * i, 0).subtract(w.scale(0.7)), w, SpellMarks.side(w), 1.1, 0.9, 0.10, 0, i == 1 ? SINEW : BONE, SpellMarks.out(x.age - 5, 9), 0, SpellMarks.in(x.age - 5, 3), 14);
+            return;
+        }
+        if (x.phase >= 10) {
+            SpellMarks.ring(x.pen, x.at.add(0, 0.04, 0), 0.8, 0.07, Mth.clamp((x.life - x.age) / x.life, 0, 1), BONE, x.hold);
+            for (int i = 0; i < 5; i++) { Vec3 w = way(i * 1.257 + 0.4); x.pen.tube(x.at.add(w.scale(0.25)).add(0, 0.03, 0), x.at.add(w.scale(0.75 * x.go(6))).add(0, 0.03, 0), 0.03, 0.004, HORN, x.hold * 0.8f, 0); }
+            fiber(x.pen, x.at.add(0, 1, 0), x.me.add(0, 1, 0), 0.10, x.age, x.hold * 0.35f);
+            return;
+        }
         float g = SpellMarks.in(x.age, 12);
         SpellMarks.ring(x.pen, x.me.add(0, 0.05, 0), 1.2, 0.09, 1, HORN, x.hold);
         if (x.close) { for (int h = -1; h <= 1; h += 2) hook(x.pen, x.me.add(x.side.scale(0.95 * h)).add(x.mine.scale(0.4)).add(0, 0.65, 0), x.mine.add(x.side.scale(-0.3 * h)).add(0, 0.2, 0).normalize(), 0.8 * g, BONE, x.hold); return; }
-        Vec3 back = x.me.subtract(x.mine.scale(0.35));
-        for (int i = 0; i < 6; i++) { plate(x.pen, back.add(0, (0.8 + 0.3 * i) * g, 0), UP.scale(0.13), x.side.scale(0.16), x.hold); for (int h = -1; h <= 1; h += 2) { Vec3 was = back.add(0, (0.8 + 0.3 * i) * g, 0); for (int j = 1; j <= 5; j++) { double t = j / 5.0 * 1.5; Vec3 p = back.add(x.side.scale(h * Math.sin(t) * (0.75 + 0.05 * i))).add(x.mine.scale((1 - Math.cos(t)) * 0.75)).add(0, (0.8 + 0.3 * i) * g + 0.12 * Math.sin(t), 0); x.pen.tube(was, p, 0.05, 0.035, BONE, x.hold, 0); was = p; } } }
-        for (int h = -1; h <= 1; h += 2) { hook(x.pen, back.add(x.side.scale(0.18 * h)).add(0, 2.55 * g, 0), x.side.scale(0.8 * h).add(0, 1, 0).normalize(), 1.0, HORN, x.hold); hook(x.pen, back.add(x.side.scale(0.3 * h)).add(0, 2.35 * g, 0), x.side.scale(h).add(0, 0.35, 0).normalize(), 0.7, HORN, x.hold); }
-        for (int i = 0; i < 7; i++) { Vec3 a = back.add(x.side.scale(0.25 * (i - 3))).add(0, 2.1 * g, 0); fiber(x.pen, a, a.subtract(x.mine.scale(0.7 + 0.2 * Math.sin(x.age * 0.1 + i))).add(0, -1.8 * g, 0), 0.08, x.age, x.hold * 0.7f); }
+        if (x.age < 26) for (int i = 0; i < 10; i++) { // a entrada: o chão racha em leque e os fios sobem para vestir a ossatura
+            Vec3 w = way(i * 0.628);
+            x.pen.tube(x.me.add(0, 0.04, 0).add(w.scale(0.4)), x.me.add(0, 0.04, 0).add(w.scale(0.5 + 2.2 * SpellMarks.in(Math.max(0, x.age - 10), 5))), 0.06, 0.004, HORN, x.age > 10 ? SpellMarks.out(x.age - 10, 16) : 0, 0);
+            if (x.age < 12) fiber(x.pen, x.me.add(w.scale(2.0 * (1 - g) + 0.3)).add(0, 0.05, 0), x.me.add(w.scale(0.25)).add(0, 2.2 * g, 0), 0.10, x.age * 2 + i, x.hold);
+        }
     }
 
     // ------------------------------------------------------------------ Avesso

@@ -165,6 +165,9 @@ public final class RaceFeatures {
         }
     }
 
+    /** O corpo sendo desenhado agora é o do Epic Fight: a pilha da camada já está na articulação. */
+    public static boolean animated() { return Traits.animated; }
+
     /**
      * Traços do jogador, uma camada por articulação (0.10.3). O Epic Fight troca o corpo pelo dele e só repete as camadas de
      * classe que conhece: a anterior era anônima, passava por RenderLayer genérica e sumia em combate. Estas têm nome e são

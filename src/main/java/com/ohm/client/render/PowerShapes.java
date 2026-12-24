@@ -318,31 +318,25 @@ final class PowerShapes {
                 pen.tube(b[0], b[0].lerp(b[1], lit), 0.022, 0.012, HOT, o, 0.03);
                 for (int i = 0; i < 6; i++) if (i / 6.0 < lit) flame(pen, b[0].lerp(b[1], (i + 0.5) / 6), 0.24, (age * 1.3f + i * 3) % 9, f.id + i, o * 0.9f);
             }
-            case 1 -> {
-                for (int h = 0; h < 2; h++) {
+            case 1 -> { // de fora, as garras são peça (NharBody)
+                if (close) for (int h = 0; h < 2; h++) {
                     boolean left = h == 1;
                     Vec3 shoulder = at.add(0, 1.35, 0).add(s.scale(left ? -0.32 : 0.32));
                     Vec3[] hand = EpicFightPose.blade(p, left, pt, 0, 0.42);
                     if (hand == null) hand = new Vec3[] {shoulder.add(d.scale(0.45)).add(0, -0.4, 0), shoulder.add(d.scale(0.8)).add(0, -0.4, 0)};
-                    if (!close) fiber(pen, shoulder, hand[0], 0.085, age, o);
                     for (int i = -1; i <= 1; i++) hook(pen, hand[0].add(s.scale(i * 0.05)), hand[1].subtract(hand[0]).normalize().add(s.scale(i * 0.18)).normalize(), 0.34, BONE, o);
                 }
             }
-            case 2 -> {
-                if (close) return;
-                Vec3 w = s.scale(extra < 0 ? -1 : 1);
-                for (int i = 0; i < 3; i++) plate(pen, at.add(w.scale(0.42 + 0.04 * i)).add(0, 1.38 - 0.34 * i, 0), UP.scale(0.19).add(w.scale(0.05)), d.scale(0.24), o);
-            }
+            case 2 -> { }
             case 3 -> {
-                if (extra == 1) for (int h = 0; h < 2; h++) { // Predador: garras longas e espinhos nas costas
-                    Vec3[] hand = EpicFightPose.blade(p, h == 1, pt, 0, 0.5);
-                    if (hand != null) for (int i = -1; i <= 1; i++) hook(pen, hand[0].add(s.scale(i * 0.06)), hand[1].subtract(hand[0]).normalize().add(s.scale(i * 0.22)).normalize(), 0.55, BONE, o);
-                }
-                if (close) return;
-                if (extra == 1) for (int i = 0; i < 4; i++) hook(pen, at.subtract(d.scale(0.22)).add(0, 1.45 - 0.2 * i, 0), d.scale(-1).add(0, 0.7, 0).normalize(), 0.42 - 0.05 * i, HORN, o);
-                else if (extra == 2) { // Carapaça: ombros, costas e peito
-                    for (int h = -1; h <= 1; h += 2) { plate(pen, at.add(s.scale(h * 0.44)).add(0, 1.44, 0), s.scale(h * 0.17).add(0, 0.13, 0), d.scale(0.27), o); plate(pen, at.add(s.scale(h * 0.46)).add(0, 1.18, 0), UP.scale(0.17), d.scale(0.2), o); }
-                    for (int i = 0; i < 3; i++) { plate(pen, at.subtract(d.scale(0.27)).add(0, 1.35 - 0.26 * i, 0), UP.scale(0.15), s.scale(0.27 - 0.03 * i), o); plate(pen, at.add(d.scale(0.26)).add(0, 1.3 - 0.24 * i, 0), UP.scale(0.13), s.scale(0.22 - 0.03 * i), o); }
+                if (extra == 1) { // Predador em primeira pessoa: só as garras cabem na tela
+                    if (close) for (int h = 0; h < 2; h++) {
+                        Vec3[] hand = EpicFightPose.blade(p, h == 1, pt, 0, 0.5);
+                        if (hand != null) for (int i = -1; i <= 1; i++) hook(pen, hand[0].add(s.scale(i * 0.06)), hand[1].subtract(hand[0]).normalize().add(s.scale(i * 0.22)).normalize(), 0.55, BONE, o);
+                    }
+                    else if (age < 14) for (int i = 0; i < 6; i++) { double t = i * 1.05 + age * 0.2; Vec3 a = at.add(Math.cos(t) * 0.7, 0.2 + 0.25 * i, Math.sin(t) * 0.7); fiber(pen, a, at.subtract(d.scale(0.2)).add(0, 1.5 - 0.15 * i, 0), 0.08, age * 2, SpellMarks.out(age, 14)); }
+                } else if (extra == 2) { // Carapaça: o estalo de cada fileira que encosta
+                    if (!close && age < 14) for (int i = 0; i < 3; i++) if (age > 2 + 2 * i) for (int j = 0; j < 3; j++) WeaponShapes.chip(pen, at.add(d.scale(j == 1 ? 0.35 : -0.35)).add(0, 0.8 + 0.25 * i, 0), 0.05, f.id + i * 3 + j, age - 2 - 2 * i, j == 1 ? BONE : HORN, SpellMarks.out(age - 2 - 2 * i, 9));
                 } else for (int i = 0; i < 3; i++) { double t = age * 0.12 + i * 2.1; Vec3 a = at.add(Math.cos(t) * 0.45, 0.5 + 0.3 * i, Math.sin(t) * 0.45), b = at.add(Math.cos(t + 1.6) * 0.4, 0.75 + 0.3 * i, Math.sin(t + 1.6) * 0.4); fiber(pen, a, b, 0.05, age, o); }
             }
             default -> { // as placas saltam para fora e voltam

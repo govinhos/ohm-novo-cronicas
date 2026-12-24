@@ -6,6 +6,7 @@ O arquivo que manda é o `.bbmodel` de `arte/blockbench/`. O jogo recebe o que `
 |---|---|---|
 | `espada_viagem`, `espada_treino`, `lanca_patrulha` | Java Block/Item | `models/item/<item>.json` e a textura `_3d` |
 | `garca_foice` · `javali_sulco` | Modded Entity · Free | `client/render/bb/<Nome>Malha.java` (malha e movimentos) e a textura |
+| `nhar_formas` | Free | `client/render/bb/NharMalha.java`: braços, costelas, formas e casca de Nhar, com os movimentos |
 | `couro_estrada`, `cais`, `guarda`, `haldrik`, `arquivo`, `vigilia`, `cacador_sulco`, `sineiro_bellmoor`, `mergulhador_farol`, `errante_constelacao` | Free | `client/render/bb/<Nome>Malha.java` (uma malha por peça) e a textura |
 
 ## Mudar uma peça
@@ -22,6 +23,17 @@ O arquivo que manda é o `.bbmodel` de `arte/blockbench/`. O jogo recebe o que `
 | `bota_` | pés | bota, sola, cano, friso |
 
 `REF_manequim` mostra o rosto e nunca sai na exportação. O personagem olha para o norte (−z) e a direita dele é o x positivo.
+
+## Corpo de Nhar (0.10.8)
+Cada grupo de fora é uma peça presa a uma articulação; `client/render/NharBody` diz quando ela aparece.
+| Grupo | Onde se prende | Movimentos |
+|---|---|---|
+| `membros`, `costelas`, `predador`, `carapaca`, `fera`, `casco`, `cortejo` | coluna, com o pescoço em y 24 | `membros_nasce`, `_respira`, `_golpe_d/e`; `costelas_d/e` (lado que protege), `_apara_d/e`, `_fecha`; `predador_`, `carapaca_`, `ancestral_`, `cortejo_` `nasce` e `respira` |
+| `pr_braco`, `ca_braco` | ombro: o braço desce de y 24 até 19 | `garra_nasce`, `carapaca_nasce` |
+| `pr_ante`, `ca_ante` | cotovelo: o antebraço desce de y 24 até 18,5, a mão vem depois | os mesmos |
+| `casca` | de pé no mundo, chão em y 0 | `casca_nasce`, `_espera`, `_golpe`, `_cai` |
+
+Braço e antebraço têm só o lado direito; o jogo espelha. Mantenha a frente do antebraço livre para a arma. As ossadas do Vestígio usam a malha da criatura com a pele de `tools/bb/ossadas.py`.
 
 ## O que não pode mudar
 - **Nomes de grupos.** Na garça, `raiz`, `corpo`, `pescoco1` a `pescoco3` e `cabeca`; na armadura, `head`, `body`, `right_arm`… e o começo do nome de cada subgrupo (`capuz_`, `gibao_`, `calca_`, `bota_`); na lança, `ponta_ferro` e `ponta_madeira`.
