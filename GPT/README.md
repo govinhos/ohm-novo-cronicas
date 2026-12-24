@@ -1,5 +1,7 @@
 # OHM — Direção narrativa e artística
 
+**Após concluir a 0.10.8 · [031 — Movimento e habilidades · 0.10.9](09-DECISOES-APROVADAS/031/README.md)** · [Prompt](09-DECISOES-APROVADAS/031/Prompt-0.10.9.txt) · [Protótipo](09-DECISOES-APROVADAS/031/031-Movimento.html) · [Roadmap](09-DECISOES-APROVADAS/031/031-Roadmap.md)
+
 **Prioridade atual · [030 — OHM 0.10.8 · Combate e treino sem custo](09-DECISOES-APROVADAS/030/README.md)** · [Prompt](09-DECISOES-APROVADAS/030/Prompt-0.10.8.txt) · [Tudo livre](09-DECISOES-APROVADAS/030/Prompt-Tudo-Livre.txt) · [Guia de habilidades da 0.10.7](09-DECISOES-APROVADAS/030/Guia.md)
 
 **Após encerrar a 0.10.6 · [029 — Atlas, Arsenal e Quarta Via · 0.10.7](09-DECISOES-APROVADAS/029/README.md)** · [Prompt](09-DECISOES-APROVADAS/029/Prompt-0.10.7.txt) · [45 habilidades no celular](09-DECISOES-APROVADAS/029/Atlas-45.md)
