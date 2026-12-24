@@ -58,6 +58,8 @@ repositories {
 }
 
 dependencies {
+    // photon, ldlib2 e kilagraph (JARs simples), só para compilar os efeitos do cliente (0.10.9). Ficam fora do repositório.
+    compileOnly fileTree(dir: 'dependencias', include: '*.jar')
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'

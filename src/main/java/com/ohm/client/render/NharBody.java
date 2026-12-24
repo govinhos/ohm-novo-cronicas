@@ -85,13 +85,14 @@ public final class NharBody {
     private static final class Look {
         WeaponMarks.Fx arms, right, left, ribs, struck, beast, shell, claws, plates, ancient, cortege;
         float pt;
+        Entity who;
 
         static Look of(Entity e, float pt) {
             Look l = null;
             for (WeaponMarks.Fx f : WeaponMarks.alive()) {
                 boolean trail = f.kind == WeaponFx.TRAIL && (int) f.v[0] == NHAR && (int) f.v[3] == e.getId();
                 if (!trail && !(f.kind == WeaponFx.BODY && (int) f.v[1] == NHAR && (int) f.v[0] == e.getId())) continue;
-                if (l == null) { l = new Look(); l.pt = pt; }
+                if (l == null) { l = new Look(); l.pt = pt; l.who = e; }
                 if (trail) l.trail(f, (int) f.v[1], (int) f.v[2]);
                 else switch ((int) f.v[2]) {
                     case 1 -> l.claws = f;
@@ -135,7 +136,9 @@ public final class NharBody {
             float a = l.age(l.arms);
             ModelPart p = r.rest("membros");
             r.play(NharMalha.MEMBROS_NASCE, a).play(NharMalha.MEMBROS_RESPIRA, a, SpellMarks.in(Math.max(0, a - 8), 8)).play(NharMalha.MEMBROS_GOLPE_D, l.age(l.right)).play(NharMalha.MEMBROS_GOLPE_E, l.age(l.left));
-            show(p, end(l.arms, a), pose, vc, light, overlay);
+            float size = end(l.arms, a);
+            show(p, size, pose, vc, light, overlay);
+            if (a > 6 && size > 0.9f) { claw(l, p, 0, "d", pose); claw(l, p, 1, "e", pose); }
         }
         if (l.ribs != null) {
             float a = l.age(l.ribs);
@@ -165,6 +168,23 @@ public final class NharBody {
             r.play(NharMalha.CORTEJO_NASCE, a).play(NharMalha.CORTEJO_RESPIRA, a, SpellMarks.in(Math.max(0, a - 18), 10));
             show(p, end(l.cortege, a), pose, vc, light, overlay);
         }
+    }
+
+    /** Diz aos efeitos onde está a garra agora, para a energia seguir o membro de verdade. Desenho de inventário ou de sombra não conta. */
+    private static void claw(Look l, ModelPart piece, int part, String side, PoseStack pose) {
+        if (!com.ohm.client.vfx.Vfx.on() || l.who == null) return;
+        ModelPart arm = piece.getChild("mb_ombro_" + side), fore = arm.getChild("mb_ante_" + side), hand = fore.getChild("mb_garra_" + side);
+        pose.pushPose();
+        piece.translateAndRotate(pose);
+        arm.translateAndRotate(pose);
+        fore.translateAndRotate(pose);
+        Vector3f a = pose.last().pose().transformPosition(new Vector3f()), b;
+        hand.translateAndRotate(pose);
+        b = pose.last().pose().transformPosition(new Vector3f(0, 0.14f, -0.34f));
+        pose.popPose();
+        var cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        Vec3 elbow = cam.add(a.x, a.y, a.z), tip = cam.add(b.x, b.y, b.z);
+        if (tip.distanceToSqr(l.who.getPosition(l.pt).add(0, 1, 0)) < 16) com.ohm.client.vfx.Vfx.limb(l.who.getId(), part, elbow, tip);
     }
 
     /** @param fore antebraço (do cotovelo à garra); falso: do ombro ao cotovelo */

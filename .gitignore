@@ -1,5 +1,6 @@
 build/
 .gradle/
+dependencias/
 run/
 *.log
 __pycache__/

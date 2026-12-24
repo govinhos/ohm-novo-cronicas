@@ -6,6 +6,7 @@ import com.google.gson.JsonParser;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.ohm.OhmMod;
 import com.ohm.combat.Arms;
+import com.ohm.client.vfx.Vfx;
 import com.ohm.combat.WeaponFx;
 import com.ohm.compat.EpicFightPose;
 import net.minecraft.client.Minecraft;
@@ -49,6 +50,8 @@ public final class WeaponMarks {
         int cut, act, way, extra, aethr, until;
         WeaponLook look;
         boolean plain;
+        /** Cortes cuja fita já é do Photon: a malha antiga não os desenha. */
+        final java.util.Set<Integer> glow = new java.util.HashSet<>(), asked = new java.util.HashSet<>();
         final List<Sample> right = new ArrayList<>(), left = new ArrayList<>();
     }
 
@@ -57,6 +60,8 @@ public final class WeaponMarks {
         final WeaponLook look;
         final float[] v;
         int life, used;
+        /** A cena do Photon tomou o lugar da malha. */
+        boolean taken;
         Fx(int kind, int id, WeaponLook look, int way, float[] v, int now) { this.kind = kind; this.id = id; this.look = look; this.way = way; this.v = v; born = now; }
         Vec3 at(int i) { return new Vec3(v[i], v[i + 1], v[i + 2]); }
     }
@@ -75,7 +80,7 @@ public final class WeaponMarks {
     public static void receive(CompoundTag t) {
         int kind = t.getInt("k"), id = t.getInt("i"), a = t.getInt("a");
         int[] raw = t.getIntArray("v");
-        if (kind == WeaponFx.END) { list.removeIf(f -> f.id == id); return; }
+        if (kind == WeaponFx.END) { list.removeIf(f -> f.id == id); Vfx.end(id); return; }
         if (kind < 0 || kind > WeaponFx.LAST || raw.length < SIZE[kind]) return;
         float[] v = new float[raw.length];
         for (int i = 0; i < v.length; i++) v[i] = Float.intBitsToFloat(raw[i]);
@@ -95,6 +100,7 @@ public final class WeaponMarks {
         Fx f = new Fx(kind, id, WeaponLook.of(arm), t.getInt("w"), v, now);
         f.life = WeaponShapes.life(f);
         if (kind == WeaponFx.TRAIL && v[0] == 3 && v[1] == 18 && v[2] >= 30) list.removeIf(o -> o.kind == kind && o.v[0] == 3 && o.v[1] == 18 && o.v[2] >= 10 && o.v[2] < 30 && o.at(4).distanceToSqr(f.at(4)) < 0.01); // a casca que cai deixa de esperar
+        f.taken = Vfx.mark(new Vfx.Mark(kind, id, arm == null ? "" : arm.id(), f.look.kind().name(), f.look.great(), f.look.core(), f.look.edge(), f.look.dust(), f.way, PowerShapes.of(f), v));
         if (f.life > 0) list.add(f);
         Weight.felt(f);
     }
@@ -169,7 +175,7 @@ public final class WeaponMarks {
         List<Window> ws = windows(g.clip());
         if (ws.isEmpty()) return;
         Track k = tracks.computeIfAbsent(p.getId(), x -> new Track());
-        if (!g.clip().equals(k.clip) || g.to() < k.seen) k.cut += 8; // golpe novo: a fita dele não se liga à do anterior
+        if (!g.clip().equals(k.clip) || g.to() < k.seen) { k.cut += 8; if (k.asked.size() > 24) { k.asked.clear(); k.glow.clear(); } } // golpe novo: a fita dele não se liga à do anterior
         k.clip = g.clip();
         k.seen = g.to();
         k.look = WeaponLook.of(arm);
@@ -178,6 +184,9 @@ public final class WeaponMarks {
         if (g.to() - g.from() > 0.5f || g.to() == g.from()) return;
         for (int w = 0; w < ws.size(); w++) {
             Window win = ws.get(w);
+            float step = g.to() - g.from(), wait = (win.a - g.to()) / step;
+            if (wait <= 2 && g.to() < win.b && k.asked.add(k.cut + w) // a cena é pedida antes, para já estar no mundo quando a lâmina chegar
+                    && Vfx.cut(new Vfx.Cut(p.getId(), k.cut + w, win.left, k.look.kind().name(), k.look.great(), k.look.core(), k.look.edge(), k.look.dust(), k.act, k.way, k.aethr, (win.b - g.to()) / step, k.look.life()))) k.glow.add(k.cut + w);
             if (g.to() < win.a || g.from() > win.b) continue;
             int n = k.plain ? STEPS / 2 : STEPS;
             for (int i = 1; i <= n; i++) {
@@ -185,6 +194,7 @@ public final class WeaponMarks {
                 if (e < win.a || e > win.b) continue;
                 Vec3[] b = EpicFightPose.blade(p, win.left, pt, k.look.root(), k.look.tip());
                 if (b == null) return;
+                Vfx.sample(p.getId(), k.cut + w, win.left, b[0], b[1], Vfx.now() + pt - 1);
                 (win.left ? k.left : k.right).add(new Sample(b[0], b[1], now + pt - 1, (e - win.a) / Math.max(0.01f, win.b - win.a), k.cut + w));
             }
         }
@@ -212,7 +222,7 @@ public final class WeaponMarks {
             ribbon(pen, k, k.left, t, true);
         }
         boolean crowd = list.size() > CROWD; // muita gente lutando: primeiro caem os enfeites de longe; os sinais dos inimigos não passam por aqui
-        for (Fx f : list) if (!crowd || !fancy(f) || near(f, cam)) WeaponShapes.draw(pen, f, now - f.born + pt, pt);
+        for (Fx f : list) if (!f.taken && (!crowd || !fancy(f) || near(f, cam))) WeaponShapes.draw(pen, f, now - f.born + pt, pt);
         buf.endBatch(type);
         NharBody.world(list, pose, buf, pt); // peças inteiras, por cima das fitas
         pose.popPose();
@@ -236,7 +246,7 @@ public final class WeaponMarks {
         float life = l.life() * (art ? 1.5f : aid ? 0.75f : heavy ? 1.35f : 1);
         for (int i = 1; i < path.size(); i++) {
             Sample a = path.get(i - 1), b = path.get(i);
-            if (a.win != b.win || b.at - a.at > 1.2f) continue;
+            if (a.win != b.win || b.at - a.at > 1.2f || k.glow.contains(b.win)) continue;
             float age = t - b.at;
             if (age < -0.25f || age > life) continue;
             float fade = SpellMarks.out(Math.max(0, age), life), old = Mth.clamp(age / life, 0, 1), dim = l.raw() ? 0.6f : 1;

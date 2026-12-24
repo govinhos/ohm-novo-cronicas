@@ -37,6 +37,22 @@ final class PowerShapes {
         return b == 1 ? Matter.PLATE : Matter.CLAW;
     }
 
+    /** Matéria deste aviso, para a cena do Photon; −1 se não é de Manifestação. */
+    static int of(WeaponMarks.Fx f) {
+        return switch (f.kind) {
+            case WeaponFx.FORM -> matterOf(f).ordinal();
+            case WeaponFx.TRAIL, WeaponFx.THREAD -> matter((int) f.v[0], f.way).ordinal();
+            case WeaponFx.PACT -> 0;
+            default -> -1;
+        };
+    }
+
+    /** O Ciclo troca de estado a cada golpe: LIFT, PIN e BREAK. */
+    private static Matter matterOf(WeaponMarks.Fx f) {
+        if ((int) f.v[0] == 2 && f.way == 26) return switch ((int) f.v[10]) { case 4 -> Matter.VAPOR; case 3, 6 -> Matter.ICE; default -> Matter.WATER; };
+        return matter((int) f.v[0], f.way);
+    }
+
     static int life(WeaponMarks.Fx f) {
         return switch (f.kind) {
             case WeaponFx.FORM -> (int) f.v[11] + 6; // o desenho assenta depois do golpe
@@ -65,8 +81,7 @@ final class PowerShapes {
     private static void form(Telegraph.Pen pen, WeaponMarks.Fx f, float age) {
         Powers.Shape[] all = Powers.Shape.values();
         Powers.Shape s = all[Mth.clamp((int) f.v[1], 0, all.length - 1)];
-        Matter m = matter((int) f.v[0], f.way);
-        if ((int) f.v[0] == 2 && f.way == 26) m = switch ((int) f.v[10]) { case 4 -> Matter.VAPOR; case 3, 6 -> Matter.ICE; default -> Matter.WATER; }; // o Ciclo troca de estado a cada golpe: LIFT, PIN e BREAK
+        Matter m = matterOf(f);
         Vec3 c = f.at(2).add(0, 0.05, 0), d = f.at(5), side = SpellMarks.side(d);
         double a = f.v[8], b = f.v[9];
         float life = f.v[11] + 6;

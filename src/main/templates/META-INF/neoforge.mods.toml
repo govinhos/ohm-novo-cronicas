@@ -44,3 +44,18 @@ type = "optional"
 versionRange = "[0,)"
 ordering = "NONE"
 side = "BOTH"
+
+# Efeitos visuais em Photon 2 (0.10.9). Só no cliente; sem eles o OHM usa as próprias malhas.
+[[dependencies.${mod_id}]]
+modId = "ldlib2"
+type = "optional"
+versionRange = "[2.2.52,)"
+ordering = "AFTER"
+side = "CLIENT"
+
+[[dependencies.${mod_id}]]
+modId = "photon"
+type = "optional"
+versionRange = "[2.2.14,)"
+ordering = "AFTER"
+side = "CLIENT"
