@@ -31,6 +31,8 @@ public final class Arts {
     public static final int REPLY = 20, FINISH = 60, STEP = 20, KEEP = 120, MARK = 60;
     /** Distância (da borda do alvo) em que a lança rende: nem colado, nem fora do alcance. */
     public static final double IDEAL = 1.3, TIP = 2.0;
+    /** Talho limpo: vigor a menos no terceiro corte e quanto ele fere. */
+    public static final float TALHO_LESS = 6, TALHO_HURT = 1.35f;
 
     private static final class Open { int reply = -1, finish = -1, step = -1, keep = -1, last = -100000; }
     private static final Map<UUID, Open> open = new HashMap<>();
@@ -83,7 +85,7 @@ public final class Arts {
         if (f == Family.ESPADA) {
             Open w = o(sp);
             if (w.reply >= now(sp)) return 0;                                                        // Réplica
-            if (idx == 2 && w.finish >= now(sp) && Progress.has(sp, Node.ESPADA_TALHO)) return c - 6; // Talho limpo
+            if (idx == 2 && w.finish >= now(sp) && Progress.has(sp, Node.ESPADA_TALHO)) return c - TALHO_LESS; // Talho limpo
         }
         return c;
     }
@@ -171,7 +173,7 @@ public final class Arts {
             if (w.reply >= now(sp)) { w.reply = -1; event.setAmount(event.getAmount() + 2f); }
             if (w.finish >= now(sp) && Vigor.combo(sp) == 2 && Progress.has(sp, Node.ESPADA_TALHO)) {
                 w.finish = -1;
-                event.setAmount(event.getAmount() * 1.35f);
+                event.setAmount(event.getAmount() * TALHO_HURT);
                 if (e instanceof com.ohm.combat.Poised r) r.addPosture(10);
                 sp.serverLevel().sendParticles(ParticleTypes.SWEEP_ATTACK, e.getX(), e.getY() + e.getBbHeight() * 0.6, e.getZ(), 1, 0, 0, 0, 0);
             }

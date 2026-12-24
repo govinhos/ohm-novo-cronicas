@@ -102,7 +102,8 @@ public final class OhmSounds {
     /** 0.10.4 (doc 026): matéria das técnicas físicas, do arco e do Aethr com arma física. Todos sintetizados e provisórios. */
     private static final java.util.Map<String, DeferredHolder<SoundEvent, SoundEvent>> EXTRA = new java.util.HashMap<>();
     static {
-        for (String m : new String[] {"prensa", "latao_encaixe", "laje_arrasto", "anel_cobre", "arco_tensao", "arco_fenda", "aethr_eixo", "aethr_peso", "aethr_ancora", "aethr_retorno"}) EXTRA.put(m, reg(m));
+        for (String m : new String[] {"prensa", "latao_encaixe", "laje_arrasto", "anel_cobre", "arco_tensao", "arco_fenda", "aethr_eixo", "aethr_peso", "aethr_ancora", "aethr_retorno",
+                "aethr_corte", "aethr_poco", "orun_brasa", "orun_raiz", "orun_vapor", "orun_acende", "nhar_garra", "nhar_placa", "nhar_fibra", "nhar_muda"}) EXTRA.put(m, reg(m));
     }
     public static SoundEvent extra(String name) { return EXTRA.get(name).get(); }
 

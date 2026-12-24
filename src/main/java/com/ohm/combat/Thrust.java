@@ -33,7 +33,7 @@ public final class Thrust {
      * 0.10.1 (doc 024): o alcance é o da ponta que se vê, do olho ao ferro com o braço estendido (tools/anim/golpes.py). Até a
      * 0.10.0 eram 6,2 blocos, e a lança feria onde não chegava. Colado ao alvo, a haste passa do ponto e fere pouco.
      */
-    private static final double REACH = 3.6, CLOSE = 1.3, HALF = 0.6;
+    public static final double REACH = 3.6, CLOSE = 1.3, HALF = 0.6;
 
     private static final Map<UUID, Long> pending = new HashMap<>(), lastUse = new HashMap<>();
 

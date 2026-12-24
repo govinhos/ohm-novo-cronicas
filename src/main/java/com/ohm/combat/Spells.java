@@ -81,7 +81,7 @@ public final class Spells {
     /** Tick da mira em que o prisma se fixa, e quanto tempo há depois disso antes de o raio sair sozinho. */
     public static final int PRISM_FIX = 4, PRISM_AIM = 12;
     /** Grimório: folha e Entrelinhas. */
-    public static final double PAGE_REACH = 8, SEAL_REACH = 8, SEAL_RADIUS = 2;
+    public static final double PAGE_REACH = 8, SEAL_REACH = 8;
     public static final float PAGE = 4f, SEAL = 5f, SEAL_POSTURE = 34f;
     public static final int SEAL_ARM = 8, SEAL_LIFE = 100, SEAL_HOLD = 20, SEAL_AIM = 60;
     /** Foco: toque de sino e Abrigo. */
@@ -151,7 +151,7 @@ public final class Spells {
     }
 
     // Bifurcações da maestria (progress/Node): 1 é o ramo da esquerda, 2 o da direita.
-    private static double sealRadius(ServerPlayer sp) { return Arts.way(sp, Family.GRIMORIO) == 2 ? 2.8 : SEAL_RADIUS; }
+    private static double sealRadius(ServerPlayer sp) { return Numbers.SEAL[Arts.way(sp, Family.GRIMORIO)]; }
 
     /** A arma conjura (cajado, grimório ou foco)? */
     public static boolean wields(Arms.Profile p) { return p != null && p.art().energy() > 0; }
@@ -425,7 +425,7 @@ public final class Spells {
     private static void slow(ServerPlayer sp, boolean on) {
         var a = sp.getAttribute(Attributes.MOVEMENT_SPEED);
         if (a == null) return;
-        if (on) a.addOrUpdateTransientModifier(new AttributeModifier(AIMING, Arts.refined(sp, Family.CAJADO) && Arms.CAJADO.is(sp.getMainHandItem()) ? -0.25 : -0.55, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        if (on) a.addOrUpdateTransientModifier(new AttributeModifier(AIMING, Arts.refined(sp, Family.CAJADO) && Arms.CAJADO.is(sp.getMainHandItem()) ? Numbers.AIM_SLOW_FINE : Numbers.AIM_SLOW, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
         else a.removeModifier(AIMING);
     }
 
@@ -448,7 +448,7 @@ public final class Spells {
     /** O que sobra do alcance total depois do primeiro trecho. */
     private static double rest(ServerPlayer sp, Cast c) {
         // A Lente alonga só este trecho: o raio reto do toque continua do tamanho dele.
-        return (Arts.way(sp, Family.CAJADO) == 1 ? 4 : 0) + Math.max(1, prismLength(sp.getMainHandItem()) - c.prism.distanceTo(sp.getEyePosition())) + (Fittings.has(sp.getMainHandItem(), Fittings.Fit.LENTE) ? 2 : 0);
+        return (Arts.way(sp, Family.CAJADO) == 1 ? Numbers.PRISM_LONGER : 0) + Math.max(1, prismLength(sp.getMainHandItem()) - c.prism.distanceTo(sp.getEyePosition())) + (Fittings.has(sp.getMainHandItem(), Fittings.Fit.LENTE) ? 2 : 0);
     }
 
     /** Do prisma para o que está sob a mira agora. Sem virar o olhar, o raio segue reto. */
@@ -512,7 +512,7 @@ public final class Spells {
         sound(sp.serverLevel(), at, OhmSounds.spell("selo_escreve"), 1f, 1f);
         int arm = Arts.way(sp, Family.GRIMORIO) == 1 ? SEAL_ARM / 2 : SEAL_ARM;
         double wide = sealRadius(sp);
-        int life = arm + (Arts.refined(sp, Family.GRIMORIO) ? SEAL_LIFE + 60 : SEAL_LIFE), id = SpellFx.next();
+        int life = arm + (Arts.refined(sp, Family.GRIMORIO) ? SEAL_LIFE + Numbers.SEAL_LONGER : SEAL_LIFE), id = SpellFx.next();
         Vec3 way = heading(sp);
         SpellFx.send(sp.serverLevel(), at, SpellFx.END, SpellFx.preview(sp));
         SpellFx.send(sp.serverLevel(), at, SpellFx.SEAL, id, at, wide, arm, life);
@@ -591,11 +591,11 @@ public final class Spells {
     private static void shelter(ServerPlayer sp) {
         clear(sp, "abrigo");
         ItemStack held = sp.getMainHandItem();
-        int life = shelterTicks(held) + (Arts.refined(sp, Family.FOCO) ? 40 : 0), way = Arts.way(sp, Family.FOCO);
+        int life = shelterTicks(held) + (Arts.refined(sp, Family.FOCO) ? Numbers.SHELTER_LONGER : 0), way = Arts.way(sp, Family.FOCO);
         Vec3 at = sp.position().add(0, 0.06, 0);
         sound(sp.serverLevel(), at, SoundEvents.BELL_BLOCK, 1.2f, 0.7f);
         sound(sp.serverLevel(), at, SoundEvents.BELL_RESONATE, 0.7f, 1.2f);
-        double wide = shelterRadius(held) + (way == 1 ? 1.2 : 0);
+        double wide = shelterRadius(held) + Numbers.SHELTER_MORE[way];
         int id = WeaponFx.send(sp.serverLevel(), at, WeaponFx.DOME, Arms.of(held), way, at, wide, life, way == 2 ? 1 : 0);
         marks.add(new Shelter(sp, at, wide, life, way == 2, id) {
             @Override void gone() { WeaponFx.end(level, at, id); }

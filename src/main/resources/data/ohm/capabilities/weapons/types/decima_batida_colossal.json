@@ -26,7 +26,7 @@
   },
   "livingmotion_modifier": {
     "two_hand": {
-      "idle": "epicfight:biped/living/hold_greatsword",
+      "idle": "ohm:biped/skill/decima_batida_colossal_ombro",
       "kneel": "epicfight:biped/living/hold_greatsword",
       "sneak": "epicfight:biped/living/hold_greatsword",
       "swim": "epicfight:biped/living/hold_greatsword",

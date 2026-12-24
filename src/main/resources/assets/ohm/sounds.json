@@ -1648,5 +1648,85 @@
    }
   ],
   "subtitle": "ohm.som.aethr_retorno"
+ },
+ "aethr_corte": {
+  "sounds": [
+   {
+    "name": "ohm:aethr_corte"
+   }
+  ],
+  "subtitle": "ohm.som.aethr_corte"
+ },
+ "aethr_poco": {
+  "sounds": [
+   {
+    "name": "ohm:aethr_poco"
+   }
+  ],
+  "subtitle": "ohm.som.aethr_poco"
+ },
+ "orun_brasa": {
+  "sounds": [
+   {
+    "name": "ohm:orun_brasa"
+   }
+  ],
+  "subtitle": "ohm.som.orun_brasa"
+ },
+ "orun_acende": {
+  "sounds": [
+   {
+    "name": "ohm:orun_acende"
+   }
+  ],
+  "subtitle": "ohm.som.orun_acende"
+ },
+ "orun_raiz": {
+  "sounds": [
+   {
+    "name": "ohm:orun_raiz"
+   }
+  ],
+  "subtitle": "ohm.som.orun_raiz"
+ },
+ "orun_vapor": {
+  "sounds": [
+   {
+    "name": "ohm:orun_vapor"
+   }
+  ],
+  "subtitle": "ohm.som.orun_vapor"
+ },
+ "nhar_garra": {
+  "sounds": [
+   {
+    "name": "ohm:nhar_garra"
+   }
+  ],
+  "subtitle": "ohm.som.nhar_garra"
+ },
+ "nhar_fibra": {
+  "sounds": [
+   {
+    "name": "ohm:nhar_fibra"
+   }
+  ],
+  "subtitle": "ohm.som.nhar_fibra"
+ },
+ "nhar_placa": {
+  "sounds": [
+   {
+    "name": "ohm:nhar_placa"
+   }
+  ],
+  "subtitle": "ohm.som.nhar_placa"
+ },
+ "nhar_muda": {
+  "sounds": [
+   {
+    "name": "ohm:nhar_muda"
+   }
+  ],
+  "subtitle": "ohm.som.nhar_muda"
  }
 }

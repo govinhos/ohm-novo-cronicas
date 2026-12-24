@@ -5,6 +5,9 @@ Rodar: python3 tools/anim/arco.py          (grava os JSON e as máscaras em asse
 
 Tensionar, soltar e relaxar são poses do tronco para cima (camada composta do Epic Fight): as pernas continuam andando. O F é
 um gesto de corpo inteiro. Mudou o tick em que a flecha sai do F, mude Arms.ARCO (Aid.hit).
+
+0.10.5 (orientação 027): a mira vertical inclina arco, antebraços e corda. Cada clipe sai em sete alturas (FAIXAS, em graus para
+cima); combat/Bow escolhe a faixa pela mira e troca com `mira_<faixa>`, que já nasce com a corda puxada. Mudou FAIXAS, mude Bow.BANDS.
 """
 import json
 import sys
@@ -32,20 +35,37 @@ def alto(nome, c):
     G.GOLPES[f"{A}_{nome}"] = (c, cmd, None, [])
 
 
-c = Clip(BAIXO).key(0)
-c.key(0.10, laz=-30, lel=-6, lr=0.46, az=-6, el=-16, r=0.58, baz=-4, bel=78, yaw=-20, cyaw=-14)   # a mão acha a corda
-c.key(0.22, **CURTO)
-c.key(0.50, **dict(CURTO, yaw=-32, cyaw=-30, az=-21, laz=-66, lel=5, lr=0.29))
-c.key(0.70, **PLENO)
-for k in range(1, 11): c.key(0.70 + 0.45 * k, r=0.62 if k % 2 else 0.615, lr=0.28 if k % 2 else 0.274)  # respira na tensão plena
-alto("tensao", c)
+FAIXAS = (-60, -40, -20, 0, 20, 40, 60)
 
-c = Clip(dict(BAIXO, **PLENO)).key(0)
-c.key(0.04, laz=-104, lel=8, lr=0.36, az=-21, el=2, r=0.63, bel=80)      # a mão abre para trás e o arco cai um palmo
-c.key(0.14, laz=-112, lel=2, lr=0.42, el=0, bel=68, cyaw=-28)
-c.key(0.30, laz=-60, lel=-14, lr=0.42, az=10, el=-18, r=0.56, bel=66, yaw=-22, cyaw=-16)
-c.key(0.48, **dict(BAIXO))
-alto("solta", c)
+
+def sobe(pose, g):
+    """A mesma pose apontando g graus acima: o arco gira com a linha da flecha, a mão da corda desce o que o arco sobe e o peito acompanha."""
+    p = dict(pose, el=pose["el"] + g, bel=pose["bel"] + g, lel=pose["lel"] - g * 0.42, clean=pose.get("clean", 0) - g * 0.30)
+    if g > 0: p["lelbow"] = max(0.3, pose.get("lelbow", 0.6) - g / 120)  # mirando alto o cotovelo da corda baixa
+    if g < 0: p["r"] = pose["r"] - 0.03 * -g / 60                        # mirando o chão o braço encolhe para não raspar a perna
+    return p
+
+
+for i, g in enumerate(FAIXAS):
+    C, P = sobe(CURTO, g), sobe(PLENO, g)
+    c = Clip(BAIXO).key(0)
+    c.key(0.10, laz=-30, lel=-6, lr=0.46, az=-6, el=-16 + g * 0.3, r=0.58, baz=-4, bel=78 + g * 0.3, yaw=-20, cyaw=-14)   # a mão acha a corda
+    c.key(0.22, **C)
+    c.key(0.50, **dict(C, yaw=-32, cyaw=-30, az=-21, laz=-66, lel=5 - g * 0.42, lr=0.29))
+    c.key(0.70, **P)
+    for k in range(1, 11): c.key(0.70 + 0.45 * k, r=P["r"] if k % 2 else P["r"] - 0.005, lr=0.28 if k % 2 else 0.274)  # respira na tensão plena
+    alto(f"tensao_{i}", c)
+
+    c = Clip(dict(BAIXO, **P)).key(0)
+    for k in range(1, 11): c.key(0.45 * k, r=P["r"] - 0.005 if k % 2 else P["r"], lr=0.274 if k % 2 else 0.28)
+    alto(f"mira_{i}", c)
+
+    c = Clip(dict(BAIXO, **P)).key(0)
+    c.key(0.04, laz=-104, lel=8 - g * 0.42, lr=0.36, az=-21, el=2 + g, r=0.63, bel=80 + g)      # a mão abre para trás e o arco cai um palmo
+    c.key(0.14, laz=-112, lel=2 - g * 0.3, lr=0.42, el=g * 0.9, bel=68 + g * 0.8, cyaw=-28)
+    c.key(0.30, laz=-60, lel=-14, lr=0.42, az=10, el=-18 + g * 0.3, r=0.56, bel=66 + g * 0.2, yaw=-22, cyaw=-16, clean=0)
+    c.key(0.48, **dict(BAIXO))
+    alto(f"solta_{i}", c)
 
 c = Clip(dict(BAIXO, **CURTO)).key(0)
 c.key(0.12, laz=-30, lel=-4, lr=0.44, el=-14, bel=74).key(0.30, **dict(BAIXO))
@@ -65,6 +85,6 @@ if __name__ == "__main__":
     if "--medir" not in sys.argv:
         pasta = G.ASSETS / "animmodels/animations/biped/skill/data"
         pasta.mkdir(parents=True, exist_ok=True)
-        for n in ("tensao", "solta", "relaxa"):
+        for n in [f"{k}_{i}" for k in ("tensao", "mira", "solta") for i in range(len(FAIXAS))] + ["relaxa"]:
             (pasta / f"{A}_{n}.json").write_text(json.dumps({"layer": "COMPOSITE_LAYER", "priority": "HIGHEST", "masks": [{"livingmotion": "ALL", "type": "root_upper_joints"}]}, indent=2) + "\n", encoding="utf-8")
         (G.ASSETS / f"item_skins/{A}.json").unlink(missing_ok=True)  # sem fita: a luz é da flecha

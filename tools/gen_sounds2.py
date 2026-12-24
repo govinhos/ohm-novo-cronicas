@@ -576,6 +576,17 @@ ARMAS = {
     "aethr_peso": lambda: junta((thump(44, 0.55, 0.35, 0.10), 0), (modos(0.8, ((88, 0.40, 0.25), (132, 0.20, 0.20)), 0.01), 0.02)),
     "aethr_ancora": lambda: G.reverb(modos(0.7, ((587, 0.30, 0.20), (880, 0.18, 0.16), (1318, 0.08, 0.12)), 0.004), 0.3, 0.2),
     "aethr_retorno": lambda: G.reverb(np.sin(2 * np.pi * np.cumsum(587 * (1 + 0.5 * np.clip(t(0.42) / 0.25, 0, 1) ** 2)) / SR) * env(len(t(0.42)), 0.16, 0.18) * 0.5 + band(noise(0.42), 700, 4200) * env(len(t(0.42)), 0.20, 0.12) * 0.35, 0.3, 0.2),
+    # 0.10.5 (doc 027): cada Manifestação tem matéria própria. Aethr é vidro e massa, Orun é brasa, água e raiz, Nhar é fibra e placa
+    "aethr_corte": lambda: G.reverb(junta((ar_arma(0.30, 2200, 9500, 0.35, 0, ((2960, 0.12), (4410, 0.07))), 0), (crack(0.05, 3600, 10000) * 0.7, 0.05), (modos(0.40, ((1480, 0.22, 0.12), (2960, 0.18, 0.09), (4410, 0.09, 0.05)), 0.008), 0.06)), 0.25, 0.16),
+    "aethr_poco": lambda: G.reverb(junta((np.sin(2 * np.pi * np.cumsum(150 * np.exp(-t(0.6) * 3.2) + 38) / SR) * env(len(t(0.6)), 0.05, 0.25) * 0.7, 0), (band(noise(0.45), 90, 900)[::-1] * env(int(SR * 0.45), 0.30, 0.10)[: len(t(0.45))] * 0.4, 0), (modos(0.6, ((66, 0.35, 0.25), (99, 0.18, 0.2)), 0.01), 0.30)), 0.3, 0.18),
+    "orun_brasa": lambda: junta((band(noise(0.55), 180, 1500) * env(int(SR * 0.55), 0.08, 0.30)[: len(t(0.55))] * 0.55, 0), (graos(0.55, 24, 900, 5200, 0.45, 61)[: len(t(0.55))] * 0.6, 0), (modos(0.35, ((220, 0.22, 0.12), (330, 0.12, 0.10))), 0.04)),
+    "orun_acende": lambda: junta((thump(88, 0.30, 0.45, 0.25) * 0.8, 0), (band(noise(0.42), 260, 3400) * env(int(SR * 0.42), 0.02, 0.28)[: len(t(0.42))] * 0.6, 0.01), (graos(0.40, 20, 1200, 6500, 0.30, 63)[: len(t(0.40))] * 0.6, 0.03)),
+    "orun_raiz": lambda: junta((graos(0.60, 34, 220, 1700, 0.42, 65)[: len(t(0.60))] * 0.9, 0), (modos(0.55, ((131, 0.30, 0.14), (196, 0.20, 0.12), (262, 0.10, 0.09)), 0.02), 0.06), (band(noise(0.30), 1600, 5200) * env(int(SR * 0.30), 0.10, 0.12)[: len(t(0.30))] * 0.22, 0.16)),
+    "orun_vapor": lambda: G.reverb(junta((thump(58, 0.45, 0.4, 0.2) * 0.7, 0), (band(noise(0.95), 1100, 7200) * env(int(SR * 0.95), 0.05, 0.60)[: len(t(0.95))] * 0.55, 0.02), (modos(0.6, ((392, 0.10, 0.22), (588, 0.06, 0.18)), 0.01), 0.10)), 0.35, 0.18),
+    "nhar_garra": lambda: junta((ar_arma(0.24, 500, 3400, 0.45, 0.25), 0), (toque(0.26, 105, ((310, 0.26, 0.04), (470, 0.16, 0.03)), (0.7, 700, 3800), (8, 800, 3600, 0.10, 67)), 0.07)),
+    "nhar_fibra": lambda: junta((graos(0.36, 18, 180, 900, 0.30, 69)[: len(t(0.36))] * 0.8, 0), (np.sin(2 * np.pi * np.cumsum(70 + 160 * np.clip(t(0.34) / 0.30, 0, 1) ** 2) / SR) * env(len(t(0.34)), 0.18, 0.08) * 0.45, 0), (thump(120, 0.16, 0.5, 0.3) * 0.5, 0.28)),
+    "nhar_placa": lambda: junta(*[(toque(0.16, 150 - 18 * i, ((540 - 60 * i, 0.30, 0.03), (900 - 90 * i, 0.16, 0.02)), (0.6, 600, 3600)) * (0.7 + 0.1 * i), 0.055 * i) for i in range(4)]),
+    "nhar_muda": lambda: G.reverb(junta((graos(0.32, 26, 300, 2600, 0.26, 71)[: len(t(0.32))] * 0.9, 0), (crack(0.12, 400, 4200) * 0.9, 0.24), (thump(52, 0.50, 0.4, 0.25), 0.25), (modos(0.7, ((98, 0.26, 0.25), (147, 0.18, 0.2), (233, 0.08, 0.14)), 0.008), 0.27)), 0.25, 0.16),
     "laminas_cruzam": laminas_cruzam, "martelo_eco": martelo_eco, "lente_feixe": lente_feixe, "onda_volta": onda_volta,
 }
 

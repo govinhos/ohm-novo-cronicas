@@ -54,8 +54,23 @@ for arma, (curso, lista) in ARMAS.items():
 OMBRO = dict(z=0.72, yaw=10, cyaw=6, lean=-1, clean=0, tilt=2, az=30, el=-14, r=0.42, baz=172, bel=38, cut=90, laz=-34, lel=-62, lr=0.44, relbow=0.1, lbaz=0, lbel=20)
 c = Clip(OMBRO).key(0).key(1.2, z=0.715, el=-13, bel=37).key(2.4, z=0.72, el=-14, bel=38)
 c.thrust = True
-nome = "costela_acude_colossal_ombro"
-G.GOLPES[nome] = (c, f"(0.2#F,true#Z,ohm:biped/skill/{nome}#java.lang.String,{G.BIPEDE}#{G.PK}model.Armature)#{G.PK}animation.types.StaticAnimation", None, [])
+DESCANSO = {"costela_acude_colossal": c}
+
+# Décima Batida em descanso: a haste atravessada na nuca, apoiada nos dois ombros, uma mão de cada lado e a cabeça além do esquerdo
+CANGA = dict(z=0.71, yaw=6, cyaw=4, lean=3, clean=5, az=128, el=6, r=0.50, baz=-93, bel=3, cut=0, grip=1, off=0.86, relbow=0.55, lelbow=0.55)
+c = Clip(CANGA).key(0).key(1.4, z=0.703, bel=4.5, clean=6).key(2.8, z=0.71, bel=3, clean=5)
+c.shaft_range = (0.2, 1.0)
+DESCANSO["decima_batida_colossal"] = c
+
+# Lua de Cobre em descanso: a haste no ombro direito, o arco da lâmina atrás das costas, a mão esquerda solta
+LUA = dict(z=0.72, yaw=12, cyaw=8, lean=0, clean=0, tilt=2, az=34, el=-20, r=0.44, baz=168, bel=46, cut=-90, laz=-30, lel=-60, lr=0.45, relbow=0.1, lbaz=0, lbel=20)
+c = Clip(LUA).key(0).key(1.3, z=0.714, el=-19, bel=44).key(2.6, z=0.72, el=-20, bel=46)
+DESCANSO["lua_cobre_colossal"] = c
+
+for arma, c in DESCANSO.items():
+    c.thrust = True
+    nome = arma + "_ombro"
+    G.GOLPES[nome] = (c, f"(0.2#F,true#Z,ohm:biped/skill/{nome}#java.lang.String,{G.BIPEDE}#{G.PK}model.Armature)#{G.PK}animation.types.StaticAnimation", None, [])
 
 if __name__ == "__main__":
     G.main()
@@ -69,6 +84,6 @@ if __name__ == "__main__":
             novo, col = arma + "_colossal", {"number": 3, "size": meio, "center": [0.0, 0.0, z]}
             t = json.loads(json.dumps(ler(D / f"capabilities/weapons/types/{arma}.json")).replace(arma, novo))
             t["collider"] = col
-            if arma == "costela_acude": t["livingmotion_modifier"]["two_hand"]["idle"] = "ohm:biped/skill/costela_acude_colossal_ombro"
+            t["livingmotion_modifier"]["two_hand"]["idle"] = f"ohm:biped/skill/{novo}_ombro"
             grava(D / f"capabilities/weapons/types/{novo}.json", t)
             grava(D / f"capabilities/weapons/{novo}.json", {**ler(D / f"capabilities/weapons/{arma}.json"), "type": "ohm:" + novo, "collider": col})

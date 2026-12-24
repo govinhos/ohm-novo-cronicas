@@ -27,7 +27,7 @@
   },
   "livingmotion_modifier": {
     "two_hand": {
-      "idle": "epicfight:biped/living/hold_spear",
+      "idle": "ohm:biped/skill/lua_cobre_colossal_ombro",
       "walk": "epicfight:biped/living/walk_spear",
       "chase": "epicfight:biped/living/walk_spear",
       "run": "epicfight:biped/living/run_spear",

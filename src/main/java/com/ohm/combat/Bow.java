@@ -57,15 +57,31 @@ public final class Bow {
     private static final int DRAW_MARK = -200_000_000, KNEE_MARK = -210_000_000;
     private static final net.minecraft.resources.ResourceLocation SLOW = OhmMod.id("arco_tensao");
 
+    /** Alturas dos clipes da mira, em graus para cima (tools/anim/arco.py, FAIXAS): arco, antebraços e corda inclinam com o tiro. */
+    private static final int[] BANDS = {-60, -40, -20, 0, 20, 40, 60};
+
+    /** Faixa da mira de agora; fica na que está enquanto o desvio não passar bem do meio do caminho, para não tremer na divisa. */
+    private static int band(ServerPlayer sp, int was) {
+        float up = -sp.getXRot();
+        if (was >= 0 && Math.abs(up - BANDS[was]) < 14) return was;
+        int best = 0;
+        for (int i = 1; i < BANDS.length; i++) if (Math.abs(up - BANDS[i]) < Math.abs(up - BANDS[best])) best = i;
+        return best;
+    }
+
+    private static void body(ServerPlayer sp, String clip, int band) { EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/arco_mata_" + clip + "_" + band); }
+
     private static final class Draw {
         final int start;
+        /** Faixa do corpo e o tick da última troca. */
+        int band, turned;
         final ResourceKey<Level> dim;
         final int way;
         boolean loose;
         /** Desvio de Eixo pedido durante a tensão: a direção do primeiro trecho. */
         Vec3 knee, last;
         int still;
-        Draw(ServerPlayer sp) { start = now(sp); dim = sp.level().dimension(); way = Arts.way(sp, Family.ARCO); last = sp.position(); }
+        Draw(ServerPlayer sp) { start = now(sp); dim = sp.level().dimension(); way = Arts.way(sp, Family.ARCO); last = sp.position(); band = band(sp, -1); }
     }
 
     private static final class Arrow {
@@ -124,7 +140,7 @@ public final class Bow {
         d = new Draw(sp);
         draws.put(sp.getUUID(), d);
         slow(sp, d.way == 1 ? -0.05 : -0.2);
-        EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/arco_mata_tensao");
+        body(sp, "tensao", d.band);
         sound(sp.serverLevel(), sp.position(), OhmSounds.extra("arco_tensao"), 0.8f, 1f);
     }
 
@@ -162,7 +178,11 @@ public final class Bow {
         d.last = sp.position();
         double k = tension(sp, d);
         if (t == FULL && k >= 1) sound(sp.serverLevel(), sp.position(), OhmSounds.extra("arco_tensao"), 0.45f, 1.7f); // a pena vibra
-        if (t == 8) slow(sp, d.way == 1 ? -0.3 : -0.45);
+        if (t == 8) slow(sp, Numbers.DRAW_SLOW[d.way]);
+        if (t >= 6 && t - d.turned >= 3) { // a mira subiu ou desceu: o corpo troca de altura com a corda já puxada
+            int b = band(sp, d.band);
+            if (b != d.band) { d.band = b; d.turned = t; body(sp, "mira", b); }
+        }
         if (t % 2 == 0) draw(sp, k, crack, d.way);
         if (d.knee != null && t % 3 == 0) preview(sp, d);
         if (d.loose && t >= QUICK) fire(sp, d, k, crack);
@@ -209,10 +229,10 @@ public final class Bow {
             PacketDistributor.sendToPlayer(sp, new Payloads.Cine("espera:" + Arms.ARCO.costs().cool()));
         }
         boolean firm = d.way == 2 && k >= 1 && sp.onGround() && d.still >= 3; // Prego de freixo: tensão plena e pés firmes
-        double posture = mix(POSTURE, k) * (d.way == 1 ? 0.7 : firm ? 1.7 : 1);
-        readyAt.put(sp.getUUID(), now(sp) + (int) Math.round(7 + 5 * k) + (firm ? 10 : 0));
+        double posture = mix(POSTURE, k) * (d.way == 2 && !firm ? 1 : Numbers.SHOT_POSTURE[d.way]);
+        readyAt.put(sp.getUUID(), now(sp) + (int) Math.round(7 + 5 * k) + (firm ? Numbers.NAIL_REST : 0));
         if (firm) slowFor(sp, 14);
-        EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/arco_mata_solta");
+        body(sp, "solta", band(sp, d.band));
         launch(sp, k, mix(DAMAGE, k), posture, crack, false, d.knee);
     }
 

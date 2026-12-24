@@ -85,12 +85,15 @@ public final class Gestures {
             "costela_acude_colossal", new Move("costela_acude_colossal_g", 12, 22, 0xDCD0B2),
             "lua_cobre_colossal", new Move("lua_cobre_colossal_g", 8, 25, 0xC08468));
 
+    /** Contato e volta do corpo da técnica, em ticks: a barra de tempo do diagrama lê daqui. */
+    public static int[] times(Arms.Profile arm) { Move m = move(arm); return new int[] {m.hit, m.free}; }
+
     private static Move move(Arms.Profile arm) { Move m = COLOSSI.get(arm.id()); return m != null ? m : MOVES.get(arm.art()); }
 
     /** Luz de guarda: último tick em que a lâmina apara, com e sem Energia, e o tick do contato da resposta. */
     private static final int GUARD = 6, LIGHT = 54, ANSWER = 5, ANSWER_END = 10;
     /** Eco da batida e volta da onda, contados do contato. */
-    private static final int ECHO = 10, RETURN = 8, SWEEP = 4;
+    private static final int ECHO = Numbers.ECHO, SWEEP = 4;
 
     private static final class Run {
         final Arms.Profile arm;
@@ -127,13 +130,13 @@ public final class Gestures {
         Vec3 right() { return new Vec3(-dir.z, 0, dir.x); }
         boolean guard() { return arm.art() == Arms.Art.LUZ_DE_GUARDA; }
         /** Impacto concentrado cobra na volta do corpo. */
-        int free() { return move.free + (arm.art() == Arms.Art.REVERBERACAO && way == 2 ? 8 : 0); }
+        int free() { return move.free + (arm.art() == Arms.Art.REVERBERACAO && way == 2 ? Numbers.SLAM_REST : 0); }
         int last() { return answer >= 0 ? answer + ANSWER_END : guard() && power ? LIGHT : free(); }
-        double shore() { return way == 1 ? 4.4 : SHORE; }
-        int back() { return way == 2 ? 5 : RETURN; }
-        double band() { return way == 1 ? 4.6 : way == 2 ? 7.5 : BAND; }
-        double side() { return way == 1 ? 2.4 : way == 2 ? 1.3 : SIDE; }
-        double sweep() { return (way == 1 ? 4 : way == 2 ? 2.6 : 3.2) + (arm.colossal() ? 0.5 : 0); }
+        double shore() { return Numbers.SHORE[way]; }
+        int back() { return Numbers.SHORE_BACK[way]; }
+        double band() { return Numbers.BAND[way]; }
+        double side() { return Numbers.BAND_SIDE[way]; }
+        double sweep() { return Numbers.RING[way] + (arm.colossal() ? 0.5 : 0); }
         /** O corpo ainda é do gesto (a luz com Energia dura mais que ele). */
         boolean holds(int t) { return answer >= 0 ? t <= answer + ANSWER_END : t <= free(); }
     }
@@ -312,15 +315,15 @@ public final class Gestures {
      */
     private static void slam(ServerPlayer sp, ServerLevel lvl, Run r) {
         Vec3 from = sp.position().add(0, 0.6, 0), at = ground(lvl, stop(sp, lvl, from, from.add(r.dir.scale(r.arm.colossal() ? 2.2 : 1.7)))); // onde a cabeça caiu, nunca além da parede
-        double base = r.way == 1 ? 3.4 : r.way == 2 ? 1.6 : 2.4;
-        quake(sp, lvl, r, at, r.way == 2 ? 1.6 : 2.4, r.way == 2 ? 11.4f : 9.1f, r.way == 2 ? 35 : 28, false);
-        show(lvl, at, WeaponFx.SLAM, r, at, r.way == 2 ? 1.6 : 2.4, base, ECHO);
+        double base = Numbers.ECHO_WIDE[r.way], head = Numbers.SLAM[r.way];
+        quake(sp, lvl, r, at, head, Numbers.SLAM_HURT[r.way], r.way == 2 ? 35 : 28, false);
+        show(lvl, at, WeaponFx.SLAM, r, at, head, base, ECHO);
         if (r.way == 2) Vigor.expose(sp, r.free() - r.move.hit);
         for (int n = 1; n <= (r.power ? 2 : 1); n++) {
             double wide = n == 1 ? base : base + 1;
             int due = n * ECHO;
             if (n > 1) later(sp, due - ECHO, (p, l) -> show(l, at, WeaponFx.SLAM, r, at, 0.6, wide, ECHO)); // o anel anda para dentro: diz onde e quando
-            later(sp, due, (p, l) -> quake(p, l, r, at, wide, r.way == 1 ? 3.7f : 4.9f, r.way == 1 ? 10 : 14, true));
+            later(sp, due, (p, l) -> quake(p, l, r, at, wide, Numbers.ECHO_HURT[r.way], r.way == 1 ? 10 : 14, true));
         }
     }
 
@@ -384,10 +387,10 @@ public final class Gestures {
     }
 
     // ------------------------------------------------------------------ Horizonte Partido
-    private static final double SHORE = 3.6, HALF = 1.25;
+    private static final double HALF = Numbers.SHORE_HALF;
 
     /**
-     * O arco sai com o corpo avançando. {@link #RETURN} ticks depois só a lâmina de luz volta, pelo mesmo arco, no lugar em que
+     * O arco sai com o corpo avançando. {@link Numbers#SHORE_BACK} ticks depois só a lâmina de luz volta, pelo mesmo arco, no lugar em que
      * ele foi desenhado: não segue o jogador nem o alvo. Com Energia ela volta ao ponto de partida ({@link #back}).
      */
     private static void shore(ServerPlayer sp, ServerLevel lvl, Run r) {
@@ -407,7 +410,7 @@ public final class Gestures {
             later(sp, r.back() + k, (p, l) -> {
                 for (LivingEntity e : near(p, r.at, r.shore() + 1)) if (inArc(e, r, a - 0.12, b + 0.12) && !hit.contains(e.getId()) && seen(l, at, e)) {
                     hit.add(e.getId());
-                    wound(p, r, e, r.way == 1 ? 4f : 5f, r.fine && r.struck.contains(e.getId()) ? 22 : 12, r.right().scale(-1), 0.2);
+                    wound(p, r, e, Numbers.SHORE_HURT[r.way], Numbers.SHORE_POSTURE[r.fine && r.struck.contains(e.getId()) ? 1 : 0], r.right().scale(-1), 0.2);
                 }
             });
         }
@@ -509,8 +512,6 @@ public final class Gestures {
         });
     }
 
-    private static final double BAND = 5.5, SIDE = 1.7;
-
     private static List<LivingEntity> inBand(ServerPlayer sp, Run r, Vec3 a) {
         List<LivingEntity> l = near(sp, a.add(r.dir.scale(r.band() / 2)), r.band());
         l.removeIf(e -> {
@@ -530,13 +531,13 @@ public final class Gestures {
     /** A foice gira pela borda do grupo e recolhe os leves; o centro é fraco e a volta acaba com a ponta baixa. Com Energia o anel fica: dentro dele o golpe comum em preparo se cala. */
     private static void ring(ServerPlayer sp, ServerLevel lvl, Run r, int step) {
         Vec3 c = sp.position();
-        if (step == 0) show(lvl, c, WeaponFx.RING, r, sp.getId(), r.dir, r.sweep(), r.way == 2 ? 0 : 1.7);
+        if (step == 0) show(lvl, c, WeaponFx.RING, r, sp.getId(), r.dir, r.sweep(), r.way == 2 ? 0 : Numbers.RING_CORE);
         if (step == 0) sound(lvl, c, OhmSounds.swing(r.arm.preset()), 1f, 0.85f);
         for (LivingEntity e : near(sp, c, r.sweep() + 1)) {
             Vec3 to = flat(e.position().subtract(c));
             if (to.length() - e.getBbWidth() / 2 > r.sweep() || Math.abs(e.getY() - c.y) > 2 || !sp.hasLineOfSight(e) || !once(r, e)) continue;
-            boolean edge = r.way == 2 || to.length() > 1.7; // quem está colado ao cabo mal sente
-            wound(sp, r, e, edge ? r.way == 1 ? 5.5f : 7f : 3f, edge ? 18 : 6, to.scale(-1), edge ? 0.25 + 0.16 * to.length() : 0); // a resistência do chefe anula o puxão
+            boolean edge = r.way == 2 || to.length() > Numbers.RING_CORE; // quem está colado ao cabo mal sente
+            wound(sp, r, e, (edge ? Numbers.RING_HURT : Numbers.RING_NEAR)[r.way], edge ? 18 : 6, to.scale(-1), edge ? 0.25 + 0.16 * to.length() : 0); // a resistência do chefe anula o puxão
             if (r.fine && r.struck.size() <= 3) { Vigor.restore(sp, 2); WeaponFx.node(sp, e.getBoundingBox().getCenter()); }
         }
         if (step == 5) sound(lvl, c, OhmSounds.extra("anel_cobre"), 0.7f, 1f); // a foice parou, o anel ainda não
@@ -566,8 +567,8 @@ public final class Gestures {
         for (LivingEntity e : near(sp, sp.position(), 4.4)) {
             Vec3 to = flat(e.position().subtract(sp.position()));
             double gap = to.length() - e.getBbWidth() / 2;
-            if (gap > (r.way == 1 ? 2.6 : 1.9) || Math.abs(e.getY() - sp.getY()) > 2 || gap > 0.5 && to.normalize().dot(r.dir) < 0.6 || !sp.hasLineOfSight(e)) continue;
-            wound(sp, r, e, 5f, r.chained ? r.way == 1 ? 36 : r.way == 2 ? 58 : 45 : r.way == 1 ? 16 : r.way == 2 ? 12 : 20, r.dir, 0.3);
+            if (gap > Numbers.PRESS[r.way] || Math.abs(e.getY() - sp.getY()) > 2 || gap > 0.5 && to.normalize().dot(r.dir) < 0.6 || !sp.hasLineOfSight(e)) continue;
+            wound(sp, r, e, 5f, (r.chained ? Numbers.PRESS_SHUT : Numbers.PRESS_LOOSE)[r.way], r.dir, 0.3);
             if (once(r, e) && r.fine && r.chained && r.struck.size() == 1) { Vigor.restore(sp, 6); WeaponFx.node(sp, at); }
             if (!r.power) continue;
             for (int k = 3; k <= 12; k += 3) later(sp, k, (p, l) -> { if (e.isAlive()) put(l, r.move.dust(1f), e.getBoundingBox().getCenter(), 5, 0.3); });
