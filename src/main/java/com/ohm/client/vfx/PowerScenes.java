@@ -9,8 +9,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * As Manifestações em Photon. {@link Stuff} diz de que é feita a energia; as formas da tabela ({@link Powers.Shape}) dizem onde ela está, com
- * as medidas do servidor. As ações que mais identificam cada via têm cena própria. Tudo se soma ao corpo que as malhas do OHM já dão a cada
- * habilidade: osso, raiz, placa e cristal continuam peças inteiras.
+ * as medidas do servidor. As ações que mais identificam cada via têm cena própria. Peças inteiras das malhas do OHM (osso, raiz, placa,
+ * cristal, pedra) continuam e a cena se soma a elas; onde a malha só repetia a mesma energia em faixas chapadas, a cena toma o lugar dela.
  */
 final class PowerScenes {
     /**
@@ -39,19 +39,25 @@ final class PowerScenes {
 
     private PowerScenes() {}
 
-    /** Nunca troca a malha: soma. */
-    static void mark(Vfx.Mark m, int matter) {
-        switch (m.kind()) {
-            case WeaponFx.FORM -> form(m, matter);
-            case WeaponFx.TRAIL -> trail(m);
-            case WeaponFx.WEIGHT -> weight(m);
-            case WeaponFx.AXIS -> axis(m);
-            case WeaponFx.RETURN -> back(m);
-            case WeaponFx.THREAD -> thread(m, matter);
-            case WeaponFx.PACT -> pact(m);
-            default -> { }
-        }
+    /** Matérias sem corpo sólido: a malha antiga delas era a mesma energia desenhada duas vezes. */
+    private static boolean airy(int matter) { return switch (matter) { case RIFT, FIRE, VAPOR, WATER, WIND, THERMAL, SAND, INK -> true; default -> false; }; }
+
+    /** Verdadeiro quando a cena diz tudo o que a malha antiga dizia. */
+    static boolean mark(Vfx.Mark m, int matter) {
+        return switch (m.kind()) {
+            case WeaponFx.FORM -> { form(m, matter); yield airy(matter); }
+            case WeaponFx.TRAIL -> { trail(m); yield alone(m.n(0), m.n(1)); }
+            case WeaponFx.WEIGHT -> { weight(m); yield true; }
+            case WeaponFx.AXIS -> { axis(m); yield true; }
+            case WeaponFx.RETURN -> { back(m); yield true; }
+            case WeaponFx.THREAD -> { thread(m, matter); yield airy(matter); }
+            case WeaponFx.PACT -> { pact(m); yield false; }
+            default -> false;
+        };
     }
+
+    /** Técnicas cuja cena própria substitui a malha: Aethr 15 a 18; em Orun, fogo, água, vento, vapor, térmica e areia. */
+    private static boolean alone(int power, int k) { return power == 1 && k >= 15 && k <= 18 || power == 2 && (k == 16 || k == 17 || k == 19 || k == 20 || k == 24 || k == 25); }
 
     // ------------------------------------------------------------------ golpes da tabela
     private static void form(Vfx.Mark m, int matter) {
@@ -151,12 +157,19 @@ final class PowerScenes {
                     .jet(Stage.motes(IVORY, VIOLET, 8).ring(0.8).speed(0, 0.1f).life(20, 36).over(Math.min(60, life * 0.6f)).swirl(-0.8f).from(hip)).play();
             return;
         }
-        Vec3 at = e.position();
-        Stage.at(at).id(m.id()) // tudo que estava leve cai junto
-                .sheet("dobra", Mode.WARP, 0xFFFFFF, 10, 0.4f, 32, 4, 3, 0, Geo.dome(Vec3.ZERO, 2.2, 0.4, 4, 0.02, 1.4))
-                .sheet("onda", Mode.GLOW, IVORY, 11, 0.3f, 40, 2, 4, 2, Geo.ring(0.08, 0.3, 2, 0.35, 5, 0.1))
-                .sheet("dobra", Mode.VOID, NIGHT, 14, 0.4f, 36, 3, 3, 2, Geo.ring(0.06, 0.2, 1.8, 0.9, 5, 0))
-                .jet(Stage.chunks(at, 8).ring(0.9).speed(1, 3).delay(2)).jet(Stage.smoke(Soil.dust(at), STONE, 8).ring(0.8).delay(2).speed(1.5f, 3)).light(VIOLET, 5, 5, 5).play();
+        // a massa volta: o que flutuava é puxado para dentro, desce numa coluna e só então o chão responde
+        Vec3 at = e.position(), hip = new Vec3(0, 1, 0);
+        Stage c = Stage.at(at).id(m.id())
+                .sheet("dobra", Mode.WARP, 0xFFFFFF, 9, 0.5f, 32, 5, 3, 0, Geo.dome(hip, 3, 0.4, 4, -1.4, 1.45))
+                .sheet("pressao", Mode.VEIL, VIOLET, 7, 0.4f, 34, 4, 3, 0, Geo.dome(hip, 2.6, 0.35, 4, -0.9, 1.3))
+                .sheet("pressao", Mode.VOID, NIGHT, 11, 0.5f, 34, 5, 3, 2, Geo.fall(1.5, 0.75, 4.6, 3, 0.8))
+                .sheet("corte_luz", Mode.GLOW, IVORY, 8, 0.4f, 30, 4, 4, 2, Geo.fall(0.9, 0.5, 4.2, 3, -1.6))
+                .sheet("coroa", Mode.GLOW, VIOLET, 11, 0.35f, 44, 3, 4, 4, Geo.ring(0.05, 0.3, 2, 0.6, 4, 0.7))
+                .sheet("onda", Mode.GLOW, IVORY, 11, 0.3f, 44, 2, 4, 4, Geo.ring(0.08, 0.3, 2, 0.35, 5, 0.1))
+                .sheet("rachadura", Mode.VOID, 0x120C22, 24, 0.7f, 2, 2, 1, 4, Geo.ground(new Vec3(0, 0.07, 0), new Vec3(0, 0, 1), 2, 2))
+                .sheet("dobra", Mode.WARP, 0xFFFFFF, 9, 0.4f, 36, 4, 3, 4, Geo.dome(Vec3.ZERO, 0.3, 2.6, 5, 0.02, 1.4));
+        for (int i = 0; i < 3; i++) c.sheet("tendao", Mode.GLOW, i == 1 ? IVORY : VIOLET, 7, 0.4f, 22, 2, 1, 0, Geo.helix(new Vec3(0, 0.2, 0), 2.3, 0.3, 1.2, 0.6, 0.25, 4, i * 2.1)); // os fios que o chamam
+        c.jet(new Stage.Jet("lasca", Mode.BODY, STONE, 0x6E6358, 20).ring(2.2).from(hip).speed(-9, -6).drag(0).life(4, 6).size(0.07f, 0.16f).spin(300)).jet(Stage.chunks(at, 14).ring(0.9).speed(1.5f, 4).delay(4)).jet(Stage.smoke(Soil.dust(at), STONE, 10).ring(0.9).delay(4).speed(1.5f, 3.5f)).light(VIOLET, 7, 6, 7).play();
     }
 
     /** Eixo Desviado: a trajetória dobra num ponto do ar. */
@@ -315,13 +328,25 @@ final class PowerScenes {
     private static void ice(Stage c, Vfx.Mark m, int phase, Vec3 at, Vec3 d, Vec3 s, double far, double half, float life) {
         Vec3 y = new Vec3(0, 0.07, 0);
         if (phase == 1) {
-            if (m.style().equals("PEDRA")) { // a pista parte do contato para as duas pontas
+            // a fratura anda: cada trecho racha, acende e salta um pouco depois do anterior, a partir de onde a arma bateu
+            boolean both = m.style().equals("PEDRA");
+            int parts = (int) Math.max(3, Math.min(7, far / 0.9));
+            double each = far / parts;
+            for (int i = 0; i < parts; i++) {
+                double z = (i + 0.5) * each;
+                float wait = (float) ((both ? Math.abs(z - far / 2) : m.style().equals("COBRE") ? far - z : z) * 1.1);
+                Vec3 p = d.scale(z).add(s.scale((i % 2 == 0 ? 0.14 : -0.14) * half));
+                double lean = i % 2 == 0 ? 0.45 : -0.45;
+                c.sheet("rachadura", Mode.GLOW, 0xE8FBF6, 10, 0.4f, 2, 2, 1, wait, Geo.ground(y.add(p), d, Math.max(half, each * 0.7), 2));
+                c.sheet("gelo", i % 2 == 0 ? Mode.GLOW : Mode.BODY, i % 2 == 0 ? 0xCFE9E0 : 0x9CC8BC, 13, 0.45f, 10, 4, 1, wait + 1, Geo.blade(y.add(p).subtract(s.scale(lean * 0.5)), Geo.UP.add(s.scale(lean)).normalize(), d, 0.9 + 0.5 * Geo.rnd(m.id(), i), each * 0.95, 3)); // a placa se ergue
+                if (i % 2 == 0) c.jet(Stage.shards(0xFFFFFF, 0xCFE9E0, 9).cone(Geo.UP, 38, half * 0.5).from(p).delay(wait + 1).speed(3, 7));
+            }
+            if (both) {
                 Vec3 mid = d.scale(far / 2);
                 for (int h = -1; h <= 1; h += 2) c.sheet("gelo", Mode.GLOW, 0xCFE9E0, 14, 0.4f, 26, 4, 2, 0, Geo.wall(y.add(mid), d.scale(h), far / 2, 1.3, 5, 0.4 * h, m.id() + h));
                 c.sheet("rachadura", Mode.VOID, 0x3E6A62, 26, 0.6f, 2, 2, 1, 0, Geo.ground(y.add(mid), d, 1.8, 2)).sheet("onda", Mode.WARP, 0xFFFFFF, 9, 0.4f, 30, 2, 3, 0, Geo.dome(mid, 0.3, 2.2, 5, 0.02, 1.2));
-                c.jet(Stage.shards(0xFFFFFF, 0xCFE9E0, 30).cone(Geo.UP, 40, far * 0.35).from(mid).speed(3, 8));
+                c.jet(Stage.shards(0xFFFFFF, 0xCFE9E0, 14).cone(Geo.UP, 40, 0.8).from(mid).speed(3, 8));
             } else if (m.style().equals("COBRE")) c.sheet("gelo", Mode.GLOW, 0xFFFFFF, 12, 0.4f, 28, 3, 1, 0, Geo.blade(y.add(0, 0.5, 0), d, Geo.UP, far, 0.7, 4)).sheet("corte_cobre", Mode.GLOW, m.core(), 12, 0.4f, 30, 3, 1, 1, Geo.arc(d.scale(far * 0.5).add(0, 0.6, 0), d, s, far * 0.5, 0.6, -1.6, 1.6, 4, 0)).jet(Stage.shards(0xFFFFFF, 0xCFE9E0, 22).cone(d.scale(-1).add(0, 0.5, 0).normalize(), 24, 0.6).from(d.scale(far * 0.6)).speed(4, 9)); // recolhe leve: o estilhaço vem atrás do fio
-            else c.jet(Stage.shards(0xFFFFFF, 0xCFE9E0, 24).cone(Geo.UP, 45, far * 0.35).from(d.scale(far / 2)));
             c.jet(Stage.smoke(0xE8F6F2, 0xFFFFFF, 8).cone(Geo.UP, 60, far * 0.35).from(d.scale(far / 2))).light(0xCFE9E0, 5, 6, 5).play();
             return;
         }
@@ -359,7 +384,8 @@ final class PowerScenes {
                 if (phase == 1) {
                     Vec3 goal = b.add(chest);
                     float reach = a > 0 ? 3 : 5; // os cotovelos têm tempos diferentes
-                    for (int i = 0; i < 3; i++) c.sheet("garra", i == 1 ? Mode.VOID : Mode.GLOW, i == 1 ? 0x3A1C22 : i == 0 ? BONE : SINEW, 12, 0.4f, 22, 3, 1, reach + i * 0.6f, Geo.arc(goal.add(d.scale(-0.3)).add(0, 0.3 * (i - 1), 0), d, s.scale(a > 0 ? 1 : -1).add(0, 0.35, 0).normalize(), 1.35, 0.4, -1.2, 1.2, 3, 0.1));
+                    for (int i = 0; i < 3; i++) c.sheet("garra", i == 1 ? Mode.VOID : Mode.GLOW, i == 1 ? 0x3A1C22 : i == 0 ? BONE : SINEW, 12, 0.4f, 22, 3, 1, reach + i * 0.6f, Geo.arc(goal.add(d.scale(-0.5)).add(0, 0.34 * (i - 1), 0), d, s.scale(a > 0 ? 1 : -1).add(0, 0.35, 0).normalize(), 1.7, 0.7, -1.35, 1.35, 3, 0.35));
+                    c.sheet("fumo", Mode.VOID, 0x2A1B24, 16, 0.45f, 26, 4, 2, reach, Geo.arc(goal.add(d.scale(-0.35)), d, s.scale(a > 0 ? 1 : -1).add(0, 0.35, 0).normalize(), 1.9, 1.3, -1.4, 1.4, 4, 0.6)).sheet("onda", Mode.WARP, 0xFFFFFF, 8, 0.4f, 24, 2, 2, reach, Geo.gate(goal, d, 0.2, 1.4, 0.6, 4)).light(0xC98A78, 5, 5, 5);
                     c.sheet("tendao", Mode.BODY, SINEW, 11, 0.4f, 26, 2, 3, 1, Geo.cord(new Vec3(0, 1.5, 0).add(s.scale(a > 0 ? 0.5 : -0.5)), goal, 0.3, 4, 0.25, 0.08)).jet(Stage.shards(BONE, SINEW, 8).cone(d, 40, 0.1).from(goal).delay(reach)).jet(new Stage.Jet(Mats.SMOKE, Mode.BODY, 0x3A2028, 0x57303A, 5).size(0.25f, 0.5f).ball(0.2).from(goal).delay(reach).grow(1.6f)).play();
                 } else if (e != null) c.follow(e, Vec3.ZERO).sheet("fumo", Mode.VOID, 0x2A1B24, 26, 0.4f, 30, 4, 3, 0, Geo.tube(new Vec3(0, 0.1, 0), 0.9, 0.4, 1.9, 8, 2.5)).sheet("tendao", Mode.GLOW, 0xC98A78, 20, 0.4f, 26, 2, 2, 2, Geo.helix(new Vec3(0, 0.3, 0), 0.75, 0.35, 1.6, 1.1, 0.22, 9, 0)).sheet("tendao", Mode.GLOW, BONE, 20, 0.4f, 26, 2, 2, 3, Geo.helix(new Vec3(0, 0.3, 0), 0.75, 0.35, 1.6, -1.1, 0.18, 10, 2)).jet(Stage.shards(BONE, 0x57483C, 8).ball(0.3).from(new Vec3(0, 1.3, 0))).play();
             }
