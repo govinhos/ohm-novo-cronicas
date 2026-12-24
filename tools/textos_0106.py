@@ -219,7 +219,7 @@ L.update({
  "ohm.pacto.0": "Reação de grupo: Prisma cruzado", "ohm.pacto.1": "Reação de grupo: Estufa suspensa", "ohm.pacto.2": "Reação de grupo: Caçada de retorno",
  "ohm.pacto.3": "Reação de grupo: Horta de cinzas", "ohm.pacto.4": "Reação de grupo: Casca de enxerto", "ohm.pacto.5": "Reação de grupo: Troca de guarda", "ohm.pacto.6": "Trio: O terceiro toque",
 
- "ohm.trilha.titulo": "As trilhas de Elar", "ohm.trilha.usar": "Tecla %s", "ohm.trilha.conjunto": "Conjunto inicial",
+ "ohm.trilha.titulo": "As trilhas de Elar", "ohm.trilha.usar": "Tecla %s", "ohm.trilha.conjunto": "Conjunto pronto",
  "ohm.trilha.eco.0": "Parceiro: não", "ohm.trilha.eco.1": "Parceiro: Aethr", "ohm.trilha.eco.2": "Parceiro: Orun", "ohm.trilha.eco.3": "Parceiro: Nhar", "ohm.trilha.eco.4": "Parceiros: trio",
  "ohm.trilha.eco.desc": "Um parceiro de treino responde às suas marcas com o poder escolhido. Serve para ver sozinho as reações de grupo.",
  "ohm.trilha.impeto.livre": "Ímpeto livre", "ohm.trilha.impeto.normal": "Ímpeto normal", "ohm.trilha.impeto.desc": "Livre: a suprema está sempre pronta. Normal: a barra enche com defesas perfeitas e efeitos bem usados.",
@@ -232,9 +232,9 @@ L.update({
  "ohm.trilha.ramo.nhar.0": "Tendão", "ohm.trilha.ramo.nhar.1": "Pele", "ohm.trilha.ramo.nhar.2": "Muda",
  "ohm.lab.trilhas": "Trilhas e teclas", "ohm.lab.trilhas.desc": "As 45 habilidades: veja o que cada uma faz e escolha qual fica em cada tecla.",
  "ohm.poder.numeros.suprema": "Gasta todo o Ímpeto · volta em %s · dura %s", "ohm.tecla.manifesta4": "Suprema",
- "ohm.lab.provar.aethr": "No conjunto inicial: {manifesta1} dobra o próximo ataque, {manifesta2} tira o peso e {manifesta3} crava o retorno. {manifesta4} solta a suprema.",
- "ohm.lab.provar.orun": "Fique perto do braseiro. No conjunto inicial: {manifesta1} acende a arma, {manifesta2} chama as raízes do canal e {manifesta3} junta calor e água. {manifesta4} solta a suprema.",
- "ohm.lab.provar.nhar": "No conjunto inicial: {manifesta1} alonga o próximo golpe, {manifesta2} endurece a pele e {manifesta3} muda a forma conforme você ataca ou defende. {manifesta4} solta a suprema.",
+ "ohm.lab.provar.aethr": "Com as teclas de início: {manifesta1} dobra o próximo ataque, {manifesta2} tira o peso e {manifesta3} crava o retorno. {manifesta4} solta a suprema.",
+ "ohm.lab.provar.orun": "Fique perto do braseiro. Com as teclas de início: {manifesta1} acende a arma, {manifesta2} chama as raízes do canal e {manifesta3} junta calor e água. {manifesta4} solta a suprema.",
+ "ohm.lab.provar.nhar": "Com as teclas de início: {manifesta1} alonga o próximo golpe, {manifesta2} endurece a pele e {manifesta3} muda a forma conforme você ataca ou defende. {manifesta4} solta a suprema.",
 
  "ohm.som.impeto": "Ímpeto cheio", "ohm.som.pacto": "Poderes se encontram", "ohm.som.pacto_trio": "Três poderes se encontram",
  "ohm.som.poder_aethr_13_dobra": "Aethr: ataque atravessa o prisma", "ohm.som.poder_aethr_14_queda": "Aethr: pedras desabam", "ohm.som.poder_aethr_15_volta": "Aethr: volta à estrela",
