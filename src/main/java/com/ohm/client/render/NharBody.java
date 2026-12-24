@@ -170,6 +170,14 @@ public final class NharBody {
         }
     }
 
+    /** Os braços da ossatura fora do mundo, para a prévia do Atlas: nada de criatura, só idades em ticks (negativa: ainda não). */
+    static void rehearse(PoseStack pose, MultiBufferSource buf, float age, float right, float left, float size, int light, int overlay) {
+        Rig r = nhar();
+        ModelPart p = r.rest("membros");
+        r.play(NharMalha.MEMBROS_NASCE, age).play(NharMalha.MEMBROS_RESPIRA, age, SpellMarks.in(Math.max(0, age - 8), 8)).play(NharMalha.MEMBROS_GOLPE_D, right).play(NharMalha.MEMBROS_GOLPE_E, left);
+        show(p, size, pose, buf.getBuffer(RenderType.entityCutoutNoCull(SKIN)), light, overlay);
+    }
+
     /** Diz aos efeitos onde está a garra agora, para a energia seguir o membro de verdade. Desenho de inventário ou de sombra não conta. */
     private static void claw(Look l, ModelPart piece, int part, String side, PoseStack pose) {
         if (!com.ohm.client.vfx.Vfx.on() || l.who == null) return;

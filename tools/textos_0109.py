@@ -12,4 +12,11 @@ L.update({
     "ohm.efeitos.sem": "Efeitos: sem Photon",
     "ohm.efeitos.desc": "Muda só o desenho dos golpes e poderes. Área, dano e tempo são iguais nos três. Reduzidos: a forma principal, sem distorção do ar nem luz. Cinema: mais lascas, faíscas e sombras.",
     "ohm.efeitos.sem.desc": "Os mods Photon e LDLib2 não estão instalados. Os golpes usam o desenho mais simples do próprio OHM.",
+    "ohm.previa.normal": "Normal",
+    "ohm.previa.comparar": "Troca entre a forma normal e as melhorias da árvore, com o mesmo começo e o mesmo alvo. O contorno claro no chão é o alcance normal. Nada é gasto.",
+    "ohm.previa.repetir": "Repetir",
+    "ohm.previa.lenta": "Câmera lenta",
+    "ohm.previa.som": "Som",
+    "ohm.previa.detalhes": "Detalhes",
+    "ohm.previa.sem": "Sem prévia: esta ainda não tem movimento próprio.",
 })

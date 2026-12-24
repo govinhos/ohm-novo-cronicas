@@ -96,8 +96,6 @@ no("espada.contra", "Contragolpe", "Logo depois de um aparo, a técnica da espad
 L.update({
     "ohm.arsenal.ponta": "Clique de novo para trocar entre a ponta de ferro e a de treino.",
     "ohm.arsenal.ponta.antes": "Lança da Patrulha. Com ela na mão, clique de novo para trocar a ponta.",
-    "ohm.oficina.converter": "Converter em arma grande",
-    "ohm.oficina.nota.converter": "Sua arma de treino vira a versão grande, também de treino e comum. Nome, encaixe, encantamentos e desgaste vão junto. Não custa nada.",
     "item.ohm.malho_treino": "Malho de prática", "item.ohm.malho_treino.desc": "Tora cintada de ferro no fim de um cabo comprido. Pede o corpo todo.",
     "item.ohm.foice_alta_treino": "Foice alta de treino", "item.ohm.foice_alta_treino.desc": "Cabo mais alto que quem a leva e lâmina cega.",
     "block.ohm.vela_vento": "Vela ao Vento",

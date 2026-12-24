@@ -89,6 +89,8 @@ public final class Gestures {
 
     /** Contato e volta do corpo da técnica, em ticks: a barra de tempo do diagrama lê daqui. */
     public static int[] times(Arms.Profile arm) { Move m = move(arm); return new int[] {m.hit, m.free}; }
+    /** Esta arma tem o contato da técnica decidido aqui? */
+    public static boolean timed(Arms.Profile arm) { return move(arm) != null; }
 
     private static Move move(Arms.Profile arm) { Move m = COLOSSI.get(arm.id()); return m != null ? m : MOVES.get(arm.art()); }
 
@@ -189,7 +191,8 @@ public final class Gestures {
     /** Esta arma tem um gesto que se pode mostrar parado, sem ferir. */
     public static boolean shows(Arms.Profile arm) { return arm != null; }
 
-    private static String clip(Arms.Profile arm) {
+    /** Movimento da técnica, em assets/ohm/animmodels/animations/biped/skill. */
+    public static String clip(Arms.Profile arm) {
         Move m = move(arm);
         if (m != null) return m.clip;
         return switch (arm.art()) { case RESSONANCIA -> "espada_viagem_g"; case ESTOCADA -> "lanca_patrulha_g"; case CONTRAGOLPE -> "espada_treino_g"; default -> arm.id() + "_g"; };

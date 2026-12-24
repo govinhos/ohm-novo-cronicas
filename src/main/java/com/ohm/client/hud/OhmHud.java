@@ -581,8 +581,9 @@ public final class OhmHud {
     }
 
     /**
-     * Manifestação: três casas com o sinal da habilidade escolhida e a da suprema, que enche com o Ímpeto;, custo, recarga e, quando a janela vale, moldura acesa que se esgota. Por baixo,
-     * o arco fino da reserva própria (Modelo A; no B ela é a barra de Mana). Falta de reserva aparece no custo e no traço que corta o sinal.
+     * Manifestação (0.10.9, doc 031 §III): três sinais, a suprema e o traço da página. Cada casa diz a tecla, a recarga pelo preenchimento e,
+     * se houver segundo toque, um aviso só: o fio claro que se esgota em cima dela. Custo e segundos ficam no Atlas. Por baixo, o arco fino
+     * da reserva própria (Modelo A; no B ela é a barra de Mana). Um traço cortando o sinal diz que falta reserva.
      */
     private static int manifest(GuiGraphics g, Font font, int right, int y, int keyY, float time, float pt) {
         var p = com.ohm.client.AethrKeys.power();
@@ -609,18 +610,12 @@ public final class OhmHud {
             boolean can = cool <= 0 && !poor && !waits;
             g.fill(x, y, x + s, y + s, 0xC00C141E);
             com.ohm.client.ui.PowerMark.draw(g, p, sign(p, k), cx, cy + (held ? 2 : 0), again || held ? 0xF8F0DE : can ? tint : 0x6B6880, 1);
-            if (cool > 0 && !again) {
-                g.fill(x + 1, y + 1, x + s - 1, y + 1 + Math.round((s - 2) * Math.min(1, cool / all)), 0xA0101820);
-                if (cool > 20) { String t = String.valueOf((int) Math.ceil(cool / 20)); g.drawString(font, t, cx - font.width(t) / 2, cy - 4, 0xFFB8B4AC, true); }
-            }
+            if (cool > 0 && !again) g.fill(x + 1, y + 1, x + s - 1, y + 1 + Math.round((s - 2) * Math.min(1, cool / all)), 0xB0101820);
             if (crown && surge < 100) g.fill(x + 1, y + 1 + Math.round((s - 2) * (1 - surge / 100f)), x + s - 1, y + s - 1, 0x50000000 | tint);
-            else if (crown && can && ((int) time & 16) == 0) g.renderOutline(x - 2, y - 2, s + 4, s + 4, 0xC0F8F0DE); // pronta
+            else if (crown && can) g.renderOutline(x - 2, y - 2, s + 4, s + 4, 0xC0F8F0DE); // pronta
             if (poor && !crown) for (int i = 0; i < s - 4; i++) g.fill(x + 2 + i, y + s - 3 - i, x + 3 + i, y + s - 2 - i, 0xFFF08A78);
             g.renderOutline(x, y, s, s, again || held ? 0xFFF8F0DE : can ? 0xFF000000 | tint : 0xFF2E3848);
-            if (again) {
-                g.fill(x, y - 3, x + Math.round(s * Math.min(1, open / Math.max(1, com.ohm.combat.Powers.window(p, k)))), y - 2, 0xFFF8F0DE);
-                if (((int) time & 8) == 0) g.renderOutline(x - 1, y - 1, s + 2, s + 2, 0x80000000 | tint);
-            } else { String c = crown ? surge + "%" : String.valueOf(cost); g.drawString(font, c, cx - font.width(c) / 2, y - 10, poor ? 0xFFF08A78 : can ? 0xFFF5ECD8 : 0xFF6B6880, true); }
+            if (again) g.fill(x, y - 3, x + Math.round(s * Math.min(1, open / Math.max(1, com.ohm.combat.Powers.window(p, k)))), y - 1, 0xFFF8F0DE);
             if (k == 0 && p == com.ohm.combat.Powers.Power.AETHR && com.ohm.client.AethrKeys.turning()) for (int i = 0; i < 4; i++) { // a curva já escolhida: um canto dobrado, sem pedir a tecla
                 g.fill(x + s - 7 + i, y + 2, x + s - 6 + i, y + 3, 0xFFF8F0DE);
                 g.fill(x + s - 4, y + 2 + i, x + s - 3, y + 3 + i, 0xFFF8F0DE);
@@ -634,14 +629,16 @@ public final class OhmHud {
             int ay = y + s + 1 + (int) Math.round(2 * (1 - u * u));
             g.fill(x0 + i, ay, x0 + i + 1, ay + 1, i < wide * have / com.ohm.combat.Powers.RESERVE ? rests && i % 3 == 2 ? 0xFF2E3848 : 0xFF000000 | tint : 0xFF2E3848);
         }
-        // Qual página está à vista, e se na outra alguma técnica já voltou.
-        String page = second ? "2" : "1", hint = com.ohm.client.AethrKeys.PAGE.getTranslatedKeyMessage().getString();
-        g.drawString(font, page, x0 - 9, y + 5, second ? 0xFFF8F0DE : 0xFF8A8F98, true);
+        // O traço da página: em cima a primeira, embaixo a segunda. A que não está à vista ganha cor quando já tem técnica pronta.
+        String hint = com.ohm.client.AethrKeys.PAGE.getTranslatedKeyMessage().getString();
+        boolean ready = false;
         for (int i0 = 0; i0 < 3; i0++) {
-            int o = com.ohm.client.AethrKeys.place(i0, !second), k = com.ohm.client.AethrKeys.slot(o);
-            if (k < 0) continue;
-            boolean up = com.ohm.client.AethrKeys.cool(o, pt) <= 0;
-            g.fill(x0 - 9 + i0 * 3, y + 16, x0 - 7 + i0 * 3, y + 18, com.ohm.client.AethrKeys.open(o, pt) > 0 ? 0xFFF8F0DE : up ? 0xFF000000 | tint : 0xFF2E3848);
+            int o = com.ohm.client.AethrKeys.place(i0, !second);
+            ready |= com.ohm.client.AethrKeys.slot(o) >= 0 && com.ohm.client.AethrKeys.cool(o, pt) <= 0;
+        }
+        for (int i = 0; i < 2 && (second || hasOther(false)); i++) {
+            boolean here = second == (i == 1);
+            g.fill(x0 - (here ? 7 : 6), y + 1 + i * 9, x0 - 4, y + 8 + i * 9, here ? 0xFFF8F0DE : ready ? 0xFF000000 | tint : 0xFF2E3848);
         }
         if (hasOther(second)) keyCap(g, font, hint, x0 - 6 - keyCapW(font, hint), keyY);
         // O que está fora do normal fica à vista: resultado com recurso infinito não se compara.
@@ -654,28 +651,37 @@ public final class OhmHud {
             g.drawString(font, b.toString(), x0 + wide - font.width(b.toString()), y - 21, 0xFFE8C878, true);
         }
         int out = x0 - (hasOther(second) ? 10 + keyCapW(font, hint) : 14);
-        return p == com.ohm.combat.Powers.Power.ORUN ? matters(g, font, out, y, keyY) : out;
+        if (p == com.ohm.combat.Powers.Power.ORUN) matters(g, font, x0, y, s + 5, second);
+        return out;
     }
 
     /** O sinal da casa: o Encontro mostra o que vai sair dele agora, e o Vestígio não muda. */
     private static int sign(com.ohm.combat.Powers.Power p, int k) { return p == com.ohm.combat.Powers.Power.ORUN && k == 15 && com.ohm.client.AethrKeys.fruit() >= 0 ? com.ohm.client.AethrKeys.fruit() : k; }
 
-    /** Orun: a matéria da frente, a de trás e, em cima, o que a mira colheria. O fio ao lado enche enquanto a tecla está segurada. */
-    private static int matters(GuiGraphics g, Font font, int right, int y, int keyY) {
+    /** Orun: as duas matérias em cima do Encontro, a da frente maior. A tecla da coleta e o nome só aparecem com algo a colher na mira. */
+    private static void matters(GuiGraphics g, Font font, int x0, int y, int step, boolean second) {
         var o = com.ohm.combat.Powers.Power.ORUN;
-        int tint = com.ohm.client.ui.PowerMark.tint(o), x = right - 40;
-        for (int i = 1; i >= 0; i--) {
-            int m = com.ohm.client.AethrKeys.matter(i), a = i == 0 ? x : x + 19, b = i == 0 ? y : y + 3, s = i == 0 ? 18 : 14;
-            g.fill(a, b, a + s, b + s, 0xC00C141E);
-            g.renderOutline(a, b, s, s, m < 0 ? 0xFF2E3848 : i == 0 ? 0xFFF8F0DE : 0xFF000000 | tint);
-            if (m >= 0) com.ohm.client.ui.PowerMark.draw(g, o, 16 + m, a + s / 2, b + s / 2, i == 0 ? 0xF8F0DE : tint, 1);
+        int at = 0, tint = com.ohm.client.ui.PowerMark.tint(o);
+        for (int i = 0; i < 3; i++) if (com.ohm.client.AethrKeys.slot(com.ohm.client.AethrKeys.place(i, second)) == 15) at = i;
+        int x = x0 + at * step;
+        for (int i = 0; i < 2; i++) {
+            int m = com.ohm.client.AethrKeys.matter(i), z = i == 0 ? 11 : 8, a = i == 0 ? x - 1 : x + 11, b = y - 5 - z;
+            g.fill(a, b, a + z, b + z, 0xC00C141E);
+            g.renderOutline(a, b, z, z, m < 0 ? 0xFF2E3848 : i == 0 ? 0xFFF8F0DE : 0xFF000000 | tint);
+            if (m < 0) continue;
+            g.pose().pushPose();
+            g.pose().translate(a + z / 2f, b + z / 2f, 0);
+            g.pose().scale(z / 18f, z / 18f, 1);
+            com.ohm.client.ui.PowerMark.draw(g, o, 16 + m, 0, 0, i == 0 ? 0xF8F0DE : tint, 1);
+            g.pose().popPose();
         }
-        int up = Math.round(18 * com.ohm.client.AethrKeys.gathering()), aim = com.ohm.client.AethrKeys.aimed();
-        if (up > 0) g.fill(x - 3, y + 18 - up, x - 1, y + 18, 0xFFF8F0DE);
-        if (aim >= 0) { String t = com.ohm.client.ui.PowerMark.skill(o, 16 + aim).getString(); g.drawString(font, t, right - 7 - font.width(t), y - 10, 0xFFF5ECD8, true); }
-        String cap = com.ohm.client.AethrKeys.GATHER.getTranslatedKeyMessage().getString();
-        keyCap(g, font, cap, x + 9 - keyCapW(font, cap) / 2, keyY);
-        return x - 6;
+        int up = Math.round(11 * com.ohm.client.AethrKeys.gathering()), aim = com.ohm.client.AethrKeys.aimed();
+        if (up > 0) g.fill(x - 3, y - 5 - up, x - 2, y - 5, 0xFFF8F0DE);
+        if (aim < 0) return;
+        String t = com.ohm.client.ui.PowerMark.skill(o, 16 + aim).getString(), cap = com.ohm.client.AethrKeys.GATHER.getTranslatedKeyMessage().getString();
+        int left = x - 6 - font.width(t);
+        g.drawString(font, t, left, y - 14, 0xFFF5ECD8, true);
+        keyCap(g, font, cap, left - 4 - keyCapW(font, cap), y - 16);
     }
     /** A outra página tem alguma técnica? */
     private static boolean hasOther(boolean second) { for (int i = 0; i < 3; i++) if (com.ohm.client.AethrKeys.slot(com.ohm.client.AethrKeys.place(i, !second)) >= 0) return true; return false; }

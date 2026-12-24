@@ -4,6 +4,7 @@ import com.ohm.client.AethrKeys;
 import com.ohm.client.ClientGuild;
 import com.ohm.client.QuickSwap;
 import com.ohm.client.hud.Subtitles;
+import com.ohm.client.render.Rehearsal;
 import com.ohm.client.ui.Folio;
 import com.ohm.client.ui.Ink;
 import com.ohm.client.ui.Plate;
@@ -37,7 +38,7 @@ import java.util.Locale;
 /**
  * Todas as habilidades (0.10.7, doc 029 §1): lista à esquerda, ficha à direita. Ver não muda nada no personagem; equipar pede a tecla e
  * diz o que sai dela; experimentar usa a ação real na Arena. A lista vem inteira de {@link Codex}: esta tela não conhece habilidade
- * nenhuma pelo nome. Busca, filtros e posição ficam guardados enquanto o jogo está aberto.
+ * nenhuma pelo nome. Desde a 0.10.9 a ficha abre com a prévia ({@link Rehearsal}), o que faz e o preço; o resto fica em Detalhes. Busca, filtros e posição ficam guardados enquanto o jogo está aberto.
  */
 public final class AtlasScreen extends Folio {
     private static final int ROW = 13;
@@ -64,11 +65,52 @@ public final class AtlasScreen extends Folio {
     /** Equipar: à espera da tecla. */
     private boolean keys;
 
+    // Prévia: a cena da habilidade escolhida, com a arma da ficha. Só neste computador.
+    private Rehearsal play;
+    private List<Component> versions = List.of();
+    private String staged = "";
+    private int version, ph;
+    private static boolean details, slow, loud;
+
+    /** Monta a cena só quando muda a habilidade, a arma ou a versão. */
+    private void stage() {
+        Arms.Profile a = pick == null || hidden(pick) ? null : pick.skill() ? shownArm() : Codex.show(pick);
+        String key = a == null ? "" : pick.id() + '|' + a.id();
+        if (!staged.startsWith(key + '|') || key.isEmpty()) {
+            versions = a == null ? List.of() : Rehearsal.versions(pick, a);
+            version = a == null ? 0 : Math.min(Rehearsal.start(pick), versions.size() - 1);
+        }
+        key += "|" + version;
+        if (!key.equals(staged)) { play = a == null ? null : Rehearsal.of(pick, a, version); staged = key; }
+        if (play != null) { play.slow = slow; play.sound = loud; }
+        ph = play == null ? 0 : Mth.clamp((top + h - 30 - ly) * 48 / 100, 40, 110);
+    }
+
+    /** Fim da prévia e dos seus botões: daqui para baixo é texto. */
+    private int text() { return play == null ? ly - 1 : ly + ph + 17; }
+
+    private void controls() {
+        if (play == null) return;
+        int y = ly + ph + 1, n = versions.size() > 1 ? 5 : 4, bw = (dw - (n - 1) * 3) / n, x = dx;
+        if (versions.size() > 1) {
+            Plate v = plate(x, y, bw, 13, "", () -> { version = (version + (hasShiftDown() ? versions.size() - 1 : 1)) % versions.size(); rebuildWidgets(); }).chosen(version > 0);
+            v.setMessage(versions.get(version));
+            v.setTooltip(Tooltip.create(Component.translatable("ohm.previa.comparar")));
+            x += bw + 3;
+        }
+        plate(x, y, bw, 13, "ohm.previa.repetir", play::replay);
+        plate(x + bw + 3, y, bw, 13, "ohm.previa.lenta", () -> { slow = !slow; rebuildWidgets(); }).chosen(slow);
+        plate(x + 2 * (bw + 3), y, bw, 13, "ohm.previa.som", () -> { loud = !loud; rebuildWidgets(); }).chosen(loud);
+        plate(x + 3 * (bw + 3), y, bw, 13, "ohm.previa.detalhes", () -> { details = !details; scroll = 0; rebuildWidgets(); }).chosen(details);
+    }
+
+    @Override public void removed() { super.removed(); Rehearsal.forget(); }
+
     /** Aberto do painel da Arena, ou já dentro dela. Do Guia da campanha, nem o criador vê ou testa o que o personagem não descobriu (0.10.8). */
     private final boolean arena;
 
     public AtlasScreen(Screen back) {
-        super(Component.translatable("ohm.atlas.titulo"), back, 470, 254);
+        super(Component.translatable("ohm.atlas.titulo"), back, 500, 300);
         arena = !(back instanceof com.ohm.client.hud.GuideScreen) || lab();
     }
 
@@ -127,6 +169,8 @@ public final class AtlasScreen extends Folio {
         if (arm == null) { Arms.Profile held = Arms.of(minecraft.player.getMainHandItem()); arm = held != null && Arms.PLAYABLE.contains(held) ? held : null; }
         sift();
         if (pick != null && shown.contains(pick)) reveal();
+        stage();
+        controls();
         foot();
         if (!keys) setInitialFocus(box);
     }
@@ -285,7 +329,7 @@ public final class AtlasScreen extends Folio {
     private int row(double mx, double my) { int i = (int) Math.floor((my - ly) / ROW); return mx >= lx && mx < lx + lw && i >= 0 && i < rows && from + i < shown.size() ? from + i : -1; }
 
     /** Outra arma na ficha: muda o desenho e a que vem à mão no teste. */
-    private void swing(int d) { Arms.Profile a = shownArm(); arm = Arms.PLAYABLE.get(Math.floorMod(Arms.PLAYABLE.indexOf(a) + d, Arms.PLAYABLE.size())); }
+    private void swing(int d) { Arms.Profile a = shownArm(); arm = Arms.PLAYABLE.get(Math.floorMod(Arms.PLAYABLE.indexOf(a) + d, Arms.PLAYABLE.size())); boolean typing = box.isFocused(); rebuildWidgets(); if (!typing) setFocused(null); }
     private Arms.Profile shownArm() { return arm != null ? arm : Codex.show(pick); }
 
     @Override
@@ -375,7 +419,8 @@ public final class AtlasScreen extends Folio {
     }
 
     private void sheet(GuiGraphics g) {
-        int a = ly - 1, b = top + h - 30, y = a - scroll;
+        if (play != null) play.draw(g, dx, ly - 1, dw, ph, RULE);
+        int a = text(), b = top + h - 30, y = a - scroll;
         g.enableScissor(dx - 3, a, left + w - 4, b);
         Entry e = pick;
         Status st = status(e);
@@ -389,6 +434,7 @@ public final class AtlasScreen extends Folio {
             y = para(g, Component.literal(st.mark + " ").append(Component.translatable(st.key())), dx, y, dw, st.color) + 3;
             y = e.arm() != null ? weapon(g, e, y) : e.node() != null ? node(g, e.node(), y) : e.kind() == Kind.GRUPO ? pact(g, e, y) : skill(g, e, y);
         }
+        if (play == null && !hidden(e)) y = para(g, Component.translatable("ohm.previa.sem"), dx, y + 2, dw, DIM);
         g.disableScissor();
         limit(y, a, b);
         bar(g, left + w - 8);
@@ -413,24 +459,28 @@ public final class AtlasScreen extends Folio {
         boolean free = FreeScreen.on();
         y = para(g, free ? price.withStyle(net.minecraft.ChatFormatting.STRIKETHROUGH) : price, dx, y, dw, MUTED) + (free ? 0 : 4);
         if (free) y = para(g, Component.translatable("ohm.livre.preco"), dx, y, dw, JADE) + 4;
-        y = part(g, "ohm.poder.gesto", Subtitles.keyed(e.key() + ".como"), y, INK);
-        if (I18n.exists(e.key() + ".segunda")) y = part(g, "ohm.poder.segunda", Subtitles.keyed(e.key() + ".segunda"), y, INK);
-        if (I18n.exists(e.key() + ".preco")) y = part(g, "ohm.atlas.preco", Subtitles.keyed(e.key() + ".preco"), y, VIOLET);
-        y = part(g, "ohm.poder.falha", Subtitles.keyed(e.key() + ".falha"), y, CORAL);
-        y = part(g, "ohm.atlas.requisito", need(p, k), y, MUTED);
-        for (int i : Codex.pairs(p, k)) y = part(g, "ohm.atlas.reacao", Component.translatable("ohm.pacto." + i), y, INK);
         Arms.Profile a = shownArm();
-        // A arma muda o gesto: setas trocam, e o desenho acompanha.
-        arrowsY = y >= ly - 1 && y < top + h - 40 ? y : -100;
+        // A arma muda o gesto: setas trocam, e a cena e o desenho acompanham.
+        arrowsY = y >= text() && y < top + h - 40 ? y : -100;
         Component w1 = Codex.stack(a).getHoverName();
         g.drawString(font, "\u25C0", dx, y, GOLD, false);
         g.drawString(font, "\u25B6", dx + dw - 8, y, GOLD, false);
         g.drawString(font, w1, dx + (dw - font.width(w1)) / 2, y, INK, false);
         y += 12;
         y = para(g, PowerSketch.gesture(p, k, a), dx, y, dw, INK) + 3;
+        if (brief()) return y;
+        y = part(g, "ohm.poder.gesto", Subtitles.keyed(e.key() + ".como"), y, INK);
+        if (I18n.exists(e.key() + ".segunda")) y = part(g, "ohm.poder.segunda", Subtitles.keyed(e.key() + ".segunda"), y, INK);
+        if (I18n.exists(e.key() + ".preco")) y = part(g, "ohm.atlas.preco", Subtitles.keyed(e.key() + ".preco"), y, VIOLET);
+        y = part(g, "ohm.poder.falha", Subtitles.keyed(e.key() + ".falha"), y, CORAL);
+        y = part(g, "ohm.atlas.requisito", need(p, k), y, MUTED);
+        for (int i : Codex.pairs(p, k)) y = part(g, "ohm.atlas.reacao", Component.translatable("ohm.pacto." + i), y, INK);
         if (!Powers.beats(p, k, a).isEmpty()) { PowerSketch.scene(g, p, k, a, dx, y, dw, 66); y += 70; }
         return y;
     }
+
+    /** Com a prévia na tela, a ficha mostra o essencial até pedirem os detalhes. */
+    private boolean brief() { return play != null && !details; }
 
     private static Component need(Power p, int k) {
         if (Powers.fruit(p, k)) return Component.translatable("ohm.atlas.requisito.fruto", PowerMark.skill(p, Powers.parent(p, k)));
@@ -452,6 +502,7 @@ public final class AtlasScreen extends Folio {
         if (e.kind() != Kind.APOIO && a.costs().cool() > 0) y = para(g, Component.translatable("ohm.guia.armas.espera", secs(a.costs().cool()).replace(" s", "")), dx, y, dw, MUTED);
         if (e.kind() == Kind.APOIO) y = para(g, Component.translatable("ohm.atlas.alcance", String.format("%.1f", a.aid().reach())), dx, y, dw, MUTED);
         y += 4;
+        if (brief()) return y;
         if (e.kind() != Kind.APOIO && I18n.exists(t + ".limite")) y = part(g, "ohm.poder.falha", Subtitles.keyed(t + ".limite"), y, CORAL);
         Node.Tree tree = Node.Tree.of(a.family()); // as maestrias que mudam esta técnica
         if (tree != null && e.kind() != Kind.APOIO) {

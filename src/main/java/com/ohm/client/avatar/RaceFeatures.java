@@ -141,7 +141,7 @@ public final class RaceFeatures {
     }
 
     /** 0.10.3: a pilha já está na articulação do corpo animado, com o pescoço na origem; a pose do modelo do jogo não vale. */
-    private void attached(boolean ofHead, OhmProfile p, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+    public void attached(boolean ofHead, OhmProfile p, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         ModelPart parent = ofHead ? head : body;
         parent.setPos(0, 0, 0);
         parent.setRotation(0, 0, 0);
