@@ -1,0 +1,9 @@
+Claude, conclua e registre a 0.10.5 da orientação 027 antes de iniciar a 0.10.6. Continue do commit final dela na branch de desenvolvimento. Consulte a 028 na main em GPT/09-DECISOES-APROVADAS/028/README.md. Se houver pendências da 027, resolva-as primeiro.
+
+Leia CLAUDE.md e use as skills do projeto por etapa. Economize tokens com buscas pontuais e diffs curtos. Leia só a seção atual de Trilhas.md e a prancha correspondente do Artbook III. Não carregue o HTML offline, PDFs, históricos inteiros ou agentes paralelos.
+
+Implemente as árvores de Elar na Arena com pontos livres, teclas 1–3 e suprema em 4, Ímpeto e progressão separada da campanha. Reaproveite os nove fundamentos. Complete os 45 nós incluindo as nove supremas, os gestos dos 24 perfis de armas, as seis duplas e o trio. Respeite os marcos de campanha já existentes e preserve os saves.
+
+VFX, SFX e animação são critérios de entrega de cada técnica. Sincronize preparação, contato e dissipação com a ação real. Diferencie trajetória, matéria e som das três Manifestações. Preserve os avisos de perigo e os sons aprovados. Registre o que ainda carece de validação visual e sonora.
+
+Zero testes automáticos. Não abra Minecraft, servidor, simulações ou capturas. No máximo uma compilação incremental final sem testes. Faça commits por bloco. Se faltar limite, registre o último commit e a próxima tarefa exata. Informe versão, JAR, skills usadas e pendências em poucas linhas.

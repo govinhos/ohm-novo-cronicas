@@ -1,5 +1,7 @@
 # OHM — Direção narrativa e artística
 
+**Após concluir a 0.10.5 · [028 — As trilhas de Elar · 0.10.6](09-DECISOES-APROVADAS/028/README.md)** · [Prompt](09-DECISOES-APROVADAS/028/Prompt-0.10.6.txt) · [Laboratório offline](09-DECISOES-APROVADAS/028/Laboratorio-028.html)
+
 **Base da orientação · [0.10.4 no ramo de desenvolvimento](https://github.com/govinhos/ohm-novo-cronicas/commit/1149f65000c71bb4630d214e14d375942fd85407)** · [Estado da versão](https://github.com/govinhos/ohm-novo-cronicas/blob/1149f65/GPT/08-REVISOES/ESTADO-0.10.4.md)
 
 **Última versão no ramo de desenvolvimento · 0.10.5** · [Estado da versão](08-REVISOES/ESTADO-0.10.5.md)
