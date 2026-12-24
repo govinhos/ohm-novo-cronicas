@@ -5,6 +5,7 @@ import com.lowdragmc.photon.client.gameobject.emitter.data.material.BlendMode;
 import com.lowdragmc.photon.client.gameobject.emitter.data.material.kila.KilaDriver;
 import com.lowdragmc.photon.client.gameobject.emitter.data.material.kila.KilaMaterial;
 import com.lowdragmc.photon.client.gameobject.emitter.data.material.kila.KilaPresets;
+import com.lowdragmc.photon.client.gameobject.emitter.data.material.kila.KilaShaders;
 import com.lowdragmc.photon.client.gameobject.emitter.data.material.kila.KilaTexture;
 import com.lowdragmc.photon.client.gameobject.emitter.data.material.kila.KilaTextures;
 import com.ohm.OhmMod;
@@ -37,6 +38,9 @@ final class Mats {
 
     private Mats() {}
 
+    /** Algum shader nosso já compilou nesta sessão. */
+    static boolean compiled() { return KilaShaders.compiledCount() > 0; }
+
     static KilaMaterial of(String brush, Mode mode) {
         if (made.size() > LIMIT) made.clear(); // só os blocos variam sem fim
         return made.computeIfAbsent(brush + mode, k -> make(brush, mode));
@@ -46,6 +50,8 @@ final class Mats {
     private static float[] run(String brush) {
         return switch (brush) {
             case "onda" -> new float[] {0.10f, 0};
+            case "pressao" -> new float[] {0.06f, 0};
+            case "coroa" -> new float[] {0.02f, 0};
             case "agua" -> new float[] {0.12f, 0.22f};
             case "tendao" -> new float[] {0.45f, 0};
             case "fumo" -> new float[] {0.16f, 0};

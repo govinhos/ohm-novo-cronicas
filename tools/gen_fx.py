@@ -227,7 +227,47 @@ def risco():
     save("risco", np.exp(-(x / w) ** 2 * 3) * smooth(1, 0.35, y) * smooth(0, 0.06, y))
 
 
+def lua_corpo():
+    """0.10.10 · corpo cheio do corte da foice: massa de cobre com estrias longas, clara junto ao fio, rasgada só na cauda."""
+    u, v = grid()
+    f, n = fios(N, N, 30, 21), noise(N, N, 10, 5, 22, 4)
+    dentro = smooth(0.0, 0.30, v) * smooth(1.0, 0.97, v)
+    rasgo = smooth(0.18, 0.46, 0.55 * n + 0.45 * f + 0.55 * u + 0.18 * v - 0.12)
+    fio = np.exp(-((v - 0.92) / 0.045) ** 2)
+    a = dentro * rasgo * (0.55 + 0.35 * f + 0.25 * v)
+    save("lua_corpo", (a + 0.8 * fio * rasgo) * smooth(0, 0.10, u) * smooth(1, 0.975, u), 0.42 + 0.30 * f + 0.45 * fio)
+
+
+def lua_sombra():
+    """0.10.10 · a sombra do corte: quase opaca no meio e roída nas duas bordas, para o cobre ter contra o que aparecer."""
+    u, v = grid()
+    n, g = noise(N, N, 9, 5, 31, 4), noise(N, N, 22, 11, 32, 3)
+    borda = np.minimum(v, 1 - v) * 2
+    a = smooth(0.10, 0.34, borda - 0.55 * (0.6 * n + 0.4 * g) + 0.30)
+    save("lua_sombra", a * 0.92 * smooth(0.05, 0.40, u + 0.35 * n - 0.12) * smooth(1, 0.96, u), 0.55 + 0.45 * n)
+
+
+def pressao():
+    """0.10.10 · ar comprimido: massa em camadas, sem fio nem ponta, com dobras claras. Repete no comprimento."""
+    u, v = grid()
+    n = noise(N, N, 5, 4, 41, 4)
+    dobras = 0.5 + 0.5 * np.sin(2 * np.pi * (2 * v + 0.9 * n + 0.22 * np.sin(2 * np.pi * u)))
+    corpo = smooth(0.0, 0.28, v) * smooth(1.0, 0.86, v)
+    crista = dobras ** 6
+    save("pressao", corpo * (0.30 + 0.30 * n + 0.55 * crista) * smooth(0.22, 0.42, n + 0.3 * v), 0.40 + 0.25 * n + 0.45 * crista)
+
+
+def coroa():
+    """0.10.10 · crista rasgada, cheia embaixo: terra ou energia que levanta e se parte em cima. Repete no comprimento."""
+    u, v = grid()
+    n, g = noise(N, N, 7, 2, 51, 4), noise(N, N, 18, 6, 52, 3)
+    topo = 0.32 + 0.62 * n + 0.14 * np.abs(np.sin(2 * np.pi * 4 * u))
+    a = smooth(0.0, 0.10, topo - v) * (0.72 + 0.28 * g)
+    beira = np.exp(-((topo - v - 0.06) / 0.045) ** 2)
+    save("coroa", (a + 0.35 * beira) * smooth(0.0, 0.05, v) * smooth(1.0, 0.95, v), 0.45 + 0.30 * g + 0.45 * beira)
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    for f in (corte_cobre, corte_peso, corte_luz, onda, fumo, rachadura, garra, tendao, agua, gelo, chama, tinta, dobra, lasca, risco): f()
+    for f in (corte_cobre, corte_peso, corte_luz, onda, fumo, rachadura, garra, tendao, agua, gelo, chama, tinta, dobra, lasca, risco, lua_corpo, lua_sombra, pressao, coroa): f()
     print(len(list(OUT.glob("*.png"))), "pincéis")

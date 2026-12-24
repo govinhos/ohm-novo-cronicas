@@ -93,6 +93,16 @@ final class Geo {
         };
     }
 
+    /** Coluna que desce de {@code h} até o chão, abrindo de {@code r1} em cima para {@code r0} embaixo quando encosta. */
+    static Form fall(double r0, double r1, double h, float ticks, double twist) {
+        return (u, v, age, o) -> {
+            double g = clamp(age / ticks), foot = h * (1 - g * g), top = h * (1 - 0.75 * smooth((age - ticks) / 5)), y = Math.max(foot, 0.04), r = r1 + (r0 - r1) * (1 - v) * g, t = u * Math.PI * 2 + twist * v;
+            o[0] = Math.cos(t) * r;
+            o[1] = y + Math.max(0, top - y) * v;
+            o[2] = Math.sin(t) * r;
+        };
+    }
+
     /** Fita em espiral que sobe em volta do eixo. */
     static Form helix(Vec3 c, double r0, double r1, double h, double turns, double width, float ticks, double phase) {
         return (u, v, age, o) -> {
