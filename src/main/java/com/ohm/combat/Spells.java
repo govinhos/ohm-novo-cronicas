@@ -574,6 +574,8 @@ public final class Spells {
 
     /** {@link Strikes#resolve} avisa se o golpe que acabou de decidir era comum. */
     static void resolved(ServerPlayer p, boolean common) { if (common) plain.put(p.getUUID(), now(p)); else plain.remove(p.getUUID()); }
+    /** O golpe que acabou de ser decidido contra este jogador, neste tique, era comum. */
+    static boolean common(ServerPlayer p) { return plain.getOrDefault(p.getUUID(), -1) == now(p); }
 
     private static abstract class Shelter extends Mark {
         final Vec3 at;
@@ -615,7 +617,7 @@ public final class Spells {
         var src = event.getSource();
         if (!(src.getEntity() instanceof LivingEntity foe) || foe == sp || src.is(Strikes.AREA)) return;
         // Golpe de criatura do OHM chega já resolvido; o de outra criatura não passa por Strikes e conta como comum.
-        if (src.is(Strikes.PIERCING) && plain.getOrDefault(sp.getUUID(), -1) != now(sp)) return;
+        if (src.is(Strikes.PIERCING) && !common(sp)) return;
         Ward w = wards.remove(sp.getUUID());
         float keep = SHELTER_KEEP;
         int shown = SpellFx.next();
