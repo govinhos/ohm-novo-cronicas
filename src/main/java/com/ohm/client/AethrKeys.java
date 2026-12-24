@@ -77,6 +77,7 @@ public final class AethrKeys {
         relic = t.getInt("vestigio");
         if (mc.screen instanceof com.ohm.client.yard.TrailScreen y) y.refresh();
         if (mc.screen instanceof com.ohm.client.yard.AtlasScreen y) y.refresh();
+        if (mc.screen instanceof com.ohm.client.yard.FreeScreen y) y.refresh();
     }
 
     private static int[] four(int[] v) { return v.length == Elar.SLOTS ? v : new int[Elar.SLOTS]; }
@@ -153,6 +154,15 @@ public final class AethrKeys {
             SpellAim.now(mc);
             PacketDistributor.sendToServer(new Payloads.Action("aethr", place(i, page()) + 1 | side << 3));
         }
+        // Tela, conversa, cena ou janela sem foco com a tecla apertada: ela só volta a valer depois de solta.
+        if (!live || !mc.isWindowActive()) release = true;
+        else if (release && !GATHER.isDown()) { release = false; while (GATHER.consumeClick()) { /* toque de antes do corte */ } }
+        boolean free = live && com.ohm.client.yard.FreeScreen.on();
+        if (free && power != Powers.Power.ORUN && !release) { // no Tudo livre a tecla de colher abre as escolhas; em Orun, só o toque
+            boolean tap = false;
+            while (GATHER.consumeClick()) tap = true;
+            if (tap) { mc.setScreen(new com.ohm.client.yard.FreeScreen()); return; }
+        }
         orun(mc, live && power == Powers.Power.ORUN);
     }
 
@@ -160,14 +170,17 @@ public final class AethrKeys {
     private static void orun(Minecraft mc, boolean live) {
         boolean tapped = false;
         while (GATHER.consumeClick()) tapped = true;
-        if (!live || !mc.isWindowActive()) { aimed = -1; gathering = meeting = 0; meetAt = -1; release = true; return; }
-        if (release) { // tela, conversa, cena, outro poder ou janela sem foco: o que estava apertado não conta
-            if (GATHER.isDown()) return;
-            release = tapped = false;
+        if (!live || release) {
+            aimed = -1;
+            gathering = meeting = 0;
+            meetAt = -1;
+            release |= GATHER.isDown(); // também ao trocar de Manifestação com a tecla apertada
+            return;
         }
         if (mc.player.tickCount % 3 == 0) aimed = com.ohm.combat.Matter.aimed(mc.player);
         if (GATHER.isDown()) gathering++;
         else {
+            if ((gathering > 0 || tapped) && gathering < LONG && com.ohm.client.yard.FreeScreen.on()) { gathering = 0; mc.setScreen(new com.ohm.client.yard.FreeScreen()); return; }
             if (gathering > 0 || tapped) PacketDistributor.sendToServer(new Payloads.Action("colher", gathering >= LONG ? 1 : 0));
             gathering = 0;
         }

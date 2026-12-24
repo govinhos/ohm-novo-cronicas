@@ -127,7 +127,8 @@ public final class Technique {
         long now = sp.level().getGameTime();
         Long last = lastUse.get(sp.getUUID());
         if (last != null && now - last < COOLDOWN) return;
-        if (charges(sp) < MAX_CHARGES) {
+        boolean free = com.ohm.yard.Lab.free(sp);
+        if (!free && charges(sp) < MAX_CHARGES) {
             Journey.say(sp, 1, "", "ohm.dica.sem_carga");
             return;
         }
@@ -135,7 +136,7 @@ public final class Technique {
         if (channel && !amp) Journey.say(sp, 1, "", "ohm.dica.sem_energia"); // segue como corte básico, avisado
         lastUse.put(sp.getUUID(), now);
         int had = charges(sp);
-        sp.setData(OhmAttachments.RESONANCE, com.ohm.progress.Arts.keepCharges(sp)); // a carga sai no gesto confirmado, uma vez (devolvida se cancelar)
+        if (!free) sp.setData(OhmAttachments.RESONANCE, com.ohm.progress.Arts.keepCharges(sp)); // a carga sai no gesto confirmado, uma vez (devolvida se cancelar)
         Journey.sync(sp);
         // 0.7.1 (doc 016 P1·4): corpo inteiro pelo Epic Fight (quadril, ombros, passo, punho e lâmina). A golpe
         // ascendente da espada do EF é a base; o impacto do OHM continua no 6º tick, sincronizado com som e trilha.

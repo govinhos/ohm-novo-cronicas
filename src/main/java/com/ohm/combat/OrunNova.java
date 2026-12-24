@@ -6,6 +6,7 @@ import com.ohm.combat.Powers.Act;
 import com.ohm.combat.Powers.Beat;
 import com.ohm.combat.Powers.Power;
 import com.ohm.combat.Powers.Shape;
+import com.ohm.yard.Lab;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -92,7 +93,7 @@ final class OrunNova implements Manifest.Kit {
             return;
         }
         int f = Matter.fruit(s.held[0], s.both ? s.held[1] : -1), life = Powers.window(O, f);
-        if (s.both) s.held[0] = s.held[1] = -1; else { s.held[0] = s.held[1]; s.held[1] = -1; }
+        if (Lab.free(sp)) { /* a escolha fica para o próximo uso */ } else if (s.both) s.held[0] = s.held[1] = -1; else { s.held[0] = s.held[1]; s.held[1] = -1; }
         orbit(sp, s);
         if (s.until[f] >= n) Manifest.close(sp, s, f); // uma obra de cada por vez
         s.cast = f;

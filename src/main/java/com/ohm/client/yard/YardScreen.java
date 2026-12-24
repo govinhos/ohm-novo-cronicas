@@ -139,7 +139,10 @@ public final class YardScreen extends Folio {
         plate(left + w - 206, top + 7, 114, 15, "ohm.atlas.abrir", () -> minecraft.setScreen(new AtlasScreen(this))).setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("ohm.atlas.abrir.desc")));
         int x = left + 10, full = w - 20, y = top + 30;
         Plate mode = plate(x + full - 150, y, 150, 14, sim ? "ohm.lab.para_livre" : "ohm.lab.para_simulacao", () -> live("bancada", Lab.SIM));
-        mode.active = in;
+        boolean free = FreeScreen.on();
+        mode.active = in && !free;
+        Plate all = plate(x + full - 150 - 4 - 96, y, 96, 14, free ? "ohm.livre.desligar" : "ohm.livre.ligar", () -> live("tudo_livre", 0)).chosen(free);
+        all.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("ohm.livre.desc")));
         cards = y + 17;
         int cw = card(), ch = tight ? 26 : 32;
         Powers.Power now = power();
@@ -184,7 +187,7 @@ public final class YardScreen extends Folio {
             boolean on = ClientGuild.lab(bit) && !sim;
             Plate b = plate(lx + i * (rw5 + 4), lines + 3 * row, rw5, row - 2, "ohm.lab." + names[i] + (on ? ".livre" : ".normal"), () -> live("bancada", bit)).chosen(on);
             b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("ohm.lab." + names[i] + ".desc")));
-            b.active = in && !sim;
+            b.active = in && !sim && !free;
         }
         Plate model = plate(lx + 4 * (rw5 + 4), lines + 3 * row, rw5, row - 2, ClientGuild.lab(Lab.MODEL_B) ? "ohm.lab.modelo.b" : "ohm.lab.modelo.a", () -> live("bancada", Lab.MODEL_B));
         model.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("ohm.lab.modelo.desc")));
@@ -207,7 +210,7 @@ public final class YardScreen extends Folio {
     private void homeText(GuiGraphics g, int mx, int my) {
         int x = left + 10, full = w - 20, cw = card(), ch = skills - 3 - cards;
         boolean sim = ClientGuild.lab(Lab.SIM);
-        g.drawString(font, Component.translatable(sim ? "ohm.lab.simulacao" : "ohm.lab.livre"), x, top + 33, sim ? VIOLET : JADE, false);
+        g.drawString(font, Component.translatable(FreeScreen.on() ? "ohm.livre.titulo" : sim ? "ohm.lab.simulacao" : "ohm.lab.livre"), x, top + 33, sim ? VIOLET : JADE, false);
         String[] rows = {"personagem", "equipamento", "encontro", "recursos"};
         int row = h < 222 ? 16 : 18;
         for (int i = 0; i < 4; i++) g.drawString(font, Component.translatable("ohm.lab.linha." + rows[i]), x, lines + i * row + (row - 10) / 2, GOLD, false);

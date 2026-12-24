@@ -72,12 +72,12 @@ public final class AtlasScreen extends Folio {
     private static long waiting;
     @Override public boolean isPauseScreen() { return System.currentTimeMillis() > waiting; }
 
-    private boolean trial;
+    private boolean trial, wasFree = FreeScreen.on();
     @Override
     public void tick() {
         super.tick();
-        boolean now = ClientGuild.yard().getBoolean("vitrine");
-        if (now != trial) { trial = now; refresh(); }
+        boolean now = ClientGuild.yard().getBoolean("vitrine"), all = FreeScreen.on();
+        if (now != trial || all != wasFree) { trial = now; wasFree = all; refresh(); }
     }
 
     private static boolean creator() { return ClientGuild.guild().getBoolean("criador"); }
@@ -104,6 +104,12 @@ public final class AtlasScreen extends Folio {
         }
         Plate star = plate(left + w - 8 - 18, y, 18, 15, "ohm.atlas.estrela", () -> { onlyStarred = !onlyStarred; from = 0; rebuildWidgets(); }).chosen(onlyStarred);
         star.setTooltip(Tooltip.create(Component.translatable("ohm.atlas.filtro.favoritas")));
+        if (creator()) {
+            boolean free = FreeScreen.on();
+            int fx = Math.min(96, w / 4);
+            Plate all = plate(left + w - 70 - fx, top + 7, fx, 15, free ? "ohm.livre.desligar" : "ohm.livre.ligar", () -> ask("tudo_livre", 0)).chosen(free);
+            all.setTooltip(Tooltip.create(Component.translatable("ohm.livre.desc")));
+        }
         lx = left + 8;
         ly = top + 60;
         lw = Mth.clamp(w * 40 / 100, 132, 190);
@@ -390,7 +396,10 @@ public final class AtlasScreen extends Folio {
         y = para(g, Subtitles.keyed(e.key() + ".faz"), dx, y, dw, INK) + 4;
         int source = fruit ? Powers.parent(p, k) : k;
         String life = win > 0 ? secs(win) : Component.translatable("ohm.poder.imediato").getString();
-        y = para(g, crown ? Component.translatable("ohm.poder.numeros.suprema", secs(Powers.cool(p, source)), life) : Component.translatable("ohm.poder.numeros", Powers.cost(p, source), secs(Powers.cool(p, source)), life), dx, y, dw, MUTED) + 4;
+        var price = crown ? Component.translatable("ohm.poder.numeros.suprema", secs(Powers.cool(p, source)), life) : Component.translatable("ohm.poder.numeros", Powers.cost(p, source), secs(Powers.cool(p, source)), life);
+        boolean free = FreeScreen.on();
+        y = para(g, free ? price.withStyle(net.minecraft.ChatFormatting.STRIKETHROUGH) : price, dx, y, dw, MUTED) + (free ? 0 : 4);
+        if (free) y = para(g, Component.translatable("ohm.livre.preco"), dx, y, dw, JADE) + 4;
         y = part(g, "ohm.poder.gesto", Subtitles.keyed(e.key() + ".como"), y, INK);
         if (I18n.exists(e.key() + ".segunda")) y = part(g, "ohm.poder.segunda", Subtitles.keyed(e.key() + ".segunda"), y, INK);
         if (I18n.exists(e.key() + ".preco")) y = part(g, "ohm.atlas.preco", Subtitles.keyed(e.key() + ".preco"), y, VIOLET);

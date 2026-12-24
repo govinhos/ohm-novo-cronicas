@@ -649,7 +649,8 @@ public final class OhmHud {
         if ((bits & com.ohm.yard.Lab.SIM) == 0 && (bits & 15) != 0) {
             StringBuilder b = new StringBuilder();
             String[] names = {"mana", "vigor", "reserva", "recarga"};
-            for (int i = 0; i < 4; i++) if ((bits >> i & 1) != 0) b.append(b.length() > 0 ? " \u00B7 " : "").append(Component.translatable("ohm.lab.hud." + names[i]).getString());
+            if ((bits & com.ohm.yard.Lab.FREE) != 0) b.append(Component.translatable("ohm.livre.titulo").getString());
+            else for (int i = 0; i < 4; i++) if ((bits >> i & 1) != 0) b.append(b.length() > 0 ? " \u00B7 " : "").append(Component.translatable("ohm.lab.hud." + names[i]).getString());
             g.drawString(font, b.toString(), x0 + wide - font.width(b.toString()), y - 21, 0xFFE8C878, true);
         }
         int out = x0 - (hasOther(second) ? 10 + keyCapW(font, hint) : 14);

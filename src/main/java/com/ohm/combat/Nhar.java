@@ -105,6 +105,8 @@ final class Nhar implements Manifest.Kit {
     }
 
     // ------------------------------------------------------------------ defesa
+    /** Tudo livre: a pele já conhece qualquer golpe. */
+    static final String ANY = "*";
     /** Espécie e número do golpe em curso. Quem não diz qual golpe é não ensina nada à pele: nunca se anula por espécie. */
     static String kind(LivingEntity e) {
         int blow = e instanceof com.ohm.creature.Studied t ? t.showing() : 0;
@@ -138,7 +140,7 @@ final class Nhar implements Manifest.Kit {
     /** A repetição do impacto guardado encontra a placa pronta. */
     @Override public float guard(ServerPlayer sp, State s, LivingEntity foe, boolean common) {
         if (!common) return 1;
-        if (!s.open(1, Manifest.now(sp)) || s.armed == null || !s.armed.equals(kind(foe))) { remember(sp, s, foe); return shifted(s, Manifest.now(sp)) && s.form == SHELL ? 0.75f : 1; }
+        if (!s.open(1, Manifest.now(sp)) || s.armed == null || !s.armed.equals(ANY) && !s.armed.equals(kind(foe))) { remember(sp, s, foe); return shifted(s, Manifest.now(sp)) && s.form == SHELL ? 0.75f : 1; }
         Manifest.close(sp, s, 1);
         s.memory = null; // uma vez só
         s.plateAt = Manifest.now(sp);

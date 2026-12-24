@@ -8,6 +8,7 @@ import com.ohm.combat.Powers.Shape;
 import com.ohm.entity.Garca;
 import com.ohm.entity.Javali;
 import com.ohm.entity.Rastejante;
+import com.ohm.yard.Lab;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -45,7 +46,7 @@ final class NharNova implements Manifest.Kit {
         Manifest.sync(sp);
     }
 
-    @Override public String refuse(ServerPlayer sp, State s, int k) { return k == RELIC && sp.getHealth() <= PRICE * 2 ? "ohm.dica.nhar.sem_vida" : null; }
+    @Override public String refuse(ServerPlayer sp, State s, int k) { return k == RELIC && !Lab.free(sp) && sp.getHealth() <= PRICE * 2 ? "ohm.dica.nhar.sem_vida" : null; }
 
     @Override public void start(ServerPlayer sp, State s, int k, int side) {
         Vec3 me = sp.position(), d = Forms.flat(Spells.dir(sp));
@@ -55,8 +56,7 @@ final class NharNova implements Manifest.Kit {
             case RIBS -> { s.n[k] = side == 1 ? -1 : 1; Manifest.draw(sp, s, k, 0, me, me, s.n[k], life, true); }
             case RELIC -> {
                 int what = s.relic;
-                s.relic = 0;
-                sp.setHealth(Math.max(1, sp.getHealth() - PRICE));
+                if (!Lab.free(sp)) { s.relic = 0; sp.setHealth(Math.max(1, sp.getHealth() - PRICE)); }
                 Forms.run(sp, N, k, me, d, 1, MOVES.get(what));
                 if (what == 1) Manifest.step(sp, d, 4);
                 Manifest.draw(sp, s, k, what, me, me.add(d), 0, 32, false);

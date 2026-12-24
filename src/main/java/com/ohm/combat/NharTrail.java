@@ -38,7 +38,10 @@ final class NharTrail implements Manifest.Kit {
     static LivingEntity seen(ServerPlayer sp) {
         Vec3 eye = sp.getEyePosition();
         List<LivingEntity> l = Spells.along(sp, eye, Spells.wall(sp, eye, eye.add(Spells.dir(sp).scale(16))), 0.8);
-        return l.isEmpty() ? null : l.get(0);
+        if (!l.isEmpty() || !com.ohm.yard.Lab.free(sp)) return l.isEmpty() ? null : l.get(0);
+        LivingEntity best = null; // Tudo livre: sem ninguém na mira, o mais próximo à vista
+        for (LivingEntity e : Spells.near(sp, sp.position(), 16)) if (Spells.clear(sp, eye, e) && (best == null || e.distanceToSqr(sp) < best.distanceToSqr(sp))) best = e;
+        return best;
     }
 
     @Override public void start(ServerPlayer sp, State s, int k, int side) {

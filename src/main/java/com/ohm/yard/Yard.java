@@ -603,7 +603,7 @@ public final class Yard {
 
     private static void hud(ServerPlayer sp, Session s) {
         CompoundTag t = new CompoundTag();
-        if (s.lab != null && s.spec.mode == Mode.ARENA) t.putInt("bancada", s.lab.flags);
+        if (s.lab != null && s.spec.mode == Mode.ARENA) t.putInt("bancada", s.lab.shown());
         t.putInt("modo", s.spec.mode.ordinal());
         t.putInt("pedido", s.spec.pack());
         t.putInt("relogio", s.clock);
@@ -632,7 +632,7 @@ public final class Yard {
     }
 
     // ------------------------------------------------------------------ saída e proteção do progresso
-    private static CompoundTag snapshot(ServerPlayer sp) {
+    static CompoundTag snapshot(ServerPlayer sp) {
         CompoundTag t = new CompoundTag();
         t.put("bolsa", sp.getInventory().save(new ListTag()));
         t.putInt("mao", sp.getInventory().selected);
@@ -656,6 +656,38 @@ public final class Yard {
     private static void restore(ServerPlayer sp, boolean online) {
         CompoundTag t = sp.getData(OhmAttachments.YARD);
         if (t.isEmpty()) return;
+        body(sp, t);
+        if (t.contains("vigor")) {
+            float vigor = t.getFloat("vigor");
+            com.ohm.combat.Vigor.recall(sp, vigor);
+            // Ao entrar no mundo o Epic Fight ainda está montando o jogador: repete um instante depois.
+            if (online && !in(sp)) sp.server.tell(new net.minecraft.server.TickTask(sp.server.getTickCount(), () -> { if (!in(sp)) com.ohm.combat.Vigor.recall(sp, vigor); }));
+        }
+        double x = t.getDouble("x"), y = t.getDouble("y"), z = t.getDouble("z");
+        float yaw = t.getFloat("giro");
+        sp.setData(OhmAttachments.YARD, new CompoundTag());
+        ServerLevel lvl = sp.server.getLevel(Layout.ELDHOLLOW);
+        if (online && lvl != null) {
+            sp.teleportTo(lvl, x, y, z, Set.of(), yaw, 0);
+            shown(sp);
+        } else sp.moveTo(x, y, z, yaw, 0); // desconectando: o arquivo é gravado logo depois, já com tudo de volta
+    }
+
+    /** Devolve uma cópia sem sair da sala (Vitrine). @param place volta também ao lugar */
+    static void dress(ServerPlayer sp, CompoundTag t, boolean place) {
+        body(sp, t);
+        com.ohm.combat.Vigor.recall(sp, t.getFloat("vigor"));
+        if (place) sp.teleportTo(sp.serverLevel(), t.getDouble("x"), t.getDouble("y"), t.getDouble("z"), Set.of(), t.getFloat("giro"), sp.getXRot());
+        shown(sp);
+    }
+
+    private static void shown(ServerPlayer sp) {
+        sp.inventoryMenu.broadcastFullState();
+        sp.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(sp.getInventory().selected));
+        Journey.sync(sp);
+    }
+
+    private static void body(ServerPlayer sp, CompoundTag t) {
         sp.getInventory().load(t.getList("bolsa", Tag.TAG_COMPOUND));
         sp.getInventory().selected = t.getInt("mao");
         sp.removeAllEffects();
@@ -669,28 +701,12 @@ public final class Yard {
         sp.setData(OhmAttachments.POTIONS, t.getInt("doses"));
         sp.setData(OhmAttachments.ENERGY, t.getInt("energia"));
         sp.setData(OhmAttachments.RESONANCE, t.getInt("carga"));
-        if (t.contains("vigor")) {
-            float vigor = t.getFloat("vigor");
-            com.ohm.combat.Vigor.recall(sp, vigor);
-            // Ao entrar no mundo o Epic Fight ainda está montando o jogador: repete um instante depois.
-            if (online && !in(sp)) sp.server.tell(new net.minecraft.server.TickTask(sp.server.getTickCount(), () -> { if (!in(sp)) com.ohm.combat.Vigor.recall(sp, vigor); }));
-        }
-        double x = t.getDouble("x"), y = t.getDouble("y"), z = t.getDouble("z");
-        float yaw = t.getFloat("giro");
-        sp.setData(OhmAttachments.YARD, new CompoundTag());
-        ServerLevel lvl = sp.server.getLevel(Layout.ELDHOLLOW);
-        if (online && lvl != null) {
-            sp.teleportTo(lvl, x, y, z, Set.of(), yaw, 0);
-            sp.inventoryMenu.broadcastFullState();
-            sp.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(sp.getInventory().selected));
-            Journey.sync(sp);
-        } else sp.moveTo(x, y, z, yaw, 0); // desconectando: o arquivo é gravado logo depois, já com tudo de volta
     }
 
     public static void leave(ServerPlayer sp) {
         // No mundo da Arena não há para onde voltar: a porta leva ao meio da sala, vazia.
         if (in(sp) && TestWorld.is(sp.server) && Arena.creator(sp) && Arena.open(sp) == null) return;
-        if (in(sp)) Vitrine.back(sp);
+        if (in(sp)) Vitrine.back(sp, false);
         Session s = open.remove(sp.getUUID());
         if (s == null) return;
         clear(s);

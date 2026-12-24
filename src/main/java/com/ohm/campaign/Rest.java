@@ -107,7 +107,8 @@ public final class Rest {
         if (sp.level().dimension() != Layout.ELDHOLLOW || !sp.isAlive()) return;
         if (drinking.containsKey(sp.getUUID())) return;
         if (Journey.data(sp).stage() < JourneyData.FREE) return;
-        if (potions(sp) <= 0) { Journey.say(sp, 1, "", "ohm.dica.pocao.vazio"); return; }
+        boolean free = com.ohm.yard.Lab.free(sp);
+        if (!free && potions(sp) <= 0) { Journey.say(sp, 1, "", "ohm.dica.pocao.vazio"); return; }
         if (sp.getHealth() >= sp.getMaxHealth()) { Journey.say(sp, 1, "", "ohm.dica.pocao.cheio"); return; }
         if (Talk.busy(sp) || Journey.transition(Journey.data(sp)) || com.ohm.compat.EpicFightServer.dodging(sp)) return; // não bebe rolando
         drinking.put(sp.getUUID(), now(sp) + com.ohm.progress.Arts.drinkTicks(sp));
@@ -132,9 +133,10 @@ public final class Rest {
         if (now(sp) >= end) {
             drinking.remove(sp.getUUID());
             // 0.6.4: confere de novo no fim do gole (vida, doses, cena, esquiva, conversa); não gasta à toa.
-            if (potions(sp) <= 0 || sp.getHealth() >= sp.getMaxHealth() || Talk.busy(sp)
+            boolean free = com.ohm.yard.Lab.free(sp);
+            if (!free && potions(sp) <= 0 || sp.getHealth() >= sp.getMaxHealth() || Talk.busy(sp)
                     || Journey.data(sp).stage() < JourneyData.FREE) return; // 0.9.0: em Havenfall a etapa é END e o gole também vale
-            setPotions(sp, potions(sp) - 1);
+            if (!free) setPotions(sp, potions(sp) - 1);
             com.ohm.yard.Report.drank(sp);
             Tutorial.drank(sp);
             sp.heal(sp.getMaxHealth() * 0.25f);

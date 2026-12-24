@@ -216,14 +216,84 @@ public final class Manifest {
 
     // ------------------------------------------------------------------ demonstração do Atlas (0.10.7)
     /** O que a demonstração muda e precisa voltar: poder, teclas e parceiro de treino. */
-    public record Kept(Power power, CompoundTag sheet, int echo) {}
-    public static Kept kept(ServerPlayer sp) { State s = of(sp); return new Kept(s == null ? Power.NENHUMA : s.power, sheet(sp).copy(), Pact.echo(sp)); }
+    public record Kept(Power power, CompoundTag sheet, int echo, float reserve, float surge, int front, int behind, int relic, int[][] cools) {}
+    public static Kept kept(ServerPlayer sp) {
+        State s = states.get(sp.getUUID());
+        int n = now(sp);
+        int[][] c = cools.containsKey(sp.getUUID()) ? java.util.Arrays.stream(cools.get(sp.getUUID())).map(a -> java.util.Arrays.stream(a).map(v -> Math.max(0, v - n)).toArray()).toArray(int[][]::new) : null; // o que falta, não a hora
+        return s == null ? new Kept(Power.NENHUMA, sheet(sp).copy(), Pact.echo(sp), Powers.RESERVE, 0, -1, -1, 0, c) : new Kept(s.power, sheet(sp).copy(), Pact.echo(sp), s.reserve, s.surge, s.held[0], s.held[1], s.relic, c);
+    }
 
     /** Devolve as teclas de antes. Fora da sala só a folha importa: o poder já caiu com a saída. */
     public static void back(ServerPlayer sp, Kept k) {
         sheets.put(sp.getUUID(), Elar.free(k.sheet));
         Pact.quietly(sp, k.echo);
-        if (here(sp)) take(sp, k.power.ordinal());
+        if (!here(sp)) return;
+        take(sp, k.power.ordinal());
+        State s = states.get(sp.getUUID());
+        int n = now(sp);
+        if (k.cools == null) cools.remove(sp.getUUID());
+        else cools.put(sp.getUUID(), java.util.Arrays.stream(k.cools).map(a -> java.util.Arrays.stream(a).map(v -> v == 0 ? 0 : v + n).toArray()).toArray(int[][]::new));
+        s.reserve = k.reserve;
+        s.surge = k.surge;
+        s.held[0] = k.front;
+        s.held[1] = k.behind;
+        s.relic = k.relic;
+        if (s.power == Power.ORUN) OrunNova.orbit(sp, s);
+        sync(sp);
+    }
+
+    // ------------------------------------------------------------------ Tudo livre (0.10.8)
+    /** Acabou de ligar: nada em recarga, tudo cheio e uma escolha de partida para matéria e vestígio. */
+    public static void loosen(ServerPlayer sp) {
+        cools.remove(sp.getUUID());
+        State s = states.computeIfAbsent(sp.getUUID(), x -> new State());
+        s.reserve = Powers.RESERVE;
+        s.surge = SURGE;
+        if (s.held[0] < 0) { s.held[0] = Matter.FOGO.ordinal(); s.held[1] = Matter.AGUA.ordinal(); }
+        if (s.relic == 0) s.relic = 1;
+        if (s.power == Power.ORUN) OrunNova.orbit(sp, s);
+        sync(sp);
+    }
+
+    /** Escolha de matéria (frente | (trás + 1) &lt;&lt; 3) ou de vestígio (64 + qual). O servidor só aceita no Tudo livre. */
+    public static void pickFree(ServerPlayer sp, int arg) {
+        State s = of(sp);
+        if (s == null || !Lab.free(sp) || arg < 0) return;
+        if (arg >= 64) { if (arg - 64 < NharNova.MOVES.size()) s.relic = arg - 64; }
+        else {
+            int a = arg & 7, b = (arg >> 3) - 1, all = Matter.values().length;
+            if (a >= all || b >= all) return;
+            s.held[0] = a;
+            s.held[1] = b;
+            if (s.power == Power.ORUN) OrunNova.orbit(sp, s);
+        }
+        sync(sp);
+    }
+
+    /** O insumo ou a deixa que esta técnica pediria antes. Lugar, linha de visão, chão firme e alvo ainda precisam existir. */
+    private static void provide(ServerPlayer sp, State s, int k, int n) {
+        s.confirm = -1;
+        s.confirm2 = n + 2; // um comando, uma ativação
+        s.parryAt = s.rightAt = s.plateAt = n;
+        LivingEntity near = null;
+        for (LivingEntity e : Spells.near(sp, sp.position(), 16)) if (Spells.clear(sp, sp.getEyePosition(), e) && (near == null || e.distanceToSqr(sp) < near.distanceToSqr(sp))) near = e;
+        switch (s.power) {
+            case ORUN -> {
+                s.friction = s.hitAt = n;
+                if (s.hitOn == null) s.hitOn = near == null ? Orun.aim(sp, 6) : near.getBoundingBox().getCenter();
+                Vec3 side = Spells.right(Forms.flat(sp.getLookAngle()));
+                Orun.spot(sp, sp.position().add(side.scale(-0.9)).add(0, 0.2, 0), 0, 30); // fontes de treino, uma de cada lado
+                Orun.spot(sp, sp.position().add(side.scale(0.9)), 1, 30);
+                if (near != null && k == OrunTrail.GRAFT) Orun.mark(sp, near, 1, 60);
+            }
+            case NHAR -> {
+                if (s.memory == null) s.memory = Nhar.ANY;
+                if (near != null && (s.prey == null || !s.prey.isAlive() || s.prey.distanceTo(sp) > 6)) s.prey = near;
+                s.hitAt = n;
+            }
+            default -> { }
+        }
     }
 
     /** Deixa {@code k} pronta para usar e devolve a tecla (0 a 6). Suprema vem com o Ímpeto cheio. */
@@ -274,11 +344,12 @@ public final class Manifest {
         boolean crown = Powers.crown(s.power, k), freed = kit.free(sp, s, k) || (crown ? Lab.surge(sp) : Lab.reserve(sp));
         int cost = Powers.cost(s.power, k);
         if (!freed && (crown ? s.surge < SURGE : s.reserve < cost)) { s.refused++; com.ohm.yard.Report.refused(sp); Journey.say(sp, 1, "", crown ? "ohm.dica.poder.sem_impeto" : "ohm.dica.poder.sem_reserva"); sync(sp); return; }
+        if (Lab.free(sp)) provide(sp, s, k, n);
         String no = kit.refuse(sp, s, k);
         if (no != null) { if (!no.isEmpty()) Journey.say(sp, 1, "", no); return; }
         if (!freed) { if (crown) s.surge = 0; else s.reserve -= cost; }
         s.spentAt = n;
-        s.used[k]++;
+        if (s.power != Power.ORUN || k != OrunNova.MEET) s.used[k]++; // o Encontro conta pelo fruto dele
         com.ohm.yard.Report.cast(sp);
         if (!freed && !crown) s.spent += cost; // o que saiu de verdade, não o preço da etiqueta
         ready(sp, s.power)[k] = Lab.swift(sp) ? n + (crown ? 30 : 6) : n + Powers.cool(s.power, k); // sem recarga ainda há o gesto
@@ -506,8 +577,7 @@ public final class Manifest {
         java.util.Arrays.fill(s.used, 0);
         s.spent = s.reactions = s.refused = 0;
         s.surge = 0; // cada tentativa começa do zero
-        s.held[0] = s.held[1] = -1;
-        s.relic = 0;
+        if (!Lab.free(sp)) { s.held[0] = s.held[1] = -1; s.relic = 0; } else { s.surge = SURGE; if (s.power == Power.ORUN) OrunNova.orbit(sp, s); }
         s.paid.clear();
         sync(sp);
     }
@@ -547,7 +617,7 @@ public final class Manifest {
             }
             t.putIntArray("teclas", slots);
             t.putInt("config", sheet(sp).setup(s.power));
-            t.putFloat("impeto", s.surge);
+            t.putFloat("impeto", Lab.surge(sp) ? SURGE : s.surge);
             t.putInt("eco", Pact.echo(sp));
             t.putIntArray("cool", cool);
             t.putIntArray("open", open);

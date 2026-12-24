@@ -38,6 +38,7 @@ public final class Energy {
 
     /** Gasta num ataque básico ou no apoio. Falso, sem cobrar, quando falta. */
     public static boolean pay(ServerPlayer sp, int n) {
+        if (com.ohm.yard.Lab.mana(sp)) { cast.put(sp.getUUID(), sp.server.getTickCount()); return true; } // isento: antes do saldo e do débito
         int e = get(sp);
         if (e < n) return false;
         sp.setData(OhmAttachments.ENERGY, e - n);

@@ -80,11 +80,18 @@ public final class Vigor {
     public static boolean spend(ServerPlayer sp, float cost) {
         float v = EpicFightServer.stamina100(sp);
         if (v < 0) return true; // sem leitura: não pune
+        if (com.ohm.yard.Lab.vigor(sp)) { fill(sp); return true; } // isento: nem confere nem desconta
         EpicFightServer.setStamina100(sp, v - cost, com.ohm.progress.Arts.regenAwait(sp));
         com.ohm.yard.Report.vigor(sp, Math.min(v, cost));
         st(sp).last = Math.max(0, v - cost);
         if (v < cost || v - cost < 1) com.ohm.progress.Arts.exhausted(sp);
         return v >= cost;
+    }
+
+    /** Vigor livre da Arena: sempre cheio. */
+    public static void fill(ServerPlayer sp) {
+        float v = EpicFightServer.stamina100(sp);
+        if (v >= 0 && v < 100) { EpicFightServer.setStamina100(sp, 100, -1); st(sp).last = 100; }
     }
 
     public static void restore(ServerPlayer sp, float amount) {

@@ -111,12 +111,17 @@ public final class Arsenal {
         Inventory inv = sp.getInventory();
         int at = -1;
         for (int i = 0; i < inv.items.size() && at < 0; i++) if (same(inv.items.get(i), arm)) at = i;
+        if (at >= 0) arm = inv.items.get(at); // o exemplar que já é da pessoa fica como está, com tudo o que tem nele
         if (at > 8) { // da bolsa para o cinto: troca de lugar com o que está na mão
             inv.items.set(at, inv.items.get(inv.selected));
             at = inv.selected;
         }
         for (int i = 0; i < 9 && at < 0; i++) if (inv.items.get(i).isEmpty()) at = i;
-        if (at < 0) at = inv.selected;
+        for (int i = 9; i < inv.items.size() && at < 0; i++) if (inv.items.get(i).isEmpty()) { // barra cheia: o que está na mão desce para a bolsa
+            inv.items.set(i, inv.items.get(inv.selected));
+            at = inv.selected;
+        }
+        if (at < 0) { com.ohm.campaign.Journey.say(sp, 1, "", "ohm.arsenal.cheio"); return; } // nada é trocado sem ter para onde ir
         inv.items.set(at, arm);
         Loadout.assign(sp, Loadout.Role.PRINCIPAL.id << 8 | 36 + at);
         inv.selected = at;

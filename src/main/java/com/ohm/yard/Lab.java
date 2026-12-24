@@ -19,6 +19,9 @@ import net.minecraft.server.level.ServerPlayer;
 public final class Lab {
     /** Interruptores (bits do pedido e do que a tela mostra). */
     public static final int MANA = 1, VIGOR = 2, RESERVE = 4, COOL = 8, MODEL_B = 16, SIM = 32, SURGE = 64;
+    /** Tudo livre (0.10.8): nenhum custo, recarga ou condição de recurso. O alcance, a parede, o gesto e o golpe inimigo continuam. */
+    public static final int FREE = 256;
+    private static final int ALL = MANA | VIGOR | RESERVE | COOL | SURGE;
     /** Só no relatório: o parceiro de treino respondeu nesta tentativa. */
     static final int ECHO = 128;
     /** Pedidos da tela: interruptor = bit; os demais somam a uma destas bases. */
@@ -45,7 +48,19 @@ public final class Lab {
 
     public static Mastery mastery(ServerPlayer sp) { Lab l = of(sp); return l == null ? null : l.build; }
 
-    private static boolean on(ServerPlayer sp, int bit) { Lab l = of(sp); return l != null && (l.flags & SIM) == 0 && (l.flags & bit) != 0; }
+    private static boolean on(ServerPlayer sp, int bit) { Lab l = of(sp); return l != null && (l.flags & SIM) == 0 && (l.flags & (bit | FREE)) != 0; }
+    /** A pergunta única de quem cobra alguma coisa: antes de conferir o saldo e antes de debitar. */
+    public static boolean free(ServerPlayer sp) { return on(sp, FREE); }
+    /** O que a tela recebe: no Tudo livre todos os interruptores aparecem ligados. */
+    int shown() { return (flags & FREE) != 0 ? flags | ALL : flags; }
+    /** Liga o Tudo livre, com toda maestria que cabe junta (de dois ramos rivais fica o que já estava). */
+    static void all(ServerPlayer sp) {
+        Lab l = of(sp);
+        if (l == null) return;
+        l.flags = l.flags & ~SIM | FREE;
+        for (Node n : Node.values()) if (!n.free() && !l.build.has(n) && (n.rival() == null || !l.build.has(n.rival()))) l.build.put(l.build.with(n));
+        Progress.sync(sp);
+    }
     public static boolean mana(ServerPlayer sp) { return on(sp, MANA); }
     public static boolean vigor(ServerPlayer sp) { return on(sp, VIGOR); }
     public static boolean reserve(ServerPlayer sp) { return on(sp, RESERVE); }
@@ -75,7 +90,7 @@ public final class Lab {
         Lab l = of(sp);
         if (l == null || !Arena.creator(sp)) { Journey.say(sp, 1, "", "ohm.lab.so_arena"); return; }
         if (arg > 0 && arg <= SURGE) {
-            if (Integer.bitCount(arg) != 1) return;
+            if (Integer.bitCount(arg) != 1 || (l.flags & FREE) != 0) return; // no Tudo livre quem manda é o botão dele
             l.flags ^= arg;
             if (arg == SIM || arg == MODEL_B) l.dirty = sp.server.getTickCount(); // outra comparação: recomeça igual
             Yard.show(sp);
@@ -123,14 +138,14 @@ public final class Lab {
             if (!s.idle) { Yard.restart(sp); return; }
         }
         if (!s.idle) s.report.altered |= altered(sp); // vale o encontro inteiro: desligar antes do fim não apaga
+        if (vigor(sp)) Vigor.fill(sp); // o Epic Fight desconta por conta própria no começo da esquiva e da guarda
         if (sp.tickCount % 5 != 0) return;
         float breath = com.ohm.compat.EpicFightServer.stamina100(sp);
         if (!s.idle && breath >= 0 && breath < Vigor.DODGE) Report.winded(sp, 5);
         if (mana(sp)) Energy.fill(sp);
-        if (vigor(sp)) Vigor.restore(sp, 100);
         if (swift(sp)) com.ohm.combat.Fresh.techniques(sp);
     }
 
     /** O que está fora do normal, para o relatório e para a HUD: resultado assim não se compara. */
-    static int altered(ServerPlayer sp) { Lab l = of(sp); return l == null ? 0 : ((l.flags & SIM) != 0 ? 0 : l.flags & (MANA | VIGOR | RESERVE | COOL | SURGE)) | (com.ohm.combat.Pact.helped(sp) ? ECHO : 0); }
+    static int altered(ServerPlayer sp) { Lab l = of(sp); return l == null ? 0 : ((l.flags & SIM) != 0 ? 0 : l.shown() & (ALL | FREE)) | (com.ohm.combat.Pact.helped(sp) ? ECHO : 0); }
 }

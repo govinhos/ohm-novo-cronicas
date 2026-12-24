@@ -145,6 +145,8 @@ public final class Journey {
             case "atlas" -> com.ohm.yard.Vitrine.show(sp, arg);
             case "atlas_voltar" -> com.ohm.yard.Vitrine.back(sp);
             case "bancada" -> com.ohm.yard.Lab.ask(sp, arg);
+            case "tudo_livre" -> com.ohm.yard.Vitrine.free(sp);
+            case "livre_escolha" -> com.ohm.combat.Manifest.pickFree(sp, arg);
             case "drink" -> Rest.drink(sp);
             case "tutorial" -> Tutorial.replay(sp);
             case "licao_ok" -> com.ohm.combat.Lesson.confirm(sp);
