@@ -29,7 +29,7 @@ final class NovaShapes {
         final int n = 8;
         for (int i = 0; i <= n; i++) {
             double k = i / (double) n, t = k * (1.3 + 2.4 * curl), r = tall * (1 - 0.45 * k);
-            Vec3 p = c.add(d.scale(tall * 0.55 * Math.sin(t) * (0.4 + curl) - tall * 0.25 * (1 - k))).add(0, k < 0.5 ? r * k * 1.7 : r * (0.85 + 0.35 * Math.cos((k - 0.5) * 2 * curl * 2.6)) * (1 - 0.35 * curl * (k - 0.5) * 2), 0);
+            Vec3 p = c.add(d.scale(tall * 0.55 * Math.sin(t) * (0.4 + curl) - tall * 0.25 * (1 - k))).add(0, k < 0.5 ? r * k * 2.4 : r * (0.85 + 0.35 * Math.cos((k - 0.5) * 2 * curl * 2.6)) * (1 - 0.35 * curl * (k - 0.5) * 2), 0);
             if (was != null) {
                 double a = half * (1 - 0.25 * (k - 1.0 / n)), b = half * (1 - 0.25 * k);
                 pen.quad(was.add(s.scale(a)), p.add(s.scale(b)), p.subtract(s.scale(b)), was.subtract(s.scale(a)), SpellMarks.mix(DEEP, SEA, (float) k), o * (float) (0.55 - 0.15 * k));

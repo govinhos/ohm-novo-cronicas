@@ -155,7 +155,7 @@ _regra(21, "Duelo Inconcluso", "Regra: ninguém sai antes do fim. Um círculo pr
 _regra(22, "Cláusula Impossível", "Suprema. A próxima regra vale em dobro: sai de graça e ganha uma cláusula que não deveria existir.",
        "Com o Ímpeto cheio, pressione {manifesta4} e abra uma regra nos 10 segundos seguintes.",
        "O Erro escreve duas linhas. O Nome se fecha uma repetição antes. A Página solta o golpe mesmo sem quebrar. As Ausências começam com um impulso. O olho conta duas vezes. O Duelo deixa você sair.",
-       "Se nenhuma regra for aberta a tempo, o livro se fecha sem nada.", "Gasta todo o Ímpeto, e a regra que estava aberta é fechada.", uso="Escolha a regra que combina com {a} antes de abrir o livro.")
+       "Se nenhuma regra for aberta a tempo, o livro se fecha sem nada.", "Gasta todo o Ímpeto. A regra nova fecha a que estiver valendo.", uso="Escolha a regra que combina com {a} antes de abrir o livro.")
 _FORA = "Só funciona dentro de uma regra aberta. Abra uma antes, como O Erro Assinado."
 _regra(23, "Margem Emprestada", "Empréstimo de Aethr: um deslize de até 4 blocos para a frente ou para o lado.",
        "Com uma regra aberta, pressione a tecla da habilidade. Segure {esquerda} ou {direita} para escolher o lado.", _SO, _FORA, "Tira 2 segundos da regra aberta.",

@@ -3496,7 +3496,7 @@
  "ohm.poder.avesso.22.arco": "Escolha a regra que combina com a flecha antes de abrir o livro.",
  "ohm.poder.avesso.22.cajado": "Escolha a regra que combina com o raio antes de abrir o livro.",
  "ohm.poder.avesso.22.grimorio": "Escolha a regra que combina com o círculo da página antes de abrir o livro.",
- "ohm.poder.avesso.22.preco": "Gasta todo o Ímpeto, e a regra que estava aberta é fechada.",
+ "ohm.poder.avesso.22.preco": "Gasta todo o Ímpeto. A regra nova fecha a que estiver valendo.",
  "ohm.poder.avesso.23": "Margem Emprestada",
  "ohm.poder.avesso.23.faz": "Empréstimo de Aethr: um deslize de até 4 blocos para a frente ou para o lado.",
  "ohm.poder.avesso.23.como": "Com uma regra aberta, pressione a tecla da habilidade. Segure {esquerda} ou {direita} para escolher o lado.",

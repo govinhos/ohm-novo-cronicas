@@ -117,3 +117,9 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 - O texto por arma descreve a forma que `Powers.gesture` entrega. Mudou a forma, mude o texto.
 - Marca em criatura guarda o autor. Limpeza de um jogador nunca apaga a do outro (`Orun.mark`).
 - Ímpeto, marca, controle e som de impacto só depois do dano aceito. `Forms.owes` adia a paga até o primeiro acerto. Errou: só a passagem no ar.
+
+## Regra 0.10.7: poder com várias partes
+- `Manifest.kits(poder)` devolve todas as partes (fundamentos, trilha, novas) e cada aviso do combate passa por todas. Relógio ou marca nova ganha campo próprio em `State`: duas partes abertas juntas não dividem o mesmo.
+- Extra entra em `Powers.EXTRAS` e só cresce no fim de cada poder. Fruto (`parent`) não se equipa: sai da habilidade que o gera e usa ficha, golpe e som dele.
+- Matéria nova é um valor em `PowerShapes.Matter` com pintor em `NovaShapes.spot` e `ground`. A silhueta diz qual é; a cor só acompanha, e nunca é azul, vermelho vivo ou âmbar.
+- Golpe que nasce longe do corpo usa `AethrNova.from`, para seguir o caminho da arma.
