@@ -84,14 +84,14 @@ final class Diagram {
         tech(teeth, "adaga.colado", 5, 2.0, 4, 0, List.of(go(0, 0.3, 2.9, 0.9), ring(2.0, 0.9, false), line(1.6, -0.5, 2.4, 0.5, true), line(1.6, 0.5, 2.4, -0.5, true)), m("recarga", n(teeth.costs().cool() / 20.0) + " → 1,2 s"));
         tech(teeth, "adaga.folego", 5, 2.0, 4, 0, List.of(go(0, 0.3, 2.9, 0.9)), m("volta_vigor", "+4"));
 
-        Arms.Profile bell = Arms.BATIDA;
+        Arms.Profile bell = Arms.BATIDA_COLOSSAL;
         double[] head = Numbers.SLAM, echo = Numbers.ECHO_WIDE;
         tech(bell, "martelo.base", 6, 2.4, Numbers.ECHO, 0, List.of(ring(1.7, head[0], true)), m("raio", n(head[0])));
         tech(bell, "martelo.largo", 6, 2.4, Numbers.ECHO, 0, List.of(ring(1.7, head[1], false), ring(1.7, echo[1], true)), m("eco", to(echo[0], echo[1])), m("dano_eco", part(Numbers.ECHO_HURT[1] / Numbers.ECHO_HURT[0] - 1)));
         tech(bell, "martelo.cheio", 6, 2.4, 3, Numbers.SLAM_REST, List.of(ring(1.7, head[0], false), ring(1.7, head[2], true), ring(1.7, 0.5, true)), m("raio", to(head[0], head[2])), m("dano", part(Numbers.SLAM_HURT[2] / Numbers.SLAM_HURT[0] - 1)));
         tech(bell, "martelo.firme", 6, 2.4, Numbers.ECHO, 0, List.of(ring(1.7, head[0], true), line(2.1, -0.4, 2.7, 0.4, true)), m("efeito", "interrompe"));
 
-        Arms.Profile slab = Arms.COSTELA;
+        Arms.Profile slab = Arms.COSTELA_COLOSSAL;
         double[] b = Numbers.BAND, d = Numbers.BAND_SIDE;
         tech(slab, "montante.base", 8.4, 3, 3, 0, List.of(box(0, b[0], d[0], true)), m("faixa", n(b[0]) + " × " + n(d[0] * 2)));
         tech(slab, "montante.larga", 8.4, 3, 3, 0, List.of(box(0, b[0], d[0], false), box(0, b[1], d[1], true), go(3, 1, 3.2, 2.2), go(3, -1, 3.2, -2.2)), m("faixa", n(b[1]) + " × " + n(d[1] * 2)));
@@ -107,7 +107,7 @@ final class Diagram {
         tech(tide, "curva.cedo", 5.4, 2.8, turn[2], 0, List.of(fan(1.2, arc[2], open, true), fan(2.4, 2.45, open, true)), m("volta", n(turn[0] / 20.0) + " → " + sec(turn[2])));
         tech(tide, "curva.dobra", 5.4, 2.8, turn[0], 0, List.of(fan(1.2, arc[0], open, true), ring(2.8, 0.7, true)), m("postura", to(Numbers.SHORE_POSTURE[0], Numbers.SHORE_POSTURE[1])));
 
-        Arms.Profile moon = Arms.LUA;
+        Arms.Profile moon = Arms.LUA_COLOSSAL;
         double[] rim = Numbers.RING;
         double core = Numbers.RING_CORE;
         tech(moon, "foice.base", 5, 2.6, 6, 0, List.of(ring(0, rim[0], true), ring(0, core, false)), m("alcance", n(rim[0])));

@@ -1,9 +1,7 @@
 package com.ohm.client.yard;
 
 import com.ohm.client.hud.Subtitles;
-import com.ohm.client.ui.Folio;
 import com.ohm.client.ui.Ink;
-import com.ohm.client.ui.Plate;
 import com.ohm.client.ui.PowerMark;
 import com.ohm.combat.Arms;
 import com.ohm.combat.Powers;
@@ -12,57 +10,13 @@ import com.ohm.combat.Powers.Grip;
 import com.ohm.combat.Powers.Power;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 
 /**
- * Ficha de uma habilidade (0.10.5): o que faz, gesto, custo, duração, segunda ordem, por que falha e o golpe desenhado para cada tipo
- * de arma. O desenho lê a mesma tabela que fere ({@link Powers}): mudou lá, muda aqui.
+ * O golpe de uma habilidade visto de cima (0.10.5), para cada arma. Lê a mesma tabela que fere ({@link Powers}): mudou lá, muda aqui.
  */
-public final class PowerScreen extends Folio {
-    private Power power;
-    private int k;
-    private Arms.Profile arm;
-    private int lw;
-
-    public PowerScreen(Screen back, Power power, int k) {
-        super(Component.translatable("ohm.poder.ficha"), back, 420, 240);
-        this.power = power == Power.NENHUMA ? Power.AETHR : power;
-        this.k = k;
-        var p = net.minecraft.client.Minecraft.getInstance().player;
-        Arms.Profile held = p == null ? null : Arms.of(p.getMainHandItem());
-        arm = held == null ? this.power.show() : held;
-    }
-
-    @Override public boolean isPauseScreen() { return true; }
-
-    @Override
-    protected void init() {
-        super.init();
-        int tw = (w - 16 - 8) / 3;
-        for (Power p : Power.values()) if (p != Power.NENHUMA) plate(left + 8 + (p.ordinal() - 1) * (tw + 4), top + 28, tw, 15, "ohm.poder." + p.id(), () -> { power = p; turn(); }).chosen(p == power);
-        lw = Mth.clamp(w * 2 / 5, 118, 160);
-        int y = top + 47;
-        // Duas setas: a habilidade (quinze por poder) e a arma (os vinte e quatro perfis).
-        for (int line = 0; line < 2; line++) {
-            boolean skill = line == 0;
-            for (int d = -1; d <= 1; d += 2) { int step = d; plate(d < 0 ? left + 8 : left + 8 + lw - 15, y, 15, 15, d < 0 ? "ohm.trilha.antes" : "ohm.trilha.depois", () -> { if (skill) k = Math.floorMod(k + step, Powers.N); else arm = Arms.ALL.get(Math.floorMod(Arms.ALL.indexOf(arm) + step, Arms.ALL.size())); turn(); }); }
-            Plate b = plate(left + 25, y, lw - 34, 15, "", () -> { if (skill) k = Math.floorMod(k + 1, Powers.N); else arm = Arms.ALL.get(Math.floorMod(Arms.ALL.indexOf(arm) + 1, Arms.ALL.size())); turn(); });
-            b.setMessage(skill ? PowerMark.skill(power, k) : arm(arm));
-            y += 16;
-        }
-        // Atalho por jeito de usar: cai na primeira arma da família.
-        Grip[] all = Grip.values();
-        int gw = (lw - 6) / 4;
-        for (int i = 0; i < all.length; i++) {
-            Grip a = all[i];
-            plate(left + 8 + i % 4 * (gw + 2), y + 3 + i / 4 * 15, gw, 14, "ohm.poder.arma." + a.id(), () -> { for (Arms.Profile q : Arms.ALL) if (Grip.of(q.family()) == a) { arm = q; break; } turn(); }).chosen(a == Grip.of(arm.family()));
-        }
-        foot(0, 3, "ohm.patio.fechar", this::onClose);
-    }
-
-    private static Component arm(Arms.Profile a) { return new net.minecraft.world.item.ItemStack(a.item().get()).getHoverName(); }
+public final class PowerSketch {
+    private PowerSketch() {}
 
     /** O que a habilidade faz com esta arma: o gesto próprio dela, se houver, ou o do jeito de usar. */
     public static Component gesture(Power p, int k, Arms.Profile a) {
@@ -70,45 +24,12 @@ public final class PowerScreen extends Folio {
         return Subtitles.keyed(net.minecraft.client.resources.language.I18n.exists(key + id) ? key + id : key + Grip.of(a.family()).id());
     }
 
-    private void turn() { scroll = 0; rebuildWidgets(); }
-
-    @Override
-    public void renderBackground(GuiGraphics g, int mx, int my, float pt) {
-        super.renderBackground(g, mx, my, pt);
-        int dy = top + 47 + 32 + 36, db = top + h - 8;
-        scene(g, left + 8, dy, lw, db - dy);
-        int x = left + lw + 18, tw = left + w - 14 - x, a = top + 48, b = top + h - 30, y = a - scroll;
-        String key = "ohm.poder." + power.id() + "." + (k + 1);
-        g.enableScissor(x - 2, a, left + w - 4, b);
-        PowerMark.draw(g, power, k, x + 6, y + 5, PowerMark.tint(power), 1);
-        g.drawString(font, PowerMark.skill(power, k), x + 17, y + 1, 0xFF000000 | PowerMark.tint(power), false);
-        y += 15;
-        y = para(g, Subtitles.keyed(key + ".faz"), x, y, tw, INK) + 3;
-        y = para(g, arm(arm).copy().append(": ").append(gesture(power, k, arm)), x, y, tw, GOLD) + 4;
-        int win = Powers.window(power, k);
-        String life = win > 0 ? secs(win) : Component.translatable("ohm.poder.imediato").getString();
-        y = para(g, Powers.tier(k) == 3 ? Component.translatable("ohm.poder.numeros.suprema", secs(Powers.cool(power, k)), life) : Component.translatable("ohm.poder.numeros", Powers.cost(power, k), secs(Powers.cool(power, k)), life), x, y, tw, MUTED) + 4;
-        y = part(g, "ohm.poder.gesto", key + ".como", x, y, tw, INK);
-        y = part(g, "ohm.poder.segunda", key + ".segunda", x, y, tw, INK);
-        y = part(g, "ohm.poder.falha", key + ".falha", x, y, tw, CORAL);
-        g.disableScissor();
-        limit(y, a, b);
-        bar(g, left + w - 8);
-    }
-
-    private int part(GuiGraphics g, String head, String text, int x, int y, int tw, int color) {
-        g.drawString(font, Component.translatable(head), x, y, GOLD, false);
-        return para(g, Subtitles.keyed(text), x, y + 10, tw, color) + 4;
-    }
-
-    private static String secs(int ticks) { return ticks % 20 == 0 ? ticks / 20 + " s" : String.format("%.1f s", ticks / 20f); }
-
     // ------------------------------------------------------------------ desenho visto de cima
     /** Um ciclo: o viajante age, a habilidade alcança o alvo, e recomeça. */
-    private void scene(GuiGraphics g, int x, int y, int sw, int sh) {
+    static void scene(GuiGraphics g, Power power, int k, Arms.Profile arm, int x, int y, int sw, int sh) {
         if (sh < 24) return;
         g.fill(x, y, x + sw, y + sh, 0xFF10161E);
-        g.renderOutline(x, y, sw, sh, RULE);
+        g.renderOutline(x, y, sw, sh, 0x60707C90);
         var beats = Powers.beats(power, k, arm);
         double foe = Grip.of(arm.family()).far() ? 7 : 2.4, min = -2, max = foe + 2;
         for (Beat b : beats) {

@@ -328,7 +328,7 @@ public final class Yard {
 
     private static void loan(ServerPlayer sp, Family first) {
         boolean lance = first == Family.LANCA;
-        int a = put(sp, new ItemStack(OhmItems.ESPADA_TREINO.get())), b = put(sp, new ItemStack(OhmItems.LANCA_PATRULHA.get()));
+        int a = put(sp, new ItemStack(OhmItems.ESPADA_VIAGEM.get())), b = put(sp, new ItemStack(OhmItems.LANCA_PATRULHA.get()));
         if (first != null && first != Family.ESPADA && !lance) for (com.ohm.progress.Path p : com.ohm.progress.Path.ALL) if (p.family() == first && p.available()) {
             int own = p.own(sp.getInventory()); // nó de outra família: a arma dela na principal, a espada na reserva
             b = own >= 0 && own < 9 ? own : put(sp, p.lend());
@@ -350,7 +350,7 @@ public final class Yard {
         if (main < 0) return false;
         if (Loadout.slotOf(inv, Loadout.Role.SECUNDARIA) >= 0) return true;
         Arms.Profile a = Arms.of(inv.items.get(main));
-        int b = put(sp, new ItemStack(a != null && a.family() == Family.ESPADA ? OhmItems.LANCA_PATRULHA.get() : OhmItems.ESPADA_TREINO.get()));
+        int b = put(sp, new ItemStack(a != null && a.family() == Family.ESPADA ? OhmItems.LANCA_PATRULHA.get() : OhmItems.ESPADA_VIAGEM.get()));
         if (b < 0 || b == main) return false;
         Loadout.assign(sp, Loadout.Role.PRINCIPAL.id << 8 | (main < 9 ? 36 + main : main));
         Loadout.assign(sp, Loadout.Role.SECUNDARIA.id << 8 | 36 + b);
@@ -618,6 +618,7 @@ public final class Yard {
         t.putInt("energia", s.report.energy);
         if (s.preview != null) t.putInt("no", s.preview.ordinal());
         if (s.idle) t.putBoolean("livre", true);
+        if (Vitrine.showing(sp)) t.putBoolean("vitrine", true);
         if (s.spec.mode == Mode.APOIO) t.putInt("passo", s.step);
         if (!s.contacts.isEmpty()) t.putString("contatos", String.join(";", s.contacts));
         PacketDistributor.sendToPlayer(sp, new Payloads.State("patio", t));
@@ -689,6 +690,7 @@ public final class Yard {
     public static void leave(ServerPlayer sp) {
         // No mundo da Arena não há para onde voltar: a porta leva ao meio da sala, vazia.
         if (in(sp) && TestWorld.is(sp.server) && Arena.creator(sp) && Arena.open(sp) == null) return;
+        if (in(sp)) Vitrine.back(sp);
         Session s = open.remove(sp.getUUID());
         if (s == null) return;
         clear(s);
@@ -705,6 +707,7 @@ public final class Yard {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer sp)) return;
+        Vitrine.gone(sp);
         Session s = open.remove(sp.getUUID());
         if (s == null) return;
         clear(s);

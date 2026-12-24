@@ -8,18 +8,20 @@ import java.util.Map;
 
 /**
  * As três Manifestações e o que cada habilidade faz com cada arma (0.10.5, orientação 027). É a fonte única: {@link Forms} fere com
- * estes números, o cliente desenha as mesmas medidas e a ficha da Arena ({@code PowerScreen}) mostra o mesmo desenho.
+ * estes números, o cliente desenha as mesmas medidas e a ficha da Arena ({@code PowerSketch}) mostra o mesmo desenho.
  *
  * <p>Para uma arma nova basta dizer a {@link Grip} dela em {@link Grip#of}. Para mudar um golpe, mude só a linha dele na tabela.</p>
  */
 public final class Powers {
-    /** Só acrescente no fim: o ordinal viaja no pedido. */
+    /** Só acrescente no fim: o ordinal viaja no pedido. AVESSO (0.10.7) é a quarta via, secreta na campanha. */
     public enum Power {
-        NENHUMA, AETHR, ORUN, NHAR;
+        NENHUMA, AETHR, ORUN, NHAR, AVESSO;
         public String id() { return name().toLowerCase(java.util.Locale.ROOT); }
         public static Power byId(int i) { return i > 0 && i < values().length ? values()[i] : NENHUMA; }
+        /** Em silhueta na campanha até as missões dela. */
+        public boolean secret() { return this == AVESSO; }
         /** A arma que melhor apresenta este poder. */
-        public Arms.Profile show() { return this == ORUN ? Arms.LUA : this == NHAR ? Arms.PUNHOS : Arms.ARCO; }
+        public Arms.Profile show() { return this == ORUN ? Arms.LUA_COLOSSAL : this == NHAR ? Arms.PUNHOS : Arms.ARCO; }
     }
 
     /** Jeito de usar a arma. Famílias parecidas dividem o gesto; {@link #scale} acerta o tamanho. */
@@ -66,33 +68,63 @@ public final class Powers {
      * Cada poder tem quinze habilidades em três ramos (0.10.6, orientação 028). O número {@code k} é estável: 0 a 2 fundamentos, 3 a 8
      * laterais (duas por ramo), 9 a 11 domínios, 12 a 14 supremas. O save usa o nome ({@link #id}), nunca o número.
      */
-    public static final int N = 15, SIDE = 3, MASTER = 9, CROWN = 12;
+    public static final int TREE = 15, SIDE = 3, MASTER = 9, CROWN = 12;
     private static final String[][] IDS = {{},
             {"desvio", "peso", "retorno", "finta", "rasante", "pluma", "prumo", "volta", "margem", "angulo", "contrapeso", "corte", "prismas", "firmamento", "constelacao"},
             {"brasa", "seiva", "vapor", "fagulha", "tempera", "enxerto", "casca", "orvalho", "respiro", "rastro", "caminho", "valvula", "sol", "bosque", "mare"},
-            {"tendao", "memoria", "muda", "garra", "fibra", "escama", "breve", "feral", "pedra", "segundo", "resposta", "troca", "cacada", "bastiao", "ancestral"}};
+            {"tendao", "memoria", "muda", "garra", "fibra", "escama", "breve", "feral", "pedra", "segundo", "resposta", "troca", "cacada", "bastiao", "ancestral"}, {}};
+    /** Para que serve cada uma, no filtro do Atlas: D dano, C controle, G defesa, M movimento, A apoio. */
+    private static final String[] ROLES = {"", "DCMMDMGMMDDCDCM", "DCCDGCGAMDACDCD", "DGDMDGMMGDDMDGD", ""};
+
+    /**
+     * O que veio depois da árvore (0.10.7, orientação 029): números a partir de {@link #TREE}, na ordem da lista. Só acrescente no fim.
+     * @param crown  suprema: divide a tecla 4 com as outras
+     * @param parent habilidade de que esta é resultado (aparece no Atlas, mas não vai para tecla nenhuma), ou −1
+     */
+    private record Extra(Power power, String id, char role, int cost, int cool, int window, boolean crown, int parent) {}
+    private static final List<Extra> EXTRAS = List.of(
+    );
+    private static final Extra[][] MORE = new Extra[Power.values().length][];
+    static { for (Power p : Power.values()) MORE[p.ordinal()] = EXTRAS.stream().filter(e -> e.power == p).toArray(Extra[]::new); }
+    /** Tamanho de qualquer vetor por habilidade. */
+    public static final int N = TREE + 16;
+
+    private static Extra extra(Power p, int k) { int i = k - TREE; Extra[] m = MORE[p.ordinal()]; return i >= 0 && i < m.length ? m[i] : null; }
+    /** Os números que existem neste poder, em ordem. */
+    public static List<Integer> list(Power p) {
+        List<Integer> out = new java.util.ArrayList<>();
+        for (int k = 0; k < IDS[p.ordinal()].length; k++) out.add(k);
+        for (int i = 0; i < MORE[p.ordinal()].length; i++) out.add(TREE + i);
+        return out;
+    }
+    public static boolean exists(Power p, int k) { return p != Power.NENHUMA && k >= 0 && (k < TREE ? k < IDS[p.ordinal()].length : extra(p, k) != null); }
+    public static boolean crown(Power p, int k) { Extra e = extra(p, k); return e != null ? e.crown : k >= CROWN && k < TREE; }
+    /** Resultado de outra habilidade: não se equipa. */
+    public static boolean fruit(Power p, int k) { Extra e = extra(p, k); return e != null && e.parent >= 0; }
+    public static int parent(Power p, int k) { Extra e = extra(p, k); return e != null && e.parent >= 0 ? e.parent : k; }
+    public static char role(Power p, int k) { Extra e = extra(p, k); return e != null ? e.role : ROLES[p.ordinal()].charAt(k); }
 
     /** Coluna da árvore (0 a 2). */
-    public static int branch(int k) { return k < SIDE ? k : k < MASTER ? (k - SIDE) / 2 : (k - MASTER) % 3; }
-    /** 0 fundamento, 1 lateral, 2 domínio, 3 suprema. */
-    public static int tier(int k) { return k < SIDE ? 0 : k < MASTER ? 1 : k < CROWN ? 2 : 3; }
+    public static int branch(int k) { return k < SIDE ? k : k < MASTER ? (k - SIDE) / 2 : k % 3; }
+    /** 0 fundamento, 1 lateral, 2 domínio, 3 suprema, 4 fora da árvore. */
+    public static int tier(int k) { return k < SIDE ? 0 : k < MASTER ? 1 : k < CROWN ? 2 : k < TREE ? 3 : 4; }
     /** Pontos que o nó custa. */
     public static int price(int k) { return Math.min(2, tier(k)); }
     /** Nome no save e nos marcos. */
-    public static String id(Power p, int k) { return p.id() + "." + IDS[p.ordinal()][k]; }
-    public static int byId(Power p, String id) { for (int k = 0; k < IDS[p.ordinal()].length; k++) if (id(p, k).equals(id)) return k; return -1; }
+    public static String id(Power p, int k) { Extra e = extra(p, k); return p.id() + "." + (e != null ? e.id : IDS[p.ordinal()][k]); }
+    public static int byId(Power p, String id) { for (int k : list(p)) if (id(p, k).equals(id)) return k; return -1; }
 
     /** Custo na reserva (as supremas pagam com Ímpeto), recarga em segundos e janela em ticks, por poder e habilidade. */
-    private static final int[][] COST = {new int[N],
+    private static final int[][] COST = {{},
             {10, 12, 22, 8, 12, 8, 12, 10, 14, 16, 16, 18, 0, 0, 0}, {8, 12, 20, 9, 12, 8, 14, 8, 12, 16, 16, 17, 0, 0, 0}, {9, 12, 22, 8, 11, 9, 12, 10, 12, 15, 16, 17, 0, 0, 0}},
-            COOL = {new int[N],
+            COOL = {{},
             {5, 9, 22, 6, 8, 7, 9, 8, 12, 12, 13, 15, 90, 90, 100}, {6, 11, 24, 7, 10, 7, 13, 6, 10, 14, 14, 16, 90, 100, 95}, {6, 12, 24, 6, 8, 7, 11, 8, 10, 13, 14, 15, 85, 100, 100}},
-            WINDOW = {new int[N],
+            WINDOW = {{},
             {80, 40, 100, 30, 100, 30, 40, 80, 80, 120, 60, 160, 140, 44, 120}, {120, 0, 120, 0, 120, 120, 80, 100, 0, 100, 120, 60, 160, 140, 100}, {100, 120, 140, 0, 40, 60, 0, 40, 60, 120, 80, 100, 140, 140, 180}};
 
-    public static int cost(Power p, int k) { return COST[p.ordinal()][k]; }
-    public static int cool(Power p, int k) { return COOL[p.ordinal()][k] * 20; }
-    public static int window(Power p, int k) { return WINDOW[p.ordinal()][k]; }
+    public static int cost(Power p, int k) { Extra e = extra(p, k); return e != null ? e.cost : COST[p.ordinal()][k]; }
+    public static int cool(Power p, int k) { Extra e = extra(p, k); return (e != null ? e.cool : COOL[p.ordinal()][k]) * 20; }
+    public static int window(Power p, int k) { Extra e = extra(p, k); return e != null ? e.window : WINDOW[p.ordinal()][k]; }
 
     private static final double PI = Math.PI;
     private static final Map<Power, List<Map<Grip, List<Beat>>>> TABLE = new EnumMap<>(Power.class);

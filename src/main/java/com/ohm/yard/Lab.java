@@ -95,6 +95,11 @@ public final class Lab {
         build.put(keep);
     }
 
+    static long nodes(ServerPlayer sp) { Lab l = of(sp); return l == null ? 0 : l.build.nodes(); }
+    /** Troca os nós de uma vez, sem reiniciar a tentativa (demonstração do Atlas). */
+    static void nodes(ServerPlayer sp, long bits) { Lab l = of(sp); if (l != null && l.build.nodes() != bits) { l.build.put(bits); Progress.sync(sp); } }
+    static void demonstrate(ServerPlayer sp, Node n) { Lab l = of(sp); if (l != null && !l.build.has(n)) nodes(sp, l.build.with(n)); }
+
     /** Um clique põe o nó com tudo o que ele pede, tirando o ramo que não convive com ele; outro clique tira. */
     public static void toggle(ServerPlayer sp, Node n) {
         Lab l = of(sp);

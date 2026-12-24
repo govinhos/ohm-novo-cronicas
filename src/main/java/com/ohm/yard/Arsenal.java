@@ -43,23 +43,14 @@ public final class Arsenal {
         List<ItemStack> l = new ArrayList<>();
         for (var e : OhmItems.ITEMS.getEntries()) {
             ItemStack s = new ItemStack(e.get());
-            if (!Loadout.weapon(s)) continue;
+            Arms.Profile a = Arms.of(s);
+            if (!Loadout.weapon(s) || a != null && Arms.RETIRED.containsKey(a)) continue; // das duas escalas fica a grande
             if (Arms.LANCE.is(s)) {
                 ItemStack tipped = s.copy();
                 LancaPatrulha.fitTip(tipped);
                 l.add(tipped);
             }
-            Arms.Profile a = Arms.of(s);
-            if (a != null && a.colossal()) { // 0.10.4: ao lado da original, para comparar
-                for (int i = 0; i < l.size(); i++) {
-                    Arms.Profile b = Arms.of(l.get(i));
-                    if (b == null || !a.id().equals(b.id() + "_colossal")) continue;
-                    l.add(i + 1, s);
-                    s = null;
-                    break;
-                }
-            }
-            if (s != null) l.add(s);
+            l.add(s);
         }
         return l;
     }

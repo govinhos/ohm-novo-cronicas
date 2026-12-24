@@ -69,6 +69,9 @@ public final class Pact {
         Manifest.sync(sp);
     }
 
+    /** Troca o parceiro sem avisar a tela: quem chama sincroniza. */
+    static void quietly(ServerPlayer sp, int echo) { echoes.put(sp.getUUID(), Math.floorMod(echo, ECHOES)); }
+
     private static int now(ServerPlayer sp) { return sp.server.getTickCount(); }
 
     /** Qual dupla estas duas marcas formam (−1 nenhuma). */

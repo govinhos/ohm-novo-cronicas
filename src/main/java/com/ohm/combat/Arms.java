@@ -109,7 +109,7 @@ public final class Arms {
         public boolean is(ItemStack s) { return s.is(item.get()); }
         /** Arma de treino da Guilda: a mecânica central de uma arma rara, sem inscrição e com números menores. */
         public boolean training() { return rarity == Rarity.COMMON; }
-        /** Versão colossal: arma de mostra, que nenhum caminho empresta. */
+        /** Versão colossal: desde a 0.10.7 é a única jogável destas armas, também na campanha. */
         public boolean colossal() { return id.endsWith("_colossal"); }
         /** O que segurar o G faz nesta arma, ou null: sem inscrição não há forma com Energia. */
         public String power() { return training() ? null : art.power(); }
@@ -213,7 +213,7 @@ public final class Arms {
             new Aid(12, 0.9, 3.5f, 0.3, 8f, aid("arco_mata_apoio"), 7));
 
     /**
-     * Versões colossais (026), só na Arena: mesma família, técnica e dano da original. O alcance maior se paga em preparo, volta e
+     * Versões colossais (026): mesma família, técnica e dano da original. O alcance maior se paga em preparo, volta e
      * vigor; os golpes são os de tools/anim/colossais.py.
      */
     public static final Profile BATIDA_COLOSSAL = colossal(BATIDA, OhmItems.DECIMA_COLOSSAL, List.of(19f, 28f, 28f), 34, 21f, 17),
@@ -231,6 +231,15 @@ public final class Arms {
     /** Só acrescente no fim. */
     public static final List<Profile> ALL = List.of(SWORD, LANCE, PRACTICE, DENTES, BATIDA, FAROL, HORIZONTE, VIGILIA, COSTELA, LUA, PUNHOS, CAJADO, GRIMORIO, SINO,
             ADAGAS, MARTELO, MONTANTE, LAMINA, FOICE, MANOPLAS, ARCO, BATIDA_COLOSSAL, COSTELA_COLOSSAL, LUA_COLOSSAL);
+
+    /**
+     * O que sai de circulação (0.10.7, doc 029 §2) e o que fica no lugar: havendo duas escalas da mesma arma, fica a grande. Os
+     * registros antigos continuam existindo só para ler saves; {@link com.ohm.equip.Retired} os converte.
+     */
+    public static final java.util.Map<Profile, Profile> RETIRED = java.util.Map.of(BATIDA, BATIDA_COLOSSAL, COSTELA, COSTELA_COLOSSAL, LUA, LUA_COLOSSAL,
+            PRACTICE, MONTANTE, MARTELO, BATIDA_COLOSSAL, FOICE, LUA_COLOSSAL);
+    /** Uma linha por arma jogável: seletor, Atlas, guia e fichas leem daqui. Índice de rede e save é sempre o de {@link #ALL}. */
+    public static final List<Profile> PLAYABLE = ALL.stream().filter(p -> !RETIRED.containsKey(p)).toList();
 
     private Arms() {}
 

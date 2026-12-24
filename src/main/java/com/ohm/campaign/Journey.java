@@ -137,9 +137,12 @@ public final class Journey {
             case "manifestacao" -> com.ohm.combat.Manifest.choose(sp, arg);
             case "manifestacao_inicial" -> com.ohm.combat.Manifest.begin(sp, arg);
             case "elar_tecla" -> com.ohm.combat.Manifest.equip(sp, arg);
+            case "elar_config" -> com.ohm.combat.Manifest.setup(sp, arg);
             case "elar_conjunto" -> com.ohm.combat.Manifest.preset(sp, arg);
             case "elar_eco" -> com.ohm.combat.Pact.choose(sp, arg);
             case "poder_provar" -> com.ohm.yard.Yard.tryPower(sp, arg);
+            case "atlas" -> com.ohm.yard.Vitrine.show(sp, arg);
+            case "atlas_voltar" -> com.ohm.yard.Vitrine.back(sp);
             case "bancada" -> com.ohm.yard.Lab.ask(sp, arg);
             case "drink" -> Rest.drink(sp);
             case "tutorial" -> Tutorial.replay(sp);

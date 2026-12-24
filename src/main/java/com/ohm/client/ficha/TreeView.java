@@ -208,7 +208,7 @@ public final class TreeView {
         var mc = Minecraft.getInstance();
         var arm = com.ohm.combat.Arms.of(mc.player.getMainHandItem());
         if (tr.family != null) {
-            if (arm == null || arm.family() != tr.family) arm = com.ohm.combat.Arms.ALL.stream().filter(a -> a.family() == tr.family).findFirst().orElse(null);
+            if (arm == null || arm.family() != tr.family) arm = com.ohm.combat.Arms.PLAYABLE.stream().filter(a -> a.family() == tr.family).findFirst().orElse(null);
             if (arm != null) { g.renderItem(new net.minecraft.world.item.ItemStack(arm.item().get()), at, y + 15); at += 20; }
         }
         g.drawString(font, pts, at, y + 19, any ? GOLD : DIM, false);

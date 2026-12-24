@@ -25,13 +25,13 @@ public record Path(String id, Group group, Family family, String item, String lo
 
     /** Só acrescente no fim: a posição viaja no pedido do cliente. No save vai o id. */
     public static final List<Path> ALL = List.of(
-            new Path("duelista", Group.CORPO, Family.ESPADA, "espada_viagem", "espada_treino"),
-            new Path("quebra_guarda", Group.CORPO, Family.MARTELO, "martelo_pratica"),
+            new Path("duelista", Group.CORPO, Family.ESPADA, "espada_viagem"),
+            new Path("quebra_guarda", Group.CORPO, Family.MARTELO, "decima_batida_colossal"),
             new Path("errante", Group.CORPO, Family.ADAGA, "adagas_treino"),
             new Path("manoplas", Group.CORPO, Family.MANOPLA, "manoplas_treino"),
             new Path("montante", Group.CORPO, Family.MONTANTE, "montante_treino"),
             new Path("lamina_curva", Group.CORPO, Family.CURVA, "lamina_treino"),
-            new Path("foice", Group.CORPO, Family.FOICE, "foice_treino"),
+            new Path("foice", Group.CORPO, Family.FOICE, "lua_cobre_colossal"),
             new Path("patrulheiro", Group.DISTANCIA, Family.LANCA, "lanca_patrulha"),
             new Path("arqueiro", Group.DISTANCIA, Family.ARCO, "arco_mata"),
             new Path("arcanista", Group.MAGIA, Family.CAJADO, "cajado_vidro"),

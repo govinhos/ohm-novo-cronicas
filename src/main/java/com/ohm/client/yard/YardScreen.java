@@ -130,15 +130,18 @@ public final class YardScreen extends Folio {
     private void go(int to) { tab = to; rebuildWidgets(); }
 
     private int cards, skills, phrase, lines;
+    /** Largura de cada placa de Manifestação. */
+    private int card() { int n = Powers.Power.values().length; return (w - 20 - (n - 1) * 4) / n; }
 
     private void home() {
         boolean in = ClientGuild.inLab(), sim = ClientGuild.lab(Lab.SIM), tight = h < 222;
         plate(left + w - 88, top + 7, 78, 15, "ohm.lab.como", () -> minecraft.setScreen(new com.ohm.client.hud.GuideScreen(this)));
+        plate(left + w - 206, top + 7, 114, 15, "ohm.atlas.abrir", () -> minecraft.setScreen(new AtlasScreen(this))).setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("ohm.atlas.abrir.desc")));
         int x = left + 10, full = w - 20, y = top + 30;
         Plate mode = plate(x + full - 150, y, 150, 14, sim ? "ohm.lab.para_livre" : "ohm.lab.para_simulacao", () -> live("bancada", Lab.SIM));
         mode.active = in;
         cards = y + 17;
-        int cw = (full - 12) / 4, ch = tight ? 26 : 32;
+        int cw = card(), ch = tight ? 26 : 32;
         Powers.Power now = power();
         for (Powers.Power p : Powers.Power.values()) {
             Plate b = plate(x + p.ordinal() * (cw + 4), cards, cw, ch, "", () -> {
@@ -152,14 +155,14 @@ public final class YardScreen extends Folio {
         skills = cards + ch + 3;
         int sw = (full - 16) / 5;
         for (int i = 0; i < 4 && now != Powers.Power.NENHUMA; i++) {
-            int k = AethrKeys.on() && ClientGuild.inYard() ? AethrKeys.slot(i) : i < 3 ? i : Powers.CROWN;
+            int k = AethrKeys.on() && ClientGuild.inYard() ? AethrKeys.slot(i) : now.secret() ? -1 : i < 3 ? i : Powers.CROWN;
             if (k < 0) continue;
-            Plate b = plate(x + i * (sw + 4), skills, sw, 15, "", () -> minecraft.setScreen(new PowerScreen(this, now, k)));
+            Plate b = plate(x + i * (sw + 4), skills, sw, 15, "", () -> minecraft.setScreen(AtlasScreen.at(this, now, k)));
             b.setMessage(Component.literal(AethrKeys.KEYS[i].getTranslatedKeyMessage().getString() + "  ").append(PowerMark.skill(now, k)));
             b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("ohm.poder." + now.id() + "." + (k + 1) + ".faz")));
         }
         if (now != Powers.Power.NENHUMA) {
-            Plate tree = plate(x + 4 * (sw + 4), skills, sw, 15, "ohm.lab.trilhas", () -> minecraft.setScreen(new TrailScreen(this)));
+            Plate tree = plate(x + 4 * (sw + 4), skills, sw, 15, "ohm.lab.trilhas", () -> minecraft.setScreen(now.secret() ? new AtlasScreen(this) : new TrailScreen(this)));
             tree.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("ohm.lab.trilhas.desc")));
             tree.active = in;
         }
@@ -202,21 +205,21 @@ public final class YardScreen extends Folio {
     private void tree(boolean traveller) { minecraft.setScreen(com.ohm.client.ficha.FichaScreen.techniques(minecraft.player, traveller)); }
 
     private void homeText(GuiGraphics g, int mx, int my) {
-        int x = left + 10, full = w - 20, cw = (full - 12) / 4, ch = skills - 3 - cards;
+        int x = left + 10, full = w - 20, cw = card(), ch = skills - 3 - cards;
         boolean sim = ClientGuild.lab(Lab.SIM);
         g.drawString(font, Component.translatable(sim ? "ohm.lab.simulacao" : "ohm.lab.livre"), x, top + 33, sim ? VIOLET : JADE, false);
         String[] rows = {"personagem", "equipamento", "encontro", "recursos"};
         int row = h < 222 ? 16 : 18;
         for (int i = 0; i < 4; i++) g.drawString(font, Component.translatable("ohm.lab.linha." + rows[i]), x, lines + i * row + (row - 10) / 2, GOLD, false);
         Component say = Component.translatable("ohm.poder." + power().id() + ".frase");
-        for (int i = 0; i < 4; i++) if (mx >= x + i * (cw + 4) && mx < x + i * (cw + 4) + cw && my >= cards && my < cards + ch) say = Component.translatable("ohm.poder." + Powers.Power.values()[i].id() + ".frase");
+        for (int i = 0; i < Powers.Power.values().length; i++) if (mx >= x + i * (cw + 4) && mx < x + i * (cw + 4) + cw && my >= cards && my < cards + ch) say = Component.translatable("ohm.poder." + Powers.Power.values()[i].id() + ".frase");
         int y = phrase;
         for (var s : font.split(say, full)) { if (y + 9 > lines) break; g.drawString(font, s, x, y, MUTED, false); y += 10; }
     }
 
     /** Sinal e nome por cima das placas dos poderes: a escolhida tem contorno e losango. */
     private void homeCards(GuiGraphics g) {
-        int x = left + 10, cw = (w - 32) / 4, ch = skills - 3 - cards;
+        int x = left + 10, cw = card(), ch = skills - 3 - cards;
         for (Powers.Power p : Powers.Power.values()) {
             int cx = x + p.ordinal() * (cw + 4) + cw / 2;
             boolean on = p == power();

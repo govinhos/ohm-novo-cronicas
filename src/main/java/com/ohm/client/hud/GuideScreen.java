@@ -45,6 +45,7 @@ public final class GuideScreen extends Folio {
         for (Guide.Page p : Guide.Page.values()) if (ClientGuild.pageOpen(p)) pages.add(p);
         if (pages.isEmpty()) return;
         if (!pages.contains(page)) page = pages.get(0);
+        plate(left + w - 124, top + 7, 114, 15, "ohm.atlas.abrir", () -> minecraft.setScreen(new com.ohm.client.yard.AtlasScreen(this))).setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("ohm.atlas.abrir.desc")));
         int lw = Math.min(118, w / 3), row = Math.min(17, (h - 40) / pages.size()), y = top + 32;
         for (Guide.Page p : pages) {
             plate(left + 8, y, lw, row - 1, "ohm.guia." + p.id(), () -> open(p)).left().chosen(p == page);
@@ -103,14 +104,14 @@ public final class GuideScreen extends Folio {
 
     // ------------------------------------------------------------------ armas (0.10.0)
     private record Rack(int x, int y, ItemStack stack) {}
-    private static final List<Arms.Profile> SHOWN = Arms.ALL.stream().filter(a -> net.minecraft.client.resources.language.I18n.exists("ohm.guia.armas." + a.id() + ".golpes")).toList();
+    private static final List<Arms.Profile> SHOWN = Arms.PLAYABLE.stream().filter(a -> !a.training() && net.minecraft.client.resources.language.I18n.exists("ohm.guia.armas." + a.guide() + ".golpes")).toList();
     private static Arms.Profile arm = Arms.DENTES;
     private final List<Rack> racks = new ArrayList<>();
 
     /** Abre direto na arma dada; fechar volta para {@code back}. */
     public static GuideScreen weapon(Screen back, Arms.Profile a) {
         page = Guide.Page.ARMAS;
-        if (a != null) for (Arms.Profile p : SHOWN) if (p.id().equals(a.guide())) arm = p; // a de treino abre a página da original
+        if (a != null) for (Arms.Profile p : SHOWN) if (p.guide().equals(a.guide())) arm = p; // a de treino abre a página da original
         return new GuideScreen(back);
     }
 
@@ -170,13 +171,12 @@ public final class GuideScreen extends Folio {
         if (tree.forks) for (var n : tree.nodes()) if (n.row == 1 && (trying != null && trying.tree == tree && trying.row < 2 ? n == trying : m.has(n))) now = n;
         if (now != null) y = para(g, Component.translatable("ohm.guia.armas.ramo", Component.translatable("ohm.no." + now.key), Subtitles.keyed("ohm.no." + now.key + ".depois")), tx, y, tw, GOLD) + 4;
         if (com.ohm.client.AethrKeys.on()) {
-            var ks = com.ohm.client.AethrKeys.KEYS;
             var p = com.ohm.client.AethrKeys.power();
-            for (int i = 0; i < 4; i++) { // o que cada habilidade escolhida faz com esta arma
+            for (int i = 0; i < com.ohm.progress.Elar.SLOTS; i++) { // o que cada habilidade escolhida faz com esta arma
                 int k = com.ohm.client.AethrKeys.slot(i);
                 if (k < 0) continue;
-                y = para(g, Component.literal(ks[i].getTranslatedKeyMessage().getString() + " \u00B7 ").append(com.ohm.client.ui.PowerMark.skill(p, k)), tx, y, tw, VIOLET);
-                y = para(g, com.ohm.client.yard.PowerScreen.gesture(p, k, arm), tx, y, tw, INK) + 2;
+                y = para(g, com.ohm.client.AethrKeys.label(i).copy().append(" \u00B7 ").append(com.ohm.client.ui.PowerMark.skill(p, k)), tx, y, tw, VIOLET);
+                y = para(g, com.ohm.client.yard.PowerSketch.gesture(p, k, arm), tx, y, tw, INK) + 2;
             }
             y += 2;
         }

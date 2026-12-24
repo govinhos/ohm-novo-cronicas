@@ -20,7 +20,15 @@ import java.util.Set;
  * tudo, não vai para o save e nunca concede marco.</p>
  */
 public final class Elar {
-    public static final int VERSION = 1, SLOTS = 4;
+    public static final int VERSION = 1;
+    /** Teclas (0.10.7): 0 a 2 na primeira página, 3 a suprema, 4 a 6 na segunda. A ordem está nos saves: as quatro primeiras são as de antes. */
+    public static final int SLOTS = 7, CROWN_SLOT = 3;
+    /** Configurações guardadas por Manifestação. */
+    public static final int SETUPS = 3;
+
+    /** Pedido "habilidade na tecla", versão 2: versão 28 · habilidade 8 · poder 4 · tecla 0. O formato antigo tinha dois bits de poder. */
+    public static int pack(Power p, int slot, int k) { return 2 << 28 | k << 8 | p.ordinal() << 4 | slot; }
+    public static boolean valid(int arg) { return arg >>> 28 == 2; }
 
     /** O que dá ponto. Q06 a Q10 e as quatro provas de domínio ainda não existem como missão: cada uma chamará {@link #grant}. */
     public enum Marco {
@@ -42,7 +50,10 @@ public final class Elar {
     /** Folha da campanha. */
     public static Elar saved(ServerPlayer sp) { return new Elar(sp.getData(OhmAttachments.ELAR), false); }
     /** Folha da Arena: tudo aberto, só em memória. */
-    public static Elar free() { return new Elar(new CompoundTag(), true); }
+    public static Elar free() { return free(new CompoundTag()); }
+    public static Elar free(CompoundTag was) { return new Elar(was, true); }
+    /** Cópia para devolver depois de uma demonstração. */
+    public CompoundTag copy() { return tag.copy(); }
 
     private Set<String> names(String key) {
         Set<String> out = new HashSet<>();
@@ -80,11 +91,12 @@ public final class Elar {
             case 0 -> 0;
             case 1 -> has(p, b) ? 0 : 1;
             case 2 -> has(p, Powers.SIDE + 2 * b) || has(p, Powers.SIDE + 2 * b + 1) ? 0 : 2;
-            default -> !has(p, Powers.MASTER + b) ? 3 : reached(Marco.Q08) ? 0 : 4;
+            case 3 -> !has(p, Powers.MASTER + b) ? 3 : reached(Marco.Q08) ? 0 : 4;
+            default -> 5; // fora da árvore: o caminho até elas na campanha ainda não existe
         };
     }
 
-    public int spent(Power p) { int n = 0; for (int k = Powers.SIDE; k < Powers.N; k++) if (!free && has(p, k)) n += Powers.price(k); return n; }
+    public int spent(Power p) { int n = 0; for (int k = Powers.SIDE; k < Powers.TREE; k++) if (!free && has(p, k)) n += Powers.price(k); return n; }
 
     /** Aprende um nó com os pontos do personagem. */
     public boolean learn(Power p, int k) {
@@ -100,44 +112,60 @@ public final class Elar {
         Set<String> nodes = names("nos");
         nodes.removeIf(n -> n.startsWith(p.id() + "."));
         put("nos", nodes);
-        tag.remove("teclas_" + p.id());
+        for (int i = 0; i < SETUPS; i++) tag.remove(keys(p, i));
     }
 
     // ------------------------------------------------------------------ teclas
-    /** O que cada tecla usa (−1 vazia): três técnicas e uma suprema. Sem escolha, os três fundamentos e a primeira suprema. */
+    private static String keys(Power p, int setup) { return "teclas_" + p.id() + (setup == 0 ? "" : "_" + (setup + 1)); }
+    /** Configuração em uso (0 a 2). */
+    public int setup(Power p) { return Math.floorMod(tag.getInt("uso_" + p.id()), SETUPS); }
+    public void setup(Power p, int i) { if (p != Power.NENHUMA && i >= 0 && i < SETUPS) tag.putInt("uso_" + p.id(), i); }
+
+    /** O que cada tecla usa (−1 vazia): seis técnicas e uma suprema. Sem escolha, os três fundamentos e a primeira suprema. */
     public int[] slots(Power p) {
-        int[] out = {0, 1, 2, free ? Powers.CROWN : -1};
-        ListTag l = tag.getList("teclas_" + p.id(), Tag.TAG_STRING);
+        int[] out = start(p);
+        ListTag l = tag.getList(keys(p, setup(p)), Tag.TAG_STRING);
         for (int i = 0; i < SLOTS && i < l.size(); i++) {
             int k = Powers.byId(p, l.getString(i));
-            out[i] = k >= 0 && has(p, k) && Powers.tier(k) == 3 == (i == 3) ? k : -1;
+            out[i] = k >= 0 && has(p, k) && !Powers.fruit(p, k) && Powers.crown(p, k) == (i == CROWN_SLOT) ? k : -1;
         }
         return out;
     }
 
-    /** Põe {@code k} na tecla (0 a 3). A técnica que já estava em outra tecla troca de lugar: não há repetição. */
+    private int[] start(Power p) {
+        int[] out = {-1, -1, -1, -1, -1, -1, -1};
+        int i = 0;
+        for (int k : Powers.list(p)) {
+            if (Powers.fruit(p, k) || !has(p, k)) continue;
+            if (Powers.crown(p, k)) { if (out[CROWN_SLOT] < 0) out[CROWN_SLOT] = k; }
+            else if (i < SLOTS - 1 && (free || Powers.tier(k) == 0)) { out[i < CROWN_SLOT ? i : i + 1] = k; i++; }
+        }
+        return out;
+    }
+
+    /** Põe {@code k} na tecla (0 a 6). A técnica que já estava em outra tecla troca de lugar: não há repetição. */
     public boolean equip(Power p, int slot, int k) {
-        if (p == Power.NENHUMA || slot < 0 || slot >= SLOTS || k < 0 || k >= Powers.N || !has(p, k) || Powers.tier(k) == 3 != (slot == 3)) return false;
+        if (p == Power.NENHUMA || slot < 0 || slot >= SLOTS || !Powers.exists(p, k) || Powers.fruit(p, k) || !has(p, k) || Powers.crown(p, k) != (slot == CROWN_SLOT)) return false;
         int[] now = slots(p);
-        for (int i = 0; i < 3; i++) if (i != slot && now[i] == k) now[i] = now[slot];
+        for (int i = 0; i < SLOTS; i++) if (i != slot && now[i] == k) now[i] = now[slot];
         now[slot] = k;
         ListTag l = new ListTag();
         for (int v : now) l.add(StringTag.valueOf(v < 0 ? "" : Powers.id(p, v)));
-        tag.put("teclas_" + p.id(), l);
+        tag.put(keys(p, setup(p)), l);
         return true;
     }
 
     /** Pontos que uma escolha pediria na campanha, com os pré-requisitos mais baratos. */
     public static int price(int[] slots) {
-        boolean[] need = new boolean[Powers.N];
-        for (int k : slots) if (k >= 0) need[k] = true;
-        for (int k = Powers.N - 1; k >= Powers.MASTER; k--) if (need[k]) {
+        boolean[] need = new boolean[Powers.TREE];
+        for (int k : slots) if (k >= 0 && k < Powers.TREE) need[k] = true;
+        for (int k = Powers.TREE - 1; k >= Powers.MASTER; k--) if (need[k]) {
             int b = Powers.branch(k), side = Powers.SIDE + 2 * b;
             if (Powers.tier(k) == 3) need[Powers.MASTER + b] = true;
             else if (!need[side] && !need[side + 1]) need[side] = true;
         }
         int n = 0;
-        for (int k = 0; k < Powers.N; k++) if (need[k]) n += Powers.price(k);
+        for (int k = 0; k < Powers.TREE; k++) if (need[k]) n += Powers.price(k);
         return n;
     }
 }

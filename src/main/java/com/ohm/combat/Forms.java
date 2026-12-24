@@ -172,7 +172,7 @@ public final class Forms {
 
     /** Verdadeiro se feriu. Imune, protegido ou em transição: nada de marca, Ímpeto, controle nem conta de acerto. */
     private static boolean hit(ServerPlayer sp, Cast c, Beat b, LivingEntity e, Vec3 at, Vec3 dir) {
-        boolean crown = c.k >= Powers.CROWN;
+        boolean crown = Powers.crown(c.power, c.k);
         if (crown && !crowned(c, e)) return false;
         boolean big = Spells.heavy(e);
         Vec3 out = e.position().subtract(at), way = b.act() == Act.PUSH && out.horizontalDistanceSqr() > 0.01 ? out : dir;
@@ -277,6 +277,6 @@ public final class Forms {
         if (!fed) { play(c, at, net.minecraft.sounds.SoundEvents.SHIELD_BLOCK, 0.45f, 1.5f); return; }
         float v = first ? 1 : 0.5f; // as batidas seguintes de uma zona não repetem o impacto cheio
         play(c, at, OhmSounds.extra(VOICE[c.power.ordinal()][Powers.branch(c.k)]), 0.9f * v, deep(b));
-        if (!Spells.wields(c.arm)) play(c, at, OhmSounds.impact(c.arm.preset()), 0.5f * v, c.k >= Powers.CROWN ? 0.7f : 0.85f);
+        if (!Spells.wields(c.arm)) play(c, at, OhmSounds.impact(c.arm.preset()), 0.5f * v, Powers.crown(c.power, c.k) ? 0.7f : 0.85f);
     }
 }

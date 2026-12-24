@@ -130,12 +130,21 @@ public final class Manifest {
     private static Kit kit(Power p, int k) { return (k < Powers.SIDE ? KITS : TRAILS).get(p); }
     static Elar sheet(ServerPlayer sp) { return Yard.in(sp) ? sheets.computeIfAbsent(sp.getUUID(), x -> Elar.free()) : Elar.saved(sp); }
 
-    /** Pedido da árvore: tecla e habilidade ({@code slot | k << 2 | poder << 6}). */
+    /** Pedido da árvore e do Atlas ({@link Elar#pack}). Formato de outra versão é recusado inteiro, nunca lido pela metade. */
     public static void equip(ServerPlayer sp, int arg) {
-        Power p = Power.byId(arg >> 6 & 3);
+        if (!Elar.valid(arg)) return;
+        Power p = Power.byId(arg >> 4 & 15);
         if (!here(sp)) { Journey.say(sp, 1, "", "ohm.lab.so_arena"); return; }
         if (locked(sp)) return;
-        if (sheet(sp).equip(p, arg & 3, arg >> 2 & 15)) sync(sp);
+        if (sheet(sp).equip(p, arg & 15, arg >> 8 & 0xFF)) { com.ohm.yard.Vitrine.settle(sp); sync(sp); }
+    }
+
+    /** Troca a configuração em uso ({@code poder << 4 | qual}). As recargas são da habilidade, não da tecla: trocar não as zera. */
+    public static void setup(ServerPlayer sp, int arg) {
+        if (!here(sp)) { Journey.say(sp, 1, "", "ohm.lab.so_arena"); return; }
+        if (locked(sp)) return;
+        sheet(sp).setup(Power.byId(arg >> 4 & 15), arg & 15);
+        sync(sp);
     }
 
     /** Conjuntos sugeridos na orientação 028, um por poder. */
@@ -143,7 +152,7 @@ public final class Manifest {
         Power p = Power.byId(id);
         if (p == Power.NENHUMA || !here(sp) || locked(sp)) return;
         int[] set = PRESETS[p.ordinal()];
-        for (int i = 0; i < Elar.SLOTS; i++) sheet(sp).equip(p, i, set[i]);
+        for (int i = 0; i < set.length; i++) sheet(sp).equip(p, i, set[i]);
         sync(sp);
     }
     private static final int[][] PRESETS = {{}, {0, 5, 2, 12}, {0, 1, 2, 14}, {4, 1, 2, 13}};
@@ -185,6 +194,34 @@ public final class Manifest {
         sync(sp);
     }
 
+    // ------------------------------------------------------------------ demonstração do Atlas (0.10.7)
+    /** O que a demonstração muda e precisa voltar: poder, teclas e parceiro de treino. */
+    public record Kept(Power power, CompoundTag sheet, int echo) {}
+    public static Kept kept(ServerPlayer sp) { State s = of(sp); return new Kept(s == null ? Power.NENHUMA : s.power, sheet(sp).copy(), Pact.echo(sp)); }
+
+    /** Devolve as teclas de antes. Fora da sala só a folha importa: o poder já caiu com a saída. */
+    public static void back(ServerPlayer sp, Kept k) {
+        sheets.put(sp.getUUID(), Elar.free(k.sheet));
+        Pact.quietly(sp, k.echo);
+        if (here(sp)) take(sp, k.power.ordinal());
+    }
+
+    /** Deixa {@code k} pronta para usar e devolve a tecla (0 a 6). Suprema vem com o Ímpeto cheio. */
+    public static int show(ServerPlayer sp, Power p, int k, int echo) {
+        take(sp, p.ordinal());
+        State s = of(sp);
+        if (s == null) return -1;
+        Elar e = sheet(sp);
+        int slot = java.util.Arrays.stream(e.slots(p)).boxed().toList().indexOf(k);
+        if (slot < 0) e.equip(p, slot = Powers.crown(p, k) ? 3 : 0, k);
+        ready(sp, p)[k] = 0;
+        s.reserve = Powers.RESERVE;
+        if (Powers.crown(p, k)) s.surge = SURGE;
+        Pact.quietly(sp, echo);
+        sync(sp);
+        return slot;
+    }
+
     /** O que a fita do golpe mostra: 0 nada; 1 eixo, 2 leve, 3 massa; 4 brasa; 5 garra, 6 predador. */
     static int shape(ServerPlayer sp) {
         State s = of(sp);
@@ -193,7 +230,7 @@ public final class Manifest {
         return own != 0 ? own : KITS.get(s.power).shape(s, now(sp));
     }
 
-    /** Teclas 1 a 4: três técnicas e a suprema. Bits 3 e 4: lado pedido pela tecla de movimento (1 esquerda, 2 direita). */
+    /** Tecla pedida ({@code posição + 1}, até 7): seis técnicas em duas páginas e a suprema. Bits 3 e 4: lado pedido pela tecla de movimento (1 esquerda, 2 direita). */
     public static void press(ServerPlayer sp, int arg) {
         State s = of(sp);
         int slot = (arg & 7) - 1, side = arg >> 3 & 3, n = now(sp);
@@ -204,7 +241,7 @@ public final class Manifest {
         Kit kit = kit(s.power, k);
         if (kit.again(sp, s, k, side)) { sync(sp); return; }
         if (n < ready(sp, s.power)[k]) return;
-        boolean crown = k >= Powers.CROWN, freed = crown ? Lab.surge(sp) : Lab.reserve(sp);
+        boolean crown = Powers.crown(s.power, k), freed = crown ? Lab.surge(sp) : Lab.reserve(sp);
         int cost = Powers.cost(s.power, k);
         if (!freed && (crown ? s.surge < SURGE : s.reserve < cost)) { s.refused++; com.ohm.yard.Report.refused(sp); Journey.say(sp, 1, "", crown ? "ohm.dica.poder.sem_impeto" : "ohm.dica.poder.sem_reserva"); sync(sp); return; }
         String no = kit.refuse(sp, s, k);
@@ -373,7 +410,7 @@ public final class Manifest {
         kit.tick(sp, s, n);
         TRAILS.get(s.power).tick(sp, s, n);
         if (s.braceAt == n && sp.hurtMarked) { Vec3 v = sp.getDeltaMovement(); sp.setDeltaMovement(v.x * (1 - s.brace), v.y * (1 - s.brace * 0.6), v.z * (1 - s.brace)); s.braceAt = -1000; }
-        for (int k = 0; k < Powers.N; k++) if (s.until[k] == n - 1) { close(sp, s, k); sync(sp); }
+        for (int k : Powers.list(s.power)) if (s.until[k] == n - 1) { close(sp, s, k); sync(sp); }
         int look = Bow.bendable(sp) ? 1 : Bow.turning(sp) ? 2 : 0;
         if (look != s.sent) { s.sent = look; sync(sp); }
     }
@@ -401,7 +438,7 @@ public final class Manifest {
     public static void drop(ServerPlayer sp) {
         State s = of(sp);
         if (s == null) return;
-        for (int k = 0; k < Powers.N; k++) if (k < Powers.SIDE || s.until[k] >= 0) close(sp, s, k);
+        for (int k : Powers.list(s.power)) if (k < Powers.SIDE || s.until[k] >= 0) close(sp, s, k);
         s.heavy = s.confirm = s.confirm2 = s.checkAt = -1;
         s.curve = s.form = 0;
         s.beam = s.anchor = s.front = null;
@@ -464,6 +501,7 @@ public final class Manifest {
                 if (k == 0 && s.power == Power.AETHR && Bow.bendable(sp)) open[i] = Math.max(open[i], 20);
             }
             t.putIntArray("teclas", slots);
+            t.putInt("config", sheet(sp).setup(s.power));
             t.putFloat("impeto", s.surge);
             t.putInt("eco", Pact.echo(sp));
             t.putIntArray("cool", cool);

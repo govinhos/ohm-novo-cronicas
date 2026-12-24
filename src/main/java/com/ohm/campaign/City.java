@@ -280,7 +280,7 @@ public final class City extends SavedData {
             if (rz >= a[3] || !free(rx, y, rz)) continue;
             set(rx, y, rz, Blocks.DARK_OAK_FENCE);
             set(rx, y + 1, rz, Blocks.DARK_OAK_SLAB);
-            prop(i == 0 ? "ohm:espada_treino" : "ohm:lanca_patrulha", rx + 0.1, y + 1, rz + 0.5, 1.15f, false, 90);
+            prop(i == 0 ? "ohm:espada_viagem" : "ohm:lanca_patrulha", rx + 0.1, y + 1, rz + 0.5, 1.15f, false, 90);
         }
         if (Havenfall.walled()) {
             int ox = Layout.HAVENFALL_X, oz = Havenfall.cz();
@@ -320,8 +320,8 @@ public final class City extends SavedData {
         }
         for (int dx = -1; dx <= 1; dx++) soft(x + dx, y, z - 1, Blocks.DARK_OAK_SLAB.defaultBlockState());
         if (soft(x, y + 3, z - 1, face(Blocks.DARK_OAK_WALL_SIGN, Direction.NORTH))) write(new BlockPos(x, y + 3, z - 1), "ohm.placa.suporte.1", "ohm.placa.suporte.2");
-        String[] shown = {"ohm:martelo_pratica", "ohm:lanca_patrulha", "ohm:foice_treino"};
-        for (int i = 0; i < 3; i++) prop(shown[i], x + i - 0.5, y + 1.75, z - 0.12, 1.3f, false, 180);
+        String[] shown = {"ohm:decima_batida_colossal", "ohm:lanca_patrulha", "ohm:lua_cobre_colossal"};
+        for (int i = 0; i < 3; i++) prop(shown[i], x + i - 0.5, y + 1.75, z - 0.12, i == 1 ? 1.3f : 0.95f, false, 180);
         prop("ohm:adagas_treino", x + 0.5, y + 0.7, z - 0.5, 0.9f, false, 180);
     }
 

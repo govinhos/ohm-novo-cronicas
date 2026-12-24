@@ -16,7 +16,7 @@ import java.nio.file.Path;
  * 0.7.0 (doc 015 §1): o seletor de combate saiu. Com o Epic Fight, a campanha fica sempre em combate.
  */
 public final class Controls {
-    private static boolean loaded, rightShoulder = true, shoulderOn = true, guideIcon = true;
+    private static boolean loaded, rightShoulder = true, shoulderOn = true, guideIcon = true, pageToggle;
     private static int minimap, range = 96;
 
     private Controls() {}
@@ -38,6 +38,7 @@ public final class Controls {
                 if (l.startsWith("minimapa=")) minimap = l.substring(9).trim().startsWith("s") ? 1 : l.substring(9).trim().startsWith("n") ? 2 : 0;
                 if (l.startsWith("minimapa_alcance=")) try { range = nearest(Integer.parseInt(l.substring(17).trim())); } catch (NumberFormatException ignored) { }
                 if (l.startsWith("icone_guia=")) guideIcon = !l.substring(11).trim().startsWith("n");
+                if (l.startsWith("segunda_pagina=")) pageToggle = l.substring(15).trim().startsWith("a");
             }
         } catch (Exception e) {
             OhmMod.LOGGER.warn("[OHM] config de controles ilegível: {}", e.toString());
@@ -53,6 +54,8 @@ public final class Controls {
                     + "camera_ombro=" + (shoulderOn ? "sim" : "nao") + "\n"
                     + "# icone_guia: sim | nao (o livro ao lado do objetivo; a tecla do guia continua valendo)\n"
                     + "icone_guia=" + (guideIcon ? "sim" : "nao") + "\n"
+                    + "# segunda_pagina: segurar | alternar (a tecla da segunda página de técnicas)\n"
+                    + "segunda_pagina=" + (pageToggle ? "alternar" : "segurar") + "\n"
                     + "# minimapa: auto | sim | nao (auto: some se outro mapa estiver instalado)\n"
                     + "minimapa=" + (minimap == 1 ? "sim" : minimap == 2 ? "nao" : "auto") + "\n"
                     + "# minimapa_alcance: 48 | 96 | 160 blocos\n"
@@ -83,6 +86,10 @@ public final class Controls {
         rightShoulder = !rightShoulder;
         save();
     }
+
+    /** A tecla da segunda página alterna em vez de valer só enquanto está apertada. */
+    public static boolean pageToggle() { load(); return pageToggle; }
+    public static void flipPage() { load(); pageToggle = !pageToggle; save(); }
 
     public static boolean guideIcon() {
         load();
