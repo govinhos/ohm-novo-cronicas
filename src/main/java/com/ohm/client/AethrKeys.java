@@ -29,6 +29,13 @@ public final class AethrKeys {
     public static final KeyMapping[] KEYS = {key("ohm.tecla.manifesta1", GLFW.GLFW_KEY_1), key("ohm.tecla.manifesta2", GLFW.GLFW_KEY_2), key("ohm.tecla.manifesta3", GLFW.GLFW_KEY_3), key("ohm.tecla.manifesta4", GLFW.GLFW_KEY_4)};
 
     public static final KeyMapping PAGE = key("ohm.tecla.pagina", GLFW.GLFW_KEY_X);
+    /** Orun colhe matéria: toque troca a da frente, segurar e soltar colhe o que a mira alcança (0.10.7). */
+    public static final KeyMapping GATHER = key("ohm.tecla.colher", GLFW.GLFW_KEY_Y);
+    /** Ticks que separam o toque da tecla segurada. */
+    private static final int LONG = 8;
+    private static final int MEET = 15;
+    private static int[] matter = {-1, -1};
+    private static int relic, aimed = -1, gathering, meeting, meetAt = -1;
     private static boolean flipped;
 
     private static KeyMapping key(String id, int k) { return new KeyMapping(id, KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, k, "ohm.tecla.categoria"); }
@@ -64,6 +71,8 @@ public final class AethrKeys {
         heavy = t.getInt("heavy");
         wait = t.getInt("espera");
         turning = t.getBoolean("curva");
+        matter = t.getIntArray("materia").length == 2 ? t.getIntArray("materia") : new int[] {-1, -1};
+        relic = t.getInt("vestigio");
         if (mc.screen instanceof com.ohm.client.yard.TrailScreen y) y.refresh();
         if (mc.screen instanceof com.ohm.client.yard.AtlasScreen y) y.refresh();
     }
@@ -107,6 +116,18 @@ public final class AethrKeys {
     public static boolean turning() { return turning; }
     public static float heavy(float pt) { return Math.max(0, heavy - since(pt)); }
 
+    /** Orun: a matéria da frente (0) e a de trás (1), ou −1. */
+    public static int matter(int i) { return matter[i]; }
+    /** O que a mira colheria agora ({@link com.ohm.combat.Matter}), ou −1. */
+    public static int aimed() { return aimed; }
+    /** 0 a 1: quanto falta para a tecla segurada valer, na colheita e no Encontro. */
+    public static float gathering() { return Math.min(1, gathering / (float) LONG); }
+    public static float meeting() { return Math.min(1, meeting / (float) LONG); }
+    /** O que o Encontro soltaria agora: a fusão enquanto a tecla está segurada, senão a matéria da frente. −1: sem carga. */
+    public static int fruit() { return com.ohm.combat.Matter.fruit(matter[0], meeting >= LONG ? matter[1] : -1); }
+    /** Nhar: gesto guardado do último derrubado (0 nenhum, 1 Javali, 2 Rastejante, 3 Garça). */
+    public static int relic() { return relic; }
+
     /** As teclas são da Manifestação agora? */
     public static boolean live() {
         Minecraft mc = Minecraft.getInstance();
@@ -125,12 +146,38 @@ public final class AethrKeys {
             if (!live) continue;
             for (KeyMapping h : mc.options.keyHotbarSlots) if (h.getKey().equals(KEYS[i].getKey())) while (h.consumeClick()) { /* a barra não responde a esta tecla */ }
             if (!tap) continue;
+            if (power == Powers.Power.ORUN && slot(place(i, page())) == MEET) { meetAt = i; meeting = 0; continue; } // o Encontro sai ao soltar
             int side = mc.options.keyLeft.isDown() == mc.options.keyRight.isDown() ? 0 : mc.options.keyLeft.isDown() ? 1 : 2;
             SpellAim.now(mc);
             PacketDistributor.sendToServer(new Payloads.Action("aethr", place(i, page()) + 1 | side << 3));
         }
+        orun(mc, live && power == Powers.Power.ORUN);
+    }
+
+    /** O que Orun faz com a tecla segurada: colher e juntar. Soltar decide; perder o controle cancela sem gastar nada. */
+    private static void orun(Minecraft mc, boolean live) {
+        boolean tapped = false;
+        while (GATHER.consumeClick()) tapped = true;
+        if (!live) { aimed = -1; gathering = meeting = 0; meetAt = -1; return; }
+        if (mc.player.tickCount % 3 == 0) aimed = com.ohm.combat.Matter.aimed(mc.player);
+        if (GATHER.isDown()) gathering++;
+        else {
+            if (gathering > 0 || tapped) PacketDistributor.sendToServer(new Payloads.Action("colher", gathering >= LONG ? 1 : 0));
+            gathering = 0;
+        }
+        if (meetAt < 0) return;
+        if (KEYS[meetAt].isDown()) { meeting++; return; }
+        int slot = -1;
+        for (int i = 0; i < Elar.SLOTS; i++) if (slots[i] == MEET) slot = i;
+        if (slot >= 0) {
+            int side = mc.options.keyLeft.isDown() == mc.options.keyRight.isDown() ? 0 : mc.options.keyLeft.isDown() ? 1 : 2;
+            SpellAim.now(mc);
+            PacketDistributor.sendToServer(new Payloads.Action("aethr", slot + 1 | side << 3 | (meeting >= LONG ? 32 : 0)));
+        }
+        meeting = 0;
+        meetAt = -1;
     }
 
     @SubscribeEvent
-    public static void left(ClientPlayerNetworkEvent.LoggingOut event) { power = Powers.Power.NENHUMA; reserve = 0; form = 0; memory = false; cool = new int[Elar.SLOTS]; open = new int[Elar.SLOTS]; slots = none(); flipped = false; surge = echo = 0; heavy = wait = 0; turning = false; }
+    public static void left(ClientPlayerNetworkEvent.LoggingOut event) { power = Powers.Power.NENHUMA; reserve = 0; form = 0; memory = false; cool = new int[Elar.SLOTS]; open = new int[Elar.SLOTS]; slots = none(); flipped = false; surge = echo = relic = 0; matter = new int[] {-1, -1}; aimed = meetAt = -1; heavy = wait = 0; turning = false; }
 }

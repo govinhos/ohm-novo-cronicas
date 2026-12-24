@@ -87,8 +87,12 @@ public final class Bow {
     private static final class Arrow {
         final UUID owner;
         final ServerLevel level;
-        final int born, way;
+        final int way;
+        /** Quando saiu. Suspensa, ela não envelhece: ao soltar, o nascimento anda junto. */
+        int born, heldAt = -1;
         final double tension, damage, posture, gravity;
+        /** Segundo Guardado: só uma vez por flecha, e a pancada sai mais pesada. */
+        boolean kept;
         final boolean crack, aid, fine, axis;
         /** Peso Suspenso: a massa viaja com ela e cai onde ela parar. */
         boolean mass;
@@ -319,12 +323,38 @@ public final class Bow {
         return false;
     }
 
+    /** Segundo Guardado: para no ar a última flecha que ainda voa. Devolve o lugar dela, ou null. */
+    static Vec3 hold(ServerPlayer sp) {
+        for (int i = arrows.size() - 1; i >= 0; i--) {
+            Arrow a = arrows.get(i);
+            if (!a.owner.equals(sp.getUUID()) || a.aid || a.kept || now(sp) - a.born < 3) continue;
+            a.kept = true;
+            a.heldAt = now(sp);
+            WeaponFx.end(a.level, a.at, a.id);
+            a.id = SpellFx.next();
+            WeaponFx.mark(a.level, a.at, WeaponFx.FLY, Arms.ARCO, a.way, a.id, a.at, a.speed, 0, 44, a.tension, a.crack ? 1 : 0, 0);
+            return a.at;
+        }
+        return null;
+    }
+
+    /** Solta o que estava suspenso, no mesmo rumo. */
+    static void release(ServerPlayer sp) {
+        for (Arrow a : arrows) if (a.heldAt >= 0 && a.owner.equals(sp.getUUID())) {
+            a.born += now(sp) - a.heldAt;
+            a.heldAt = -1;
+            WeaponFx.end(a.level, a.at, a.id);
+            a.id = SpellFx.next();
+            fly(a);
+        }
+    }
+
     static boolean bendable(ServerPlayer sp) {
         for (Arrow a : arrows) if (free(a, sp)) return true;
         return false;
     }
     /** Esta flecha ainda aceita uma dobra dada na hora? */
-    private static boolean free(Arrow a, ServerPlayer sp) { return a.owner.equals(sp.getUUID()) && a.axis && !a.bent && a.turnAt < 0 && now(sp) - a.born >= 1; }
+    private static boolean free(Arrow a, ServerPlayer sp) { return a.owner.equals(sp.getUUID()) && a.axis && !a.bent && a.heldAt < 0 && a.turnAt < 0 && now(sp) - a.born >= 1; }
     /** Há uma que vai dobrar sozinha, no vértice escolhido com a corda puxada. */
     static boolean turning(ServerPlayer sp) {
         for (Arrow a : arrows) if (a.owner.equals(sp.getUUID()) && a.axis && !a.bent && a.turnAt >= 0) return true;
@@ -350,7 +380,8 @@ public final class Bow {
         for (Arrow a : new ArrayList<>(arrows)) {
             ServerPlayer sp = server.getPlayerList().getPlayer(a.owner);
             int age = server.getTickCount() - a.born;
-            if (sp == null || !sp.isAlive() || sp.level() != a.level || age >= LIFE) { arrows.remove(a); WeaponFx.end(a.level, a.at, a.id); continue; }
+            if (sp == null || !sp.isAlive() || sp.level() != a.level || age >= LIFE && a.heldAt < 0) { arrows.remove(a); WeaponFx.end(a.level, a.at, a.id); continue; }
+            if (a.heldAt >= 0) { if (server.getTickCount() - a.heldAt > 60) release(sp); continue; }
             if (a.turnAt >= 0 && age >= a.turnAt) turn(sp, a, a.to);
             if (!step(sp, a)) arrows.remove(a);
         }
@@ -403,7 +434,7 @@ public final class Bow {
         sound(lvl, on, OhmSounds.impact(Arms.ARCO.preset()), 0.9f, (float) (1.1 - 0.2 * a.tension));
         if (e instanceof Poised p) {
             if (a.crack) p.interrupt();
-            p.addPosture((float) (a.posture + (a.crack ? 18 : 0)));
+            p.addPosture((float) (a.posture * (a.kept ? 1.4 : 1) + (a.crack ? 18 : 0)));
         } else if (a.crack && e instanceof Devorador d) d.breakPosture(24); // exposto: a abertura dura um pouco mais
         if (in && opened && a.crack && a.fine) { // Pena de retorno: só na abertura, uma vez por Fenda
             Vigor.restore(sp, 2);

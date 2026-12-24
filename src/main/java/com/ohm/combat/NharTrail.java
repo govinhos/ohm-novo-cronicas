@@ -35,7 +35,7 @@ final class NharTrail implements Manifest.Kit {
         };
     }
 
-    private static LivingEntity seen(ServerPlayer sp) {
+    static LivingEntity seen(ServerPlayer sp) {
         Vec3 eye = sp.getEyePosition();
         List<LivingEntity> l = Spells.along(sp, eye, Spells.wall(sp, eye, eye.add(Spells.dir(sp).scale(16))), 0.8);
         return l.isEmpty() ? null : l.get(0);

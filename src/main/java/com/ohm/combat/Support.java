@@ -64,7 +64,7 @@ public final class Support {
      * explica (0.9.1); a janela inteira só começa quando o jogador confirma e solta a tecla ({@link #grant}).
      */
     public static void open(ServerPlayer sp, LivingEntity foe) {
-        if (!Field.allowed(sp) || active(sp) || !ready(sp)) return;
+        if (!Field.allowed(sp) || active(sp) || !ready(sp) || Avesso.barred(sp)) return; // 0.10.7: o Inventário de Ausências entregou o apoio
         if (foe != null && foe.isAlive() && Lesson.begin(sp, foe, Lesson.Topic.APOIO)) return;
         grant(sp);
     }

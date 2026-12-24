@@ -259,7 +259,8 @@ public final class Forms {
         return low.y <= top.y - 4.99 ? p : low;
     }
 
-    private static final String[][] VOICE = {{}, {"aethr_corte", "aethr_poco", "aethr_corte"}, {"orun_brasa", "orun_raiz", "orun_vapor"}, {"nhar_garra", "nhar_placa", "nhar_garra"}};
+    private static final String[][] VOICE = {{}, {"aethr_corte", "aethr_poco", "aethr_corte"}, {"orun_brasa", "orun_raiz", "orun_vapor"}, {"nhar_garra", "nhar_placa", "nhar_garra"}, {"avesso_papel", "avesso_tinta", "avesso_papel"}};
+    private static String voice(Cast c) { return c.power == Power.ORUN && c.k > OrunNova.MEET ? OrunNova.voice(c.k) : VOICE[c.power.ordinal()][Powers.branch(c.k)]; }
 
     private static void play(Cast c, Vec3 at, net.minecraft.sounds.SoundEvent s, float volume, float pitch) { c.level.playSound(null, at.x, at.y, at.z, s, SoundSource.PLAYERS, volume, pitch); }
     private static float deep(Beat b) {
@@ -269,14 +270,14 @@ public final class Forms {
 
     /** O golpe passa: a matéria do poder no ar, fina e baixa. É tudo o que se ouve quando ele erra. */
     private static void pass(Cast c, Vec3 at, Beat b) {
-        play(c, at, OhmSounds.extra(VOICE[c.power.ordinal()][Powers.branch(c.k)]), 0.42f, deep(b) * 1.18f);
+        play(c, at, OhmSounds.extra(voice(c)), 0.42f, deep(b) * 1.18f);
     }
 
     /** E chega. Feriu: a voz inteira do poder com a matéria da arma por baixo. Não feriu: um toque seco, sem peso. */
     private static void land(Cast c, Vec3 at, Beat b, boolean fed, boolean first) {
         if (!fed) { play(c, at, net.minecraft.sounds.SoundEvents.SHIELD_BLOCK, 0.45f, 1.5f); return; }
         float v = first ? 1 : 0.5f; // as batidas seguintes de uma zona não repetem o impacto cheio
-        play(c, at, OhmSounds.extra(VOICE[c.power.ordinal()][Powers.branch(c.k)]), 0.9f * v, deep(b));
+        play(c, at, OhmSounds.extra(voice(c)), 0.9f * v, deep(b));
         if (!Spells.wields(c.arm)) play(c, at, OhmSounds.impact(c.arm.preset()), 0.5f * v, Powers.crown(c.power, c.k) ? 0.7f : 0.85f);
     }
 }

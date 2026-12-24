@@ -35,8 +35,8 @@ final class ArmSeals {
 
     static void draw(Telegraph.Pen pen, WeaponLook l, Matter m, Vec3 c, Vec3 d, double size, float age, float life, int id) {
         float o = SpellMarks.out(age, life), go = SpellMarks.in(age, 4);
-        int hot = switch (m) { case RIFT -> PowerShapes.IVORY; case FIRE -> PowerShapes.HOT; case ROOT -> PowerShapes.SAP; case VAPOR -> 0xFFFFFF; default -> PowerShapes.BONE; };
-        int deep = switch (m) { case RIFT -> PowerShapes.VIOLET; case FIRE -> PowerShapes.EMBER; case ROOT -> PowerShapes.LEAF; case VAPOR -> PowerShapes.STEAM; case CLAW -> PowerShapes.SINEW; default -> PowerShapes.HORN; };
+        int hot = switch (m) { case RIFT -> PowerShapes.IVORY; case FIRE -> PowerShapes.HOT; case ROOT -> PowerShapes.SAP; case VAPOR, ICE -> 0xFFFFFF; case WATER -> NovaShapes.FOAM; case EARTH, MUD -> NovaShapes.CLAY; case WIND -> NovaShapes.GUST; case SLAG, THERMAL -> PowerShapes.HOT; case SAND -> NovaShapes.GRIT; case INK -> NovaShapes.PAPER; default -> PowerShapes.BONE; };
+        int deep = switch (m) { case RIFT -> PowerShapes.VIOLET; case FIRE -> PowerShapes.EMBER; case ROOT -> PowerShapes.LEAF; case VAPOR -> PowerShapes.STEAM; case CLAW -> PowerShapes.SINEW; case WATER -> NovaShapes.SEA; case EARTH -> NovaShapes.SOIL; case MUD -> NovaShapes.MIRE; case WIND -> 0xB9CDB0; case ICE -> NovaShapes.ICE; case SLAG -> PowerShapes.COAL; case THERMAL -> PowerShapes.EMBER; case SAND -> NovaShapes.DUST; case INK -> NovaShapes.INK; default -> PowerShapes.HORN; };
         hot = SpellMarks.mix(hot, l.edge(), 0.35f);
         deep = SpellMarks.mix(deep, l.core(), 0.30f);
         Vec3 s = SpellMarks.side(d);
@@ -60,6 +60,7 @@ final class ArmSeals {
                 case VAPOR -> PowerShapes.puff(pen, p.add(0, -0.35, 0), 0.34 + 0.03 * age, age + i, id + i, o);
                 case CLAW -> PowerShapes.hook(pen, p, w.add(0, 0.25, 0).normalize(), 0.42, PowerShapes.BONE, o);
                 case PLATE -> PowerShapes.plate(pen, p.add(w.scale(0.03 * age)), UP.scale(0.2), SpellMarks.side(new Vec3(w.x, 0, w.z)).scale(0.17), o);
+                default -> NovaShapes.cling(pen, m, p, w, age, id + i, o);
             }
         }
     }

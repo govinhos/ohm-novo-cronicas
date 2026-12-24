@@ -83,6 +83,27 @@ public final class Powers {
      */
     private record Extra(Power power, String id, char role, int cost, int cool, int window, boolean crown, int parent) {}
     private static final List<Extra> EXTRAS = List.of(
+            // Aethr: tempo, espaço e gravidade
+            new Extra(Power.AETHR, "guardado", 'C', 12, 10, 60, false, -1), new Extra(Power.AETHR, "dobra", 'D', 16, 14, 120, false, -1),
+            new Extra(Power.AETHR, "queda", 'C', 16, 14, 100, false, -1), new Extra(Power.AETHR, "horizonte", 'C', 0, 95, 110, true, -1),
+            // Orun: o Encontro e o que sai dele, uma matéria só ou duas juntas (Matter)
+            new Extra(Power.ORUN, "encontro", 'D', 14, 5, 0, false, -1),
+            new Extra(Power.ORUN, "fogo", 'D', 14, 5, 0, false, 15), new Extra(Power.ORUN, "agua", 'C', 14, 5, 0, false, 15),
+            new Extra(Power.ORUN, "terra", 'G', 14, 5, 60, false, 15), new Extra(Power.ORUN, "ar", 'M', 14, 5, 0, false, 15),
+            new Extra(Power.ORUN, "jato", 'D', 14, 5, 0, false, 15), new Extra(Power.ORUN, "gelo", 'M', 14, 5, 120, false, 15),
+            new Extra(Power.ORUN, "barro", 'C', 14, 5, 80, false, 15), new Extra(Power.ORUN, "escoria", 'G', 14, 5, 140, false, 15),
+            new Extra(Power.ORUN, "termica", 'M', 14, 5, 40, false, 15), new Extra(Power.ORUN, "abrasao", 'D', 14, 5, 100, false, 15),
+            new Extra(Power.ORUN, "ciclo", 'C', 0, 100, 200, true, -1),
+            // Nhar: membros, costelas e o que os mortos deixam
+            new Extra(Power.NHAR, "bracos", 'D', 18, 16, 120, false, -1), new Extra(Power.NHAR, "costelas", 'G', 15, 13, 120, false, -1),
+            new Extra(Power.NHAR, "vestigio", 'D', 16, 12, 0, false, -1), new Extra(Power.NHAR, "cortejo", 'D', 0, 100, 160, true, -1),
+            // Avesso: uma regra por vez
+            new Extra(Power.AVESSO, "erro", 'D', 14, 10, 120, false, -1), new Extra(Power.AVESSO, "nome", 'G', 14, 14, 240, false, -1),
+            new Extra(Power.AVESSO, "pagina", 'G', 16, 14, 140, false, -1), new Extra(Power.AVESSO, "ausencias", 'M', 16, 16, 200, false, -1),
+            new Extra(Power.AVESSO, "testemunha", 'D', 16, 14, 160, false, -1), new Extra(Power.AVESSO, "duelo", 'C', 18, 18, 160, false, -1),
+            new Extra(Power.AVESSO, "clausula", 'A', 0, 110, 200, true, -1),
+            new Extra(Power.AVESSO, "emprestimo_margem", 'M', 6, 8, 0, false, -1), new Extra(Power.AVESSO, "emprestimo_brasa", 'D', 6, 8, 0, false, -1),
+            new Extra(Power.AVESSO, "emprestimo_osso", 'G', 6, 8, 60, false, -1)
     );
     private static final Extra[][] MORE = new Extra[Power.values().length][];
     static { for (Power p : Power.values()) MORE[p.ordinal()] = EXTRAS.stream().filter(e -> e.power == p).toArray(Extra[]::new); }
@@ -374,6 +395,45 @@ public final class Powers {
         fixed(n, 13, arc(3.2, 1.0, 3, 16, Act.PUSH, 2));                                                   // por contato absorvido
         fixed(n, 14, cross(3.2, 5, 10, Act.NONE, 2, false, 0));
     }
+
+    // 0.10.7 (orientação 029)
+    static {
+        Power a = Power.AETHR, o = Power.ORUN, n = Power.NHAR, v = Power.AVESSO;
+        tech(a, 15, 1, 5, 14, Act.NONE, 1, false);      // Segundo Guardado, ao soltar
+        tech(a, 16, 1, 5, 12, Act.NONE, 1, false);      // Dobra de Margem, na outra face
+        fixed(a, 17, ring(3, 6, 22, Act.BREAK, 3, false, 0));                                               // Centro de Queda, para baixo
+        tech(a, 18, 1.2, 6, 16, Act.BREAK, 1, false);   // Horizonte Suspenso, cada ação solta
+
+        tech(o, 16, 1.1, 6, 10, Act.NONE, 3, true);     // fogo
+        tech(o, 17, 1.2, 3, 12, Act.PUSH, 3, true);     // água
+        tech(o, 18, 0.9, 5, 20, Act.BREAK, 4, true);    // terra
+        tech(o, 19, 1.1, 2.5, 8, Act.PUSH, 2, true);    // ar
+        tech(o, 20, 1.2, 6, 20, Act.BREAK, 6, true);    // vapor: um jato sob pressão
+        fixed(o, 21, ring(2.4, 7, 18, Act.BREAK, 1, false, 0));                                             // gelo, quando estilhaça
+        fixed(o, 22, new Beat(Shape.ZONE, 3, 60, 0.8f, 3f, Act.PIN, 3, false, 0));                          // barro
+        fixed(o, 23, ring(1.6, 4, 10, Act.NONE, 4, true, 1.8));                                             // escória, ao cair quente
+        fixed(o, 24, ring(2.8, 4, 12, Act.LIFT, 2, true, 0));                                               // térmica
+        fixed(o, 25, arc(3.4, 1.3, 1.5, 5, Act.NONE, 3), arc(3.4, 1.3, 1.5, 5, Act.NONE, 8), arc(3.8, 1.5, 2, 12, Act.BREAK, 14));
+        // Ciclo das Águas: um golpe por estado, na ordem em que a tecla os chama
+        fixed(o, 26, new Beat(Shape.ZONE, 3.6, 30, 0.8f, 2f, Act.NONE, 2, false, 0), ring(3.8, 4, 12, Act.LIFT, 3, false, 0), ring(4.6, 3, 8, Act.PULL, 3, false, 0),
+                ring(4.6, 2, 14, Act.PIN, 4, false, 0), ring(5, 10, 34, Act.BREAK, 4, false, 0));
+
+        tech(n, 15, 0.85, 3, 7, Act.NONE, 3, false);    // Braços da Ossatura
+        tech(n, 16, 1, 6, 24, Act.BREAK, 1, false);     // Costelas Alternadas, no aparo perfeito
+        fixed(n, 17, cross(3.2, 6, 16, Act.BREAK, 6, true, 2));                                             // molde básico; os outros estão em NharNova
+        tech(n, 18, 1.05, 4, 10, Act.NONE, 4, false);   // Cortejo sem Nome, cada casca
+
+        tech(v, 15, 1.1, 6, 14, Act.PIN, 1, false);     // O Erro Assinado
+        tech(v, 16, 1.2, 9, 34, Act.BREAK, 2, false);   // Terceiro Nome
+        tech(v, 17, 1.15, 7, 18, Act.PUSH, 2, true);    // Página de Outro Fim
+        tech(v, 18, 1, 6, 16, Act.NONE, 1, false);      // Inventário de Ausências
+        fixed(v, 19, line(6, 0.7, 6, 14, Act.NONE, 3));                                                     // Segunda Testemunha
+        fixed(v, 20, new Beat(Shape.PILLAR, 1.4, 3, 7f, 22f, Act.PIN, 4, false, 0));                        // Duelo Inconcluso, em quem foge
+        tech(v, 23, 0.9, 4, 8, Act.NONE, 3, true);      // Empréstimo: brasa
+    }
+
+    /** Os mesmos golpes nascidos no lugar do contato, e não no corpo: o que se guarda, dobra ou repete sai de outro ponto. */
+    static List<Beat> away(List<Beat> in) { return in.stream().map(b -> new Beat(b.shape, b.a, b.b, b.damage, b.posture, b.act, b.delay, false, 0)).toList(); }
 
     private Powers() {}
 }

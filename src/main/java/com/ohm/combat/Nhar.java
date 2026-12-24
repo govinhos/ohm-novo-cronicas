@@ -106,7 +106,7 @@ final class Nhar implements Manifest.Kit {
 
     // ------------------------------------------------------------------ defesa
     /** Espécie e número do golpe em curso. Quem não diz qual golpe é não ensina nada à pele: nunca se anula por espécie. */
-    private static String kind(LivingEntity e) {
+    static String kind(LivingEntity e) {
         int blow = e instanceof com.ohm.creature.Studied t ? t.showing() : 0;
         return blow == 0 ? null : BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()) + "#" + blow;
     }

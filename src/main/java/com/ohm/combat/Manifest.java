@@ -86,6 +86,19 @@ public final class Manifest {
         LivingEntity quarry;
         Vec3 was = Vec3.ZERO;
         Forms.Cast claw;
+        // 0.10.7: Orun leva até duas matérias (a da frente e a de trás, -1 vazia); "both" é o pedido de juntá-las
+        final int[] held = {-1, -1};
+        boolean both;
+        int swapAt = -1;
+        /** Habilidade que de fato saiu desta tecla: a do Encontro é o fruto. */
+        int cast;
+        /** Relógios das habilidades novas: o que vence, o intervalo entre contatos e entre repetições. */
+        int dueAt = -1, gapAt = -1000, beatAt = -1000;
+        /** Lugares e rumos guardados: ações do Horizonte, cascas do Cortejo. */
+        final java.util.List<Vec3[]> kept = new java.util.ArrayList<>();
+        /** Gesto do último derrubado (NharNova) e a carta aberta pela Cláusula (Avesso). */
+        int relic;
+        boolean wild;
         // Resumo do encontro
         final int[] used = new int[Powers.N];
         int spent, reactions, refused;
@@ -100,6 +113,8 @@ public final class Manifest {
         /** Por que não dá para começar agora (chave do aviso), antes de cobrar; null se dá. */
         String refuse(ServerPlayer sp, State s, int k);
         void start(ServerPlayer sp, State s, int k, int side);
+        /** Esta sai sem custo agora. */
+        default boolean free(ServerPlayer sp, State s, int k) { return false; }
         default void tick(ServerPlayer sp, State s, int now) {}
         /** A janela {@code k} acabou, por qualquer motivo. */
         void shut(ServerPlayer sp, State s, int k);
@@ -112,14 +127,18 @@ public final class Manifest {
         default void defended(ServerPlayer sp, State s, Strikes.Result r, LivingEntity foe) {}
         /** Quanto do golpe passa (1: tudo). */
         default float guard(ServerPlayer sp, State s, LivingEntity foe, boolean common) { return 1; }
+        /** Quanto a mais um golpe comum ou não passa, quando a forma deixa um lado aberto (1: nada). */
+        default float exposed(ServerPlayer sp, State s, LivingEntity foe) { return 1; }
         /** Outro jogador do grupo tocou alguém: a suprema de quem a abriu pode deixá-lo participar. */
         default void joined(ServerPlayer owner, State s, ServerPlayer ally, Vec3 at, LivingEntity e) {}
         /** O que a fita do golpe mostra (WeaponMarks). */
         default int shape(State s, int now) { return 0; }
     }
 
-    private static final Map<Power, Kit> KITS = Map.of(Power.AETHR, new Aethr(), Power.ORUN, new Orun(), Power.NHAR, new Nhar()),
-            TRAILS = Map.of(Power.AETHR, new AethrTrail(), Power.ORUN, new OrunTrail(), Power.NHAR, new NharTrail());
+    /** As partes de cada poder, na ordem em que o combate as avisa: fundamentos, trilhas e o que veio na 0.10.7. O Avesso é uma parte só. */
+    private static final Map<Power, java.util.List<Kit>> KITS = Map.of(Power.AETHR, java.util.List.of(new Aethr(), new AethrTrail(), new AethrNova()),
+            Power.ORUN, java.util.List.of(new Orun(), new OrunTrail(), new OrunNova()), Power.NHAR, java.util.List.of(new Nhar(), new NharTrail(), new NharNova()),
+            Power.AVESSO, java.util.List.of(new Avesso()));
     private static final Map<UUID, State> states = new HashMap<>();
     /** Recargas por jogador, poder e habilidade: escolher outra Manifestação, ou nenhuma, não as apaga. */
     private static final Map<UUID, int[][]> cools = new HashMap<>();
@@ -127,7 +146,8 @@ public final class Manifest {
     /** O que cada jogador escolheu na Arena para as teclas, e o eco de treino. Dura enquanto o mundo está aberto; nunca vai para o save. */
     private static final Map<UUID, Elar> sheets = new HashMap<>();
 
-    private static Kit kit(Power p, int k) { return (k < Powers.SIDE ? KITS : TRAILS).get(p); }
+    private static java.util.List<Kit> kits(Power p) { return KITS.getOrDefault(p, java.util.List.of()); }
+    private static Kit kit(Power p, int k) { return kits(p).get(p == Power.AVESSO || k < Powers.SIDE ? 0 : k < Powers.TREE ? 1 : 2); }
     static Elar sheet(ServerPlayer sp) { return Yard.in(sp) ? sheets.computeIfAbsent(sp.getUUID(), x -> Elar.free()) : Elar.saved(sp); }
 
     /** Pedido da árvore e do Atlas ({@link Elar#pack}). Formato de outra versão é recusado inteiro, nunca lido pela metade. */
@@ -147,7 +167,7 @@ public final class Manifest {
         sync(sp);
     }
 
-    /** Conjuntos sugeridos na orientação 028, um por poder. */
+    /** Conjuntos sugeridos, um por poder: a primeira página é a da orientação 028 e a segunda traz as técnicas da 029. */
     public static void preset(ServerPlayer sp, int id) {
         Power p = Power.byId(id);
         if (p == Power.NENHUMA || !here(sp) || locked(sp)) return;
@@ -155,7 +175,7 @@ public final class Manifest {
         for (int i = 0; i < set.length; i++) sheet(sp).equip(p, i, set[i]);
         sync(sp);
     }
-    private static final int[][] PRESETS = {{}, {0, 5, 2, 12}, {0, 1, 2, 14}, {4, 1, 2, 13}};
+    private static final int[][] PRESETS = {{}, {0, 5, 2, 12, 15, 16, 17}, {15, 1, 2, 14, 0, 5, 8}, {4, 1, 2, 13, 15, 16, 17}, {15, 16, 17, 21, 18, 19, 20}};
 
     private Manifest() {}
 
@@ -211,9 +231,16 @@ public final class Manifest {
         take(sp, p.ordinal());
         State s = of(sp);
         if (s == null) return -1;
+        if (Powers.fruit(p, k)) { // fruto do Encontro: as matérias dele já vêm na mão
+            int[] m = Matter.parts(k);
+            s.held[0] = m[0];
+            s.held[1] = m[1];
+            k = Powers.parent(p, k);
+            OrunNova.orbit(sp, s);
+        }
         Elar e = sheet(sp);
         int slot = java.util.Arrays.stream(e.slots(p)).boxed().toList().indexOf(k);
-        if (slot < 0) e.equip(p, slot = Powers.crown(p, k) ? 3 : 0, k);
+        if (slot < 0) e.equip(p, slot = Powers.crown(p, k) ? 3 : p == Power.AVESSO && k >= Avesso.MARGIN ? 6 : 0, k); // o empréstimo precisa de uma regra ao lado
         ready(sp, p)[k] = 0;
         s.reserve = Powers.RESERVE;
         if (Powers.crown(p, k)) s.surge = SURGE;
@@ -226,11 +253,12 @@ public final class Manifest {
     static int shape(ServerPlayer sp) {
         State s = of(sp);
         if (s == null) return 0;
-        int own = TRAILS.get(s.power).shape(s, now(sp));
-        return own != 0 ? own : KITS.get(s.power).shape(s, now(sp));
+        int own = 0;
+        for (Kit k : kits(s.power).reversed()) if ((own = k.shape(s, now(sp))) != 0) break;
+        return own;
     }
 
-    /** Tecla pedida ({@code posição + 1}, até 7): seis técnicas em duas páginas e a suprema. Bits 3 e 4: lado pedido pela tecla de movimento (1 esquerda, 2 direita). */
+    /** Tecla pedida ({@code posição + 1}, até 7): seis técnicas em duas páginas e a suprema. Bits 3 e 4: lado pedido pela tecla de movimento (1 esquerda, 2 direita). Bit 5: tecla segurada, que no Encontro junta as duas matérias. */
     public static void press(ServerPlayer sp, int arg) {
         State s = of(sp);
         int slot = (arg & 7) - 1, side = arg >> 3 & 3, n = now(sp);
@@ -239,9 +267,11 @@ public final class Manifest {
         int k = sheet(sp).slots(s.power)[slot];
         if (k < 0) { Journey.say(sp, 1, "", "ohm.dica.poder.vazia"); return; }
         Kit kit = kit(s.power, k);
+        s.both = (arg >> 5 & 1) != 0;
+        s.cast = k;
         if (kit.again(sp, s, k, side)) { sync(sp); return; }
         if (n < ready(sp, s.power)[k]) return;
-        boolean crown = Powers.crown(s.power, k), freed = crown ? Lab.surge(sp) : Lab.reserve(sp);
+        boolean crown = Powers.crown(s.power, k), freed = kit.free(sp, s, k) || (crown ? Lab.surge(sp) : Lab.reserve(sp));
         int cost = Powers.cost(s.power, k);
         if (!freed && (crown ? s.surge < SURGE : s.reserve < cost)) { s.refused++; com.ohm.yard.Report.refused(sp); Journey.say(sp, 1, "", crown ? "ohm.dica.poder.sem_impeto" : "ohm.dica.poder.sem_reserva"); sync(sp); return; }
         String no = kit.refuse(sp, s, k);
@@ -256,10 +286,17 @@ public final class Manifest {
         s.dim = sp.level().dimension();
         s.n[k] = 0;
         if (Powers.window(s.power, k) > 0) s.until[k] = n + Powers.window(s.power, k);
-        if (k >= Powers.SIDE) sound(sp, voice(s.power, k), crown ? 1.2f : 0.9f, 1f);
+        if (k >= Powers.SIDE && !(s.power == Power.ORUN && k == OrunNova.MEET)) sound(sp, voice(s.power, k), crown ? 1.2f : 0.9f, 1f); // o Encontro fala com a voz do fruto
         kit.start(sp, s, k, side);
-        if (!Arms.scripted(sp) && !Bow.active(sp) && !Spells.active(sp)) EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/poder_" + s.power.id() + "_" + (k + 1));
+        if (!Arms.scripted(sp) && !Bow.active(sp) && !Spells.active(sp)) EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/poder_" + s.power.id() + "_" + (s.cast + 1));
         sync(sp);
+    }
+
+    /** Tecla de colher (Orun): 0 troca a matéria da frente, 1 colhe o que a mira alcança. */
+    public static void gather(ServerPlayer sp, int what) {
+        State s = of(sp);
+        if (s == null || s.power != Power.ORUN || !here(sp) || !sp.isAlive() || !Field.allowed(sp) || com.ohm.campaign.Talk.busy(sp)) return;
+        OrunNova.gather(sp, s, what);
     }
 
     static String voice(Power p, int k) { return "poder_" + p.id() + "_" + (k + 1); }
@@ -332,19 +369,17 @@ public final class Manifest {
         State s = of(sp);
         Arms.Profile arm = Arms.of(sp.getMainHandItem());
         if (s == null || Bow.wields(arm) || Spells.wields(arm)) return; // estes agem no contato
-        KITS.get(s.power).swung(sp, s);
-        TRAILS.get(s.power).swung(sp, s);
+        for (Kit k : kits(s.power)) k.swung(sp, s);
     }
 
     /** Flecha e feitiço dizem onde chegaram; o corpo a corpo passa por {@link #hurt}. */
     static void touch(ServerPlayer sp, Vec3 at, LivingEntity e) {
         if (Forms.striking() || states.isEmpty()) return;
         State s = of(sp);
-        for (ServerPlayer o : group(sp, 16)) { State os = of(o); if (os != null) TRAILS.get(os.power).joined(o, os, sp, at, e); }
+        for (ServerPlayer o : group(sp, 16)) { State os = of(o); if (os != null) for (Kit k : kits(os.power)) k.joined(o, os, sp, at, e); }
         if (s == null) return;
         if (e != null) s.foughtAt = now(sp);
-        KITS.get(s.power).contact(sp, s, at, e);
-        TRAILS.get(s.power).contact(sp, s, at, e);
+        for (Kit k : kits(s.power)) k.contact(sp, s, at, e);
         if (e != null) { s.hitAt = now(sp); s.hitOn = at; s.prey = e; }
     }
 
@@ -356,7 +391,15 @@ public final class Manifest {
 
     static void marked(ServerPlayer sp, Forms.Cast c, LivingEntity e) {
         State s = of(sp);
-        if (s != null && s.power == c.power) { KITS.get(s.power).marked(sp, s, c.k, e); TRAILS.get(s.power).marked(sp, s, c.k, e); }
+        if (s != null && s.power == c.power) for (Kit k : kits(s.power)) k.marked(sp, s, c.k, e);
+    }
+
+    /** Nhar aprende com quem derruba (NharNova). */
+    @SubscribeEvent
+    public static void died(net.neoforged.neoforge.event.entity.living.LivingDeathEvent event) {
+        if (states.isEmpty() || !(event.getSource().getEntity() instanceof ServerPlayer sp)) return;
+        State s = of(sp);
+        if (s != null && s.power == Power.NHAR) NharNova.learn(sp, s, event.getEntity());
     }
 
     /** {@link Strikes#feedback}: a defesa já decidida. */
@@ -366,8 +409,7 @@ public final class Manifest {
         int n = now(sp);
         s.foughtAt = n;
         boolean right = r == Strikes.Result.PARRIED || r == Strikes.Result.BLOCKED;
-        KITS.get(s.power).defended(sp, s, r, foe);
-        TRAILS.get(s.power).defended(sp, s, r, foe);
+        for (Kit k : kits(s.power)) k.defended(sp, s, r, foe);
         if (right) s.rightAt = n;
         if (r == Strikes.Result.PARRIED) s.parryAt = n;
         if (r == Strikes.Result.PARRIED || r == Strikes.Result.PERFECT_DODGE) gain(sp, s, PERFECT);
@@ -384,9 +426,10 @@ public final class Manifest {
         float part = Math.min(OrunTrail.barked(sp, foe, common), NharTrail.behind(sp, foe, common));
         if (s != null) {
             s.foughtAt = now(sp);
-            part = Math.min(part, Math.min(KITS.get(s.power).guard(sp, s, foe, common), TRAILS.get(s.power).guard(sp, s, foe, common)));
+            for (Kit k : kits(s.power)) part = Math.min(part, k.guard(sp, s, foe, common));
+            if (part >= 1) for (Kit k : kits(s.power)) part = Math.max(part, k.exposed(sp, s, foe)); // o lado aberto só cobra se nada protegeu
         }
-        if (part < 1) event.setNewDamage(event.getNewDamage() * part);
+        if (part != 1) event.setNewDamage(event.getNewDamage() * part);
     }
 
     /** Verdadeiro uma vez se a massa do Aethr cai agora (a flecha sai mais pesada). */
@@ -406,9 +449,7 @@ public final class Manifest {
         breathe(sp, s, n);
         if (s.power == Power.NENHUMA) return;
         if (s.any(n) && (!sp.isAlive() || sp.level().dimension() != s.dim || !Support.active(sp) && Arms.of(sp.getMainHandItem()) != s.arm)) { drop(sp); return; }
-        Kit kit = KITS.get(s.power);
-        kit.tick(sp, s, n);
-        TRAILS.get(s.power).tick(sp, s, n);
+        for (Kit k : kits(s.power)) k.tick(sp, s, n);
         if (s.braceAt == n && sp.hurtMarked) { Vec3 v = sp.getDeltaMovement(); sp.setDeltaMovement(v.x * (1 - s.brace), v.y * (1 - s.brace * 0.6), v.z * (1 - s.brace)); s.braceAt = -1000; }
         for (int k : Powers.list(s.power)) if (s.until[k] == n - 1) { close(sp, s, k); sync(sp); }
         int look = Bow.bendable(sp) ? 1 : Bow.turning(sp) ? 2 : 0;
@@ -439,7 +480,9 @@ public final class Manifest {
         State s = of(sp);
         if (s == null) return;
         for (int k : Powers.list(s.power)) if (k < Powers.SIDE || s.until[k] >= 0) close(sp, s, k);
-        s.heavy = s.confirm = s.confirm2 = s.checkAt = -1;
+        s.heavy = s.confirm = s.confirm2 = s.checkAt = s.dueAt = -1;
+        s.kept.clear();
+        s.wild = false;
         s.curve = s.form = 0;
         s.beam = s.anchor = s.front = null;
         s.memory = s.armed = null;
@@ -463,6 +506,8 @@ public final class Manifest {
         java.util.Arrays.fill(s.used, 0);
         s.spent = s.reactions = s.refused = 0;
         s.surge = 0; // cada tentativa começa do zero
+        s.held[0] = s.held[1] = -1;
+        s.relic = 0;
         s.paid.clear();
         sync(sp);
     }
@@ -512,6 +557,8 @@ public final class Manifest {
             t.putBoolean("curva", Bow.turning(sp));
             t.putInt("forma", s.form);
             t.putBoolean("memoria", s.memory != null);
+            t.putIntArray("materia", s.held.clone());
+            t.putInt("vestigio", s.relic);
         }
         PacketDistributor.sendToPlayer(sp, new Payloads.State("poder", t));
     }

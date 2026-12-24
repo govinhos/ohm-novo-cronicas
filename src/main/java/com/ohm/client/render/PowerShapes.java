@@ -21,13 +21,18 @@ final class PowerShapes {
     static final int COAL = 0x5A2E22, EMBER = 0xC8573A, HOT = 0xFFE4C0, BARK = 0x5E4A32, LEAF = 0x8FAE6A, SAP = 0xD8E4A8, STEAM = 0xE6ECEC;
     static final int SINEW = 0x8E4A44, FIBER = 0xC98A78, BONE = 0xEDE1C8, HORN = 0x57483C;
 
-    enum Matter { RIFT, FIRE, ROOT, VAPOR, CLAW, PLATE }
+    /** As que vêm depois de PLATE são da 0.10.7 e têm corpo em {@link NovaShapes}. */
+    enum Matter { RIFT, FIRE, ROOT, VAPOR, CLAW, PLATE, WATER, EARTH, WIND, ICE, MUD, SLAG, THERMAL, SAND, INK }
+    private static final Matter[] MEET = {Matter.FIRE, Matter.WATER, Matter.EARTH, Matter.WIND, Matter.VAPOR, Matter.ICE, Matter.MUD, Matter.SLAG, Matter.THERMAL, Matter.SAND};
 
     private PowerShapes() {}
 
     static Matter matter(int power, int k) {
         int b = Powers.branch(k);
         if (power == 1) return Matter.RIFT;
+        if (power == 4) return k == 22 ? Matter.RIFT : k == 23 ? Matter.FIRE : k == 24 ? Matter.PLATE : Matter.INK;
+        if (power == 2 && k >= 16) return k < 26 ? MEET[k - 16] : Matter.WATER;
+        if (power == 3 && k >= Powers.TREE) return k == 16 || k == 18 ? Matter.PLATE : Matter.CLAW;
         if (power == 2) return k == 13 ? Matter.ROOT : k == 14 || k == 4 ? Matter.VAPOR : k == 9 || k == 12 ? Matter.FIRE : b == 0 ? Matter.FIRE : b == 1 ? Matter.ROOT : Matter.VAPOR;
         return b == 1 ? Matter.PLATE : Matter.CLAW;
     }
@@ -61,9 +66,11 @@ final class PowerShapes {
         Powers.Shape[] all = Powers.Shape.values();
         Powers.Shape s = all[Mth.clamp((int) f.v[1], 0, all.length - 1)];
         Matter m = matter((int) f.v[0], f.way);
+        if ((int) f.v[0] == 2 && f.way == 26) m = switch ((int) f.v[10]) { case 4 -> Matter.VAPOR; case 3, 6 -> Matter.ICE; default -> Matter.WATER; }; // o Ciclo troca de estado a cada golpe: LIFT, PIN e BREAK
         Vec3 c = f.at(2).add(0, 0.05, 0), d = f.at(5), side = SpellMarks.side(d);
         double a = f.v[8], b = f.v[9];
         float life = f.v[11] + 6;
+        if (m.ordinal() > Matter.PLATE.ordinal()) { NovaShapes.form(pen, m, s, c, d, a, b, age, life, (int) f.v[10], f.id); return; }
         switch (s) {
             case LINE -> line(pen, m, c, d, side, a, b, age, life, f);
             case ARC -> arc(pen, m, c, d, side, a, b, age, life, f);
@@ -264,7 +271,8 @@ final class PowerShapes {
             Vec3 d = b.subtract(a), s = SpellMarks.side(d);
             for (int i = 0; i < 9; i++) { double k = Mth.clamp(go * 1.3 - i * 0.035, 0, 1), t = k * 9 + i; Vec3 q = a.lerp(b, k).add(s.scale(Math.sin(t) * 0.14)).add(0, 0.35 * Math.sin(Math.PI * k) + Math.cos(t) * 0.1, 0); pen.tube(q, q.add(d.scale(-0.03)), 0.05, 0.01, i % 2 == 0 ? HOT : EMBER, o, 0); }
             pen.tube(a, a.lerp(b, go), 0.02, 0.035, EMBER, o * 0.5f, 0);
-        } else { fiber(pen, a, a.lerp(b, go), 0.09, age, o); hook(pen, a.lerp(b, go), b.subtract(a).normalize(), 0.4, BONE, o); }
+        } else if (p == 4) NovaShapes.stroke(pen, a, a.lerp(b, Math.max(0.05, go)), 0.07, o); // o Avesso risca o caminho
+        else { fiber(pen, a, a.lerp(b, go), 0.09, age, o); hook(pen, a.lerp(b, go), b.subtract(a).normalize(), 0.4, BONE, o); }
     }
 
     private static void front(Telegraph.Pen pen, WeaponMarks.Fx f, float age) {

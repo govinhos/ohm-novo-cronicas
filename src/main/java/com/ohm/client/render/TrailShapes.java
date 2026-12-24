@@ -18,7 +18,7 @@ final class TrailShapes {
     private TrailShapes() {}
 
     /** Um desenho em curso, já com as contas que todos usam. */
-    private static final class Fx {
+    static final class Fx {
         final Telegraph.Pen pen;
         final Vec3 at, to, d, s, me, mine, side;
         final int phase, id;
@@ -79,6 +79,7 @@ final class TrailShapes {
     static void draw(Telegraph.Pen pen, WeaponMarks.Fx f, float age, float pt) {
         Fx x = new Fx(pen, f, age, pt);
         int k = (int) f.v[1];
+        if (k >= com.ohm.combat.Powers.TREE) { NovaShapes.draw(x, (int) f.v[0], k); return; } // 0.10.7
         switch ((int) f.v[0]) {
             case 1 -> {
                 switch (k) {
