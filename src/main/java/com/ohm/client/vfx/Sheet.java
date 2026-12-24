@@ -17,10 +17,13 @@ final class Sheet implements IDynamicMesh {
     private final float[] geometry;
     private final double[] p = new double[3];
     private long revision = 1;
+    private final Stage stage;
     private float drawn = -1;
+    private boolean dead;
 
     /** @param repeat quantas vezes o pincel cabe em {@code u} */
-    Sheet(Geo.Form form, int along, int across, int repeat, float born) {
+    Sheet(Stage stage, Geo.Form form, int along, int across, int repeat, float born) {
+        this.stage = stage;
         this.form = form;
         this.along = along;
         this.across = across;
@@ -38,7 +41,14 @@ final class Sheet implements IDynamicMesh {
         return b.build();
     }
 
+    /** Quem chama é o desenho do Photon: um erro daqui sairia do nosso alcance e derrubaria o jogo. A folha some e só o efeito dela é desligado. */
     private void pose() {
+        drawn = Vfx.time;
+        if (!dead) try { shape(); return; } catch (RuntimeException e) { dead = true; stage.failed(e); }
+        java.util.Arrays.fill(geometry, 0);
+    }
+
+    private void shape() {
         float age = Math.max(0, Vfx.time - born);
         for (int i = 0, n = 0; i <= along; i++) for (int j = 0; j <= across; j++, n++) {
             form.at(i / (double) along, j / (double) across, age, p);
@@ -48,10 +58,11 @@ final class Sheet implements IDynamicMesh {
             geometry[k + 2] = (float) p[2];
             geometry[k + 4] = 1;
         }
-        drawn = Vfx.time;
     }
 
     @Override public PhotonMesh topology() { return grid; }
     @Override public long revision() { if (Vfx.time != drawn) { pose(); revision++; } return revision; }
     @Override public float[] geometry() { return geometry; }
+    /** O Photon vai desenhar esta malha neste quadro: a única prova que temos de que ela chegou ao fim do caminho. */
+    @Override public void onDrawn() { stage.drawn(); }
 }

@@ -64,6 +64,10 @@ final class Stage {
     private java.util.function.BooleanSupplier while_;
     private float ends;
     private FXRuntime runtime;
+    private final Vfx.Trace trace = Vfx.tracing;
+    /** Tick em que a primeira folha já devia ter sido desenhada; −1 sem folhas. */
+    private float due = -1;
+    private boolean seen;
 
     private Stage(Vec3 at) {
         this.at = at;
@@ -94,7 +98,8 @@ final class Stage {
         c.emission.getBursts().add(burst(delay, NumberFunction.constant(1)));
         c.colorOverLifetime.setEnable(true);
         c.colorOverLifetime.setColor(fade(hold, mode == Mats.Mode.WARP ? 0.9f : 1));
-        model(c, new Sheet(form, n, across, repeat, Vfx.time + delay + 0.5f));
+        due = due < 0 ? delay : Math.min(due, delay);
+        model(c, new Sheet(this, form, n, across, repeat, Vfx.time + delay + 0.5f));
         return add(c, life + delay);
     }
 
@@ -249,25 +254,34 @@ final class Stage {
     /** Põe a cena no mundo. Falso se não coube: quem chamou desenha a malha antiga. */
     boolean play() {
         Minecraft mc = Minecraft.getInstance();
-        if (objects.isEmpty() || mc.level == null || away > FAR[tier] && !rule) return false;
+        if (objects.isEmpty() || mc.level == null) return no("vazia");
+        if (away > FAR[tier] && !rule) return no("longe");
         if (alive.size() >= ROOM[tier]) {
             Stage worst = null;
             for (Stage s : alive) if (!s.rule && (worst == null || s.away > worst.away)) worst = s;
-            if (worst == null || !rule && worst.away < away) return false;
+            if (worst == null || !rule && worst.away < away) return no("cheio");
             worst.stop(false);
             alive.remove(worst);
         }
         ends += Vfx.time + 2;
+        if (due >= 0) due += Vfx.time + 5;
         runtime = new FXRuntime(new FXData(objects));
         place(1);
+        Culling.spare(runtime);
         Level level = mc.level;
-        runtime.emit(new IEffectExecutor() {
+        try { runtime.emit(new IEffectExecutor() {
             @Override public Level getLevel() { return level; }
             @Override public void updateFXObjectFrame(IFXObject o, float pt) { if (runtime != null && o == runtime.root) place(pt); }
-        });
+        }); } catch (RuntimeException | LinkageError e) { runtime.destroy(true); throw e; }
         alive.add(this);
+        if (trace != null) trace.at(Vfx.Step.ACEITA);
         return true;
     }
+
+    private boolean no(String why) { if (trace != null) trace.at(Vfx.Step.RECUSADA, why); return false; }
+    /** Uma folha desta cena foi para o desenho. */
+    void drawn() { if (!seen) { seen = true; Vfx.seen(trace); } }
+    void failed(Throwable t) { Vfx.broke(trace == null ? "forma" : trace.key, t); if (trace != null) trace.at(Vfx.Step.FALHOU, "erro"); }
 
     private void place(float pt) {
         Vec3 p = follow == null ? at : follow.getPosition(pt).add(offset);
@@ -280,6 +294,10 @@ final class Stage {
     static void end(int id) { alive.removeIf(s -> { if (s.id != id) return false; s.stop(id < 0); return true; }); }
 
     static void tick() {
+        boolean watched = Minecraft.getInstance().isWindowActive();
+        List<Stage> late = new ArrayList<>();
+        for (Stage s : alive) if (watched && !s.seen && s.due >= 0 && Vfx.time > s.due) { s.due = -1; late.add(s); }
+        for (Stage s : late) Vfx.unseen(s.trace); // pode desfazer todas as cenas
         alive.removeIf(s -> {
             boolean gone = s.follow != null && (s.follow.isRemoved() || s.follow instanceof net.minecraft.world.entity.LivingEntity e && !e.isAlive()) || s.while_ != null && !s.while_.getAsBoolean();
             if (!gone && Vfx.time < s.ends) return !s.runtime.isTracked();
@@ -288,5 +306,5 @@ final class Stage {
         });
     }
 
-    static void clear() { for (Stage s : alive) s.stop(true); alive.clear(); }
+    static void clear() { List<Stage> all = new ArrayList<>(alive); alive.clear(); for (Stage s : all) try { s.stop(true); } catch (RuntimeException e) { com.ohm.OhmMod.LOGGER.warn("[OHM] uma cena não se desfez: {}", e.toString()); } }
 }

@@ -47,11 +47,12 @@ public final class WeaponMarks {
     static final class Track {
         String clip = "";
         float seen;
-        int cut, act, way, extra, aethr, until;
+        int cut, act, way, extra, aethr, until, last;
         WeaponLook look;
-        boolean plain;
-        /** Cortes cuja fita já é do Photon: a malha antiga não os desenha. */
-        final java.util.Set<Integer> glow = new java.util.HashSet<>(), asked = new java.util.HashSet<>();
+        boolean plain, fresh;
+        /** Cortes cuja fita já é do Photon, e em que geração ({@link Vfx#age}): enquanto ela valer, a malha antiga não os desenha. */
+        final Map<Integer, Integer> glow = new HashMap<>();
+        final java.util.Set<Integer> asked = new java.util.HashSet<>();
         final List<Sample> right = new ArrayList<>(), left = new ArrayList<>();
     }
 
@@ -60,8 +61,8 @@ public final class WeaponMarks {
         final WeaponLook look;
         final float[] v;
         int life, used;
-        /** A cena do Photon tomou o lugar da malha. */
-        boolean taken;
+        /** Geração em que uma cena do Photon tomou o lugar da malha; se tudo for desfeito, a malha volta. */
+        int taken = -1;
         Fx(int kind, int id, WeaponLook look, int way, float[] v, int now) { this.kind = kind; this.id = id; this.look = look; this.way = way; this.v = v; born = now; }
         Vec3 at(int i) { return new Vec3(v[i], v[i + 1], v[i + 2]); }
     }
@@ -100,7 +101,7 @@ public final class WeaponMarks {
         Fx f = new Fx(kind, id, WeaponLook.of(arm), t.getInt("w"), v, now);
         f.life = WeaponShapes.life(f);
         if (kind == WeaponFx.TRAIL && v[0] == 3 && v[1] == 18 && v[2] >= 30) list.removeIf(o -> o.kind == kind && o.v[0] == 3 && o.v[1] == 18 && o.v[2] >= 10 && o.v[2] < 30 && o.at(4).distanceToSqr(f.at(4)) < 0.01); // a casca que cai deixa de esperar
-        f.taken = Vfx.mark(new Vfx.Mark(kind, id, arm == null ? "" : arm.id(), f.look.kind().name(), f.look.great(), f.look.core(), f.look.edge(), f.look.dust(), f.way, PowerShapes.of(f), v));
+        if (Vfx.mark(new Vfx.Mark(kind, id, arm == null ? "" : arm.id(), f.look.kind().name(), f.look.great(), f.look.core(), f.look.edge(), f.look.dust(), f.way, PowerShapes.of(f), v))) f.taken = Vfx.age();
         if (f.life > 0) list.add(f);
         Weight.felt(f);
     }
@@ -175,18 +176,26 @@ public final class WeaponMarks {
         List<Window> ws = windows(g.clip());
         if (ws.isEmpty()) return;
         Track k = tracks.computeIfAbsent(p.getId(), x -> new Track());
-        if (!g.clip().equals(k.clip) || g.to() < k.seen) { k.cut += 8; if (k.asked.size() > 24) { k.asked.clear(); k.glow.clear(); } } // golpe novo: a fita dele não se liga à do anterior
+        if (!g.clip().equals(k.clip) || g.to() < k.seen) { k.cut += 8; k.fresh = true; if (k.asked.size() > 24) { k.asked.clear(); k.glow.clear(); } } // golpe novo: a fita dele não se liga à do anterior
         k.clip = g.clip();
         k.seen = g.to();
+        k.last = now;
         k.look = WeaponLook.of(arm);
         k.plain = far > NEAR;
         if (now > k.until) { k.act = k.extra = k.aethr = k.way = 0; }
         if (g.to() - g.from() > 0.5f || g.to() == g.from()) return;
+        if (k.fresh) { // o preparo do corpo: a cena dura até a primeira janela e some se o golpe for trocado ou cancelado
+            k.fresh = false;
+            int cut = k.cut;
+            float first = Float.MAX_VALUE;
+            for (Window win : ws) first = Math.min(first, win.a);
+            Vfx.windup(cut(p, k, 0, false, 0), Math.max(0, (first - g.to()) / (g.to() - g.from())), () -> k.cut == cut && now - k.last <= 2);
+        }
         for (int w = 0; w < ws.size(); w++) {
             Window win = ws.get(w);
             float step = g.to() - g.from(), wait = (win.a - g.to()) / step;
             if (wait <= 2 && g.to() < win.b && k.asked.add(k.cut + w) // a cena é pedida antes, para já estar no mundo quando a lâmina chegar
-                    && Vfx.cut(new Vfx.Cut(p.getId(), k.cut + w, win.left, k.look.kind().name(), k.look.great(), k.look.core(), k.look.edge(), k.look.dust(), k.act, k.way, k.aethr, (win.b - g.to()) / step, k.look.life()))) k.glow.add(k.cut + w);
+                    && Vfx.cut(cut(p, k, w, win.left, (win.b - g.to()) / step))) k.glow.put(k.cut + w, Vfx.age());
             if (g.to() < win.a || g.from() > win.b) continue;
             int n = k.plain ? STEPS / 2 : STEPS;
             for (int i = 1; i <= n; i++) {
@@ -198,6 +207,18 @@ public final class WeaponMarks {
                 (win.left ? k.left : k.right).add(new Sample(b[0], b[1], now + pt - 1, (e - win.a) / Math.max(0.01f, win.b - win.a), k.cut + w));
             }
         }
+    }
+
+    private static Vfx.Cut cut(AbstractClientPlayer p, Track k, int w, boolean left, float shuts) {
+        return new Vfx.Cut(p.getId(), k.cut + w, left, k.clip, k.look.kind().name(), k.look.great(), k.look.core(), k.look.edge(), k.look.dust(), k.act, k.way, k.aethr, shuts, k.look.life());
+    }
+
+    /** O que diz lugar, prazo ou proteção: fica em todos os modos de comparação da Arena. */
+    private static boolean rule(Fx f) {
+        return switch (f.kind) {
+            case WeaponFx.CIRCLE, WeaponFx.GUARD, WeaponFx.BAND, WeaponFx.DOME, WeaponFx.BLOCK, WeaponFx.ARC, WeaponFx.RAY, WeaponFx.ANCHOR, WeaponFx.DRAW, WeaponFx.FLY, WeaponFx.FRONT, WeaponFx.SOURCE -> true;
+            default -> false;
+        };
     }
 
     @SubscribeEvent
@@ -217,12 +238,17 @@ public final class WeaponMarks {
         RenderType type = RenderType.debugQuads();
         Telegraph.Pen pen = new Telegraph.Pen(buf.getBuffer(type), pose.last().pose(), cam);
         float t = now + pt - 1;
-        for (Track k : tracks.values()) if (k.look != null) {
+        boolean old = Vfx.old(); // só na Arena, comparando: sem os enfeites antigos, o que faltar aparece como falta
+        if (old) for (Track k : tracks.values()) if (k.look != null) {
             ribbon(pen, k, k.right, t, false);
             ribbon(pen, k, k.left, t, true);
         }
         boolean crowd = list.size() > CROWD; // muita gente lutando: primeiro caem os enfeites de longe; os sinais dos inimigos não passam por aqui
-        for (Fx f : list) if (!f.taken && (!crowd || !fancy(f) || near(f, cam))) WeaponShapes.draw(pen, f, now - f.born + pt, pt);
+        for (Fx f : list) {
+            float age = now - f.born + pt;
+            if (f.taken == Vfx.age()) { if (old && f.kind == WeaponFx.FORM) ArmSeals.form(pen, f, age); } // o selo da arma soma-se à cena
+            else if ((old || rule(f)) && (!crowd || !fancy(f) || near(f, cam))) WeaponShapes.draw(pen, f, age, pt);
+        }
         buf.endBatch(type);
         NharBody.world(list, pose, buf, pt); // peças inteiras, por cima das fitas
         pose.popPose();
@@ -246,7 +272,7 @@ public final class WeaponMarks {
         float life = l.life() * (art ? 1.5f : aid ? 0.75f : heavy ? 1.35f : 1);
         for (int i = 1; i < path.size(); i++) {
             Sample a = path.get(i - 1), b = path.get(i);
-            if (a.win != b.win || b.at - a.at > 1.2f || k.glow.contains(b.win)) continue;
+            if (a.win != b.win || b.at - a.at > 1.2f || k.glow.getOrDefault(b.win, -1) == Vfx.age()) continue;
             float age = t - b.at;
             if (age < -0.25f || age > life) continue;
             float fade = SpellMarks.out(Math.max(0, age), life), old = Mth.clamp(age / life, 0, 1), dim = l.raw() ? 0.6f : 1;
