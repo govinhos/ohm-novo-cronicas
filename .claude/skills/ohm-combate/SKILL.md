@@ -123,3 +123,8 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 - Extra entra em `Powers.EXTRAS` e só cresce no fim de cada poder. Fruto (`parent`) não se equipa: sai da habilidade que o gera e usa ficha, golpe e som dele.
 - Matéria nova é um valor em `PowerShapes.Matter` com pintor em `NovaShapes.spot` e `ground`. A silhueta diz qual é; a cor só acompanha, e nunca é azul, vermelho vivo ou âmbar.
 - Golpe que nasce longe do corpo usa `AethrNova.from`, para seguir o caminho da arma.
+
+## Regra 0.10.8
+- Isenção de custo tem um dono só: `yard/Lab.free(sp)`. Quem cobra pergunta a ele; nunca zere recurso caso a caso.
+- Golpe adiado é interceptado antes do `hurt` da criatura. Desfazer o dano depois deixa som, postura e conta de acerto para trás.
+- Todo golpe de poder responde por `Forms.land`: feriu, segurou, quebrou, imune. Som novo de acerto entra ali, uma vez por batida.

@@ -37,3 +37,6 @@ Lição da 0.6.5.1 (Epic Fight). Sintoma: a espada da viagem atacava como soco. 
 ## Lição 0.10.3: corpo e trava do Epic Fight
 - Sintoma: traços do povo sumiam em combate. Causa: o Epic Fight só repete `RenderLayer` de classe registrada, e camada anônima cai na genérica. Regra: camada do jogador tem classe própria e entra em `compat/EpicFightLooks`, presa à articulação.
 - A trava dele aceita qualquer ser vivo. Quem escolhe o alvo é `client/LockOn`: a entidade entra antes de `setLockOn`.
+
+## Lição 0.10.8: tecla nova
+- Sintoma: a coleta de Orun abria os emotes. Causa: a tecla padrão foi escolhida sem olhar as dos mods instalados. Regra: confira o `options.txt` do criador antes de escolher, e corrija a configuração salva com `client/KeyCare`; mudar só o padrão não alcança quem já jogou.

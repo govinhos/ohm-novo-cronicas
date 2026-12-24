@@ -29,3 +29,6 @@ Em client/render procure DevoradorModel, RastejanteModel ou art/CarriageModel. L
 ## Lição 0.10.5
 - Mira vertical numa pose composta: gere o mesmo clipe em faixas (`tools/anim/arco.py`, FAIXAS) e troque no servidor com folga na divisa (`Bow.band`).
 - Gesto que não pode cobrir um golpe usa prioridade MIDDLE no arquivo irmão; HIGHEST só quando ele é a própria ação.
+
+## Lição 0.10.8: peça presa ao corpo do Epic Fight
+- Arm_ e Hand_ têm o eixo y para baixo, Hand_ nasce no cotovelo. O Epic Fight aplica uma articulação por camada: use uma classe por articulação (`NharBody`) e registre cada uma em `compat/EpicFightLooks`.
