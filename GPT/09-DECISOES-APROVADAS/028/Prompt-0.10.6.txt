@@ -1,3 +1,5 @@
+Antes de retomar este prompt, siga Prompt-Correcoes.txt e Complemento-0.10.6.md na mesma pasta. Preserve o trabalho da 0.10.6 já iniciado.
+
 Claude, conclua e registre a 0.10.5 da orientação 027 antes de iniciar a 0.10.6. Continue do commit final dela na branch de desenvolvimento. Consulte a 028 na main em GPT/09-DECISOES-APROVADAS/028/README.md. Se houver pendências da 027, resolva-as primeiro.
 
 Leia CLAUDE.md e use as skills do projeto por etapa. Economize tokens com buscas pontuais e diffs curtos. Leia só a seção atual de Trilhas.md e a prancha correspondente do Artbook III. Não carregue o HTML offline, PDFs, históricos inteiros ou agentes paralelos.

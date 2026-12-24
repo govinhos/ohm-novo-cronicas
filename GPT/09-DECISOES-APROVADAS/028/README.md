@@ -1,6 +1,9 @@
 # 028 · OHM 0.10.6 · As trilhas de Elar
 
-**Iniciar após a conclusão da 0.10.5.** [Prompt para Claude](Prompt-0.10.6.txt) · [Design aprovado](Trilhas.md) · [Laboratório offline](Laboratorio-028.html)
+**Prioridade imediata · [Complemento de correções](Complemento-0.10.6.md) · [Prompt para Claude](Prompt-Correcoes.txt)**  
+Preservar a 0.10.6 em andamento. Corrigir A–C e polir D antes de retomar a expansão abaixo.
+
+[Prompt original](Prompt-0.10.6.txt) · [Design aprovado](Trilhas.md) · [Laboratório offline](Laboratorio-028.html)
 
 Para experimentar, baixe o HTML pelo botão de download do GitHub e abra no navegador. O arquivo contém as imagens e guarda as escolhas localmente. Em Arsenal, compare a Décima Batida colossal entre as três Manifestações. Em Grupo, veja as ações de cada participante. O protótipo organiza escolhas e custos. O combate acontece no jogo.
 
