@@ -109,6 +109,9 @@ public final class Subtitles {
              .replace("{direita}", name(net.minecraft.client.Minecraft.getInstance().options.keyRight))
              .replace("{tecnica}", name(com.ohm.client.OhmClient.TECHNIQUE))
              .replace("{esquiva}", efKey("dodge", "ohm.tecla.sem_esquiva"))
+             .replace("{manifesta1}", name(com.ohm.client.AethrKeys.KEYS[0]))
+             .replace("{manifesta2}", name(com.ohm.client.AethrKeys.KEYS[1]))
+             .replace("{manifesta3}", name(com.ohm.client.AethrKeys.KEYS[2]))
              .replace("{modo}", efKey("switch", "ohm.tecla.sem_modo"));
         return s;
     }
