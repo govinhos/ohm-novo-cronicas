@@ -29,14 +29,16 @@ public final class AethrKeys {
     public static final KeyMapping[] KEYS = {key("ohm.tecla.manifesta1", GLFW.GLFW_KEY_1), key("ohm.tecla.manifesta2", GLFW.GLFW_KEY_2), key("ohm.tecla.manifesta3", GLFW.GLFW_KEY_3), key("ohm.tecla.manifesta4", GLFW.GLFW_KEY_4)};
 
     public static final KeyMapping PAGE = key("ohm.tecla.pagina", GLFW.GLFW_KEY_X);
-    /** Orun colhe matéria: toque troca a da frente, segurar e soltar colhe o que a mira alcança (0.10.7). */
-    public static final KeyMapping GATHER = key("ohm.tecla.colher", GLFW.GLFW_KEY_Y);
+    /** Orun colhe matéria: toque troca a da frente, segurar e soltar colhe o que a mira alcança (0.10.7). Era Y, dos emotes: {@link KeyCare}. */
+    public static final KeyMapping GATHER = key("ohm.tecla.colher", GLFW.GLFW_KEY_U);
     /** Ticks que separam o toque da tecla segurada. */
     private static final int LONG = 8;
     private static final int MEET = 15;
     private static int[] matter = {-1, -1};
     private static int relic, aimed = -1, gathering, meeting, meetAt = -1;
     private static boolean flipped;
+    /** Algo cortou a entrada com a tecla apertada: ela só volta a valer depois de solta. */
+    private static boolean release;
 
     private static KeyMapping key(String id, int k) { return new KeyMapping(id, KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, k, "ohm.tecla.categoria"); }
 
@@ -158,7 +160,11 @@ public final class AethrKeys {
     private static void orun(Minecraft mc, boolean live) {
         boolean tapped = false;
         while (GATHER.consumeClick()) tapped = true;
-        if (!live) { aimed = -1; gathering = meeting = 0; meetAt = -1; return; }
+        if (!live || !mc.isWindowActive()) { aimed = -1; gathering = meeting = 0; meetAt = -1; release = true; return; }
+        if (release) { // tela, conversa, cena, outro poder ou janela sem foco: o que estava apertado não conta
+            if (GATHER.isDown()) return;
+            release = tapped = false;
+        }
         if (mc.player.tickCount % 3 == 0) aimed = com.ohm.combat.Matter.aimed(mc.player);
         if (GATHER.isDown()) gathering++;
         else {

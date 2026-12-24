@@ -3611,5 +3611,15 @@
  "ohm.som.poder_avesso_22": "Avesso: Cláusula Impossível",
  "ohm.som.poder_avesso_23": "Avesso: Margem Emprestada",
  "ohm.som.poder_avesso_24": "Avesso: Brasa Emprestada",
- "ohm.som.poder_avesso_25": "Avesso: Osso Emprestado"
+ "ohm.som.poder_avesso_25": "Avesso: Osso Emprestado",
+ "ohm.tecla.colher.titulo": "Tecla de colher",
+ "ohm.tecla.colher.mudou": "A tecla de colher do Orun agora é {colher}. O Y voltou a ser só dos emotes. Você pode trocar em Opções, Controles.",
+ "ohm.tecla.colher.agora": "Orun colhe matéria com: %s",
+ "ohm.tecla.colher.bate": "Esta tecla também é de: %s. As duas ações vão disparar juntas.",
+ "ohm.tecla.colher.livre": "Nenhum outro comando usa esta tecla.",
+ "ohm.tecla.colher.usar": "Usar %s",
+ "ohm.tecla.colher.ficar": "Ficar com %s",
+ "ohm.tecla.colher.outra": "Escolher outra tecla",
+ "ohm.tecla.colher.aperte": "Aperte a tecla que você quer",
+ "ohm.tecla.colher.sem_livre": "Sem tecla livre por perto"
 }

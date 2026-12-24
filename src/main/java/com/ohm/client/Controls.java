@@ -18,6 +18,9 @@ import java.nio.file.Path;
 public final class Controls {
     private static boolean loaded, rightShoulder = true, shoulderOn = true, guideIcon = true, pageToggle;
     private static int minimap, range = 96;
+    /** Coleta de Orun (0.10.8): já saiu do Y antigo, e a tecla repetida que a pessoa resolveu manter. */
+    private static boolean gatherMoved;
+    private static String gatherKept = "";
 
     private Controls() {}
 
@@ -38,6 +41,8 @@ public final class Controls {
                 if (l.startsWith("minimapa=")) minimap = l.substring(9).trim().startsWith("s") ? 1 : l.substring(9).trim().startsWith("n") ? 2 : 0;
                 if (l.startsWith("minimapa_alcance=")) try { range = nearest(Integer.parseInt(l.substring(17).trim())); } catch (NumberFormatException ignored) { }
                 if (l.startsWith("icone_guia=")) guideIcon = !l.substring(11).trim().startsWith("n");
+                if (l.startsWith("coleta_revista=")) gatherMoved = l.substring(15).trim().startsWith("s");
+                if (l.startsWith("coleta_mantida=")) gatherKept = l.substring(15).trim();
                 if (l.startsWith("segunda_pagina=")) pageToggle = l.substring(15).trim().startsWith("a");
             }
         } catch (Exception e) {
@@ -56,6 +61,9 @@ public final class Controls {
                     + "icone_guia=" + (guideIcon ? "sim" : "nao") + "\n"
                     + "# segunda_pagina: segurar | alternar (a tecla da segunda página de técnicas)\n"
                     + "segunda_pagina=" + (pageToggle ? "alternar" : "segurar") + "\n"
+                    + "# coleta_revista: a tecla de colher já saiu do Y antigo · coleta_mantida: tecla repetida que você decidiu manter\n"
+                    + "coleta_revista=" + (gatherMoved ? "sim" : "nao") + "\n"
+                    + "coleta_mantida=" + gatherKept + "\n"
                     + "# minimapa: auto | sim | nao (auto: some se outro mapa estiver instalado)\n"
                     + "minimapa=" + (minimap == 1 ? "sim" : minimap == 2 ? "nao" : "auto") + "\n"
                     + "# minimapa_alcance: 48 | 96 | 160 blocos\n"
@@ -90,6 +98,11 @@ public final class Controls {
     /** A tecla da segunda página alterna em vez de valer só enquanto está apertada. */
     public static boolean pageToggle() { load(); return pageToggle; }
     public static void flipPage() { load(); pageToggle = !pageToggle; save(); }
+
+    public static boolean gatherMoved() { load(); return gatherMoved; }
+    public static void gatherSettled() { load(); gatherMoved = true; save(); }
+    public static String gatherKept() { load(); return gatherKept; }
+    public static void gatherKeep(String key) { load(); gatherMoved = true; gatherKept = key; save(); }
 
     public static boolean guideIcon() {
         load();
