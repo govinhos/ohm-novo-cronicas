@@ -158,6 +158,10 @@ final class OrunNova implements Manifest.Kit {
             Forms.run(sp, O, ICE, e.position(), 1);
             Manifest.draw(sp, s, ICE, 1, a, b, 0.9, 26, false);
             Manifest.sound(sp, e.position(), "poder_orun_22_parte", 1.1f, 1f);
+            var arm = com.ohm.combat.Arms.of(sp.getMainHandItem());
+            if (arm != null && arm.family() == com.ohm.progress.Family.FOICE && !Spells.heavy(e)) Forms.pull(e, sp.position(), 0.7); // a foice traz de volta quem escorregava
+            if (arm != null && arm.family() == com.ohm.progress.Family.MARTELO) for (LivingEntity o : Spells.near(sp, a.lerp(b, 0.5), a.distanceTo(b) / 2 + 1)) // a marreta parte a pista até as duas pontas: abala, sem ferir de novo
+                if (o != e && o.distanceToSqr(e) > 9 && line(a, b, o.position()) < 1 + o.getBbWidth() / 2 && o instanceof Poised p) p.addPosture(8);
             Manifest.react(sp, s);
             Manifest.sync(sp);
         }
@@ -171,8 +175,9 @@ final class OrunNova implements Manifest.Kit {
     }
 
     /** Distância até a trilha de gelo, no chão. */
-    private static double track(State s, Vec3 p) {
-        Vec3 a = s.at[ICE], ab = s.to[ICE].subtract(a), q = p.subtract(a);
+    private static double track(State s, Vec3 p) { return line(s.at[ICE], s.to[ICE], p); }
+    private static double line(Vec3 a, Vec3 b, Vec3 p) {
+        Vec3 ab = b.subtract(a), q = p.subtract(a);
         double k = Math.max(0, Math.min(1, (q.x * ab.x + q.z * ab.z) / Math.max(0.01, ab.horizontalDistanceSqr())));
         return Math.abs(q.y) > 2 ? 99 : a.add(ab.scale(k)).subtract(p).horizontalDistance();
     }

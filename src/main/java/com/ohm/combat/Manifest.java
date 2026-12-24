@@ -68,6 +68,8 @@ public final class Manifest {
         Arms.Profile arm;
         ResourceKey<Level> dim;
         // Aethr
+        /** Tick em que o golpe com a massa em cima acaba sem ter acertado; tick em que a segunda articulação dos braços de osso responde. */
+        int massAt = -1, jointAt = -1;
         int heavy = -1, side = 1, curve, foldAt = -1000, beamAt = -1000;
         Vec3 anchor, ahead, beam;
         // Orun
@@ -620,7 +622,7 @@ public final class Manifest {
         s.still = s.latest = null;
         s.sealAt = -1;
         s.seer = null;
-        s.heavy = s.confirm = s.confirm2 = s.checkAt = s.dueAt = -1;
+        s.heavy = s.confirm = s.confirm2 = s.checkAt = s.dueAt = s.massAt = s.jointAt = -1;
         s.kept.clear();
         s.wild = false;
         s.curve = s.form = 0;

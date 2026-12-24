@@ -92,6 +92,7 @@ final class Aethr implements Manifest.Kit {
 
     /** Começou um golpe básico: o primeiro passo sai para o lado escolhido e volta à linha, e o golpe chega por outro caminho. */
     @Override public void swung(ServerPlayer sp, State s) {
+        if (s.heavy >= now(sp)) { Arms.Profile arm = Arms.of(sp.getMainHandItem()); s.massAt = now(sp) + (arm != null && arm.great() ? 16 : 12); }
         if (!s.open(0, now(sp))) return;
         Manifest.close(sp, s, 0);
         s.curve = CURVE;
@@ -123,11 +124,24 @@ final class Aethr implements Manifest.Kit {
     static boolean fall(ServerPlayer sp) {
         State s = Manifest.of(sp);
         if (s == null || s.heavy < now(sp)) return false;
-        s.heavy = -1;
+        s.heavy = s.massAt = -1;
         WeaponFx.mark(sp.serverLevel(), sp.position(), WeaponFx.WEIGHT, s.arm, 0, WEIGHT_MARK - sp.getId(), sp.getId(), 1, 14);
-        Manifest.sound(sp, "aethr_peso", 1f, 1f);
+        Manifest.sound(sp, "aethr_peso", 1f, 1f); // o grave que sumiu na leveza volta aqui
         Manifest.sync(sp);
         return true;
+    }
+
+    /** O golpe passou no vazio: a massa volta para o próprio corpo, que é puxado ao chão. Ninguém se fere e o preparo se perde. */
+    private static void missed(ServerPlayer sp, State s, int n) {
+        s.massAt = -1;
+        if (s.heavy < n) return;
+        s.heavy = -1;
+        WeaponFx.end(sp.serverLevel(), sp.position(), WEIGHT_MARK - sp.getId());
+        sp.setDeltaMovement(sp.getDeltaMovement().x * 0.2, Math.min(sp.getDeltaMovement().y, -0.9), sp.getDeltaMovement().z * 0.2);
+        sp.hurtMarked = true;
+        Bow.slowFor(sp, 14);
+        Manifest.sound(sp, "aethr_peso", 0.6f, 0.7f);
+        Manifest.sync(sp);
     }
 
     @Override public void marked(ServerPlayer sp, State s, int k, LivingEntity e) { if (k == 0) Pact.act(sp, Pact.AXIS, e); }
@@ -235,6 +249,7 @@ final class Aethr implements Manifest.Kit {
     @Override public void tick(ServerPlayer sp, State s, int n) {
         if (s.curve > 0) curve(sp, s);
         if (Bow.active(sp) && s.open(0, n)) s.until[0] = Math.max(s.until[0], n + 4); // a corda puxada segura o preparo
+        if (s.massAt >= 0 && n >= s.massAt) missed(sp, s, n);
         if (s.heavy == n - 1) { s.heavy = -1; WeaponFx.end(sp.serverLevel(), sp.position(), WEIGHT_MARK - sp.getId()); Manifest.sync(sp); }
     }
 

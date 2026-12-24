@@ -19,4 +19,8 @@ L.update({
     "ohm.previa.som": "Som",
     "ohm.previa.detalhes": "Detalhes",
     "ohm.previa.sem": "Sem prévia: esta ainda não tem movimento próprio.",
+    "ohm.poder.aethr.2.falha": "Sem o segundo toque, o peso volta sozinho e nada cai. Se o golpe errar, a massa puxa você para o chão, o preparo se perde e ninguém é ferido.",
+    "ohm.poder.orun.22.foice": "A foice parte a trilha quando acerta alguém em cima dela e traz o inimigo leve de volta para você.",
+    "ohm.poder.orun.22.martelo": "A queda do martelo parte a pista até as duas pontas. Quem estiver nela perde postura, sem ser ferido de novo.",
+    "ohm.poder.nhar.16.martelo": "O braço de osso estoura num anel em volta do alvo, um instante depois. Se você errar, o outro braço ampara a volta do cabo.",
 })

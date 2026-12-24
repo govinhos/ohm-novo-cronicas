@@ -52,7 +52,7 @@ final class NharNova implements Manifest.Kit {
         Vec3 me = sp.position(), d = Forms.flat(Spells.dir(sp));
         int life = Powers.window(N, k);
         switch (k) {
-            case ARMS -> { s.dueAt = -1; Manifest.draw(sp, s, k, 0, me, me, 0, life, true); }
+            case ARMS -> { s.dueAt = -1; s.jointAt = now(sp) + 6; Manifest.draw(sp, s, k, 0, me, me, 0, life, true); }
             case RIBS -> { s.n[k] = side == 1 ? -1 : 1; Manifest.draw(sp, s, k, 0, me, me, s.n[k], life, true); }
             case RELIC -> {
                 int what = s.relic;
@@ -100,6 +100,7 @@ final class NharNova implements Manifest.Kit {
                 AethrNova.from(sp, s, N, ARMS, e.position(), Forms.flat(Spells.dir(sp)), 1);
                 Manifest.draw(sp, s, ARMS, 1, sp.position(), e.position(), s.n[ARMS] % 2 == 0 ? 1 : -1, 16, false);
                 Manifest.sound(sp, e.position(), "poder_nhar_16_golpe", 0.9f, 1f + 0.08f * (s.n[ARMS] % 2));
+                s.jointAt = n + 4;
                 Manifest.react(sp, s);
                 if (s.n[ARMS] >= 5) Manifest.close(sp, s, ARMS);
                 Manifest.sync(sp);
@@ -145,7 +146,12 @@ final class NharNova implements Manifest.Kit {
     }
 
     @Override public void tick(ServerPlayer sp, State s, int n) {
-        if (s.open(ARMS, n) && s.dueAt >= 0 && n >= s.dueAt) { s.dueAt = -1; Bow.slowFor(sp, 14); } // errou: o peso dos braços cobra
+        if (s.open(ARMS, n) && s.dueAt >= 0 && n >= s.dueAt) { // errou: o peso dos braços cobra; com a marreta um deles ampara a volta do cabo
+            s.dueAt = -1;
+            Arms.Profile arm = Arms.of(sp.getMainHandItem());
+            Bow.slowFor(sp, arm != null && arm.family() == com.ohm.progress.Family.MARTELO ? 7 : 14);
+        }
+        if (s.jointAt >= 0 && n >= s.jointAt) { s.jointAt = -1; Manifest.sound(sp, "nhar_encaixe", 0.5f, 1.25f); } // o segundo cotovelo encaixa depois do primeiro
     }
 
     @Override public int shape(State s, int n) { return s.open(ARMS, n) || s.open(CORTEGE, n) ? 6 : 0; }
