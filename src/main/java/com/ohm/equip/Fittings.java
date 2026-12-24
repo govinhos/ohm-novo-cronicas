@@ -45,7 +45,7 @@ public final class Fittings {
         PONTA(part(OhmItems.LASCA_BICO, 1), part(OhmItems.FLINT_PLATE, 1)),
         /** Cajado: segundo trecho do Prisma com 2 blocos a mais, 3 de Energia a mais no G. */
         LENTE(part(OhmItems.FRAGMENTO_ECO, 2), part(OhmItems.PLACA_COBRE, 1)),
-        /** Armas de três golpes: aparo devolve 5 de vigor, terceiro golpe custa 3 a mais. */
+        /** Armas de três golpes: o golpe seguinte ao aparo azul tira 20% mais postura; o terceiro golpe custa 3 a mais. */
         REBITE(part(OhmItems.EIXO_ACUDE, 1), part(OhmItems.FLINT_PLATE, 2)),
         /** Foco: abrigo com 1 bloco a mais de raio e 1 s a menos. Pede o bronze já conquistado, sem gastá-lo. */
         BRONZE(part(OhmItems.PLACA_COBRE, 2), part(OhmItems.FRAGMENTO_ECO, 1)),
@@ -82,7 +82,8 @@ public final class Fittings {
     private static final Set<Family> SPELL = Set.of(Family.CAJADO, Family.GRIMORIO, Family.FOCO, Family.ARCO);
     /** Encaixe montado na Arena: vale igual, some na saída com a peça e nunca devolve material. */
     private static final String TRIAL = "teste:";
-    public static final float RUSH_COST = 3, THIRD_COST = 3, PARRY_BACK = 5;
+    public static final float RUSH_COST = 3, THIRD_COST = 3, RIVET = 1.2f;
+    private static final int RIVET_TICKS = 80;
 
     private Fittings() {}
 
@@ -127,12 +128,51 @@ public final class Fittings {
     public static float posture(ServerPlayer sp, LivingEntity foe, Arms.Profile arm) {
         if (Technique.striking(sp)) return arm.posture();
         ItemStack held = sp.getMainHandItem();
+        if (spend(sp, held)) return arm.posture() * RIVET;
         if (has(held, Fit.SERRILHA) && rushing.contains(sp.getUUID())) return arm.posture() * 1.10f;
         if (has(held, Fit.PONTA) && Arts.gap(sp, foe) >= Arts.TIP) return arm.posture() * 1.12f;
         return arm.posture();
     }
 
-    static void parried(ServerPlayer sp) { if (has(sp.getMainHandItem(), Fit.REBITE) && !com.ohm.combat.Strikes.repaid(sp)) Vigor.restore(sp, PARRY_BACK); }
+    // ------------------------------------------------------------------ rebite de contrapeso (0.10.4)
+    private record Rivet(int until, int slot, Arms.Profile arm) {}
+    private static final java.util.Map<UUID, Rivet> rivets = new java.util.HashMap<>();
+
+    /** Aparo azul perfeito com o rebite na arma: o próximo golpe direto dela pesa mais na postura, por 4 s. */
+    public static void azure(ServerPlayer sp) {
+        if (!has(sp.getMainHandItem(), Fit.REBITE)) return;
+        rivets.put(sp.getUUID(), new Rivet(sp.server.getTickCount() + RIVET_TICKS, sp.getInventory().selected, Arms.of(sp.getMainHandItem())));
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp, new com.ohm.net.Payloads.Cine("rebite:" + RIVET_TICKS));
+        com.ohm.combat.WeaponFx.rivet(sp, RIVET_TICKS);
+    }
+
+    /** Primeiro contato válido: gasta e vale só para ele. Vencido ou com outra arma na mão, some sem efeito. */
+    private static boolean spend(ServerPlayer sp, ItemStack held) {
+        Rivet r = rivets.get(sp.getUUID());
+        if (r == null) return false;
+        disarm(sp);
+        if (r.until < sp.server.getTickCount() || r.slot != sp.getInventory().selected || r.arm != Arms.of(held) || !has(held, Fit.REBITE)) return false;
+        com.ohm.combat.WeaponFx.rivet(sp, 0);
+        return true;
+    }
+
+    /** Troca de arma, morte ou saída desarma. */
+    static void disarm(ServerPlayer sp) {
+        if (rivets.remove(sp.getUUID()) == null) return;
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp, new com.ohm.net.Payloads.Cine("rebite:0"));
+        com.ohm.combat.WeaponFx.unrivet(sp);
+    }
+
+    @SubscribeEvent
+    public static void swapped(net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent event) {
+        if (!rivets.isEmpty() && event.getEntity() instanceof ServerPlayer sp && event.getSlot() == net.minecraft.world.entity.EquipmentSlot.MAINHAND
+                && !ItemStack.isSameItem(event.getFrom(), event.getTo())) disarm(sp);
+    }
+
+    @SubscribeEvent
+    public static void died(net.neoforged.neoforge.event.entity.living.LivingDeathEvent event) { if (event.getEntity() instanceof ServerPlayer sp) disarm(sp); }
+    @SubscribeEvent
+    public static void moved(PlayerEvent.PlayerChangedDimensionEvent event) { if (event.getEntity() instanceof ServerPlayer sp) disarm(sp); }
 
     @SubscribeEvent
     public static void hit(LivingIncomingDamageEvent event) {
@@ -141,5 +181,5 @@ public final class Fittings {
     }
 
     @SubscribeEvent
-    public static void logout(PlayerEvent.PlayerLoggedOutEvent event) { rushing.remove(event.getEntity().getUUID()); }
+    public static void logout(PlayerEvent.PlayerLoggedOutEvent event) { rushing.remove(event.getEntity().getUUID()); rivets.remove(event.getEntity().getUUID()); }
 }

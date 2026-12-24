@@ -5,7 +5,6 @@ import com.ohm.campaign.Journey;
 import com.ohm.compat.EpicFightServer;
 import com.ohm.entity.Survivor;
 import com.ohm.registry.OhmSounds;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -18,7 +17,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import org.joml.Vector3f;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -36,7 +34,6 @@ public final class Thrust {
      * 0.10.0 eram 6,2 blocos, e a lança feria onde não chegava. Colado ao alvo, a haste passa do ponto e fere pouco.
      */
     private static final double REACH = 3.6, CLOSE = 1.3, HALF = 0.6;
-    private static final DustParticleOptions STEEL = new DustParticleOptions(new Vector3f(0.86f, 0.82f, 0.70f), 0.9f);
 
     private static final Map<UUID, Long> pending = new HashMap<>(), lastUse = new HashMap<>();
 
@@ -54,6 +51,7 @@ public final class Thrust {
         Vigor.spend(sp, c.art());
         lastUse.put(sp.getUUID(), now);
         pending.put(sp.getUUID(), now);
+        WeaponFx.swing(sp, Arms.of(sp.getMainHandItem()), 1, 0);
         net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp, new com.ohm.net.Payloads.Cine("espera:" + c.cool())); // a HUD mostra o tempo até a próxima
         EpicFightServer.playAnimation(sp, 0.0f, "ohm:biped/skill/lanca_patrulha_g", "HEARTPIERCER", "SPEAR_DASH", "SWORD_DASH");
         sp.level().playSound(null, sp.blockPosition(), SoundEvents.ARMOR_EQUIP_CHAIN.value(), SoundSource.PLAYERS, 0.8f, 0.7f);
@@ -77,10 +75,7 @@ public final class Thrust {
         Vec3 dir = new Vec3(look.x, Math.max(-0.4, Math.min(0.3, look.y)), look.z).normalize(), from = eye.add(0, -0.3, 0);
         double len = lvl.clip(new ClipContext(from, from.add(dir.scale(REACH)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, sp)).getLocation().distanceTo(from);
         lvl.playSound(null, sp.blockPosition(), OhmSounds.swing("lanca_patrulha"), SoundSource.PLAYERS, 1f, 0.8f);
-        for (double s = 1; s <= len; s += 0.3) {
-            Vec3 p = from.add(dir.scale(s));
-            lvl.sendParticles(STEEL, p.x, p.y, p.z, 1, 0.02, 0.02, 0.02, 0);
-        }
+        WeaponFx.send(lvl, from, WeaponFx.THRUST, Arms.of(sp.getMainHandItem()), com.ohm.progress.Arts.shape(sp, com.ohm.progress.Family.LANCA), from, from.add(dir.scale(len)), REACH);
         boolean tip = com.ohm.item.LancaPatrulha.tipped(sp.getMainHandItem());
         for (LivingEntity e : lvl.getEntitiesOfClass(LivingEntity.class, new AABB(from, from.add(dir.scale(len))).inflate(HALF + 1), e -> e != sp && e.isAlive() && !(e instanceof Survivor))) {
             Vec3 c = e.getBoundingBox().getCenter();

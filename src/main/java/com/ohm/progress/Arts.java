@@ -54,6 +54,18 @@ public final class Arts {
         return 0;
     }
 
+    /**
+     * Lado que se vê no golpe (0.10.4): o ramo da bifurcação ou, na espada e na lança, que não se excluem, o lado com mais nós
+     * aprendidos (empate mostra o da esquerda). Só desenho: nenhuma regra lê isto.
+     */
+    public static int shape(ServerPlayer sp, Family f) {
+        Node.Tree t = Node.Tree.of(f);
+        if (t == null || t.forks) return way(sp, f);
+        int left = 0, right = 0;
+        for (Node n : t.nodes()) if (n.col != 1 && Progress.has(sp, n)) { if (n.col == 0) left++; else right++; }
+        return left + right == 0 ? 0 : right > left ? 2 : 1;
+    }
+
     /** O aperfeiçoamento da família vale agora? */
     public static boolean refined(ServerPlayer sp, Family f) {
         Node.Tree t = Node.Tree.of(f);
@@ -89,12 +101,15 @@ public final class Arts {
     public static int supportWindow(ServerPlayer sp) { return Progress.has(sp, Node.LEITURA_1) ? 30 : Support.WINDOW; }
 
     // ------------------------------------------------------------------ defesa
+    /** Mão firme: o aparo azul perfeito adianta em 2 s a espera da troca de arma. */
+    public static final int HASTE = 40;
+    public static void azure(ServerPlayer sp) { if (Progress.has(sp, Node.LEITURA_3)) com.ohm.equip.Loadout.hasten(sp, HASTE); }
+
     public static void defended(ServerPlayer sp, Strikes.Result r) {
         Open w = o(sp);
         Family f = hand(sp);
         if (r == Strikes.Result.PERFECT_DODGE && Progress.has(sp, Node.LEITURA_2)) Vigor.restore(sp, 6);
         if (r == Strikes.Result.PARRIED) {
-            if (Progress.has(sp, Node.LEITURA_3) && !Strikes.repaid(sp)) Vigor.restore(sp, 4);
             if (f == Family.ESPADA) w.finish = now(sp) + FINISH;
             if (f == Family.LANCA && Progress.has(sp, Node.LANCA_PASSO)) w.step = now(sp) + STEP;
         }

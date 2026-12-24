@@ -1,6 +1,6 @@
 """Golpes autorais das onze armas (0.10.1). Direção de GPT/09-DECISOES-APROVADAS/024/01-Combate.md e 022/Arsenal.md.
 
-Rodar: python3 tools/anim/golpes.py          (grava os JSON em assets/ohm/animmodels e as cores do rastro)
+Rodar: python3 tools/anim/golpes.py          (grava os JSON em assets/ohm/animmodels e as janelas das fitas em trilhas.json)
        python3 tools/anim/golpes.py --medir  (só a conferência por conta, sem gravar)
 
 Tempos em segundos, na velocidade com que o golpe toca no jogo: a velocidade de ataque da arma é a base (basis_attack_speed),
@@ -685,17 +685,13 @@ c.step("lf", 0.22, 0.36, -0.12, 1.40, 0, 0.14).step("rf", 0.24, 0.38, 0.20, 0.42
 gesto("lanca_patrulha", c, [(0.27, 0.41, "R")], 0.80, 0.05, estocada=True)
 
 
-def rastro(janelas):
-    out = []
-    for a, b, m in janelas:
-        for h in m:
-            out.append({"start_time": round(a, 3), "end_time": round(b, 3), "joint": "Tool_" + h, "item_skin_hand": "main_hand" if h == "R" else "off_hand"})
-    return {"trail_effects": out}
+TRILHAS = ASSETS / "trilhas.json"
 
 
 def main():
     medir = "--medir" in sys.argv
     ruins = 0
+    trilhas = json.loads(TRILHAS.read_text(encoding="utf-8")) if TRILHAS.exists() else {}
     for nome, (c, cmd, props, rastros) in GOLPES.items():
         if c.thrust: pass
         notas, caminho = corpo.check(nome, c)
@@ -704,12 +700,11 @@ def main():
         if medir: continue
         pasta = ASSETS / "animmodels/animations/biped" / ("skill" if "biped/skill" in cmd else "combat")
         corpo.write(pasta / (nome + ".json"), c, cmd, props)
-        # a janela do contato manda no rastro; nas armas de par as duas mãos riscam
+        # a janela do contato manda na fita (client/render/WeaponMarks); nas armas de par as duas mãos riscam
         js = [(max(0, a - 0.05), b + 0.03, m) for a, b, m in c.windows] or rastros
-        if js:
-            (pasta / "data").mkdir(exist_ok=True)
-            (pasta / "data" / (nome + ".json")).write_text(json.dumps(rastro(js), separators=(",", ":")), encoding="utf-8")
+        if js: trilhas[nome] = [[round(a, 3), round(b, 3), m] for a, b, m in js]
     if not medir:
+        TRILHAS.write_text(json.dumps(dict(sorted(trilhas.items())), separators=(",", ":")), encoding="utf-8")
         peles = ASSETS / "item_skins"
         peles.mkdir(exist_ok=True)
         for arma, (_, cor, longe) in ARMAS.items():

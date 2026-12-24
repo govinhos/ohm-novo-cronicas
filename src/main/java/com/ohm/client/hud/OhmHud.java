@@ -416,6 +416,18 @@ public final class OhmHud {
     }
 
     /** Entalhes de Ressonância sob a espada, esteja ela na mão ou na reserva. */
+    /** Arco fino em volta de um quadro, do alto e no sentido do relógio; {@code a} e {@code b} de 0 a 1. */
+    static void arc(GuiGraphics g, float cx, float cy, float r, float a, float b, int col) {
+        a = Mth.clamp(a, 0, 1);
+        b = Mth.clamp(b, 0, 1);
+        int n = 36;
+        for (int i = Math.round(a * n); i < Math.round(b * n); i++) {
+            double t = i / (double) n * Math.PI * 2 - Math.PI / 2;
+            int x = Math.round(cx + (float) Math.cos(t) * r - 0.5f), y = Math.round(cy + (float) Math.sin(t) * r - 0.5f);
+            g.fill(x, y, x + 1, y + 1, col);
+        }
+    }
+
     private static void charges(GuiGraphics g, int cx, int y, int r) {
         int res = ClientState.resonance(), step = r * 2 + 2, x = cx - step * (Technique.MAX_CHARGES - 1) / 2;
         for (int i = 0; i < Technique.MAX_CHARGES; i++) {
@@ -486,6 +498,11 @@ public final class OhmHud {
         float wait = arm.charges() ? 0 : com.ohm.client.QuickSwap.waiting(pt);
         if (wait > 0) g.fill(tx + 1, ty + ts - 1 - Math.round((ts - 2) * wait), tx + ts - 1, ty + ts - 1, 0x90101820);
         if (arm.charges()) charges(g, tx + ts / 2, ty + ts - 1, 3);
+        float rivet = com.ohm.client.QuickSwap.rivet(pt); // rebite armado: moldura de latão que se apaga em 4 s
+        if (rivet > 0) {
+            g.renderOutline(tx - 1, ty - 1, ts + 2, ts + 2, 0xFFE3C27A);
+            g.fill(tx, ty + ts + 1, tx + Math.round(ts * rivet), ty + ts + 2, 0xFFE3C27A);
+        }
         if (ch > 0) g.fill(tx, ty - 3, tx + Math.round(ts * ch), ty - 2, 0xFF7FA8F0); // 0,35 s segurando = canalizado
         String key = OhmClient.TECHNIQUE.getTranslatedKeyMessage().getString();
         keyCap(g, font, key, tx + ts / 2 - keyCapW(font, key) / 2, ty + ts + 4);
@@ -506,11 +523,16 @@ public final class OhmHud {
             if (rest > 0) {
                 g.pose().pushPose();
                 g.pose().translate(0, 0, 200);
-                g.fill(rx + 1, ry + rs - 1 - Math.round((rs - 2) * com.ohm.client.QuickSwap.renewPart(pt)), rx + rs - 1, ry + rs - 1, 0xA0101820);
+                float part = com.ohm.client.QuickSwap.renewPart(pt), jump = com.ohm.client.QuickSwap.jump(pt);
+                g.fill(rx + 1, ry + 1, rx + rs - 1, ry + rs - 1, 0xA0101820);
+                arc(g, rx + rs / 2f, ry + rs / 2f, rs / 2f + 1.5f, 0, 1 - part, 0xFF7DB98A);
+                if (jump > 0) arc(g, rx + rs / 2f, ry + rs / 2f, rs / 2f + 2.5f, 1 - part - com.ohm.client.QuickSwap.jumpPart(), 1 - part, Subtitles.alpha(0xF5ECD8, jump)); // o salto da Mão firme
                 String sec = String.valueOf((int) Math.ceil(rest));
                 g.drawString(font, sec, rx + rs / 2 - font.width(sec) / 2, ry + 5, 0xFFF5ECD8, true);
                 g.pose().popPose();
-            } else if (other != null && other != arm) g.fill(rx, ry - 3, rx + rs, ry - 1, 0xFF7DB98A);
+            } else if (other != null && other != arm) arc(g, rx + rs / 2f, ry + rs / 2f, rs / 2f + 1.5f, 0, 1, 0xFF7DB98A);
+            float no = com.ohm.client.QuickSwap.denied(pt);
+            if (no > 0) g.renderOutline(rx - 1, ry - 1, rs + 2, rs + 2, Subtitles.alpha(0xF5ECD8, no));
             String c = com.ohm.client.QuickSwap.SWAP.getTranslatedKeyMessage().getString();
             keyCap(g, font, c, rx + rs / 2 - keyCapW(font, c) / 2, ty + ts + 4);
             float glow = other == null ? 0 : com.ohm.client.QuickSwap.glow(pt);

@@ -1408,5 +1408,245 @@
    }
   ],
   "subtitle": "ohm.som.magia_selo_fecha"
+ },
+ "prensa": {
+  "sounds": [
+   {
+    "name": "ohm:prensa"
+   }
+  ],
+  "subtitle": "ohm.som.prensa"
+ },
+ "latao_encaixe": {
+  "sounds": [
+   {
+    "name": "ohm:latao_encaixe"
+   }
+  ],
+  "subtitle": "ohm.som.latao_encaixe"
+ },
+ "laje_arrasto": {
+  "sounds": [
+   {
+    "name": "ohm:laje_arrasto"
+   }
+  ],
+  "subtitle": "ohm.som.laje_arrasto"
+ },
+ "anel_cobre": {
+  "sounds": [
+   {
+    "name": "ohm:anel_cobre"
+   }
+  ],
+  "subtitle": "ohm.som.anel_cobre"
+ },
+ "golpe_adagas_treino": {
+  "sounds": [
+   {
+    "name": "ohm:golpe_adagas_treino"
+   }
+  ],
+  "subtitle": "ohm.som.golpe_adagas_treino"
+ },
+ "impacto_adagas_treino": {
+  "sounds": [
+   {
+    "name": "ohm:impacto_adagas_treino"
+   }
+  ],
+  "subtitle": "ohm.som.impacto_adagas_treino"
+ },
+ "golpe_martelo_pratica": {
+  "sounds": [
+   {
+    "name": "ohm:golpe_martelo_pratica"
+   }
+  ],
+  "subtitle": "ohm.som.golpe_martelo_pratica"
+ },
+ "impacto_martelo_pratica": {
+  "sounds": [
+   {
+    "name": "ohm:impacto_martelo_pratica"
+   }
+  ],
+  "subtitle": "ohm.som.impacto_martelo_pratica"
+ },
+ "golpe_montante_treino": {
+  "sounds": [
+   {
+    "name": "ohm:golpe_montante_treino"
+   }
+  ],
+  "subtitle": "ohm.som.golpe_montante_treino"
+ },
+ "impacto_montante_treino": {
+  "sounds": [
+   {
+    "name": "ohm:impacto_montante_treino"
+   }
+  ],
+  "subtitle": "ohm.som.impacto_montante_treino"
+ },
+ "golpe_lamina_treino": {
+  "sounds": [
+   {
+    "name": "ohm:golpe_lamina_treino"
+   }
+  ],
+  "subtitle": "ohm.som.golpe_lamina_treino"
+ },
+ "impacto_lamina_treino": {
+  "sounds": [
+   {
+    "name": "ohm:impacto_lamina_treino"
+   }
+  ],
+  "subtitle": "ohm.som.impacto_lamina_treino"
+ },
+ "golpe_foice_treino": {
+  "sounds": [
+   {
+    "name": "ohm:golpe_foice_treino"
+   }
+  ],
+  "subtitle": "ohm.som.golpe_foice_treino"
+ },
+ "impacto_foice_treino": {
+  "sounds": [
+   {
+    "name": "ohm:impacto_foice_treino"
+   }
+  ],
+  "subtitle": "ohm.som.impacto_foice_treino"
+ },
+ "golpe_manoplas_treino": {
+  "sounds": [
+   {
+    "name": "ohm:golpe_manoplas_treino"
+   }
+  ],
+  "subtitle": "ohm.som.golpe_manoplas_treino"
+ },
+ "impacto_manoplas_treino": {
+  "sounds": [
+   {
+    "name": "ohm:impacto_manoplas_treino"
+   }
+  ],
+  "subtitle": "ohm.som.impacto_manoplas_treino"
+ },
+ "golpe_decima_batida_colossal": {
+  "sounds": [
+   {
+    "name": "ohm:golpe_decima_batida_colossal"
+   }
+  ],
+  "subtitle": "ohm.som.golpe_decima_batida_colossal"
+ },
+ "impacto_decima_batida_colossal": {
+  "sounds": [
+   {
+    "name": "ohm:impacto_decima_batida_colossal"
+   }
+  ],
+  "subtitle": "ohm.som.impacto_decima_batida_colossal"
+ },
+ "golpe_costela_acude_colossal": {
+  "sounds": [
+   {
+    "name": "ohm:golpe_costela_acude_colossal"
+   }
+  ],
+  "subtitle": "ohm.som.golpe_costela_acude_colossal"
+ },
+ "impacto_costela_acude_colossal": {
+  "sounds": [
+   {
+    "name": "ohm:impacto_costela_acude_colossal"
+   }
+  ],
+  "subtitle": "ohm.som.impacto_costela_acude_colossal"
+ },
+ "golpe_lua_cobre_colossal": {
+  "sounds": [
+   {
+    "name": "ohm:golpe_lua_cobre_colossal"
+   }
+  ],
+  "subtitle": "ohm.som.golpe_lua_cobre_colossal"
+ },
+ "impacto_lua_cobre_colossal": {
+  "sounds": [
+   {
+    "name": "ohm:impacto_lua_cobre_colossal"
+   }
+  ],
+  "subtitle": "ohm.som.impacto_lua_cobre_colossal"
+ },
+ "arco_tensao": {
+  "sounds": [
+   {
+    "name": "ohm:arco_tensao"
+   }
+  ],
+  "subtitle": "ohm.som.arco_tensao"
+ },
+ "golpe_arco_mata": {
+  "sounds": [
+   {
+    "name": "ohm:golpe_arco_mata"
+   }
+  ],
+  "subtitle": "ohm.som.golpe_arco_mata"
+ },
+ "impacto_arco_mata": {
+  "sounds": [
+   {
+    "name": "ohm:impacto_arco_mata"
+   }
+  ],
+  "subtitle": "ohm.som.impacto_arco_mata"
+ },
+ "arco_fenda": {
+  "sounds": [
+   {
+    "name": "ohm:arco_fenda"
+   }
+  ],
+  "subtitle": "ohm.som.arco_fenda"
+ },
+ "aethr_eixo": {
+  "sounds": [
+   {
+    "name": "ohm:aethr_eixo"
+   }
+  ],
+  "subtitle": "ohm.som.aethr_eixo"
+ },
+ "aethr_peso": {
+  "sounds": [
+   {
+    "name": "ohm:aethr_peso"
+   }
+  ],
+  "subtitle": "ohm.som.aethr_peso"
+ },
+ "aethr_ancora": {
+  "sounds": [
+   {
+    "name": "ohm:aethr_ancora"
+   }
+  ],
+  "subtitle": "ohm.som.aethr_ancora"
+ },
+ "aethr_retorno": {
+  "sounds": [
+   {
+    "name": "ohm:aethr_retorno"
+   }
+  ],
+  "subtitle": "ohm.som.aethr_retorno"
  }
 }

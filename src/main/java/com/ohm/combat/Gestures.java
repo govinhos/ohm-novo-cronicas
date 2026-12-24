@@ -165,6 +165,8 @@ public final class Gestures {
         PacketDistributor.sendToPlayer(sp, new Payloads.Cine("espera:" + arm.costs().cool()));
         EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/" + m.clip + (r.side < 0 && arm.art() == Arms.Art.MERGULHO ? "_esq" : ""), "SWORD_AUTO3");
         sound(sp.serverLevel(), sp.position(), SoundEvents.ARMOR_EQUIP_IRON.value(), 0.8f, 0.9f);
+        WeaponFx.swing(sp, arm, power ? 3 : 1, r.side);
+        if (arm.art() == Arms.Art.COMPORTA && sp.onGround()) sound(sp.serverLevel(), sp.position(), OhmSounds.extra("laje_arrasto"), 0.8f, 1f); // no ar não há piso para arrastar
         if (power) sound(sp.serverLevel(), sp.position(), OhmSounds.RESONANCE_CHARGE.get(), 0.9f, 0.8f);
     }
 
@@ -186,7 +188,14 @@ public final class Gestures {
     public static void cancel(ServerPlayer sp) {
         runs.remove(sp.getUUID());
         waiting.removeIf(l -> l.owner.equals(sp.getUUID()));
+        WeaponFx.end(sp.serverLevel(), sp.position(), GUARD_MARK - sp.getId());
     }
+
+    /** Um desenho de guarda por pessoa: o número dele sai daqui para baixo. */
+    private static final int GUARD_MARK = -100_000_000;
+
+    /** A forma desta técnica no cliente, com o ramo dela. */
+    private static int show(ServerLevel lvl, Vec3 at, int kind, Run r, Object... data) { return WeaponFx.send(lvl, at, kind, r.arm, r.way, data); }
 
     private static void later(ServerPlayer sp, int ticks, BiConsumer<ServerPlayer, ServerLevel> act) {
         waiting.add(new Later(sp.getUUID(), sp.level().dimension(), now(sp) + ticks, act));
@@ -229,6 +238,7 @@ public final class Gestures {
         switch (r.arm.art()) {
             case MERGULHO -> {
                 if (t >= hit && t <= hit + 3) dive(sp, lvl, r);
+                if (t == hit + 3) show(lvl, sp.position(), WeaponFx.CROSS, r, sp.position().add(0, 0.8, 0), r.dir);
                 if (t == hit + 4 && r.power) interval(sp, r, sp.position());
                 if (t == r.move.free && r.way > 0) leave(sp, r);
             }
@@ -250,11 +260,10 @@ public final class Gestures {
     private static void dive(ServerPlayer sp, ServerLevel lvl, Run r) {
         if (r.struck.isEmpty()) sound(lvl, sp.position(), OhmSounds.swing(r.arm.preset()), 0.9f, 0.8f);
         Vec3 c = sp.position().add(0, 0.7, 0);
-        put(lvl, r.move.dust(0.9f), c, 3, 0.25);
         for (LivingEntity e : near(sp, c, 1.7)) if (sp.hasLineOfSight(e) && once(r, e)) {
             wound(sp, r, e, 5f, 10, r.right().scale(-r.side), 0.15);
             sound(lvl, e.position(), OhmSounds.BLADES_CROSS.get(), 1f, 1f); // o metal cruzado só soa no acerto
-            if (r.fine && r.struck.size() == 1) Vigor.restore(sp, 4);
+            if (r.fine && r.struck.size() == 1) { Vigor.restore(sp, 4); WeaponFx.node(sp, e.getBoundingBox().getCenter()); }
         }
     }
 
@@ -277,10 +286,9 @@ public final class Gestures {
     /** Intervalo: a distância atravessada se fecha de uma vez, e tudo o que ainda está nela é ferido. */
     private static void interval(ServerPlayer sp, Run r, Vec3 end) {
         Vec3 a = r.from.add(0, 0.9, 0), b = end.add(0, 0.9, 0);
-        for (int k = 0; k < 4; k++) later(sp, k * 3, (p, l) -> line(l, r.move.dust(0.8f), a, b, 0.4));
+        for (int k = 0; k < 4; k++) later(sp, k * 3, (p, l) -> line(l, r.move.dust(0.6f), a, b, 0.3));
         later(sp, 12, (p, l) -> {
-            line(l, r.move.dust(1.6f), a, b, 0.2);
-            line(l, ParticleTypes.CRIT, a, b, 0.5);
+            show(l, b, WeaponFx.RAY, r, a, b, 1);
             sound(l, b, OhmSounds.RESONANCE_CUT.get(), 1f, 1.3f);
             for (LivingEntity e : near(p, a.add(b).scale(0.5), a.distanceTo(b) / 2 + 1.5)) if (off(e, a, b) < 0.9 + e.getBbWidth() / 2) wound(p, r, e, 5f, 12, r.dir, 0);
         });
@@ -295,29 +303,26 @@ public final class Gestures {
         Vec3 at = ground(lvl, sp.position().add(r.dir.scale(1.7)));
         double base = r.way == 1 ? 3.4 : r.way == 2 ? 1.6 : 2.4;
         quake(sp, lvl, r, at, r.way == 2 ? 1.6 : 2.4, r.way == 2 ? 11.4f : 9.1f, r.way == 2 ? 35 : 28, false);
+        show(lvl, at, WeaponFx.SLAM, r, at, r.way == 2 ? 1.6 : 2.4, base, ECHO);
         if (r.way == 2) Vigor.expose(sp, r.free() - r.move.hit);
         for (int n = 1; n <= (r.power ? 2 : 1); n++) {
             double wide = n == 1 ? base : base + 1;
             int due = n * ECHO;
-            for (int k = ECHO - 1; k >= 1; k -= 2) { // o anel anda para dentro: diz onde e quando
-                double w = 0.5 + (wide - 0.5) * k / (ECHO - 1);
-                later(sp, due - k, (p, l) -> { circle(l, r.move.dust(1f), at, w); circle(l, r.move.dust(0.6f), at, wide); });
-            }
+            if (n > 1) later(sp, due - ECHO, (p, l) -> show(l, at, WeaponFx.SLAM, r, at, 0.6, wide, ECHO)); // o anel anda para dentro: diz onde e quando
             later(sp, due, (p, l) -> quake(p, l, r, at, wide, r.way == 1 ? 3.7f : 4.9f, r.way == 1 ? 10 : 14, true));
         }
     }
 
     private static void quake(ServerPlayer sp, ServerLevel lvl, Run r, Vec3 at, double wide, float damage, float posture, boolean echo) {
-        if (echo) sound(lvl, at, OhmSounds.HAMMER_ECHO.get(), 1.1f, 1f);
-        else {
-            sound(lvl, at, OhmSounds.GROUND_SLAM.get(), 1f, 0.8f);
-            circle(lvl, r.move.dust(1.5f), at, wide);
-        }
+        if (echo) { // a pedra veio antes; agora responde o bronze
+            show(lvl, at, WeaponFx.ECHO, r, at, wide);
+            sound(lvl, at, OhmSounds.HAMMER_ECHO.get(), 1.1f, 1f);
+        } else sound(lvl, at, OhmSounds.GROUND_SLAM.get(), 1f, 0.8f);
         put(lvl, ParticleTypes.CLOUD, at.add(0, 0.1, 0), echo ? 6 : 12, echo ? 0.3 : wide / 3);
         for (LivingEntity e : near(sp, at, wide + 1)) {
             if (flat(e.position().subtract(at)).length() > wide + e.getBbWidth() / 2 || Math.abs(e.getY() - at.y) > 1.6) continue;
             wound(sp, r, e, damage, posture, flat(e.position().subtract(at)), echo ? 0 : 0.35);
-            if (echo && r.fine && e instanceof Poised p) p.interrupt();
+            if (echo && r.fine && e instanceof Poised p) { p.interrupt(); WeaponFx.node(sp, e.getBoundingBox().getCenter()); }
         }
     }
 
@@ -341,10 +346,12 @@ public final class Gestures {
         if (step <= 2) {
             double reach = TIP + EXTRA * (step + 1) / 3;
             ray(sp, lvl, r, r.aim, reach, 8f, 16);
+            if (step == 0) { // a luz desenhada vai até onde a ponta chega, ou até a parede
+                Vec3 a = eyes(sp);
+                show(lvl, a, WeaponFx.RAY, r, a, stop(sp, lvl, a, a.add(r.aim.scale(TIP + EXTRA))), 1);
+                if (r.power) for (double w : new double[] {-0.32, 0.32}) show(lvl, a, WeaponFx.RAY, r, a, stop(sp, lvl, a, a.add(turn(flat(r.aim), w).add(side).normalize().scale(TIP + EXTRA))), 0);
+            }
             if (r.power) for (double a : new double[] {-0.32, 0.32}) ray(sp, lvl, r, turn(flat(r.aim), a).add(side).normalize(), reach, 4f, 10);
-        } else if (step <= 8) { // a luz recolhe
-            Vec3 a = eyes(sp), b = stop(sp, lvl, a, a.add(r.aim.scale(TIP + EXTRA * (8 - step) / 6)));
-            put(lvl, r.move.dust(0.8f), b, 2, 0.04);
         }
     }
 
@@ -356,8 +363,6 @@ public final class Gestures {
     private static void ray(ServerPlayer sp, ServerLevel lvl, Run r, Vec3 dir, double reach, float damage, float posture) {
         Vec3 a = eyes(sp), b = stop(sp, lvl, a, a.add(dir.scale(reach)));
         double len = a.distanceTo(b);
-        if (len > 1.2) line(lvl, r.move.dust(1f), a.add(dir.scale(1.2)), b, 0.03);
-        put(lvl, ParticleTypes.END_ROD, b, 2, 0.05);
         for (LivingEntity e : near(sp, a.add(b).scale(0.5), len / 2 + 1.5)) {
             if (off(e, a, b) > 0.5 + e.getBbWidth() / 2 || !once(r, e)) continue;
             boolean tip = e.getBoundingBox().getCenter().distanceTo(a) - e.getBbWidth() / 2 > TIP - 0.6;
@@ -377,20 +382,18 @@ public final class Gestures {
     private static void shore(ServerPlayer sp, ServerLevel lvl, Run r) {
         Vec3 at = r.at.add(0, 1, 0);
         sound(lvl, at, OhmSounds.swing(r.arm.preset()), 1f, 0.9f);
-        arc(lvl, r.move.dust(1.2f), at, r.dir, r.shore() - 0.6, HALF);
+        show(lvl, at, WeaponFx.ARC, r, at, r.dir, r.shore() - 0.2, HALF, r.power ? 0 : r.back(), SWEEP);
         for (LivingEntity e : near(sp, r.at, r.shore() + 1)) if (inArc(e, r, -HALF - 0.15, HALF + 0.15) && sp.hasLineOfSight(e) && once(r, e)) wound(sp, r, e, 6f, 12, r.right(), 0.2);
         if (r.power) {
-            for (int k = 2; k < r.back(); k += 2) later(sp, k, (p, l) -> circle(l, r.move.dust(0.9f), r.from.add(0, 0.1, 0), r.shore() + 0.4));
+            show(lvl, r.from, WeaponFx.CIRCLE, r, r.from.add(0, 0.08, 0), r.shore() + 0.4, r.back() + 3);
             later(sp, r.back() + 2, (p, l) -> back(p, l, r));
             return;
         }
-        for (int k = 2; k < r.back(); k += 2) later(sp, k, (p, l) -> arc(l, r.move.dust(0.6f), at, r.dir, r.shore() - 0.6, HALF)); // o arco espera, fino
         later(sp, r.back(), (p, l) -> sound(l, at, OhmSounds.WAVE_BACK.get(), 1f, 1f));
         Set<Integer> hit = new HashSet<>();
         for (int k = 0; k < SWEEP; k++) {
             double b = HALF - k * 2 * HALF / SWEEP, a = b - 2 * HALF / SWEEP;
             later(sp, r.back() + k, (p, l) -> {
-                for (double x = a; x <= b; x += 0.12) for (double d = 1.4; d <= r.shore() - 0.4; d += 0.6) put(l, r.move.dust(1.1f), at.add(turn(r.dir, x).scale(d)), 1, 0.03);
                 for (LivingEntity e : near(p, r.at, r.shore() + 1)) if (inArc(e, r, a - 0.12, b + 0.12) && !hit.contains(e.getId()) && seen(l, at, e)) {
                     hit.add(e.getId());
                     wound(p, r, e, r.way == 1 ? 4f : 5f, r.fine && r.struck.contains(e.getId()) ? 22 : 12, r.right().scale(-1), 0.2);
@@ -417,8 +420,8 @@ public final class Gestures {
     private static void back(ServerPlayer sp, ServerLevel lvl, Run r) {
         Vec3 at = r.from;
         sound(lvl, at, OhmSounds.WAVE_BACK.get(), 1.1f, 0.8f);
-        circle(lvl, r.move.dust(1.5f), at.add(0, 0.9, 0), r.shore() + 0.4);
-        circle(lvl, r.move.dust(1.2f), at.add(0, 0.9, 0), 2.4);
+        show(lvl, at, WeaponFx.ARC, r, at.add(0, 0.9, 0), r.dir, r.shore() + 0.4, Math.PI, 0, 0);
+        show(lvl, at, WeaponFx.ECHO, r, at.add(0, 0.06, 0), 2.4);
         for (LivingEntity e : near(sp, at, r.shore() + 1.4)) {
             if (flat(e.position().subtract(at)).length() > r.shore() + 0.4 + e.getBbWidth() / 2 || Math.abs(e.getY() - at.y) > 2.5) continue;
             wound(sp, r, e, 7f, r.fine && r.struck.contains(e.getId()) ? 28 : 18, flat(at.subtract(e.position())), 0.2);
@@ -438,6 +441,7 @@ public final class Gestures {
         if (t < r.move.hit || t > (r.power ? LIGHT : GUARD) || !r.arm.is(sp.getMainHandItem()) || !Strikes.facing(sp, attacker)) return false;
         if (!r.holds(t) && Arms.scripted(sp)) return false; // o corpo já está em outro gesto
         r.answer = t;
+        WeaponFx.end(sp.serverLevel(), sp.position(), GUARD_MARK - sp.getId());
         EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/fio_vigilia_resposta", "SWORD_AUTO3");
         return true;
     }
@@ -454,10 +458,8 @@ public final class Gestures {
     private static void guardTick(ServerPlayer sp, ServerLevel lvl, Run r, int t) {
         if (r.answer < 0 && !r.power && t == GUARD + 1) Vigor.expose(sp, r.move.free - GUARD); // errou: o flanco fica aberto e a guarda não segura
         if (r.answer < 0) {
-            if (t >= r.move.hit && t <= (r.power ? LIGHT : GUARD) && (!r.power || t % 3 == 0)) { // a luz na frente do corpo dura exatamente o que a guarda dura
-                Vec3 f = Vec3.directionFromRotation(0, sp.getYRot()), c = sp.position().add(f.scale(0.75));
-                for (double h = 0.4; h <= 1.9; h += r.power ? 0.25 : 0.4) put(lvl, r.move.dust(r.power ? 1.1f : 0.8f), c.add(0, h, 0), 1, r.power ? 0.22 : 0.05);
-            }
+            if (t == r.move.hit) sound(lvl, sp.position(), OhmSounds.extra("latao_encaixe"), 0.8f, 1f);
+            if (t == r.move.hit) WeaponFx.mark(lvl, sp.position(), WeaponFx.GUARD, r.arm, r.way, GUARD_MARK - sp.getId(), sp.getId(), (r.power ? LIGHT : GUARD) - r.move.hit); // dura exatamente o que a guarda dura
             return;
         }
         if (t != r.answer + ANSWER) return;
@@ -465,7 +467,7 @@ public final class Gestures {
         double reach = r.power ? 4.8 : 3.4;
         sound(lvl, sp.position(), OhmSounds.swing(r.arm.preset()), 1f, 1.1f);
         if (r.power) sound(lvl, sp.position(), OhmSounds.RESONANCE_CUT.get(), 0.9f, 1.4f);
-        arc(lvl, r.move.dust(1.3f), sp.position().add(0, 1, 0), look, reach - 0.8, 0.8);
+        show(lvl, sp.position(), WeaponFx.ARC, r, sp.position().add(0, 1, 0), look, reach, 0.8, 0, 0);
         for (LivingEntity e : near(sp, sp.position(), reach + 1)) {
             Vec3 to = flat(e.position().subtract(sp.position()));
             double gap = to.length() - e.getBbWidth() / 2;
@@ -480,14 +482,14 @@ public final class Gestures {
         Vec3 a = sp.position();
         sound(lvl, a, OhmSounds.WAVE_RUMBLE.get(), 1f, 1.2f);
         sound(lvl, a, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 0.9f, 0.8f);
-        band(lvl, r, a, ParticleTypes.SPLASH, 6);
+        show(lvl, a, WeaponFx.BAND, r, a, r.dir, r.band(), r.side(), r.power ? 62 : 16);
+        for (double s = 0.8; s <= r.band(); s += 0.9) put(lvl, ParticleTypes.SPLASH, a.add(r.dir.scale(s)).add(0, 0.15, 0), 3, 0.5);
         for (LivingEntity e : inBand(sp, r, a)) {
             boolean heavy = e instanceof Devorador || e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) >= 0.8;
             wound(sp, r, e, 6f, (heavy ? 36 : 20) + (r.fine ? 8 : 0), r.dir, 0); // quem não sai do lugar paga em postura
             aside(e, r, a, 0.85);
         }
         if (r.power) for (int k = 5; k <= 60; k += 5) later(sp, k, (p, l) -> {
-            band(l, r, a, ParticleTypes.SPLASH, 4);
             for (LivingEntity e : inBand(p, r, a)) {
                 aside(e, r, a, 0.4);
                 e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20, 1, false, false));
@@ -513,35 +515,25 @@ public final class Gestures {
         shove(e, r.right().scale(side).add(r.dir.scale(0.3)), power);
     }
 
-    /** As duas bordas em cor cheia dizem até onde a faixa vai; a água corre no meio. */
-    private static void band(ServerLevel lvl, Run r, Vec3 a, ParticleOptions water, int per) {
-        for (double s = 0.6; s <= r.band(); s += 0.5) {
-            Vec3 c = a.add(r.dir.scale(s)).add(0, 0.15, 0);
-            put(lvl, r.move.dust(1.2f), c.add(r.right().scale(r.side())), 1, 0.05);
-            put(lvl, r.move.dust(1.2f), c.add(r.right().scale(-r.side())), 1, 0.05);
-            put(lvl, water, c, per, 0.6);
-        }
-    }
-
     // ------------------------------------------------------------------ Lua de Cobre
     /** A foice gira pela borda do grupo e recolhe os leves; o centro é fraco e a volta acaba com a ponta baixa. Com Energia o anel fica: dentro dele o golpe comum em preparo se cala. */
     private static void ring(ServerPlayer sp, ServerLevel lvl, Run r, int step) {
         Vec3 c = sp.position();
-        double turnAt = step / 6.0 * Math.PI * 2;
-        for (int i = 0; i < 6; i++) put(lvl, r.move.dust(1.2f), c.add(turn(r.dir, turnAt + i * 0.17).scale(r.sweep() - 0.4)).add(0, 0.9, 0), 1, 0.04);
+        if (step == 0) show(lvl, c, WeaponFx.RING, r, sp.getId(), r.dir, r.sweep(), r.way == 2 ? 0 : 1.7);
         if (step == 0) sound(lvl, c, OhmSounds.swing(r.arm.preset()), 1f, 0.85f);
         for (LivingEntity e : near(sp, c, r.sweep() + 1)) {
             Vec3 to = flat(e.position().subtract(c));
             if (to.length() - e.getBbWidth() / 2 > r.sweep() || Math.abs(e.getY() - c.y) > 2 || !sp.hasLineOfSight(e) || !once(r, e)) continue;
             boolean edge = r.way == 2 || to.length() > 1.7; // quem está colado ao cabo mal sente
             wound(sp, r, e, edge ? r.way == 1 ? 5.5f : 7f : 3f, edge ? 18 : 6, to.scale(-1), edge ? 0.25 + 0.16 * to.length() : 0); // a resistência do chefe anula o puxão
-            if (r.fine && r.struck.size() <= 3) Vigor.restore(sp, 2);
+            if (r.fine && r.struck.size() <= 3) { Vigor.restore(sp, 2); WeaponFx.node(sp, e.getBoundingBox().getCenter()); }
         }
+        if (step == 5) sound(lvl, c, OhmSounds.extra("anel_cobre"), 0.7f, 1f); // a foice parou, o anel ainda não
         if (step != 5 || !r.power) return;
         sound(lvl, c, OhmSounds.PULSE_MUFFLED.get(), 1f, 0.7f);
+        show(lvl, c, WeaponFx.CIRCLE, r, c.add(0, 0.08, 0), 3.6, 62);
         Set<Integer> hushed = new HashSet<>();
         for (int k = 0; k <= 60; k += 4) later(sp, k, (p, l) -> {
-            circle(l, r.move.dust(1f), c.add(0, 0.12, 0), 3.6);
             for (LivingEntity e : near(p, c, 4.6)) {
                 if (flat(e.position().subtract(c)).length() > 3.6 + e.getBbWidth() / 2) continue;
                 e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 15, 1, false, false));
@@ -558,14 +550,14 @@ public final class Gestures {
     private static void mould(ServerPlayer sp, ServerLevel lvl, Run r) {
         Vec3 at = sp.position().add(r.dir.scale(1.4)).add(0, 1.1, 0);
         sound(lvl, at, OhmSounds.swing(r.arm.preset()), 1f, 0.7f);
-        if (r.chained) { sound(lvl, at, SoundEvents.ANVIL_LAND, 0.5f, 1.3f); put(lvl, ParticleTypes.LAVA, at, 6, 0.2); }
-        put(lvl, r.move.dust(1.3f), at, 14, 0.35);
+        show(lvl, at, WeaponFx.PRESS, r, at, r.dir, r.chained ? 1 : 0);
+        if (r.chained) sound(lvl, at, OhmSounds.extra("prensa"), 1f, 1f);
         for (LivingEntity e : near(sp, sp.position(), 4.4)) {
             Vec3 to = flat(e.position().subtract(sp.position()));
             double gap = to.length() - e.getBbWidth() / 2;
             if (gap > (r.way == 1 ? 2.6 : 1.9) || Math.abs(e.getY() - sp.getY()) > 2 || gap > 0.5 && to.normalize().dot(r.dir) < 0.6 || !sp.hasLineOfSight(e)) continue;
             wound(sp, r, e, 5f, r.chained ? r.way == 1 ? 36 : r.way == 2 ? 58 : 45 : r.way == 1 ? 16 : r.way == 2 ? 12 : 20, r.dir, 0.3);
-            if (once(r, e) && r.fine && r.chained && r.struck.size() == 1) Vigor.restore(sp, 6);
+            if (once(r, e) && r.fine && r.chained && r.struck.size() == 1) { Vigor.restore(sp, 6); WeaponFx.node(sp, at); }
             if (!r.power) continue;
             for (int k = 3; k <= 12; k += 3) later(sp, k, (p, l) -> { if (e.isAlive()) put(l, r.move.dust(1f), e.getBoundingBox().getCenter(), 5, 0.3); });
             later(sp, 15, (p, l) -> {
@@ -587,7 +579,6 @@ public final class Gestures {
         if (Technique.art(sp, e, damage) && push > 0) shove(e, away, push);
         sound(sp.serverLevel(), e.position(), OhmSounds.impact(r.arm.preset()), 0.9f, 1f);
         if (e instanceof Poised p) p.addPosture(posture);
-        put(sp.serverLevel(), ParticleTypes.CRIT, e.getBoundingBox().getCenter(), 8, 0.3);
     }
 
     /** Empurrão que respeita a resistência da criatura: chefe não sai do lugar. */
@@ -630,15 +621,6 @@ public final class Gestures {
     private static void line(ServerLevel lvl, ParticleOptions p, Vec3 a, Vec3 b, double spread) {
         int n = (int) Math.ceil(a.distanceTo(b) / 0.3);
         for (int i = 0; i <= n; i++) put(lvl, p, a.lerp(b, n == 0 ? 0 : i / (double) n), 1, spread);
-    }
-
-    private static void circle(ServerLevel lvl, ParticleOptions p, Vec3 c, double r) {
-        int n = (int) Math.round(r * 12);
-        for (int i = 0; i < n; i++) { double a = Math.PI * 2 * i / n; put(lvl, p, c.add(Math.cos(a) * r, 0.05, Math.sin(a) * r), 1, 0.02); }
-    }
-
-    private static void arc(ServerLevel lvl, ParticleOptions p, Vec3 c, Vec3 dir, double r, double half) {
-        for (double a = -half; a <= half; a += 0.1) put(lvl, p, c.add(turn(dir, a).scale(r)), 1, 0.03);
     }
 
     @SubscribeEvent

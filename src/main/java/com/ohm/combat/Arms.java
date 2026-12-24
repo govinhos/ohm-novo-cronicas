@@ -121,7 +121,7 @@ public final class Arms {
     private static Profile training(String id, Profile of, Supplier<? extends Item> item) {
         Stats s = of.stats;
         Aid a = of.aid;
-        return new Profile(id, of.family, Rarity.COMMON, item, of.preset, new Stats(s.damage * SOFT, s.speed, s.reach, id + "_alcance"), (float) (of.posture * SOFT), of.costs, of.art,
+        return new Profile(id, of.family, Rarity.COMMON, item, "ohm:" + id, new Stats(s.damage * SOFT, s.speed, s.reach, id + "_alcance"), (float) (of.posture * SOFT), of.costs, of.art,
                 new Aid(a.reach, a.cone, (float) (a.damage * SOFT), a.push, (float) (a.posture * SOFT), a.animations, a.hit, a.trick));
     }
 

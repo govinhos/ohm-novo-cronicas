@@ -1,0 +1,74 @@
+{
+  "category": "sword",
+  "collider": {
+    "number": 3,
+    "size": [
+      0.4,
+      0.4,
+      0.47
+    ],
+    "center": [
+      0.0,
+      0.0,
+      -0.47
+    ]
+  },
+  "combos": {
+    "two_hand": [
+      "ohm:biped/combat/dentes_vau_1",
+      "ohm:biped/combat/dentes_vau_2",
+      "ohm:biped/combat/dentes_vau_3",
+      "ohm:biped/combat/dentes_vau_corrida",
+      "ohm:biped/combat/dentes_vau_ar"
+    ],
+    "one_hand": [
+      "ohm:biped/combat/dentes_vau_1_so",
+      "ohm:biped/combat/dentes_vau_2",
+      "ohm:biped/combat/dentes_vau_3_so",
+      "ohm:biped/combat/dentes_vau_corrida",
+      "ohm:biped/combat/dentes_vau_ar"
+    ]
+  },
+  "innate_skills": {
+    "two_hand": "epicfight:blade_rush",
+    "one_hand": "epicfight:blade_rush"
+  },
+  "livingmotion_modifier": {
+    "two_hand": {
+      "idle": "epicfight:biped/living/hold_dual",
+      "kneel": "epicfight:biped/living/hold_dual",
+      "sneak": "epicfight:biped/living/hold_dual",
+      "swim": "epicfight:biped/living/hold_dual",
+      "walk": "epicfight:biped/living/hold_dual",
+      "chase": "epicfight:biped/living/hold_dual",
+      "run": "epicfight:biped/living/run_dual",
+      "block": "epicfight:biped/skill/guard_dualsword"
+    },
+    "one_hand": {
+      "block": "epicfight:biped/skill/guard_sword"
+    }
+  },
+  "styles": {
+    "default": "one_hand",
+    "cases": [
+      {
+        "conditions": [
+          {
+            "predicate": "epicfight:offhand_item_category",
+            "category": "sword"
+          }
+        ],
+        "style": "two_hand"
+      }
+    ]
+  },
+  "usable_in_offhand": true,
+  "offhand_item_compatible_predicate": [
+    {
+      "predicate": "epicfight:offhand_item_category",
+      "category": "sword"
+    }
+  ],
+  "swing_sound": "ohm:golpe_adagas_treino",
+  "hit_sound": "ohm:impacto_adagas_treino"
+}

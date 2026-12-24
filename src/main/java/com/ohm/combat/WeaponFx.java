@@ -1,0 +1,107 @@
+package com.ohm.combat;
+
+import com.ohm.OhmMod;
+import com.ohm.net.Payloads;
+import com.ohm.progress.Arts;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+/**
+ * 0.10.4 (doc 026, Arsenal): o que cada arma física fez, dito pelo servidor. O desenho em malha é de
+ * {@code client/render/WeaponMarks}, com o perfil de cada arma. A fita do golpe nasce da pose do corpo no cliente; daqui saem o
+ * ramo e o preparo dela ({@link #SWING}), o contato decidido ({@link #HIT}) e as formas no chão e no ar. Nada aqui fere.
+ */
+@EventBusSubscriber(modid = OhmMod.MOD_ID)
+public final class WeaponFx {
+    /** Dados de cada tipo, na ordem em que viajam. "tipo de golpe": 0 básico, 1 G, 2 F, 3 G com Energia. */
+    public static final int
+            SWING = 0,   // quem, tipo de golpe, ramo, cargas (0 a 3) ou lado, Aethr ativo
+            HIT = 1,     // lugar xyz, direção xyz, força (0 a 2)
+            CUT = 2,     // olho xyz, direção xyz, alcance, amplificado
+            SLAM = 3,    // chão xyz, raio do choque, raio do eco, ticks até o eco
+            ECHO = 4,    // chão xyz, raio
+            THRUST = 5,  // saída xyz, fim xyz, alcance cheio
+            RAY = 6,     // saída xyz, fim xyz, central
+            ARC = 7,     // centro xyz, frente xyz, raio, meio ângulo, ticks até voltar, ticks da volta
+            CIRCLE = 8,  // centro xyz, raio, ticks de vida
+            GUARD = 9,   // quem, ticks de vida
+            BAND = 10,   // chão xyz, frente xyz, comprimento, meia largura, ticks de vida
+            RING = 11,   // quem, frente xyz, raio, raio fraco
+            PRESS = 12,  // lugar xyz, frente xyz, completo
+            CONE = 13,   // centro xyz, frente xyz, raio, meio ângulo
+            DOME = 14,   // chão xyz, raio, ticks de vida, uma só
+            BLOCK = 15,  // lugar xyz, protegidos já gastos
+            LINK = 16,   // a xyz, b xyz
+            CROSS = 17,  // lugar xyz, frente xyz
+            RIVET = 18,  // quem, ticks (0 apaga)
+            STEP = 19,   // quem, direção xyz (recuo ou desvio do F)
+            AXIS = 20,   // Aethr 1: quem, 0 preparo, 1 dobra; lugar xyz; ticks
+            WEIGHT = 21, // Aethr 2: quem, 0 leve, 1 devolvido, 2 fim; ticks
+            ANCHOR = 22, // Aethr 3: quem, lugar xyz, ticks
+            RETURN = 23, // Aethr 3: a xyz, b xyz
+            DRAW = 24,   // arco: quem, tensão 0 a 1, com G
+            SHOT = 25,   // flecha solta: ponta xyz, direção xyz, tensão, com G
+            SPLIT = 26,  // Fenda na Casca: lugar xyz, direção xyz, abriu
+            NODE = 27,   // aperfeiçoamento: lugar xyz
+            END = 28;    // apaga o desenho com este número
+
+    private static final double RANGE = 48;
+
+    private WeaponFx() {}
+
+    static int look(Arms.Profile arm) { return arm == null ? -1 : Arms.ALL.indexOf(arm); }
+
+    /** @param who arma de quem faz: o cliente escolhe matéria, cor e forma por ela */
+    static int send(ServerLevel lvl, Vec3 at, int kind, Arms.Profile arm, int way, Object... data) {
+        int id = SpellFx.next();
+        mark(lvl, at, kind, arm, way, id, data);
+        return id;
+    }
+
+    /** Com número próprio: o desenho novo substitui o anterior de quem o fez, ou se soma a outro já no mundo. */
+    static void mark(ServerLevel lvl, Vec3 at, int kind, Arms.Profile arm, int way, int id, Object... data) {
+        CompoundTag t = new CompoundTag();
+        t.putInt("k", kind);
+        t.putInt("i", id);
+        t.putInt("a", look(arm));
+        t.putInt("w", way);
+        t.putIntArray("v", SpellFx.bits(data));
+        PacketDistributor.sendToPlayersNear(lvl, null, at.x, at.y, at.z, RANGE, new Payloads.State("arma", t));
+    }
+
+    static void end(ServerLevel lvl, Vec3 at, int id) { mark(lvl, at, END, null, 0, id); }
+
+    /** Começo confirmado de um golpe: o corpo já toca a animação, e a fita precisa saber o ramo dela. */
+    public static void swing(ServerPlayer sp, Arms.Profile arm, int act, int extra) {
+        if (arm == null) return;
+        send(sp.serverLevel(), sp.position(), SWING, arm, Arts.shape(sp, arm.family()), sp.getId(), act, Arts.shape(sp, arm.family()), extra, Aethr.shape(sp));
+    }
+
+    /** Rebite: moldura acesa na arma até o próximo golpe direto. */
+    public static void rivet(ServerPlayer sp, int ticks) { mark(sp.serverLevel(), sp.position(), RIVET, Arms.of(sp.getMainHandItem()), 0, ticks > 0 ? -1 - sp.getId() : SpellFx.next(), sp.getId(), ticks); }
+
+    public static void unrivet(ServerPlayer sp) { end(sp.serverLevel(), sp.position(), -1 - sp.getId()); }
+
+    /** Aperfeiçoamento do fim do ramo: só quando o benefício aconteceu. */
+    static void node(ServerPlayer sp, Vec3 at) { send(sp.serverLevel(), at, NODE, Arms.of(sp.getMainHandItem()), 0, at); }
+
+    /** Um contato que feriu. A magia tem o próprio ({@link SpellFx}). */
+    @SubscribeEvent
+    public static void hurt(LivingDamageEvent.Post event) {
+        if (event.getNewDamage() <= 0 || !(event.getSource().getDirectEntity() instanceof ServerPlayer sp)) return;
+        Arms.Profile arm = Arms.of(sp.getMainHandItem());
+        if (arm == null || Spells.wields(arm)) return;
+        LivingEntity e = event.getEntity();
+        Vec3 eye = sp.getEyePosition().add(0, -0.35, 0), mid = e.getBoundingBox().getCenter(), way = mid.subtract(eye);
+        Vec3 at = e.getBoundingBox().clip(eye, mid).orElse(mid);
+        way = way.lengthSqr() < 1e-6 ? sp.getLookAngle() : way.normalize();
+        send(sp.serverLevel(), at, HIT, arm, Arts.shape(sp, arm.family()), at, way, Technique.striking(sp) ? 2 : Vigor.finished(sp) ? 1 : 0);
+    }
+}

@@ -190,6 +190,7 @@ public final class Vigor {
                 if (cost > 0) cost += more; // a réplica continua de graça
                 s.unpaid = v >= 0 && v < cost;
                 if (!s.unpaid && cost > 0) spend(sp, cost);
+                if (EpicFightServer.ours(anim)) WeaponFx.swing(sp, arm, 0, arm != null && arm.charges() ? Technique.charges(sp) : 0);
                 Spells.swing(sp, anim, idx); // catalisador: o feitiço sai no contato deste golpe
                 com.ohm.yard.Report.swing(sp);
                 v = EpicFightServer.stamina100(sp);

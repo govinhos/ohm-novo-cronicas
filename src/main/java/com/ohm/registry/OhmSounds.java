@@ -85,7 +85,8 @@ public final class OhmSounds {
     private static final java.util.Map<String, DeferredHolder<SoundEvent, SoundEvent>> ARMS = new java.util.HashMap<>();
     static {
         for (String a : new String[] {"espada_viagem", "espada_treino", "lanca_patrulha", "dentes_vau", "decima_batida", "farol_submerso",
-                "horizonte_partido", "fio_vigilia", "costela_acude", "lua_cobre", "punhos_fundidor"}) {
+                "horizonte_partido", "fio_vigilia", "costela_acude", "lua_cobre", "punhos_fundidor", "adagas_treino", "martelo_pratica", "montante_treino",
+                "lamina_treino", "foice_treino", "manoplas_treino", "decima_batida_colossal", "costela_acude_colossal", "lua_cobre_colossal", "arco_mata"}) {
             ARMS.put("golpe_" + a, reg("golpe_" + a));
             ARMS.put("impacto_" + a, reg("impacto_" + a));
         }
@@ -97,6 +98,13 @@ public final class OhmSounds {
         String id = preset.substring(preset.indexOf(':') + 1);
         return ARMS.getOrDefault(kind + id, ARMS.get(kind + "espada_viagem")).get();
     }
+
+    /** 0.10.4 (doc 026): matéria das técnicas físicas, do arco e do Aethr com arma física. Todos sintetizados e provisórios. */
+    private static final java.util.Map<String, DeferredHolder<SoundEvent, SoundEvent>> EXTRA = new java.util.HashMap<>();
+    static {
+        for (String m : new String[] {"prensa", "latao_encaixe", "laje_arrasto", "anel_cobre", "arco_tensao", "arco_fenda", "aethr_eixo", "aethr_peso", "aethr_ancora", "aethr_retorno"}) EXTRA.put(m, reg(m));
+    }
+    public static SoundEvent extra(String name) { return EXTRA.get(name).get(); }
 
     /** 0.10.3 (doc 025 §5): vidro e papel. Cada magia tem preparo, saída, contato e dissipação próprios (gen_sounds2.py, MAGIAS). */
     private static final java.util.Map<String, DeferredHolder<SoundEvent, SoundEvent>> SPELLS = new java.util.HashMap<>();

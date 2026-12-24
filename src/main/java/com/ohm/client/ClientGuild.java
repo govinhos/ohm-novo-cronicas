@@ -92,6 +92,7 @@ public final class ClientGuild {
                 if (tag.getBoolean("abrir") && !(mc.screen instanceof com.ohm.client.yard.WorkshopScreen)) mc.setScreen(new com.ohm.client.yard.WorkshopScreen(mc.screen));
             }
             case "feitico" -> com.ohm.client.render.SpellMarks.receive(tag);
+            case "arma" -> com.ohm.client.render.WeaponMarks.receive(tag);
             case "caminho_abrir" -> pathPending = true;
             case "relatorio" -> mc.setScreen(new ReportScreen(tag));
             case "ficha" -> { if (mc.player != null && mc.screen == null) mc.setScreen(new FichaScreen(mc.player)); }

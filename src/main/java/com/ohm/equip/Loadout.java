@@ -146,6 +146,7 @@ public final class Loadout {
     public static void requestSwap(ServerPlayer sp) {
         if (!sp.isAlive() || sp.isSpectator() || com.ohm.campaign.Talk.busy(sp)) return;
         if (slotOf(sp.getInventory(), Role.PRINCIPAL) < 0 && weapon(sp.getOffhandItem())) { recover(sp); return; }
+        if (resting(sp)) { refuse(sp); return; } // antes do Passo atrás: a espera não gasta a janela dele
         if (!com.ohm.combat.Arms.scripted(sp) && com.ohm.progress.Arts.stepBack(sp)) { pending.remove(sp.getUUID()); apply(sp); return; } // Passo atrás
         pending.putIfAbsent(sp.getUUID(), new int[] {sp.server.getTickCount(), sp.server.getTickCount()});
     }
@@ -166,8 +167,8 @@ public final class Loadout {
     /** Na hora de trocar os itens são conferidos de novo: algo pode ter saído da bolsa durante a espera. */
     private static void apply(ServerPlayer sp) {
         Inventory inv = sp.getInventory();
-        int first = slotOf(inv, Role.PRINCIPAL), second = slotOf(inv, Role.SECUNDARIA);
-        int to = inv.selected == first && second >= 0 ? second : first >= 0 ? first : second;
+        int to = target(inv);
+        if (resting(sp)) { refuse(sp); return; }
         if (to < 0 || to == inv.selected || com.ohm.combat.Arms.scripted(sp)) return;
         var before = com.ohm.combat.Arms.of(sp.getMainHandItem());
         bring(sp, to);
@@ -182,24 +183,49 @@ public final class Loadout {
     /** Só chega aqui a troca já feita pelo servidor, a pedido da tecla. Bolsa aberta, número do cinto e troca cancelada não passam. */
     private static void renew(ServerPlayer sp, com.ohm.combat.Arms.Profile from, com.ohm.combat.Arms.Profile to) {
         if (from == null || to == null || from == to || !com.ohm.combat.Field.allowed(sp)) return;
-        int now = sp.server.getTickCount();
-        if (now < renewed.getOrDefault(sp.getUUID(), 0)) return;
-        renewed.put(sp.getUUID(), now + RENEW);
+        if (restLeft(sp) > 0) return;
+        renewed.put(sp.getUUID(), sp.server.getTickCount() + RENEW);
         com.ohm.combat.Vigor.restore(sp, 100);
-        tell(sp, RENEW);
+        tell(sp, "folego:", RENEW);
         sp.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, sp.getX(), sp.getY() + 1, sp.getZ(), 8, 0.35, 0.5, 0.35, 0.02);
     }
 
-    private static void tell(ServerPlayer sp, int left) {
-        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp, new com.ohm.net.Payloads.Cine("folego:" + left));
+    private static void tell(ServerPlayer sp, String what, int left) {
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp, new com.ohm.net.Payloads.Cine(what + left));
+    }
+
+    private static int restLeft(ServerPlayer sp) { return Math.max(0, renewed.getOrDefault(sp.getUUID(), 0) - sp.server.getTickCount()); }
+
+    /** Lugar que C traria à mão agora, ou −1. */
+    private static int target(Inventory inv) {
+        int first = slotOf(inv, Role.PRINCIPAL), second = slotOf(inv, Role.SECUNDARIA);
+        return inv.selected == first && second >= 0 ? second : first >= 0 ? first : second;
+    }
+
+    /** 0.10.4 (doc 026): na espera, C não troca entre duas armas. Voltar de uma poção ou da mão vazia para a arma continua livre, sem vigor. */
+    private static boolean resting(ServerPlayer sp) {
+        int to = target(sp.getInventory());
+        return to >= 0 && restLeft(sp) > 0 && com.ohm.combat.Arms.of(sp.getMainHandItem()) != null && com.ohm.combat.Arms.of(sp.getInventory().items.get(to)) != null;
+    }
+
+    private static void refuse(ServerPlayer sp) {
+        pending.remove(sp.getUUID());
+        tell(sp, "folego_nega:", restLeft(sp));
+    }
+
+    /** Mão firme: adianta a espera em curso. Sem espera não guarda crédito. */
+    public static void hasten(ServerPlayer sp, int ticks) {
+        int left = restLeft(sp);
+        if (left <= 0) return;
+        renewed.merge(sp.getUUID(), -ticks, Integer::sum);
+        tell(sp, "folego_pula:", Math.max(0, left - ticks));
     }
 
     /** Sair e voltar não zera a espera, e a HUD volta a mostrá-la. */
     @SubscribeEvent
     public static void back(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer sp)) return;
-        int left = renewed.getOrDefault(sp.getUUID(), 0) - sp.server.getTickCount();
-        if (left > 0) tell(sp, left);
+        if (restLeft(sp) > 0) tell(sp, "folego:", restLeft(sp));
     }
 
     @SubscribeEvent

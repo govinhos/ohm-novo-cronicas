@@ -43,10 +43,12 @@ for new, old in ARMS.items():
         for s in ("", "_copia"): put(A / f"models/item/{new}{s}.json", json.loads(json.dumps(get(A / f"models/item/{old}{s}.json")).replace(old, new)))
     else: put(A / f"models/item/{new}.json", child(old))
     for s in ("", "_copia") if new in PAIRS else ("",):
-        put(D / f"capabilities/weapons/{new}{s}.json", get(D / f"capabilities/weapons/{old}{s}.json"))
+        put(D / f"capabilities/weapons/{new}{s}.json", {**get(D / f"capabilities/weapons/{old}{s}.json"), "type": f"ohm:{new}"})
         skin = get(A / f"item_skins/{old}{s}.json")
         skin["trail"]["color"] = [206, 200, 186]
         put(A / f"item_skins/{new}{s}.json", skin)
+    # 0.10.4: mesmo tipo e mesma trajetória, com o som da matéria de treino
+    put(D / f"capabilities/weapons/types/{new}.json", {**get(D / f"capabilities/weapons/types/{old}.json"), "swing_sound": f"ohm:golpe_{new}", "hit_sound": f"ohm:impacto_{new}"})
 tag = D / "tags/item/tipo/arma.json"
 t = get(tag)
 t["values"] += [f"ohm:{n}" for n in ARMS if f"ohm:{n}" not in t["values"]]

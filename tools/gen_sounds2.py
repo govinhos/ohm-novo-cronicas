@@ -453,18 +453,129 @@ def onda_volta():
     return x * env(len(x), 0.03, 0.08)
 
 
+# ---------------------------------------------------------------- 0.10.4 (doc 026): cada arma física com a própria matéria
+def modos(d, notas, bate=0.0):
+    """Peça que soa: (Hz, força, cauda em s). Cada modo entra com um toque de altura que cai, como metal batido de verdade."""
+    tt = t(d)
+    x = np.zeros(len(tt))
+    for f, a, c in notas:
+        fase = 2 * np.pi * (f * tt + f * 0.012 * 0.02 * (1 - np.exp(-tt / 0.02)))
+        x += a * np.sin(fase) * np.exp(-tt / c)
+        if bate: x += a * 0.6 * np.sin(fase * (1 + bate)) * np.exp(-tt / c)
+    return x * np.minimum(1, tt / 0.0015)
+
+
+def graos(d, n, lo, hi, ate, id=1):
+    """Lascas, areia, fibra: estalos curtos espalhados depois do contato, cada vez mais fracos."""
+    r = np.random.default_rng(id)
+    x = np.zeros(int(SR * d))
+    for q in np.sort(r.random(n) ** 1.6) * ate:
+        k = 0.006 + 0.014 * r.random()
+        place(x, band(noise(k + 0.02), lo, hi) * env(int(SR * (k + 0.02)), 0.001, k) * (1 - q / ate * 0.8), q)
+    return x
+
+
+def ar_arma(d, lo, hi, pico=0.5, peso=0.0, canta=(), corpo=()):
+    """A passagem da arma. O ar abre a faixa até o instante do contato ({pico}) e fecha depressa; canta: (Hz, força) do fio ou do
+    vazado; corpo: modos da própria arma flexionando, bem baixos."""
+    n = int(SR * d)
+    tt = t(d)[:n]
+    k = np.clip(tt / (d * pico), 0, 1) ** 2 * np.clip((d - tt) / (d * (1 - pico)), 0, 1) ** 1.4
+    agudo, grave = band(noise(d), (lo + hi) / 2, hi)[:n], band(noise(d), lo, (lo + hi) / 2)[:n]
+    w = agudo * k ** 1.5 + grave * k * 0.9
+    if peso: w = w + peso * np.sin(2 * np.pi * np.cumsum(62 + 55 * k) / SR) * k
+    for f, a in canta: w = w + a * np.sin(2 * np.pi * np.cumsum(f * (0.86 + 0.2 * k)) / SR) * k ** 2
+    x = np.zeros(int(SR * (d + 0.18)))
+    place(x, w, 0)
+    if corpo: place(x, modos(0.18, corpo), d * pico)
+    return x * 0.8
+
+
+def toque(d, grave, notas, estalo=(0.5, 900, 5200), lascas=None, sala=0.0, bate=0.0):
+    """O contato em três tempos: estalo, peso e a matéria que fica soando."""
+    x = np.zeros(int(SR * d))
+    place(x, crack(0.05, estalo[1], estalo[2]) * estalo[0], 0)
+    place(x, thump(grave, min(d, 0.40), 0.45, 0.25), 0.004)
+    place(x, modos(d - 0.01, notas, bate), 0.006)
+    if lascas: place(x, graos(d, *lascas), 0.012)
+    return G.reverb(x, 0.3, sala) if sala else x
+
+
+def junta(*partes):
+    d = max(at + len(p) / SR for p, at in partes)
+    x = np.zeros(int(SR * d) + 1)
+    for p, at in partes: place(x, p, at)
+    return x
+
+
+def par(x, atraso, tom=1.12):
+    """Segunda lâmina: a mesma peça um pouco mais aguda e baixa, sem dobrar o volume."""
+    y = np.interp(np.arange(0, len(x) - 1, tom), np.arange(len(x)), x)
+    return junta((x * 0.75, 0), (y * 0.5, atraso))
+
+
 ARMAS = {
-    "golpe_espada_viagem": lambda: balanco(0.30, 700, 4200, 0.0, 0.08), "impacto_espada_viagem": lambda: impacto(0.34, 150, ((1870, 0.16), (3110, 0.10)), 0.55),
-    "golpe_espada_treino": lambda: balanco(0.24, 500, 2600), "impacto_espada_treino": lambda: impacto(0.24, 190, ((620, 0.25), (1010, 0.12)), 0.35, (500, 2400), 0.03),
-    "golpe_lanca_patrulha": lambda: balanco(0.22, 900, 3400, 0.10), "impacto_lanca_patrulha": lambda: impacto(0.26, 170, ((480, 0.20), (2250, 0.10)), 0.6, (1200, 4200), 0.04),
-    "golpe_dentes_vau": lambda: balanco(0.15, 1800, 7800, 0.0, 0.05, 0.07), "impacto_dentes_vau": lambda: impacto(0.18, 260, ((3350, 0.18), (4980, 0.10)), 0.6, (2200, 8000), 0.03),
-    "golpe_decima_batida": lambda: balanco(0.62, 90, 900, 0.55), "impacto_decima_batida": lambda: impacto(0.80, 52, ((174, 0.35), (263, 0.18)), 0.45, (200, 1800), 0.22),
-    "golpe_farol_submerso": lambda: balanco(0.34, 1100, 5200, 0.06, 0.14), "impacto_farol_submerso": lambda: impacto(0.42, 165, ((1480, 0.20), (2790, 0.16), (4370, 0.08)), 0.4, cauda=0.12),
-    "golpe_horizonte_partido": lambda: balanco(0.36, 900, 5600, 0.0, 0.12), "impacto_horizonte_partido": lambda: impacto(0.32, 175, ((2210, 0.18), (3470, 0.10)), 0.65, (1500, 6500)),
-    "golpe_fio_vigilia": lambda: balanco(0.28, 1200, 4800, 0.08, 0.10), "impacto_fio_vigilia": lambda: impacto(0.38, 135, ((1540, 0.20), (2630, 0.12)), 0.6, cauda=0.10),
-    "golpe_costela_acude": lambda: balanco(0.55, 150, 1500, 0.40), "impacto_costela_acude": lambda: impacto(0.55, 74, ((310, 0.28), (505, 0.16)), 0.6, (300, 2600), 0.09),
-    "golpe_lua_cobre": lambda: balanco(0.46, 500, 3000, 0.12, 0.16), "impacto_lua_cobre": lambda: impacto(0.50, 120, ((730, 0.24), (1190, 0.18), (1960, 0.10)), 0.5, cauda=0.16),
-    "golpe_punhos_fundidor": lambda: balanco(0.16, 250, 1600, 0.25), "impacto_punhos_fundidor": lambda: impacto(0.30, 98, ((410, 0.22), (655, 0.10)), 0.7, (400, 3000), 0.05),
+    # fio fino com inscrição que responde
+    "golpe_espada_viagem": lambda: ar_arma(0.28, 900, 5200, 0.55, 0, ((2350, 0.05),), ((1870, 0.05, 0.10),)),
+    "impacto_espada_viagem": lambda: toque(0.46, 140, ((1870, 0.20, 0.16), (3110, 0.12, 0.10), (4630, 0.06, 0.06)), (0.65, 1400, 7200), bate=0.004),
+    # madeira seca no ar, batida oca no corpo
+    "golpe_espada_treino": lambda: ar_arma(0.24, 380, 2300, 0.5, 0.05, (), ((410, 0.10, 0.03),)),
+    "impacto_espada_treino": lambda: toque(0.28, 175, ((410, 0.42, 0.045), (655, 0.26, 0.035), (1080, 0.10, 0.02)), (0.45, 500, 2600), (7, 900, 3200, 0.10, 3)),
+    # ar estreito, haste que flexiona, ponta de metal
+    "golpe_lanca_patrulha": lambda: ar_arma(0.21, 1300, 3900, 0.62, 0, (), ((128, 0.30, 0.05), (212, 0.16, 0.04))),
+    "impacto_lanca_patrulha": lambda: toque(0.34, 165, ((2650, 0.20, 0.07), (3980, 0.09, 0.05), (230, 0.22, 0.05)), (0.75, 1800, 5200)),
+    # dois timbres curtos
+    "golpe_dentes_vau": lambda: par(ar_arma(0.13, 2200, 8200, 0.5, 0, ((3900, 0.04),)), 0.065),
+    "impacto_dentes_vau": lambda: par(toque(0.17, 250, ((3350, 0.20, 0.035), (4980, 0.11, 0.025)), (0.7, 2600, 9000)), 0.045),
+    # pedra grave, sino depois
+    "golpe_decima_batida": lambda: ar_arma(0.62, 60, 720, 0.62, 0.75, (), ((174, 0.10, 0.16),)),
+    "impacto_decima_batida": lambda: junta((toque(0.75, 46, ((92, 0.45, 0.14),), (0.55, 160, 1500), (16, 240, 1900, 0.32, 5)), 0), (modos(0.9, ((174, 0.30, 0.32), (263, 0.20, 0.24), (417, 0.10, 0.16)), 0.006), 0.07)),
+    # vidro molhado e estalo de pressão
+    "golpe_farol_submerso": lambda: ar_arma(0.33, 1000, 5600, 0.6, 0.05, ((1480, 0.09), (2235, 0.05)), ((1480, 0.06, 0.12),)),
+    "impacto_farol_submerso": lambda: junta((toque(0.50, 150, ((1480, 0.24, 0.17), (2790, 0.18, 0.13), (4370, 0.09, 0.08)), (0.5, 2600, 9000), bate=0.007), 0), (band(noise(0.10), 300, 1400) * env(int(SR * 0.10), 0.02, 0.06) * 0.5, 0.03)),
+    # assobio longo; a volta (onda_volta) é o inverso dele
+    "golpe_horizonte_partido": lambda: ar_arma(0.38, 1100, 6400, 0.45, 0, ((2210, 0.12), (3330, 0.05))),
+    "impacto_horizonte_partido": lambda: toque(0.38, 170, ((2210, 0.20, 0.13), (3470, 0.13, 0.09), (5200, 0.05, 0.05)), (0.7, 1800, 7800), bate=0.003),
+    # latão que encaixa: dois toques secos e uma nota limpa
+    "golpe_fio_vigilia": lambda: ar_arma(0.28, 1200, 5000, 0.55, 0.04, ((1540, 0.06),)),
+    "impacto_fio_vigilia": lambda: junta((toque(0.42, 130, ((1540, 0.24, 0.15), (2630, 0.14, 0.10)), (0.6, 1200, 6000)), 0), (modos(0.12, ((980, 0.30, 0.02), (2050, 0.18, 0.015))), 0.045)),
+    # ar grave e choque de laje
+    "golpe_costela_acude": lambda: ar_arma(0.55, 90, 1100, 0.6, 0.55, (), ((118, 0.16, 0.10),)),
+    "impacto_costela_acude": lambda: toque(0.66, 62, ((205, 0.34, 0.10), (310, 0.24, 0.08), (505, 0.12, 0.05)), (0.7, 260, 2600), (18, 500, 3600, 0.30, 9), 0.10),
+    # cobre ressoante e o toque do anel
+    "golpe_lua_cobre": lambda: ar_arma(0.46, 420, 2900, 0.55, 0.12, ((730, 0.10), (1190, 0.05))),
+    "impacto_lua_cobre": lambda: junta((toque(0.62, 112, ((730, 0.28, 0.24), (1190, 0.20, 0.18), (1960, 0.10, 0.10)), (0.5, 900, 5200), bate=0.008), 0), (modos(0.25, ((2540, 0.13, 0.08), (3820, 0.07, 0.05))), 0.10)),
+    # couro nos leves; a prensa toca no fecho
+    "golpe_punhos_fundidor": lambda: ar_arma(0.15, 220, 1500, 0.5, 0.30),
+    "impacto_punhos_fundidor": lambda: toque(0.30, 92, ((280, 0.26, 0.035), (410, 0.16, 0.05)), (0.75, 300, 2200)),
+    "prensa": lambda: junta((toque(0.55, 66, ((410, 0.30, 0.13), (655, 0.20, 0.10), (1310, 0.10, 0.06)), (0.7, 400, 4200)), 0), (toque(0.35, 80, ((655, 0.20, 0.08),), (0.5, 600, 4800)), 0.06)),
+    "latao_encaixe": lambda: junta((modos(0.10, ((980, 0.5, 0.018), (2050, 0.3, 0.012))), 0), (modos(0.34, ((1540, 0.35, 0.10), (2630, 0.2, 0.07)), 0.005), 0.05)),
+    "laje_arrasto": lambda: band(noise(0.55), 140, 1500) * env(int(SR * 0.55), 0.12, 0.25)[: len(t(0.55))] * 0.6 + graos(0.55, 26, 400, 3000, 0.45, 12)[: len(t(0.55))] * 0.7,
+    "anel_cobre": lambda: par(modos(0.55, ((2540, 0.30, 0.14), (3820, 0.18, 0.10), (730, 0.16, 0.16)), 0.006), 0.13, 1.03),
+    # armas de treino: mesma passagem, matéria da Guilda
+    "golpe_adagas_treino": lambda: par(ar_arma(0.13, 900, 4200, 0.5), 0.065), "impacto_adagas_treino": lambda: par(toque(0.16, 230, ((900, 0.30, 0.025), (1500, 0.14, 0.018)), (0.5, 900, 4200)), 0.045),
+    "golpe_martelo_pratica": lambda: ar_arma(0.58, 80, 800, 0.62, 0.5), "impacto_martelo_pratica": lambda: toque(0.45, 64, ((150, 0.40, 0.07), (240, 0.24, 0.05)), (0.5, 250, 1500), (10, 400, 1800, 0.18, 21)),
+    "golpe_montante_treino": lambda: ar_arma(0.52, 140, 1300, 0.6, 0.35), "impacto_montante_treino": lambda: toque(0.44, 82, ((330, 0.30, 0.07), (560, 0.18, 0.06), (1270, 0.10, 0.08)), (0.6, 350, 2800)),
+    "golpe_lamina_treino": lambda: ar_arma(0.34, 700, 3900, 0.45), "impacto_lamina_treino": lambda: toque(0.26, 180, ((760, 0.26, 0.04), (1230, 0.16, 0.03)), (0.55, 800, 3800)),
+    "golpe_foice_treino": lambda: ar_arma(0.44, 380, 2400, 0.55, 0.10), "impacto_foice_treino": lambda: toque(0.34, 125, ((520, 0.26, 0.06), (1420, 0.14, 0.07)), (0.5, 600, 3400)),
+    "golpe_manoplas_treino": lambda: ar_arma(0.14, 200, 1100, 0.5, 0.25), "impacto_manoplas_treino": lambda: toque(0.20, 98, ((210, 0.24, 0.03),), (0.7, 200, 1400)),
+    # colossais: mais massa e mais tempo, não mais volume
+    "golpe_decima_batida_colossal": lambda: ar_arma(0.86, 40, 560, 0.66, 0.95, (), ((131, 0.14, 0.22),)),
+    "impacto_decima_batida_colossal": lambda: junta((toque(1.0, 36, ((69, 0.55, 0.20),), (0.55, 120, 1200), (26, 180, 1600, 0.45, 31), 0.12), 0), (modos(1.3, ((131, 0.34, 0.48), (197, 0.22, 0.36), (313, 0.10, 0.22)), 0.006), 0.10)),
+    "golpe_costela_acude_colossal": lambda: ar_arma(0.80, 60, 820, 0.64, 0.80, (), ((88, 0.20, 0.16),)),
+    "impacto_costela_acude_colossal": lambda: junta((toque(0.9, 48, ((155, 0.38, 0.15), (236, 0.26, 0.11)), (0.7, 200, 2100), (28, 380, 3000, 0.45, 33), 0.12), 0), (modos(0.10, ((880, 0.18, 0.012),)), 0.12), (modos(0.10, ((840, 0.13, 0.012),)), 0.17)),
+    "golpe_lua_cobre_colossal": lambda: ar_arma(0.70, 260, 2100, 0.58, 0.28, ((520, 0.12), (850, 0.06))),
+    "impacto_lua_cobre_colossal": lambda: junta((toque(0.95, 84, ((520, 0.32, 0.36), (850, 0.22, 0.26), (1400, 0.10, 0.15)), (0.5, 600, 4200), bate=0.008), 0), (modos(0.40, ((1810, 0.16, 0.12), (2720, 0.09, 0.08))), 0.14)),
+    # arco: madeira que tensiona, corda, ponta que entra. Três sons separados
+    "arco_tensao": lambda: graos(0.70, 22, 260, 1500, 0.62, 41)[: len(t(0.70))] * 0.7 + modos(0.70, ((96, 0.20, 0.30), (143, 0.12, 0.25))) * np.minimum(1, t(0.70) / 0.3),
+    "golpe_arco_mata": lambda: junta((modos(0.30, ((196, 0.55, 0.07), (392, 0.28, 0.05), (588, 0.12, 0.03)), 0.01), 0), (ar_arma(0.22, 1500, 6500, 0.25), 0.02)),
+    "impacto_arco_mata": lambda: toque(0.26, 190, ((520, 0.30, 0.035), (860, 0.18, 0.025)), (0.75, 1400, 5600), (6, 900, 3800, 0.08, 43)),
+    "arco_fenda": lambda: junta((toque(0.34, 150, ((610, 0.34, 0.05), (1330, 0.20, 0.04)), (0.9, 1100, 7000), (16, 1200, 6200, 0.20, 45)), 0), (crack(0.10, 700, 4200) * 0.7, 0.05)),
+    # Aethr com arma física (os três catalisadores não ganham camada nenhuma)
+    "aethr_eixo": lambda: G.reverb(junta((crack(0.05, 3200, 9800) * 0.6, 0), (modos(0.36, ((2960, 0.30, 0.06), (4410, 0.22, 0.05), (6230, 0.12, 0.03)), 0.009), 0.01)), 0.2, 0.15),
+    "aethr_peso": lambda: junta((thump(44, 0.55, 0.35, 0.10), 0), (modos(0.8, ((88, 0.40, 0.25), (132, 0.20, 0.20)), 0.01), 0.02)),
+    "aethr_ancora": lambda: G.reverb(modos(0.7, ((587, 0.30, 0.20), (880, 0.18, 0.16), (1318, 0.08, 0.12)), 0.004), 0.3, 0.2),
+    "aethr_retorno": lambda: G.reverb(np.sin(2 * np.pi * np.cumsum(587 * (1 + 0.5 * np.clip(t(0.42) / 0.25, 0, 1) ** 2)) / SR) * env(len(t(0.42)), 0.16, 0.18) * 0.5 + band(noise(0.42), 700, 4200) * env(len(t(0.42)), 0.20, 0.12) * 0.35, 0.3, 0.2),
     "laminas_cruzam": laminas_cruzam, "martelo_eco": martelo_eco, "lente_feixe": lente_feixe, "onda_volta": onda_volta,
 }
 

@@ -300,6 +300,14 @@ public final class Cinema {
             com.ohm.client.QuickSwap.waiting(Integer.parseInt(name.substring(7)));
             return;
         }
+        if (name.startsWith("folego_nega:") || name.startsWith("folego_pula:")) { // 0.10.4: C recusado, ou a espera adiantada pela Mão firme
+            com.ohm.client.QuickSwap.answered(name.startsWith("folego_nega:"), Integer.parseInt(name.substring(12)));
+            return;
+        }
+        if (name.startsWith("rebite:")) {
+            com.ohm.client.QuickSwap.riveted(Integer.parseInt(name.substring(7)));
+            return;
+        }
         if (name.startsWith("folego:")) { // 0.10.3: espera até a troca de arma encher o vigor de novo
             com.ohm.client.QuickSwap.renewing(Integer.parseInt(name.substring(7)));
             return;

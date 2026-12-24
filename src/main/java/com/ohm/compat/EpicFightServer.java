@@ -275,6 +275,9 @@ public final class EpicFightServer {
         return n.contains("ohm:") && n.contains("biped/skill/");
     }
 
+    /** Golpe do OHM (assets/ohm/animmodels), com fita própria no cliente. */
+    public static boolean ours(Object anim) { return anim != null && String.valueOf(anim).contains("ohm:"); }
+
     /** A animação é um golpe (AttackAnimation do Epic Fight)? */
     public static boolean isAttack(Object anim) {
         if (anim == null) return false;

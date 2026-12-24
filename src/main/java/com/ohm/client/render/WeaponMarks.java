@@ -1,0 +1,302 @@
+package com.ohm.client.render;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.ohm.OhmMod;
+import com.ohm.combat.Arms;
+import com.ohm.combat.WeaponFx;
+import com.ohm.compat.EpicFightPose;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 0.10.4 (doc 026, Arsenal): fita dos golpes físicos e formas das técnicas, em malha. A fita sai da pose que o Epic Fight vai
+ * desenhar ({@link EpicFightPose}), só dentro da janela de contato do golpe (assets/ohm/trilhas.json, escrito por
+ * tools/anim/golpes.py): onde não há fita, a arma não fere. As formas ({@link WeaponShapes}) vêm do servidor.
+ * Substitui o rastro do Epic Fight nos golpes do OHM; os dois juntos seriam dois desenhos do mesmo corte.
+ */
+@EventBusSubscriber(modid = OhmMod.MOD_ID, value = Dist.CLIENT)
+public final class WeaponMarks {
+    /** Pontos por tick; longe, metade. */
+    private static final int STEPS = 4, LIMIT = 72;
+    private static final double NEAR = 20, FAR = 40;
+
+    record Sample(Vec3 root, Vec3 tip, float at, float k, int win) {}
+    record Window(float a, float b, boolean left) {}
+
+    /** O que se sabe do golpe em curso de um jogador, e os pontos que a arma já percorreu. */
+    static final class Track {
+        String clip = "";
+        float seen;
+        int cut, act, way, extra, aethr, until;
+        WeaponLook look;
+        boolean plain;
+        final List<Sample> right = new ArrayList<>(), left = new ArrayList<>();
+    }
+
+    static final class Fx {
+        final int kind, id, way, born;
+        final WeaponLook look;
+        final float[] v;
+        int life, used;
+        Fx(int kind, int id, WeaponLook look, int way, float[] v, int now) { this.kind = kind; this.id = id; this.look = look; this.way = way; this.v = v; born = now; }
+        Vec3 at(int i) { return new Vec3(v[i], v[i + 1], v[i + 2]); }
+    }
+
+    private static final Map<Integer, Track> tracks = new HashMap<>();
+    private static final List<Fx> list = new ArrayList<>();
+    private static Map<String, List<Window>> windows;
+    private static int now;
+
+    private WeaponMarks() {}
+
+    /** Quantos números cada tipo pede, na ordem de {@link WeaponFx}. */
+    private static final int[] SIZE = {5, 7, 8, 6, 4, 7, 7, 10, 5, 2, 9, 6, 7, 8, 6, 4, 6, 6, 2, 4, 6, 3, 5, 6, 3, 8, 7, 3, 0};
+
+    /** Mensagem "arma" do servidor. */
+    public static void receive(CompoundTag t) {
+        int kind = t.getInt("k"), id = t.getInt("i"), a = t.getInt("a");
+        int[] raw = t.getIntArray("v");
+        if (kind == WeaponFx.END) { list.removeIf(f -> f.id == id); return; }
+        if (kind < 0 || kind > WeaponFx.END || raw.length < SIZE[kind]) return;
+        float[] v = new float[raw.length];
+        for (int i = 0; i < v.length; i++) v[i] = Float.intBitsToFloat(raw[i]);
+        Arms.Profile arm = a < 0 || a >= Arms.ALL.size() ? null : Arms.ALL.get(a);
+        if (kind == WeaponFx.SWING) {
+            Track k = tracks.computeIfAbsent((int) v[0], x -> new Track());
+            k.act = (int) v[1];
+            k.way = (int) v[2];
+            k.extra = (int) v[3];
+            k.aethr = (int) v[4];
+            k.until = now + 40;
+            return;
+        }
+        if (kind == WeaponFx.BLOCK) for (Fx f : list) if (f.id == id && f.kind == WeaponFx.DOME) { f.used++; break; }
+        if (id < 0) list.removeIf(f -> f.id == id && f.kind == kind); // um por dono: o novo substitui
+        if (list.size() >= LIMIT) list.remove(0);
+        Fx f = new Fx(kind, id, WeaponLook.of(arm), t.getInt("w"), v, now);
+        f.life = WeaponShapes.life(f);
+        if (f.life > 0) list.add(f);
+    }
+
+    /** Alguma coisa do servidor sobre este jogador ainda vale (a HUD lê a fase do Aethr por aqui). */
+    static boolean has(int kind, int id) { for (Fx f : list) if (f.kind == kind && f.id == id) return true; return false; }
+
+    private static List<Window> windows(String clip) {
+        if (windows == null) {
+            windows = new HashMap<>();
+            var r = Minecraft.getInstance().getResourceManager().getResource(OhmMod.id("trilhas.json"));
+            if (r.isPresent()) try (var in = r.get().openAsReader()) {
+                for (Map.Entry<String, JsonElement> e : JsonParser.parseReader(in).getAsJsonObject().entrySet()) {
+                    List<Window> l = new ArrayList<>();
+                    for (JsonElement w : e.getValue().getAsJsonArray()) {
+                        JsonArray j = w.getAsJsonArray();
+                        String hands = j.get(2).getAsString();
+                        for (int i = 0; i < hands.length(); i++) l.add(new Window(j.get(0).getAsFloat(), j.get(1).getAsFloat(), hands.charAt(i) == 'L'));
+                    }
+                    windows.put(e.getKey(), l);
+                }
+            } catch (Exception e) { OhmMod.LOGGER.warn("[OHM] trilhas.json ilegível: {}", e.toString()); }
+        }
+        return windows.getOrDefault(clip, List.of());
+    }
+
+    @SubscribeEvent
+    public static void tick(ClientTickEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) { list.clear(); tracks.clear(); return; }
+        if (mc.isPaused()) return;
+        now++;
+        list.removeIf(f -> now - f.born > f.life);
+        Vec3 eye = mc.gameRenderer.getMainCamera().getPosition();
+        for (AbstractClientPlayer p : mc.level.players()) {
+            double far = p.position().distanceTo(eye);
+            if (far > FAR || p.isSpectator() || !p.isAlive()) continue;
+            Arms.Profile arm = Arms.of(p.getMainHandItem());
+            if (arm == null) continue;
+            EpicFightPose.Playing g = EpicFightPose.playing(p);
+            if (g != null) sample(p, arm, g, far);
+        }
+        tracks.values().removeIf(k -> {
+            float edge = now - (k.look == null ? 0 : k.look.life() * 1.6f);
+            k.right.removeIf(s -> s.at < edge);
+            k.left.removeIf(s -> s.at < edge);
+            return now > k.until && k.right.isEmpty() && k.left.isEmpty();
+        });
+    }
+
+    private static void sample(AbstractClientPlayer p, Arms.Profile arm, EpicFightPose.Playing g, double far) {
+        List<Window> ws = windows(g.clip());
+        if (ws.isEmpty()) return;
+        Track k = tracks.computeIfAbsent(p.getId(), x -> new Track());
+        if (!g.clip().equals(k.clip) || g.to() < k.seen) k.cut += 8; // golpe novo: a fita dele não se liga à do anterior
+        k.clip = g.clip();
+        k.seen = g.to();
+        k.look = WeaponLook.of(arm);
+        k.plain = far > NEAR;
+        if (now > k.until) { k.act = k.extra = k.aethr = k.way = 0; }
+        if (g.to() - g.from() > 0.5f || g.to() == g.from()) return;
+        for (int w = 0; w < ws.size(); w++) {
+            Window win = ws.get(w);
+            if (g.to() < win.a || g.from() > win.b) continue;
+            int n = k.plain ? STEPS / 2 : STEPS;
+            for (int i = 1; i <= n; i++) {
+                float pt = i / (float) n, e = Mth.lerp(pt, g.from(), g.to());
+                if (e < win.a || e > win.b) continue;
+                Vec3[] b = EpicFightPose.blade(p, win.left, pt, k.look.root(), k.look.tip());
+                if (b == null) return;
+                (win.left ? k.left : k.right).add(new Sample(b[0], b[1], now + pt - 1, (e - win.a) / Math.max(0.01f, win.b - win.a), k.cut + w));
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void left(ClientPlayerNetworkEvent.LoggingOut event) { list.clear(); tracks.clear(); windows = null; }
+
+    @SubscribeEvent
+    public static void render(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || list.isEmpty() && tracks.isEmpty()) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        float pt = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        Vec3 cam = event.getCamera().getPosition();
+        PoseStack pose = event.getPoseStack();
+        pose.pushPose();
+        pose.translate(-cam.x, -cam.y, -cam.z);
+        MultiBufferSource.BufferSource buf = mc.renderBuffers().bufferSource();
+        RenderType type = RenderType.debugQuads();
+        Telegraph.Pen pen = new Telegraph.Pen(buf.getBuffer(type), pose.last().pose(), cam);
+        float t = now + pt - 1;
+        for (Track k : tracks.values()) if (k.look != null) {
+            ribbon(pen, k, k.right, t, false);
+            ribbon(pen, k, k.left, t, true);
+        }
+        for (Fx f : list) WeaponShapes.draw(pen, f, now - f.born + pt, pt);
+        buf.endBatch(type);
+        pose.popPose();
+    }
+
+    // ------------------------------------------------------------------ fita
+    private static Vec3 on(Sample s, double f) { return s.root.lerp(s.tip, f); }
+
+    /** Faixa entre duas frações da arma, de um ponto do caminho ao outro. */
+    private static void strip(Telegraph.Pen pen, Sample a, Sample b, double lo, double hi, int rgb, float alpha) { pen.quad(on(a, lo), on(a, hi), on(b, hi), on(b, lo), rgb, alpha); }
+
+    /**
+     * O véu nasce na lâmina inteira e recolhe para o fio enquanto some. O que distingue as armas é o que fica no fio
+     * ({@link WeaponLook.Kind}). G abre a fita e dura mais; F usa só a ponta e some antes. Ramo 1 ganha uma segunda borda por
+     * fora (o golpe vai além); ramo 2, uma linha firme por dentro (o golpe segura).
+     */
+    private static void ribbon(Telegraph.Pen pen, Track k, List<Sample> path, float t, boolean left) {
+        if (path.size() < 2) return;
+        WeaponLook l = k.look;
+        boolean art = k.act == 1 || k.act == 3, aid = k.act == 2, heavy = k.aethr == 3;
+        float life = l.life() * (art ? 1.5f : aid ? 0.75f : heavy ? 1.35f : 1);
+        for (int i = 1; i < path.size(); i++) {
+            Sample a = path.get(i - 1), b = path.get(i);
+            if (a.win != b.win || b.at - a.at > 1.2f) continue;
+            float age = t - b.at;
+            if (age < -0.25f || age > life) continue;
+            float fade = SpellMarks.out(Math.max(0, age), life), old = Mth.clamp(age / life, 0, 1), dim = l.raw() ? 0.6f : 1;
+            double lo = (aid ? 0.6 : 0.05) + 0.55 * old * (aid ? 0.5 : 1);
+            strip(pen, a, b, lo, 0.96, l.dust(), fade * 0.20f * dim * (art ? 1.3f : 1));
+            strip(pen, a, b, lo + (0.96 - lo) * 0.55, 0.96, l.core(), fade * 0.34f * dim);
+            motif(pen, k, a, b, i, age, fade * dim, old, left);
+            if (k.plain) continue;
+            if (k.way == 1) strip(pen, a, b, 1.07, 1.10, l.edge(), fade * 0.55f * dim * a.k);
+            if (k.way == 2) strip(pen, a, b, 0.34, 0.38, l.edge(), fade * 0.65f * dim);
+            // Aethr: um vértice de marfim no meio do caminho
+            if (k.aethr > 0 && a.k < 0.5f && b.k >= 0.5f) WeaponShapes.diamond(pen, on(b, 0.9), 0.13 + 0.05 * old, t * 0.12, SpellMarks.out(Math.max(0, age), life));
+        }
+    }
+
+    private static void motif(Telegraph.Pen pen, Track k, Sample a, Sample b, int i, float age, float al, float old, boolean left) {
+        WeaponLook l = k.look;
+        Vec3 way = b.tip.subtract(a.tip);
+        switch (l.kind()) {
+            case FIO -> { // o fio fino, e três trechos da inscrição que as cargas preenchem
+                strip(pen, a, b, 0.955, 1.0, l.edge(), al);
+                int part = Math.min(2, (int) (a.k * 3));
+                strip(pen, a, b, 0.80, 0.845, part < k.extra ? l.edge() : l.dust(), al * (part < k.extra ? 0.95f : 0.35f));
+            }
+            case FIBRA -> { // fibras da madeira, cada uma com as próprias falhas
+                for (int f = 0; f < 4; f++) if ((i + f * 3) % 5 != 0) strip(pen, a, b, 0.42 + f * 0.17, 0.445 + f * 0.17, f == 3 ? l.edge() : l.core(), al * 0.9f);
+            }
+            case HASTE -> { // a fita atrasa e se torce em volta da haste
+                Vec3 d = way.lengthSqr() < 1e-8 ? b.tip.subtract(b.root).normalize() : way.normalize(), s = SpellMarks.side(d), u = s.cross(d);
+                for (int f = 0; f < 2; f++) {
+                    double p0 = a.k * 11 + f * Math.PI, p1 = b.k * 11 + f * Math.PI, r = 0.05 + 0.16 * old;
+                    pen.tube(a.tip.add(s.scale(Math.cos(p0) * r)).add(u.scale(Math.sin(p0) * r)), b.tip.add(s.scale(Math.cos(p1) * r)).add(u.scale(Math.sin(p1) * r)), 0.022, 0.022, f == 0 ? l.edge() : l.core(), al, 0);
+                }
+                if (a.k < 0.72f && b.k >= 0.72f) WeaponShapes.halo(pen, b.tip, s, u, 0.10 + 0.24 * old, 0.025, l.edge(), al, 14); // colar: só no terço útil
+            }
+            case PAR -> strip(pen, a, b, 0.86, 1.0, left ? l.dust() : l.edge(), al); // cada mão a sua cor
+            case PEDRA -> { // pó pesado, sem fio: três veios e o badalo atrasado
+                for (int f = 0; f < 3; f++) strip(pen, a, b, 0.62 + f * 0.13, 0.68 + f * 0.13, f == 1 ? l.edge() : l.dust(), al * 0.6f);
+                if (!k.plain && i % 5 == 0) WeaponShapes.chip(pen, on(b, 0.9), 0.05, i, age, l.dust(), al);
+                if (a.k < 0.6f && b.k >= 0.6f) {
+                    Vec3 c = on(b, 0.82).add(way.scale(-1.5 * Math.cos(age * 0.9))).add(0, -0.12, 0);
+                    pen.tube(on(b, 0.82), c, 0.012, 0.012, l.edge(), al, 0);
+                    WeaponShapes.diamond(pen, c, 0.07, age, al);
+                }
+            }
+            case VIDRO -> { // facetas que se alinham: placas alternadas e uma aresta a cada três
+                strip(pen, a, b, 0.55, 0.96, i % 2 == 0 ? l.edge() : l.dust(), al * (i % 2 == 0 ? 0.42f : 0.22f));
+                strip(pen, a, b, 0.965, 1.0, l.edge(), al);
+                if (i % 3 == 0) pen.tube(on(b, 0.5), b.tip, 0.008, 0.02, l.edge(), al * 0.8f, 0);
+            }
+            case HORIZONTE -> { // dois fios, e o começo do arco marcado
+                strip(pen, a, b, 0.95, 1.0, l.edge(), al);
+                strip(pen, a, b, 0.84, 0.86, l.core(), al * 0.8f);
+                if (a.k < 0.14f && b.k >= 0.14f || i == 1) pen.tube(on(b, 0.45), on(b, 1.08), 0.01, 0.035, l.edge(), al, 0);
+            }
+            case VIGIA -> { // dois traços paralelos, limpos
+                strip(pen, a, b, 0.96, 1.0, l.edge(), al);
+                strip(pen, a, b, 0.70, 0.73, l.dust(), al * 0.9f);
+                if (i % 4 == 0) strip(pen, a, b, 0.73, 0.96, l.core(), al * 0.35f);
+            }
+            case LAJE -> { // borda larga e lascas que caem
+                strip(pen, a, b, 0.88, 1.0, l.core(), al * 0.8f);
+                if (!k.plain && i % 3 == 0) for (int c = 0; c < 2; c++) WeaponShapes.chip(pen, on(b, 0.7 + 0.3 * SpellMarks.rnd(i, c)).add(way.scale(age * 0.25)), 0.06, i * 3 + c, age, c == 0 ? l.edge() : l.dust(), al);
+            }
+            case COBRE -> { // borda de cobre e o anel livre, que gira atrás do corte
+                strip(pen, a, b, 0.90, 1.0, l.edge(), al * 0.95f);
+                strip(pen, a, b, 0.78, 0.90, l.dust(), al * 0.5f);
+                if (b.k >= 0.95f && a.k < 0.95f || b.k >= 0.45f && a.k < 0.45f) {
+                    Vec3 d = way.lengthSqr() < 1e-8 ? new Vec3(1, 0, 0) : way.normalize(), s = SpellMarks.side(d);
+                    double r = age * 0.8;
+                    WeaponShapes.halo(pen, on(b, 0.55), d.scale(Math.cos(r)).add(s.scale(Math.sin(r))), new Vec3(0, 1, 0), 0.13, 0.022, l.edge(), al, 12);
+                }
+            }
+            case REBITE -> { // o punho deixa pontos quentes, um a um
+                pen.tube(a.tip, b.tip, 0.05 * (1 - old), 0.07 * (1 - old), l.core(), al * 0.8f, 0);
+                if (i % 3 == 0) WeaponShapes.diamond(pen, b.tip.add(0, 0.08, 0), 0.05, i, al);
+            }
+            case CRISTAL -> { // o ar em facetas, sem lâmina: quem fere é o feitiço
+                strip(pen, a, b, 0.94, 1.0, l.edge(), al * 0.8f);
+                if (i % 2 == 0) pen.tube(on(b, 0.7), b.tip.add(way.scale(0.6)), 0.006, 0.02, l.dust(), al * 0.8f, 0);
+            }
+            case PAPEL -> strip(pen, a, b, 0.5 + 0.1 * (i % 2), 0.62 + 0.1 * (i % 2), l.dust(), al * 0.7f); // tinta que falha
+            case LATAO -> { if (i % 2 == 0) strip(pen, a, b, 0.35, 1.0, l.edge(), al * 0.55f); } // veneziana
+            case ARCO -> strip(pen, a, b, 0.9, 1.0, l.edge(), al * 0.6f);
+        }
+    }
+}

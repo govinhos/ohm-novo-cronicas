@@ -52,7 +52,8 @@ public final class QuickSwap {
     /** Sair do mundo esquece as janelas: a contagem do jogador recomeça e uma abertura antiga reapareceria. */
     @SubscribeEvent
     public static void left(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {
-        openTicks = waitTicks = renewTicks = 0;
+        openTicks = waitTicks = renewTicks = rivetTicks = 0;
+        deniedAt = jumpAt = -100;
         closedAt = -100;
     }
 
@@ -65,6 +66,31 @@ public final class QuickSwap {
         renewFrom = mc.player == null ? 0 : mc.player.tickCount;
     }
 
+    private static float deniedAt = -100, jumpAt = -100, jumped, rivetFrom, rivetTicks;
+
+    /** O servidor recusou a troca, ou a Mão firme adiantou a espera. O tempo certo vem junto. */
+    public static void answered(boolean denied, int left) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+        float before = renewLeft(0) * 20;
+        renewing(left);
+        if (denied) {
+            deniedAt = mc.player.tickCount;
+            mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.CHAIN_HIT, 0.7f, 0.4f));
+        } else { jumped = Math.max(0, before - left); jumpAt = mc.player.tickCount; }
+    }
+
+    private static float since(float at, float pt) { Minecraft mc = Minecraft.getInstance(); return mc.player == null ? 1000 : mc.player.tickCount + pt - at; }
+    /** Clarão da recusa (1 → 0). */
+    public static float denied(float pt) { float a = since(deniedAt, pt); return a < 0 || a > 8 ? 0 : 1 - a / 8; }
+    /** Pedaço do arco que a Mão firme acabou de tirar (parte da espera) e o brilho dele. */
+    public static float jumpPart() { return jumped / Loadout.RENEW; }
+    public static float jump(float pt) { float a = since(jumpAt, pt); return a < 0 || a > 14 ? 0 : 1 - a / 14; }
+
+    /** O rebite armou o próximo golpe (ticks) ou já foi gasto (0). */
+    public static void riveted(int ticks) { Minecraft mc = Minecraft.getInstance(); rivetTicks = mc.player == null ? 0 : ticks; rivetFrom = mc.player == null ? 0 : mc.player.tickCount; }
+    public static float rivet(float pt) { float a = since(rivetFrom, pt); return rivetTicks <= 0 || a < 0 || a >= rivetTicks ? 0 : 1 - a / rivetTicks; }
+
     /** Segundos até a troca encher o vigor de novo (0: pronta) e a parte que falta (1 → 0). */
     public static float renewLeft(float pt) {
         Minecraft mc = Minecraft.getInstance();
@@ -72,7 +98,7 @@ public final class QuickSwap {
         float age = mc.player.tickCount + pt - renewFrom;
         return age < 0 || age >= renewTicks ? 0 : (renewTicks - age) / 20f;
     }
-    public static float renewPart(float pt) { return renewTicks <= 0 ? 0 : renewLeft(pt) * 20 / renewTicks; }
+    public static float renewPart(float pt) { return Math.min(1, renewLeft(pt) * 20 / Loadout.RENEW); }
 
     public static void waiting(int ticks) {
         Minecraft mc = Minecraft.getInstance();

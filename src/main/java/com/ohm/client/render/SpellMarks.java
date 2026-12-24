@@ -122,16 +122,16 @@ public final class SpellMarks {
         }
     }
 
-    private static float in(float age, float ticks) { return Mth.clamp(age / ticks, 0, 1); }
+    static float in(float age, float ticks) { return Mth.clamp(age / ticks, 0, 1); }
     /** 1 no começo, 0 no fim, caindo rápido. */
-    private static float out(float age, float life) { float k = 1 - Mth.clamp(age / life, 0, 1); return k * k; }
+    static float out(float age, float life) { float k = 1 - Mth.clamp(age / life, 0, 1); return k * k; }
     /** Número fixo entre 0 e 1 para a peça {@code i} deste desenho. */
-    private static double rnd(int id, int i) { double s = Math.sin(id * 12.9898 + i * 78.233) * 43758.5453; return s - Math.floor(s); }
-    private static Vec3 side(Vec3 d) { Vec3 s = new Vec3(-d.z, 0, d.x); return s.lengthSqr() < 1e-6 ? new Vec3(1, 0, 0) : s.normalize(); }
+    static double rnd(int id, int i) { double s = Math.sin(id * 12.9898 + i * 78.233) * 43758.5453; return s - Math.floor(s); }
+    static Vec3 side(Vec3 d) { Vec3 s = new Vec3(-d.z, 0, d.x); return s.lengthSqr() < 1e-6 ? new Vec3(1, 0, 0) : s.normalize(); }
 
     // ------------------------------------------------------------------ vidro
     /** Cristal de seis lados com duas pontas, inclinado e girando. Cada face tem o próprio tom, e as arestas acendem. */
-    private static void crystal(Telegraph.Pen pen, Vec3 c, double size, double turn, float alpha, float glow) {
+    static void crystal(Telegraph.Pen pen, Vec3 c, double size, double turn, float alpha, float glow) {
         Vec3 axis = new Vec3(0.22, 1, 0.12).normalize(), u = side(axis), w = axis.cross(u).normalize();
         Vec3 top = c.add(axis.scale(size)), low = c.subtract(axis.scale(size * 0.86));
         Vec3[] a = new Vec3[7], b = new Vec3[7];
@@ -156,7 +156,7 @@ public final class SpellMarks {
     }
 
     /** Luz contínua: halo, corpo e núcleo. */
-    private static void light(Telegraph.Pen pen, Vec3 a, Vec3 b, double w, int rgb, float alpha) {
+    static void light(Telegraph.Pen pen, Vec3 a, Vec3 b, double w, int rgb, float alpha) {
         pen.tube(a, b, w * 2.6, w * 2.6, DEEP, alpha * 0.22f, 0);
         pen.tube(a, b, w, w, rgb, alpha * 0.75f, 0.02);
         pen.tube(a, b, w * 0.36, w * 0.36, WHITE, alpha, 0.04);
@@ -177,7 +177,7 @@ public final class SpellMarks {
         }
     }
 
-    private static void dashes(Telegraph.Pen pen, Vec3 a, Vec3 b, float age, float alpha) {
+    static void dashes(Telegraph.Pen pen, Vec3 a, Vec3 b, float age, float alpha) {
         double len = a.distanceTo(b), gap = 0.7, from = (age * 0.09) % gap;
         if (len < 0.2) return;
         for (double t = from; t < len; t += gap)
@@ -235,7 +235,7 @@ public final class SpellMarks {
     }
 
     /** Estrela de seis pontas finas, curta. */
-    private static void star(Telegraph.Pen pen, Vec3 c, double size, float age, int id, float life) {
+    static void star(Telegraph.Pen pen, Vec3 c, double size, float age, int id, float life) {
         float a = out(age, life);
         if (a <= 0.01f) return;
         for (int i = 0; i < 6; i++) {
@@ -267,7 +267,7 @@ public final class SpellMarks {
     }
 
     /** Lascas que voam e caem. */
-    private static void shards(Telegraph.Pen pen, Vec3 c, double size, float age, float life, int id, int n) {
+    static void shards(Telegraph.Pen pen, Vec3 c, double size, float age, float life, int id, int n) {
         float a = Mth.clamp((1 - age / life) * 1.8f, 0, 1);
         if (age < 0 || a <= 0.01f) return;
         for (int i = 0; i < n; i++) {
@@ -281,7 +281,7 @@ public final class SpellMarks {
 
     // ------------------------------------------------------------------ papel
     /** Folha com margem e letras, curvada em quatro tiras. {@code u} e {@code v} são meia largura e meia altura. */
-    private static void sheet(Telegraph.Pen pen, Vec3 c, Vec3 u, Vec3 v, double bend, float alpha) {
+    static void sheet(Telegraph.Pen pen, Vec3 c, Vec3 u, Vec3 v, double bend, float alpha) {
         Vec3 n = u.cross(v).normalize();
         final int k = 4;
         for (int i = 0; i < k; i++) {
@@ -344,7 +344,7 @@ public final class SpellMarks {
     }
 
     /** Retalhos que balançam ao cair. */
-    private static void scraps(Telegraph.Pen pen, Vec3 c, double size, float age, float life, int id, int n) {
+    static void scraps(Telegraph.Pen pen, Vec3 c, double size, float age, float life, int id, int n) {
         float a = Mth.clamp((1 - age / life) * 1.6f, 0, 1);
         if (a <= 0.01f) return;
         for (int i = 0; i < n; i++) {
@@ -357,7 +357,7 @@ public final class SpellMarks {
     }
 
     /** Aro rente ao chão até a parte {@code part} da volta. */
-    private static void ring(Telegraph.Pen pen, Vec3 c, double r, double w, double part, int rgb, float alpha) {
+    static void ring(Telegraph.Pen pen, Vec3 c, double r, double w, double part, int rgb, float alpha) {
         final int n = 40;
         for (int i = 0; i < n * part; i++) {
             double a = Math.PI * 2 * i / n, b = Math.PI * 2 * Math.min(n * part, i + 1) / n;
@@ -403,7 +403,7 @@ public final class SpellMarks {
         if (ready > 0.01f) ring(pen, c.add(0, 0.03, 0), r * (1 + 0.12 * (1 - ready)), 0.10 * ready, 1, WHITE, ready); // armou
     }
 
-    private static void disc(Telegraph.Pen pen, Vec3 c, double r, int rgb, float alpha) {
+    static void disc(Telegraph.Pen pen, Vec3 c, double r, int rgb, float alpha) {
         for (int i = 0; i < 20; i += 1) {
             double a = Math.PI * i / 10, b = Math.PI * (i + 1) / 10;
             pen.quad(c, c.add(Math.cos(a) * r, 0, Math.sin(a) * r), c.add(Math.cos(b) * r, 0, Math.sin(b) * r), c, rgb, alpha);
@@ -447,7 +447,7 @@ public final class SpellMarks {
         }
     }
 
-    private static int mix(int a, int b, float k) {
+    static int mix(int a, int b, float k) {
         int r = Math.round(Mth.lerp(k, a >> 16 & 255, b >> 16 & 255)), g = Math.round(Mth.lerp(k, a >> 8 & 255, b >> 8 & 255)), l = Math.round(Mth.lerp(k, a & 255, b & 255));
         return r << 16 | g << 8 | l;
     }

@@ -136,6 +136,7 @@ public final class Technique {
         // 0.7.1 (doc 016 P1·4): corpo inteiro pelo Epic Fight (quadril, ombros, passo, punho e lâmina). A golpe
         // ascendente da espada do EF é a base; o impacto do OHM continua no 6º tick, sincronizado com som e trilha.
         boolean body = com.ohm.compat.EpicFightServer.playAnimation(sp, 0.0f, "ohm:biped/skill/espada_viagem_g", "SWEEPING_EDGE", "SWORD_DASH", "SWORD_AUTO3");
+        WeaponFx.swing(sp, Arms.of(sp.getMainHandItem()), amp ? 3 : 1, had);
         pending.put(sp.getUUID(), new Cut(now, amp, had, amp ? Energy.CHANNEL : 0, sp.level().dimension(), body));
         // corda tensionada
         sp.level().playSound(null, sp.blockPosition(), OhmSounds.RESONANCE_CHARGE.get(), SoundSource.PLAYERS, 0.9f, amp ? 0.55f : 0.7f);
@@ -174,18 +175,9 @@ public final class Technique {
                 Vec3 p = hand.add(flat.scale(-d * 0.6)).add(0, -d * 0.45, 0);
                 lvl.sendParticles(c.channeled() ? AETHR : RUNE, p.x, p.y, p.z, 1, 0.02, 0.02, 0.02, 0);
             }
-            if (t >= WINDUP - 2) {
-                // A trilha nasce com a lâmina: os dois ticks antes do impacto desenham a parte baixa do arco.
-                Vec3 eye = sp.getEyePosition();
-                double a0 = (t - (WINDUP - 2)) * 0.3, a1 = a0 + 0.3;
-                for (double a = a0; a <= a1; a += 0.06) {
-                    Vec3 q = arc(eye, flat, right, a, 1.4);
-                    lvl.sendParticles(AETHR, q.x, q.y, q.z, 1, 0.03, 0.03, 0.03, 0);
-                }
-            }
-            return;
+            return; // 0.10.4: a trilha nasce da lâmina no cliente (WeaponMarks)
         }
-        if (t == WINDUP) strike(sp, lvl, flat, right, c.channeled());
+        if (t == WINDUP) strike(sp, lvl, c.channeled());
         else if (t > WINDUP && t <= WINDUP + 8) {
             // pós-imagem do arco se desfazendo em pó mineral
             Vec3 eye = sp.getEyePosition();
@@ -203,7 +195,7 @@ public final class Technique {
         return eye.add(flat.scale(dist)).add(right.scale(Math.cos(ang) * 1.3)).add(0, -0.9 + 1.4 * a, 0);
     }
 
-    private static void strike(ServerPlayer sp, ServerLevel lvl, Vec3 flatH, Vec3 right, boolean amp) {
+    private static void strike(ServerPlayer sp, ServerLevel lvl, boolean amp) {
         Vec3 eye = sp.getEyePosition();
         Vec3 look = sp.getLookAngle();
         Vec3 flat = new Vec3(look.x, Math.max(-0.35, Math.min(0.35, look.y)), look.z).normalize();
@@ -213,15 +205,8 @@ public final class Technique {
         // estalo do contato + cauda breve
         lvl.playSound(null, sp.blockPosition(), OhmSounds.RESONANCE_CUT.get(), SoundSource.PLAYERS, 1.2f, amp ? 0.85f : 1.0f);
         lvl.playSound(null, sp.blockPosition(), net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.6f, 1.3f);
-        // arco violeta ascendente junto do corpo, depois a lâmina de vibração percorre o alcance
-        for (int i = 8; i <= 14; i++) { // metade alta do arco junto com o impacto (a baixa veio nos ticks anteriores)
-            Vec3 p = arc(eye, flatH, right, i / 14.0, 1.4);
-            lvl.sendParticles(AETHR, p.x, p.y, p.z, 2, 0.04, 0.04, 0.04, 0);
-        }
-        for (double s = 1.2; s <= len; s += 0.35) {
-            Vec3 p = eye.add(flat.scale(s)).add(0, -0.35, 0);
-            lvl.sendParticles(AETHR, p.x, p.y, p.z, amp ? 4 : 2, 0.25, 0.25, 0.25, 0);
-        }
+        if (amp) lvl.playSound(null, sp.blockPosition(), OhmSounds.HAMMER_ECHO.get(), SoundSource.PLAYERS, 0.5f, 1.6f); // cauda grave da forma com Energia
+        WeaponFx.send(lvl, eye, WeaponFx.CUT, Arms.of(sp.getMainHandItem()), com.ohm.progress.Arts.shape(sp, com.ohm.progress.Family.ESPADA), eye, flat, len, amp ? 1 : 0);
         AABB sweep = new AABB(eye, eye.add(flat.scale(len))).inflate(1.1);
         for (LivingEntity e : lvl.getEntitiesOfClass(LivingEntity.class, sweep, e -> e != sp && e.isAlive() && !(e instanceof Survivor))) {
             Vec3 c = e.getBoundingBox().getCenter();

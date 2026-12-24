@@ -1,5 +1,5 @@
 {
-  "type": "ohm:horizonte_partido",
+  "type": "ohm:lamina_treino",
   "attributes": {
     "common": {
       "armor_negation": 0.0,

@@ -1,5 +1,5 @@
 {
-  "type": "ohm:decima_batida",
+  "type": "ohm:martelo_pratica",
   "attributes": {
     "common": {
       "armor_negation": 0.0,

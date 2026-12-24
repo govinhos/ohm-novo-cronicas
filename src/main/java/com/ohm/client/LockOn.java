@@ -53,7 +53,7 @@ public final class LockOn {
 
     /** Quem pode ser fixado: inimigos e os bonecos de treino. Morador, companheiro, manso e montaria nunca. */
     public static boolean hostile(Entity e) {
-        if (!(e instanceof Mob m) || !m.isAlive() || m.isInvisible() || e instanceof Survivor || e instanceof Morador || e instanceof Manso || e instanceof Bruma
+        if (!(e instanceof Mob m) || !m.isAlive() || m.isDeadOrDying() || m.isInvisible() || m.isInvulnerable() || e instanceof Cue.Source s && !s.targetable() || e instanceof Survivor || e instanceof Morador || e instanceof Manso || e instanceof Bruma
                 || e instanceof TamableAnimal t && t.isTame()) return false;
         return e instanceof Enemy || e instanceof Poised || e instanceof Cue.Source || e instanceof Boneco || m.isAggressive();
     }

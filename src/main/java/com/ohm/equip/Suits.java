@@ -176,7 +176,6 @@ public final class Suits {
         State s = st(sp);
         if (r == Strikes.Result.BLOCKED || r == Strikes.Result.PARRIED) s.acted = now(sp);
         if (r == Strikes.Result.PARRIED) {
-            Fittings.parried(sp);
             if (perk(sp, "sineiro_bellmoor")) { // a mesma janela de apoio, dita também por um sino curto
                 sp.connection.send(new ClientboundSoundPacket(Holder.direct(SoundEvents.BELL_BLOCK), SoundSource.PLAYERS, sp.getX(), sp.getY(), sp.getZ(), 0.7f, 1.7f, 0));
                 if (foe != null) sp.serverLevel().sendParticles(sp, ParticleTypes.ENCHANT, false, foe.getX(), foe.getY() + foe.getBbHeight() + 0.4, foe.getZ(), 18, 0.4, 0.2, 0.4, 0.3);

@@ -1,0 +1,45 @@
+{
+  "category": "greatsword",
+  "collider": {
+    "number": 3,
+    "size": [
+      0.5,
+      0.6,
+      0.96
+    ],
+    "center": [
+      0.0,
+      0.0,
+      -0.96
+    ]
+  },
+  "combos": {
+    "two_hand": [
+      "ohm:biped/combat/decima_batida_1",
+      "ohm:biped/combat/decima_batida_2",
+      "ohm:biped/combat/decima_batida_corrida",
+      "ohm:biped/combat/decima_batida_ar"
+    ]
+  },
+  "innate_skills": {
+    "two_hand": "epicfight:steel_whirlwind"
+  },
+  "livingmotion_modifier": {
+    "two_hand": {
+      "idle": "epicfight:biped/living/hold_greatsword",
+      "kneel": "epicfight:biped/living/hold_greatsword",
+      "sneak": "epicfight:biped/living/hold_greatsword",
+      "swim": "epicfight:biped/living/hold_greatsword",
+      "walk": "epicfight:biped/living/walk_greatsword",
+      "chase": "epicfight:biped/living/walk_greatsword",
+      "run": "epicfight:biped/living/run_greatsword",
+      "block": "epicfight:biped/skill/guard_greatsword"
+    }
+  },
+  "styles": {
+    "default": "two_hand",
+    "cases": []
+  },
+  "swing_sound": "ohm:golpe_martelo_pratica",
+  "hit_sound": "ohm:impacto_martelo_pratica"
+}

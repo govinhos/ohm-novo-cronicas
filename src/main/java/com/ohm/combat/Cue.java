@@ -42,6 +42,8 @@ public record Cue(int id, Kind kind, float age, float contact, boolean locked, f
         double[] back();
         /** Alturas em que a faixa procura obstáculo; um corpo baixo mede mais perto do chão. */
         default double[] heights() { return HEIGHTS; }
+        /** Falso enquanto nenhum golpe pode atingi-la (surgindo, em transição, fugindo). Postura protegida não conta. */
+        default boolean targetable() { return true; }
     }
 
     public static Vec3 dir(float yaw) {

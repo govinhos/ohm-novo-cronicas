@@ -38,7 +38,8 @@ public final class SpellFx {
     /** Quem mira tem um número só: a prévia nova substitui a anterior. */
     static int preview(net.minecraft.world.entity.Entity who) { return -1 - who.getId(); }
 
-    static void send(ServerLevel lvl, Vec3 at, int kind, int id, Object... data) {
+    /** Vec3 e números viram a lista de inteiros que viaja. */
+    static int[] bits(Object... data) {
         int n = 0;
         for (Object o : data) n += o instanceof Vec3 ? 3 : 1;
         int[] v = new int[n];
@@ -50,10 +51,14 @@ public final class SpellFx {
                 v[i++] = Float.floatToRawIntBits((float) p.z);
             } else v[i++] = Float.floatToRawIntBits(((Number) o).floatValue());
         }
+        return v;
+    }
+
+    static void send(ServerLevel lvl, Vec3 at, int kind, int id, Object... data) {
         CompoundTag t = new CompoundTag();
         t.putInt("k", kind);
         t.putInt("i", id);
-        t.putIntArray("v", v);
+        t.putIntArray("v", bits(data));
         PacketDistributor.sendToPlayersNear(lvl, null, at.x, at.y, at.z, RANGE, new Payloads.State("feitico", t));
     }
 }

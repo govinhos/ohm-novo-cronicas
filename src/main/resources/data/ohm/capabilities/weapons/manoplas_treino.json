@@ -1,5 +1,5 @@
 {
-  "type": "ohm:punhos_fundidor",
+  "type": "ohm:manoplas_treino",
   "attributes": {
     "common": {
       "armor_negation": 0.0,

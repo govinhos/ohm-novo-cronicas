@@ -104,7 +104,7 @@ public final class Spells {
     /** Ticks até o efeito e até o corpo ficar livre, contados do gesto que conjura (ligação + contato no gerador). */
     private static final int PRISM_HIT = 4, PRISM_FREE = 9, SEAL_HIT = 4, SEAL_FREE = 11, SHELTER_HIT = 10, SHELTER_FREE = 15;
 
-    private static final DustParticleOptions IVORY = dust(0xF5ECD8, 0.9f), INK = dust(0x8E6CD8, 1f), BRASS = dust(0xE6D3A0, 1.1f);
+    private static final DustParticleOptions BRASS = dust(0xE6D3A0, 1.1f);
     private static final ResourceLocation STEP = OhmMod.id("feitico_passo"), AIMING = OhmMod.id("feitico_mira");
 
     private static DustParticleOptions dust(int c, float size) {
@@ -255,7 +255,7 @@ public final class Spells {
     private static void toll(ServerPlayer sp, Swing s) {
         ServerLevel lvl = sp.serverLevel();
         Vec3 h = flat(dir(sp)).lengthSqr() < 1e-4 ? heading(sp) : flat(dir(sp)).normalize(), c = sp.position().add(0, 1.1, 0);
-        for (double r = 1.4; r <= BELL_REACH; r += 1.4) arc(lvl, BRASS, c, h, r, 0.9);
+        WeaponFx.send(lvl, c, WeaponFx.CONE, s.arm, Arts.way(sp, Family.FOCO), c, h, BELL_REACH, Math.acos(BELL_CONE)); // só o desenho mudou: o sino é o mesmo
         sound(lvl, c, SoundEvents.BELL_BLOCK, 0.7f, 1.4f + s.idx * 0.12f);
         for (LivingEntity e : near(sp, sp.position(), BELL_REACH + 1)) {
             Vec3 to = flat(e.position().subtract(sp.position()));
@@ -527,7 +527,9 @@ public final class Spells {
         final Set<UUID> used = new HashSet<>();
         /** Um só: protege mais e acaba no primeiro golpe que segurar. */
         final boolean single;
-        Shelter(ServerPlayer own, Vec3 at, double radius, int life, boolean single) { super(own, life); this.single = single; this.at = at; this.radius = radius; }
+        /** Número do desenho no cliente: cada proteção gasta apaga um arco dele. */
+        final int id;
+        Shelter(ServerPlayer own, Vec3 at, double radius, int life, boolean single, int id) { super(own, life); this.id = id; this.single = single; this.at = at; this.radius = radius; }
         @Override String kind() { return "abrigo"; }
         boolean covers(ServerPlayer p) { return p.level() == level && !used.contains(p.getUUID()) && flat(p.position().subtract(at)).length() <= radius && Math.abs(p.getY() - at.y) < 2.5; }
     }
@@ -539,10 +541,11 @@ public final class Spells {
         Vec3 at = sp.position().add(0, 0.06, 0);
         sound(sp.serverLevel(), at, SoundEvents.BELL_BLOCK, 1.2f, 0.7f);
         sound(sp.serverLevel(), at, SoundEvents.BELL_RESONATE, 0.7f, 1.2f);
-        marks.add(new Shelter(sp, at, shelterRadius(held) + (way == 1 ? 1.2 : 0), life, way == 2) {
+        double wide = shelterRadius(held) + (way == 1 ? 1.2 : 0);
+        int id = WeaponFx.send(sp.serverLevel(), at, WeaponFx.DOME, Arms.of(held), way, at, wide, life, way == 2 ? 1 : 0);
+        marks.add(new Shelter(sp, at, wide, life, way == 2, id) {
+            @Override void gone() { WeaponFx.end(level, at, id); }
             @Override boolean tick(ServerPlayer own, int age) {
-                if (age % 4 == 0) ring(level, at, radius, 1 - age / (double) life);
-                if (age % 20 == 0) circle(level, IVORY, at, 0.8, 1);
                 return true;
             }
         });
@@ -561,16 +564,18 @@ public final class Spells {
         if (src.is(Strikes.PIERCING) && plain.getOrDefault(sp.getUUID(), -1) != now(sp)) return;
         Ward w = wards.remove(sp.getUUID());
         float keep = SHELTER_KEEP;
+        int shown = SpellFx.next();
         if (w == null || w.until < now(sp) || w.level != sp.level()) {
             Shelter in = null;
             for (Mark m : marks) if (m instanceof Shelter s && s.covers(sp)) { in = s; break; }
             if (in == null) return;
             in.used.add(sp.getUUID());
+            shown = in.id;
             if (in.single) { keep = 0.5f; marks.remove(in); }
         }
         event.setNewDamage(event.getNewDamage() * keep);
         Vigor.restore(sp, SHELTER_VIGOR);
-        ring(sp.serverLevel(), sp.position().add(0, 1, 0), 0.8, 1);
+        WeaponFx.mark(sp.serverLevel(), sp.position(), WeaponFx.BLOCK, Arms.SINO, 0, shown, sp.position().add(0, 1, 0), 1);
         sound(sp.serverLevel(), sp.position(), SoundEvents.BELL_BLOCK, 0.8f, 1.7f);
     }
 
@@ -639,7 +644,7 @@ public final class Spells {
         }
         wards.put(to.getUUID(), new Ward(to));
         sound(to.serverLevel(), to.position(), SoundEvents.BELL_BLOCK, 1f, 1.1f);
-        if (to != sp) line(sp.serverLevel(), BRASS, sp.position().add(0, 1, 0), to.position().add(0, 1, 0), 0.4);
+        WeaponFx.send(sp.serverLevel(), to.position(), WeaponFx.LINK, Arms.SINO, 0, sp.position().add(0, 1, 0), to.position().add(0, 1, 0));
     }
 
     // ------------------------------------------------------------------ o que fica no mundo
@@ -817,9 +822,4 @@ public final class Spells {
 
     /** Aro de latão que se apaga por setor conforme o tempo acaba. */
     private static void ring(ServerLevel lvl, Vec3 c, double r, double left) { circle(lvl, BRASS, c, r, left); }
-
-    private static void arc(ServerLevel lvl, ParticleOptions p, Vec3 c, Vec3 d, double r, double half) {
-        double mid = Math.atan2(d.z, d.x);
-        for (double a = -half; a <= half; a += 0.3 / r) put(lvl, p, c.add(Math.cos(mid + a) * r, 0, Math.sin(mid + a) * r), 1, 0.02);
-    }
 }

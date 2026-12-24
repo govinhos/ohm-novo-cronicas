@@ -71,6 +71,7 @@ public final class Strikes {
      * @param perfectDodge ticks desde o início da esquiva que ainda contam como esquiva perfeita
      */
     public static Result resolve(ServerPlayer p, LivingEntity attacker, boolean blue, boolean red, int window, int perfectDodge) {
+        contacts.remove(p.getUUID()); // cada contato começa limpo: o resultado de um golpe nunca paga pelo outro
         Spells.resolved(p, !blue && !red); // o Abrigo só cobre a pancada comum
         if (!red && Gestures.guards(p, attacker, blue)) return Result.PARRIED; // 0.10.0: Luz de guarda
         if (!red && !blue && Support.deflects(p, attacker)) return Result.DODGED; // 0.10.1: o toque desvia, sem abrir outro apoio
@@ -92,7 +93,7 @@ public final class Strikes {
         int press = ef ? Vigor.sinceGuardPress(p) : p.getTicksUsingItem() - 5;
         if (blue) {
             if (press > window) return Result.HELD;
-            perfect.put(p.getUUID(), p.server.getTickCount());
+            contacts.put(p.getUUID(), new int[] {attacker.getId(), p.server.getTickCount(), press});
             return Result.PARRIED;
         }
         if (Vigor.spend(p, com.ohm.equip.Suits.guardCost(p))) return Result.BLOCKED;
@@ -116,14 +117,26 @@ public final class Strikes {
 
     /** 0.10.3 (doc 025 §3): aparo perfeito de um golpe azul devolve isto (escala 100), uma vez por contato, no lugar dos valores de cada criatura. */
     public static final float PARRY_BACK = 25;
-    private static final java.util.Map<java.util.UUID, Integer> perfect = new java.util.HashMap<>();
+    /** Aparo azul resolvido e ainda não pago: {atacante, tick, ticks desde o toque de guarda}. */
+    private static final java.util.Map<java.util.UUID, int[]> contacts = new java.util.HashMap<>();
+    /** Tick do toque de guarda que já pagou: dois golpes no mesmo toque são um aparo só. */
+    private static final java.util.Map<java.util.UUID, Integer> paid = new java.util.HashMap<>();
 
-    /** O contato deste tick já devolveu o vigor do aparo perfeito: nó e encaixe não somam outro. */
-    public static boolean repaid(ServerPlayer p) { return perfect.getOrDefault(p.getUUID(), -1) == p.server.getTickCount(); }
+    /** Este resultado é um aparo azul perfeito que ainda não pagou? Consome o contato. Guarda comum e Luz de guarda nunca são. */
+    private static boolean azure(ServerPlayer p, Result r, LivingEntity attacker) {
+        int[] c = contacts.remove(p.getUUID());
+        if (r != Result.PARRIED || c == null || attacker == null || c[0] != attacker.getId() || c[1] != p.server.getTickCount()) return false;
+        Integer press = c[1] - c[2];
+        return !press.equals(paid.put(p.getUUID(), press));
+    }
 
     /** Efeitos de cada resultado no lugar do contato (som e partículas; a recompensa é de quem chama). */
     public static void feedback(ServerPlayer p, Result r, LivingEntity attacker) {
-        if (r == Result.PARRIED && repaid(p)) Vigor.restore(p, PARRY_BACK);
+        if (azure(p, r, attacker)) { // 0.10.4: tudo o que é do aparo azul sai daqui, uma vez
+            Vigor.restore(p, PARRY_BACK);
+            com.ohm.progress.Arts.azure(p);
+            com.ohm.equip.Fittings.azure(p);
+        }
         com.ohm.progress.Progress.defended(p, attacker, r);
         com.ohm.progress.Arts.defended(p, r);
         com.ohm.yard.Report.defended(p, r);

@@ -44,6 +44,14 @@ public final class Lunge {
             go = Mth.clamp(gap, 0, max / LOCK);
             if (go > 0) go = Mth.clamp(Cue.lane(m.level(), m, m.position(), dir, go + body + 0.1, body * 0.6) - body - 0.1, 0, go);
             m.setDeltaMovement(dir.x * go, m.getDeltaMovement().y, dir.z * go);
+            // 0.10.4: o pé de apoio empurra o chão a cada passo do bote; parada na parede ou no alvo, não há poeira.
+            if (go > 0.05 && m.onGround() && m.level() instanceof net.minecraft.server.level.ServerLevel sl) {
+                var ground = m.getBlockStateOn();
+                Vec3 foot = m.position().add(dir.scale(-body)).add(new Vec3(-dir.z, 0, dir.x).scale((left % 2 == 0 ? 0.6 : -0.6) * body));
+                if (!ground.isAir()) sl.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, ground),
+                        foot.x, m.getY() + 0.1, foot.z, 8, 0.15, 0.05, 0.15, 0.1);
+                if (left == LOCK) m.playSound(ground.getSoundType(m.level(), m.blockPosition().below(), m).getStepSound(), 1.2f, 0.6f);
+            }
         } else m.setDeltaMovement(0, m.getDeltaMovement().y, 0);
         return true;
     }

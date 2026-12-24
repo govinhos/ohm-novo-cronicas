@@ -123,6 +123,10 @@ public final class Support {
         if (m == null) return;
         int t = sp.server.getTickCount() - m.start;
         if (t >= m.arm.aid().hit() + BACK || !sp.isAlive() || com.ohm.campaign.Talk.busy(sp) || !m.arm.is(sp.getMainHandItem())) { end(sp); return; }
+        if (t == PLAY) {
+            WeaponFx.swing(sp, m.arm, 2, 0);
+            WeaponFx.send(sp.serverLevel(), sp.position(), WeaponFx.STEP, m.arm, 0, sp.getId(), Vec3.directionFromRotation(0, sp.getYRot()));
+        }
         if (t == PLAY) EpicFightServer.playAnimation(sp, 0.0f, m.arm.aid().animations().toArray(String[]::new)); // um tick depois: o Epic Fight já leu a arma nova
         if (t == m.arm.aid().hit()) strike(sp, m.arm);
     }

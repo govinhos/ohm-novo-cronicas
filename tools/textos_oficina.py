@@ -38,7 +38,7 @@ L.update({
  "ohm.encaixe.serrilha": "Guarda serrilhada", "ohm.encaixe.serrilha.efeito": "O primeiro ataque correndo tira 10% mais postura e custa 3 de vigor a mais.",
  "ohm.encaixe.ponta": "Ponta de bico", "ohm.encaixe.ponta.efeito": "Na ponta do alcance, 12% mais postura. Muito de perto, 8% menos dano.",
  "ohm.encaixe.lente": "Lente de eco", "ohm.encaixe.lente.efeito": "O segundo trecho do Prisma vai 2 blocos mais longe. A magia custa 3 de Energia a mais.",
- "ohm.encaixe.rebite": "Rebite de contrapeso", "ohm.encaixe.rebite.efeito": "O golpe parado pela Luz de guarda devolve 5 de vigor; o aparo azul já devolve 25. O terceiro golpe custa 3 a mais.",
+ "ohm.encaixe.rebite": "Rebite de contrapeso", "ohm.encaixe.rebite.efeito": "Depois de um aparo azul, o próximo golpe em até 4 segundos tira 20% mais postura. O terceiro golpe custa 3 a mais.",
  "ohm.encaixe.bronze": "Réplica do bronze", "ohm.encaixe.bronze.efeito": "O abrigo do Foco cresce 1 bloco e dura 1 segundo a menos.",
  "ohm.encaixe.ombreira": "Ombreira de cobre", "ohm.encaixe.ombreira.efeito": "Depois de 4 segundos sem lutar, a primeira guarda custa 10% menos. Soma 2 de carga.",
 

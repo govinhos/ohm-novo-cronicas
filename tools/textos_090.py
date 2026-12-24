@@ -173,7 +173,7 @@ no("folego.2", "Gole certo", "Beber uma dose toma menos tempo.", "{pocao}, longe
 no("folego.3", "Último passo", "Ficar sem vigor não é o fim.", "Acontece sozinho, uma vez por minuto.", "Vigor zerado precisa esperar.", "Você recupera 20 na hora.")
 no("leitura.1", "Olho na abertura", "A janela da arma reserva dura mais.", "Apare ou esquive no tempo certo e use {apoio}.", "1,2 s para apoiar.", "1,5 s para apoiar.")
 no("leitura.2", "Pé leve", "Esquivar no instante certo devolve fôlego.", "{esquiva} no momento do contato.", "A esquiva só gasta vigor.", "A esquiva perfeita devolve 6.")
-no("leitura.3", "Mão firme", "Aparar no instante certo devolve fôlego.", "Toque {guarda} no momento do contato.", "O golpe parado pela Luz de guarda não devolve nada.", "Ele devolve 4 de vigor. O aparo azul já devolve 25, com ou sem esta técnica.")
+no("leitura.3", "Mão firme", "O aparo azul adianta a troca de arma.", "Toque {guarda} no momento do contato de um golpe azul.", "O aparo só devolve vigor.", "O aparo também tira 2 segundos da espera de {troca}.")
 no("expedicao.1", "Rédea longa", "A montaria cansa menos no galope.", "Galope com {correr} em estrada aberta.", "12 s de galope.", "15 s de galope.")
 no("expedicao.2", "Voz conhecida", "Uma montaria assustada confia em você mais cedo.", "Chame de novo com {montaria}.", "20 s para ela voltar.", "12 s para ela voltar.")
 no("expedicao.3", "Pisada leve", "Criaturas percebem você mais tarde.", "Vale o tempo todo, enquanto a criatura ainda não viu você.", "Distância normal de percepção.", "20% menor.")

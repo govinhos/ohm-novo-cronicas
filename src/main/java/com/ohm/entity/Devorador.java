@@ -67,6 +67,7 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
     }
     @Override public int showing() { int s = state(); return s == WINDUP || s == ACTIVE ? attack() : NONE; }
     @Override public boolean opened() { return exposed(); }
+    @Override public boolean targetable() { return state() != INTRO && state() != WAIT; }
     @Override public boolean present() { return state() != INTRO; }
     private float pressureAt() { return getMaxHealth() * species().turns().get(0); }
     private float despairAt() { return getMaxHealth() * species().turns().get(1); }

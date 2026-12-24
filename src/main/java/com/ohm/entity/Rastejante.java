@@ -135,6 +135,8 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
     @Override public float maxPosture() { return species().posture(); }
     @Override public int showing() { int s = state(); return s == PREP || s == ACTIVE ? attack() : NONE; }
     @Override public boolean opened() { return exposed(); }
+    /** Saindo do chão ou fugindo, nada o fere: a trava não serve. */
+    @Override public boolean targetable() { int s = state(); return !held && s != EMERGE && s != FLEE; }
     @Override public boolean present() { return !held && !isInvisible() && state() != EMERGE; }
     @Override public void postureRegen(float perTick) { regen = perTick; }
     @Override public boolean roused() { int s = state(); return s != IDLE && s != HOME && s != FLEE; }
