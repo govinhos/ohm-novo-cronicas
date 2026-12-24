@@ -66,7 +66,7 @@ public final class PowerScreen extends Folio {
 
     /** O que a habilidade faz com esta arma: o gesto próprio dela, se houver, ou o do jeito de usar. */
     public static Component gesture(Power p, int k, Arms.Profile a) {
-        String key = "ohm.poder." + p.id() + "." + (k + 1) + ".", id = a.id().replace("_colossal", "");
+        String key = "ohm.poder." + p.id() + "." + (k + 1) + ".", id = Powers.root(a);
         return Subtitles.keyed(net.minecraft.client.resources.language.I18n.exists(key + id) ? key + id : key + Grip.of(a.family()).id());
     }
 

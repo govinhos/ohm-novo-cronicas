@@ -36,3 +36,6 @@ Comece pelo sintoma e localize a menor cadeia de chamadas que o explica. Siga de
 ## Lição 0.10.5: cópia de treino
 - Leitura de maestria passa por `Progress.of` (cópia da Arena, se houver); tudo o que grava passa por `Progress.saved`. Trocar um pelo outro vaza o treino para a campanha.
 - Sintoma: a compilação única da 0.10.5 parou porque duas classes chamavam `Spells.common`, que nunca foi escrito. Causa: a checagem local via importações, não membros. Regra: antes de compilar, rode `python3 tools/membros.py`; só leia SEM, ARGS, CAMPO, PRIV e PACOTE. Ele não vê métodos de instância nem de bibliotecas.
+
+## Regra 0.10.6: antes da única compilação
+- Rode, nesta ordem, `python3 tools/membros.py` e `java tools/Assinaturas.java src/main/java`. Os dois leem sem compilar: membros inexistentes e quantidade de argumentos. A compilação perdida da 0.10.5 foi por um método que não existia.

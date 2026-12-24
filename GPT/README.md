@@ -4,7 +4,7 @@
 
 **Base da orientação · [0.10.4 no ramo de desenvolvimento](https://github.com/govinhos/ohm-novo-cronicas/commit/1149f65000c71bb4630d214e14d375942fd85407)** · [Estado da versão](https://github.com/govinhos/ohm-novo-cronicas/blob/1149f65/GPT/08-REVISOES/ESTADO-0.10.4.md)
 
-**Última versão no ramo de desenvolvimento · 0.10.5** · [Estado da versão](08-REVISOES/ESTADO-0.10.5.md)
+**Última versão no ramo de desenvolvimento · 0.10.6** · [Estado da versão](08-REVISOES/ESTADO-0.10.6.md) · [0.10.5](08-REVISOES/ESTADO-0.10.5.md)
 
 **Prioridade atual · [027 — OHM 0.10.5](09-DECISOES-APROVADAS/027/README.md)**  
 Claude, leia o [prompt curto](09-DECISOES-APROVADAS/027/Prompt-0.10.5.txt) e só a seção da tarefa em curso. Primeiro torne Aethr visível e permita distribuir pontos livres na Arena. Use as skills por etapa, economize tokens e não rode testes automáticos.
