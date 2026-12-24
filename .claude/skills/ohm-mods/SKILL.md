@@ -45,3 +45,6 @@ Lição da 0.6.5.1 (Epic Fight). Sintoma: a espada da viagem atacava como soco. 
 - Só `client/vfx` conhece o Photon, e só `Vfx` é chamada de fora. Sem o mod, ou se ele falhar, `Vfx.on()` é falso e a malha antiga do OHM desenha. Nunca importe `com.lowdragmc` fora dessa pasta.
 - Para jogar: os JARs `-all` de Photon 2.2.14 e LDLib2 2.2.52. Para compilar: os simples dos dois e o KilaGraph, em `dependencias/`, fora do repositório.
 - Photon é GPL-3.0 e LDLib2 é LGPL-3.0: use só a API, não copie código nem redistribua os JARs. Distribuir o OHM ligado ao Photon exige decidir a licença antes.
+
+## Lição 0.10.10: mod que corta partículas
+- Sintoma: a 0.10.9 ficou igual à 0.10.8, sem erro no log. Causa: o Subtle Effects decide se desenha pela caixa e pela posição comuns de `Particle`, e o Photon as deixa na origem do mundo. Regra: toda cena passa por `client/vfx/Culling.spare` antes de entrar no mundo. Ao integrar um mod que desenha, procure nos outros mods quem intercepta o mesmo ponto.

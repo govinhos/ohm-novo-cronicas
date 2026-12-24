@@ -30,3 +30,8 @@ Consulte client/Graphics e o chamador do efeito. Separe trabalho por quadro, por
 - Cena nova: componha com `Stage` (folhas de `Geo`, pincéis de `Mats`, jatos), sem criar outro gerente. O palco limita cenas por perfil (12, 28, 56) e corta primeiro as distantes; `rule()` protege o que mostra área ou prazo.
 - Cada par de pincel e modo é um material dividido por todas as cenas. A cor vai na partícula: não crie material por cor.
 - Folha viva refaz os pontos só uma vez por quadro e só se for desenhada (`Sheet.revision`). Largura e raio vêm do servidor em todos os perfis; o perfil muda quantidade, distorção e luz, nunca a área.
+
+## Lição 0.10.10: aceito não é desenhado
+- Sintoma: a malha antiga saía porque a cena nova fora aceita, e nada aparecia. Regra: só `Sheet.onDrawn` prova que o desenho chegou à tela; quem substitui um efeito guarda a geração (`Vfx.age`) para o antigo voltar se a cena for desfeita.
+- Um erro desliga o efeito que falhou, nunca a biblioteca inteira. O motivo aparece no diagnóstico da Arena (`Vfx.report`), não só no log.
+- Pincel fino some em jogo: a massa principal precisa de alfa médio perto de 150; fio e faísca vêm por cima.
