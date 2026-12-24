@@ -1,5 +1,7 @@
 # OHM — Direção narrativa e artística
 
+**Após encerrar a 0.10.6 · [029 — Atlas, Arsenal e Quarta Via · 0.10.7](09-DECISOES-APROVADAS/029/README.md)** · [Prompt](09-DECISOES-APROVADAS/029/Prompt-0.10.7.txt) · [45 habilidades no celular](09-DECISOES-APROVADAS/029/Atlas-45.md)
+
 **Prioridade atual · [028 — Correções antes de prosseguir na 0.10.6](09-DECISOES-APROVADAS/028/Complemento-0.10.6.md)** · [Prompt para Claude](09-DECISOES-APROVADAS/028/Prompt-Correcoes.txt)
 
 **Depois das correções · [028 — As trilhas de Elar](09-DECISOES-APROVADAS/028/README.md)** · [Laboratório offline](09-DECISOES-APROVADAS/028/Laboratorio-028.html)
