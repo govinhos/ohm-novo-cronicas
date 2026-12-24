@@ -3,6 +3,7 @@ package com.ohm.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.ohm.OhmMod;
 import com.ohm.combat.Arms;
+import com.ohm.combat.Powers;
 import com.ohm.net.Payloads;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -18,7 +19,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * Teclas da Manifestação (0.10.4): 1, 2 e 3, remapeáveis. Só existem enquanto há habilidade para usar, com arma da campanha na mão e
+ * Teclas da Manifestação (0.10.4; as três desde a 0.10.5): 1, 2 e 3, remapeáveis. Só existem enquanto há habilidade para usar, com arma da campanha na mão e
  * sem tela, conversa ou cena; fora disso os números continuam sendo da barra de itens.
  */
 @EventBusSubscriber(modid = OhmMod.MOD_ID, value = Dist.CLIENT)
@@ -27,18 +28,24 @@ public final class AethrKeys {
 
     private static KeyMapping key(String id, int k) { return new KeyMapping(id, KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, k, "ohm.tecla.categoria"); }
 
-    private static boolean on;
+    private static Powers.Power power = Powers.Power.NENHUMA;
+    private static float reserve;
+    private static int form;
+    private static boolean memory;
     private static int[] cool = new int[3], open = new int[3];
     private static int heavy, at;
 
     private AethrKeys() {}
 
-    /** Mensagem "aethr" do servidor. */
+    /** Mensagem "poder" do servidor: só ela diz qual Manifestação vale. */
     public static void receive(CompoundTag t) {
         Minecraft mc = Minecraft.getInstance();
-        boolean was = on;
-        on = t.getBoolean("on");
-        if (was != on && mc.screen instanceof com.ohm.client.yard.YardScreen y) y.refresh();
+        Powers.Power was = power;
+        power = Powers.Power.byId(t.getInt("poder"));
+        reserve = t.getFloat("reserva");
+        form = t.getInt("forma");
+        memory = t.getBoolean("memoria");
+        if (was != power && mc.screen instanceof com.ohm.client.yard.YardScreen y) y.refresh();
         at = mc.player == null ? 0 : mc.player.tickCount;
         cool = three(t.getIntArray("cool"));
         open = three(t.getIntArray("open"));
@@ -47,7 +54,14 @@ public final class AethrKeys {
 
     private static int[] three(int[] v) { return v.length == 3 ? v : new int[3]; }
 
-    public static boolean on() { return on; }
+    public static boolean on() { return power != Powers.Power.NENHUMA; }
+    public static Powers.Power power() { return power; }
+    /** Reserva própria das habilidades (0 a {@link Powers#RESERVE}). */
+    public static float reserve() { return reserve; }
+    /** Nhar: 0 sem forma, 1 Predador, 2 Carapaça. */
+    public static int form() { return form; }
+    /** Nhar: há um impacto guardado para a Memória da Pele. */
+    public static boolean memory() { return memory; }
     private static float since(float pt) { Minecraft mc = Minecraft.getInstance(); return mc.player == null ? 0 : mc.player.tickCount + pt - at; }
     /** Ticks de recarga e da janela da segunda ordem que ainda faltam. */
     public static float cool(int k, float pt) { return Math.max(0, cool[k] - since(pt)); }
@@ -57,7 +71,7 @@ public final class AethrKeys {
     /** As teclas são da Manifestação agora? */
     public static boolean live() {
         Minecraft mc = Minecraft.getInstance();
-        return on && mc.player != null && mc.screen == null && ClientState.inCampaign() && !com.ohm.client.cinema.Cinema.active() && !InputGate.locked() && Arms.of(mc.player.getMainHandItem()) != null;
+        return on() && mc.player != null && mc.screen == null && ClientState.inCampaign() && !com.ohm.client.cinema.Cinema.active() && !InputGate.locked() && Arms.of(mc.player.getMainHandItem()) != null;
     }
 
     // Antes de o jogo ler a barra de itens: o mesmo número não troca de arma e usa a habilidade.
@@ -78,5 +92,5 @@ public final class AethrKeys {
     }
 
     @SubscribeEvent
-    public static void left(ClientPlayerNetworkEvent.LoggingOut event) { on = false; cool = new int[3]; open = new int[3]; heavy = 0; }
+    public static void left(ClientPlayerNetworkEvent.LoggingOut event) { power = Powers.Power.NENHUMA; reserve = 0; form = 0; memory = false; cool = new int[3]; open = new int[3]; heavy = 0; }
 }

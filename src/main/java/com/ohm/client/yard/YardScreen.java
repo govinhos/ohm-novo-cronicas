@@ -1,6 +1,7 @@
 package com.ohm.client.yard;
 
 import com.ohm.campaign.JourneyData;
+import com.ohm.client.AethrKeys;
 import com.ohm.client.ClientGuild;
 import com.ohm.client.ClientState;
 import com.ohm.client.hud.LessonScreen;
@@ -9,6 +10,8 @@ import com.ohm.client.creation.Looks;
 import com.ohm.client.ui.Figure;
 import com.ohm.client.ui.Folio;
 import com.ohm.client.ui.Plate;
+import com.ohm.client.ui.PowerMark;
+import com.ohm.combat.Powers;
 import com.ohm.item.LancaPatrulha;
 import com.ohm.net.Payloads;
 import com.ohm.profile.Catalog;
@@ -16,6 +19,7 @@ import com.ohm.profile.OhmProfile;
 import com.ohm.profile.Race;
 import com.ohm.yard.Arena;
 import com.ohm.yard.Arsenal;
+import com.ohm.yard.Lab;
 import com.ohm.yard.Yard;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -29,16 +33,25 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import java.util.List;
 
 /**
+ * Na Arena do criador a primeira página é a tela inicial (0.10.5, orientação 027): poder, personagem, equipamento e encontro, cada um
+ * numa linha; o resto fica uma página adiante.
+ *
  * Pátio da Lanterna: Aprender (um golpe por vez), Duelo (a luta de verdade) e Montar encontro (Arena do Criador, 0.9.1).
  * Garrick abre esta tela; dentro do pátio ela volta na tecla do guia. Só aparecem as opções que mudam o exercício.
  */
 public final class YardScreen extends Folio {
     private static final List<Yard.Mode> LEARN = List.of(Yard.Mode.DUMMY, Yard.Mode.BLUE, Yard.Mode.RED, Yard.Mode.APOIO),
             DUEL = List.of(Yard.Mode.PAIR, Yard.Mode.BOSS_FULL, Yard.Mode.BOSS_P1, Yard.Mode.BOSS_P2, Yard.Mode.BOSS_P3, Yard.Mode.LANTERN, Yard.Mode.POSTURE, Yard.Mode.SURVIVE);
+    private static final int HOME = -1;
     private static final String[] TABS = {"aprender", "duelo", "encontro", "arsenal", "corpo"};
     /** Golpes do Devorador que o pátio sabe repetir, na ordem do número do golpe (1 a 5). */
     private static final int REPEATS = 6;
     private static int tab;
+    /** Página inicial já mostrada nesta sessão do jogo: daí em diante a tecla reabre a última seção. */
+    private static boolean welcomed;
+    /** Poder marcado antes de entrar na sala; lá dentro vale o que o servidor disse. */
+    private static Powers.Power wish = Powers.Power.AETHR;
+    private static boolean why;
     private static Yard.Mode mode = Yard.Mode.BLUE;
     private static int plate, pace = 1, repeat;
     private static boolean loan = true, lessons;
@@ -47,7 +60,7 @@ public final class YardScreen extends Folio {
     private int rx, rw, oy, column;
     private LivingEntity portrait;
 
-    public YardScreen() { super(Component.translatable("ohm.patio.titulo"), null, 420, 240); }
+    public YardScreen() { super(Component.translatable(creator() ? "ohm.lab.titulo" : "ohm.patio.titulo"), null, 420, 240); }
 
     /** Dentro do pátio o exercício espera enquanto a tela está aberta (mundo de um jogador). */
     @Override public boolean isPauseScreen() { return ClientGuild.inYard() && System.currentTimeMillis() > waiting; }
@@ -58,12 +71,12 @@ public final class YardScreen extends Folio {
         loan = s.loan();
         lessons = s.lessons();
         if (s.mode() == Yard.Mode.ARENA) {
-            tab = 2;
+            if (tab != HOME) tab = 2;
             setup = s.setup();
             blow = s.repeat();
             return;
         }
-        tab = LEARN.contains(s.mode()) ? 0 : 1;
+        if (tab != HOME) tab = LEARN.contains(s.mode()) ? 0 : 1; // na Arena do criador a página inicial fica
         mode = s.mode();
         plate = s.plate();
         repeat = s.repeat();
@@ -84,14 +97,19 @@ public final class YardScreen extends Folio {
         super.init();
         portrait = null;
         if (guided()) { lesson(); return; }
-        if (!open() && tab < 2 || tab >= 3 && !creator() || tab == 4 && !ClientGuild.inYard()) tab = 2;
+        if (creator() && !welcomed) { welcomed = true; tab = HOME; }
+        if (!open() && tab >= 0 && tab < 2 || (tab >= 3 || tab == HOME) && !creator() || tab == 4 && !ClientGuild.inYard()) tab = creator() ? HOME : 2;
         icons.clear();
         colors.clear();
-        int tabs = creator() ? 5 : 3, tw = (w - 16 - (tabs - 1) * 4) / tabs;
+        if (tab == HOME) { home(); return; }
+        // O criador vê Arena, Exercícios (aprender e duelo), Encontro, Arsenal e Aparência; quem treina com Garrick, as três de sempre.
+        int[] cells = creator() ? new int[] {HOME, 0, 2, 3, 4} : new int[] {0, 1, 2};
+        int tabs = cells.length, tw = (w - 16 - (tabs - 1) * 4) / tabs;
         for (int i = 0; i < tabs; i++) {
-            int k = i;
-            Plate p = plate(left + 8 + i * (tw + 4), top + 28, tw, 15, "ohm.patio.aba." + TABS[i], () -> { tab = k; rebuildWidgets(); }).chosen(tab == i);
-            p.active = i == 4 ? ClientGuild.inYard() : i >= 2 || open();
+            int k = cells[i];
+            boolean on = tab == k || creator() && k == 0 && tab == 1;
+            Plate p = plate(left + 8 + i * (tw + 4), top + 28, tw, 15, k == HOME ? "ohm.lab.inicio" : creator() && k == 0 ? "ohm.lab.exercicios" : "ohm.patio.aba." + TABS[k], () -> { tab = k; rebuildWidgets(); }).chosen(on);
+            p.active = k == HOME || (k == 4 ? ClientGuild.inYard() : k >= 2 || open());
         }
         int lw = Math.min(150, w * 2 / 5);
         rx = left + lw + 18;
@@ -100,6 +118,108 @@ public final class YardScreen extends Folio {
         else if (tab == 3) arsenal();
         else if (tab == 2) arena(lw);
         else drill(lw);
+    }
+
+    // ------------------------------------------------------------------ tela inicial da Arena (0.10.5)
+    private static Powers.Power power() { return ClientGuild.inYard() && AethrKeys.on() ? AethrKeys.power() : wish; }
+    /** Pedido que muda a sala com a tela aberta: a pausa espera a resposta do servidor. */
+    private static void live(String action, int arg) {
+        waiting = System.currentTimeMillis() + 700;
+        ClientGuild.ask(action, arg);
+    }
+    private void go(int to) { tab = to; rebuildWidgets(); }
+
+    private int cards, skills, phrase, lines;
+
+    private void home() {
+        boolean in = ClientGuild.inLab(), sim = ClientGuild.lab(Lab.SIM), tight = h < 222;
+        plate(left + w - 88, top + 7, 78, 15, "ohm.lab.como", () -> minecraft.setScreen(new com.ohm.client.hud.GuideScreen(this)));
+        int x = left + 10, full = w - 20, y = top + 30;
+        Plate mode = plate(x + full - 150, y, 150, 14, sim ? "ohm.lab.para_livre" : "ohm.lab.para_simulacao", () -> live("bancada", Lab.SIM));
+        mode.active = in;
+        cards = y + 17;
+        int cw = (full - 12) / 4, ch = tight ? 26 : 32;
+        Powers.Power now = power();
+        for (Powers.Power p : Powers.Power.values()) {
+            Plate b = plate(x + p.ordinal() * (cw + 4), cards, cw, ch, "", () -> {
+                wish = p;
+                if (ClientGuild.inYard()) live("manifestacao", p.ordinal());
+                rebuildWidgets();
+            }).chosen(p == now);
+            b.setMessage(Component.empty());
+            b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("ohm.poder." + p.id() + ".frase")));
+        }
+        skills = cards + ch + 3;
+        int sw = (full - 12) / 4;
+        for (int i = 0; i < 3 && now != Powers.Power.NENHUMA; i++) {
+            int k = i;
+            Plate b = plate(x + i * (sw + 4), skills, sw, 15, "", () -> minecraft.setScreen(new PowerScreen(this, now, k)));
+            b.setMessage(Component.literal(AethrKeys.KEYS[i].getTranslatedKeyMessage().getString() + "  ").append(PowerMark.skill(now, i)));
+            b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("ohm.poder." + now.id() + "." + (i + 1) + ".faz")));
+        }
+        if (now != Powers.Power.NENHUMA) plate(x + 3 * (sw + 4), skills, sw, 15, "ohm.lab.demonstracao", () -> minecraft.setScreen(new PowerScreen(this, now, 0)));
+        phrase = skills + 19;
+        lines = phrase + (tight ? 12 : 22);
+        int row = tight ? 16 : 18, lx = x + 76, bw = (full - 76 - 4) / 2;
+        Plate look = plate(lx, lines, bw, row - 2, "ohm.lab.aparencia", () -> go(4));
+        look.active = ClientGuild.inYard();
+        plate(lx + bw + 4, lines, bw, row - 2, "ohm.lab.habilidades", () -> tree(true)).active = in;
+        plate(lx, lines + row, bw, row - 2, "ohm.lab.arsenal", () -> go(3));
+        plate(lx + bw + 4, lines + row, bw, row - 2, "ohm.lab.maestrias", () -> tree(false)).active = in;
+        plate(lx, lines + 2 * row, bw, row - 2, "ohm.arena.criatura." + setup.creature().id(), () -> go(2));
+        plate(lx + bw + 4, lines + 2 * row, bw, row - 2, "ohm.lab.mudar", () -> go(2));
+        // Recursos: três controles que não dependem um do outro, e o modelo em comparação.
+        String[] names = {"mana", "vigor", "reserva", "recarga"};
+        int rw5 = (full - 76 - 16) / 5;
+        for (int i = 0; i < 4; i++) {
+            int bit = 1 << i;
+            boolean on = ClientGuild.lab(bit) && !sim;
+            Plate b = plate(lx + i * (rw5 + 4), lines + 3 * row, rw5, row - 2, "ohm.lab." + names[i] + (on ? ".livre" : ".normal"), () -> live("bancada", bit)).chosen(on);
+            b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("ohm.lab." + names[i] + ".desc")));
+            b.active = in && !sim;
+        }
+        Plate model = plate(lx + 4 * (rw5 + 4), lines + 3 * row, rw5, row - 2, ClientGuild.lab(Lab.MODEL_B) ? "ohm.lab.modelo.b" : "ohm.lab.modelo.a", () -> live("bancada", Lab.MODEL_B));
+        model.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("ohm.lab.modelo.desc")));
+        model.active = in;
+        int n = 3;
+        Plate start = foot(2, n, "", () -> {
+            Powers.Power p = now == Powers.Power.NENHUMA ? Powers.Power.AETHR : now;
+            send("poder_provar", p.ordinal());
+        });
+        start.setMessage(Component.translatable("ohm.lab.experimentar", PowerMark.name(now == Powers.Power.NENHUMA ? Powers.Power.AETHR : now)));
+        foot(1, n, "ohm.lab.iniciar", this::invoke);
+        foot(0, n, quitKey(), YardScreen::quit);
+        setInitialFocus(start);
+    }
+
+    private void invoke() { send("patio", new Yard.Spec(Yard.Mode.ARENA, 0, pace, blow, loan, lessons, setup.pack()).pack()); }
+
+    private void tree(boolean traveller) { minecraft.setScreen(com.ohm.client.ficha.FichaScreen.techniques(minecraft.player, traveller)); }
+
+    private void homeText(GuiGraphics g, int mx, int my) {
+        int x = left + 10, full = w - 20, cw = (full - 12) / 4, ch = skills - 3 - cards;
+        boolean sim = ClientGuild.lab(Lab.SIM);
+        g.drawString(font, Component.translatable(sim ? "ohm.lab.simulacao" : "ohm.lab.livre"), x, top + 33, sim ? VIOLET : JADE, false);
+        String[] rows = {"personagem", "equipamento", "encontro", "recursos"};
+        int row = h < 222 ? 16 : 18;
+        for (int i = 0; i < 4; i++) g.drawString(font, Component.translatable("ohm.lab.linha." + rows[i]), x, lines + i * row + (row - 10) / 2, GOLD, false);
+        Component say = Component.translatable("ohm.poder." + power().id() + ".frase");
+        for (int i = 0; i < 4; i++) if (mx >= x + i * (cw + 4) && mx < x + i * (cw + 4) + cw && my >= cards && my < cards + ch) say = Component.translatable("ohm.poder." + Powers.Power.values()[i].id() + ".frase");
+        int y = phrase;
+        for (var s : font.split(say, full)) { if (y + 9 > lines) break; g.drawString(font, s, x, y, MUTED, false); y += 10; }
+    }
+
+    /** Sinal e nome por cima das placas dos poderes: a escolhida tem contorno e losango. */
+    private void homeCards(GuiGraphics g) {
+        int x = left + 10, cw = (w - 32) / 4, ch = skills - 3 - cards;
+        for (Powers.Power p : Powers.Power.values()) {
+            int cx = x + p.ordinal() * (cw + 4) + cw / 2;
+            boolean on = p == power();
+            PowerMark.emblem(g, p, cx, cards + ch / 2 - 5, on ? 1 : 0.6f);
+            Component c = PowerMark.name(p);
+            g.drawString(font, c, cx - font.width(c) / 2, cards + ch - 10, on ? INK : MUTED, false);
+            if (on) com.ohm.client.ui.Serif.diamond(g, cx - cw / 2 + 6, cards + 6, 3, 0xFFD9B25F);
+        }
     }
 
     private void lesson() {
@@ -122,7 +242,12 @@ public final class YardScreen extends Folio {
         boolean boss = ClientState.journey().has(JourneyData.F_BOSS_DEFEATED);
         List<Yard.Mode> shown = (tab == 0 ? LEARN : DUEL).stream().filter(m -> boss || !m.boss()).toList();
         if (!shown.contains(mode)) { mode = shown.get(tab == 0 ? 1 : 0); repeat = 0; }
-        int row = Math.min(17, (h - 50 - 32) / shown.size()), y = top + 50;
+        int row = Math.min(17, (h - 50 - 32) / (shown.size() + 1)), y = top + 50;
+        if (creator()) { // Exercícios: as duas listas moram na mesma aba
+            plate(left + 8, y, lw / 2 - 1, row - 1, "ohm.patio.aba.aprender", () -> go(0)).chosen(tab == 0);
+            plate(left + 9 + lw / 2, y, lw - lw / 2 - 1, row - 1, "ohm.patio.aba.duelo", () -> go(1)).chosen(tab == 1);
+            y += row;
+        }
         for (Yard.Mode m : shown) {
             plate(left + 8, y, lw, row - 1, "ohm.patio.modo." + m.id(), () -> { mode = m; if (!m.boss()) repeat = 0; rebuildWidgets(); }).left().chosen(m == mode);
             y += row;
@@ -165,9 +290,10 @@ public final class YardScreen extends Folio {
     /** Primeira linha à mostra nas listas do Arsenal; a roda do mouse anda. */
     private static int shelf;
 
-    /** Chegada ao mundo da Arena: a tela já abre nas armas e armaduras. */
-    public static void openArsenal() {
-        tab = 3;
+    /** Chegada ao mundo da Arena: a página inicial, com os poderes à vista. */
+    public static void openArena() {
+        welcomed = true;
+        tab = HOME;
         net.minecraft.client.Minecraft.getInstance().setScreen(new YardScreen());
     }
 
@@ -225,7 +351,7 @@ public final class YardScreen extends Folio {
             plate(suitX, y, nw, row - 1, "", () -> pick(Arsenal.SUIT + k)).left().chosen(all).setMessage(suits.get(i).title());
             y += row;
         }
-        foot(0, 5, "ohm.arsenal.encontro", () -> { tab = 2; rebuildWidgets(); });
+        foot(0, 5, "ohm.arsenal.encontro", () -> go(2));
         foot(1, 5, "ohm.arsenal.tecnica", () -> minecraft.setScreen(com.ohm.client.hud.GuideScreen.weapon(this, com.ohm.combat.Arms.of(minecraft.player.getMainHandItem()))));
         foot(2, 5, "ohm.arsenal.tirar", () -> dress(Arsenal.BARE));
         foot(3, 5, "ohm.oficina.titulo", () -> ClientGuild.ask("oficina_abrir", 0));
@@ -324,6 +450,7 @@ public final class YardScreen extends Folio {
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
         super.render(g, mx, my, pt);
+        if (tab == HOME && !guided()) homeCards(g);
         if (tab < 3 || guided()) return;
         for (Color c : colors) {
             g.fill(c.x, c.y, c.x + 14, c.y + c.h, 0xFF000000);
@@ -361,7 +488,7 @@ public final class YardScreen extends Folio {
         }
         Arena.Creature c = setup.creature();
         column = 0;
-        int rows = (3 + (c.attacks() > 0 ? 1 : 0) + (c.phases() > 1 ? 1 : 0) + (c == Arena.Creature.DEVORADOR ? 1 : 0) + (c.max > 1 ? 1 : 0) + (creator() ? 3 : 0) + (creator() && ClientGuild.inYard() ? 1 : 0) + 1) / 2;
+        int rows = (3 + (c.attacks() > 0 ? 1 : 0) + (c.phases() > 1 ? 1 : 0) + (c == Arena.Creature.DEVORADOR ? 1 : 0) + (c.max > 1 ? 1 : 0) + (creator() ? 3 : 1) + 1) / 2;
         oy = top + h - 28 - rows * 17;
         pair("ohm.arena.terreno." + setup.terrain().id(), () -> {
             Arena.Terrain[] ts = Arena.Terrain.values();
@@ -382,11 +509,10 @@ public final class YardScreen extends Folio {
             pair(setup.passive() ? "ohm.arena.passivo.sim" : "ohm.arena.passivo.nao", () -> change(setup.count(), setup.terrain(), setup.phase(), !setup.passive(), setup.immune(), setup.posture()));
             pair(setup.immune() ? "ohm.arena.imune.sim" : "ohm.arena.imune.nao", () -> change(setup.count(), setup.terrain(), setup.phase(), setup.passive(), !setup.immune(), setup.posture()));
             pair("ohm.arena.postura." + setup.posture(), () -> change(setup.count(), setup.terrain(), setup.phase(), setup.passive(), setup.immune(), (setup.posture() + 1) % 3));
-            if (ClientGuild.inYard()) pair(aethr(), () -> ClientGuild.ask("manifestacao", com.ohm.client.AethrKeys.on() ? 0 : 1)); // 0.10.4: escolher ou limpar
-        }
+        } else pair("ohm.lab.local", () -> why = !why); // sem permissão: diz onde experimentar os poderes
         boolean in = ClientGuild.inYard();
         int n = in ? 5 : 3;
-        foot(0, n, "ohm.arena.invocar", () -> send("patio", new Yard.Spec(Yard.Mode.ARENA, 0, pace, blow, loan, lessons, setup.pack()).pack()));
+        foot(0, n, "ohm.arena.invocar", this::invoke);
         if (in) {
             foot(1, n, "ohm.patio.repetir", () -> send("patio_repetir", 0));
             foot(2, n, "ohm.arena.limpar", () -> send("patio_limpar", 0));
@@ -415,7 +541,6 @@ public final class YardScreen extends Folio {
     }
 
     /** Opções em duas colunas: a lista cabe mesmo com a interface grande. */
-    private static String aethr() { return com.ohm.client.AethrKeys.on() ? "ohm.arena.aethr.sim" : "ohm.arena.aethr.nao"; }
     /** A resposta do servidor sobre a Manifestação chegou: o botão diz a verdade. */
     public void refresh() { rebuildWidgets(); }
 
@@ -436,6 +561,7 @@ public final class YardScreen extends Folio {
             para(g, Component.translatable("ohm.patio.regra"), rx, y, rw, DIM);
             return;
         }
+        if (tab == HOME) { homeText(g, mx, my); return; }
         if (tab == 2) { summary(g); return; }
         if (tab == 3) {
             g.drawString(font, Component.translatable("ohm.arsenal.armas"), left + 10, top + 50, GOLD, false);
@@ -463,6 +589,7 @@ public final class YardScreen extends Folio {
         g.enableScissor(rx, a, rx + tw, b);
         int y = para(g, Component.translatable("ohm.arena.nota." + setup.creature().id()), rx, a + 2, tw, INK) + 4;
         if (creator()) y = para(g, Component.translatable("ohm.arena.modo_criador"), rx, y, tw, VIOLET) + 2;
+        else if (why) y = para(g, Component.translatable("ohm.lab.local.desc"), rx, y, tw, VIOLET) + 2;
         MutableComponent line = Component.empty().append(setup.count() + " \u00D7 ").append(Component.translatable("ohm.arena.criatura." + setup.creature().id()))
                 .append(" \u00B7 ").append(Component.translatable("ohm.arena.terreno." + setup.terrain().id()));
         para(g, line, rx, y, tw, MUTED);

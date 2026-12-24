@@ -46,18 +46,30 @@ public final class ReportScreen extends Folio {
         if (t.getInt("atingido") > 0) add("atingido", t.getInt("atingido"), "atingido", 1, -1, "");
         if (t.getInt("posturas") > 0) add("posturas", t.getInt("posturas"), "posturas", 1, 1, "");
         if (t.getInt("primeira_quebra") >= 0) lines.add(new Line("quebra", num(t.getInt("primeira_quebra") / 20f) + " s", old().contains("primeira_quebra") && old().getInt("primeira_quebra") >= 0 ? (t.getInt("primeira_quebra") - old().getInt("primeira_quebra")) / 20f : Float.NaN, -1, " s"));
+        // Recursos e Manifestação (0.10.5): o que se compara entre os modelos A e B.
+        if (t.getInt("lancados") > 0) add("lancados", t.getInt("lancados"), "lancados", 1, 0, "");
+        if (t.getInt("recusas") > 0) add("recusas", t.getInt("recusas"), "recusas", 1, -1, "");
+        if (t.getInt("sem_esquiva") > 0) add("sem_esquiva", t.getInt("sem_esquiva") / 20f, "sem_esquiva", 20, -1, " s");
+        if (t.getInt("poder") > 0) {
+            var p = com.ohm.combat.Powers.Power.byId(t.getInt("poder"));
+            lines.add(new Line("manifestacao", com.ohm.client.ui.PowerMark.name(p).getString(), Float.NaN, 0, ""));
+            add("reacoes", t.getInt("poder_reacoes"), "poder_reacoes", 1, 1, "");
+            add("reserva", t.getInt("poder_gasto"), "poder_gasto", 1, 0, "");
+        }
         add("doses", t.getInt("doses"), "doses", 1, -1, "");
         // Momento do aparo, só quando houve aparo medido: quantos ticks antes do contato a guarda foi tocada.
         if (t.contains("folga")) lines.add(new Line("folga", num(t.getFloat("folga") / 20f) + " s", Float.NaN, 0, ""));
         if (t.contains("cedo")) lines.add(new Line("cedo", num(t.getFloat("cedo") / 20f) + " s", Float.NaN, 0, ""));
     }
 
+    /** Recurso infinito em uma das tentativas: os números ficam, a comparação não. */
+    private boolean fair() { return !t.contains("alterado") && !old().contains("alterado"); }
     private CompoundTag old() { return t.getCompound("anterior"); }
     private float oldInt(String k) { return old().contains(k) ? old().getInt(k) : Float.NaN; }
     private static String num(float v) { return Math.abs(v - Math.round(v)) < 0.05f ? String.valueOf(Math.round(v)) : String.format("%.1f", v); }
 
     private void add(String key, float v, String field, float div, int good, String unit) {
-        float o = old().contains(field) ? old().getFloat(field) / div : Float.NaN; // getFloat também lê inteiros
+        float o = !fair() ? Float.NaN : old().contains(field) ? old().getFloat(field) / div : Float.NaN; // getFloat também lê inteiros
         lines.add(new Line(key, num(v) + unit, v - o, good, unit));
     }
 
@@ -85,14 +97,15 @@ public final class ReportScreen extends Folio {
         for (Line l : lines) {
             g.drawString(font, Component.translatable("ohm.relatorio." + l.key), left + 12, y, MUTED, false);
             g.drawString(font, l.value, vx - font.width(l.value), y, INK, false);
-            if (!Float.isNaN(l.delta) && Math.abs(l.delta) >= 0.05f) {
+            if (fair() && !Float.isNaN(l.delta) && Math.abs(l.delta) >= 0.05f) {
                 boolean up = l.delta > 0, better = l.good != 0 && up == l.good > 0;
                 String d = (up ? "\u25B2 " : "\u25BC ") + num(Math.abs(l.delta)) + l.unit;
                 g.drawString(font, d, vx + 12, y, l.good == 0 ? DIM : better ? JADE : CORAL, false);
             }
             y += 12;
         }
-        if (!old().isEmpty()) y = para(g, Component.translatable("ohm.relatorio.comparado"), left + 12, y + 3, w - 24, DIM);
+        if (!fair()) y = para(g, Component.translatable("ohm.relatorio.alterado"), left + 12, y + 3, w - 24, CORAL);
+        else if (!old().isEmpty()) y = para(g, Component.translatable("ohm.relatorio.comparado"), left + 12, y + 3, w - 24, DIM);
         g.disableScissor();
         limit(y, a, b);
         bar(g, left + w - 6);

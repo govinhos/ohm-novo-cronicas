@@ -83,20 +83,24 @@ public final class Mastery {
     public void put(long bits) { if (unlimited()) nodes(bits); }
 
     /** Os nós com este, com tudo o que ele pede e sem o que não convive com ele. */
-    public long with(Node n) {
-        long b = nodes();
+    public long with(Node n) { return prune(grow(nodes(), n)); }
+
+    private static long grow(long b, Node n) {
         if (n.rival() != null) b &= ~n.rival().bit();
         b |= n.free() ? 0 : n.bit();
         if (n.any()) {
             final long now = b;
-            if (n.requires.stream().noneMatch(r -> r.free() || (now & r.bit()) != 0)) b = new Mastery(copy(b)).with(n.requires.get(0));
-        } else for (Node r : n.requires) if (!r.free() && (b & r.bit()) == 0) b = new Mastery(copy(b)).with(r);
+            if (n.requires.stream().noneMatch(r -> r.free() || (now & r.bit()) != 0)) b = grow(b, n.requires.get(0));
+        } else for (Node r : n.requires) if (!r.free() && (b & r.bit()) == 0) b = grow(b, r);
         return b;
     }
 
     /** Os nós sem este e sem os que ficaram sem requisito. */
-    public long without(Node n) {
-        Mastery m = new Mastery(copy(nodes() & ~n.bit()));
+    public long without(Node n) { return prune(nodes() & ~n.bit()); }
+
+    /** Tira o que ficou sem requisito, até sobrar uma árvore coerente. */
+    private static long prune(long bits) {
+        Mastery m = new Mastery(copy(bits));
         for (boolean again = true; again; ) {
             again = false;
             for (Node o : Node.values()) if ((m.nodes() & o.bit()) != 0 && !m.ready(o)) { m.nodes(m.nodes() & ~o.bit()); again = true; }

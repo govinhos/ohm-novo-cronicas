@@ -171,9 +171,13 @@ public final class GuideScreen extends Folio {
         if (now != null) y = para(g, Component.translatable("ohm.guia.armas.ramo", Component.translatable("ohm.no." + now.key), Subtitles.keyed("ohm.no." + now.key + ".depois")), tx, y, tw, GOLD) + 4;
         if (com.ohm.client.AethrKeys.on()) {
             var ks = com.ohm.client.AethrKeys.KEYS;
-            y = para(g, Component.translatable("ohm.guia.armas.aethr", ks[0].getTranslatedKeyMessage(), ks[1].getTranslatedKeyMessage(), ks[2].getTranslatedKeyMessage()), tx, y, tw, VIOLET);
-            String k = "ohm.guia.armas.aethr." + arm.family().id;
-            y = para(g, Subtitles.keyed(I18n.exists(k) ? k : "ohm.guia.armas.aethr.corpo"), tx, y, tw, INK) + 4;
+            var p = com.ohm.client.AethrKeys.power();
+            String grip = com.ohm.combat.Powers.Grip.of(arm.family()).id();
+            for (int i = 0; i < 3; i++) { // o que cada habilidade faz com esta arma
+                y = para(g, Component.literal(ks[i].getTranslatedKeyMessage().getString() + " \u00B7 ").append(com.ohm.client.ui.PowerMark.skill(p, i)), tx, y, tw, VIOLET);
+                y = para(g, Component.translatable("ohm.poder." + p.id() + "." + (i + 1) + "." + grip), tx, y, tw, INK) + 2;
+            }
+            y += 2;
         }
         g.drawString(font, Component.translatable("ohm.guia.armas.maestria"), tx, y, JADE, false);
         y += 11;

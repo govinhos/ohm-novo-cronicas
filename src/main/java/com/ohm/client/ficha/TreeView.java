@@ -41,10 +41,19 @@ public final class TreeView {
     /** Dois ramos lado a lado; e, em tela estreita, a ficha no lugar da árvore. */
     private static boolean compare;
     private boolean narrow, card;
-    private Plate learn, trial, respec, versus, flip;
+    private Plate learn, trial, respec, versus, flip, clear, copy;
     private final Plate[] save = new Plate[Mastery.SETS], use = new Plate[Mastery.SETS];
 
     public static String roman(int g) { return new String[] {"0", "I", "II", "III", "IV", "V"}[Mth.clamp(g, 0, 5)]; }
+
+    /** Bancada da Arena: pontos à vontade, um clique liga ou desliga, nada é gravado na campanha. */
+    private static boolean lab() { return ClientGuild.mastery().unlimited(); }
+
+    /** Abre na árvore do viajante ou na da arma em mãos. */
+    static void show(boolean traveller) { held = null; wantTraveller = traveller; }
+    private static boolean wantTraveller;
+    /** Nó sob o cursor. */
+    private static Node hot;
 
     private static boolean family(int t) { return t < Node.Tree.values().length && Node.Tree.values()[t].family != null; }
 
@@ -69,6 +78,7 @@ public final class TreeView {
             held = arm.family();
             pick(Node.Tree.of(held).ordinal());
         }
+        if (wantTraveller) { wantTraveller = false; pick(Node.Tree.VIAJANTE.ordinal()); }
         int by = y + h - 16, bx = cardX(), room = x + w - bx - (narrow ? 20 : 0), bw = (room - 8) / 3;
         add.accept(versus = new Plate(bx, by, bw, 16, Component.translatable("ohm.arvore.comparar"), () -> { compare = !compare; confirm = false; scroll = 0; }));
         add.accept(flip = new Plate(x + w - 16, by, 16, 16, Component.literal("\u21C4"), () -> card = !card));
@@ -76,6 +86,7 @@ public final class TreeView {
         add.accept(learn = new Plate(bx + 2 * (bw + 4), by, bw, 16, Component.empty(), this::learn));
         add.accept(trial = new Plate(bx + bw + 4, by, bw, 16, Component.translatable("ohm.arvore.experimentar"), () -> {
             if (focus() == null) return;
+            if (lab()) { minecraft().setScreen(new com.ohm.client.yard.YardScreen()); return; } // na bancada o nó já vale: volta à Arena
             ClientGuild.ask("experimentar", focus().ordinal());
             Minecraft.getInstance().setScreen(null);
         }));
@@ -89,6 +100,10 @@ public final class TreeView {
             save[i].setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("ohm.arvore.conjunto.salvar", i + 1)));
         }
         add.accept(respec = new Plate(x + 4 * (cw + 2), by, cw, 16, Component.literal("\u21BA"), () -> { if (tab < ELAR) ClientGuild.ask("refazer", tab); }));
+        // Bancada: limpar tudo e trazer a árvore da campanha, no alto da ficha de detalhes.
+        int hw = Math.min(92, (cardW() - 4) / 2);
+        add.accept(clear = new Plate(x + w - 2 * hw - 4, y + 15, hw, 14, Component.translatable("ohm.lab.limpar"), () -> ClientGuild.ask("bancada", com.ohm.yard.Lab.CLEAR_ALL)));
+        add.accept(copy = new Plate(x + w - hw, y + 15, hw, 14, Component.translatable("ohm.lab.copiar"), () -> ClientGuild.ask("bancada", com.ohm.yard.Lab.CAMPAIGN)));
         respec.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("ohm.arvore.refazer")));
     }
 
@@ -100,7 +115,8 @@ public final class TreeView {
         versus.chosen(compare);
         Mastery m = ClientGuild.mastery();
         Node n = t ? focus() : null;
-        learn.visible = side && n != null && !m.has(n);
+        learn.visible = side && n != null && (!m.has(n) || lab() && !n.free());
+        clear.visible = copy.visible = t && lab();
         trial.visible = side && n != null && n.tree.family != null && (ClientGuild.q2() >= 2 || ClientGuild.inYard() && ClientGuild.guild().getBoolean("criador"));
         respec.visible = tree;
         respec.active = t && m.spent(tree()) > 0;
@@ -109,8 +125,8 @@ public final class TreeView {
             use[i].active = m.set(i).getBoolean("ok");
         }
         if (n != null && learn.visible) {
-            learn.active = m.canLearn(n);
-            learn.setMessage(Component.translatable(confirm && learn.active ? "ohm.arvore.confirmar" : m.swaps(n) ? "ohm.arvore.trocar" : "ohm.arvore.aprender"));
+            learn.active = lab() || m.canLearn(n);
+            learn.setMessage(Component.translatable(lab() ? m.has(n) ? "ohm.lab.tirar" : m.swaps(n) ? "ohm.arvore.trocar" : "ohm.lab.por" : confirm && learn.active ? "ohm.arvore.confirmar" : m.swaps(n) ? "ohm.arvore.trocar" : "ohm.arvore.aprender"));
         }
     }
 
@@ -130,6 +146,7 @@ public final class TreeView {
     /** Dois toques: o primeiro mostra o que muda, o segundo gasta o ponto. */
     private void learn() {
         Node n = focus();
+        if (n != null && lab()) { ClientGuild.ask("aprender", n.ordinal()); return; }
         if (n == null || !ClientGuild.mastery().canLearn(n)) return;
         if (!confirm) { confirm = true; compare = false; scroll = 0; return; }
         confirm = false;
@@ -167,10 +184,12 @@ public final class TreeView {
             return;
         }
         Node.Tree tr = tree();
-        Component pts = Component.translatable(m.points(tr) == 1 ? "ohm.arvore.ponto" : "ohm.arvore.pontos", m.points(tr));
+        Component pts = lab() ? Component.translatable("ohm.lab.ilimitados") : Component.translatable(m.points(tr) == 1 ? "ohm.arvore.ponto" : "ohm.arvore.pontos", m.points(tr));
         top(g, font, tr, pts, m.points(tr) > 0);
         if (!narrow) g.fill(x + dw + 3, y + 34, x + dw + 4, y + h, RULE);
         if (!narrow || !card) {
+            hot = null;
+            for (Node n : tr.nodes()) { int[] p = at(n); if (Math.abs(mx - p[0]) + Math.abs(my - p[1]) <= 14) hot = n; }
             // o caminho de quem joga é contínuo; o outro lado da bifurcação e o que ainda falta, tracejado
             for (Node n : tr.nodes()) for (Node r : n.requires) {
                 boolean mine = m.has(r) && m.has(n), other = tr.forks && (n.row == 1 && m.swaps(n) || r.row == 1 && !m.has(r) && m.has(r.rival()));
@@ -194,10 +213,12 @@ public final class TreeView {
         }
         g.drawString(font, pts, at, y + 19, any ? GOLD : DIM, false);
         at += font.width(pts) + 10;
-        if (tr.family == null || arm == null) return;
+        if (tr.family == null || arm == null || lab()) return;
         Component c = Component.literal(com.ohm.client.OhmClient.TECHNIQUE.getTranslatedKeyMessage().getString() + " \u00B7 ").append(Component.translatable(arm.art().key()));
         if (at + font.width(c) <= x + w) g.drawString(font, c, x + w - font.width(c) - 2, y + 19, MUTED, false);
     }
+
+    private static Minecraft minecraft() { return Minecraft.getInstance(); }
 
     /** Ligação em linha quebrada: desce, cruza, desce. */
     private static void link(GuiGraphics g, int[] a, int[] b, int c, boolean dashed) {
@@ -227,9 +248,10 @@ public final class TreeView {
     }
 
     private static void node(GuiGraphics g, Font font, Node n, int[] p, Mastery m) {
-        boolean has = m.has(n), can = m.canLearn(n), sel = n == focus();
+        boolean has = m.has(n), can = lab() || m.canLearn(n), sel = n == focus();
         int r = 11;
         if (sel) Serif.diamond(g, p[0], p[1], r + 4, 0xFFF2E8D5);
+        else if (lab() && leaves(n, m)) Serif.diamond(g, p[0], p[1], r + 4, CORAL); // sai se o nó sob o cursor (ou em foco) entrar
         Serif.diamond(g, p[0], p[1], r + 2, 0xFF11161E);
         if (has) { // moldura completa, em dois fios, e fundo gravado
             Serif.diamond(g, p[0], p[1], r + 2, GOLD);
@@ -247,8 +269,14 @@ public final class TreeView {
         g.setColor(k, k * (has ? 0.88f : 1), k * (has ? 0.6f : 1), 1);
         g.blit(OhmMod.id("textures/gui/no/" + n.key.replace('.', '_') + ".png"), p[0] - 7, p[1] - 7, 14, 14, 0f, 0f, 64, 64, 64, 64);
         g.setColor(1, 1, 1, 1);
-        if (can && !has) g.drawString(font, m.swaps(n) ? "\u21C4" : String.valueOf(n.cost()), p[0] + 10, p[1] + 5, JADE, true);
+        if (can && !has) g.drawString(font, m.swaps(n) ? "\u21C4" : lab() ? "+" : String.valueOf(n.cost()), p[0] + 10, p[1] + 5, JADE, true);
         else if (!has) lock(g, p[0] + 10, p[1] + 4);
+    }
+
+    /** Este nó cai se o que está em foco for ligado (ramo que não convive com ele e o que dependia dele). */
+    private static boolean leaves(Node n, Mastery m) {
+        Node f = hot != null ? hot : focus();
+        return f != null && !n.free() && m.has(n) && !m.has(f) && f.tree == n.tree && (m.with(f) & n.bit()) == 0;
     }
 
     private static void lock(GuiGraphics g, int x, int y) {
@@ -263,8 +291,10 @@ public final class TreeView {
         String k = "ohm.no." + n.key;
         yy = para(g, font, Serif.of(Component.translatable(k), Serif.TITLE), dx, yy, wd, INK) + 5;
         boolean has = m.has(n), can = m.canLearn(n), ready = m.ready(n);
+        if (lab() && !has) can = true;
         Component st = has ? Component.translatable(n.free() ? "ohm.arvore.base" : "ohm.arvore.ativa")
                 : m.swaps(n) ? Component.translatable("ohm.arvore.rival", Component.translatable("ohm.no." + n.rival().key))
+                : lab() ? Component.translatable(ready ? "ohm.lab.um_clique" : "ohm.lab.com_requisitos")
                 : can ? Component.translatable("ohm.arvore.livre", n.cost())
                 : !ready ? Component.translatable("ohm.arvore.falta", needs(n, m)) : Component.translatable("ohm.arvore.sem_ponto", n.cost());
         yy = para(g, font, st, dx, yy, wd, has ? GOLD : can ? JADE : DIM) + 4;
@@ -352,7 +382,12 @@ public final class TreeView {
         if (narrow && card) return false;
         for (Node n : tree().nodes()) {
             int[] p = at(n);
-            if (Math.abs(mx - p[0]) + Math.abs(my - p[1]) <= 14) { focus(n); return true; }
+            if (Math.abs(mx - p[0]) + Math.abs(my - p[1]) <= 14) {
+                boolean again = n == focus();
+                focus(n);
+                if (lab() && !n.free() && (again || !narrow)) ClientGuild.ask("aprender", n.ordinal()); // um clique liga ou desliga
+                return true;
+            }
         }
         return false;
     }

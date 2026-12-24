@@ -83,7 +83,9 @@ public final class ClientGuild {
             }
             case "achado" -> { finds.addFirst(new Find(tag, System.currentTimeMillis())); while (finds.size() > 3) finds.removeLast(); }
             case "patio" -> {
+                int was = lab();
                 yard = tag;
+                if (was != lab() && mc.screen instanceof YardScreen y) y.refresh();
                 if (tag.isEmpty() && (mc.screen instanceof YardScreen || mc.screen instanceof PathScreen || mc.screen instanceof ReportScreen)) mc.setScreen(null);
             }
             case "patio_abrir" -> yardPending = true;
@@ -93,13 +95,19 @@ public final class ClientGuild {
             }
             case "feitico" -> com.ohm.client.render.SpellMarks.receive(tag);
             case "arma" -> com.ohm.client.render.WeaponMarks.receive(tag);
-            case "aethr" -> AethrKeys.receive(tag);
+            case "poder" -> AethrKeys.receive(tag);
             case "caminho_abrir" -> pathPending = true;
             case "relatorio" -> mc.setScreen(new ReportScreen(tag));
             case "ficha" -> { if (mc.player != null && mc.screen == null) mc.setScreen(new FichaScreen(mc.player)); }
             default -> OhmMod.LOGGER.warn("[OHM] estado desconhecido: {}", kind);
         }
     }
+
+    /** Interruptores da bancada da Arena ({@link com.ohm.yard.Lab}); 0 fora dela. */
+    public static int lab() { return yard.getInt("bancada"); }
+    public static boolean lab(int bit) { return (lab() & bit) != 0; }
+    /** A Arena do criador está aberta, com a bancada valendo? */
+    public static boolean inLab() { return yard.contains("bancada"); }
 
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) {

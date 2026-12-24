@@ -19,6 +19,7 @@ final class WeaponShapes {
     private WeaponShapes() {}
 
     static int life(WeaponMarks.Fx f) {
+        if (f.kind > WeaponFx.FLY) return PowerShapes.life(f);
         return switch (f.kind) {
             case WeaponFx.HIT -> 9;
             case WeaponFx.CUT -> 13;
@@ -71,7 +72,7 @@ final class WeaponShapes {
             case WeaponFx.FLY -> arrow(pen, f, l, age);
             case WeaponFx.SPLIT -> split(pen, f, l, age);
             case WeaponFx.NODE -> { float a = SpellMarks.out(age, 12); for (int i = 0; i < 4; i++) { double r = Math.PI / 4 + i * Math.PI / 2; Vec3 d = new Vec3(Math.cos(r), 0.3, Math.sin(r)); pen.tube(f.at(0).add(d.scale(0.12 + age * 0.02)), f.at(0).add(d.scale(0.34 + age * 0.03)), 0.022, 0.004, IVORY, a, 0.04); } }
-            default -> { }
+            default -> PowerShapes.draw(pen, f, age, pt);
         }
     }
 

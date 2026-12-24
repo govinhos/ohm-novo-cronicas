@@ -112,7 +112,7 @@ public final class Lab {
         }
         if (sp.tickCount % 5 != 0) return;
         float breath = com.ohm.compat.EpicFightServer.stamina100(sp);
-        if (!s.idle && breath >= 0 && breath < com.ohm.equip.Suits.dodgeCost(sp)) Report.winded(sp, 5);
+        if (!s.idle && breath >= 0 && breath < Vigor.DODGE) Report.winded(sp, 5);
         if (mana(sp)) Energy.fill(sp);
         if (vigor(sp)) Vigor.restore(sp, 100);
         if (swift(sp)) com.ohm.combat.Fresh.techniques(sp);

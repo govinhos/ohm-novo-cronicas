@@ -310,7 +310,11 @@ public final class OhmHud {
             feather(g, bx, my - 4);
             longBar(g, bx + 11, my - 3, Math.round(barW * 0.85f), 4, stamina, 0, denied && (p.tickCount / 2) % 2 == 0 ? 0xE05050 : JADE);
         }
-        float energy = ClientState.energy() / 60f;
+        if (stamina >= 0 && bodyPays(com.ohm.combat.Arms.of(p.getMainHandItem()))) { // quanto custa uma esquiva: abaixo do risco não há saída
+            int dx = bx + 11 + Math.round(Math.round(barW * 0.85f) * com.ohm.combat.Vigor.DODGE / 100f);
+            g.fill(dx, my - 5, dx + 1, my + 3, stamina * 100 < com.ohm.combat.Vigor.DODGE ? 0xFFF08A78 : 0xFFF5ECD8);
+        }
+        float energy = manaIsReserve() ? com.ohm.client.AethrKeys.reserve() / com.ohm.combat.Powers.RESERVE : ClientState.energy() / 60f;
         g.drawString(font, "\u2726", bx + 1, my + 5, 0xFF7FA8F0, true);
         longBar(g, bx + 11, my + 7, Math.round(barW * 0.7f), 3, energy, 0, ENERGY_BLUE);
         // Frasco único: só o número restante; vazio escurece, mostra 0 e não anima.
@@ -546,8 +550,9 @@ public final class OhmHud {
             String nm = held.getHoverName().getString(), tq = key + " \u00B7 " + Component.translatable(arm.art().key()).getString();
             int right = w - 14;
             int up = ty - 15;
-            if (arm.art().energy() > 0) { // doc 024: o G gasta Energia
-                String pw = Component.translatable("ohm.hud.custo.energia", com.ohm.combat.Spells.cost(held)).getString();
+            if (arm.art().energy() > 0) { // doc 024: o G gasta Energia; no Modelo B da Arena, vigor
+                String pw = bodyPays(arm) ? Component.translatable("ohm.hud.custo.vigor", arm.art() == com.ohm.combat.Arms.Art.PRISMA ? com.ohm.combat.Spells.BODY_PRISM : com.ohm.combat.Spells.BODY_SEAL).getString()
+                        : Component.translatable("ohm.hud.custo.energia", com.ohm.combat.Spells.cost(held)).getString();
                 g.drawString(font, pw, right - font.width(pw), up, Subtitles.alpha(ENERGY_BLUE, a), true);
                 up -= 10;
             }
@@ -575,32 +580,62 @@ public final class OhmHud {
         return left;
     }
 
-    /** Manifestação (0.10.4): três casas com custo, recarga e, quando a segunda ordem vale, moldura acesa que se esgota. */
+    /**
+     * Manifestação: três casas com o sinal da habilidade, custo, recarga e, quando a janela vale, moldura acesa que se esgota. Por baixo,
+     * o arco fino da reserva própria (Modelo A; no B ela é a barra de Mana). Falta de reserva aparece no custo e no traço que corta o sinal.
+     */
     private static int manifest(GuiGraphics g, Font font, int right, int y, int keyY, float time, float pt) {
-        int s = 18, x0 = right - 3 * (s + 5);
+        var p = com.ohm.client.AethrKeys.power();
+        int s = 18, x0 = right - 3 * (s + 5), tint = com.ohm.client.ui.PowerMark.tint(p);
+        float have = com.ohm.client.ClientGuild.lab(com.ohm.yard.Lab.RESERVE) && !com.ohm.client.ClientGuild.lab(com.ohm.yard.Lab.SIM) ? com.ohm.combat.Powers.RESERVE : com.ohm.client.AethrKeys.reserve();
         for (int k = 0; k < 3; k++) {
-            int x = x0 + k * (s + 5), cx = x + s / 2, cy = y + s / 2;
-            float cool = com.ohm.client.AethrKeys.cool(k, pt), open = com.ohm.client.AethrKeys.open(k, pt), all = com.ohm.combat.Aethr.COOL[k];
-            boolean again = open > 0, heavy = k == 1 && com.ohm.client.AethrKeys.heavy(pt) > 0, can = cool <= 0 && ClientState.energy() >= com.ohm.combat.Aethr.COST[k];
-            int ink = 0xFF000000 | (again || heavy ? 0xF8F0DE : can ? AETHR : 0x6B6880);
+            int x = x0 + k * (s + 5), cx = x + s / 2, cy = y + s / 2, cost = com.ohm.combat.Powers.cost(p, k);
+            float cool = com.ohm.client.AethrKeys.cool(k, pt), open = com.ohm.client.AethrKeys.open(k, pt), all = com.ohm.combat.Powers.cool(p, k);
+            boolean again = open > 0, held = p == com.ohm.combat.Powers.Power.AETHR && k == 1 && com.ohm.client.AethrKeys.heavy(pt) > 0, poor = have < cost && !again && !held;
+            boolean waits = p == com.ohm.combat.Powers.Power.NHAR && k == 1 && !com.ohm.client.AethrKeys.memory() && !again; // nada guardado para defender
+            boolean can = cool <= 0 && !poor && !waits;
             g.fill(x, y, x + s, y + s, 0xC00C141E);
-            // sinal de cada uma, em traço: caminho que dobra, pedra suspensa, fio até a âncora
-            switch (k) {
-                case 0 -> { g.fill(cx - 5, cy + 3, cx + 1, cy + 4, ink); for (int i = 0; i < 6; i++) g.fill(cx + i, cy + 3 - i, cx + i + 1, cy + 4 - i, ink); }
-                case 1 -> { int up = heavy ? 2 : 0; g.fill(cx - 3, cy - 3 + up, cx + 3, cy + 1 + up, ink); g.fill(cx - 5, cy + 5, cx + 5, cy + 6, ink); }
-                default -> { for (int i = 0; i < 3; i++) g.fill(cx - 6 + i * 3, cy, cx - 4 + i * 3, cy + 1, ink); for (int i = 0; i < 4; i++) g.fill(cx + 4 - i, cy - 3 + i, cx + 5 + i, cy - 2 + i, ink); for (int i = 0; i < 3; i++) g.fill(cx + 2 + i, cy + 1 + i, cx + 7 - i, cy + 2 + i, ink); }
-            }
+            com.ohm.client.ui.PowerMark.draw(g, p, k, cx, cy + (held ? 2 : 0), again || held ? 0xF8F0DE : can ? tint : 0x6B6880, 1);
             if (cool > 0 && !again) {
                 g.fill(x + 1, y + 1, x + s - 1, y + 1 + Math.round((s - 2) * Math.min(1, cool / all)), 0xA0101820);
                 if (cool > 20) { String t = String.valueOf((int) Math.ceil(cool / 20)); g.drawString(font, t, cx - font.width(t) / 2, cy - 4, 0xFFB8B4AC, true); }
             }
-            g.renderOutline(x, y, s, s, again || heavy ? 0xFFF8F0DE : can ? 0xFF000000 | AETHR : 0xFF2E3848);
-            if (again) { g.fill(x, y - 3, x + Math.round(s * Math.min(1, open / com.ohm.combat.Aethr.WINDOW[k])), y - 2, 0xFFF8F0DE); if (((int) time & 8) == 0) g.renderOutline(x - 1, y - 1, s + 2, s + 2, 0x80B79AF0); }
-            else { String c = String.valueOf(com.ohm.combat.Aethr.COST[k]); g.drawString(font, c, cx - font.width(c) / 2, y - 10, can ? 0xFF000000 | ENERGY_BLUE : 0xFF6B6880, true); }
+            if (poor) for (int i = 0; i < s - 4; i++) g.fill(x + 2 + i, y + s - 3 - i, x + 3 + i, y + s - 2 - i, 0xFFF08A78);
+            g.renderOutline(x, y, s, s, again || held ? 0xFFF8F0DE : can ? 0xFF000000 | tint : 0xFF2E3848);
+            if (again) {
+                g.fill(x, y - 3, x + Math.round(s * Math.min(1, open / Math.max(1, com.ohm.combat.Powers.window(p, k)))), y - 2, 0xFFF8F0DE);
+                if (((int) time & 8) == 0) g.renderOutline(x - 1, y - 1, s + 2, s + 2, 0x80000000 | tint);
+            } else { String c = String.valueOf(cost); g.drawString(font, c, cx - font.width(c) / 2, y - 10, poor ? 0xFFF08A78 : can ? 0xFFF5ECD8 : 0xFF6B6880, true); }
             String key = com.ohm.client.AethrKeys.KEYS[k].getTranslatedKeyMessage().getString();
             keyCap(g, font, key, cx - keyCapW(font, key) / 2, keyY);
         }
+        int wide = 3 * s + 10;
+        if (!manaIsReserve()) for (int i = 0; i < wide; i++) { // o arco cede no meio, como uma corda
+            double u = i / (double) (wide - 1) * 2 - 1;
+            int ay = y + s + 1 + (int) Math.round(2 * (1 - u * u));
+            g.fill(x0 + i, ay, x0 + i + 1, ay + 1, i < wide * have / com.ohm.combat.Powers.RESERVE ? 0xFF000000 | tint : 0xFF2E3848);
+        }
+        // O que está fora do normal fica à vista: resultado com recurso infinito não se compara.
+        int bits = com.ohm.client.ClientGuild.lab();
+        if ((bits & com.ohm.yard.Lab.SIM) == 0 && (bits & 15) != 0) {
+            StringBuilder b = new StringBuilder();
+            String[] names = {"mana", "vigor", "reserva", "recarga"};
+            for (int i = 0; i < 4; i++) if ((bits >> i & 1) != 0) b.append(b.length() > 0 ? " \u00B7 " : "").append(Component.translatable("ohm.lab.hud." + names[i]).getString());
+            g.drawString(font, b.toString(), x0 + wide - font.width(b.toString()), y - 21, 0xFFE8C878, true);
+        }
         return x0 - 6;
+    }
+
+    /** Modelo B da Arena: a barra de Mana mostra a reserva das habilidades. Com o Foco na mão ela segue sendo a Energia dele. */
+    private static boolean manaIsReserve() {
+        var p = Minecraft.getInstance().player;
+        var arm = p == null ? null : com.ohm.combat.Arms.of(p.getMainHandItem());
+        return com.ohm.client.ClientGuild.lab(com.ohm.yard.Lab.MODEL_B) && com.ohm.client.AethrKeys.on() && (arm == null || arm.art() != com.ohm.combat.Arms.Art.ABRIGO);
+    }
+
+    /** Modelo B: cajado e grimório gastam vigor. */
+    private static boolean bodyPays(com.ohm.combat.Arms.Profile arm) {
+        return com.ohm.client.ClientGuild.lab(com.ohm.yard.Lab.MODEL_B) && arm != null && (arm.art() == com.ohm.combat.Arms.Art.PRISMA || arm.art() == com.ohm.combat.Arms.Art.ENTRELINHAS);
     }
 
     /** Uma informação por vez: objetivo e guia somem durante falas e quando há inimigo por perto (a barra dele ocupa o alto). */

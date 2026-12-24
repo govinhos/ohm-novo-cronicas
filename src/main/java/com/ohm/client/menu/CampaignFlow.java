@@ -211,7 +211,7 @@ public final class CampaignFlow {
         if (mode == Mode.ARENA && ClientGuild.inYard() && ClientState.inCampaign()) {
             if (mc.level.hasChunk(mc.player.getBlockX() >> 4, mc.player.getBlockZ() >> 4) && ++inRoom >= 10) {
                 end();
-                com.ohm.client.yard.YardScreen.openArsenal();
+                com.ohm.client.yard.YardScreen.openArena();
             }
             return;
         }

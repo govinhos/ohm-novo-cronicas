@@ -76,6 +76,14 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
         return ResourceLocation.fromNamespaceAndPath(OhmMod.MOD_ID, "textures/gui/hud/" + n + ".png");
     }
 
+    /** Abre na árvore: a do viajante ou a da arma na mão. */
+    public static FichaScreen techniques(Player player, boolean traveller) {
+        FichaScreen f = new FichaScreen(player);
+        f.tab = T_TECNICAS;
+        TreeView.show(traveller);
+        return f;
+    }
+
     public FichaScreen(Player player) {
         super(player.inventoryMenu, player.getInventory(), Component.translatable("ohm.ficha.titulo"));
         this.player = player;

@@ -36,7 +36,7 @@ import java.util.Map;
 @EventBusSubscriber(modid = OhmMod.MOD_ID, value = Dist.CLIENT)
 public final class WeaponMarks {
     /** Pontos por tick; longe, metade. */
-    private static final int STEPS = 4, LIMIT = 72;
+    private static final int STEPS = 4, LIMIT = 120;
     private static final double NEAR = 20, FAR = 40;
 
     record Sample(Vec3 root, Vec3 tip, float at, float k, int win) {}
@@ -69,14 +69,14 @@ public final class WeaponMarks {
     private WeaponMarks() {}
 
     /** Quantos números cada tipo pede, na ordem de {@link WeaponFx}. */
-    private static final int[] SIZE = {5, 7, 8, 6, 4, 7, 7, 10, 5, 2, 9, 6, 7, 8, 6, 4, 6, 6, 2, 4, 6, 3, 5, 6, 3, 8, 7, 3, 0, 11};
+    private static final int[] SIZE = {5, 7, 8, 6, 4, 7, 7, 10, 5, 2, 9, 6, 7, 8, 6, 4, 6, 6, 2, 4, 6, 3, 5, 6, 3, 8, 7, 3, 0, 11, 12, 5, 8, 8, 5};
 
     /** Mensagem "arma" do servidor. */
     public static void receive(CompoundTag t) {
         int kind = t.getInt("k"), id = t.getInt("i"), a = t.getInt("a");
         int[] raw = t.getIntArray("v");
         if (kind == WeaponFx.END) { list.removeIf(f -> f.id == id); return; }
-        if (kind < 0 || kind > WeaponFx.FLY || raw.length < SIZE[kind]) return;
+        if (kind < 0 || kind > WeaponFx.LAST || raw.length < SIZE[kind]) return;
         float[] v = new float[raw.length];
         for (int i = 0; i < v.length; i++) v[i] = Float.intBitsToFloat(raw[i]);
         Arms.Profile arm = a < 0 || a >= Arms.ALL.size() ? null : Arms.ALL.get(a);
@@ -230,8 +230,18 @@ public final class WeaponMarks {
             if (k.way == 1) strip(pen, a, b, 1.07, 1.10, l.edge(), fade * 0.55f * dim * a.k);
             if (k.way == 2) strip(pen, a, b, 0.34, 0.38, l.edge(), fade * 0.65f * dim);
             // Aethr: um vértice de marfim no meio do caminho
-            if (k.aethr > 0 && a.k < 0.5f && b.k >= 0.5f) WeaponShapes.diamond(pen, on(b, 0.9), 0.13 + 0.05 * old, t * 0.12, SpellMarks.out(Math.max(0, age), life));
+            if (k.aethr >= 4) power(pen, k.aethr, a, b, i, t, fade, old);
+            else if (k.aethr > 0 && a.k < 0.5f && b.k >= 0.5f) WeaponShapes.diamond(pen, on(b, 0.9), 0.13 + 0.05 * old, t * 0.12, SpellMarks.out(Math.max(0, age), life));
         }
+    }
+
+    /** Orun aceso: brasa ao longo do fio. Nhar: três sulcos paralelos, mais fundos na forma de Predador. */
+    private static void power(Telegraph.Pen pen, int what, Sample a, Sample b, int i, float t, float al, float old) {
+        if (what == 4) {
+            strip(pen, a, b, 0.55, 1.02, 0xC8573A, al * 0.45f);
+            strip(pen, a, b, 0.90, 1.0, 0xFFE4C0, al * 0.9f);
+            if (i % 3 == 0) pen.tube(b.tip, b.tip.add(0, 0.18 + 0.25 * old, 0), 0.05, 0.004, 0xC8573A, al, 0);
+        } else for (int f = 0; f < 3; f++) { double r = 0.62 + 0.2 * f, w = what == 6 ? 0.075 : 0.04; strip(pen, a, b, r, r + w, 0xEDE1C8, al * 0.95f); strip(pen, a, b, r - w, r, 0x8E4A44, al * 0.6f); }
     }
 
     private static void motif(Telegraph.Pen pen, Track k, Sample a, Sample b, int i, float age, float al, float old, boolean left) {
