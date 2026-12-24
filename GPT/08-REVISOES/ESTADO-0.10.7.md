@@ -1,5 +1,7 @@
 # Estado: 0.10.7 · Quarta Via, Atlas e Arsenal (24/12/2026)
 
+Código `f122b1a`. Compilou na única tentativa e está instalada no PC do criador. SHA-256 `3bd5b2f4d8131f95a7790dabec086802e467bdd84278ffe11df68dd41cd40e69`. O JAR ainda não está no GitHub.
+
 Cumpre a orientação 029 na Arena. Só revisado por leitura; nada foi visto nem ouvido em jogo.
 
 - **Atlas** (`client/yard/AtlasScreen`, `combat/Codex`): técnicas, apoios, maestrias, passivas, poderes, misturas, supremas e reações de grupo. Busca, filtros, favoritos, ficha por arma. "Experimentar" (`yard/Vitrine`) monta sala, arma e alvo, e devolve depois o que a pessoa usava.
