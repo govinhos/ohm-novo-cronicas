@@ -44,6 +44,8 @@ public final class Forms {
         final double scale;
         /** Quantos toques feriram: a ação que erra custa mais (Tendão de Caça). */
         int hits;
+        /** A habilidade ainda deve o Ímpeto: paga no primeiro golpe que ferir de verdade. */
+        boolean owes;
         /** Rente ao chão: o primeiro degrau alto para o golpe (Linha Rasante). */
         boolean low;
         /** Reação de grupo: fere, mas não deixa outra marca. */
@@ -61,6 +63,18 @@ public final class Forms {
     private static boolean striking, crowning;
 
     private Forms() {}
+
+    /** Os golpes que este jogador acabou de pedir (neste tick) ainda vão sair? Então a paga da habilidade espera o acerto. */
+    static boolean owes(ServerPlayer sp) {
+        int n = now(sp);
+        for (int i = tasks.size() - 1; i >= 0; i--) {
+            Cast c = tasks.get(i).cast;
+            if (c.start != n || !c.owner.equals(sp.getUUID()) || c.quiet) continue;
+            c.owes = true;
+            return true;
+        }
+        return false;
+    }
 
     private static int now(ServerPlayer sp) { return sp.server.getTickCount(); }
     /** Um golpe de poder está ferindo agora. */
@@ -123,15 +137,24 @@ public final class Forms {
         if (b.shape() == Powers.Shape.CHAIN) { chain(sp, c, b, b.self() ? at.add(0, 1.1, 0) : c.contact); return; }
         if (first) {
             WeaponFx.send(c.level, at, WeaponFx.FORM, c.arm, c.k, c.power.ordinal(), b.shape().ordinal(), at, dir, a, w, b.act().ordinal(), life(b));
-            sound(c, at, b);
+            pass(c, at, b);
         }
         List<LivingEntity> in = new ArrayList<>(Spells.near(sp, at, a + 1.5));
         final double reach = a;
         in.removeIf(e -> !inside(b.shape(), at, dir, reach, w, e) || !Spells.clear(sp, at.add(0, 1, 0), e));
-        for (LivingEntity e : in) hit(sp, c, b, e, at, dir);
+        int fed = 0;
+        LivingEntity near = null;
+        for (LivingEntity e : in) {
+            if (hit(sp, c, b, e, at, dir)) fed++; else if (fed > 0) continue;
+            if (near == null || e.distanceToSqr(at) < near.distanceToSqr(at)) near = e;
+        }
+        if (near != null && (fed > 0 || first)) land(c, near.getBoundingBox().getCenter(), b, fed > 0, first); // uma voz por batida, no corpo atingido
     }
 
     static int life(Beat b) { return b.shape() == Powers.Shape.ZONE ? (int) b.b() : b.shape() == Powers.Shape.PILLAR ? 16 : 14; }
+
+    /** Quanto de cada lado os dois cortes inclinados cobrem, em partes do comprimento (PowerShapes.cross). */
+    public static final double CROSS_HALF = 0.425;
 
     /** A mesma conta para ferir e para o desenho da ficha: distância pela borda do corpo. */
     private static boolean inside(Powers.Shape s, Vec3 at, Vec3 dir, double a, double b, LivingEntity e) {
@@ -141,27 +164,32 @@ public final class Forms {
         double r = e.getBbWidth() / 2, along = f.dot(dir), off = Math.abs(f.dot(Spells.right(dir))), far = f.length();
         return switch (s) {
             case LINE -> along > -r && along < a + r && off < b + r;
-            case CROSS -> far < a / 2 + r;
+            case CROSS -> Math.abs(along) < Math.max(0.9, b) + r && off < a * CROSS_HALF + r; // dois cortes de pé, um sobre o outro: larga e rasa como o desenho
             case ARC -> far < a + r && (b >= Math.PI - 0.01 || far < 0.6 + r || along / Math.max(0.01, far) > Math.cos(Math.min(Math.PI, b + r / Math.max(0.5, far))));
             default -> far < a + r;
         };
     }
 
-    private static void hit(ServerPlayer sp, Cast c, Beat b, LivingEntity e, Vec3 at, Vec3 dir) {
+    /** Verdadeiro se feriu. Imune, protegido ou em transição: nada de marca, Ímpeto, controle nem conta de acerto. */
+    private static boolean hit(ServerPlayer sp, Cast c, Beat b, LivingEntity e, Vec3 at, Vec3 dir) {
         boolean crown = c.k >= Powers.CROWN;
-        if (crown && !crowned(c, e)) return;
-        c.hits++;
+        if (crown && !crowned(c, e)) return false;
         boolean big = Spells.heavy(e);
         Vec3 out = e.position().subtract(at), way = b.act() == Act.PUSH && out.horizontalDistanceSqr() > 0.01 ? out : dir;
         striking = true;
         crowning = crown;
-        float part = !crown ? 1 : big && c.k == Powers.CROWN + 1 && c.power == Power.ORUN && c.hits > 1 ? 0.3f : 1; // Bosque: o chefe só sente inteiro o primeiro pulso
-        try { Spells.wound(sp, e, b.damage(), part * b.posture() * (b.act() == Act.BREAK ? 1.3f : 1) + (big && b.act() != Act.NONE ? 3 : 0), way, b.act() == Act.PUSH ? 0.55 : 0.05); }
+        float part = !crown ? 1 : big && c.k == Powers.CROWN + 1 && c.power == Power.ORUN && c.hits > 0 ? 0.3f : 1; // Bosque: o chefe só sente inteiro o primeiro pulso
+        boolean in;
+        float bar = e instanceof Poised q ? q.posture() : 0;
+        try { in = Spells.wound(sp, e, b.damage(), part * b.posture() * (b.act() == Act.BREAK ? 1.3f : 1) + (big && b.act() != Act.NONE ? 3 : 0), way, b.act() == Act.PUSH ? 0.55 : 0.05); }
         finally { striking = false; }
+        if (!in && !(e instanceof Poised q && (q.posture() > bar || q.broken()))) { crowning = false; return false; } // a casca que segura o dano mas cede na postura conta
+        c.hits++;
         if (!c.quiet) Manifest.marked(sp, c, e);
         crowning = false;
+        if (c.owes) { c.owes = false; Manifest.paid(sp, c); }
         if (b.act() == Act.HOOK) hook(sp, c, e, big);
-        if (big) return;
+        if (big) return true;
         switch (b.act()) {
             case PULL -> pull(e, at, 0.42);
             case PIN -> { if (e instanceof Poised p) p.interrupt(); Spells.bind(e, 1, b.shape() == Powers.Shape.ZONE ? PULSE + 2 : 26); }
@@ -169,6 +197,7 @@ public final class Forms {
             case BREAK -> { if (e instanceof Poised p) p.interrupt(); }
             default -> { }
         }
+        return true;
     }
 
     /** Duas supremas ao mesmo tempo não se somam no mesmo alvo: vale a de quem chegou primeiro, por dois segundos. */
@@ -218,8 +247,8 @@ public final class Forms {
             seen.add(to.getId());
             Vec3 at = to.getBoundingBox().getCenter();
             WeaponFx.send(c.level, at, WeaponFx.THREAD, c.arm, c.k, c.power.ordinal(), from, at, 12);
-            hit(sp, c, b, to, from, flat(at.subtract(from)));
-            if (i < 2) sound(c, at, b);
+            boolean fed = hit(sp, c, b, to, from, flat(at.subtract(from)));
+            if (i < 2) land(c, at, b, fed, true);
             if (!b.self()) from = at;
         }
     }
@@ -232,9 +261,22 @@ public final class Forms {
 
     private static final String[][] VOICE = {{}, {"aethr_corte", "aethr_poco", "aethr_corte"}, {"orun_brasa", "orun_raiz", "orun_vapor"}, {"nhar_garra", "nhar_placa", "nhar_garra"}};
 
-    private static void sound(Cast c, Vec3 at, Beat b) {
+    private static void play(Cast c, Vec3 at, net.minecraft.sounds.SoundEvent s, float volume, float pitch) { c.level.playSound(null, at.x, at.y, at.z, s, SoundSource.PLAYERS, volume, pitch); }
+    private static float deep(Beat b) {
         double wide = b.shape() == Powers.Shape.RING || b.shape() == Powers.Shape.ARC ? b.a() : b.shape() == Powers.Shape.LINE ? 2 : 1;
-        c.level.playSound(null, at.x, at.y, at.z, OhmSounds.extra(VOICE[c.power.ordinal()][Powers.branch(c.k)]), SoundSource.PLAYERS, 0.9f, (float) Math.max(0.75, 1.2 - 0.08 * wide));
-        if (!Spells.wields(c.arm)) c.level.playSound(null, at.x, at.y, at.z, OhmSounds.impact(c.arm.preset()), SoundSource.PLAYERS, 0.5f, c.k >= Powers.CROWN ? 0.7f : 0.85f); // a matéria da arma por baixo da do poder
+        return (float) Math.max(0.75, 1.2 - 0.08 * wide);
+    }
+
+    /** O golpe passa: a matéria do poder no ar, fina e baixa. É tudo o que se ouve quando ele erra. */
+    private static void pass(Cast c, Vec3 at, Beat b) {
+        play(c, at, OhmSounds.extra(VOICE[c.power.ordinal()][Powers.branch(c.k)]), 0.42f, deep(b) * 1.18f);
+    }
+
+    /** E chega. Feriu: a voz inteira do poder com a matéria da arma por baixo. Não feriu: um toque seco, sem peso. */
+    private static void land(Cast c, Vec3 at, Beat b, boolean fed, boolean first) {
+        if (!fed) { play(c, at, net.minecraft.sounds.SoundEvents.SHIELD_BLOCK, 0.45f, 1.5f); return; }
+        float v = first ? 1 : 0.5f; // as batidas seguintes de uma zona não repetem o impacto cheio
+        play(c, at, OhmSounds.extra(VOICE[c.power.ordinal()][Powers.branch(c.k)]), 0.9f * v, deep(b));
+        if (!Spells.wields(c.arm)) play(c, at, OhmSounds.impact(c.arm.preset()), 0.5f * v, c.k >= Powers.CROWN ? 0.7f : 0.85f);
     }
 }

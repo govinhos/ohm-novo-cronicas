@@ -14,7 +14,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.Iterator;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -30,8 +29,8 @@ final class Orun implements Manifest.Kit {
     private static final float VITAL = 4;
     private static final double DEEP = 7, WIDE = 3;
 
-    /** Calor (0) e umidade (1) em cada criatura: até que tick. */
-    private static final Map<LivingEntity, int[]> marks = new WeakHashMap<>();
+    /** Calor (0) e umidade (1) que cada autor pôs em cada criatura: até que tick. */
+    private static final Map<LivingEntity, Map<java.util.UUID, int[]>> marks = new WeakHashMap<>();
 
     /** Fontes que as técnicas deixam no chão: calor (0) ou água (1), de quem, onde, até quando. Valem para o grupo. */
     record Spot(java.util.UUID owner, net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dim, Vec3 at, int what, int until) {}
@@ -48,40 +47,58 @@ final class Orun implements Manifest.Kit {
     static void clean(ServerPlayer sp) {
         if (sp == null) { marks.clear(); spots.clear(); return; }
         spots.removeIf(p -> p.owner.equals(sp.getUUID()));
-        for (LivingEntity e : Spells.near(sp, sp.position(), 32)) marks.remove(e);
+        for (Map<java.util.UUID, int[]> m : marks.values()) m.remove(sp.getUUID()); // só o que é dele
     }
 
-    static int[] on(LivingEntity e) { return marks.computeIfAbsent(e, k -> new int[2]); }
-    /** Marca de poder, ou o próprio lugar: quem pisa no canal ou no barro está molhado, quem queima está quente. */
-    static boolean has(LivingEntity e, int what, int now) {
-        int[] m = marks.get(e);
-        return m != null && m[what] >= now || (what == 0 ? e.isOnFire() : e.isInWaterOrRain() || e.getBlockStateOn().is(Blocks.MUD));
+    /** Marca {@code e} com calor (0) ou água (1) deste jogador, por {@code ticks}. */
+    static void mark(ServerPlayer sp, LivingEntity e, int what, int ticks) {
+        int[] m = marks.computeIfAbsent(e, k -> new java.util.HashMap<>()).computeIfAbsent(sp.getUUID(), k -> new int[2]);
+        m[what] = Math.max(m[what], Manifest.now(sp) + ticks);
     }
+    /** Marca do jogador ou de alguém do grupo, ou o próprio lugar: quem pisa no canal ou no barro está molhado, quem queima está quente. */
+    static boolean has(ServerPlayer sp, LivingEntity e, int what) {
+        if (what == 0 ? e.isOnFire() : e.isInWaterOrRain() || e.getBlockStateOn().is(Blocks.MUD)) return true;
+        Map<java.util.UUID, int[]> m = marks.get(e);
+        if (m == null) return false;
+        int n = Manifest.now(sp);
+        for (var x : m.entrySet()) if (x.getValue()[what] >= n && ours(sp, x.getKey())) return true;
+        return false;
+    }
+    private static boolean ours(ServerPlayer sp, java.util.UUID who) { return who.equals(sp.getUUID()) || Manifest.together(sp, sp.server.getPlayerList().getPlayer(who)); }
+    /** A reação gasta as marcas de quem participou, e só elas. */
+    private static void spend(ServerPlayer sp, LivingEntity e) { Map<java.util.UUID, int[]> m = marks.get(e); if (m != null) m.keySet().removeIf(u -> ours(sp, u)); }
 
     @Override public int shape(State s, int n) { return s.open(0, n) ? 4 : 0; }
 
     // ------------------------------------------------------------------ fontes
     /** Fonte de verdade, e não enfeite: o que o jogo trata como fogo aceso, lava ou água. Lanterna e vela não servem. */
-    private static boolean hot(BlockState b) {
+    static boolean hot(BlockState b) {
         return b.is(BlockTags.FIRE) || b.getFluidState().is(FluidTags.LAVA) || b.is(Blocks.MAGMA_BLOCK)
                 || (b.is(BlockTags.CAMPFIRES) || b.is(Blocks.FURNACE) || b.is(Blocks.BLAST_FURNACE) || b.is(Blocks.SMOKER)) && b.getValue(BlockStateProperties.LIT);
     }
 
+    /** A fonte mais próxima que o jogador alcança com os olhos: parede fechada, porta e piso no caminho a escondem. */
     static Vec3 source(ServerPlayer sp, int what, int r) {
         Vec3 left = spotted(sp, sp.position(), what, r);
         if (left != null) return left;
         BlockPos at = sp.blockPosition();
-        Vec3 best = null;
-        double far = r * r + 1;
+        java.util.PriorityQueue<BlockPos> near = new java.util.PriorityQueue<>(java.util.Comparator.comparingDouble(p -> p.distSqr(at)));
         for (BlockPos p : BlockPos.betweenClosed(at.offset(-r, -3, -r), at.offset(r, 4, r))) {
-            double d = p.distSqr(at);
-            if (d >= far) continue;
+            if (p.distSqr(at) > r * r) continue;
             BlockState b = sp.level().getBlockState(p);
-            if (b.isAir() || !(what == 0 ? hot(b) : b.getFluidState().is(FluidTags.WATER))) continue;
-            far = d;
-            best = Vec3.atCenterOf(p).add(0, 0.4, 0);
+            if (!b.isAir() && (what == 0 ? hot(b) : b.getFluidState().is(FluidTags.WATER) && !sp.level().getFluidState(p.above()).is(FluidTags.WATER))) near.add(p.immutable());
         }
-        return best;
+        for (int i = 0; i < 24 && !near.isEmpty(); i++) {
+            BlockPos p = near.poll();
+            if (reached(sp, p, what)) return Vec3.atCenterOf(p).add(0, 0.4, 0);
+        }
+        return null;
+    }
+
+    private static boolean reached(ServerPlayer sp, BlockPos p, int what) {
+        Vec3 to = Vec3.atCenterOf(p).add(0, what == 1 ? 0.75 : 0.2, 0); // da água vale a lâmina, vista de cima
+        var h = sp.level().clip(new net.minecraft.world.level.ClipContext(sp.getEyePosition(), to, net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, sp));
+        return h.getType() == net.minecraft.world.phys.HitResult.Type.MISS || h.getBlockPos().equals(p);
     }
 
     // ------------------------------------------------------------------ teclas
@@ -108,7 +125,7 @@ final class Orun implements Manifest.Kit {
     static boolean water(ServerPlayer sp, int n) { return source(sp, 1, REACH) != null || near(sp, 1, n); }
 
     private static boolean near(ServerPlayer sp, int what, int n) {
-        for (LivingEntity e : Spells.near(sp, sp.position(), REACH)) if (has(e, what, n)) return true;
+        for (LivingEntity e : Spells.near(sp, sp.position(), REACH)) if (has(sp, e, what)) return true;
         return false;
     }
 
@@ -140,12 +157,18 @@ final class Orun implements Manifest.Kit {
             default -> {
                 s.frontDir = Forms.flat(Spells.dir(sp));
                 s.front = sp.position().add(s.frontDir.scale(2));
-                WeaponFx.mark(sp.serverLevel(), s.front, WeaponFx.FRONT, s.arm, 0, FRONT - sp.getId(), s.front, s.frontDir, WIDE, Powers.window(Power.ORUN, 2));
+                WeaponFx.mark(sp.serverLevel(), s.front, WeaponFx.FRONT, s.arm, 0, FRONT - sp.getId(), s.front, s.frontDir.scale(reach(sp, s.front, s.frontDir) / DEEP), WIDE, Powers.window(Power.ORUN, 2));
                 Manifest.sound(sp, s.front, "orun_vapor", 1f, 0.85f);
             }
         }
     }
     private static final int FRONT = -330_000_000;
+    /** Até onde a faixa anda antes de bater numa parede: é só até ali que ela aparece (o contato confere a mesma linha). */
+    private static double reach(ServerPlayer sp, Vec3 from, Vec3 dir) {
+        Vec3 a = from.add(0, 1, 0);
+        var h = sp.level().clip(new net.minecraft.world.level.ClipContext(a, a.add(dir.scale(DEEP)), net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, sp));
+        return Math.max(0.5, h.getLocation().distanceTo(a));
+    }
 
     /** O chão sob a mira. */
     static Vec3 aim(ServerPlayer sp, double far) {
@@ -160,18 +183,18 @@ final class Orun implements Manifest.Kit {
         if (e != null) s.friction = n;
         if (s.open(0, n)) {
             Manifest.close(sp, s, 0);
-            if (e != null) on(e)[0] = n + MARK;
+            if (e != null) mark(sp, e, 0, MARK);
             Forms.run(sp, Power.ORUN, 0, at, 1);
             Manifest.react(sp, s);
             Manifest.sync(sp);
-        } else if (e != null && s.open(2, n) && inside(s, e)) on(e)[0] = Math.max(on(e)[0], n + 20); // dentro da frente, o golpe é o calor
-        if (e != null && s.open(2, n)) react(sp, s, e, n);
+        } else if (e != null && s.open(2, n) && inside(sp, s, e)) mark(sp, e, 0, 20); // dentro da frente, o golpe é o calor
+        if (e != null && s.open(2, n) && inside(sp, s, e)) react(sp, s, e, n);
     }
 
     @Override public void marked(ServerPlayer sp, State s, int k, LivingEntity e) {
         int n = Manifest.now(sp);
-        if (k == 0) on(e)[0] = n + MARK;
-        if (k == 1 && s.wet) on(e)[1] = n + MARK;
+        if (k == 0) mark(sp, e, 0, MARK);
+        if (k == 1 && s.wet) mark(sp, e, 1, MARK);
         if (k == 0) Pact.act(sp, Pact.EMBER, e);
         if (k == 1) Pact.act(sp, Pact.ROOT, e);
         if (k == 2) Pact.act(sp, Pact.STEAM, e);
@@ -179,18 +202,19 @@ final class Orun implements Manifest.Kit {
 
     /** As duas marcas juntas viram um pulso, e se gastam. */
     private static void react(ServerPlayer sp, State s, LivingEntity e, int n) {
-        if (n - s.pulsed < GAP || !has(e, 0, n) || !has(e, 1, n)) return;
+        if (n - s.pulsed < GAP || !has(sp, e, 0) || !has(sp, e, 1)) return;
         s.pulsed = n;
-        marks.remove(e);
+        spend(sp, e);
         Manifest.react(sp, s);
         Forms.run(sp, Power.ORUN, 2, e.position().add(0, 0.2, 0), 1);
     }
 
-    private static boolean inside(State s, LivingEntity e) {
+    /** Dentro da faixa e do mesmo lado das paredes que a frente. */
+    private static boolean inside(ServerPlayer sp, State s, LivingEntity e) {
         if (s.front == null) return false;
         Vec3 to = e.position().subtract(s.front);
         double r = e.getBbWidth() / 2, along = to.dot(s.frontDir);
-        return along > -1 - r && along < DEEP + r && Math.abs(to.dot(Spells.right(s.frontDir))) < WIDE + r && Math.abs(to.y) < 3;
+        return along > -1 - r && along < DEEP + r && Math.abs(to.dot(Spells.right(s.frontDir))) < WIDE + r && Math.abs(to.y) < 3 && Spells.clear(sp, s.front.add(0, 1, 0), e);
     }
 
     @Override public void defended(ServerPlayer sp, State s, Strikes.Result r, LivingEntity foe) {
@@ -200,7 +224,11 @@ final class Orun implements Manifest.Kit {
     /** O Foco da Lanterna protege quem fica atrás da frente. */
     @Override public float guard(ServerPlayer sp, State s, LivingEntity foe, boolean common) {
         if (!common || s.front == null || !s.open(2, Manifest.now(sp)) || s.arm.family() != Family.FOCO) return 1;
-        return sp.position().subtract(s.front).dot(s.frontDir) < 1 ? 0.7f : 1;
+        Vec3 a = foe.position().subtract(s.front), b = sp.position().subtract(s.front);
+        double from = a.dot(s.frontDir), here = b.dot(s.frontDir);
+        if (here > 1 || from <= Math.max(0, here) || from > DEEP + 3) return 1; // o golpe precisa vir de lá para cá, atravessando a faixa
+        Vec3 side = Spells.right(s.frontDir), mid = b.lerp(a, (Math.max(0, here) - here) / (from - here));
+        return Math.abs(mid.dot(side)) < WIDE && Math.abs(mid.y) < 3 ? 0.7f : 1;
     }
 
     @Override public void tick(ServerPlayer sp, State s, int n) {
@@ -209,11 +237,11 @@ final class Orun implements Manifest.Kit {
             if (p != null) WeaponFx.mark(sp.serverLevel(), p, WeaponFx.SOURCE, s.arm, 0, SOURCE - what * 5_000_000 - sp.getId(), what, p, 24);
         }
         if (!s.open(2, n) || s.front == null || n % 10 != 0) return;
-        for (LivingEntity e : Spells.near(sp, s.front.add(s.frontDir.scale(DEEP / 2)), DEEP)) if (inside(s, e)) {
-            on(e)[1] = Math.max(on(e)[1], n + 40);
+        for (LivingEntity e : Spells.near(sp, s.front.add(s.frontDir.scale(DEEP / 2)), DEEP)) if (inside(sp, s, e)) {
+            mark(sp, e, 1, 40);
             react(sp, s, e, n);
         }
-        for (Iterator<Map.Entry<LivingEntity, int[]>> it = marks.entrySet().iterator(); it.hasNext(); ) { int[] m = it.next().getValue(); if (m[0] < n && m[1] < n) it.remove(); }
+        if (n % 40 == 0) marks.values().removeIf(m -> { m.values().removeIf(v -> v[0] < n && v[1] < n); return m.isEmpty(); });
     }
     private static final int SOURCE = -340_000_000;
 

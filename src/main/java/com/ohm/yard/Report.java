@@ -13,6 +13,8 @@ public final class Report {
     float dealt, taken, vigor, posture;
     int energy;
     int casts, refusals, winded;
+    /** Tudo o que esteve fora do normal nesta tentativa (bits de {@link Lab}). */
+    int altered;
     int swings, hits, doses, parried, held, perfect, dodged, blocked, broken, struck, attacks, breaks, firstBreak = -1;
     /** Soma e quantidade de aparos medidos: ticks entre o toque da guarda e o contato. */
     int leadSum, leadCount, earlySum, earlyCount;

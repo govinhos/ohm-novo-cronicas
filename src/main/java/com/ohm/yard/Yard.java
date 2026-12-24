@@ -178,12 +178,14 @@ public final class Yard {
         Session was = session(sp);
         boolean inside = was != null && was.spec.mode == Mode.ARENA;
         Arena.Terrain t = p == com.ohm.combat.Powers.Power.ORUN ? Arena.Terrain.FONTES : inside && was.setup().terrain().tall <= 9 ? was.setup().terrain() : Arena.Terrain.PATIO;
-        Arena.Setup a = new Arena.Setup(Arena.Creature.ALVO, 3, t, 0, false, false, 0);
-        String no = Arena.request(sp, new Spec(Mode.ARENA, 0, 1, 0, false, false, a.pack()), false);
+        // Nhar aprende com o golpe que recebe: um Javali que repete só a cabeçada, comum e aceita na guarda.
+        boolean body = p == com.ohm.combat.Powers.Power.NHAR;
+        Arena.Setup a = new Arena.Setup(body ? Arena.Creature.JAVALI : Arena.Creature.ALVO, body ? 1 : 3, t, 0, false, false, 0);
+        String no = Arena.request(sp, new Spec(Mode.ARENA, 0, body ? 0 : 1, body ? 1 : 0, false, false, a.pack()), false);
         Session s = session(sp);
         if (no != null || s == null) { Journey.say(sp, 1, "", no == null ? "ohm.patio.luta" : no); return; }
         if (!s.kit) Arsenal.give(sp, p.show());
-        com.ohm.combat.Manifest.choose(sp, id);
+        com.ohm.combat.Manifest.take(sp, id);
         Journey.say(sp, 1, "", "ohm.lab.provar." + p.id());
     }
 
@@ -586,7 +588,8 @@ public final class Yard {
         CompoundTag t = s.report.tag(s.spec.mode, Math.max(0, s.clock), won);
         t.putInt("pedido", s.spec.pack());
         if (s.before != null && s.before.getInt("modo") == s.spec.mode.ordinal()) t.put("anterior", s.before);
-        if (Lab.altered(sp) != 0) t.putInt("alterado", Lab.altered(sp));
+        if (s.report.altered != 0) t.putInt("alterado", s.report.altered);
+        t.putInt("modelo", Lab.bodyPays(sp) ? 1 : 0);
         com.ohm.combat.Manifest.report(sp, t);
         CompoundTag keep = t.copy();
         keep.remove("anterior");

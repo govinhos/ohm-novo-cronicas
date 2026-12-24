@@ -13,6 +13,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -216,8 +217,18 @@ final class Aethr implements Manifest.Kit {
     /** Na chegada: piso firme logo sob os pés, espaço para o corpo inteiro, dentro da sala e fora d'água. */
     static boolean stands(ServerPlayer sp, Vec3 to) {
         var box = sp.getBoundingBox().move(to.subtract(sp.position())).deflate(0.02);
-        return Yard.within(sp, to, 0.3) && sp.level().noCollision(sp, box.move(0, 0.03, 0)) && !sp.level().containsAnyLiquid(box)
+        return Yard.within(sp, to, 0.3) && !burns(sp, to) && sp.level().noCollision(sp, box.move(0, 0.03, 0)) && !sp.level().containsAnyLiquid(box)
                 && !sp.level().noCollision(sp, box.inflate(-0.1, 0, -0.1).move(0, -0.25, 0)); // desceu um palmo e encostou: há chão
+    }
+
+    /** Voltar para cima de fogo, magma, fogueira acesa, cacto ou espinho seria uma armadilha: a âncora espera. */
+    private static boolean burns(ServerPlayer sp, Vec3 to) {
+        for (double y : new double[] {0.1, -0.2}) {
+            var b = sp.level().getBlockState(net.minecraft.core.BlockPos.containing(to.x, to.y + y, to.z));
+            if (b.is(net.minecraft.tags.BlockTags.FIRE) || b.is(Blocks.MAGMA_BLOCK) || b.is(net.minecraft.tags.BlockTags.CAMPFIRES) && b.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT)
+                    || b.is(Blocks.CACTUS) || b.is(Blocks.SWEET_BERRY_BUSH) || b.is(Blocks.POWDER_SNOW)) return true;
+        }
+        return false;
     }
 
     // ------------------------------------------------------------------ andamento

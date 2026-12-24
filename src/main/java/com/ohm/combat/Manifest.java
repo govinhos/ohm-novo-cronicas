@@ -77,7 +77,8 @@ public final class Manifest {
         boolean wet;
         Vec3 front, frontDir;
         // Nhar
-        String memory;
+        /** Nhar: o golpe comum guardado (espécie e número dele) e o que a placa armada espera. */
+        String memory, armed;
         boolean left;
         int form, bitten = -1000, checkAt = -1, dashAt = -1, pulseAt = -1000, huntAt = -1000;
         /** Forma Ancestral: 0 à espera do aparo, 2 mudou e tem resposta, 3 respondeu. */
@@ -90,7 +91,6 @@ public final class Manifest {
         int spent, reactions, refused;
 
         boolean open(int k, int now) { return until[k] >= now; }
-        boolean basic(int now) { return open(0, now) || open(1, now) || open(2, now) || heavy >= now || curve > 0; }
         boolean any(int now) { for (int u : until) if (u >= now) return true; return heavy >= now || curve > 0; }
     }
 
@@ -134,13 +134,14 @@ public final class Manifest {
     public static void equip(ServerPlayer sp, int arg) {
         Power p = Power.byId(arg >> 6 & 3);
         if (!here(sp)) { Journey.say(sp, 1, "", "ohm.lab.so_arena"); return; }
+        if (locked(sp)) return;
         if (sheet(sp).equip(p, arg & 3, arg >> 2 & 15)) sync(sp);
     }
 
     /** Conjuntos sugeridos na orientação 028, um por poder. */
     public static void preset(ServerPlayer sp, int id) {
         Power p = Power.byId(id);
-        if (p == Power.NENHUMA || !here(sp)) return;
+        if (p == Power.NENHUMA || !here(sp) || locked(sp)) return;
         int[] set = PRESETS[p.ordinal()];
         for (int i = 0; i < Elar.SLOTS; i++) sheet(sp).equip(p, i, set[i]);
         sync(sp);
@@ -152,22 +153,35 @@ public final class Manifest {
     static int now(ServerPlayer sp) { return sp.server.getTickCount(); }
     /** Onde se pode experimentar: só o criador, só dentro da sala. */
     private static boolean here(ServerPlayer sp) { return Yard.in(sp) && Arena.creator(sp); }
-    static State of(ServerPlayer sp) { return states.get(sp.getUUID()); }
+    /** O estado só vale com uma Manifestação escolhida; em Nenhuma ele continua guardado, com reserva, Ímpeto e resumo. */
+    static State of(ServerPlayer sp) { State s = states.get(sp.getUUID()); return s == null || s.power == Power.NENHUMA ? null : s; }
     private static int[] ready(ServerPlayer sp, Power p) { return cools.computeIfAbsent(sp.getUUID(), k -> new int[Power.values().length][Powers.N])[p.ordinal()]; }
 
     // ------------------------------------------------------------------ escolha
-    /** Escolher (ordinal de {@link Power}) ou limpar (0). As recargas e a reserva seguem como estavam. */
-    public static void choose(ServerPlayer sp, int id) {
+    /** Na simulação em curso poder, teclas e armas ficam presos: avisa e recusa. */
+    private static boolean locked(ServerPlayer sp) {
+        if (!Lab.locked(sp)) return false;
+        Journey.say(sp, 1, "", "ohm.lab.congelada");
+        sync(sp);
+        return true;
+    }
+
+    /** Pedido da tela: escolher (ordinal de {@link Power}) ou limpar (0). */
+    public static void choose(ServerPlayer sp, int id) { if (!locked(sp)) take(sp, id); }
+
+    /** A escolha feita antes de entrar vale quando a sala abre; se o pedido foi recusado, nada acontece. */
+    public static void begin(ServerPlayer sp, int id) { if (here(sp)) take(sp, id); }
+
+    /** Troca o poder. Recargas, reserva, Ímpeto e resumo seguem como estavam: só o reinício da tentativa os renova. */
+    public static void take(ServerPlayer sp, int id) {
         Power p = Power.byId(id);
-        if (p == Power.NENHUMA || !here(sp)) {
+        if (!here(sp)) {
             if (p != Power.NENHUMA) Journey.say(sp, 1, "", "ohm.lab.so_arena");
             forget(sp);
             return;
         }
-        State s = of(sp);
-        if (s != null && s.power == p) { sync(sp); return; }
-        if (s != null) drop(sp); else states.put(sp.getUUID(), s = new State());
-        s.power = p;
+        drop(sp);
+        states.computeIfAbsent(sp.getUUID(), x -> new State()).power = p;
         sync(sp);
     }
 
@@ -199,7 +213,7 @@ public final class Manifest {
         s.spentAt = n;
         s.used[k]++;
         com.ohm.yard.Report.cast(sp);
-        s.spent += cost;
+        if (!freed && !crown) s.spent += cost; // o que saiu de verdade, não o preço da etiqueta
         ready(sp, s.power)[k] = Lab.swift(sp) ? n + (crown ? 30 : 6) : n + Powers.cool(s.power, k); // sem recarga ainda há o gesto
         s.arm = arm;
         s.dim = sp.level().dimension();
@@ -239,7 +253,13 @@ public final class Manifest {
     }
 
     /** Uma habilidade alcançou o que prometia. */
-    static void react(ServerPlayer sp, State s) { s.reactions++; gain(sp, s, REACTION); }
+    static void react(ServerPlayer sp, State s) {
+        if (Forms.owes(sp)) return; // o golpe desta habilidade ainda vai sair: paga quando ele ferir alguém
+        landed(sp, s);
+    }
+    /** O primeiro golpe confirmado de uma habilidade que esperava por ele. */
+    static void paid(ServerPlayer sp, Forms.Cast c) { State s = of(sp); if (s != null && s.power == c.power) landed(sp, s); }
+    static void landed(ServerPlayer sp, State s) { s.reactions++; gain(sp, s, REACTION); }
 
     // ------------------------------------------------------------------ ajudas das trilhas
     /** Desenho de uma técnica. Com {@code keep} há um por jogador e habilidade, e ele acaba com a janela. */
@@ -261,12 +281,14 @@ public final class Manifest {
     /** Segura parte do empurrão que este contato traz (a criatura o aplica logo depois do dano). */
     static void brace(ServerPlayer sp, State s, double part) { s.brace = Math.max(s.braceAt == now(sp) ? s.brace : 0, part); s.braceAt = now(sp); }
 
-    /** Quem pode agir junto: vivo, perto e no mesmo lugar da luta. */
+    /** Quem pode agir junto: vivo, perto e no mesmo mundo. A sala do Pátio é de um jogador só, então nela não há grupo, apenas o eco. */
     static java.util.List<ServerPlayer> group(ServerPlayer sp, double r) {
         java.util.List<ServerPlayer> out = new java.util.ArrayList<>();
-        for (ServerPlayer o : sp.serverLevel().players()) if (o != sp && o.isAlive() && !o.isSpectator() && o.distanceTo(sp) <= r && Yard.in(o) == Yard.in(sp)) out.add(o);
+        if (Yard.in(sp)) return out;
+        for (ServerPlayer o : sp.serverLevel().players()) if (o != sp && o.isAlive() && !o.isSpectator() && o.distanceTo(sp) <= r && !Yard.in(o)) out.add(o);
         return out;
     }
+    static boolean together(ServerPlayer a, ServerPlayer b) { return a == b || b != null && group(a, 32).contains(b); }
 
     // ------------------------------------------------------------------ o que o combate avisa
     static void swung(ServerPlayer sp) {
@@ -340,24 +362,30 @@ public final class Manifest {
     @SubscribeEvent
     public static void tick(PlayerTickEvent.Post event) {
         if (states.isEmpty() || !(event.getEntity() instanceof ServerPlayer sp)) return;
-        State s = of(sp);
+        State s = states.get(sp.getUUID());
         if (s == null) return;
         int n = now(sp);
         if (!here(sp)) { cools.remove(sp.getUUID()); forget(sp); return; }
+        breathe(sp, s, n);
+        if (s.power == Power.NENHUMA) return;
         if (s.any(n) && (!sp.isAlive() || sp.level().dimension() != s.dim || !Support.active(sp) && Arms.of(sp.getMainHandItem()) != s.arm)) { drop(sp); return; }
         Kit kit = KITS.get(s.power);
         kit.tick(sp, s, n);
         TRAILS.get(s.power).tick(sp, s, n);
         if (s.braceAt == n && sp.hurtMarked) { Vec3 v = sp.getDeltaMovement(); sp.setDeltaMovement(v.x * (1 - s.brace), v.y * (1 - s.brace * 0.6), v.z * (1 - s.brace)); s.braceAt = -1000; }
         for (int k = 0; k < Powers.N; k++) if (s.until[k] == n - 1) { close(sp, s, k); sync(sp); }
-        if (n - s.foughtAt > CALM && s.surge > 0) { s.surge = Math.max(0, s.surge - 0.25f); if (n % 10 == 0 || s.surge == 0) sync(sp); } // fora da luta ele esfria
-        // A reserva volta sozinha, igual com qualquer arma; segurar um catalisador não a acelera.
+        int look = Bow.bendable(sp) ? 1 : Bow.turning(sp) ? 2 : 0;
+        if (look != s.sent) { s.sent = look; sync(sp); }
+    }
+
+    /** O que anda sozinho, com ou sem poder escolhido: o Ímpeto esfria fora da luta e a reserva volta 2 s depois do último gasto. */
+    private static void breathe(ServerPlayer sp, State s, int n) {
+        if (n - s.foughtAt > CALM && s.surge > 0) { s.surge = Math.max(0, s.surge - 0.25f); if (n % 10 == 0 || s.surge == 0) sync(sp); }
+        // Igual com qualquer arma, e também com uma janela aberta: segurar um catalisador não a acelera.
         float was = s.reserve;
         if (Lab.reserve(sp)) s.reserve = Powers.RESERVE;
-        else if (s.reserve < Powers.RESERVE && n - s.spentAt > Powers.QUIET && !s.basic(n)) s.reserve = Math.min(Powers.RESERVE, s.reserve + Powers.BACK / 20f);
+        else if (s.reserve < Powers.RESERVE && n - s.spentAt > Powers.QUIET) s.reserve = Math.min(Powers.RESERVE, s.reserve + Powers.BACK / 20f);
         if (was != s.reserve && (n % 10 == 0 || s.reserve >= Powers.RESERVE)) sync(sp);
-        int look = Bow.bendable(sp) ? 1 : 0;
-        if (look != s.sent) { s.sent = look; sync(sp); }
     }
 
     static void close(ServerPlayer sp, State s, int k) {
@@ -377,7 +405,7 @@ public final class Manifest {
         s.heavy = s.confirm = s.confirm2 = s.checkAt = -1;
         s.curve = s.form = 0;
         s.beam = s.anchor = s.front = null;
-        s.memory = null;
+        s.memory = s.armed = null;
         s.claw = null;
         s.prey = null;
         Forms.cancel(sp);
@@ -390,7 +418,7 @@ public final class Manifest {
     /** Reinício pedido pelo jogador: recargas zeradas, reserva cheia, resumo limpo. */
     static void fresh(ServerPlayer sp) {
         cools.remove(sp.getUUID());
-        State s = of(sp);
+        State s = states.get(sp.getUUID());
         if (s == null) return;
         drop(sp);
         s.reserve = Powers.RESERVE;
@@ -403,7 +431,7 @@ public final class Manifest {
     }
 
     private static void forget(ServerPlayer sp) {
-        if (of(sp) == null) return;
+        if (!states.containsKey(sp.getUUID())) return;
         drop(sp);
         states.remove(sp.getUUID());
         sync(sp);
@@ -442,6 +470,8 @@ public final class Manifest {
             t.putIntArray("open", open);
             t.putInt("heavy", Math.max(0, s.heavy - n));
             t.putFloat("reserva", s.reserve);
+            t.putInt("espera", s.reserve >= Powers.RESERVE ? 0 : Math.max(0, s.spentAt + Powers.QUIET - n));
+            t.putBoolean("curva", Bow.turning(sp));
             t.putInt("forma", s.form);
             t.putBoolean("memoria", s.memory != null);
         }

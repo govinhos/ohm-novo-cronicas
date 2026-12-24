@@ -44,7 +44,11 @@ public final class Pact {
         final int[] ready = new int[7];
         int step, stepUntil;
         final List<UUID> hands = new ArrayList<>();
+        void loose() { step = 0; hands.clear(); }
     }
+    /** Vapor e peso já se encontraram e a garra pode completar o trio: a dupla espera até {@code at} e só sai se ela não vier. */
+    private record Held(UUID player, UUID other, LivingEntity foe, int at) {}
+    private static final List<Held> held = new ArrayList<>();
     private record Late(UUID player, LivingEntity foe, int what, int at) {}
 
     private static final Map<LivingEntity, Board> boards = new WeakHashMap<>();
@@ -56,6 +60,8 @@ public final class Pact {
     private Pact() {}
 
     static int echo(ServerPlayer sp) { return Lab.of(sp) == null ? 0 : echoes.getOrDefault(sp.getUUID(), 0); }
+    /** O parceiro de treino está ligado: o resultado não é só do jogador. */
+    public static boolean helped(ServerPlayer sp) { return echo(sp) != 0; }
     /** Pedido da Arena: 0 desliga, 1 a 3 o poder do parceiro, 4 o trio. */
     public static void choose(ServerPlayer sp, int arg) {
         if (Lab.of(sp) == null) { Journey.say(sp, 1, "", "ohm.lab.so_arena"); return; }
@@ -114,16 +120,24 @@ public final class Pact {
     /** Calor e água, depois peso, depois garra, no mesmo alvo e por mãos diferentes. */
     private static boolean trio(ServerPlayer sp, UUID hand, Board b, int what, LivingEntity e, int n) {
         if (n < b.ready[TRIO]) return false;
-        if (n > b.stepUntil) { b.step = 0; b.hands.clear(); }
+        if (n > b.stepUntil) b.loose();
         if (what == STEAM && b.step == 0) { b.step = 1; b.hands.add(hand); b.stepUntil = n + LIFE; return false; }
         boolean next = b.step == 1 && what == WEIGHT || b.step == 2 && what == CLAW;
         if (!next || !hand.equals(ECHO) && b.hands.contains(hand)) return false;
         b.hands.add(hand);
         b.stepUntil = n + LIFE;
-        if (++b.step < 3) return false;
-        b.step = 0;
+        if (++b.step < 3) { // vapor e peso: cada marca serve a uma reação só
+            UUID first = b.hands.get(0);
+            if (!third(sp, b)) { b.loose(); return false; }
+            b.marks.removeIf(m -> m.what == STEAM && m.who.equals(first));
+            held.add(new Held(sp.getUUID(), first, e, n + LIFE));
+            Journey.say(sp, 1, "", "ohm.pacto.janela");
+            for (ServerPlayer o : Manifest.group(sp, 24)) Journey.say(o, 1, "", "ohm.pacto.janela");
+            return true;
+        }
         List<UUID> all = new ArrayList<>(b.hands);
-        b.hands.clear();
+        b.loose();
+        held.removeIf(h -> h.foe == e);
         b.marks.clear();
         b.ready[TRIO] = n + WAIT;
         shape(sp, TRIO, e, null);
@@ -133,9 +147,17 @@ public final class Pact {
         return true;
     }
 
+    /** Existe alguém para dar a garra que falta? Sem essa pessoa a dupla sai na hora. */
+    private static boolean third(ServerPlayer sp, Board b) {
+        if (echo(sp) == 4) return true;
+        for (ServerPlayer o : Manifest.group(sp, 24)) { State s = Manifest.of(o); if (s != null && s.power == Power.NHAR && !b.hands.contains(o.getUUID())) return true; }
+        return false;
+    }
+
     // ------------------------------------------------------------------ reação
     private static void fire(ServerPlayer sp, UUID other, Board b, int pair, LivingEntity e, int n, Vec3 back) {
         b.ready[pair] = n + WAIT;
+        if (pair == STOVE) b.loose(); // o vapor desta dupla não conta de novo para o trio
         shape(sp, pair, e, back);
         pay(sp, sp.getUUID());
         if (!other.equals(sp.getUUID())) pay(sp, other);
@@ -144,7 +166,7 @@ public final class Pact {
     private static void pay(ServerPlayer near, UUID who) {
         ServerPlayer o = near.server.getPlayerList().getPlayer(who);
         State s = o == null ? null : Manifest.of(o);
-        if (s != null) Manifest.react(o, s);
+        if (s != null && o.isAlive() && Manifest.together(near, o)) Manifest.landed(o, s); // quem saiu ou caiu não recebe
     }
 
     private static Beat beat(Shape s, double a, double b, float dmg, float post, Act act, int delay, boolean self) { return new Beat(s, a, b, dmg, post, act, delay, self, 0); }
@@ -201,8 +223,17 @@ public final class Pact {
 
     @SubscribeEvent
     public static void tick(ServerTickEvent.Post event) {
-        if (late.isEmpty()) return;
+        if (late.isEmpty() && held.isEmpty()) return;
         int n = event.getServer().getTickCount();
+        for (Held h : new ArrayList<>(held)) {
+            if (n < h.at || !held.remove(h)) continue;
+            ServerPlayer sp = event.getServer().getPlayerList().getPlayer(h.player), o = event.getServer().getPlayerList().getPlayer(h.other);
+            Board b = boards.get(h.foe);
+            if (b != null) b.loose();
+            if (b == null || sp == null || !h.foe.isAlive() || Manifest.of(sp) == null || h.foe.level() != sp.level() || n < b.ready[STOVE]) continue;
+            if (!h.other.equals(ECHO) && (o == null || !Manifest.together(sp, o))) continue;
+            fire(sp, h.other, b, STOVE, h.foe, n, null);
+        }
         for (Late l : new ArrayList<>(late)) {
             if (n < l.at || !late.remove(l)) continue;
             ServerPlayer sp = event.getServer().getPlayerList().getPlayer(l.player);
@@ -217,9 +248,11 @@ public final class Pact {
     // ------------------------------------------------------------------ fim
     /** Desfaz o que este jogador deixou por marcar (morte, troca de arma, saída). */
     static void forget(ServerPlayer sp) {
-        for (Board b : boards.values()) b.marks.removeIf(m -> m.who.equals(sp.getUUID()));
-        late.removeIf(l -> l.player.equals(sp.getUUID()));
+        UUID me = sp.getUUID();
+        for (Board b : boards.values()) { b.marks.removeIf(m -> m.who.equals(me)); if (b.hands.contains(me)) b.loose(); }
+        late.removeIf(l -> l.player.equals(me));
+        held.removeIf(h -> h.player.equals(me) || h.other.equals(me));
     }
     static void gone(ServerPlayer sp) { forget(sp); echoes.remove(sp.getUUID()); }
-    static void clean() { boards.clear(); echoes.clear(); late.clear(); }
+    static void clean() { boards.clear(); echoes.clear(); late.clear(); held.clear(); }
 }

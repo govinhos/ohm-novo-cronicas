@@ -22,7 +22,8 @@ final class Nhar implements Manifest.Kit {
     static boolean shifted(State s, int n) { return s.open(2, n) || s.open(Powers.CROWN + 2, n); }
     private static int left(State s, int n) { return Math.max(1, Math.max(s.until[2], s.until[Powers.CROWN + 2]) - n); }
     private static final int GAP = 8;
-    private static final ResourceLocation STEP = OhmMod.id("nhar_passo");
+    /** Cada habilidade mexe no passo com o próprio modificador: encerrar uma não solta a outra. */
+    private static ResourceLocation pace(int k) { return OhmMod.id("nhar_passo_" + k); }
 
     @Override public int shape(State s, int n) { return shifted(s, n) && s.form == PREDATOR ? 6 : s.open(0, n) ? 5 : 0; }
 
@@ -37,12 +38,13 @@ final class Nhar implements Manifest.Kit {
         switch (k) {
             case 0 -> {
                 Manifest.body(sp, Power.NHAR, 1, life, 0);
-                if (Spells.wields(s.arm)) step(sp, 0.25); // conjurando, o tendão solta o passo
+                if (Spells.wields(s.arm)) step(sp, 0, 0.25); // conjurando, o tendão solta o passo
                 Manifest.sound(sp, "nhar_fibra", 0.9f, 1f);
             }
             case 1 -> {
+                s.armed = s.memory; // a placa cresce para este golpe; outro que venha antes não a troca
                 Manifest.body(sp, Power.NHAR, 2, life, s.left ? -1 : 1);
-                step(sp, -0.15);
+                step(sp, 1, -0.15);
                 Manifest.sound(sp, "nhar_placa", 0.8f, 1.1f);
             }
             default -> {
@@ -53,11 +55,11 @@ final class Nhar implements Manifest.Kit {
         }
     }
 
-    static void step(ServerPlayer sp, double by) {
+    static void step(ServerPlayer sp, int k, double by) {
         var a = sp.getAttribute(Attributes.MOVEMENT_SPEED);
         if (a == null) return;
-        if (by == 0) a.removeModifier(STEP);
-        else a.addOrUpdateTransientModifier(new AttributeModifier(STEP, by, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        if (by == 0) a.removeModifier(pace(k));
+        else a.addOrUpdateTransientModifier(new AttributeModifier(pace(k), by, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
     }
 
     static void become(ServerPlayer sp, State s, int form) {
@@ -103,11 +105,17 @@ final class Nhar implements Manifest.Kit {
     }
 
     // ------------------------------------------------------------------ defesa
-    private static String kind(LivingEntity e) { return BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString(); }
+    /** Espécie e número do golpe em curso. Quem não diz qual golpe é não ensina nada à pele: nunca se anula por espécie. */
+    private static String kind(LivingEntity e) {
+        int blow = e instanceof com.ohm.creature.Studied t ? t.showing() : 0;
+        return blow == 0 ? null : BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()) + "#" + blow;
+    }
 
     private static void remember(ServerPlayer sp, State s, LivingEntity foe) {
+        String now = kind(foe);
+        if (now == null || s.open(1, Manifest.now(sp))) return;
         boolean news = s.memory == null;
-        s.memory = kind(foe);
+        s.memory = now;
         s.left = Spells.right(sp.getLookAngle()).dot(foe.position().subtract(sp.position())) < 0;
         if (news) Manifest.sync(sp);
     }
@@ -130,9 +138,9 @@ final class Nhar implements Manifest.Kit {
     /** A repetição do impacto guardado encontra a placa pronta. */
     @Override public float guard(ServerPlayer sp, State s, LivingEntity foe, boolean common) {
         if (!common) return 1;
-        if (!s.open(1, Manifest.now(sp)) || !kind(foe).equals(s.memory)) { remember(sp, s, foe); return shifted(s, Manifest.now(sp)) && s.form == SHELL ? 0.75f : 1; }
+        if (!s.open(1, Manifest.now(sp)) || s.armed == null || !s.armed.equals(kind(foe))) { remember(sp, s, foe); return shifted(s, Manifest.now(sp)) && s.form == SHELL ? 0.75f : 1; }
         Manifest.close(sp, s, 1);
-        s.memory = null;
+        s.memory = null; // uma vez só
         s.plateAt = Manifest.now(sp);
         Pact.act(sp, Pact.SKIN, foe);
         Manifest.react(sp, s);
@@ -154,7 +162,7 @@ final class Nhar implements Manifest.Kit {
 
     @Override public void shut(ServerPlayer sp, State s, int k) {
         Manifest.unbody(sp, k + 1);
-        if (k < 2) step(sp, 0);
+        if (k < 2) step(sp, k, 0);
         else if (!s.open(Powers.CROWN + 2, Manifest.now(sp))) s.form = 0;
     }
 }

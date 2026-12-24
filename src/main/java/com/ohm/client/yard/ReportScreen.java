@@ -63,7 +63,7 @@ public final class ReportScreen extends Folio {
     }
 
     /** Recurso infinito em uma das tentativas: os números ficam, a comparação não. */
-    private boolean fair() { return !t.contains("alterado") && !old().contains("alterado"); }
+    private boolean fair() { return !t.contains("alterado") && !old().contains("alterado") && (old().isEmpty() || old().getInt("pedido") == t.getInt("pedido") && old().getInt("poder") == t.getInt("poder")); }
     private CompoundTag old() { return t.getCompound("anterior"); }
     private float oldInt(String k) { return old().contains(k) ? old().getInt(k) : Float.NaN; }
     private static String num(float v) { return Math.abs(v - Math.round(v)) < 0.05f ? String.valueOf(Math.round(v)) : String.format("%.1f", v); }
@@ -105,6 +105,7 @@ public final class ReportScreen extends Folio {
             y += 12;
         }
         if (!fair()) y = para(g, Component.translatable("ohm.relatorio.alterado"), left + 12, y + 3, w - 24, CORAL);
+        else if (!old().isEmpty() && old().getInt("modelo") != t.getInt("modelo")) y = para(g, Component.translatable("ohm.relatorio.modelos", old().getInt("modelo") == 1 ? "B" : "A", t.getInt("modelo") == 1 ? "B" : "A"), left + 12, y + 3, w - 24, GOLD);
         else if (!old().isEmpty()) y = para(g, Component.translatable("ohm.relatorio.comparado"), left + 12, y + 3, w - 24, DIM);
         g.disableScissor();
         limit(y, a, b);

@@ -197,7 +197,7 @@ public final class YardScreen extends Folio {
         setInitialFocus(start);
     }
 
-    private void invoke() { send("patio", new Yard.Spec(Yard.Mode.ARENA, 0, pace, blow, loan, lessons, setup.pack()).pack()); }
+    private void invoke() { send("patio", new Yard.Spec(Yard.Mode.ARENA, 0, pace, blow, loan, lessons, setup.pack()).pack()); ClientGuild.ask("manifestacao_inicial", power().ordinal()); } // o servidor só a aplica se a sala abriu
 
     private void tree(boolean traveller) { minecraft.setScreen(com.ohm.client.ficha.FichaScreen.techniques(minecraft.player, traveller)); }
 

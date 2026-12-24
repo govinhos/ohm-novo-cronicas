@@ -268,14 +268,14 @@ final class PowerShapes {
     }
 
     private static void front(Telegraph.Pen pen, WeaponMarks.Fx f, float age) {
-        Vec3 c = f.at(0).add(0, 0.05, 0), d = f.at(3), s = SpellMarks.side(d);
-        double w = f.v[6];
+        Vec3 c = f.at(0).add(0, 0.05, 0), way = f.at(3), d = way.normalize(), s = SpellMarks.side(d);
+        double w = f.v[6], deep = 7 * way.length(); // encurta onde a parede corta
         float o = SpellMarks.in(age, 8) * Mth.clamp((f.v[7] - age) / 12, 0, 1);
         for (int i = 0; i < 26; i++) { // volutas baixas: a altura fica sob os olhos
             double k = (SpellMarks.rnd(f.id, i) + age * 0.006) % 1, x = (SpellMarks.rnd(f.id, i + 60) - 0.5) * 2 * w;
-            puff(pen, c.add(d.scale(7 * k)).add(s.scale(x)), 0.6 + 0.15 * Math.sin(age * 0.08 + i), age + i * 5, f.id + i, o * (float) (0.9 - 0.5 * k));
+            puff(pen, c.add(d.scale(deep * k)).add(s.scale(x)), 0.6 + 0.15 * Math.sin(age * 0.08 + i), age + i * 5, f.id + i, o * (float) (0.9 - 0.5 * k));
         }
-        for (int x = -1; x <= 1; x += 2) pen.strip(c.add(s.scale(x * w)), c.add(s.scale(x * w)).add(d.scale(7)), s, 0.04, STEAM, o * 0.6f, 0);
+        for (int x = -1; x <= 1; x += 2) pen.strip(c.add(s.scale(x * w)), c.add(s.scale(x * w)).add(d.scale(deep)), s, 0.04, STEAM, o * 0.6f, 0);
         pen.strip(c.add(s.scale(-w)), c.add(s.scale(w)), d, 0.07, 0xFFFFFF, o * 0.7f, 0.01);
     }
 

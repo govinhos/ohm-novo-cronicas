@@ -1,0 +1,7 @@
+Claude, termine a 0.10.6 antes da 0.10.7. Na main, leia GPT/09-DECISOES-APROVADAS/029/README.md. Preserve seu trabalho e verifique o complemento da 028, inclusive os problemas que ainda apareciam em 0900431. Registre a entrega anterior e o JAR separadamente.
+
+Na 0.10.7, priorize o Atlas com TODAS as habilidades e prévia individual na Arena, depois consolide as armas duplicadas mantendo as versões Grandes e Colossais. Migre os saves sem perda. Implemente por blocos o deque de seis técnicas, Orun elemental, Aethr espacial, temporal e gravitacional, Nhar corporal e necromancia de vestígios e o Avesso secreto. Consulte só a seção pertinente de Quarta-Via.md. Preserve Elar e não antecipe desbloqueios da campanha.
+
+VFX, SFX e animações são obrigatórios. Cada ação deve ter silhueta, gesto, trajetória, contato e som próprios. Diferencie erro, defesa e impacto confirmado. Preserve os sinais azuis e vermelhos e o áudio-base dos catalisadores.
+
+Leia CLAUDE.md e use as skills indicadas no README por bloco. Economize tokens com buscas locais, diffs curtos e uma referência visual por vez. Não carregue os atlas, HTML, PDFs ou históricos inteiros. Sem agentes paralelos. Não rode testes automáticos, Minecraft, servidor, simulações, renderizações, capturas ou benchmarks. No máximo uma compilação incremental final sem testes por entrega. Commits por bloco. Se faltar limite, registre o commit e a próxima ação. Resuma o que ficou jogável, pendências, JAR e skills usadas.

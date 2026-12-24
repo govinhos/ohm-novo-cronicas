@@ -210,7 +210,7 @@ final class OrunTrail implements Manifest.Kit {
         if (s.open(SUN, n) && s.n[SUN] < 3 && n - s.sunAt >= 10) {
             s.sunAt = n;
             s.n[SUN]++;
-            Orun.on(e)[0] = n + Orun.MARK;
+            Orun.mark(sp, e, 0, Orun.MARK);
             Orun.spot(sp, e.position().add(0, 0.2, 0), 0, 160); // brasa para o grupo inteiro
             Forms.run(sp, O, SUN, e.position(), 1);
             Manifest.draw(sp, s, SUN, 10 + s.n[SUN], e.position(), sp.position(), 2.6, 160, false);
@@ -223,9 +223,9 @@ final class OrunTrail implements Manifest.Kit {
 
     @Override public void marked(ServerPlayer sp, State s, int k, LivingEntity e) {
         int n = now(sp);
-        if (k == STRAY || k == TRAIL || k == SUN) Orun.on(e)[0] = n + Orun.MARK;
-        if (k == GROVE || k == TIDE) Orun.on(e)[1] = n + Orun.MARK;
-        if (k == TIDE) Orun.on(e)[0] = n + Orun.MARK;
+        if (k == STRAY || k == TRAIL || k == SUN) Orun.mark(sp, e, 0, Orun.MARK);
+        if (k == GROVE || k == TIDE) Orun.mark(sp, e, 1, Orun.MARK);
+        if (k == TIDE) Orun.mark(sp, e, 0, Orun.MARK);
         if (k == GRAFT) Pact.act(sp, Pact.ROOT, e);
     }
 
@@ -249,7 +249,7 @@ final class OrunTrail implements Manifest.Kit {
         }
         if (n % 4 != 0) return;
         if (s.open(GRAFT, n)) seed(sp, s, n);
-        if (s.open(DEW, n)) for (LivingEntity e : Spells.near(sp, s.at[DEW], 2)) Orun.on(e)[1] = Math.max(Orun.on(e)[1], n + 40);
+        if (s.open(DEW, n)) for (LivingEntity e : Spells.near(sp, s.at[DEW], 2)) Orun.mark(sp, e, 1, 40);
         if (s.open(TRAIL, n) && s.at[TRAIL] != null && s.until[TRAIL] - n < 68) cross(sp, s, n);
         if (s.open(PATH, n)) { walk(sp, s, sp); for (ServerPlayer o : Manifest.group(sp, 14)) walk(sp, s, o); }
         if (s.open(GROVE, n) && (s.until[GROVE] - n) / 4 == 9) Manifest.sound(sp, s.at[GROVE], "orun_raiz", 0.8f, 0.7f);
@@ -261,7 +261,7 @@ final class OrunTrail implements Manifest.Kit {
         LivingEntity on = s.seedOn;
         if (on != null && !on.isAlive()) { Manifest.close(sp, s, GRAFT); return; }
         Vec3 at = on == null ? s.at[GRAFT] : on.position();
-        if (on != null && !Orun.has(on, 1, n) || on == null && !damp(sp, at, 1) && Spells.near(sp, at, 1.6).stream().noneMatch(e -> Orun.has(e, 1, n))) return;
+        if (on != null && !Orun.has(sp, on, 1) || on == null && !damp(sp, at, 1) && Spells.near(sp, at, 1.6).stream().noneMatch(e -> Orun.has(sp, e, 1))) return;
         if (on == null && Spells.near(sp, at, 2.4).isEmpty()) return; // espera alguém pisar
         Manifest.close(sp, s, GRAFT);
         s.wet = true;
@@ -279,7 +279,7 @@ final class OrunTrail implements Manifest.Kit {
             Vec3 p = e.position().subtract(a);
             double k = Math.max(0, Math.min(1, (p.x * ab.x + p.z * ab.z) / len));
             if (a.add(ab.scale(k)).subtract(e.position()).horizontalDistance() > 0.7 + e.getBbWidth() / 2 || Math.abs(p.y) > 1.5) continue;
-            Orun.on(e)[0] = n + Orun.MARK;
+            Orun.mark(sp, e, 0, Orun.MARK);
             Manifest.close(sp, s, TRAIL);
             Forms.run(sp, O, TRAIL, e.position(), ab, 1, List.of(new Beat(Shape.PILLAR, 0.9, 2, 3f, 8f, Act.NONE, 1, false, 0)));
             Manifest.react(sp, s);

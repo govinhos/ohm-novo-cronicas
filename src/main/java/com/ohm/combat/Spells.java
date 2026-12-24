@@ -858,14 +858,14 @@ public final class Spells {
     static boolean wound(ServerPlayer sp, LivingEntity e, float damage, float posture, Vec3 way, double push) {
         Contacts.fresh(e); // cada feitiço já fere uma vez só; dois acertos próximos (folha lenta, selo) valem os dois
         boolean in = Technique.art(sp, e, damage);
-        if (e instanceof Poised p) p.addPosture(posture);
+        if (e instanceof Poised p && (in || !(e instanceof Cue.Source s) || s.targetable())) p.addPosture(posture); // entrando em cena ou em transição, nem a postura cede
         double k = push * (1 - e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
         if (in && k > 0.01 && flat(way).lengthSqr() > 1e-6) {
             Vec3 v = flat(way).normalize().scale(k);
             e.setDeltaMovement(v.x, Math.max(e.getDeltaMovement().y, e.onGround() ? 0.1 : 0), v.z);
             e.hurtMarked = true;
         }
-        put(sp.serverLevel(), ParticleTypes.CRIT, e.getBoundingBox().getCenter(), 6, 0.3);
+        if (in) put(sp.serverLevel(), ParticleTypes.CRIT, e.getBoundingBox().getCenter(), 6, 0.3);
         return in;
     }
 

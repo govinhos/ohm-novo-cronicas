@@ -34,7 +34,8 @@ public final class AethrKeys {
     private static boolean memory;
     private static int[] cool = new int[4], open = new int[4], slots = {0, 1, 2, -1};
     private static int surge, echo;
-    private static int heavy, at;
+    private static int heavy, at, wait;
+    private static boolean turning;
 
     private AethrKeys() {}
 
@@ -56,6 +57,8 @@ public final class AethrKeys {
         echo = t.getInt("eco");
         if (mc.screen instanceof com.ohm.client.yard.TrailScreen y) y.refresh();
         heavy = t.getInt("heavy");
+        wait = t.getInt("espera");
+        turning = t.getBoolean("curva");
     }
 
     private static int[] four(int[] v) { return v.length == 4 ? v : new int[4]; }
@@ -79,6 +82,10 @@ public final class AethrKeys {
     /** Ticks de recarga e da janela da segunda ordem que ainda faltam. */
     public static float cool(int k, float pt) { return Math.max(0, cool[k] - since(pt)); }
     public static float open(int k, float pt) { return Math.max(0, open[k] - since(pt)); }
+    /** Ticks até a reserva voltar a encher. */
+    public static float wait(float pt) { return Math.max(0, wait - since(pt)); }
+    /** Uma flecha no ar vai dobrar sozinha no vértice escolhido. */
+    public static boolean turning() { return turning; }
     public static float heavy(float pt) { return Math.max(0, heavy - since(pt)); }
 
     /** As teclas são da Manifestação agora? */
@@ -105,5 +112,5 @@ public final class AethrKeys {
     }
 
     @SubscribeEvent
-    public static void left(ClientPlayerNetworkEvent.LoggingOut event) { power = Powers.Power.NENHUMA; reserve = 0; form = 0; memory = false; cool = new int[4]; open = new int[4]; slots = new int[] {0, 1, 2, -1}; surge = echo = 0; heavy = 0; }
+    public static void left(ClientPlayerNetworkEvent.LoggingOut event) { power = Powers.Power.NENHUMA; reserve = 0; form = 0; memory = false; cool = new int[4]; open = new int[4]; slots = new int[] {0, 1, 2, -1}; surge = echo = 0; heavy = wait = 0; turning = false; }
 }

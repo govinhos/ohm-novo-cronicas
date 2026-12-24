@@ -115,3 +115,5 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 ## Regra 0.10.6: habilidade nova de Manifestação
 - Regra em `*Trail` (um `Kit`), golpe em `Powers` (`tech` segue o caminho da arma, `fixed` é igual para todas), fases em `TrailShapes`, gesto em `tools/anim/poderes.py`, som em `gen_sounds2.py` e texto em `tools/textos_0106.py`. Recusa vem antes da cobrança e explica o que falta.
 - O texto por arma descreve a forma que `Powers.gesture` entrega. Mudou a forma, mude o texto.
+- Marca em criatura guarda o autor. Limpeza de um jogador nunca apaga a do outro (`Orun.mark`).
+- Ímpeto, marca, controle e som de impacto só depois do dano aceito. `Forms.owes` adia a paga até o primeiro acerto. Errou: só a passagem no ar.

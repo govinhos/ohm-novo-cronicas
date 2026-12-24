@@ -619,13 +619,18 @@ public final class OhmHud {
                 g.fill(x, y - 3, x + Math.round(s * Math.min(1, open / Math.max(1, com.ohm.combat.Powers.window(p, k)))), y - 2, 0xFFF8F0DE);
                 if (((int) time & 8) == 0) g.renderOutline(x - 1, y - 1, s + 2, s + 2, 0x80000000 | tint);
             } else { String c = crown ? surge + "%" : String.valueOf(cost); g.drawString(font, c, cx - font.width(c) / 2, y - 10, poor ? 0xFFF08A78 : can ? 0xFFF5ECD8 : 0xFF6B6880, true); }
+            if (k == 0 && p == com.ohm.combat.Powers.Power.AETHR && com.ohm.client.AethrKeys.turning()) for (int i = 0; i < 4; i++) { // a curva já escolhida: um canto dobrado, sem pedir a tecla
+                g.fill(x + s - 7 + i, y + 2, x + s - 6 + i, y + 3, 0xFFF8F0DE);
+                g.fill(x + s - 4, y + 2 + i, x + s - 3, y + 3 + i, 0xFFF8F0DE);
+            }
             keyCap(g, font, cap, cx - keyCapW(font, cap) / 2, keyY);
         }
+        boolean rests = com.ohm.client.AethrKeys.wait(pt) > 0; // gasto recente: a reserva ainda não começou a voltar
         int wide = 3 * s + 10;
         if (!manaIsReserve()) for (int i = 0; i < wide; i++) { // o arco cede no meio, como uma corda
             double u = i / (double) (wide - 1) * 2 - 1;
             int ay = y + s + 1 + (int) Math.round(2 * (1 - u * u));
-            g.fill(x0 + i, ay, x0 + i + 1, ay + 1, i < wide * have / com.ohm.combat.Powers.RESERVE ? 0xFF000000 | tint : 0xFF2E3848);
+            g.fill(x0 + i, ay, x0 + i + 1, ay + 1, i < wide * have / com.ohm.combat.Powers.RESERVE ? rests && i % 3 == 2 ? 0xFF2E3848 : 0xFF000000 | tint : 0xFF2E3848);
         }
         // O que está fora do normal fica à vista: resultado com recurso infinito não se compara.
         int bits = com.ohm.client.ClientGuild.lab();

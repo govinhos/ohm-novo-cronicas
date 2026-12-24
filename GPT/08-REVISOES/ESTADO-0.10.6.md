@@ -17,3 +17,16 @@ Cumpre a orientação 028 na Arena. Só revisado por leitura; nada foi visto nem
 **Fora desta versão, pedido novo do criador (24/12):** Orun combinando elementos (guardar dois e gerar um terceiro, com ar, terra e gelo), Aethr também com tempo, Nhar com mudanças maiores e magia sombria, e um quarto tipo no espírito da Especialização, liberado por missões secundárias. Proposta do Claude, não aprovada: efeito raro, com condição e preço. Precisa de orientação própria; sugestão para a 0.10.7.
 
 **Skills:** ohm-engenharia, ohm-combate, ohm-animacao-3d.
+
+## 0.10.6.1 · Complemento da 028 (24/12/2026)
+
+Corrigido por leitura; nada foi visto nem ouvido em jogo.
+
+- **A · Entrada e Arena:** as teclas de início podem ser escolhidas em Nenhuma. O botão do laboratório as equipa de verdade. Trocar poder fica travado durante a simulação. A reserva volta 2 s após o último gasto e o HUD mostra a espera. O relatório acumula toda ajuda usada na tentativa, não compara encontros ou poderes diferentes e identifica os modelos A e B. O treino de Nhar usa um Javali que repete a cabeçada.
+- **B1:** marcas de Orun por autor (`Orun.mark`). Encerrar um jogador não apaga as do outro.
+- **B2:** grupo não atravessa salas do Pátio. Resposta de quem saiu, caiu ou mudou de poder é descartada.
+- **B3:** vapor e peso reservam a marca e esperam a garra por até 4 s quando existe quem a dê. Sem ela, sai a dupla. Nunca os dois.
+- **C:** aviso e colisão iguais no corte cruzado; Frente cortada por parede e guarda só para o golpe que atravessa a faixa; fontes de água e calor exigem linha de visão; Memória da Pele guarda espécie e golpe, e a placa só anula aquele golpe; passo do Nhar separado por habilidade; flecha com curva programada tem indicador próprio.
+- **D1:** o gesto que erra só passa pelo ar. O impacto toca uma vez por batida, no corpo ferido. Alvo que recusa o golpe dá um toque seco e não paga Ímpeto, marca nem efeito.
+
+**Depende de avaliação do criador (D2 a D4):** timbre e volume do novo som de passagem, leitura do toque seco, peso dos gestos com arco tensionado e legibilidade das supremas de longe.

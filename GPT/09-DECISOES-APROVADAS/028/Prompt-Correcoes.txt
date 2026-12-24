@@ -1,0 +1,7 @@
+Claude, a 028 recebeu um complemento na main. Antes de continuar a expansão da 0.10.6, preserve o trabalho da sua branch e leia GPT/09-DECISOES-APROVADAS/028/Complemento-0.10.6.md. A 0.10.5 já foi entregue. Continue do seu commit mais recente, sem reverter árvores, Ímpeto ou Pact.
+
+Primeiro corrija os itens A–C ainda presentes, começando pelo protocolo das teclas, Arena, recursos e isolamento entre jogadores. Depois faça a revisão audiovisual D dos nove fundamentos. Só então retome a 028 original por ramo. Verifique o código atual antes de tocar em cada item e pule o que já estiver resolvido. Nada de expandir o escopo com novas escolas agora.
+
+VFX, SFX e animação fazem parte da entrega. Sincronize gesto, trajetória e impacto confirmado. Erro, defesa, imunidade e acerto devem soar e parecer diferentes. Preserve os alertas azuis/vermelhos e o áudio-base dos três catalisadores.
+
+Leia CLAUDE.md e use as skills indicadas por bloco. Economize tokens com buscas pontuais, diffs curtos e uma referência visual por vez. Sem agentes paralelos, PDFs, HTML completo ou leituras gerais. Não rode testes automáticos, Minecraft, servidor, simulações, renderizações, capturas ou benchmarks. No máximo uma compilação incremental final sem testes. Registre commits por bloco e um resumo curto com IDs corrigidos, pendências, skills usadas, JAR e ponto de retomada. Separe revisão estática de validação humana.

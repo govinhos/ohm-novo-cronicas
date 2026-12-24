@@ -19,6 +19,8 @@ import net.minecraft.server.level.ServerPlayer;
 public final class Lab {
     /** Interruptores (bits do pedido e do que a tela mostra). */
     public static final int MANA = 1, VIGOR = 2, RESERVE = 4, COOL = 8, MODEL_B = 16, SIM = 32, SURGE = 64;
+    /** Só no relatório: o parceiro de treino respondeu nesta tentativa. */
+    static final int ECHO = 128;
     /** Pedidos da tela: interruptor = bit; os demais somam a uma destas bases. */
     public static final int CLEAR = 100, CLEAR_ALL = 150, CAMPAIGN = 151, SAVE = 160, USE = 170;
 
@@ -59,6 +61,9 @@ public final class Lab {
         Yard.Session s = Yard.session(sp);
         return (flags & SIM) != 0 && s != null && s.running() && !s.idle;
     }
+
+    /** Há uma simulação em curso: nada do que se compara pode mudar no meio. */
+    public static boolean locked(ServerPlayer sp) { Lab l = of(sp); return l != null && l.frozen(sp); }
 
     private void changed(ServerPlayer sp) {
         dirty = sp.server.getTickCount();
@@ -112,6 +117,7 @@ public final class Lab {
             l.dirty = -1;
             if (!s.idle) { Yard.restart(sp); return; }
         }
+        if (!s.idle) s.report.altered |= altered(sp); // vale o encontro inteiro: desligar antes do fim não apaga
         if (sp.tickCount % 5 != 0) return;
         float breath = com.ohm.compat.EpicFightServer.stamina100(sp);
         if (!s.idle && breath >= 0 && breath < Vigor.DODGE) Report.winded(sp, 5);
@@ -121,5 +127,5 @@ public final class Lab {
     }
 
     /** O que está fora do normal, para o relatório e para a HUD: resultado assim não se compara. */
-    static int altered(ServerPlayer sp) { Lab l = of(sp); return l == null || (l.flags & SIM) != 0 ? 0 : l.flags & (MANA | VIGOR | RESERVE | COOL | SURGE); }
+    static int altered(ServerPlayer sp) { Lab l = of(sp); return l == null ? 0 : ((l.flags & SIM) != 0 ? 0 : l.flags & (MANA | VIGOR | RESERVE | COOL | SURGE)) | (com.ohm.combat.Pact.helped(sp) ? ECHO : 0); }
 }

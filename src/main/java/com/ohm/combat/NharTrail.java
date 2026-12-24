@@ -62,13 +62,13 @@ final class NharTrail implements Manifest.Kit {
                 Manifest.step(sp, d, 3.5);
                 Manifest.draw(sp, s, k, 0, me, me.add(d.scale(3.5)), 0, life, true);
             }
-            case STONE -> { Nhar.step(sp, -0.35); Manifest.draw(sp, s, k, 0, me, me, 0, life, true); }
+            case STONE -> { Nhar.step(sp, k, -0.35); Manifest.draw(sp, s, k, 0, me, me, 0, life, true); }
             case REPLY -> { s.rightAt = s.parryAt = -1000; Manifest.draw(sp, s, k, 0, me, me, 0, life, true); }
             case HUNT -> {
                 s.quarry = seen(sp);
                 Manifest.draw(sp, s, k, 0, s.quarry.position(), me, s.quarry.getId(), life, true);
             }
-            case BASTION -> { Nhar.step(sp, -0.3); Manifest.draw(sp, s, k, 0, me, me.add(d), 0, life, true); }
+            case BASTION -> { Nhar.step(sp, k, -0.3); Manifest.draw(sp, s, k, 0, me, me.add(d), 0, life, true); }
             case ANCIENT -> {
                 if (s.open(2, n)) Manifest.close(sp, s, 2); // toma o lugar da Muda
                 s.answer = 0;
@@ -248,7 +248,7 @@ final class NharTrail implements Manifest.Kit {
 
     @Override public void shut(ServerPlayer sp, State s, int k) {
         switch (k) {
-            case STONE, BASTION -> Nhar.step(sp, 0);
+            case STONE, BASTION -> Nhar.step(sp, k, 0);
             case DASH -> s.dashAt = -1;
             case HUNT -> s.quarry = null;
             case ANCIENT -> { s.form = 0; Manifest.unbody(sp, 3); }

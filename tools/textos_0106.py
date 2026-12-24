@@ -216,6 +216,9 @@ L.update({
  "ohm.dica.nhar.sem_defesa": "Defenda um golpe primeiro.",
  "ohm.dica.nhar.sem_presa": "Olhe para um inimigo a até 16 blocos.",
 
+ "ohm.pacto.janela": "Vapor e peso juntos. Falta a garra de Nhar para completar o trio.",
+ "ohm.relatorio.modelos": "Comparação entre o modelo %s, na tentativa anterior, e o modelo %s, nesta.",
+ "ohm.relatorio.alterado": "Estas duas tentativas não se comparam: houve ajuda ou recurso livre, ou o encontro e o poder mudaram.",
  "ohm.pacto.0": "Reação de grupo: Prisma cruzado", "ohm.pacto.1": "Reação de grupo: Estufa suspensa", "ohm.pacto.2": "Reação de grupo: Caçada de retorno",
  "ohm.pacto.3": "Reação de grupo: Horta de cinzas", "ohm.pacto.4": "Reação de grupo: Casca de enxerto", "ohm.pacto.5": "Reação de grupo: Troca de guarda", "ohm.pacto.6": "Trio: O terceiro toque",
 
@@ -234,7 +237,7 @@ L.update({
  "ohm.poder.numeros.suprema": "Gasta todo o Ímpeto · volta em %s · dura %s", "ohm.tecla.manifesta4": "Suprema",
  "ohm.lab.provar.aethr": "Com as teclas de início: {manifesta1} dobra o próximo ataque, {manifesta2} tira o peso e {manifesta3} crava o retorno. {manifesta4} solta a suprema.",
  "ohm.lab.provar.orun": "Fique perto do braseiro. Com as teclas de início: {manifesta1} acende a arma, {manifesta2} chama as raízes do canal e {manifesta3} junta calor e água. {manifesta4} solta a suprema.",
- "ohm.lab.provar.nhar": "Com as teclas de início: {manifesta1} alonga o próximo golpe, {manifesta2} endurece a pele e {manifesta3} muda a forma conforme você ataca ou defende. {manifesta4} solta a suprema.",
+ "ohm.lab.provar.nhar": "Defenda a cabeçada do Javali e aperte {manifesta2}: a pele guarda aquele golpe e o anula uma vez quando ele repetir. {manifesta1} alonga o próximo ataque e {manifesta3} muda a forma.",
 
  "ohm.som.impeto": "Ímpeto cheio", "ohm.som.pacto": "Poderes se encontram", "ohm.som.pacto_trio": "Três poderes se encontram",
  "ohm.som.poder_aethr_13_dobra": "Aethr: ataque atravessa o prisma", "ohm.som.poder_aethr_14_queda": "Aethr: pedras desabam", "ohm.som.poder_aethr_15_volta": "Aethr: volta à estrela",

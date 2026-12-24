@@ -129,7 +129,9 @@ public final class PowerScreen extends Folio {
             float cx = ox + (float) (((b.self() ? 0 : foe) + b.ahead()) * s);
             switch (b.shape()) {
                 case LINE -> { float len = (float) (b.a() * s), half = (float) Math.max(1.5, b.b() * s); if (on > 0) g.fill((int) cx, (int) (oy - half), (int) (cx + len * Math.min(1, age / 3)), (int) (oy + half), c); g.renderOutline((int) cx, (int) (oy - half), (int) len, (int) (2 * half), 0x80000000 | tint & 0xFFFFFF); }
-                case CROSS -> { float half = (float) (b.a() * s / 2); for (int i = -(int) half; i <= half; i++) { g.fill((int) cx + i, (int) oy + i, (int) cx + i + 2, (int) oy + i + 1, c); g.fill((int) cx + i, (int) oy - i, (int) cx + i + 2, (int) oy - i + 1, c); } }
+                case CROSS -> { float half = (float) (b.a() * com.ohm.combat.Forms.CROSS_HALF * s), deep = (float) (Math.max(0.9, b.b()) * s); // visto de cima, os dois cortes de pé são uma faixa larga e rasa
+                    if (on > 0) g.fill((int) (cx - 1), (int) (oy - half), (int) (cx + 1), (int) (oy + half), c);
+                    g.renderOutline((int) (cx - deep), (int) (oy - half), (int) (2 * deep), (int) (2 * half), 0x80000000 | tint & 0xFFFFFF); }
                 case ARC -> wedge(g, cx, oy, (float) (b.a() * s), b.b(), c);
                 case CHAIN -> { for (int i = 0; i < Math.min(3, (int) b.b()); i++) { float px = ox + (float) ((foe + 1.2 * i) * s), py = oy + (i % 2 == 0 ? 0 : (float) (1.6 * s)), qx = i == 0 ? cx : ox + (float) ((foe + 1.2 * (i - 1)) * s), qy = i == 0 ? oy : oy + ((i - 1) % 2 == 0 ? 0 : (float) (1.6 * s)); stroke(g, qx, qy, px, py, c); Ink.ring(g, px, py, 2, 3.5f, 1, c); } }
                 default -> { float r = (float) (b.a() * s); Ink.ring(g, cx, oy, Math.max(0, r - 1.2f), r, 1, 0x80000000 | tint & 0xFFFFFF); if (on > 0) Ink.disc(g, cx, oy, r * Math.min(1, 0.3f + age / 5), (int) (90 * on) << 24 | tint & 0xFFFFFF); }

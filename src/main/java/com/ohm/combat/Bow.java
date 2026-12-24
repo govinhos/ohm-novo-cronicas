@@ -312,7 +312,7 @@ public final class Bow {
     static boolean bend(ServerPlayer sp) {
         for (int i = arrows.size() - 1; i >= 0; i--) {
             Arrow a = arrows.get(i);
-            if (!a.owner.equals(sp.getUUID()) || !a.axis || a.bent || a.turnAt >= 0 || now(sp) - a.born < 1) continue;
+            if (!free(a, sp)) continue;
             turn(sp, a, sight(sp, Spells.dir(sp), SIGHT));
             return true;
         }
@@ -320,7 +320,14 @@ public final class Bow {
     }
 
     static boolean bendable(ServerPlayer sp) {
-        for (Arrow a : arrows) if (a.owner.equals(sp.getUUID()) && a.axis && !a.bent) return true;
+        for (Arrow a : arrows) if (free(a, sp)) return true;
+        return false;
+    }
+    /** Esta flecha ainda aceita uma dobra dada na hora? */
+    private static boolean free(Arrow a, ServerPlayer sp) { return a.owner.equals(sp.getUUID()) && a.axis && !a.bent && a.turnAt < 0 && now(sp) - a.born >= 1; }
+    /** Há uma que vai dobrar sozinha, no vértice escolhido com a corda puxada. */
+    static boolean turning(ServerPlayer sp) {
+        for (Arrow a : arrows) if (a.owner.equals(sp.getUUID()) && a.axis && !a.bent && a.turnAt >= 0) return true;
         return false;
     }
 

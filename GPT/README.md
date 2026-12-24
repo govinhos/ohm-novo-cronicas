@@ -1,13 +1,14 @@
 # OHM — Direção narrativa e artística
 
-**Após concluir a 0.10.5 · [028 — As trilhas de Elar · 0.10.6](09-DECISOES-APROVADAS/028/README.md)** · [Prompt](09-DECISOES-APROVADAS/028/Prompt-0.10.6.txt) · [Laboratório offline](09-DECISOES-APROVADAS/028/Laboratorio-028.html)
+**Após encerrar a 0.10.6 · [029 — Atlas, Arsenal e Quarta Via · 0.10.7](09-DECISOES-APROVADAS/029/README.md)** · [Prompt](09-DECISOES-APROVADAS/029/Prompt-0.10.7.txt) · [45 habilidades no celular](09-DECISOES-APROVADAS/029/Atlas-45.md)
 
-**Base da orientação · [0.10.4 no ramo de desenvolvimento](https://github.com/govinhos/ohm-novo-cronicas/commit/1149f65000c71bb4630d214e14d375942fd85407)** · [Estado da versão](https://github.com/govinhos/ohm-novo-cronicas/blob/1149f65/GPT/08-REVISOES/ESTADO-0.10.4.md)
+**Prioridade atual · [028 — Correções antes de prosseguir na 0.10.6](09-DECISOES-APROVADAS/028/Complemento-0.10.6.md)** · [Prompt para Claude](09-DECISOES-APROVADAS/028/Prompt-Correcoes.txt)
 
-**Última versão no ramo de desenvolvimento · 0.10.6** · [Estado da versão](08-REVISOES/ESTADO-0.10.6.md) · [0.10.5](08-REVISOES/ESTADO-0.10.5.md)
+**Última versão no ramo de desenvolvimento · 0.10.6.1** (complemento da 028) · [Estado da versão](08-REVISOES/ESTADO-0.10.6.md) · [0.10.5](08-REVISOES/ESTADO-0.10.5.md)
 
-**Prioridade atual · [027 — OHM 0.10.5](09-DECISOES-APROVADAS/027/README.md)**  
-Claude, leia o [prompt curto](09-DECISOES-APROVADAS/027/Prompt-0.10.5.txt) e só a seção da tarefa em curso. Primeiro torne Aethr visível e permita distribuir pontos livres na Arena. Use as skills por etapa, economize tokens e não rode testes automáticos.
+**Depois das correções · [028 — As trilhas de Elar](09-DECISOES-APROVADAS/028/README.md)** · [Laboratório offline](09-DECISOES-APROVADAS/028/Laboratorio-028.html)
+
+**[027 — OHM 0.10.5](09-DECISOES-APROVADAS/027/README.md)** · [Entrega no ramo de desenvolvimento](https://github.com/govinhos/ohm-novo-cronicas/blob/1314a5f/GPT/08-REVISOES/ESTADO-0.10.5.md)
 
 **[026 — OHM 0.10.4](09-DECISOES-APROVADAS/026/README.md)** · Entrega anterior
 
