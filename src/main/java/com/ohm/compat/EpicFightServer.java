@@ -265,6 +265,17 @@ public final class EpicFightServer {
         }
     }
 
+    /** O corpo já aceita outro golpe (a recuperação do último abriu)? Sem leitura, sim: quem pergunta tem o próprio intervalo mínimo. */
+    public static boolean ready(ServerPlayer sp) {
+        if (!Compat.epicFight()) return false;
+        try {
+            Object patch = playerPatch(sp);
+            return patch != null && Boolean.TRUE.equals(Calls.call(Calls.call(patch, "getEntityState"), "canBasicAttack"));
+        } catch (Throwable t) {
+            return true;
+        }
+    }
+
     private static Class<?> attackAnimType;
     private static boolean attackTypeLooked;
 
@@ -351,7 +362,7 @@ public final class EpicFightServer {
     private static void pivot(Object event) {
         try {
             Object patch = event.getClass().getMethod("getPlayerPatch").invoke(event);
-            if (patch.getClass().getMethod("getOriginal").invoke(patch) instanceof ServerPlayer sp && com.ohm.combat.Vigor.pivot(sp)) event.getClass().getMethod("cancel").invoke(event);
+            if (patch.getClass().getMethod("getOriginal").invoke(patch) instanceof ServerPlayer sp && (com.ohm.combat.Vigor.pivot(sp) || com.ohm.combat.Sample.owns(sp))) event.getClass().getMethod("cancel").invoke(event);
         } catch (ReflectiveOperationException e) { com.ohm.OhmMod.LOGGER.debug("[OHM] pivô: {}", e.toString()); }
     }
 

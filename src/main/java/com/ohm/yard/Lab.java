@@ -21,6 +21,8 @@ public final class Lab {
     public static final int MANA = 1, VIGOR = 2, RESERVE = 4, COOL = 8, MODEL_B = 16, SIM = 32, SURGE = 64;
     /** Tudo livre (0.10.8): nenhum custo, recarga ou condição de recurso. O alcance, a parede, o gesto e o golpe inimigo continuam. */
     public static final int FREE = 256;
+    /** Amostra da reforma do combate (0.10.11), ao lado da versão atual. Não é vantagem: não entra no relatório nem some no Tudo livre. */
+    public static final int SAMPLE = 512;
     private static final int ALL = MANA | VIGOR | RESERVE | COOL | SURGE;
     /** Só no relatório: o parceiro de treino respondeu nesta tentativa. */
     static final int ECHO = 128;
@@ -28,7 +30,8 @@ public final class Lab {
     public static final int CLEAR = 100, CLEAR_ALL = 150, CAMPAIGN = 151, SAVE = 160, USE = 170;
 
     final Mastery build;
-    int flags;
+    int flags = SAMPLE;
+    private boolean told;
     /** Tick do servidor em que a configuração mudou por último (−1: nada a reiniciar). */
     int dirty = -1;
 
@@ -51,6 +54,7 @@ public final class Lab {
     private static boolean on(ServerPlayer sp, int bit) { Lab l = of(sp); return l != null && (l.flags & SIM) == 0 && (l.flags & (bit | FREE)) != 0; }
     /** A pergunta única de quem cobra alguma coisa: antes de conferir o saldo e antes de debitar. */
     public static boolean free(ServerPlayer sp) { return on(sp, FREE); }
+    public static boolean sample(ServerPlayer sp) { Lab l = of(sp); return l != null && (l.flags & SAMPLE) != 0; }
     /** O que a tela recebe: no Tudo livre todos os interruptores aparecem ligados. */
     int shown() { return (flags & FREE) != 0 ? flags | ALL : flags; }
     /** Liga o Tudo livre, com toda maestria que cabe junta (de dois ramos rivais fica o que já estava). */
@@ -89,6 +93,12 @@ public final class Lab {
     public static void ask(ServerPlayer sp, int arg) {
         Lab l = of(sp);
         if (l == null || !Arena.creator(sp)) { Journey.say(sp, 1, "", "ohm.lab.so_arena"); return; }
+        if (arg == SAMPLE) {
+            l.flags ^= SAMPLE;
+            Journey.say(sp, 1, "", (l.flags & SAMPLE) != 0 ? "ohm.amostra.ligada" : "ohm.amostra.desligada");
+            Yard.show(sp);
+            return;
+        }
         if (arg > 0 && arg <= SURGE) {
             if (Integer.bitCount(arg) != 1 || (l.flags & FREE) != 0) return; // no Tudo livre quem manda é o botão dele
             l.flags ^= arg;
@@ -140,6 +150,7 @@ public final class Lab {
         if (!s.idle) s.report.altered |= altered(sp); // vale o encontro inteiro: desligar antes do fim não apaga
         if (vigor(sp)) Vigor.fill(sp); // o Epic Fight desconta por conta própria no começo da esquiva e da guarda
         if (sp.tickCount % 5 != 0) return;
+        if (!l.told && sample(sp) && sp.tickCount % 60 == 0) { l.told = true; Journey.say(sp, 1, "", "ohm.amostra.entrada"); }
         float breath = com.ohm.compat.EpicFightServer.stamina100(sp);
         if (!s.idle && breath >= 0 && breath < Vigor.DODGE) Report.winded(sp, 5);
         if (mana(sp)) Energy.fill(sp);

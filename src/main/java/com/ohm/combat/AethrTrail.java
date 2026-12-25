@@ -82,7 +82,11 @@ final class AethrTrail implements Manifest.Kit {
             case SKY -> {
                 s.at[k] = aim(sp, 12);
                 Forms.run(sp, A, k, s.at[k], 1 / Powers.Grip.scale(s.arm.family())); // a área é a mesma com qualquer arma
-                Manifest.draw(sp, s, k, 0, s.at[k], s.at[k], 4, 62, false);
+                // 0.10.11: o desenho durava 62 e caía 16 ticks depois do dano; ele cai a 6 do fim, no mesmo tick do golpe
+                boolean film = Sample.owns(sp);
+                Vec3 sky = s.at[k];
+                Manifest.draw(sp, s, k, film ? 5 : 0, sky, sky, 4, Sample.SKY_FALL + 6, false);
+                if (film) Sample.later(sp, Sample.SKY_FALL, () -> Manifest.draw(sp, s, k, 6, sky, sky, 4, 30, false));
             }
             default -> {
                 s.at[k] = me;

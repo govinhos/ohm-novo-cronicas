@@ -19,7 +19,7 @@ import net.minecraft.util.FormattedCharSequence;
 public final class EffectsScreen extends Folio {
     private int text;
 
-    public EffectsScreen(Screen back) { super(Component.translatable("ohm.efeitos.titulo"), back, 400, 206); }
+    public EffectsScreen(Screen back) { super(Component.translatable("ohm.efeitos.titulo"), back, 400, 226); }
 
     @Override public boolean isPauseScreen() { return false; }
 
@@ -49,7 +49,11 @@ public final class EffectsScreen extends Folio {
         Plate line = plate(x + hw + 4, top + 98, hw, 16, Vfx.panel() ? "ohm.efeitos.painel.sim" : "ohm.efeitos.painel.nao", () -> { Vfx.panel(!Vfx.panel()); rebuildWidgets(); }).chosen(Vfx.panel());
         line.setTooltip(Tooltip.create(Component.translatable("ohm.efeitos.painel.desc")));
         line.active = in;
-        text = top + 120;
+        boolean lab = ClientGuild.inLab(), fresh = ClientGuild.lab(com.ohm.yard.Lab.SAMPLE);
+        Plate swap = plate(x, top + 120, full, 16, fresh ? "ohm.amostra.botao.sim" : "ohm.amostra.botao.nao", () -> { ClientGuild.ask("bancada", com.ohm.yard.Lab.SAMPLE); onClose(); minecraft.setScreen(null); }).chosen(fresh);
+        swap.setTooltip(Tooltip.create(Component.translatable("ohm.amostra.desc")));
+        swap.active = lab;
+        text = top + 142;
         setInitialFocus(foot(0, 2, "ohm.patio.fechar", this::onClose));
         foot(1, 2, "ohm.lab.inicio", YardScreen::openArena);
     }

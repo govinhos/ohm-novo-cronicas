@@ -99,6 +99,7 @@ public final class Subtitles {
              .replace("{ombro}", name(com.ohm.client.ShoulderCam.SWAP))
              .replace("{guia}", name(com.ohm.client.ClientGuild.GUIDE))
              .replace("{mapa}", name(com.ohm.client.map.Tracker.MAP))
+             .replace("{amostra}", name(com.ohm.client.SampleInput.COMPARE))
              .replace("{montaria}", name(com.ohm.client.ClientGuild.MOUNT))
              .replace("{ficha}", name(o.keyInventory))
              .replace("{correr}", name(o.keySprint))
@@ -132,6 +133,7 @@ public final class Subtitles {
         String[] ids = switch (part) {
             case "dodge" -> new String[] {"key.epicfight.dodge"};
             case "guard" -> new String[] {"key.epicfight.guard"};
+            case "innate" -> new String[] {"key.epicfight.weapon_innate_skill"};
             case "attack" -> new String[] {"key.epicfight.attack"};
             case "lock_on" -> new String[] {"key.epicfight.lock_on"};
             default -> new String[] {"key.epicfight.switch_mode", "key.epicfight.toggle_mode", "key.epicfight.mode"};

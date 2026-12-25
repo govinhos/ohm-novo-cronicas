@@ -76,6 +76,7 @@ public final class OhmClient {
             event.register(ShoulderCam.SWAP);
             event.register(ClientGuild.GUIDE); // 0.9.0
             event.register(ClientGuild.MOUNT);
+            event.register(SampleInput.COMPARE); // 0.10.11: amostra ou versão atual, na Arena
             event.register(com.ohm.client.map.Tracker.MAP); // 0.9.1
         }
 

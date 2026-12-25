@@ -68,7 +68,7 @@ public final class ShoulderCam {
     private static boolean sideInit, heldLast, active;
     private static double curLat = -1, curBack = -1;
     private static long lastNanos;
-    private static Method setPos;
+    private static Method setPos, setTurn;
     private static boolean broken;
     private static Vec3 camPos;
     /** A câmera deste quadro já foi montada pelo jogo e ainda não recebeu a lente do OHM. */
@@ -181,10 +181,24 @@ public final class ShoulderCam {
         else curLat += Mth.clamp(lat - curLat, -ret, ret);
         curBack = fresh || back < curBack ? back : Math.min(back, curBack + dt * 4.0);
         Vec3 pos = pivot.add(right.scale(curLat)).subtract(fwd.scale(curBack));
+        float[] turn = null;
+        float sec = film(mc, partial), w = sec < 0 ? 0 : film(sec);
+        if (w > 0.001f) {
+            Vec3 lens = lens(mc, sec, partial, pivot, scale);
+            Vec3 look = gaze(mc, sec, partial).subtract(lens);
+            pos = pos.lerp(lens, w);
+            float ty = (float) Math.toDegrees(Math.atan2(-look.x, look.z)), tp = (float) -Math.toDegrees(Math.atan2(look.y, look.horizontalDistance())), hit = sec - FILM_HIT;
+            if (hit > 0 && hit < 0.4f) tp += 1.4f * Mth.sin(Mth.PI * Mth.sqrt(hit / 0.4f)) * (1 - hit / 0.4f); // o chão responde uma vez, sem tremer
+            turn = new float[] {Mth.rotLerp(w, yaw, ty), Mth.lerp(w, pitch, tp)};
+        }
         try {
             if (setPos == null) {
                 setPos = Camera.class.getDeclaredMethod("setPosition", Vec3.class);
                 setPos.setAccessible(true);
+            }
+            if (turn != null) {
+                if (setTurn == null) { setTurn = Camera.class.getDeclaredMethod("setRotation", float.class, float.class); setTurn.setAccessible(true); }
+                setTurn.invoke(cam, turn[0], turn[1]);
             }
             setPos.invoke(cam, pos);
             applied = cam.getPosition();
@@ -198,6 +212,38 @@ public final class ShoulderCam {
         }
         camPos = pos;
         debugState(mc, "ativo", wantLat, curLat);
+    }
+
+    // ------------------------------------------------------------------ Queda do Firmamento (0.10.11)
+    /** Segundo do gesto em que as pedras chegam ao chão (4 + 40 ticks). */
+    private static final float FILM_HIT = 2.2f;
+    private static boolean filming;
+    private static float filmYaw;
+
+    /** Segundo do gesto da suprema de quem joga aqui, ou −1. Só quem a usa vê a cena; os outros não perdem a câmera. */
+    private static float film(Minecraft mc, float partial) {
+        com.ohm.compat.EpicFightPose.Playing g = SampleInput.on() ? com.ohm.compat.EpicFightPose.playing(mc.player) : null;
+        if (g == null || !g.clip().equals("amostra_firmamento")) { filming = false; return -1; }
+        if (!filming) { filming = true; filmYaw = mc.player.getYRot(); } // o mouse não gira a cena
+        return Mth.lerp(partial, g.from(), g.to());
+    }
+
+    /** Quanto a cena manda na lente: entra depois que a mira já foi lida, sai antes de o corpo ficar livre. config/ohm-conforto.txt em 0 desliga. */
+    private static float film(float t) { return smooth((t - 0.22f) / 0.4f) * (1 - smooth((t - 2.3f) / 0.25f)) * (Cinema.comfort() < 0.05f ? 0 : 1); }
+    private static float smooth(float x) { x = Mth.clamp(x, 0, 1); return x * x * (3 - 2 * x); }
+    /** Passagem do primeiro plano (baixo, olhando o céu abrir) para o segundo (alto e largo, vendo a queda). */
+    private static float turn(float t) { return smooth((t - 1.5f) / 0.5f); }
+
+    private static Vec3 lens(Minecraft mc, float t, float partial, Vec3 pivot, double scale) {
+        Vec3 f = Vec3.directionFromRotation(0, filmYaw), r = Vec3.directionFromRotation(0, filmYaw + 90).scale(side < 0 ? -1 : 1);
+        Vec3 low = r.scale(2.2).subtract(f.scale(3 + 0.35 * t)).add(0, -1.1, 0), high = r.scale(2.6).subtract(f.scale(5)).add(0, 1.7, 0);
+        Vec3 to = low.lerp(high, turn(t)).scale(scale);
+        return pivot.add(to.scale(clip(mc, pivot, pivot.add(to)) * 0.97));
+    }
+
+    private static Vec3 gaze(Minecraft mc, float t, float partial) {
+        Vec3 at = mc.player.getPosition(partial), f = Vec3.directionFromRotation(0, filmYaw);
+        return at.add(f.scale(5)).add(0, 5.5, 0).lerp(at.add(f.scale(7)).add(0, 1, 0), turn(t));
     }
 
     /** Confere a posição FINAL da lente: se algo ainda a mover depois de nós, o fato fica no log (até três vezes). */

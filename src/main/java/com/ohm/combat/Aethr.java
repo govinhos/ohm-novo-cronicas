@@ -42,7 +42,7 @@ final class Aethr implements Manifest.Kit {
             return true;
         }
         if (!s.open(k, n)) return false;
-        if (k == 1) weigh(sp, s); else back(sp, s);
+        if (k == 1) { weigh(sp, s); Sample.slam(sp); } else back(sp, s);
         return true;
     }
 
@@ -129,6 +129,14 @@ final class Aethr implements Manifest.Kit {
         Manifest.sound(sp, "aethr_peso", 1f, 1f); // o grave que sumiu na leveza volta aqui
         Manifest.sync(sp);
         return true;
+    }
+
+    /** Amostra (0.10.11): a massa cai no chão à frente com o corpo inteiro, mesmo sem ninguém embaixo. Se já caiu em alguém, nada muda. */
+    static void slam(ServerPlayer sp) {
+        State s = Manifest.of(sp);
+        if (s == null || s.power != Power.AETHR || !fall(sp)) return;
+        Forms.run(sp, Power.AETHR, 1, Forms.ground(sp, sp.position().add(Forms.flat(Spells.dir(sp)).scale(1.4))), 1);
+        Manifest.react(sp, s);
     }
 
     /** O golpe passou no vazio: a massa volta para o próprio corpo, que é puxado ao chão. Ninguém se fere e o preparo se perde. */

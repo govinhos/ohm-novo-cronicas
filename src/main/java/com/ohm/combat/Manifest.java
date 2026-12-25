@@ -346,7 +346,7 @@ public final class Manifest {
         State s = of(sp);
         int slot = (arg & 7) - 1, side = arg >> 3 & 3, n = now(sp);
         Arms.Profile arm = Arms.of(sp.getMainHandItem());
-        if (s == null || slot < 0 || slot >= Elar.SLOTS || arm == null || !here(sp) || !sp.isAlive() || !Field.allowed(sp) || com.ohm.campaign.Talk.busy(sp) || Support.active(sp)) return;
+        if (s == null || slot < 0 || slot >= Elar.SLOTS || arm == null || !here(sp) || !sp.isAlive() || !Field.allowed(sp) || com.ohm.campaign.Talk.busy(sp) || Support.active(sp) || Sample.waiting(sp)) return;
         int k = sheet(sp).slots(s.power)[slot];
         if (k < 0) { Journey.say(sp, 1, "", "ohm.dica.poder.vazia"); return; }
         Kit kit = kit(s.power, k);
@@ -369,11 +369,27 @@ public final class Manifest {
         s.arm = arm;
         s.dim = sp.level().dimension();
         s.n[k] = 0;
-        if (Powers.window(s.power, k) > 0) s.until[k] = n + Powers.window(s.power, k);
-        if (k >= Powers.SIDE && !(s.power == Power.ORUN && k == OrunNova.MEET)) sound(sp, voice(s.power, k), crown ? 1.2f : 0.9f, 1f); // o Encontro fala com a voz do fruto
-        kit.start(sp, s, k, side);
+        boolean both = s.both, meet = s.power == Power.ORUN && k == OrunNova.MEET;
+        int body = Sample.body(sp, s.power, meet ? Matter.fruit(s.held[0], both && s.held[1] >= 0 && s.held[0] != s.held[1] ? s.held[1] : -1) : k);
+        if (body >= 0) { // 0.10.11: o corpo faz primeiro, o efeito sai no quadro do gesto
+            Sample.later(sp, body, () -> {
+                s.both = both;
+                s.cast = k;
+                if (kit.refuse(sp, s, k) == null) { begin(sp, s, kit, k, side); sync(sp); }
+            });
+            sync(sp);
+            return;
+        }
+        begin(sp, s, kit, k, side);
         if (!Arms.scripted(sp) && !Bow.active(sp) && !Spells.active(sp)) EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/poder_" + s.power.id() + "_" + (s.cast + 1));
         sync(sp);
+    }
+
+    /** O efeito começa agora: janela, voz e o que a via faz. */
+    private static void begin(ServerPlayer sp, State s, Kit kit, int k, int side) {
+        if (Powers.window(s.power, k) > 0) s.until[k] = now(sp) + Powers.window(s.power, k);
+        if (k >= Powers.SIDE && !(s.power == Power.ORUN && k == OrunNova.MEET)) sound(sp, voice(s.power, k), Powers.crown(s.power, k) ? 1.2f : 0.9f, 1f); // o Encontro fala com a voz do fruto
+        kit.start(sp, s, k, side);
     }
 
     /** Tecla de colher (Orun): 0 troca a matéria da frente, 1 colhe o que a mira alcança. */

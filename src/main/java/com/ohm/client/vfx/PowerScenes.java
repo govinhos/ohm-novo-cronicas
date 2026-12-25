@@ -46,7 +46,7 @@ final class PowerScenes {
     static boolean mark(Vfx.Mark m, int matter) {
         return switch (m.kind()) {
             case WeaponFx.FORM -> { form(m, matter); yield airy(matter); }
-            case WeaponFx.TRAIL -> { trail(m); yield alone(m.n(0), m.n(1)); }
+            case WeaponFx.TRAIL -> { trail(m); yield alone(m.n(0), m.n(1)) || m.n(0) == 1 && m.n(1) == 13 && m.n(2) >= 5; }
             case WeaponFx.WEIGHT -> { weight(m); yield true; }
             case WeaponFx.AXIS -> { axis(m); yield true; }
             case WeaponFx.RETURN -> { back(m); yield true; }
@@ -200,9 +200,40 @@ final class PowerScenes {
         else avesso(c, k, b, d, life, e);
     }
 
+    /**
+     * Queda do Firmamento da amostra (0.10.11). Fase 5: o chão marcado, os fios que sobem e o céu que se abre em cima dele; no fim o céu
+     * inteiro desce. Fase 6, no tick do dano: o choque.
+     */
+    private static void sky(Stage c, Vec3 at, int phase, double a, float life) {
+        double top = 9;
+        Vec3 up = new Vec3(0, top, 0), f = new Vec3(1, 0, 0.2).normalize(), s = new Vec3(-0.2, 0, 1).normalize();
+        if (phase == 6) {
+            c.sheet("dobra", Mode.WARP, 0xFFFFFF, 14, 0.4f, 40, 5, 3, 0, Geo.dome(Vec3.ZERO, 0.6, a * 1.8, 6, 0.02, 1.45)).sheet("pressao", Mode.VEIL, IVORY, 12, 0.35f, 40, 4, 3, 0, Geo.dome(Vec3.ZERO, 0.4, a * 1.25, 5, 0.02, 1.35));
+            for (int i = 0; i < 3; i++) c.sheet("onda", i == 1 ? Mode.VOID : Mode.GLOW, i == 0 ? IVORY : i == 1 ? NIGHT : VIOLET, 14 + 3 * i, 0.4f, 48, 3, 5, 1.5f * i, Geo.ring(0.08 + 0.05 * i, 0.4, a * (1.0 + 0.35 * i), 1.1, 6 + i, 0.8 - 0.2 * i));
+            c.sheet("corte_luz", Mode.GLOW, IVORY, 9, 0.3f, 30, 5, 1, 0, Geo.tube(Vec3.ZERO, a * 0.55, a * 0.15, 7, 2, 1.5));
+            c.sheet("rachadura", Mode.VOID, 0x120C22, 30, 0.7f, 2, 2, 1, 0, Geo.ground(new Vec3(0, 0.07, 0), new Vec3(0, 0, 1), a * 1.25, 3)).sheet("rachadura", Mode.GLOW, VIOLET, 18, 0.4f, 2, 2, 1, 0, Geo.ground(new Vec3(0, 0.09, 0), new Vec3(0, 0, 1), a * 1.2, 3));
+            c.jet(Stage.chunks(at, 34).ring(a * 0.55).speed(3, 8)).jet(Stage.smoke(Soil.dust(at), STONE, 26).ring(a * 0.8).speed(2.5f, 6)).jet(Stage.sparks(IVORY, VIOLET, 26).ball(0.6)).jet(Stage.motes(IVORY, VIOLET, 22).ring(a * 0.7).delay(5).speed(0.3f, 1.4f).fall(-0.12f).life(20, 34));
+            c.light(IVORY, 12, (float) a + 9, 9).rule().play();
+            return;
+        }
+        float fall = life - 6; // o servidor fere aqui
+        c.sheet("onda", Mode.VEIL, IVORY, fall + 2, 0.92f, 48, 1, 8, 0, Geo.ring(0.06, a * 0.5, a, 0.14, 8, 0)).sheet("dobra", Mode.VOID, NIGHT, fall + 2, 0.9f, 44, 3, 4, 2, Geo.ring(0.05, 0.3, a * 0.96, a * 0.9, 26, 0));
+        // o céu: um poço escuro com a borda acesa, girando em aros que não se fecham
+        c.sheet("dobra", Mode.WARP, 0xFFFFFF, fall, 0.88f, 44, 4, 3, 4, Geo.ring(top - 0.2, 0.2, a * 1.35, a, 20, 0)).sheet("dobra", Mode.VOID, 0x120C22, fall - 2, 0.9f, 48, 4, 4, 5, Geo.ring(top, 0.1, a * 1.1, a * 1.1, 20, 0)).sheet("onda", Mode.GLOW, IVORY, fall - 2, 0.9f, 52, 2, 6, 6, Geo.ring(top - 0.05, 0.1, a * 1.12, 0.22, 20, 0));
+        for (int i = 0; i < 3; i++) c.sheet("corte_luz", i == 1 ? Mode.GLOW : Mode.VEIL, i == 1 ? IVORY : VIOLET, fall - 8, 0.85f, 40, 2, 1, 8 + 3 * i, Geo.arc(up.add(0, 0.35 * (i + 1), 0), f, s, a * (0.75 + 0.3 * i), 0.35, i * 2.1, i * 2.1 + 4.4, 16, 0));
+        // o que liga o chão a ele: fios que sobem e pedras arrancadas que esperam no alto
+        for (int i = 0; i < 5; i++) c.sheet("tendao", i % 2 == 0 ? Mode.GLOW : Mode.VEIL, i % 2 == 0 ? IVORY : VIOLET, fall - 6, 0.7f, 34, 2, 3, 3 + 2 * i, Geo.helix(new Vec3(0, 0.1, 0), a * 0.95, a * 0.35, top - 0.4, 0.8, 0.16, 18, i * 1.257));
+        c.jet(Stage.chunks(at, 22).ring(a * 0.85).speed(0.2f, 0.8f).fall(-0.42f).life(24, 32).over(10)).jet(Stage.motes(IVORY, VIOLET, 40).ring(a * 0.9).speed(0.4f, 1.2f).fall(-0.5f).life(22, 34).over(fall - 14)).jet(new Stage.Jet("lasca", Mode.GLOW, IVORY, VIOLET, 26).from(up).ring(a * 0.8).speed(-0.6f, -0.2f).drag(0).size(0.08f, 0.2f).life(18, 26).fall(0).swirl(1.4f).spin(120).delay(8).over(12));
+        // a queda, nos últimos seis ticks
+        c.sheet("corte_luz", Mode.GLOW, IVORY, 9, 0.6f, 36, 5, 2, fall - 6, Geo.fall(a * 0.9, a * 0.5, top, 6, 0.9)).sheet("corte_peso", Mode.VOID, NIGHT, 10, 0.6f, 36, 5, 2, fall - 5, Geo.fall(a, a * 0.7, top, 5, -0.6));
+        c.jet(new Stage.Jet(Mats.SPARK, Mode.GLOW, IVORY, VIOLET, 40).from(up).ring(a * 0.75).speed(0.1f, 0.6f).drag(0).size(0.06f, 0.14f).life(6, 8).fall(9).streak(5).delay(fall - 7));
+        c.light(VIOLET, 5, (float) a + 8, (int) fall).rule().play();
+    }
+
     private static void aethr(Stage c, Vfx.Mark m, int k, int phase, Vec3 b, Vec3 d, double a, float life, Entity e) {
         Vec3 mid = new Vec3(0, 1.1, 0);
         switch (k) {
+            case 13 -> { if (phase >= 5) sky(c, m.at(4), phase, a, life); else spare(c, RIFT, m, life); }
             case 15 -> { // Instante Guardado
                 if (phase == 0) return;
                 if (phase == 3) c.sheet("dobra", Mode.WARP, 0xFFFFFF, 10, 0.4f, 26, 3, 2, 0, Geo.gate(mid, d, 0.2, 1.8, 0.8, 5)).sheet("onda", Mode.GLOW, IVORY, 9, 0.3f, 26, 2, 3, 0, Geo.gate(mid, d, 0.2, 1.4, 0.25, 5)).sheet("corte_luz", Mode.GLOW, IVORY, 9, 0.35f, 24, 3, 1, 0, Geo.blade(mid, d, Geo.UP, 3, 0.8, 3)).jet(Stage.motes(IVORY, VIOLET, 12).cone(d, 20, 0.3).from(mid).speed(3, 7)).light(IVORY, 5, 5, 4).play();

@@ -205,12 +205,12 @@ public final class Vigor {
                 s.own = true; // também na recuperação de um gesto: é corte novo, cobra e fere
                 String n = String.valueOf(anim).toLowerCase();
                 Arms.Profile arm = Arms.of(sp.getMainHandItem());
-                int at = arm == null ? -1 : arm.costs().position(n); // 0.9.8: golpes sem número no nome
+                int own = Sample.position(n), at = own >= 0 ? own : arm == null ? -1 : arm.costs().position(n); // 0.9.8: golpes sem número no nome
                 int idx = at >= 0 ? at : n.contains("auto1") ? 0 : n.contains("auto2") ? 1 : n.contains("auto3") || n.contains("auto4") ? 2
                         : (t - s.lastAttackEnd <= COMBO_GAP ? Math.min(2, s.combo + 1) : 0);
                 s.combo = idx;
                 // Sem saldo nada é cobrado e o corte fere pela metade (0.9.3; antes não feria).
-                float cost = com.ohm.progress.Arts.attackCost(sp, idx); // 0.9.0: por família e pelos nós aprendidos
+                float cost = Sample.paid(n) ? 0 : com.ohm.progress.Arts.attackCost(sp, idx); // 0.9.0: por família e pelos nós aprendidos
                 if (Spells.wields(arm) && v >= 0 && s.last > v) { restore(sp, s.last - v); v = s.last; } // 0.10.3: magia não cansa o corpo, nem pelo Epic Fight
                 float more = com.ohm.equip.Fittings.begin(sp, idx, n);
                 if (cost > 0) cost += more; // a réplica continua de graça

@@ -38,7 +38,7 @@ public final class CombatIntent {
             event.setSwingHand(false);
             return;
         }
-        if (BowInput.holding()) { // 0.10.4: segurar e soltar é do arco
+        if (BowInput.holding() || SampleInput.on()) { // 0.10.4: segurar e soltar é do arco
             event.setCanceled(true);
             event.setSwingHand(false);
             return;

@@ -38,3 +38,8 @@ Em client/render procure DevoradorModel, RastejanteModel ou art/CarriageModel. L
 - O arquivo guarda cada matriz por linhas e em relação à junta de cima; transponha antes de usar.
 - Golpe que segue a esquiva: ouça `COMBO_ATTACK` do Epic Fight e cancele o golpe comum (`EpicFightServer.readyPivot`). Trocar a animação depois de começada dá dois custos.
 - Parada no contato mexe só no desenho de quem bateu (`EpicFightPose.hold`); o relógio do golpe no servidor não espera.
+
+## Regra 0.10.11: golpe que não parece duro (à espera do teste do criador)
+- Causa, por leitura: todas as partes do corpo mudavam no mesmo quadro. Use `corpo.CADEIA` no clipe e comece cada golpe na pose em que o anterior acaba (`tools/anim/amostra.py`).
+- Técnica de corpo inteiro: toque o gesto e solte o efeito no quadro em que o corpo o faz (`Sample.body` + `Sample.later`); a janela só abre junto com o efeito.
+- `COMBO_ATTACK` do Epic Fight sai antes de ele escolher corrida, ar ou sequência: um só ouvinte cobre os três.

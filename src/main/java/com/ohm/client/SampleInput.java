@@ -1,0 +1,73 @@
+package com.ohm.client;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import com.ohm.OhmMod;
+import com.ohm.combat.Arms;
+import com.ohm.combat.Vigor;
+import com.ohm.net.Payloads;
+import com.ohm.progress.Node;
+import com.ohm.yard.Lab;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.lwjgl.glfw.GLFW;
+
+/**
+ * Ataque da amostra (0.10.11): como no arco ({@link BowInput}), os cliques são gastos aqui, antes do Minecraft e do Epic Fight, e o servidor
+ * recebe só "desceu" e "subiu". Quem escolhe o golpe é {@code combat/Sample}. A tecla troca a amostra pela versão atual sem parar a luta.
+ */
+@EventBusSubscriber(modid = OhmMod.MOD_ID, value = Dist.CLIENT)
+public final class SampleInput {
+    public static final KeyMapping COMPARE = new KeyMapping("ohm.tecla.amostra", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, "ohm.tecla.categoria");
+    private static boolean down, spent;
+
+    private SampleInput() {}
+
+    /** A amostra vale para quem joga aqui, com a espada na mão? */
+    public static boolean on() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.player != null && ClientGuild.inLab() && ClientGuild.lab(Lab.SAMPLE) && ClientState.inCampaign() && com.ohm.compat.Compat.epicFight() && Arms.of(mc.player.getMainHandItem()) == Arms.SWORD;
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void tick(ClientTickEvent.Pre event) {
+        Minecraft mc = Minecraft.getInstance();
+        boolean swap = drain(COMPARE);
+        if (mc.player == null) { down = spent = false; return; }
+        boolean free = mc.screen == null && !com.ohm.client.cinema.Cinema.active() && !InputGate.locked() && !mc.isPaused();
+        if (swap && free && ClientGuild.inLab()) ClientGuild.ask("bancada", Lab.SAMPLE);
+        if (!on()) {
+            if (down) { down = false; send(0); }
+            spent = false;
+            return;
+        }
+        KeyMapping hit = mc.options.keyAttack, ef = com.ohm.client.hud.Subtitles.efMapping("attack"), innate = com.ohm.client.hud.Subtitles.efMapping("innate"), dodge = com.ohm.client.hud.Subtitles.efMapping("dodge");
+        boolean tap = drain(hit) | drain(ef), held = hit.isDown() || ef != null && ef.isDown();
+        drain(innate); // no Epic Fight, segurar o mesmo botão chama a técnica dele
+        if (!held) spent = false;
+        if (down && (!held || !free)) { down = false; spent = held; send(0); return; }
+        if (!free || spent || down || !(held || tap)) return;
+        if (dodge != null && dodge.isDown() || mc.player.isPassenger()) return; // a esquiva pedida passa na frente; o ataque sai quando ela for solta
+        float v = com.ohm.compat.EpicFightBridge.stamina();
+        if (v >= 0 && v * 100 < Vigor.nextCost(1000, 0, Arms.SWORD, ClientGuild.mastery().has(Node.ESPADA_FIO))) { CombatIntent.deniedAt = mc.player.tickCount; spent = held; return; }
+        send(1);
+        if (held) down = true; else send(0);
+    }
+
+    private static boolean drain(KeyMapping k) {
+        boolean any = false;
+        while (k != null && k.consumeClick()) any = true;
+        return any;
+    }
+
+    private static void send(int what) { PacketDistributor.sendToServer(new Payloads.Action("amostra", what)); }
+
+    @SubscribeEvent
+    public static void left(ClientPlayerNetworkEvent.LoggingOut event) { down = spent = false; }
+}

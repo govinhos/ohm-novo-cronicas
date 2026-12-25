@@ -277,6 +277,7 @@ final class TrailShapes {
 
     /** Firmamento Quebrado: o chão se parte, sobe em espiral, vira céu e desaba de uma vez. */
     private static void sky(Fx x) {
+        if (x.phase == 6) return; // o choque da amostra só existe no Photon; aqui a queda já o mostra
         final float drop = x.life - 6; // o servidor fere aqui
         float up = SpellMarks.in(x.age, 34), fall = SpellMarks.in(Math.max(0, x.age - drop + 3), 3), o = SpellMarks.in(x.age, 4) * Mth.clamp((x.life - x.age) / 4, 0, 1);
         Vec3 c = x.at.add(0, 0.05, 0);

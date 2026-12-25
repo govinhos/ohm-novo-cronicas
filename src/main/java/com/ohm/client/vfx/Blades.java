@@ -107,15 +107,35 @@ final class Blades {
         p.origin = who.position();
         p.tail = c.life() * (c.great() ? 0.95f : 0.8f) * (art ? 1.35f : aid ? 0.7f : 1);
         boolean heavy = c.great() && (c.style().equals("COBRE") || c.style().equals("PEDRA"));
-        float life = c.shuts() + p.tail + (heavy ? 5 : 2); // as cascas atrasadas também precisam terminar
+        boolean fresh = c.clip().startsWith("espada_viagem_novo_");
+        float life = c.shuts() + p.tail + (heavy || fresh ? 5 : 2); // as cascas atrasadas também precisam terminar
         p.until = Vfx.time + life + 2;
         Stage s = Stage.at(p.origin).while_(() -> who.isAlive() && !who.isRemoved());
         if (who == Minecraft.getInstance().player) s.rule();
         if (heavy && !aid) { if (c.style().equals("COBRE")) moon(s, p, c, life, art); else hammer(s, p, c, life, art); power(s, p, c, life, 44); }
+        else if (fresh) { steel(s, p, c, life); power(s, p, c, life, 36); }
         else dress(s, p, c, life, art, aid);
         if (!s.play()) return false;
         paths.add(p);
         return true;
+    }
+
+    /** Espada de Viagem da amostra (0.10.11): um corpo de luz com espessura, o fio claro preso ao alcance e, nos golpes de peso, o ar e o chão. */
+    private static void steel(Stage s, Path p, Vfx.Cut c, float life) {
+        String step = c.step();
+        boolean big = step.equals("4") || step.equals("carregado") || step.equals("queda"), wide = step.equals("3") || step.equals("ar") || step.equals("carregado"), point = step.equals("aparo");
+        int n = 36;
+        double out = point ? 0.1 : big ? 1.0 : wide ? 0.7 : 0.45, fat = big ? 0.22 : 0.12;
+        s.sheet("lua_sombra", Mats.Mode.VOID, dark(c.dust()), life, 0.6f, n, 4, 1, 0, p.shell(0.05, 1.06, 0, out * 0.5, 1, 0));
+        s.sheet("corte_luz", Mats.Mode.VEIL, c.dust(), life, 0.7f, n, 4, 1, 0, p.strip(0.02, 1.04, 0));
+        for (int h = -1; h <= 1; h += 2) s.sheet("lua_corpo", Mats.Mode.GLOW, h < 0 ? c.core() : c.edge(), life, 0.6f, n, 5, 1, 0, p.shell(0.35, 1.04, fat * h, out, 0, 0));
+        s.sheet("corte_luz", Mats.Mode.GLOW, 0xFFF6E6, life, 0.7f, n, 2, 1, 0, p.strip(0.88, 1.04, 0));
+        if (big || wide) {
+            s.sheet("dobra", Mats.Mode.WARP, 0xFFFFFF, life, 0.7f, n, 3, 2, 0, p.shell(0.1, 1.25, fat, out, 0.4, 0));
+            s.sheet("lua_corpo", Mats.Mode.VEIL, c.edge(), life, 0.5f, n, 4, 1, 0, p.shell(0.6, 1.02, 0.05, out + 0.7, 1.4, 0.08)); // a que se solta
+        }
+        if (step.equals("4") || step.equals("queda") || step.equals("corrida")) s.sheet("coroa", Mats.Mode.BODY, Soil.dust(p.origin), life, 0.65f, n, 4, 2, 0, p.skirt(0.6, 0.9, 0.3));
+        if (big) s.light(c.edge(), 4, 5, 6);
     }
 
     private static void dress(Stage s, Path p, Vfx.Cut c, float life, boolean art, boolean aid) {
