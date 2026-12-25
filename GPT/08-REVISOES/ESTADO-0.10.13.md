@@ -1,6 +1,6 @@
 # Estado: 0.10.13 · Orun com uma tecla por elemento (25/12/2026)
 
-**Ainda sem JAR.** A única compilação da entrega parou em um método que faltava em `OrunFour` (`shut`, exigido por `Manifest.Kit`). Foi o único erro acusado e está corrigido, mas a correção não foi compilada: falta a autorização do criador para uma segunda tentativa. Nada foi visto nem ouvido em jogo. A campanha não mudou.
+Compilou na segunda tentativa, autorizada pelo criador; a primeira parou em um método que faltava em `OrunFour` (`shut`, exigido por `Manifest.Kit`). Revisado só por leitura e pela conta de `--medir`; nada foi visto nem ouvido em jogo. A campanha não mudou.
 
 **Decidido pelo criador:** uma tecla por elemento, sem coleta e sem fusões. Só na Arena, com o novo combate ligado (J); desligado, voltam as técnicas e as teclas antigas, que continuam guardadas.
 
