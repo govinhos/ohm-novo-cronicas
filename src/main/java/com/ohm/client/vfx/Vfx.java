@@ -203,6 +203,15 @@ public final class Vfx {
         try { WeaponScenes.windup(c, wait, held); } catch (Throwable t) { broke("preparo " + c.style, t); }
     }
 
+    /**
+     * Golpe segurado (0.10.12): 0 começou a recolher, 1 a carga encheu, 2 soltou. {@code rank}: posto da raridade, que decide quantas camadas
+     * aparecem. {@code held}: a carga ainda é esta.
+     */
+    public static void charge(int phase, net.minecraft.world.entity.player.Player who, boolean pair, Cut c, int rank, float full, double root, double tip, BooleanSupplier held) {
+        if (!on() || off.contains("carga")) return;
+        try { Charges.play(phase, who, pair, c, rank, full, root, tip, held); } catch (Throwable t) { broke("carga", t); }
+    }
+
     /** Um membro a mais acabou de ser desenhado aqui ({@code part}: 0 direito, 1 esquerdo). */
     public static void limb(int who, int part, Vec3 root, Vec3 tip) {
         if (on() && !off.contains("membro")) try { Blades.limb(who, part, root, tip); } catch (Throwable t) { broke("membro", t); }

@@ -151,18 +151,18 @@ public final class WeaponMarks {
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null) { list.clear(); tracks.clear(); return; }
+        if (mc.level == null) { list.clear(); tracks.clear(); holding.clear(); return; }
         if (mc.isPaused()) return;
         now++;
         list.removeIf(f -> now - f.born > f.life);
         Vec3 eye = mc.gameRenderer.getMainCamera().getPosition();
         for (AbstractClientPlayer p : mc.level.players()) {
             double far = p.position().distanceTo(eye);
-            if (far > FAR || p.isSpectator() || !p.isAlive()) continue;
             Arms.Profile arm = Arms.of(p.getMainHandItem());
-            if (arm == null) continue;
+            if (far > FAR || p.isSpectator() || !p.isAlive() || arm == null) { holding.remove(p.getId()); continue; }
             EpicFightPose.Playing g = EpicFightPose.playing(p);
             if (g != null) sample(p, arm, g, far);
+            hold(p, arm, g, far);
         }
         tracks.values().removeIf(k -> {
             float edge = now - (k.look == null ? 0 : k.look.life() * 1.6f);
@@ -170,6 +170,29 @@ public final class WeaponMarks {
             k.left.removeIf(s -> s.at < edge);
             return now > k.until && k.right.isEmpty() && k.left.isEmpty();
         });
+    }
+
+    /** Quem está segurando um golpe do estilo novo, e desde quando. */
+    private static final Map<Integer, Integer> holding = new HashMap<>();
+
+    /** A carga lê o corpo: começa com o clipe dela, enche no mesmo tempo do servidor e solta quando o corpo solta. */
+    private static void hold(AbstractClientPlayer p, Arms.Profile arm, EpicFightPose.Playing g, double far) {
+        int id = p.getId();
+        Integer since = holding.get(id);
+        boolean on = g != null && g.clip().endsWith(com.ohm.combat.Sample.HOLD);
+        if (!on && since == null) return;
+        WeaponLook l = WeaponLook.of(arm);
+        String clip = g == null ? "" : g.clip();
+        Vfx.Cut c = new Vfx.Cut(id, 0, false, clip, l.kind().name(), l.great(), l.core(), l.edge(), l.dust(), 0, 0, 0, 0, l.life());
+        int rank = com.ohm.combat.Sample.rank(clip);
+        boolean pair = arm == Arms.DENTES;
+        java.util.function.BooleanSupplier held = () -> holding.containsKey(id);
+        if (on && since == null) { holding.put(id, now); if (far <= NEAR) Vfx.charge(0, p, pair, c, rank, com.ohm.combat.Sample.FULL, l.root(), l.tip(), held); }
+        else if (on && now - since == com.ohm.combat.Sample.FULL) Vfx.charge(1, p, pair, c, rank, 1, l.root(), l.tip(), held);
+        else if (!on) {
+            holding.remove(id);
+            if (clip.endsWith("_carregado")) Vfx.charge(2, p, pair, c, rank, Math.min(1, (now - since) / (float) com.ohm.combat.Sample.FULL), l.root(), l.tip(), () -> true);
+        }
     }
 
     private static void sample(AbstractClientPlayer p, Arms.Profile arm, EpicFightPose.Playing g, double far) {
@@ -222,7 +245,7 @@ public final class WeaponMarks {
     }
 
     @SubscribeEvent
-    public static void left(ClientPlayerNetworkEvent.LoggingOut event) { list.clear(); tracks.clear(); windows = null; }
+    public static void left(ClientPlayerNetworkEvent.LoggingOut event) { list.clear(); tracks.clear(); holding.clear(); windows = null; }
 
     @SubscribeEvent
     public static void render(RenderLevelStageEvent event) {

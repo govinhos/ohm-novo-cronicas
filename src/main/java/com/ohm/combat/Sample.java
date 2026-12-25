@@ -21,20 +21,53 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Amostra da reforma do combate (0.10.11), só na Arena e só com a Espada de Viagem ({@link Lab#sample}). O jogador decide o golpe pelo que
+ * Novo estilo de golpe (0.10.11; 0.10.12 em cinco armas, {@link Style}), só na Arena ({@link Lab#sample}). O jogador decide o golpe pelo que
  * acabou de fazer: na sequência, correndo, no ar, saindo da esquiva ou do aparo; e segurar o ataque depois de um corte carrega o seguinte.
  * O cliente manda só "desceu" e "subiu" ({@code client/SampleInput}). O dano, o vigor e o contato continuam nos lugares de sempre.
  *
  * <p>As técnicas de corpo inteiro tocam o gesto antes e soltam o efeito no quadro em que o corpo o faz ({@link #body} e {@link #later}).
- * Clipes e tempos: {@code tools/anim/amostra.py}.</p>
+ * Clipes e tempos: {@code tools/anim/amostra.py} (Espada de Viagem) e {@code tools/anim/estilo.py} (as outras).</p>
  */
 @EventBusSubscriber(modid = OhmMod.MOD_ID)
 public final class Sample {
-    private static final String CLIP = "espada_viagem_novo_", HOLD = CLIP + "carga", SLAM = CLIP + "queda";
+    /** O que todo clipe do estilo tem no nome; a carga termina em {@link #HOLD}. */
+    public static final String MARK = "_novo_", HOLD = MARK + "carga";
+    private static final String SLAM = MARK + "queda";
+
+    /**
+     * Uma arma no estilo: o começo do nome dos clipes, o posto da raridade (1 incomum, 2 rara, 3 épica), quantos golpes tem a sequência e se
+     * as técnicas de corpo inteiro servem a ela (feitas para lâmina numa mão). Rara para cima ganha o arremate depois da carga cheia; épica
+     * ganha também o quinto golpe. Arma nova: uma linha aqui e os clipes; entrada, vigor, câmera e efeitos leem daqui.
+     */
+    public record Style(Arms.Profile arm, String clip, int rank, int steps, boolean body) {
+        public boolean finale() { return rank >= 2; }
+    }
+
+    private static Style style(Arms.Profile arm, String clip, boolean body) {
+        int rank = switch (arm.rarity()) { case COMMON -> 0; case UNCOMMON -> 1; case RARE -> 2; default -> 3; };
+        return new Style(arm, clip, rank, rank >= 3 ? 5 : 4, body);
+    }
+
+    private static final List<Style> STYLES = List.of(style(Arms.SWORD, "espada_viagem", true), style(Arms.LANCE, "lanca_patrulha", false),
+            style(Arms.DENTES, "dentes_vau", false), style(Arms.VIGILIA, "fio_vigilia", true), style(Arms.HORIZONTE, "horizonte_partido", true));
+
+    /** O estilo do que está nas mãos, ou null. O par precisa das duas: com outra coisa na esquerda, valem os golpes de sempre. */
+    public static Style style(net.minecraft.world.entity.player.Player p) {
+        Arms.Profile arm = Arms.of(p.getMainHandItem());
+        if (arm == Arms.DENTES && !p.getOffhandItem().is(com.ohm.registry.OhmItems.DENTES_VAU_COPIA.get()) && Arms.of(p.getOffhandItem()) != Arms.DENTES) return null;
+        for (Style s : STYLES) if (s.arm == arm) return s;
+        return null;
+    }
+
+    /** Posto da raridade de quem é dono deste clipe; 0 se ele não é do estilo. */
+    public static int rank(String clip) {
+        if (clip.contains(MARK)) for (Style s : STYLES) if (clip.startsWith(s.clip)) return s.rank;
+        return 0;
+    }
     /** Um pedido espera o corpo ficar livre por tanto tempo; a sequência recomeça depois de {@link #GAP}, contado do começo do último corte. */
-    private static final int BUFFER = 10, GAP = 28, PARRY = 20, DODGE = 24;
+    private static final int BUFFER = 10, GAP = 28, PARRY = 20, DODGE = 24, FINALE = 34;
     /** Carga: o mínimo antes de soltar, quando ela está cheia e quando sai sozinha. */
-    private static final int LEAST = 4, FULL = 18, MOST = 26;
+    public static final int LEAST = 4, FULL = 18, MOST = 26;
     /** Queda do Firmamento: do efeito ao chão, igual à demora do golpe na tabela de {@link Powers}. */
     static final int SKY_FALL = 40;
 
@@ -44,7 +77,7 @@ public final class Sample {
         boolean down, struck, bell;
         /** Número do último corte da sequência (0: a próxima abre). */
         int combo;
-        int wantAt = -1, strikeAt = -100, chargeAt = -1, dodged = -1, parryAt = -1000;
+        int wantAt = -1, strikeAt = -100, chargeAt = -1, dodged = -1, parryAt = -1000, fullAt = -1000;
         float worth = 1;
         final List<Later> later = new ArrayList<>();
     }
@@ -58,8 +91,11 @@ public final class Sample {
 
     /** A amostra manda no ataque deste jogador agora? */
     public static boolean owns(ServerPlayer sp) {
-        return Lab.sample(sp) && Arms.of(sp.getMainHandItem()) == Arms.SWORD && com.ohm.compat.Compat.epicFight() && sp.isAlive() && Field.allowed(sp) && sp.getVehicle() == null;
+        return Lab.sample(sp) && style(sp) != null && com.ohm.compat.Compat.epicFight() && sp.isAlive() && Field.allowed(sp) && sp.getVehicle() == null;
     }
+
+    /** As técnicas de corpo inteiro valem com o que está na mão? */
+    static boolean films(ServerPlayer sp) { return owns(sp) && style(sp).body; }
 
     /** O ataque desceu (1) ou subiu (0). */
     public static void key(ServerPlayer sp, int what) {
@@ -88,7 +124,7 @@ public final class Sample {
             else if (free) { s.wantAt = -1; if (!Vigor.guarding(sp) || n - s.parryAt <= PARRY) strike(sp, s, n, pick(sp, s, n), 1); }
         } else if (s.struck && s.down && free && n - s.strikeAt <= GAP + 6 && sp.onGround() && !Vigor.guarding(sp)) { // o botão ficou apertado durante o corte: carrega o próximo
             s.struck = false;
-            if (EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/" + HOLD)) { s.chargeAt = n; s.bell = false; Manifest.sound(sp, "madeira_tensa", 0.4f, 1.3f); }
+            if (EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/" + style(sp).clip + HOLD)) { s.chargeAt = n; s.bell = false; Manifest.sound(sp, "madeira_tensa", 0.4f, 1.3f); }
         }
     }
 
@@ -97,11 +133,16 @@ public final class Sample {
         if (held > 5 && !String.valueOf(EpicFightServer.animation(sp)).contains(HOLD)) { s.chargeAt = -1; return; } // um golpe inimigo ou uma técnica desfez
         if (held >= FULL && !s.bell) {
             s.bell = true;
+            int rank = style(sp).rank;
             sp.serverLevel().playSound(null, sp.getX(), sp.getY() + 1, sp.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.9f, 1.5f);
+            if (rank >= 2) sp.serverLevel().playSound(null, sp.getX(), sp.getY() + 1, sp.getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.8f, rank >= 3 ? 0.7f : 1);
         }
         if (held < MOST && (s.down || held < LEAST)) return;
         s.chargeAt = -1;
         strike(sp, s, n, "carregado", 1.4f + 0.5f * Math.min(1, held / (float) FULL));
+        if (held < FULL || s.strikeAt != n) return;
+        s.fullAt = n;
+        sp.serverLevel().playSound(null, sp.getX(), sp.getY() + 1, sp.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.8f, 0.55f);
     }
 
     /** Qual golpe o momento pede. */
@@ -109,30 +150,34 @@ public final class Sample {
         int dodge = n - Vigor.sinceDodgeStart(sp);
         boolean fresh = n - s.strikeAt > GAP;
         if (!sp.onGround() && !sp.isInWater()) { s.combo = 0; return "ar"; }
+        if (n - s.fullAt <= FINALE && style(sp).finale()) { s.fullAt = -1000; s.combo = 0; return "arremate"; } // rara para cima: a carga cheia pede mais um
         if (n - s.parryAt <= PARRY) { s.parryAt = -1000; s.combo = 1; return "aparo"; }
         if (n - dodge <= DODGE && dodge != s.dodged) { s.dodged = dodge; s.combo = 1; return "esquiva"; } // uma por esquiva
         if (sp.isSprinting() && fresh) { s.combo = 1; return "corrida"; }
-        s.combo = fresh ? 1 : s.combo % 4 + 1;
+        s.combo = fresh ? 1 : s.combo % style(sp).steps + 1;
         return String.valueOf(s.combo);
     }
 
     private static void strike(ServerPlayer sp, State s, int n, String step, float worth) {
-        if (!EpicFightServer.playAnimation(sp, 0f, "ohm:biped/combat/" + CLIP + step)) return;
+        if (!EpicFightServer.playAnimation(sp, 0f, "ohm:biped/combat/" + style(sp).clip + MARK + step)) return;
         s.strikeAt = n;
-        s.struck = !step.equals("ar") && !step.equals("carregado");
+        s.struck = !step.equals("ar") && !step.equals("carregado") && !step.equals("arremate");
         if (step.equals("carregado")) s.combo = 1;
-        s.worth = switch (step) { case "4" -> 1.25f; case "aparo" -> 1.4f; case "ar", "corrida" -> 1.1f; default -> worth; };
+        s.worth = switch (step) { case "4" -> 1.25f; case "5" -> 1.35f; case "aparo" -> 1.4f; case "arremate" -> two(sp) ? 0.9f : 1.6f; case "ar", "corrida" -> 1.1f; default -> worth; };
     }
+
+    /** O arremate épico fere duas vezes: cada corte vale menos. */
+    private static boolean two(ServerPlayer sp) { return style(sp).rank >= 3; }
 
     /**
      * Quanto custa este golpe: posição na sequência (0 a 2), −1 se o clipe não é da amostra. A queda de Peso Suspenso já foi paga com
      * reserva ({@link #paid}).
      */
     static int position(String anim) {
-        int i = anim.indexOf(CLIP);
+        int i = anim.indexOf(MARK);
         if (i < 0) return -1;
-        String step = anim.substring(i + CLIP.length());
-        return step.startsWith("2") ? 1 : step.startsWith("3") || step.startsWith("4") || step.startsWith("carregado") || step.startsWith("queda") ? 2 : 0;
+        String step = anim.substring(i + MARK.length());
+        return step.startsWith("2") ? 1 : step.startsWith("3") || step.startsWith("4") || step.startsWith("5") || step.startsWith("arremate") || step.startsWith("carregado") || step.startsWith("queda") ? 2 : 0;
     }
     static boolean paid(String anim) { return anim.contains(SLAM); }
 
@@ -148,7 +193,7 @@ public final class Sample {
     // ------------------------------------------------------------------ técnicas de corpo inteiro
     /** Toca o gesto desta técnica, se ela tem um na amostra. Devolve em quantos ticks o corpo solta o efeito, ou −1: vale o gesto de sempre. */
     static int body(ServerPlayer sp, Powers.Power power, int k) {
-        if (!owns(sp) || !sp.onGround() || Arms.scripted(sp)) return -1;
+        if (!films(sp) || !sp.onGround() || Arms.scripted(sp)) return -1;
         String clip;
         int wait;
         switch (power) {
@@ -184,7 +229,7 @@ public final class Sample {
 
     /** Peso Suspenso, segunda ordem: a massa volta pela lâmina e o corpo inteiro cai com ela. Bate no chão mesmo sem ninguém embaixo. */
     static void slam(ServerPlayer sp) {
-        if (!owns(sp) || Arms.scripted(sp) || !EpicFightServer.playAnimation(sp, 0f, "ohm:biped/combat/" + SLAM)) return;
+        if (!films(sp) || Arms.scripted(sp) || !EpicFightServer.playAnimation(sp, 0f, "ohm:biped/combat/espada_viagem" + SLAM)) return;
         State s = st(sp);
         s.wantAt = s.chargeAt = -1;
         s.struck = false;

@@ -29,10 +29,10 @@ public final class SampleInput {
 
     private SampleInput() {}
 
-    /** A amostra vale para quem joga aqui, com a espada na mão? */
+    /** O estilo novo vale para quem joga aqui, com a arma que está na mão? */
     public static boolean on() {
         Minecraft mc = Minecraft.getInstance();
-        return mc.player != null && ClientGuild.inLab() && ClientGuild.lab(Lab.SAMPLE) && ClientState.inCampaign() && com.ohm.compat.Compat.epicFight() && Arms.of(mc.player.getMainHandItem()) == Arms.SWORD;
+        return mc.player != null && ClientGuild.inLab() && ClientGuild.lab(Lab.SAMPLE) && ClientState.inCampaign() && com.ohm.compat.Compat.epicFight() && com.ohm.combat.Sample.style(mc.player) != null;
     }
 
     @SubscribeEvent(priority = EventPriority.HIGH)
@@ -55,7 +55,7 @@ public final class SampleInput {
         if (!free || spent || down || !(held || tap)) return;
         if (dodge != null && dodge.isDown() || mc.player.isPassenger()) return; // a esquiva pedida passa na frente; o ataque sai quando ela for solta
         float v = com.ohm.compat.EpicFightBridge.stamina();
-        if (v >= 0 && v * 100 < Vigor.nextCost(1000, 0, Arms.SWORD, ClientGuild.mastery().has(Node.ESPADA_FIO))) { CombatIntent.deniedAt = mc.player.tickCount; spent = held; return; }
+        if (v >= 0 && v * 100 < Vigor.nextCost(1000, 0, Arms.of(mc.player.getMainHandItem()), ClientGuild.mastery().has(Node.ESPADA_FIO))) { CombatIntent.deniedAt = mc.player.tickCount; spent = held; return; }
         send(1);
         if (held) down = true; else send(0);
     }

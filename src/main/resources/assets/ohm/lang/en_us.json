@@ -3779,10 +3779,10 @@
  "ohm.diag.cena.36": "Pacto",
  "ohm.diag.cena.37": "Resposta do corpo",
  "ohm.tecla.amostra": "Arena: trocar entre a versão atual e a amostra",
- "ohm.amostra.entrada": "Amostra do novo combate ligada, com a Espada de Viagem. {amostra} volta à versão atual.",
- "ohm.amostra.ligada": "Amostra do novo combate. Segure o ataque depois de um corte para carregar o próximo.",
+ "ohm.amostra.entrada": "Novo combate ligado: Espada de Viagem, Lança da Patrulha, Dentes do Vau, Fio da Vigília e Horizonte Partido. {amostra} volta à versão atual.",
+ "ohm.amostra.ligada": "Novo combate. Segure o ataque depois de um corte para carregar o próximo. Nas armas raras e épicas, ataque de novo após a carga cheia para o arremate.",
  "ohm.amostra.desligada": "Versão atual do combate.",
- "ohm.amostra.botao.sim": "Combate: amostra nova",
+ "ohm.amostra.botao.sim": "Combate: novo estilo",
  "ohm.amostra.botao.nao": "Combate: versão atual",
- "ohm.amostra.desc": "Troca, com a Espada de Viagem, os golpes e o corpo de Peso Suspenso, Trilha de Gelo, Braços da Ossatura e Queda do Firmamento. Só na Arena."
+ "ohm.amostra.desc": "Troca os golpes de Espada de Viagem, Lança da Patrulha, Dentes do Vau, Fio da Vigília e Horizonte Partido. Nas três espadas, também o corpo de quatro técnicas. Só na Arena."
 }

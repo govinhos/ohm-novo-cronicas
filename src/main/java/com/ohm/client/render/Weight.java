@@ -21,7 +21,7 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 @EventBusSubscriber(modid = OhmMod.MOD_ID, value = Dist.CLIENT)
 public final class Weight {
     private static final float DIP = 7, LENS = 26;
-    private static long hitAt = -100, crownAt = -100, seen = -100;
+    private static long hitAt = -100, crownAt = -100, seen = -100, loosed = -100;
     private static float force, charge, charged;
     private static int crown, last;
 
@@ -37,10 +37,10 @@ public final class Weight {
             Arms.Profile arm = Arms.of(me.getMainHandItem());
             if (com.ohm.client.SampleInput.on() && f.at(0).distanceToSqr(me.position()) <= 36 && now() - hitAt >= 3) { // 0.10.11: todo corte da amostra para um instante; só os pesados mergulham
                 com.ohm.compat.EpicFightPose.Playing g = com.ohm.compat.EpicFightPose.playing(me);
-                if (g == null || !g.clip().startsWith("espada_viagem_novo_")) return;
+                if (g == null || !g.clip().contains(com.ohm.combat.Sample.MARK)) return;
                 String step = g.clip().substring(g.clip().lastIndexOf('_') + 1);
                 hitAt = now();
-                force = switch (step) { case "4", "carregado", "queda" -> 1; case "3", "aparo" -> 0.5f; default -> 0.2f; };
+                force = switch (step) { case "4", "5", "carregado", "arremate", "queda" -> 1; case "3", "aparo" -> 0.5f; default -> 0.2f; };
                 com.ohm.compat.EpicFightPose.hold();
                 return;
             }
@@ -69,7 +69,8 @@ public final class Weight {
         com.ohm.compat.EpicFightPose.settle(mc.player);
         charged = charge;
         com.ohm.compat.EpicFightPose.Playing g = com.ohm.client.SampleInput.on() ? com.ohm.compat.EpicFightPose.playing(mc.player) : null;
-        charge = g != null && g.clip().equals("espada_viagem_novo_carga") ? Math.min(1, charge + 0.055f) : Math.max(0, charge - 0.34f); // fecha com a carga, abre de uma vez no golpe
+        if (charge > 0.9f && g != null && g.clip().endsWith("_carregado")) loosed = now(); // a carga cheia saiu: a lente abre com o corte
+        charge = g != null && g.clip().endsWith(com.ohm.combat.Sample.HOLD) ? Math.min(1, charge + 0.055f) : Math.max(0, charge - 0.34f); // fecha com a carga, abre de uma vez no golpe
     }
 
     private static float since(long t, double pt) { return (float) (now() - t + pt); }
@@ -86,6 +87,8 @@ public final class Weight {
     public static void lens(ViewportEvent.ComputeFov event) {
         float c = since(crownAt, event.getPartialTick()), hold = Mth.lerp((float) event.getPartialTick(), charged, charge);
         if (hold > 0 && event.usedConfiguredFov()) event.setFOV(event.getFOV() - 6 * hold * hold * Cinema.comfort());
+        float out = since(loosed, event.getPartialTick());
+        if (out >= 0 && out < 10 && event.usedConfiguredFov()) event.setFOV(event.getFOV() + 7 * Mth.sin(Mth.PI * Mth.sqrt(out / 10)) * Cinema.comfort());
         if (!event.usedConfiguredFov() || c < 0 || c >= LENS) return;
         float k = c / LENS, go = switch (crown) {
             case 1 -> k < 0.45f ? -5.5f * Mth.sin(Mth.HALF_PI * k / 0.45f) : 3f * Mth.sin(Mth.PI * (k - 0.45f) / 0.55f) - 5.5f * (1 - Math.min(1, (k - 0.45f) / 0.12f));

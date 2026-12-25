@@ -65,7 +65,19 @@ final class WeaponScenes {
             case "FIBRA", "ARCO" -> c.jet(Stage.shards(m.core(), m.dust(), 4).cone(d, 45, 0.1));
             default -> c.sheet("corte_luz", Mode.GLOW, m.core(), 7, 0.3f, 16, 2, 1, 0, Geo.arc(d.scale(-0.3), d, s.add(u.scale((m.id() & 1) == 0 ? 0.7 : -0.7)).normalize(), 0.95 * hard, 0.35, -1.3, 1.3, 2.5f, 0)).jet(Stage.sparks(m.edge(), m.core(), (float) (9 * hard)).cone(d, 32, 0.08));
         }
+        rarity(c, m, d, s, u);
         return c.play() && m.great() && !m.style().equals("LAJE");
+    }
+
+    /** No estilo novo, o contato também cresce com a raridade: a rara abre um aro, a épica cruza o alvo com duas fendas que o corte deixou. */
+    private static void rarity(Stage c, Vfx.Mark m, Vec3 d, Vec3 s, Vec3 u) {
+        var me = Minecraft.getInstance().player;
+        var style = me == null || !com.ohm.client.SampleInput.on() ? null : com.ohm.combat.Sample.style(me);
+        if (style == null || style.rank() < 2 || !style.arm().id().equals(m.arm())) return;
+        c.sheet("onda", Mode.GLOW, m.edge(), 8, 0.35f, 28, 2, 3, 0, Geo.gate(Vec3.ZERO, d, 0.15, 1.2, 0.16, 5)).light(m.edge(), 3 + style.rank(), 4, 4);
+        if (style.rank() < 3) return;
+        for (int h = -1; h <= 1; h += 2) c.sheet("corte_luz", h < 0 ? Mode.GLOW : Mode.VOID, h < 0 ? m.edge() : dark(m.dust()), 10, 0.4f, 20, 2, 1, h < 0 ? 0 : 1.5f, slit(s.add(u.scale(h * 0.9)).normalize(), d, 1.3, 0.24));
+        c.jet(Stage.shards(m.edge(), m.core(), 10).cone(d, 45, 0.15));
     }
 
     /** Fenda que abre e fecha no lugar do contato, comprida em {@code along}. */
