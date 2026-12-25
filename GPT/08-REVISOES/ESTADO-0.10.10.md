@@ -1,8 +1,8 @@
 # Estado: 0.10.10 · O Photon que não aparecia (24/12/2026)
 
-Cumpre a orientação 032. Revisado só por leitura; nada foi visto nem ouvido em jogo.
+Cumpre a orientação 032. Revisado só por leitura; nada foi visto nem ouvido em jogo. Código `3257f30`: compilou na única tentativa. SHA-256 `298c4f6922ba9d516cb8cb007566bc9432c536556e54e19555f21c8344a3e258`. Instalada no PC do criador; a 0.10.9 está em `versoes`.
 
-**Causa.** O Subtle Effects 1.15.1, que está nos mods do criador, só desenha uma partícula se a caixa e a posição comuns dela estiverem à vista e perto da câmera. O Photon deixa essas duas na origem do mundo e guarda o lugar verdadeiro em outro campo. Longe da origem, todo emissor era pulado sem erro. Nos golpes, a fita antiga saía e nada entrava; nos poderes, só a malha antiga era vista. Demonstrado pela leitura dos dois JARs e pelo mixin aplicado no `debug.log`.
+**Causa.** O Subtle Effects 1.15.1, que está nos mods do criador, só desenha uma partícula se a caixa e a posição comuns dela estiverem à vista e perto da câmera. O Photon deixa essas duas na origem do mundo e guarda o lugar verdadeiro em outro campo. Longe da origem, todo emissor era pulado sem erro. Nos golpes, a fita antiga saía e nada entrava; nos poderes, só a malha antiga era vista. Demonstrado pela leitura dos dois JARs pelo mixin aplicado no `debug.log` e pela configuração do criador (`enableParticleCulling = true`, `particleRenderDistance = 5`).
 
 - **Correção do caminho:** `client/vfx/Culling` marca as nossas cenas como fora do corte e abre a caixa delas. Uma falha desliga só o efeito que falhou. Cena que entra no mundo e não é desenhada é percebida (`Sheet.onDrawn`): três seguidas e a campanha volta às malhas por um minuto. A malha antiga sai só quando a cena a substitui.
 - **Arena, botão Efeitos:** perfil do jogo inteiro; comparação entre Normal, Antigos, Só Photon e Photon cinema, que termina ao sair; arco isolado; diagnóstico com golpe, modo e última etapa alcançada.
