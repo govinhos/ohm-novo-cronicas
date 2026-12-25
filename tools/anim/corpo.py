@@ -126,6 +126,11 @@ def frame(R, t):
     return m
 
 
+# O quadril puxa o peito, o peito puxa o braço; a mão livre e a cabeça chegam depois. A mão da arma e o deslocamento (px, py) ficam no tempo
+# das chaves, então o instante do contato continua sendo o que o golpe declara.
+CADEIA = dict(yaw=0.045, lean=0.04, tilt=0.04, z=0.02, cyaw=0.022, clean=0.018, ctilt=0.018, laz=-0.035, lel=-0.035, lr=-0.03, lelbow=-0.03, nod=-0.04)
+
+
 class Clip:
     """Quadros-chave de um golpe. Cada chave só diz o que muda em relação à anterior."""
 
@@ -152,7 +157,7 @@ class Clip:
         c = Clip()
         c.start, c.keys = flip(self.start), [(t, flip(v)) for t, v in self.keys]
         c.feet = {{"rf": "lf", "lf": "rf"}[f]: [(t, [-v[0], v[1], v[2], -v[3]]) for t, v in tr] for f, tr in self.feet.items()}
-        c.dual, c.thrust = self.dual, self.thrust
+        c.dual, c.thrust, c.cadeia = self.dual, self.thrust, self.cadeia
         return c
 
     def step(self, foot, t0, t1, x, y, toe=None, lift=0.12):
@@ -190,9 +195,12 @@ class Clip:
     @property
     def end(self): return self.keys[-1][0]
 
+    cadeia = {}  # corpo em cadeia (0.10.11): parâmetro -> segundos de avanço (+) ou atraso (−) em relação à mão da arma
+
     def at(self, t):
         ts = [k[0] for k in self.keys]
-        p = {n: pchip(ts, [k[1][n] for k in self.keys], t) for n in NOMES}
+        solta = min(1, max(0, t / 0.08))  # no primeiro instante todas as partes saem juntas da pose de partida
+        p = {n: pchip(ts, [k[1][n] for k in self.keys], t + self.cadeia.get(n, 0) * solta) for n in NOMES}
         for foot, tr in self.feet.items():
             for i, c in enumerate("xyzt"): p[foot + c] = pchip([k[0] for k in tr], [k[1][i] for k in tr], t)
         return p
