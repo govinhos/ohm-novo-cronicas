@@ -36,6 +36,16 @@ public class Assinaturas{
     public Void visitNewClass(NewClassTree k,Void v){String n=raw(k.getIdentifier());C x=cs.get(n);if(x!=null&&!dup.contains(n)&&k.getClassBody()==null){int z=k.getArguments().size();if(!(x.ctor.isEmpty()?z==0:x.ctor.contains(z)))System.out.println("X "+fn+":"+line(k)+" new "+n+"/"+z+" tem "+x.ctor);}return super.visitNewClass(k,v);}
     public Void visitMemberSelect(MemberSelectTree k,Void v){if(k.getExpression() instanceof IdentifierTree i){String ty=type(i.getName().toString());if(ty!=null&&cs.containsKey(ty)&&!dup.contains(ty)){C x=cs.get(ty);String m=k.getIdentifier().toString();if(!x.ext&&!x.f.contains(m)&&!x.m.containsKey(m)&&!Set.of("length","ordinal","name","equals","hashCode","toString","compareTo","getClass").contains(m)&&cs.get(m)==null)System.out.println("X "+fn+":"+line(k)+" campo "+ty+"."+m);}}return super.visitMemberSelect(k,v);}
    }.scan(u,null);}
+  for(var u:us)contrato(u);
   System.out.println(us.size()+" lidos");}
+ /** 0.10.13: classe concreta que não escreve um método exigido por uma interface do projeto (a única compilação daquela entrega parou nisso). */
+ static void contrato(CompilationUnitTree u){new TreeScanner<Void,Void>(){public Void visitClass(ClassTree k,Void v){
+   var abs=javax.lang.model.element.Modifier.ABSTRACT;String n=k.getSimpleName().toString();
+   if((k.getKind()==Tree.Kind.CLASS||k.getKind()==Tree.Kind.RECORD)&&!k.getModifiers().getFlags().contains(abs)&&k.getExtendsClause()==null)for(Tree i:k.getImplementsClause()){
+    C x=cs.get(raw(i));if(x==null||dup.contains(x.name))continue;C me=map.get(k);
+    for(var e:map.entrySet())if(e.getValue()==x&&e.getKey().getKind()==Tree.Kind.INTERFACE)for(Tree m:e.getKey().getMembers())
+     if(m instanceof MethodTree q&&q.getBody()==null&&!me.m.getOrDefault(q.getName().toString(),Set.of()).contains(q.getParameters().size())&&!(me.rec&&q.getParameters().isEmpty()&&me.f.contains(q.getName().toString())))
+      System.out.println("X "+u.getSourceFile().getName().replaceAll(".*/","")+" "+n+" não escreve "+x.name+"."+q.getName()+"/"+q.getParameters().size());}
+   return super.visitClass(k,v);}}.scan(u,null);}
  static Map<ClassTree,C> map=new IdentityHashMap<>();
 }

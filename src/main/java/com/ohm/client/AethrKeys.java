@@ -91,6 +91,8 @@ public final class AethrKeys {
     public static net.minecraft.network.chat.Component label(int slot) {
         return slot <= Elar.CROWN_SLOT ? KEYS[slot].getTranslatedKeyMessage() : PAGE.getTranslatedKeyMessage().copy().append(" + ").append(KEYS[slot - Elar.CROWN_SLOT - 1].getTranslatedKeyMessage());
     }
+    /** Orun simples (0.10.13): cada tecla é um elemento, não há coleta. O servidor diz isso pelas próprias teclas. */
+    public static boolean four() { return power == Powers.Power.ORUN && slots[0] == 16; }
     /** Configuração em uso (0 a 2). */
     public static int setup() { return setup; }
 
@@ -158,12 +160,12 @@ public final class AethrKeys {
         if (!live || !mc.isWindowActive()) release = true;
         else if (release && !GATHER.isDown()) { release = false; while (GATHER.consumeClick()) { /* toque de antes do corte */ } }
         boolean free = live && com.ohm.client.yard.FreeScreen.on();
-        if (free && power != Powers.Power.ORUN && !release) { // no Tudo livre a tecla de colher abre as escolhas; em Orun, só o toque
+        if (free && (power != Powers.Power.ORUN || four()) && !release) { // no Tudo livre a tecla de colher abre as escolhas; em Orun, só o toque
             boolean tap = false;
             while (GATHER.consumeClick()) tap = true;
             if (tap) { mc.setScreen(new com.ohm.client.yard.FreeScreen()); return; }
         }
-        orun(mc, live && power == Powers.Power.ORUN);
+        orun(mc, live && power == Powers.Power.ORUN && !four());
     }
 
     /** O que Orun faz com a tecla segurada: colher e juntar. Soltar decide; perder o controle cancela sem gastar nada. */

@@ -39,3 +39,4 @@ Comece pelo sintoma e localize a menor cadeia de chamadas que o explica. Siga de
 
 ## Regra 0.10.6: antes da única compilação
 - Rode, nesta ordem, `python3 tools/membros.py` e `java tools/Assinaturas.java src/main/java`. Os dois leem sem compilar: membros inexistentes e quantidade de argumentos. A compilação perdida da 0.10.5 foi por um método que não existia.
+- 0.10.13: a compilação única parou porque uma classe nova não escreveu um método obrigatório da interface (`Manifest.Kit.shut`). `Assinaturas.java` agora acusa isso com "não escreve"; ao criar um `Kit`, leia a interface inteira.

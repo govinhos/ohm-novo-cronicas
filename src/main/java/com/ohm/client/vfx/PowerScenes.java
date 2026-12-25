@@ -46,7 +46,7 @@ final class PowerScenes {
     static boolean mark(Vfx.Mark m, int matter) {
         return switch (m.kind()) {
             case WeaponFx.FORM -> { form(m, matter); yield airy(matter); }
-            case WeaponFx.TRAIL -> { trail(m); yield alone(m.n(0), m.n(1)) || m.n(0) == 1 && m.n(1) == 13 && m.n(2) >= 5; }
+            case WeaponFx.TRAIL -> { trail(m); yield alone(m.n(0), m.n(1)) || m.n(0) == 1 && m.n(1) == 13 && m.n(2) >= 5 || m.n(0) == 2 && m.n(1) >= 16 && m.n(2) >= 10; }
             case WeaponFx.WEIGHT -> { weight(m); yield true; }
             case WeaponFx.AXIS -> { axis(m); yield true; }
             case WeaponFx.RETURN -> { back(m); yield true; }
@@ -120,7 +120,7 @@ final class PowerScenes {
     private static double tall(int matter) { return switch (matter) { case FIRE, THERMAL, VAPOR -> 1.5; case WATER, WIND, SAND -> 1.25; case RIFT, INK -> 0.7; case CLAW -> 0.8; default -> 1; }; }
 
     /** O que se solta da matéria. Sem direção, sai do aro para fora. */
-    private static void burst(Stage c, int matter, Vec3 at, float n, Vec3 d, double angle, double r) {
+    static void burst(Stage c, int matter, Vec3 at, float n, Vec3 d, double angle, double r) {
         switch (matter) {
             case RIFT -> c.jet(aim(new Stage.Jet("lasca", Mode.BODY, STONE, 0x6E6358, n * 0.6f).size(0.05f, 0.14f).speed(0.4f, 1.6f).life(14, 26).fall(-0.12f).spin(120), d, angle, r)).jet(aim(Stage.motes(IVORY, VIOLET, n), d, angle, r));
             case FIRE, SLAG -> { c.jet(aim(Stage.sparks(0xFFE4C0, 0xC8573A, n), d, angle, r)).jet(aim(Stage.smoke(0x4A3A34, 0x6A5A50, n * 0.35f).fall(-0.12f), d, angle, r)).jet(aim(Stage.motes(0xFFB070, 0xC8573A, n * 0.7f).fall(-0.15f), d, angle, r)).light(0xE07040, 7, 6, 8); if (matter == SLAG) c.jet(Stage.chunks(at, n * 0.4f).ring(Math.max(0.2, r))); }
@@ -194,7 +194,8 @@ final class PowerScenes {
         float life = Math.max(6, v[11]);
         Entity e = who(m.n(3));
         Stage c = Stage.at(at).id(m.id());
-        if (power == 1) aethr(c, m, k, phase, b, d, a, life, e);
+        if (power == 2 && k >= 16 && phase >= 10) OrunScenes.play(c, k, at, b, d, a, life, m.id());
+        else if (power == 1) aethr(c, m, k, phase, b, d, a, life, e);
         else if (power == 2) orun(c, m, k, phase, at, b, d, a, life, e);
         else if (power == 3) nhar(c, m, k, phase, at, b, d, a, life, e);
         else avesso(c, k, b, d, life, e);
@@ -327,13 +328,13 @@ final class PowerScenes {
         c.sheet(ALL[f].sky, ALL[f].body, ALL[f].core, life, 0.95f, 22, 2, 1, 0, ribbon).sheet(ALL[f].sky, ALL[f].line, ALL[f].edge, life, 0.95f, 22, 1, 2, 0, (u, v, age, o) -> { ribbon.at(0.35 + 0.65 * u, 0.3 + 0.4 * v, age, o); o[0] *= 1.03; o[2] *= 1.03; });
     }
 
-    private static void fire(Stage c, Vec3 y, Vec3 d, double far, float life, int id) {
+    static void fire(Stage c, Vec3 y, Vec3 d, double far, float life, int id) {
         for (int i = 0; i < 3; i++) c.sheet("chama", Mode.GLOW, i == 0 ? 0xA8401E : i == 1 ? 0xC8573A : 0xFFE4C0, life - i * 2, 0.45f, 32, 4, 4, i, Geo.wall(y.add(Geo.side(d).scale(0.22 * (i - 1))), d, far, 1.7 - 0.35 * i, 6, 0.3 * (i - 1), id + i * 7));
         c.sheet("dobra", Mode.WARP, 0xFFFFFF, life, 0.6f, 20, 3, 3, 0, Geo.wall(y, d, far, 2.4, 6, 0.2, id)).light(0xE07040, 8, 7, 10);
     }
 
     /** Onda com volume: sobe pela frente, dobra por cima e cai. */
-    private static Geo.Form crest(Vec3 d, Vec3 s, double far, double half, double h, float ticks) {
+    static Geo.Form crest(Vec3 d, Vec3 s, double far, double half, double h, float ticks) {
         return (u, v, age, o) -> {
             double g = Geo.ease(age / ticks), x = (u * 2 - 1) * half, t = v * 2.3, rise = h * Math.min(1, age / 3) * (1 - 0.55 * Geo.smooth((age - ticks) / 12)) * (1 - 0.35 * (u * 2 - 1) * (u * 2 - 1));
             double z = far * (0.12 + 0.88 * g) - 0.35 * x * x / half + rise * 0.55 * (1 - Math.cos(t)) - 0.6 * rise * (1 - v), q = rise * Math.sin(Math.min(Math.PI, t)) + 0.05;

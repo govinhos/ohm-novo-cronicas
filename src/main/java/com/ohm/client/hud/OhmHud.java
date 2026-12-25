@@ -602,7 +602,7 @@ public final class OhmHud {
                 keyCap(g, font, cap, cx - keyCapW(font, cap) / 2, keyY);
                 continue;
             }
-            boolean crown = i0 == 3;
+            boolean crown = com.ohm.combat.Powers.crown(p, k);
             int cost = com.ohm.combat.Powers.cost(p, k);
             float cool = com.ohm.client.AethrKeys.cool(slot, pt), open = com.ohm.client.AethrKeys.open(slot, pt), all = com.ohm.combat.Powers.cool(p, k);
             boolean again = open > 0, held = p == com.ohm.combat.Powers.Power.AETHR && k == 1 && com.ohm.client.AethrKeys.heavy(pt) > 0, poor = (crown ? surge < 100 : have < cost) && !again && !held;
@@ -652,7 +652,7 @@ public final class OhmHud {
             g.drawString(font, b.toString(), x0 + wide - font.width(b.toString()), y - 21, 0xFFE8C878, true);
         }
         int out = x0 - (hasOther(second) ? 10 + keyCapW(font, hint) : 14);
-        if (p == com.ohm.combat.Powers.Power.ORUN) matters(g, font, x0, y, s + 5, second);
+        if (p == com.ohm.combat.Powers.Power.ORUN && !com.ohm.client.AethrKeys.four()) matters(g, font, x0, y, s + 5, second);
         return out;
     }
 

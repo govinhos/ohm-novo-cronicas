@@ -3779,10 +3779,10 @@
  "ohm.diag.cena.36": "Pacto",
  "ohm.diag.cena.37": "Resposta do corpo",
  "ohm.tecla.amostra": "Arena: trocar entre a versão atual e a amostra",
- "ohm.amostra.entrada": "Novo combate ligado: Espada de Viagem, Lança da Patrulha, Dentes do Vau, Fio da Vigília e Horizonte Partido. {amostra} volta à versão atual.",
- "ohm.amostra.ligada": "Novo combate. Segure o ataque depois de um corte para carregar o próximo. Nas armas raras e épicas, ataque de novo após a carga cheia para o arremate.",
+ "ohm.amostra.entrada": "Novo combate ligado. Cinco armas têm golpes novos e Orun usa uma tecla por elemento: 1 fogo, 2 água, 3 terra, 4 ar. {amostra} volta à versão atual.",
+ "ohm.amostra.ligada": "Novo combate. Segure o ataque depois de um corte para carregar o próximo. Em Orun: 1 fogo, 2 água, 3 terra, 4 ar. Vire a página e use a tecla 1 para a suprema.",
  "ohm.amostra.desligada": "Versão atual do combate.",
  "ohm.amostra.botao.sim": "Combate: novo estilo",
  "ohm.amostra.botao.nao": "Combate: versão atual",
- "ohm.amostra.desc": "Troca os golpes de Espada de Viagem, Lança da Patrulha, Dentes do Vau, Fio da Vigília e Horizonte Partido. Nas três espadas, também o corpo de quatro técnicas. Só na Arena."
+ "ohm.amostra.desc": "Troca os golpes de Espada de Viagem, Lança da Patrulha, Dentes do Vau, Fio da Vigília e Horizonte Partido, e deixa Orun com uma tecla por elemento, sem coleta nem fusão. Só na Arena."
 }

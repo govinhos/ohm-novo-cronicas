@@ -58,7 +58,8 @@ final class OrunNova implements Manifest.Kit {
     }
 
     static void orbit(ServerPlayer sp, State s) {
-        Manifest.draw(sp, s, MEET, ORBIT + (s.held[0] + 1) * 5 + s.held[1] + 1, sp.position(), sp.position(), 0, s.held[0] < 0 ? 1 : 240, true);
+        int a = OrunFour.on(sp, s) ? -1 : s.held[0], b = a < 0 ? -1 : s.held[1]; // no Orun simples nada gira em volta do corpo
+        Manifest.draw(sp, s, MEET, ORBIT + (a + 1) * 5 + b + 1, sp.position(), sp.position(), 0, a < 0 ? 1 : 240, true);
     }
 
     /** Voz da matéria, para o golpe e para a colheita. */
@@ -227,7 +228,7 @@ final class OrunNova implements Manifest.Kit {
 
     // ------------------------------------------------------------------ andamento
     @Override public void tick(ServerPlayer sp, State s, int n) {
-        if (s.held[0] >= 0 && sp.tickCount % 220 == 0) orbit(sp, s);
+        if (s.held[0] >= 0 && sp.tickCount % 220 == 0 && !OrunFour.on(sp, s)) orbit(sp, s);
         if (s.open(CYCLE, n) && s.dueAt <= n) turn(sp, s);
         if (n % 5 != 0) return;
         if (s.open(ICE, n)) {

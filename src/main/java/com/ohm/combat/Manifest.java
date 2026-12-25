@@ -314,6 +314,18 @@ public final class Manifest {
         take(sp, p.ordinal());
         State s = of(sp);
         if (s == null) return -1;
+        if (OrunFour.on(sp, s)) {
+            int own = OrunFour.slot(k);
+            if (own < 0) Lab.old(sp); // técnica das antigas: para mostrá-la, a Arena volta a elas
+            else {
+                ready(sp, p)[k] = 0;
+                s.reserve = Powers.RESERVE;
+                if (Powers.crown(p, k)) s.surge = SURGE;
+                Pact.quietly(sp, echo);
+                sync(sp);
+                return own;
+            }
+        }
         if (Powers.fruit(p, k)) { // fruto do Encontro: as matérias dele já vêm na mão
             int[] m = Matter.parts(k);
             s.held[0] = m[0];
@@ -347,9 +359,10 @@ public final class Manifest {
         int slot = (arg & 7) - 1, side = arg >> 3 & 3, n = now(sp);
         Arms.Profile arm = Arms.of(sp.getMainHandItem());
         if (s == null || slot < 0 || slot >= Elar.SLOTS || arm == null || !here(sp) || !sp.isAlive() || !Field.allowed(sp) || com.ohm.campaign.Talk.busy(sp) || Support.active(sp) || Sample.waiting(sp)) return;
-        int k = sheet(sp).slots(s.power)[slot];
+        boolean four = OrunFour.on(sp, s); // 0.10.13: uma tecla por elemento
+        int k = four ? OrunFour.keys()[slot] : sheet(sp).slots(s.power)[slot];
         if (k < 0) { Journey.say(sp, 1, "", "ohm.dica.poder.vazia"); return; }
-        Kit kit = kit(s.power, k);
+        Kit kit = four ? OrunFour.KIT : kit(s.power, k);
         s.both = (arg >> 5 & 1) != 0;
         s.cast = k;
         if (kit.again(sp, s, k, side)) { sync(sp); return; }
@@ -370,7 +383,7 @@ public final class Manifest {
         s.dim = sp.level().dimension();
         s.n[k] = 0;
         boolean both = s.both, meet = s.power == Power.ORUN && k == OrunNova.MEET;
-        int body = Sample.body(sp, s.power, meet ? Matter.fruit(s.held[0], both && s.held[1] >= 0 && s.held[0] != s.held[1] ? s.held[1] : -1) : k);
+        int body = Sample.body(sp, s.power, meet ? Matter.fruit(s.held[0], both && s.held[1] >= 0 && s.held[0] != s.held[1] ? s.held[1] : -1) : k, side);
         if (body >= 0) { // 0.10.11: o corpo faz primeiro, o efeito sai no quadro do gesto
             Sample.later(sp, body, () -> {
                 s.both = both;
@@ -392,10 +405,18 @@ public final class Manifest {
         kit.start(sp, s, k, side);
     }
 
+    /** A Arena trocou entre o novo combate e o antigo: as teclas e as cargas de Orun mudam com ele. */
+    public static void restyle(ServerPlayer sp) {
+        State s = of(sp);
+        if (s == null) return;
+        if (s.power == Power.ORUN) OrunNova.orbit(sp, s);
+        sync(sp);
+    }
+
     /** Tecla de colher (Orun): 0 troca a matéria da frente, 1 colhe o que a mira alcança. */
     public static void gather(ServerPlayer sp, int what) {
         State s = of(sp);
-        if (s == null || s.power != Power.ORUN || !here(sp) || !sp.isAlive() || !Field.allowed(sp) || com.ohm.campaign.Talk.busy(sp)) return;
+        if (s == null || s.power != Power.ORUN || !here(sp) || !sp.isAlive() || !Field.allowed(sp) || com.ohm.campaign.Talk.busy(sp) || OrunFour.on(sp, s)) return;
         OrunNova.gather(sp, s, what);
     }
 
@@ -694,7 +715,7 @@ public final class Manifest {
         t.putInt("poder", s == null ? 0 : s.power.ordinal());
         if (s != null) {
             int n = now(sp);
-            int[] slots = sheet(sp).slots(s.power), cool = new int[Elar.SLOTS], open = new int[Elar.SLOTS], ready = ready(sp, s.power);
+            int[] slots = OrunFour.on(sp, s) ? OrunFour.keys() : sheet(sp).slots(s.power), cool = new int[Elar.SLOTS], open = new int[Elar.SLOTS], ready = ready(sp, s.power);
             for (int i = 0; i < Elar.SLOTS; i++) {
                 int k = slots[i];
                 if (k < 0) continue;

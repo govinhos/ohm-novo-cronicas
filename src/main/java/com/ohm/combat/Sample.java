@@ -114,7 +114,7 @@ public final class Sample {
         State s = states.get(sp.getUUID());
         if (s == null) return;
         int n = now(sp);
-        if (!owns(sp)) { s.later.clear(); s.wantAt = s.chargeAt = -1; s.down = s.struck = false; s.combo = 0; return; }
+        if (!owns(sp)) { if (Lab.sample(sp) && sp.isAlive()) run(sp, s, n); else s.later.clear(); s.wantAt = s.chargeAt = -1; s.down = s.struck = false; s.combo = 0; return; }
         run(sp, s, n);
         if (Arms.scripted(sp) || com.ohm.campaign.Talk.busy(sp)) { s.wantAt = s.chargeAt = -1; s.struck = false; return; }
         if (s.chargeAt >= 0) { charge(sp, s, n); return; }
@@ -192,22 +192,31 @@ public final class Sample {
 
     // ------------------------------------------------------------------ técnicas de corpo inteiro
     /** Toca o gesto desta técnica, se ela tem um na amostra. Devolve em quantos ticks o corpo solta o efeito, ou −1: vale o gesto de sempre. */
-    static int body(ServerPlayer sp, Powers.Power power, int k) {
+    static int body(ServerPlayer sp, Powers.Power power, int k, int side) {
+        if (power == Powers.Power.ORUN && Lab.sample(sp)) { // 0.10.13: os quatro elementos têm gesto com qualquer arma, porque quem faz é a mão livre
+            String own = OrunFour.clip(k, side);
+            if (own == null || !sp.onGround() || !sp.isAlive() || sp.getVehicle() != null || Arms.scripted(sp) || Bow.active(sp) || Spells.active(sp) || !EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/orun4_" + own)) return -1;
+            rest(st(sp));
+            return OrunFour.wait(k);
+        }
         if (!films(sp) || !sp.onGround() || Arms.scripted(sp)) return -1;
         String clip;
         int wait;
         switch (power) {
             case AETHR -> { if (k == 1) { clip = "peso"; wait = 8; } else if (k == AethrTrail.SKY) { clip = "firmamento"; wait = 4; } else return -1; }
-            case ORUN -> { if (k != OrunNova.ICE) return -1; clip = "gelo"; wait = 7; }
             case NHAR -> { if (k != NharNova.ARMS) return -1; clip = "ossatura"; wait = 12; }
             default -> { return -1; }
         }
         if (!EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/amostra_" + clip)) return -1;
-        State s = st(sp);
+        rest(st(sp));
+        return wait;
+    }
+
+    /** O corpo foi para uma técnica: pedido, carga e sequência recomeçam. */
+    private static void rest(State s) {
         s.wantAt = s.chargeAt = -1;
         s.struck = false;
         s.combo = 0;
-        return wait;
     }
 
     /** Faz {@code run} daqui a {@code ticks}. Perde-se se o jogador morrer, trocar de arma, de poder ou de mundo. */

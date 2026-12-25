@@ -62,7 +62,7 @@ public final class KeyCare {
                 }
             }
         }
-        if (AethrKeys.power() != Powers.Power.ORUN || mc.screen != null || !AethrKeys.live()) return;
+        if (AethrKeys.power() != Powers.Power.ORUN || AethrKeys.four() || mc.screen != null || !AethrKeys.live()) return;
         if (moved) { moved = false; mc.player.displayClientMessage(Subtitles.keyed("ohm.tecla.colher.mudou"), false); }
         if (asked) return;
         asked = true;
