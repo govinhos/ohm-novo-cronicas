@@ -1,0 +1,23 @@
+Claude, implemente a 0.10.18 sobre sua 0.10.17, preservando o trabalho local. Leia CLAUDE.md e os dois documentos da orientação 037 na main. Não substitua sua branch pelo código da main.
+
+https://github.com/govinhos/ohm-novo-cronicas/tree/main/GPT/09-DECISOES-APROVADAS/037
+
+Leia README.md para as correções e Movimento-e-impacto.md para as coreografias, tempos e efeitos. Ambos fazem parte da entrega.
+
+Gostei do rumo das habilidades. O sistema de articulações físicas e a automação do Blender foram os melhores avanços da 0.10.17. Mas apenas os lançamentos e as finalizações das duas armas receberam esse tratamento. Agora quero sentir a diferença desde o primeiro ataque comum, mesmo com os efeitos reduzidos. Finalize a Marreta Colossal e a Foice Colossal antes de expandir para outras famílias. Não reintroduza armas menores.
+
+1. Corrija primeiro o risco de crash em Juggle.step quando o lançador desconecta antes do Shunpo e parts está vazia. Resolva saída, troca de liderança, gravidade, IA, câmera e desbloqueio de habilidades em todas as fases. Preserve o Impulso compartilhado e uma única finalização.
+
+2. Separe conjurações pendentes de sons e efeitos atrasados. Em Manifest.hush, reembolse somente a ação paga e cancelada antes da execução, uma única vez. Preserve a recarga de poderes já usados. Mantenha as habilidades bloqueadas no combo aéreo, inclusive em Tudo livre, sem disparos ao pousar.
+
+3. Calcule o custo final da esquiva antes de verificar o saldo. Unifique cliente e servidor, aplique Orun e equipamento e consuma o bônus só na esquiva aceita. Mantenha a base 16 e garanta regeneração ao caminhar. Corrija a postura do Devorador miniboss, o aviso e a duração do combo breaker. Proteja a primeira sequência legítima sem permitir controle infinito em dupla.
+
+4. Use o Blender em segundo plano para refazer as poses dos cinco básicos da Marreta, dos quatro da Foice e dos respectivos dois e cinco ataques aéreos. Integre o piloto da Marreta ao processo reproduzível. Revise salto, perseguição, queda e recuperação. Quero peso e inércia na Marreta, agilidade, inversões de haste e mudança de flanco na Foice. Preserve apoios, empunhadura, contato, esquiva e alcance reais.
+
+5. Implemente os quatro recursos de impacto conforme o documento. Hitstop visual curto no contato confirmado. Camera Impulse direcional amortecido, com intensidade zero no modo de conforto. Motion Trails presos à trajetória real da cabeça da Marreta e do gume da Foice. Impact Frames localizados na superfície atingida. Sincronize juntas, VFX e SFX. Nada de borrão branco, tremor contínuo, flash de tela inteira, pausa do servidor ou câmera forçada em aliados. Diferencie erro, defesa, acerto e pouso. Amplie a reação corporal do Devorador sem comprometer os sinais de ataque.
+
+Use por etapa as skills ohm-engenharia, ohm-combate, ohm-golpes, ohm-animacao-3d, ohm-arte, ohm-mods e ohm-otimizacao. Economize tokens com buscas pontuais, trechos relevantes e diffs curtos. Sem subagentes, históricos completos ou leitura integral de binários, matrizes e logs.
+
+Não rode testes automáticos, validadores, --medir, benchmarks, Minecraft, servidor, simulações de teste, capturas ou renders. Mantenha ohm.autotest desligado. Use geradores e Blender apenas para produzir os recursos. No máximo uma compilação incremental final sem testes, limitada a cinco minutos.
+
+Publique por bloco na sua branch. Se gerar o JAR e tiver acesso à instalação, faça backup da 0.10.17 antes de instalar. Resuma correções, clipes realmente integrados, valores, skills e pendências. Diferencie o que foi compilado, instalado e ainda precisa de avaliação visual. Eu farei a avaliação em jogo.
