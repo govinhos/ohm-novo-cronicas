@@ -473,6 +473,7 @@ public final class Juggle {
         p.sp.fallDistance = 0;
         int t = n - p.since;
         float pull = t < 2 ? 0 : t < WARP ? 1f / (WARP - t) : 0.55f;
+        if (t == WARP - 2) Manifest.sound(p.sp, p.slot.add(0, 1, 0), "ar6_chega", 0.9f, k == HAMMER ? 0.85f : 1.1f); // o arquivo freia duas batidas depois do começo
         if (s.phase == Phase.FINISH && p.sp == s.diver) {
             double r = Math.toRadians(p.angle), gap = s.e.getBbWidth() / 2 + 0.35;
             int u = n - s.at;

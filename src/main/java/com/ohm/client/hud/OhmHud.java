@@ -41,8 +41,6 @@ public final class OhmHud {
             VanillaGuiLayers.FOOD_LEVEL, VanillaGuiLayers.AIR_LEVEL, VanillaGuiLayers.EXPERIENCE_BAR, VanillaGuiLayers.EXPERIENCE_LEVEL,
             VanillaGuiLayers.HOTBAR, VanillaGuiLayers.VEHICLE_HEALTH, VanillaGuiLayers.JUMP_METER, VanillaGuiLayers.SELECTED_ITEM_NAME);
     private static float shownHp = -1;
-    private static net.minecraft.world.entity.LivingEntity focus;
-    private static long focusSeen;
 
     private OhmHud() {}
 
@@ -101,28 +99,9 @@ public final class OhmHud {
         boolean calm = !quiet && calm(mc, p);
         int[] box = quiet || com.ohm.client.ClientGuild.inYard() ? new int[] {w - 6, 6} : com.ohm.client.map.MapHud.render(g, font, p, w, h, !calm, pt);
         LanternHud.render(g, font, p, w, h, calm, box[0], box[1], pt);
-        enemy(g, font, mc, p, w);
+        Plates.render(g, font, p, w, h, pt);
         if (!quiet && !com.ohm.client.ClientGuild.inYard()) LessonHud.render(g, font, p, w, h, pt);
         if (mc.screen == null) com.ohm.client.yard.EffectsScreen.panel(g, font, w, h);
-    }
-
-    /** Barra ornamentada: moldura escura com fio dourado, rastro claro do dano e pontas em losango. */
-    private static void bar(GuiGraphics g, int x, int y, int w, int h, float k, float ghost, int rgb) {
-        g.fill(x - 2, y - 2, x + w + 2, y + h + 2, 0xD0080606);
-        g.renderOutline(x - 2, y - 2, w + 4, h + 4, 0xFF5A4422);
-        g.fill(x, y, x + w, y + h, 0xFF1B1714);
-        if (ghost > k) g.fill(x, y, x + Math.round(w * Mth.clamp(ghost, 0, 1)), y + h, 0xFFE8DCC0);
-        int fw = Math.round(w * Mth.clamp(k, 0, 1));
-        g.fill(x, y, x + fw, y + h, 0xFF000000 | rgb);
-        g.fill(x, y, x + fw, y + Math.max(1, h / 3), 0x50FFFFFF);
-        g.fill(x, y + h - 1, x + fw, y + h, 0x40000000);
-        if (h >= 4) {
-            for (int side = 0; side < 2; side++) {
-                int cx = side == 0 ? x - 3 : x + w + 2, cy = y + h / 2;
-                for (int i = 0; i < 4; i++) g.fill(cx - (3 - i), cy - i, cx + (3 - i) + 1, cy - i + 1, 0xFFC9A55A);
-                for (int i = 1; i < 4; i++) g.fill(cx - (3 - i), cy + i, cx + (3 - i) + 1, cy + i + 1, 0xFFC9A55A);
-            }
-        }
     }
 
     /** Frasco de poção (12x22): rolha, gargalo, bojo de vidro, dose vermelha com a superfície balançando e reflexo. */
@@ -203,7 +182,6 @@ public final class OhmHud {
     private static final int BG = 0xE00C1020, BRASS = 0xFFB48C4C, BRASS_DK = 0xFF5C4526, IVORY = 0xFFF2E6CC,
             RUBY = 0xD0283C, JADE = 0x2FCF7A, ENERGY_BLUE = 0x4F86E8, AMETHYST = 0x9B3CF0;
     /** Canto superior esquerdo ocupado pelo medalhão e pelas barras (o chefe desce se colidir). */
-    private static int topLeftRight = 0, topLeftBottom = 0;
 
     /** Painel com moldura de latão (filete duplo) sobre o azul escuro. */
     private static void panel(GuiGraphics g, int x, int y, int w, int h) {
@@ -213,6 +191,24 @@ public final class OhmHud {
     }
 
     /** Barra longa da prancha: trilho escuro, preenchimento com brilho no alto, ponta em losango de latão. */
+    /**
+     * 0.10.16: Impulso da sequência no ar, logo acima da vida e do vigor. Um fragmento por golpe que ainda cabe com a arma de agora; o que sobra sem
+     * dar um golpe aparece partido. O fio embaixo é o tempo da sequência.
+     */
+    private static void impulse(GuiGraphics g, int x, int y, float time) {
+        int price = com.ohm.client.Airborne.price(), left = com.ohm.client.Airborne.impulse(), most = com.ohm.combat.Juggle.IMPULSE / price, able = left / price;
+        for (int i = 0; i < most; i++) {
+            int cx = x + 4 + i * 10;
+            diamond(g, cx, y, 4, 0xFF0B0A10);
+            diamond(g, cx, y, 3, i < able ? 0xFFF1C878 : 0xFF3A3530);
+            if (i < able) diamond(g, cx, y, 1, i == able - 1 ? 0xFF000000 | Mth.hsvToRgb(0.12f, 0.12f, 0.88f + 0.12f * Mth.sin(time * 0.5f)) : 0xFFFFF1D0);
+            else if (i == able && left % price > 0) g.fill(cx - 2, y + 1, cx + 3, y + 2, 0xFF9C7F48);
+        }
+        int w = most * 10 - 2, on = Math.round(w * Mth.clamp(com.ohm.client.Airborne.left() / 80f, 0, 1));
+        g.fill(x, y + 5, x + w, y + 6, 0xA00B0A10);
+        g.fill(x, y + 5, x + on, y + 6, com.ohm.client.Airborne.left() < 30 ? 0xFFE58A5A : 0xFFB9A98A);
+    }
+
     private static void longBar(GuiGraphics g, int x, int y, int w, int h, float k, float ghost, int rgb) {
         g.fill(x - 1, y - 1, x + w + 1, y + h + 1, 0xFF05070E);
         g.renderOutline(x - 2, y - 2, w + 4, h + 4, BRASS);
@@ -294,9 +290,6 @@ public final class OhmHud {
             g.blit(VIGNETTE, 0, 0, w, h, 0f, 0f, 256, 144, 256, 144);
             g.setColor(1, 1, 1, 1);
         }
-        // O alto fica todo para o chefe e os inimigos: a regra de faixa (band) passa a centrar sempre.
-        topLeftRight = 0;
-        topLeftBottom = 0;
 
         // ---- inferior esquerdo: medalhão, três barras e o frasco.
         int barW = Mth.clamp(w / 5, 80, 130);
@@ -315,6 +308,7 @@ public final class OhmHud {
             int dx = bx + 11 + Math.round(Math.round(barW * 0.85f) * com.ohm.combat.Vigor.DODGE / 100f);
             g.fill(dx, my - 5, dx + 1, my + 3, stamina * 100 < com.ohm.combat.Vigor.DODGE ? 0xFFF08A78 : 0xFFF5ECD8);
         }
+        if (com.ohm.client.Airborne.active()) impulse(g, bx + 11, my - 22, time);
         float energy = manaIsReserve() ? com.ohm.client.AethrKeys.reserve() / com.ohm.combat.Powers.RESERVE : ClientState.energy() / 60f;
         g.drawString(font, "\u2726", bx + 1, my + 5, 0xFF7FA8F0, true);
         longBar(g, bx + 11, my + 7, Math.round(barW * 0.7f), 3, energy, 0, ENERGY_BLUE);
@@ -722,91 +716,5 @@ public final class OhmHud {
             }
         }
         return foes;
-    }
-
-    /**
-     * 0.6.7 (doc 014 §1): onde fica a caixa de um inimigo de largura {@code boxW}. Sempre centrada na tela; se a borda
-     * esquerda ficar a menos de 20 unidades da caixa do jogador, desce para uma faixa 12 abaixo dela. Nunca comprime
-     * contra a direita. Retorna {x, y, desceu}.
-     */
-    private static int[] band(int w, int boxW, int topY) {
-        int left = w / 2 - boxW / 2;
-        if (left - topLeftRight >= 20) return new int[] {left, topY, 0};
-        boxW = Math.min(boxW, w - 24);
-        return new int[] {w / 2 - boxW / 2, topLeftBottom + 12, 1};
-    }
-
-    /** Barra do Devorador: vida, estado da cura (o ponto central do confronto) e o órgão exposto. */
-    private static boolean boss(GuiGraphics g, Font font, Minecraft mc, LocalPlayer p, int w) {
-        com.ohm.entity.Devorador dv = null;
-        for (var e : mc.level.getEntitiesOfClass(com.ohm.entity.Devorador.class, p.getBoundingBox().inflate(40))) {
-            if (e.isAlive() && e.fighting()) dv = e;
-        }
-        if (dv == null) return false;
-        // 0.7.0 (doc 015 §4): barra pequena no centro do alto: margem de 4% da altura, 32% da largura,
-        // nome logo abaixo, tudo dentro do 1/8 superior. O objetivo some durante o chefe.
-        int hh = g.guiHeight();
-        int bw = Math.max(100, Math.round(w * 0.32f));
-        int x = w / 2 - bw / 2, y = Math.round(hh * 0.04f);
-        int cx = x + bw / 2;
-        Component name = Component.translatable("entity.ohm.devorador_ecos");
-        float hp = dv.getHealth() / dv.getMaxHealth();
-        diamond(g, x - 5, y + 2, 3, 0xFF000000 | AMETHYST);
-        longBar(g, x, y, bw, 4, hp, 0, AMETHYST);
-        g.fill(x + bw / 2, y - 1, x + bw / 2 + 1, y + 5, 0x80F5ECD8); // marca da segunda fase
-        g.drawString(font, name, cx - font.width(name) / 2, y + 6, IVORY, true);
-        y -= 3; // estado da cura/órgão logo abaixo do nome
-        Component st;
-        int col;
-        if (dv.exposed()) {
-            st = Component.translatable("ohm.hud.boss.orgao");
-            int a = (int) (200 + 55 * Mth.sin(p.tickCount * 0.6f));
-            col = (a << 24) | 0xC7869E;
-        } else if (dv.healBlocked()) {
-            st = Component.translatable("ohm.hud.boss.bloqueada");
-            col = 0xFFC9A55A;
-        } else {
-            st = Component.translatable("ohm.hud.boss.cura");
-            col = 0xFFA58AF0;
-        }
-        g.pose().pushPose(); // estado em corpo menor, para o conjunto caber no 1/8 superior
-        g.pose().translate(cx, y + 19, 0);
-        g.pose().scale(0.75f, 0.75f, 1);
-        g.drawString(font, st, -font.width(st) / 2, 0, col, true);
-        g.pose().popPose();
-        return true;
-    }
-
-    private static void enemy(GuiGraphics g, Font font, Minecraft mc, LocalPlayer p, int w) {
-        if (boss(g, font, mc, p, w)) return;
-        if (mc.crosshairPickEntity instanceof Poised) {
-            focus = (net.minecraft.world.entity.LivingEntity) mc.crosshairPickEntity;
-            focusSeen = p.tickCount;
-        }
-        if (focus == null) {
-            for (var e : mc.level.getEntitiesOfClass(net.minecraft.world.entity.PathfinderMob.class, p.getBoundingBox().inflate(10), e -> e instanceof Poised q && q.roused())) {
-                focus = e;
-                focusSeen = p.tickCount;
-            }
-        }
-        if (focus == null || !focus.isAlive() || focus.isRemoved() || p.tickCount - focusSeen > 200 || focus.distanceTo(p) > 24) {
-            focus = null;
-            return;
-        }
-        Component name = focus.getDisplayName();
-        // 0.6.7: mesma regra do chefe (Sílex e Rastejantes): caixa medida, centrada na tela, ou inteira abaixo do jogador.
-        int boxW = Math.max(180, Math.max(font.width(name), font.width(Component.translatable("ohm.hud.postura_quebrada"))));
-        int bw = Math.min(180, w - 40), x = w / 2 - bw / 2, y = band(w, boxW, 14)[1];
-        g.drawString(font, name, w / 2 - font.width(name) / 2, y, 0xFFE0D2B8, true);
-        bar(g, x, y + 11, bw, 5, focus.getHealth() / focus.getMaxHealth(), 0, VIDA);
-        Poised guard = (Poised) focus;
-        float post = guard.posture() / guard.maxPosture();
-        boolean broken = guard.broken();
-        bar(g, x + 20, y + 19, bw - 40, 3, post, 0, broken ? 0xF5ECD8 : POSTURA);
-        if (guard.exposed()) {
-            Component t = Component.translatable(broken ? "ohm.hud.postura_quebrada" : "ohm.hud.exposto");
-            int a = (int) (200 + 55 * Mth.sin(p.tickCount * 0.6f));
-            g.drawString(font, t, w / 2 - font.width(t) / 2, y + 25, (a << 24) | 0xC7869E, true);
-        }
     }
 }

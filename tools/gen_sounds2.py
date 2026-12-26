@@ -1053,6 +1053,21 @@ NOVAS = {
 NEW.update(NOVAS)
 
 
+# 0.10.16 (orientação 035): a sequência no ar. O Shunpo tem partida (tranco e poeira), a voz do poder por cima e chegada (o ar que freia); a queda
+# conjunta tem um impacto só, com corpo, pedra e a pedra que torna a cair. Nada soa no meio do caminho: o corpo não está lá
+NOVAS = {
+    "ar6_sobe": lambda: junta((sobe(70, 230, 0.42, 0.10, 0.26) * 0.55, 0), (sopro(200, 2200, 0.5, 0.08, 0.38) * 0.7, 0), (graos(0.4, 18, 300, 2400, 0.3, 601) * 0.5, 0.02)),
+    "ar6_parte": lambda: junta((sobe(140, 64, 0.10, 0.03, 0.05) * 0.4, 0), (thump(70, 0.24, 0.5, 0.45) * 1.1, 0.08), (crack(0.05, 500, 5200) * 0.7, 0.08), (volta(sopro(700, 6800, 0.20, 0.03, 0.15)) * 0.9, 0.05), (graos(0.32, 26, 260, 2600, 0.22, 602) * 0.7, 0.10)),
+    "ar6_chega": lambda: junta((volta(sopro(500, 5600, 0.12, 0.01, 0.10)) * 0.9, 0), (sopro(160, 1300, 0.20, 0.01, 0.16) * 0.9, 0.11), (modos(0.24, ((1240, 0.08, 0.07), (1870, 0.05, 0.05)), 0.004), 0.12)),
+    "ar6_fenda": lambda: G.reverb(junta((volta(vidro(1320, 0.16, 0.7, 0.06)) * 0.5, 0), (crack(0.08, 1800, 9400) * 0.7, 0.10), (sobe(980, 180, 0.3, 0.01, 0.22) * 0.22, 0.10), (modos(0.5, ((588, 0.10, 0.16), (882, 0.06, 0.12)), 0.004), 0.12)), 0.3, 0.16),
+    "ar6_vento": lambda: junta((sopro(260, 2100, 0.22, 0.12, 0.08) * 0.9, 0), (sopro(520, 3900, 0.24, 0.10, 0.12) * 0.8, 0.12), (sobe(320, 760, 0.26, 0.12, 0.10) * 0.12, 0.05)),
+    "ar6_sombra": lambda: junta((rosna(74, 0.34, 0.5, 603) * 0.5, 0), (volta(graos(0.3, 26, 180, 1500, 0.26, 604)) * 0.8, 0), (sopro(90, 700, 0.36, 0.05, 0.28) * 0.8, 0.10)),
+    "ar6_impacto_peso": lambda: G.reverb(junta((crack(0.12, 180, 5200) * 1.3, 0), (thump(27, 1.4, 0.4, 0.35) * 2.0, 0), (thump(58, 0.4, 0.5, 0.5) * 1.2, 0.01), (osso(170, 0.22) * 0.7, 0.012), (graos(1.2, 95, 110, 2300, 0.9, 605) * 1.0, 0.05), *[(toque(0.18, 118 - 16 * i, ((290 - 34 * i, 0.3, 0.04), (470 - 44 * i, 0.16, 0.03)), (0.8, 400, 3000)) * (0.6 - 0.12 * i), 0.34 + 0.13 * i) for i in range(3)]), 0.35, 0.16),
+    "ar6_impacto_foice": lambda: G.reverb(junta((crack(0.08, 900, 7800) * 1.0, 0), (thump(40, 0.8, 0.42, 0.35) * 1.6, 0), (toque(0.6, 92, ((590, 0.24, 0.24), (885, 0.13, 0.18), (1330, 0.06, 0.12)), (0.6, 1000, 6400)) * 0.8, 0.015), (ar_arma(0.4, 600, 6800, 0.3, 0.2) * 0.8, 0.03), (graos(0.8, 52, 220, 2600, 0.6, 606) * 0.8, 0.05)), 0.32, 0.15),
+}
+NEW.update(NOVAS)
+
+
 if __name__ == "__main__":
     path = G.OUT.parent / "sounds.json"
     js = json.loads(path.read_text(encoding="utf-8"))
