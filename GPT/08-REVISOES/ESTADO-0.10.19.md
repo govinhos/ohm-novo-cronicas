@@ -29,3 +29,5 @@ Compilou na primeira tentativa, sem testes. SHA-256 `dbad07b910d53bc05b1c70e015d
 
 ## Pendência conhecida
 O Quebra-Rodas responde como metal ao golpe, mas o casco dele é de pedra. É uma linha em `creature/Matter`, percebida depois da única compilação; entra na próxima.
+
+Instalada em 26/12/2026, SHA conferido. A 0.10.18 ficou em `versoes` como `ohm-0.10.18-claude.instalada.jar`.
