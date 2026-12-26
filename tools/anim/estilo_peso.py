@@ -1,8 +1,8 @@
-"""Novo estilo no Farol Submerso, nos Punhos do Fundidor e na Costela do Açude Colossal (0.10.14). Mesmo método de estilo.py, que não é regravado.
+"""Novo estilo no Farol Submerso (0.10.14). Mesmo método de estilo.py.
 
 Rodar: python3 tools/anim/estilo_peso.py [--medir]
 
-A Marreta e a Foice Colossais saíram daqui na 0.10.18: os golpes _novo_ delas nascem em tools/blender (bash tools/blender/passada.sh), e nenhum
+A Marreta e a Foice Colossais saíram daqui na 0.10.18, a Costela na 0.10.21 e os Punhos do Fundidor na 0.10.24: os golpes _novo_ delas nascem em tools/blender (bash tools/blender/passada.sh), e nenhum
 outro gerador escreve esses nomes. A folha larga guarda o compromisso dela: o preparo se vê e um golpe nasce de onde o outro acabou.
 """
 import golpes as G
@@ -15,7 +15,7 @@ import colossais  # parte dos golpes comuns e deixa os colossais em G.GOLPES  # 
 E.BASE.update(G.GOLPES)
 G.GOLPES.clear()
 from estilo import carga, novo, refaz  # noqa: E402
-from golpes import FAR, PUN, gesto, golpe  # noqa: E402
+from golpes import FAR, gesto, golpe  # noqa: E402
 
 COS = dict(G.COS)
 
@@ -94,68 +94,7 @@ c.key(0.80, py=1.24, spin=360, az=74, el=0, baz=114, bel=6)
 c.step("lf", 0.08, 0.20, -0.14, 1.06, 0, 0.08).step("rf", 0.28, 0.44, 0.22, 0.86, 20, 0.12).step("lf", 0.40, 0.56, -0.20, 1.66, -20, 0.12).rest(1.32, yaw=0, cyaw=0)
 golpe(A, "novo_arremate", c, [(0.13, 0.24, "R"), (0.38, 0.58, "R")], 0.86, ligar=0.05)
 
-# ================================================================ Punhos do Fundidor (rara): cada golpe empurra o seguinte
-A = "punhos_fundidor"
-refaz(A, "1", "2", "3", "corrida", "ar")
-
-
-def par(nome, c, contatos, livre, **k):
-    c.dual = True
-    golpe(A, "novo_" + nome, c, contatos, livre, **k)
-    c.windows = [(a, b, "RL") for a, b, _ in contatos]
-
-
-# 4: o corpo gira nas costas do soco e a outra mão chega de cima
-c = novo(PUN, yaw=-10, cyaw=-24, z=0.69, az=10, el=14, r=0.58, bel=66, laz=-46, lel=-16, lr=0.38)
-c.key(0.12, py=0.10, yaw=16, cyaw=14, lean=14, z=0.56, az=40, el=-20, r=0.42, baz=0, bel=20, laz=-70, lel=-10, lr=0.44)
-c.key(0.24, py=0.50, spin=170, look=0.3, lean=8, z=0.62, az=70, el=8, r=0.58, baz=70, bel=0, laz=-70, lel=30, lr=0.50)
-c.key(0.33, py=0.80, spin=320, look=1, lean=12, z=0.66, az=30, el=6, r=0.56, baz=40, bel=0, laz=-30, lel=52, lr=0.58, lbaz=0, lbel=70)
-c.key(0.43, py=1.06, spin=360, yaw=10, cyaw=18, lean=28, clean=14, z=0.48, az=50, el=-10, r=0.40, laz=-4, lel=-24, lr=0.58, lbaz=0, lbel=-30)
-c.key(0.60, py=1.08, z=0.48, laz=-2, lel=-27)
-c.step("lf", 0.10, 0.25, -0.16, 0.60, 0, 0.10).step("rf", 0.22, 0.40, 0.18, 1.40, 10, 0.14).rest(1.00, yaw=0, cyaw=0)
-par("4", c, [(0.18, 0.31, "R"), (0.36, 0.47, "L")], 0.60, ligar=0.06, estocada=True)
-
-# esquiva: gancho que sobe do joelho
-c = novo(PUN, lean=24, z=0.50)
-c.key(0.07, py=0.14, yaw=30, cyaw=26, lean=26, z=0.45, az=56, el=-52, r=0.44, bel=20, laz=-20, lel=2)
-c.key(0.15, py=0.60, yaw=6, cyaw=0, lean=12, z=0.58, az=24, el=-16, r=0.55, bel=60)
-c.key(0.22, py=0.86, yaw=-10, cyaw=-22, lean=-6, clean=-8, z=0.82, az=10, el=44, r=0.60, bel=88, laz=-50, lel=-30, lr=0.40)
-c.key(0.36, py=0.90, az=10, el=48, z=0.80)
-c.step("rf", 0.03, 0.17, 0.18, 1.02, 8, 0.10).step("lf", 0.16, 0.30, -0.18, 0.66, -20, 0.06).rest(0.72)
-par("esquiva", c, [(0.12, 0.25, "R")], 0.36, ligar=0.05, estocada=True)
-
-# aparo: abre a guarda do outro com a esquerda e entra com a direita no mesmo passo
-c = novo(PUN, yaw=6, cyaw=6, az=20, el=8, r=0.40, laz=-10, lel=8, lr=0.42)
-c.key(0.08, yaw=22, cyaw=24, az=54, el=-10, r=0.36, laz=-4, lel=10, lr=0.56, lbaz=60, lbel=10)
-c.key(0.14, py=0.20, yaw=20, cyaw=20, laz=-60, lel=10, lr=0.56, lbaz=-40)
-c.key(0.23, py=0.70, yaw=-8, cyaw=-26, lean=20, z=0.58, az=8, el=2, r=0.61, baz=0, bel=2, laz=-78, lel=0, lr=0.42)
-c.key(0.38, py=0.74, az=9, el=2)
-c.step("rf", 0.04, 0.21, 0.18, 1.06, 8, 0.12).step("lf", 0.20, 0.34, -0.18, 0.46, -22, 0.05).rest(0.74)
-par("aparo", c, [(0.07, 0.14, "L"), (0.18, 0.28, "R")], 0.42, ligar=0.04, estocada=True)
-
-FORJA = dict(yaw=34, cyaw=32, lean=14, clean=8, z=0.48, az=82, el=-26, r=0.42, baz=0, bel=10, laz=-14, lel=6, lr=0.52, lbaz=0, lbel=20, relbow=0.6)
-segura(A, PUN, FORJA, dual=True, yaw=26, cyaw=18, z=0.58, az=60, el=-14, r=0.38)
-
-# carregado: três passos dentro de um soco só, o ombro chega junto
-c = novo(PUN, **FORJA)
-c.key(0.06, py=0.08, z=0.45, lean=18)
-c.key(0.15, py=0.95, yaw=10, cyaw=4, lean=24, z=0.50, az=44, el=-10, r=0.50, relbow=0)
-c.key(0.22, py=1.70, yaw=-12, cyaw=-30, lean=26, z=0.52, az=8, el=2, r=0.63, bel=2, laz=-70, lel=-10, lr=0.40)
-c.key(0.32, py=2.10, yaw=-16, cyaw=-36, lean=24, az=6, el=3, r=0.63)
-c.key(0.54, py=2.14, az=7, el=2, r=0.61)
-c.step("rf", 0.03, 0.20, 0.18, 2.08, 8, 0.14).step("lf", 0.10, 0.34, -0.20, 1.60, -24, 0.12).rest(1.00)
-par("carregado", c, [(0.13, 0.34, "R")], 0.60, ligar=0.05, estocada=True)
-
-# arremate: os dois punhos fundidos, de cima para o chão
-c = novo(PUN, yaw=-14, cyaw=-34, lean=22, z=0.52, az=7, el=2, r=0.60, laz=-70, lel=-10, lr=0.40)
-c.key(0.13, py=0.10, yaw=0, cyaw=0, lean=16, z=0.48, az=16, el=-20, r=0.44, laz=-16, lel=-20, lr=0.44, lbaz=0, lbel=0)
-c.key(0.28, py=0.56, lean=-10, clean=-14, z=0.98, az=10, el=74, r=0.60, bel=100, laz=-10, lel=74, lr=0.60, lbel=100)
-c.key(0.36, py=0.86, lean=8, clean=4, z=0.88, az=8, el=50, bel=70, laz=-8, lel=50, lbel=70)
-c.key(0.44, py=1.10, lean=36, clean=24, z=0.46, az=6, el=-34, r=0.59, bel=-40, laz=-6, lel=-34, lr=0.59, lbel=-40)
-c.key(0.70, py=1.12, z=0.46, el=-28, lel=-28, bel=-20, lbel=-20)
-c.step("rf", 0.16, 0.43, 0.22, 1.46, 8, 0.42).step("lf", 0.18, 0.46, -0.22, 0.86, -24, 0.38).rest(1.16)
-par("arremate", c, [(0.34, 0.50, "R")], 0.76, ligar=0.05, estocada=True)
-
+# Os Punhos do Fundidor saíram daqui na 0.10.24: tools/blender/gestos_punhos.py
 # A Costela do Açude Colossal saiu daqui na 0.10.21: tools/blender/gestos_espada.py
 
 if __name__ == "__main__":

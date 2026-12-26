@@ -9,7 +9,7 @@ acrescenta: rara ganha o arremate depois da carga cheia; épica ganha também um
 """
 import golpes as G
 from corpo import CADEIA, Clip
-from golpes import DEN, LAN, VIG, gesto, golpe
+from golpes import DEN, VIG, gesto, golpe
 
 BASE = dict(G.GOLPES)
 G.GOLPES.clear()
@@ -48,50 +48,7 @@ def carga(arma, base, pose, passo=-0.52, **meio):
     return c
 
 
-# ================================================================ Lança da Patrulha (incomum)
-A = "lanca_patrulha"
-refaz(A, "1", "2", "3", "corrida", "ar")
-
-# 4: a haste dá a volta inteira com o corpo e a ponta varre tudo à frente
-c = novo(LAN, yaw=6, cyaw=-10, lean=24, z=0.54, az=8, el=-10, r=0.55, bel=2, off=0.20)
-c.key(0.14, py=0.06, yaw=40, cyaw=26, lean=10, z=0.60, az=78, el=-18, r=0.50, baz=60, bel=2, off=0.34)
-c.key(0.26, py=0.30, yaw=20, cyaw=14, spin=-120, look=0.3, az=60, el=-14, r=0.54, baz=66, bel=2, off=0.30)
-c.key(0.37, py=0.62, yaw=6, cyaw=2, spin=-260, look=0.4, z=0.62, az=36, el=-12, r=0.56, baz=40, bel=2)
-c.key(0.46, py=0.84, yaw=-6, cyaw=-10, spin=-350, look=1, lean=16, z=0.58, az=8, el=-12, r=0.56, baz=-14, bel=0)
-c.key(0.60, py=0.90, spin=-360, yaw=-10, cyaw=-14, az=0, el=-14, r=0.53, baz=-40, bel=2)
-c.step("lf", 0.12, 0.28, -0.14, 0.62, 0, 0.10).step("rf", 0.26, 0.43, 0.20, 1.10, 40, 0.12).rest(1.12)
-golpe(A, "novo_4", c, [(0.22, 0.47, "R")], 0.62, ligar=0.06)
-
-# esquiva: joelho no chão e uma estocada que sobe
-c = novo(LAN, lean=22, z=0.52, az=74, el=-46)
-c.key(0.08, py=0.08, yaw=46, cyaw=20, lean=24, z=0.48, az=92, el=-44, r=0.46, bel=0, off=0.52)
-c.key(0.17, py=0.66, yaw=14, cyaw=-4, lean=26, z=0.48, az=24, el=-28, r=0.52, bel=10, off=0.26)
-c.key(0.23, py=1.04, yaw=4, cyaw=-12, lean=24, z=0.50, az=6, el=-14, r=0.57, bel=16, off=0.12)
-c.key(0.38, py=1.08, az=8, el=-14, r=0.56, bel=16, off=0.13)
-c.step("lf", 0.03, 0.19, -0.12, 1.48, 0, 0.10).step("rf", 0.10, 0.25, 0.20, 0.50, 60, 0.05).rest(0.84)
-golpe(A, "novo_esquiva", c, [(0.13, 0.26, "R")], 0.42, ligar=0.05, estocada=True)
-
-# aparo: a haste ainda cruza o corpo; gira e entra curta e seca
-c = novo(LAN, yaw=24, cyaw=8, az=40, el=-20, r=0.44, bel=30, off=0.40)
-c.key(0.08, yaw=44, cyaw=20, lean=6, z=0.62, az=84, el=-34, r=0.46, bel=6, off=0.48)
-c.key(0.16, py=0.52, yaw=12, cyaw=-6, lean=22, z=0.56, az=18, el=-14, r=0.54, bel=2, off=0.20)
-c.key(0.21, py=0.84, yaw=4, cyaw=-12, lean=26, z=0.53, az=5, el=-6, r=0.58, bel=0, off=0.10)
-c.key(0.38, py=0.88, az=6, el=-7, r=0.57, off=0.11)
-c.step("lf", 0.04, 0.19, -0.12, 1.30, 0, 0.12).step("rf", 0.10, 0.24, 0.20, 0.34, 60, 0.05).rest(0.84)
-golpe(A, "novo_aparo", c, [(0.12, 0.24, "R")], 0.44, ligar=0.04, estocada=True)
-
-RECUO = dict(yaw=60, cyaw=28, lean=12, clean=4, z=0.54, az=112, el=-42, r=0.48, bel=4, off=0.62)
-gesto(A, carga(A, LAN, RECUO, yaw=50, cyaw=22, az=90, el=-46, r=0.46, off=0.56), [], 1.55, 0.08, nome="novo_carga")
-
-# carregado: a mão guia larga a haste até o fim do cabo e o corpo voa atrás da ponta
-c = novo(LAN, **RECUO)
-c.key(0.07, py=0.10, yaw=62, lean=18, z=0.50, az=114, el=-42, off=0.64)
-c.key(0.17, py=0.95, yaw=18, cyaw=-2, lean=28, clean=8, z=0.50, az=26, el=-18, r=0.54, bel=2, off=0.24)
-c.key(0.24, py=1.75, yaw=4, cyaw=-12, lean=32, z=0.50, az=5, el=-6, r=0.59, bel=0, off=0.10)
-c.key(0.34, py=2.20, yaw=2, cyaw=-14, z=0.50, az=4, el=-5, r=0.59)
-c.key(0.60, py=2.24, az=6, el=-7, r=0.58, off=0.11)
-c.step("lf", 0.03, 0.25, -0.12, 2.20, 0, 0.16).step("rf", 0.09, 0.27, 0.20, 1.55, 60, 0.12).step("lf", 0.26, 0.38, -0.12, 2.74, 0, 0.05).rest(1.12)
-golpe(A, "novo_carregado", c, [(0.13, 0.36, "R")], 0.70, ligar=0.05, estocada=True)
+# A Lança da Patrulha saiu daqui na 0.10.24: tools/blender/gestos_lanca.py
 
 # ================================================================ Dentes do Vau (incomum)
 A = "dentes_vau"
