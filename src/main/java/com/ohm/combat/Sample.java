@@ -106,7 +106,7 @@ public final class Sample {
     /** Queda do Firmamento: do efeito ao chão, igual à demora do golpe na tabela de {@link Powers}. */
     static final int SKY_FALL = 40;
 
-    private record Later(int at, Arms.Profile arm, ResourceKey<Level> dim, Powers.Power power, Runnable run) {}
+    private record Later(int at, Arms.Profile arm, ResourceKey<Level> dim, Powers.Power power, Runnable run, Runnable lost) {}
 
     private static final class State {
         boolean down, front, struck, bell;
@@ -152,7 +152,7 @@ public final class Sample {
         if (s == null) return;
         int n = now(sp);
         if (NharFour.primal(sp)) { Aerial.stop(sp); primal(sp, s, n); return; }
-        if (!owns(sp)) { if (Lab.sample(sp) && sp.isAlive()) run(sp, s, n); else s.later.clear(); s.wantAt = s.chargeAt = -1; s.down = s.struck = false; s.combo = 0; Aerial.stop(sp); return; }
+        if (!owns(sp)) { if (Lab.sample(sp) && sp.isAlive()) run(sp, s, n); else drop(s, l -> true); s.wantAt = s.chargeAt = -1; s.down = s.struck = false; s.combo = 0; Aerial.stop(sp); return; }
         run(sp, s, n);
         Aerial.tick(sp);
         if (Arms.scripted(sp) || com.ohm.campaign.Talk.busy(sp)) { s.wantAt = s.chargeAt = -1; s.struck = false; return; }
@@ -312,21 +312,39 @@ public final class Sample {
     /** Faz {@code run} daqui a {@code ticks}. Perde-se se o jogador morrer, trocar de arma, de poder ou de mundo. */
     static void later(ServerPlayer sp, int ticks, Runnable run) {
         Manifest.State m = Manifest.of(sp);
-        if (m != null) st(sp).later.add(new Later(now(sp) + ticks, Arms.of(sp.getMainHandItem()), sp.level().dimension(), m.power, run));
+        if (m != null) st(sp).later.add(new Later(now(sp) + ticks, Arms.of(sp.getMainHandItem()), sp.level().dimension(), m.power, run, null));
     }
 
-    /** Esquece o que o corpo ia soltar. */
-    static void hush(ServerPlayer sp) { State s = states.get(sp.getUUID()); if (s != null) s.later.clear(); }
+    /** O mesmo para uma conjuração paga que ainda não saiu (0.10.18). Se ela se perder antes disso, por qualquer motivo, corre {@code lost}, uma vez. */
+    static void cast(ServerPlayer sp, int ticks, Runnable run, Runnable lost) {
+        Manifest.State m = Manifest.of(sp);
+        if (m == null) lost.run();
+        else st(sp).later.add(new Later(now(sp) + ticks, Arms.of(sp.getMainHandItem()), sp.level().dimension(), m.power, run, lost));
+    }
 
-    /** Uma técnica já começou no corpo e ainda não saiu: a tecla repetida não vale. */
-    static boolean waiting(ServerPlayer sp) { State s = states.get(sp.getUUID()); return s != null && !s.later.isEmpty(); }
+    private static void drop(State s, java.util.function.Predicate<Later> which) {
+        if (s.later.isEmpty()) return;
+        List<Later> out = new ArrayList<>();
+        s.later.removeIf(l -> which.test(l) && out.add(l));
+        for (Later l : out) if (l.lost != null) l.lost.run();
+    }
+
+    /** Desfaz a conjuração que o corpo ia soltar. Sons e efeitos de uma que já saiu seguem o caminho deles. */
+    static void hush(ServerPlayer sp) { State s = states.get(sp.getUUID()); if (s != null) drop(s, l -> l.lost != null); }
+
+    /** Uma conjuração já começou no corpo e ainda não saiu: a tecla repetida não vale. */
+    static boolean waiting(ServerPlayer sp) {
+        State s = states.get(sp.getUUID());
+        if (s != null) for (Later l : s.later) if (l.lost != null) return true;
+        return false;
+    }
 
     private static void run(ServerPlayer sp, State s, int n) {
         if (s.later.isEmpty()) return;
         List<Later> due = new ArrayList<>();
         s.later.removeIf(l -> n >= l.at && due.add(l));
         Manifest.State m = Manifest.of(sp);
-        for (Later l : due) if (m != null && m.power == l.power && l.arm == Arms.of(sp.getMainHandItem()) && l.dim == sp.level().dimension()) l.run.run();
+        for (Later l : due) if (m != null && m.power == l.power && l.arm == Arms.of(sp.getMainHandItem()) && l.dim == sp.level().dimension()) l.run.run(); else if (l.lost != null) l.lost.run();
     }
 
     /** Peso Suspenso, segunda ordem: a massa volta pela lâmina e o corpo inteiro cai com ela. Bate no chão mesmo sem ninguém embaixo. */
@@ -346,5 +364,5 @@ public final class Sample {
     }
 
     @SubscribeEvent
-    public static void logout(PlayerEvent.PlayerLoggedOutEvent event) { states.remove(event.getEntity().getUUID()); }
+    public static void logout(PlayerEvent.PlayerLoggedOutEvent event) { State s = states.remove(event.getEntity().getUUID()); if (s != null) drop(s, l -> true); }
 }

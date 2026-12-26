@@ -86,6 +86,11 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
     /** Papel deste encontro (0.10.16): chefe, ou miniboss numa caverna. Vai para o cliente, que escolhe a barra por ele. */
     private static final EntityDataAccessor<Boolean> LESSER = SynchedEntityData.defineId(Devorador.class, EntityDataSerializers.BOOLEAN);
     @Override public com.ohm.creature.Rank rank() { return entityData.get(LESSER) ? com.ohm.creature.Rank.MINIBOSS : com.ohm.creature.Rank.BOSS; }
+    /** 0.10.18: sem escala de postura, a medida dele é a abertura. Golpe anunciado, em curso ou atordoamento seguem o relógio de sempre. */
+    @Override public boolean yields() { return exposed() && state() != WINDUP && state() != ACTIVE && state() != STUNNED; }
+    @Override public void stagger(boolean on) { getNavigation().stop(); if (on && state() == RECOVER) setState(CHASE, NONE); }
+    @Override public void guard(int ticks) { cooldown = Math.max(cooldown, ticks); }
+    @Override public void aloft(boolean up) { getNavigation().stop(); if (up && state() != INTRO && state() != WAIT) setState(CHASE, NONE); else cooldown = Math.max(cooldown, 16); }
     /** Quem monta o encontro diz o papel; sem isso, ele é o chefe do prólogo. */
     public void asMiniboss() { entityData.set(LESSER, true); }
 
@@ -272,6 +277,7 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
         entityData.set(EXPOSED, Math.max(0, entityData.get(EXPOSED) - 1));
         entityData.set(HEAL_BLOCKED, Math.max(0, entityData.get(HEAL_BLOCKED) - 1));
         if (!pitSealed) sealPit(sl);
+        if (com.ohm.combat.Control.holds(this) || com.ohm.combat.Juggle.held(this)) { getNavigation().stop(); return; } // a inteligência dele mora aqui, fora do alcance de setNoAi
         fight(sl);
         // Passos pesados enquanto anda (seis patas: um baque a cada tripé).
         if (!getNavigation().isDone() && tickCount % 13 == 0 && state() != ACTIVE) sound(OhmSounds.DEVOURER_STEP.get(), 2.2f, 0.9f + random.nextFloat() * 0.15f);

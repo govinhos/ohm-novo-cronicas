@@ -42,6 +42,8 @@ public enum Rank {
         default void guard(int ticks) {}
         /** O golpe a pega em cheio agora? Enrolada ou protegida, ela não sente. */
         default boolean solid() { return true; }
+        /** Só para miniboss: um golpe a segura agora? A medida é a que a espécie já tem: metade da postura, ou a abertura dela. */
+        default boolean yields() { return this instanceof com.ohm.combat.Poised q && (q.exposed() || !q.winding() && q.posture() >= q.maxPosture() * 0.5f); }
     }
 
     /** O papel de qualquer entidade. Mob de outro lugar é comum; os chefes do próprio Minecraft continuam chefes. */

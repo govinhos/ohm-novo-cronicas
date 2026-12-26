@@ -224,14 +224,20 @@ public final class EpicFightServer {
 
     private static Method getAwait;
     /** Encurta a espera da recuperação para {@code most} ticks; nunca a alonga nem a recomeça. */
-    public static void awaitAtMost(ServerPlayer sp, int most) {
-        if (!Compat.epicFight()) return;
+    /** Devolve a espera que sobrou, ou −1 sem leitura. */
+    public static int awaitAtMost(ServerPlayer sp, int most) {
+        if (!Compat.epicFight()) return -1;
         try {
             Object p = staminaPatch(sp);
-            if (p == null) return;
+            if (p == null) return -1;
             if (getAwait == null) getAwait = p.getClass().getMethod("getStaminaRegenAwaitTicks");
-            if (((Number) getAwait.invoke(p)).intValue() > most) setAwait.invoke(p, most);
-        } catch (Throwable ignored) { }
+            int now = ((Number) getAwait.invoke(p)).intValue();
+            if (now > most) setAwait.invoke(p, most);
+            return Math.min(now, most);
+        } catch (Throwable t) {
+            if (!awaitLost) { awaitLost = true; com.ohm.OhmMod.LOGGER.warn("[OHM] espera do vigor fora de alcance: {}", t.toString()); }
+            return -1;
+        }
     }
 
     /** Ajusta o vigor para {@code v100} (escala 0..100) e, se {@code await} ≥ 0, a espera da recuperação. */
@@ -388,7 +394,7 @@ public final class EpicFightServer {
     }
 
     // ---- 0.10.17 (doc 036): um preço só para a esquiva, o mesmo no cliente que pede e no servidor que cobra
-    private static boolean priceReady;
+    private static boolean priceReady, priceLost, awaitLost;
     /** Chamado na carga do mod, nos dois lados. */
     public static void readyPrice() {
         if (priceReady || !Compat.epicFight()) return;
@@ -403,11 +409,11 @@ public final class EpicFightServer {
             if (!"STAMINA".equals(String.valueOf(event.getClass().getMethod("getResourceType").invoke(event)))) return;
             Object patch = event.getClass().getMethod("getEntityPatch").invoke(event);
             if (!(patch.getClass().getMethod("getOriginal").invoke(patch) instanceof net.minecraft.world.entity.player.Player p)) return;
-            float cost = p instanceof ServerPlayer sp ? com.ohm.combat.Vigor.dodgePrice(sp) : com.ohm.equip.Suits.dodge(com.ohm.equip.Suits.worn(p));
+            float cost = p instanceof ServerPlayer sp ? com.ohm.combat.Vigor.dodgePrice(sp) : com.ohm.combat.Vigor.dodge(p);
             if (cost < 0) return;
             float max = ((Number) patch.getClass().getMethod("getMaxStamina").invoke(patch)).floatValue();
             event.getClass().getMethod("setAmount", float.class).invoke(event, cost * max / 100f);
-        } catch (ReflectiveOperationException e) { com.ohm.OhmMod.LOGGER.debug("[OHM] preço da esquiva: {}", e.toString()); }
+        } catch (ReflectiveOperationException e) { if (!priceLost) { priceLost = true; com.ohm.OhmMod.LOGGER.warn("[OHM] preço da esquiva: {}", e.toString()); } }
     }
 
     private static void pivot(Object event) {

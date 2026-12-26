@@ -298,6 +298,7 @@ public final class Plates {
             int m = x + Math.round(bw * at);
             g.fill(m, y - 1, m + 1, y + th + 1, s.hp > at ? 0xC0F5ECD8 : 0x60867460);
         }
+        bond(g, font, s, x, y, bw, 1, t, time - s.signAt + (t - (int) t));
         int end = y + th + 5;
         if (e instanceof Poised q && q.maxPosture() > 0) { posture(g, x + bw / 6, y + th + 4, bw - bw / 3, q, 1, t); end += 3; }
         Component name = e.getDisplayName();

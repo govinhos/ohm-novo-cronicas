@@ -175,14 +175,13 @@ final class OrunTrail implements Manifest.Kit {
     // ------------------------------------------------------------------ caminho
     /** Quem já ganhou o passo leve deste caminho, e até quando pode usá-lo. */
     private static final Map<UUID, Integer> strides = new HashMap<>();
-    /** Quanto a esquiva custa agora (1: tudo). Gasta o benefício. */
+    /** Quanto a esquiva custa agora (1: tudo). Só consulta; quem gasta o benefício é {@link #strode}. */
     static float stride(ServerPlayer sp) {
-        if (strides.isEmpty()) return 1;
-        Integer until = strides.get(sp.getUUID());
-        if (until == null || until < now(sp)) return 1;
-        strides.put(sp.getUUID(), -1); // só a primeira
-        return SPRING;
+        Integer until = strides.isEmpty() ? null : strides.get(sp.getUUID());
+        return until == null || until < now(sp) ? 1 : SPRING;
     }
+    /** A primeira esquiva confirmada leva o benefício. */
+    static void strode(ServerPlayer sp) { if (stride(sp) < 1) strides.put(sp.getUUID(), -1); }
 
     // ------------------------------------------------------------------ o combate avisa
     @Override public void swung(ServerPlayer sp, State s) {

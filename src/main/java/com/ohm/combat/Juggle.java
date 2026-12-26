@@ -3,7 +3,6 @@ package com.ohm.combat;
 import com.ohm.OhmMod;
 import com.ohm.compat.EpicFightServer;
 import com.ohm.creature.Rank;
-import com.ohm.equip.Suits;
 import com.ohm.net.Payloads;
 import com.ohm.yard.Lab;
 import net.minecraft.resources.ResourceLocation;
@@ -95,6 +94,8 @@ public final class Juggle {
     private static final Map<LivingEntity, Integer> tired = new WeakHashMap<>();
     /** Quem já saiu do ar, mas ainda desce por causa dela: pousa em pé. */
     private static final Map<ServerPlayer, Integer> soft = new WeakHashMap<>();
+    /** Quem saiu do ar pelo fim normal da sequência: as habilidades esperam o pouso. É outra coisa que {@link #soft}, que só protege da altura (0.10.18). */
+    private static final Map<ServerPlayer, Integer> locked = new WeakHashMap<>();
 
     private Juggle() {}
 
@@ -125,7 +126,12 @@ public final class Juggle {
     private static final java.util.Set<java.util.UUID> barred = new java.util.HashSet<>();
 
     /** 0.10.17 (doc 036): do lançamento confirmado, ou da entrada aceita do segundo jogador, até os pés tocarem o chão. Um salto comum não conta. */
-    public static boolean bars(ServerPlayer sp) { return in(sp) || awaits(sp) || soft.containsKey(sp) && !sp.onGround() && sp.isAlive(); }
+    public static boolean bars(ServerPlayer sp) { return in(sp) || awaits(sp) || locked.containsKey(sp) && !lands(sp); }
+    private static boolean lands(ServerPlayer sp) { return sp.onGround() || !sp.isAlive() || sp.isInWater() || sp.onClimbable() || sp.isPassenger() || sp.getAbilities().flying || sp.isFallFlying(); }
+
+    /** Pode continuar dono de um alvo que lançou? Vale também para quem ainda espera no chão. */
+    private static boolean present(Session s, ServerPlayer sp) { return !sp.hasDisconnected() && !sp.isRemoved() && sp.isAlive() && !sp.isSpectator() && sp.level() == s.level && Lab.sample(sp); }
+
 
     /** Recusa antes de qualquer custo ou recarga, também no Tudo livre. A guarda que desfaz o arco (2) passa: ela só cancela. */
     public static boolean refuses(ServerPlayer sp, String action, int arg) {
@@ -134,7 +140,7 @@ public final class Juggle {
 
     /** Avisa o cliente quando a trava abre ou fecha e, ao fechar, solta o que estava guardado. */
     private static void bar(net.minecraft.server.MinecraftServer server) {
-        if (all.isEmpty() && soft.isEmpty() && barred.isEmpty()) return;
+        if (all.isEmpty() && locked.isEmpty() && barred.isEmpty()) return;
         for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
             boolean now = bars(sp);
             if (now == barred.contains(sp.getUUID())) continue;
@@ -359,9 +365,10 @@ public final class Juggle {
         Kit k = kit(sp);
         int n = now(sp);
         if (k == null || p.evaded || s.phase != Phase.AIR || n - p.since < WARP || !EpicFightServer.ready(sp) && !Sample.spent(sp, 9)) return false;
-        float cost = Suits.dodgeCost(sp), v = EpicFightServer.stamina100(sp);
+        float cost = Vigor.quote(sp), v = EpicFightServer.stamina100(sp);
         if (v >= 0 && v < cost && !Lab.vigor(sp) || !EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/" + k.clip + Sample.MARK + "giro")) return false;
         Vigor.spend(sp, cost);
+        Vigor.dodged(sp);
         p.evaded = true;
         p.lastAt = Math.max(p.lastAt, n - 4);
         p.goal = p.angle + (octant == 0 ? 150 : octant < 4 ? 75 : octant == 4 ? -150 : -75);
@@ -382,6 +389,7 @@ public final class Juggle {
         int n = event.getServer().getTickCount();
         if (!struck.isEmpty()) choose(n);
         if (!soft.isEmpty()) soft.entrySet().removeIf(x -> { x.getKey().fallDistance = 0; return n > x.getValue() || x.getKey().onGround(); });
+        if (!locked.isEmpty()) locked.entrySet().removeIf(x -> n > x.getValue() || lands(x.getKey()));
         for (Session s : new ArrayList<>(all)) if (all.contains(s)) step(s, n);
         bar(event.getServer());
     }
@@ -390,8 +398,9 @@ public final class Juggle {
         LivingEntity e = s.e;
         for (Part p : new ArrayList<>(s.parts)) if (!valid(s, p)) out(s, p);
         boolean gone = e.isRemoved() || !e.isAlive() || e.level() != s.level;
-        if (gone || e.isInWater() || !s.starter.isAlive() && s.parts.isEmpty() || s.begun >= 0 && (s.parts.isEmpty() || n - s.begun > s.limit + 30)) { end(s, n, gone ? 0 : TIRED); return; }
-        if (s.starter.hasDisconnected() || s.parts.size() > 0 && part(s, s.starter) == null && s.begun >= 0) s.starter = s.parts.get(0).sp; // quem fica assume
+        if (gone || e.isInWater() || s.parts.isEmpty() && !present(s, s.starter) || s.begun >= 0 && (s.parts.isEmpty() || n - s.begun > s.limit + 30)) { end(s, n, gone ? 0 : TIRED); return; }
+        if (!s.parts.isEmpty() && part(s, s.starter) == null) { s.starter = s.parts.get(0).sp; s.ownerAsks = -100; } // quem fica assume: relógio, Impulso e finalização seguem como estavam
+        if (s.phase == Phase.FINISH && n - s.at < WIND && part(s, s.diver) == null) { s.phase = Phase.AIR; s.diver = null; } // quem ia descer saiu antes do arremesso: o outro continua
         switch (s.phase) {
             case RISE -> {
                 int t = n - s.at;
@@ -532,12 +541,14 @@ public final class Juggle {
         s.parts.remove(p);
         weigh(p.sp, false);
         p.sp.fallDistance = 0;
-        soft.put(p.sp, p.sp.server.getTickCount() + 60);
+        int n = p.sp.server.getTickCount();
+        soft.put(p.sp, n + 60);
+        if (present(s, p.sp)) locked.put(p.sp, n + 60); // cancelar de propósito (J, Arena, morte, outro mundo) devolve as teclas na hora
         if (!p.sp.hasDisconnected()) PacketDistributor.sendToPlayer(p.sp, new Payloads.Air(-1, 0, 0, 0, down, Vec3.ZERO.toVector3f(), Vec3.ZERO.toVector3f()));
     }
 
     private static void end(Session s, int n, int rest) {
-        all.remove(s);
+        if (!all.remove(s)) return; // duas saídas no mesmo tick acabam uma vez
         for (Part p : new ArrayList<>(s.parts)) out(s, p);
         if (s.e.isRemoved()) return;
         hang(s, false);
@@ -560,6 +571,8 @@ public final class Juggle {
         if (s != null) out(s, part(s, sp));
         else weigh(sp, false);
         struck.removeIf(h -> h.sp == sp);
+        for (Session o : new ArrayList<>(all)) if (o.parts.isEmpty() && o.starter == sp && !present(o, sp)) end(o, now(sp), TIRED); // o que esperava por ele cai agora
+        if (!Lab.sample(sp)) locked.remove(sp);
     }
 
     private static void weigh(ServerPlayer sp, boolean none) {
@@ -575,6 +588,7 @@ public final class Juggle {
         struck.clear();
         tired.clear();
         soft.clear();
+        locked.clear();
         falling.clear();
         barred.clear();
     }

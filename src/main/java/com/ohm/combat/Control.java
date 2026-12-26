@@ -29,8 +29,8 @@ import java.util.WeakHashMap;
  */
 @EventBusSubscriber(modid = OhmMod.MOD_ID)
 public final class Control {
-    /** Orçamento contínuo no chão: ticks (cresce até {@link #LONGEST} para caber a cadeia da arma) e golpes confirmados, o que vier antes. */
-    private static final int SHORTEST = 60, LONGEST = 110, BLOWS = 8;
+    /** Orçamento contínuo no chão: ticks (a primeira cadeia inteira da arma, do primeiro ao último contato, e uma folga) e golpes confirmados, o que vier antes. */
+    private static final int SHORTEST = 60, SLACK = 6, BLOWS = 8;
     /** Ticks de resistência depois de romper, e de liberdade que renovam a conta. */
     private static final int RESIST = 20, FREE = 15, GRACE = 14;
 
@@ -55,22 +55,21 @@ public final class Control {
     /** Acabou de romper: fere-se normalmente, mas não é presa nem lançada. */
     static boolean resists(LivingEntity e) {
         State s = all.get(e);
-        return s != null && s.resist >= 0;
+        return s != null && e.level().getServer() != null && e.level().getServer().getTickCount() < s.resist;
     }
 
     /** Um golpe do estilo novo feriu {@code e}. Bloqueio, veneno, partículas e áreas de poder não chegam aqui. */
     static void hit(ServerPlayer sp, LivingEntity e, String arm, String step) {
         Rank rank = Rank.of(e);
         if (!(e instanceof Rank.Bearer b) || rank == Rank.NONE || rank == Rank.BOSS || !e.isAlive() || Lesson.holds(e)) return;
-        // Miniboss só cede com a postura já pela metade e fora de um golpe anunciado.
-        if (rank == Rank.MINIBOSS && e instanceof Poised q && !q.exposed() && (q.winding() || q.posture() < q.maxPosture() * 0.5f)) return;
+        if (rank == Rank.MINIBOSS && !b.yields()) return; // só cede com a postura pela metade, ou aberto; nunca num golpe anunciado
         int n = sp.server.getTickCount(), command = Sample.struckAt(sp);
         State s = all.computeIfAbsent(e, k -> new State());
         Integer was = s.last.put(sp.getUUID(), command);
         if (was != null && was == command) return; // outro contato do mesmo golpe
         if (Juggle.held(e)) { s.blows++; s.free = 0; return; }
-        if (s.resist >= 0 || !b.solid()) return;
-        if (s.limit == 0) s.limit = Mth.clamp(Links.chain(arm), SHORTEST, LONGEST); // vale o ciclo inteiro: trocar de arma não o aumenta
+        if (n < s.resist || !b.solid()) return;
+        if (s.limit == 0) s.limit = Math.max(SHORTEST, Links.chain(arm) + SLACK); // vale o ciclo inteiro: trocar de arma não o aumenta
         boolean open = e instanceof Poised q && q.exposed();
         if (s.blows >= BLOWS || s.spent >= s.limit) {
             if (!open) burst(sp, e, b, s, n); // com a postura quebrada, a abertura prevista termina primeiro
@@ -88,7 +87,8 @@ public final class Control {
         if (s.held) { s.held = false; b.stagger(false); }
         b.guard(GRACE);
         s.resist = n + RESIST;
-        s.free = 0;
+        s.blows = s.spent = s.limit = s.free = 0; // a conta que levou à quebra acaba nela; a proteção é só o relógio
+        s.warned = false;
         s.step = away(e, sp.position());
         s.stepAt = n + 1; // depois do recuo comum do jogo
         sign(e, 2);
@@ -137,9 +137,9 @@ public final class Control {
                 if (n >= s.until || e instanceof Poised q && q.exposed()) { s.held = false; b.stagger(false); }
                 return false;
             }
+            if (n < s.resist) return false;
             if (e instanceof Poised q && q.exposed()) { s.free = 0; return false; }
-            if (s.resist >= 0 && n < s.resist - FREE) return false; // ainda no passo defensivo
-            return ++s.free >= FREE && n >= s.resist; // livre de verdade: a conta recomeça
+            return ++s.free >= FREE; // livre de verdade: a conta recomeça
         });
     }
 

@@ -305,7 +305,7 @@ public final class OhmHud {
             longBar(g, bx + 11, my - 3, Math.round(barW * 0.85f), 4, stamina, 0, denied && (p.tickCount / 2) % 2 == 0 ? 0xE05050 : JADE);
         }
         if (stamina >= 0 && bodyPays(com.ohm.combat.Arms.of(p.getMainHandItem()))) { // quanto custa uma esquiva: abaixo do risco não há saída
-            float dodge = com.ohm.equip.Suits.dodge(com.ohm.equip.Suits.worn(p)); // com a carga do traje: o mesmo preço que o servidor cobra
+            float dodge = com.ohm.combat.Vigor.dodge(p); // o preço que o servidor disse, com carga e vantagens
             int dx = bx + 11 + Math.round(Math.round(barW * 0.85f) * dodge / 100f);
             g.fill(dx, my - 5, dx + 1, my + 3, stamina * 100 < dodge ? 0xFFF08A78 : 0xFFF5ECD8);
         }

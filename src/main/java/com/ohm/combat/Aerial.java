@@ -2,7 +2,6 @@ package com.ohm.combat;
 
 import com.ohm.OhmMod;
 import com.ohm.compat.EpicFightServer;
-import com.ohm.equip.Suits;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -147,9 +146,10 @@ public final class Aerial {
         int n = now(sp);
         if (Juggle.in(sp)) { if (Juggle.dodge(sp, octant)) a.evadeAt = n; return; }
         if (sp.onGround() || sp.isInWater() || a.evaded || a.dive >= 0 || a.fallAt >= 0 || !EpicFightServer.ready(sp) && !Sample.spent(sp, 9)) return;
-        float cost = Suits.dodgeCost(sp), v = EpicFightServer.stamina100(sp);
+        float cost = Vigor.quote(sp), v = EpicFightServer.stamina100(sp);
         if (v >= 0 && v < cost || !EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/" + Sample.style(sp).clip() + Sample.MARK + "giro")) return;
         Vigor.spend(sp, cost);
+        Vigor.dodged(sp);
         a.evaded = true;
         a.evadeAt = n;
         a.up = true;

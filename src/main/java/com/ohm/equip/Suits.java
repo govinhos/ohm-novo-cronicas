@@ -124,14 +124,17 @@ public final class Suits {
     // ------------------------------------------------------------------ perguntas do combate
     /** Vigor desta esquiva. A vantagem do Errante e a carga leve não somam: o piso é 10% abaixo do normal. */
     public static float dodgeCost(ServerPlayer sp) {
-        float c = dodge(worn(sp));
+        return Math.max(Vigor.DODGE * 0.9f, dodge(worn(sp)) - (strides(sp) ? Vigor.DODGE * 0.1f : 0));
+    }
+
+    private static boolean strides(ServerPlayer sp) { return now(sp) <= st(sp).stepUntil && perk(sp, "errante_constelacao"); }
+
+    /** A esquiva começou de verdade: só agora a vantagem de um uso se gasta (0.10.18). Perguntar o preço não a consome. */
+    public static void dodged(ServerPlayer sp) {
+        if (!strides(sp)) return;
         State s = st(sp);
-        if (now(sp) <= s.stepUntil && perk(sp, "errante_constelacao")) {
-            s.stepUntil = -1;
-            s.stepReady = now(sp) + CHANNEL_WAIT;
-            c -= Vigor.DODGE * 0.1f;
-        }
-        return Math.max(Vigor.DODGE * 0.9f, c);
+        s.stepUntil = -1;
+        s.stepReady = now(sp) + CHANNEL_WAIT;
     }
 
     private static boolean rested(ServerPlayer sp) { return now(sp) - st(sp).acted >= RESTED; }

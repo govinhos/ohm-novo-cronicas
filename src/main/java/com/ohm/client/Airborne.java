@@ -104,5 +104,5 @@ public final class Airborne {
     }
 
     @SubscribeEvent
-    public static void left(ClientPlayerNetworkEvent.LoggingOut event) { now = null; hunt = 0; bar = false; toldAt = -100; }
+    public static void left(ClientPlayerNetworkEvent.LoggingOut event) { now = null; hunt = 0; bar = false; toldAt = -100; com.ohm.combat.Vigor.told = -1; }
 }

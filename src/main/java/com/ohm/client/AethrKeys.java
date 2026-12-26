@@ -189,6 +189,7 @@ public final class AethrKeys {
             if (gathering > 0 || tapped) PacketDistributor.sendToServer(new Payloads.Action("colher", gathering >= LONG ? 1 : 0));
             gathering = 0;
         }
+        if (Airborne.barred()) meetAt = -1; // soltar no ar, ou depois dele, não é pedido
         if (meetAt < 0) return;
         if (KEYS[meetAt].isDown()) { meeting++; return; }
         int slot = -1;
