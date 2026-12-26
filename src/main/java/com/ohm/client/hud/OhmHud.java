@@ -305,8 +305,9 @@ public final class OhmHud {
             longBar(g, bx + 11, my - 3, Math.round(barW * 0.85f), 4, stamina, 0, denied && (p.tickCount / 2) % 2 == 0 ? 0xE05050 : JADE);
         }
         if (stamina >= 0 && bodyPays(com.ohm.combat.Arms.of(p.getMainHandItem()))) { // quanto custa uma esquiva: abaixo do risco não há saída
-            int dx = bx + 11 + Math.round(Math.round(barW * 0.85f) * com.ohm.combat.Vigor.DODGE / 100f);
-            g.fill(dx, my - 5, dx + 1, my + 3, stamina * 100 < com.ohm.combat.Vigor.DODGE ? 0xFFF08A78 : 0xFFF5ECD8);
+            float dodge = com.ohm.equip.Suits.dodge(com.ohm.equip.Suits.worn(p)); // com a carga do traje: o mesmo preço que o servidor cobra
+            int dx = bx + 11 + Math.round(Math.round(barW * 0.85f) * dodge / 100f);
+            g.fill(dx, my - 5, dx + 1, my + 3, stamina * 100 < dodge ? 0xFFF08A78 : 0xFFF5ECD8);
         }
         if (com.ohm.client.Airborne.active()) impulse(g, bx + 11, my - 22, time);
         float energy = manaIsReserve() ? com.ohm.client.AethrKeys.reserve() / com.ohm.combat.Powers.RESERVE : ClientState.energy() / 60f;
@@ -602,6 +603,7 @@ public final class OhmHud {
             boolean again = open > 0, held = p == com.ohm.combat.Powers.Power.AETHR && k == 1 && com.ohm.client.AethrKeys.heavy(pt) > 0, poor = (crown ? surge < 100 : have < cost) && !again && !held;
             boolean waits = p == com.ohm.combat.Powers.Power.NHAR && k == 1 && !com.ohm.client.AethrKeys.memory() && !again; // nada guardado para defender
             if (p == com.ohm.combat.Powers.Power.ORUN && k == 15) { waits = com.ohm.client.AethrKeys.matter(0) < 0; int up = Math.round(s * com.ohm.client.AethrKeys.meeting()); g.fill(x - 2, y + s - up, x - 1, y + s, 0xFFF8F0DE); } // sem matéria, nada a encontrar; o fio sobe enquanto junta
+            if (com.ohm.client.Airborne.barred()) { waits = true; again = held = false; } // no ar nenhuma sai: todas apagadas
             boolean can = cool <= 0 && !poor && !waits;
             g.fill(x, y, x + s, y + s, 0xC00C141E);
             com.ohm.client.ui.PowerMark.draw(g, p, sign(p, k), cx, cy + (held ? 2 : 0), again || held ? 0xF8F0DE : can ? tint : 0x6B6880, 1);

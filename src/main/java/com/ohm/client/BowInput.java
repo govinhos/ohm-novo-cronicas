@@ -47,6 +47,7 @@ public final class BowInput {
         boolean shield = guard != null ? guard.isDown() : mc.options.keyUse.isDown();
         if (!held) spent = false;
         if (down && (shield || !free)) { down = false; spent = held; send(2); return; }
+        if (Airborne.barred()) { if (down) { down = false; send(2); } spent = held; return; }
         if (!free || shield || spent) return;
         if (!down && (held || tap)) {
             float v = com.ohm.compat.EpicFightBridge.stamina();

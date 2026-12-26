@@ -145,6 +145,7 @@ public final class QuickSwap {
         Minecraft mc = Minecraft.getInstance();
         boolean support = false;
         while (SUPPORT.consumeClick()) support = true;
+        if (support && Airborne.barred()) { Airborne.refused(); support = false; }
         if (support && opening(0f) > 0 && mc.screen == null && !Cinema.active() && !InputGate.locked() && ClientState.inCampaign())
             net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.ohm.net.Payloads.Action("apoio", 0));
         boolean pressed = false;

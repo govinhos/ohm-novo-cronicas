@@ -315,6 +315,9 @@ public final class Sample {
         if (m != null) st(sp).later.add(new Later(now(sp) + ticks, Arms.of(sp.getMainHandItem()), sp.level().dimension(), m.power, run));
     }
 
+    /** Esquece o que o corpo ia soltar. */
+    static void hush(ServerPlayer sp) { State s = states.get(sp.getUUID()); if (s != null) s.later.clear(); }
+
     /** Uma técnica já começou no corpo e ainda não saiu: a tecla repetida não vale. */
     static boolean waiting(ServerPlayer sp) { State s = states.get(sp.getUUID()); return s != null && !s.later.isEmpty(); }
 

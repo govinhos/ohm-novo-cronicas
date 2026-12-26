@@ -120,6 +120,32 @@ public final class Juggle {
         return false;
     }
 
+    /** Pedidos de habilidade, um por tecla do cliente. O ataque, a esquiva, a troca de arma e a queda não passam por aqui. */
+    private static final java.util.Set<String> POWERS = java.util.Set.of("technique", "magia", "arco", "aethr", "colher", "apoio");
+    private static final java.util.Set<java.util.UUID> barred = new java.util.HashSet<>();
+
+    /** 0.10.17 (doc 036): do lançamento confirmado, ou da entrada aceita do segundo jogador, até os pés tocarem o chão. Um salto comum não conta. */
+    public static boolean bars(ServerPlayer sp) { return in(sp) || awaits(sp) || soft.containsKey(sp) && !sp.onGround() && sp.isAlive(); }
+
+    /** Recusa antes de qualquer custo ou recarga, também no Tudo livre. A guarda que desfaz o arco (2) passa: ela só cancela. */
+    public static boolean refuses(ServerPlayer sp, String action, int arg) {
+        return POWERS.contains(action) && !(action.equals("arco") && arg == 2) && bars(sp);
+    }
+
+    /** Avisa o cliente quando a trava abre ou fecha e, ao fechar, solta o que estava guardado. */
+    private static void bar(net.minecraft.server.MinecraftServer server) {
+        if (all.isEmpty() && soft.isEmpty() && barred.isEmpty()) return;
+        for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
+            boolean now = bars(sp);
+            if (now == barred.contains(sp.getUUID())) continue;
+            if (now) { barred.add(sp.getUUID()); Manifest.hush(sp); if (Bow.active(sp)) Bow.key(sp, 2); } else barred.remove(sp.getUUID());
+            net.minecraft.nbt.CompoundTag t = new net.minecraft.nbt.CompoundTag();
+            t.putBoolean("preso", now);
+            PacketDistributor.sendToPlayer(sp, new Payloads.State("ar_preso", t));
+        }
+        barred.removeIf(id -> server.getPlayerList().getPlayer(id) == null);
+    }
+
     /** O custo deste golpe quando ele não segue a tabela da arma, ou −1. */
     static float price(ServerPlayer sp, String anim) {
         Kit k = anim.contains(Sample.MARK + "lanca") ? kit(sp) : null;
@@ -357,6 +383,7 @@ public final class Juggle {
         if (!struck.isEmpty()) choose(n);
         if (!soft.isEmpty()) soft.entrySet().removeIf(x -> { x.getKey().fallDistance = 0; return n > x.getValue() || x.getKey().onGround(); });
         for (Session s : new ArrayList<>(all)) if (all.contains(s)) step(s, n);
+        bar(event.getServer());
     }
 
     private static void step(Session s, int n) {
@@ -549,6 +576,7 @@ public final class Juggle {
         tired.clear();
         soft.clear();
         falling.clear();
+        barred.clear();
     }
 
     /** Está suspenso por uma sequência (para quem não deve mexer nele agora)? */

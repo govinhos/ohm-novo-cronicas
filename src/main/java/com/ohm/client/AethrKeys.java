@@ -153,13 +153,14 @@ public final class AethrKeys {
             if (!live) continue;
             for (KeyMapping h : mc.options.keyHotbarSlots) if (h.getKey().equals(KEYS[i].getKey())) while (h.consumeClick()) { /* a barra não responde a esta tecla */ }
             if (!tap) continue;
+            if (Airborne.barred()) { Airborne.refused(); continue; } // o toque se perde: nada sai sozinho no pouso
             if (power == Powers.Power.ORUN && slot(place(i, page())) == MEET) { meetAt = i; meeting = 0; continue; } // o Encontro sai ao soltar
             int side = mc.options.keyLeft.isDown() == mc.options.keyRight.isDown() ? 0 : mc.options.keyLeft.isDown() ? 1 : 2;
             SpellAim.now(mc);
             PacketDistributor.sendToServer(new Payloads.Action("aethr", place(i, page()) + 1 | side << 3));
         }
         // Tela, conversa, cena ou janela sem foco com a tecla apertada: ela só volta a valer depois de solta.
-        if (!live || !mc.isWindowActive()) release = true;
+        if (!live || !mc.isWindowActive() || Airborne.barred()) release = true;
         else if (release && !GATHER.isDown()) { release = false; while (GATHER.consumeClick()) { /* toque de antes do corte */ } }
         boolean free = live && com.ohm.client.yard.FreeScreen.on();
         if (free && (power != Powers.Power.ORUN || four()) && !release) { // no Tudo livre a tecla de colher abre as escolhas; em Orun, só o toque

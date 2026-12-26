@@ -26,11 +26,22 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 @EventBusSubscriber(modid = OhmMod.MOD_ID, value = Dist.CLIENT)
 public final class Airborne {
     private static Payloads.Air now;
-    private static int silent, hunt;
+    private static int silent, hunt, toldAt = -100;
+    private static boolean bar;
 
     private Airborne() {}
 
     public static boolean active() { return now != null; }
+    /** Nenhuma habilidade sai agora (0.10.17): o servidor diz quando a sequência começa e quando os pés tocam o chão. */
+    public static boolean barred() { return bar || now != null; }
+    static void bar(boolean on) { bar = on; }
+    /** Uma tecla de habilidade foi apertada no ar: não vai pedido nenhum, só a explicação. */
+    static void refused() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.player.tickCount - toldAt < 40 && mc.player.tickCount >= toldAt) return;
+        toldAt = mc.player.tickCount;
+        mc.gui.setOverlayMessage(net.minecraft.network.chat.Component.translatable("ohm.dica.ar.habilidade"), false);
+    }
     /** 1 indo até o alvo, 2 suspenso, 3 caindo com ele; 0 fora da sequência. */
     public static int phase() { return now == null ? 0 : now.phase(); }
     public static int impulse() { return now == null ? 0 : now.impulse(); }
@@ -93,5 +104,5 @@ public final class Airborne {
     }
 
     @SubscribeEvent
-    public static void left(ClientPlayerNetworkEvent.LoggingOut event) { now = null; hunt = 0; }
+    public static void left(ClientPlayerNetworkEvent.LoggingOut event) { now = null; hunt = 0; bar = false; toldAt = -100; }
 }

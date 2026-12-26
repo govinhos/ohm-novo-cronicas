@@ -64,6 +64,8 @@ public final class Manifest {
         int eventAt = -1000, eventPaid;
         float reserve = Powers.RESERVE;
         int spentAt = -1000, sent = -1;
+        /** A última habilidade cujo gesto ainda não soltou o efeito: qual e quanto custou. */
+        int pendK = -1, pendCost;
         /** Arma e dimensão de quando a habilidade começou: trocar encerra. */
         Arms.Profile arm;
         ResourceKey<Level> dim;
@@ -387,6 +389,8 @@ public final class Manifest {
         s.n[k] = 0;
         boolean both = s.both, meet = s.power == Power.ORUN && k == OrunNova.MEET;
         int body = Sample.body(sp, s.power, meet ? Matter.fruit(s.held[0], both && s.held[1] >= 0 && s.held[0] != s.held[1] ? s.held[1] : -1) : k, side);
+        s.pendK = k;
+        s.pendCost = freed ? 0 : crown ? SURGE : cost;
         if (body >= 0) { // 0.10.11: o corpo faz primeiro, o efeito sai no quadro do gesto
             if (Powers.fresh(s.power, k)) Four.omen(sp, s, k, body);
             Sample.later(sp, body, () -> {
@@ -399,6 +403,18 @@ public final class Manifest {
         }
         begin(sp, s, kit, k, side);
         if (!Arms.scripted(sp) && !Bow.active(sp) && !Spells.active(sp)) EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/poder_" + s.power.id() + "_" + (Four.plain(s.power, s.cast) + 1));
+        sync(sp);
+    }
+
+    /** O jogador entrou na sequência no ar com um gesto por soltar (0.10.17): ele se perde, e o que custou volta. */
+    static void hush(ServerPlayer sp) {
+        State s = of(sp);
+        if (s == null || !Sample.waiting(sp)) return;
+        Sample.hush(sp);
+        if (s.pendK < 0) return;
+        if (Powers.crown(s.power, s.pendK)) s.surge = Math.min(SURGE, s.surge + s.pendCost); else s.reserve = Math.min(Powers.RESERVE, s.reserve + s.pendCost);
+        ready(sp, s.power)[s.pendK] = 0;
+        s.pendK = -1;
         sync(sp);
     }
 

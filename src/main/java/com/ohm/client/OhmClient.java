@@ -117,7 +117,11 @@ public final class OhmClient {
             // Um gesto = uma ação: o pedido sai uma vez, ao soltar ou ao completar a canalização.
             while (TECHNIQUE.consumeClick()) { /* o estado físico da tecla decide abaixo */ }
             boolean free = !Cinema.active() && mc.screen == null && !InputGate.locked();
-            if (SpellAim.key(mc, TECHNIQUE.isDown() && free)) techHeld = -1; // catalisador: descer e subir são pedidos à parte
+            if (Airborne.barred()) { // 0.10.17: a tecla só volta a valer depois de solta
+                if (TECHNIQUE.isDown() && free && techHeld >= 0) Airborne.refused();
+                SpellAim.key(mc, false);
+                techHeld = -1;
+            } else if (SpellAim.key(mc, TECHNIQUE.isDown() && free)) techHeld = -1; // catalisador: descer e subir são pedidos à parte
             else if (TECHNIQUE.isDown() && free) {
                 if (techHeld >= 0 && ++techHeld == CHANNEL_TICKS) {
                     PacketDistributor.sendToServer(new Payloads.Action("technique", 1 | flank(mc)));

@@ -85,6 +85,7 @@ public final class Journey {
     // ------------------------------------------------------------------ ações do cliente
     public static void onAction(ServerPlayer sp, String action, int arg) {
         if (action.equals("mira")) { com.ohm.combat.Spells.aim(sp, arg); return; } // vem a cada mudança da mira: fora do log
+        if (com.ohm.combat.Juggle.refuses(sp, action, arg)) return; // 0.10.17: nenhuma habilidade durante a sequência no ar; nada foi cobrado
         JourneyData d = data(sp);
         OhmMod.LOGGER.info("[OHM] ação {} no estágio {}", action, d.stage());
         if (action.startsWith("choice:")) {
