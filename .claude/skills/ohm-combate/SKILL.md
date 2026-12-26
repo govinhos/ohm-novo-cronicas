@@ -137,3 +137,9 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 - Custo: lançamento e Shunpo em vigor; golpes do ar em Impulso (`Juggle.price` devolve 0 ao `Vigor`); vigor não volta durante a sequência.
 - Empurrão próprio sai um tick depois do dano (`Aerial.Shove`): o recuo do jogo vem depois do evento e o apagaria.
 - Segundo jogador na Arena: `Yard.Session.host`. A luta é do anfitrião; bolsa, vida e volta são de cada um. Pergunte `Yard.lab(sp)` para a bancada e `Arena.creator(sp)` para o que muda a sala.
+
+## Regra 0.10.17: controle e grupo
+- `combat/Control` é o único dono do hitstun no estilo novo. A conta é da vítima: 60 a 110 ticks, conforme a cadeia da arma, ou 8 golpes. Jogador, arma e parceiro não a renovam; só 15 ticks de liberdade.
+- Combo Breaker: aviso perto do limite, passo para um lado livre e 20 ticks sem novo controle, ainda levando dano. Nunca um contra-ataque na hora: o próximo golpe dela tem o aviso inteiro.
+- Criatura nova: `Rank.Bearer.stagger` e `guard`, `solid` se ela se protege, e a parada de `Control.holds` no começo da inteligência, sem mexer na postura quebrada. Boss não é preso; miniboss só com metade da postura.
+- Bando: a vez de atacar vem do estado vivo de cada um (`Rastejante.turn`), sem fila guardada. Quem morre ou é interrompido a libera sozinho. Nunca apague um aviso já mostrado para dar lugar a outro.

@@ -49,3 +49,6 @@ Consulte GPT/03-DIRECAO-ARTISTICA/IDENTIDADE.md e a prancha necessária em GPT/1
 - Categoria tem nome, cor e símbolo (● comum, ◆ elite, ◆◆ elite pesada); nunca só a cor. Postura só em quem está em foco, crescendo do meio, para não parecer vida.
 - Placa que cobriria a mira ou outra placa sobe; sem espaço, some. Em grupo, só as três primeiras têm nome.
 - Impacto conjunto: pressão rente ao chão, lajes na borda, um risco vertical na hora exata. O meio fica livre para os corpos.
+
+## Regra 0.10.17: aviso de combo rompido
+- Fica na placa do inimigo, em dois colchetes âmbar que apertam e se partem, com texto. As formas âmbar no chão continuam só dos golpes.

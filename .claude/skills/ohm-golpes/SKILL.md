@@ -71,3 +71,8 @@ Molde único de Aethr, Orun e Nhar no novo combate: 1 a 4 e a suprema em Página
 2. Uma linha em `Juggle.KITS` (0.10.16): preço em Impulso, distância do alvo, custo do lançamento, tick do contato, giro em volta do alvo e altura de cada golpe. Acrescente o nome do clipe em `Aerial.has` e o preço em `client/Airborne.price`. O contato da tabela é o do clipe; mudou um, confira o outro.
 3. Quantidade de golpes = 10 ÷ preço. Pesada: poucos golpes, giro largo. Rápida: muitos golpes, flancos alternados e um golpe por cima. O `final` leva o corpo para cima do alvo antes de descer. Entrada, câmera, reação e pouso já servem a qualquer arma; o desenho do pouso é um caso em `WeaponScenes.land` e `crush`.
 3. Arma sem os clipes continua com o golpe único `ar`.
+
+## Regra 0.10.17: golpe novo também segura
+- Depois de criar ou mudar clipes, rode `python3 tools/anim/elos.py`: ele refaz `combat/Links` com o tempo entre um contato e o próximo. É dele que saem o hitstun e o orçamento da cadeia; não escreva esses números à mão.
+- O modo como o corpo cede (corte, peso, estocada) sai de `Aerial.manner`, pelo nome da arma. Arma nova de peso ou de ponta entra ali.
+- No ar não há habilidade: `Juggle.refuses` decide no servidor e `Airborne.barred` no cliente. Poder novo passa pelos dois sem custo nem recarga.

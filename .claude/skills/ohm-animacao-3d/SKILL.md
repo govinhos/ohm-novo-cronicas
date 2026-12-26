@@ -58,3 +58,8 @@ Em client/render procure DevoradorModel, RastejanteModel ou art/CarriageModel. L
 - Use Blender 4.5 LTS em segundo plano para animar o jogador. Consulte tools/blender/README.md. Blockbench continua útil para a geometria. Blender é ferramenta de autoria, sem dependência no JAR.
 - No lançamento da Marreta Colossal, parta do clipe-base do gerador, nunca da saída já retocada. Preserve a empunhadura, o movimento da raiz, os apoios, as janelas do Epic Fight e a autoridade do servidor. Mantenha a etapa de pós-processamento reproduzível.
 - Crie uma variante fora de src. Se o gerador, o esqueleto ou a fase mudou, reconcilie antes de integrar. Não rode testes automáticos, render, capturas, cliente ou servidor. Diferencie geração de arquivo de validação em partida.
+
+## Lição 0.10.17: passada do Blender e juntas de quem apanha
+- `tools/blender/passada.sh` faz tudo com um comando: lê o clipe-base, aplica curva de tempo, torção e atraso em cadeia, e grava a variante com o SHA-256 da base. `aereo.py` aplica as variantes no fim; base mudada é recusada, e aí se roda a passada de novo. Arma nova: uma linha em `PASSADAS`.
+- `client/render/Joints` guarda molas por criatura. O modelo só lê os números no fim de `setupAnim`, depois de `resetPose`: nada se acumula. Espécie nova: um método `cede` no modelo e o nome em `Joints.jointed`.
+- Pata no chão: baixe o tronco e dobre perna e canela em sentidos contrários. No ar, a mesma perna só balança.

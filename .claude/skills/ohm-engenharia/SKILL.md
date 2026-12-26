@@ -49,3 +49,8 @@ Comece pelo sintoma e localize a menor cadeia de chamadas que o explica. Siga de
 - Jogador suspenso: modificador transitório de gravidade com id próprio por sistema. Toda saída (morte, queda da conexão, J desligado, alvo sumido, servidor parado) passa pelo mesmo `out`.
 - Convidado numa sala: a cópia guarda também a dimensão. Desconectando de outra dimensão, a cópia fica no arquivo e volta na próxima entrada.
 - Medida de sala mudou? Troque `Arena.READY`: a sala antiga se refaz.
+
+## Lição 0.10.17
+- `yield` não serve de nome de método chamado sem prefixo: o Java 21 recusa.
+- Conjunto de jogadores que sobrevive à morte usa UUID; o `ServerPlayer` muda ao renascer, e a chave antiga deixa o cliente preso.
+- Recusar um comando inclui o gesto que já esperava: `Manifest.hush` o desfaz e devolve o custo, senão ele sai no pouso.
