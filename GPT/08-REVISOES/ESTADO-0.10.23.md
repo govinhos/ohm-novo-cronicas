@@ -44,7 +44,7 @@ Campanha, dano, custo, recarga e áreas das habilidades, armas e seus gestos, co
 ## Pendências
 - Seis armas sem gestos no Blender, sem combo aéreo e sem desfecho.
 - Foice forte demais ou não: falta o criador dizer.
-- Quebra de combo do jogador: só proposta. Quebra-Rodas ainda responde como metal.
+- Quebra de combo do jogador: só proposta.
 - Dois jogadores ao mesmo tempo não foram testados.
 
 ## Observar na partida

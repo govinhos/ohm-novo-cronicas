@@ -35,7 +35,6 @@ Campanha, Foice, Marreta, gestos da Espada Grande, poderes, sons do Grimório, d
 - As seis armas ainda sem gestos no Blender, sem combo aéreo e sem desfecho.
 - Foice forte demais ou não: falta o criador dizer.
 - Quebra de combo do jogador: só proposta. Habilidades no combo aéreo: fechadas.
-- Quebra-Rodas ainda responde como metal; devia ser pedra (`creature/Matter`).
 - Dois jogadores ao mesmo tempo não foram testados.
 
 ## Observar na partida
