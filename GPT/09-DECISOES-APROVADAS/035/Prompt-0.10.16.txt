@@ -1,0 +1,17 @@
+Claude, implemente a 0.10.16 a partir da sua branch da 0.10.15. Preserve o trabalho local. Leia CLAUDE.md e a orientação 035 na main, em GPT/09-DECISOES-APROVADAS/035/README.md. Use como referência os trechos 1,42–5,85 s e 6,95–8,55 s de GPT/09-DECISOES-APROVADAS/034/referencia.mp4.
+
+Trabalhe na Arena com J ligado, começando pela Marreta Colossal e pela Foice Colossal. Preserve campanha, saves, Tudo livre, modo anterior, correção do crash e a regra de nenhuma versão menor nos pares Grande ou Colossal.
+
+1. Faça Garça, Javali do Sulco, Rastejante de Sílex e Dorso de Cobre subirem sem quebra de postura. Use a função do inimigo no encontro, independentemente da resistência ao empurrão. Só bosses ficam imunes entre inimigos válidos. Proteja aliados e NPCs.
+
+2. Lance o alvo de 6 a 9 blocos quando houver espaço. Um novo ataque após o acerto confirmado ativa o Shunpo universal. Quero desaparecimento, poeira, silhuetas residuais e reaparição ao lado do inimigo em 0,25–0,35 s, com a arma preparada. Valide trajetória e destino no servidor. Substitua o salto atual.
+
+3. Mantenha jogador e alvo suspensos enquanto os golpes conectam. Permita saída lateral e finalização antecipada. No último golpe, arremesse o alvo contra o chão e faça o jogador descer junto. Sincronize impacto, reação, Photon, SFX e câmera com o contato real. Preserve a trava de alvo e o modo de conforto.
+
+4. Implemente Impulso temporário por alvo. Na rota básica completa, a Marreta custa 45 de vigor e permite 2 ataques aéreos. A Foice custa 37 e permite 5. A finalização está incluída. Evite cobrança dupla pelo Epic Fight. Trocar com C no ar conserva o saldo sem restaurar vigor. Mostre o Impulso perto da barra só durante o combo.
+
+5. Implemente cooperação real no servidor. Até dois jogadores no ar por alvo, vigor individual, Impulso compartilhado, aliados à distância e uma única finalização. Limite de 4 s solo e 5 s em dupla. A entrada do aliado não reinicia o combo. Garanta saída segura em interrupções e desconexões.
+
+Use por etapa as skills ohm-golpes, ohm-animacao-3d, ohm-combate, ohm-engenharia, ohm-arte, ohm-mods e ohm-otimizacao. Economize tokens com buscas pontuais, trechos relevantes e diffs curtos. Sem subagentes, históricos completos ou leitura do MP4 como texto.
+
+Não rode testes automáticos, --medir, validadores, Minecraft, servidor, editores, simulações, renders, capturas ou benchmarks. No máximo uma compilação incremental final sem testes. Publique commits por bloco na sua branch. Se compilar, instale com backup da 0.10.15. Resuma comandos, custos, skills usadas e pendências, distinguindo implementação de validação em partida. Eu avaliarei em jogo.
