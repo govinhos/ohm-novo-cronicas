@@ -19,3 +19,6 @@ Orientação 036 (`1180eb0`). Ramo `claude/project-thread-nyyztc`. Tudo revisado
 
 ## Observar na próxima partida
 Vigor voltando ao andar; preço da esquiva; comando apertado no ar que não pode sair no pouso; cadeia inteira da Marreta sem contra-ataque no meio; momento da quebra; pés durante a compressão; peças que atravessem o corpo da Garça ou do Dorso.
+
+## Entrega
+Compilou na primeira (código `4e6065b`). SHA-256 `ef92348f337a67e52f4bd2977861889cb003a97b2185be27f00c36ce97ebde3a`.
