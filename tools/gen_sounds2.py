@@ -1068,6 +1068,13 @@ NOVAS = {
 NEW.update(NOVAS)
 
 
+# 0.10.17 (orientação 036): a criatura rompe o combo. Matéria que trava e um sopro curto para fora: nem o aparo de quem joga, nem a postura que quebra
+NOVAS = {
+    "ar7_rompe": lambda: junta((volta(graos(0.10, 12, 300, 2200, 0.08, 701)) * 0.7, 0), (crack(0.05, 380, 3600) * 0.8, 0.08), (toque(0.24, 132, ((372, 0.30, 0.06), (558, 0.16, 0.05)), (0.4, 500, 2800)), 0.082), (sopro(240, 1900, 0.22, 0.02, 0.18) * 0.8, 0.09)),
+}
+NEW.update(NOVAS)
+
+
 if __name__ == "__main__":
     path = G.OUT.parent / "sounds.json"
     js = json.loads(path.read_text(encoding="utf-8"))

@@ -36,6 +36,12 @@ public enum Rank {
         Rank rank();
         /** O combate aéreo tirou esta criatura do chão, ou a devolveu: o golpe em curso se perde e o relógio dela para enquanto isso. */
         default void aloft(boolean up) {}
+        /** 0.10.17: um golpe sólido a segura (o que ela preparava se perde) ou a solta para agir. Postura quebrada fica como está. */
+        default void stagger(boolean on) {}
+        /** Nenhum golpe novo começa antes de {@code ticks}. */
+        default void guard(int ticks) {}
+        /** O golpe a pega em cheio agora? Enrolada ou protegida, ela não sente. */
+        default boolean solid() { return true; }
     }
 
     /** O papel de qualquer entidade. Mob de outro lugar é comum; os chefes do próprio Minecraft continuam chefes. */

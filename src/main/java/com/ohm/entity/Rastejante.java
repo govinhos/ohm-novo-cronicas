@@ -325,7 +325,7 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
     @Override public double[] back() { return new double[] {1.15, 1.0}; }
     public boolean exposed() { int s = state(); return s == STUNNED || s == BROKEN; }
     public boolean prologue() { return entityData.get(PROLOGUE); }
-    private float dmg(int attack) { return species().damage(attack); }
+    private float dmg(int attack) { return species().damage(attack) * (crowd ? BAND_DAMAGE : 1); }
     public int prepOf(int attack) { return species().beat(attack, 0).prep(); }
     public int activeOf(int attack) { return species().beat(attack, 0).active(); }
     public int recoverOf(int attack) { return species().beat(attack, 0).recover() + (missed ? MISS_PAUSE : 0); }
@@ -354,6 +354,16 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
         if (state() != BROKEN) enter(RECOVER, NONE);
         clock(up);
     }
+
+    /** 0.10.17: presa por um golpe sólido, ou solta para agir. */
+    @Override
+    public void stagger(boolean on) {
+        if (exposed()) return;
+        getNavigation().stop();
+        if (on) enter(RECOVER, NONE);
+        else if (state() == RECOVER && attack() == NONE) enter(STALK, NONE);
+    }
+    @Override public void guard(int ticks) { holdAttacks(ticks); }
 
     public void setHome(BlockPos pos) { this.home = pos; }
 
@@ -405,6 +415,7 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
             return;
         }
         if (clockHeld) clock(false); // a lição soltou sem resposta: o relógio volta a andar de onde parou
+        if (com.ohm.combat.Control.holds(this)) { getNavigation().stop(); return; } // 0.10.17: entre um golpe e outro da mesma cadeia
         stateTime++;
         sinceHit++;
         for (int i = 0; i < cooldown.length; i++) if (cooldown[i] > 0) cooldown[i]--;
@@ -489,6 +500,55 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
         }
     }
 
+    // ------------------------------------------------------------------ bando (0.10.17)
+    private static final int BAND = 3, PREPARING = 2, STAGGER = 8;
+    private static final double BAND_RANGE = 12;
+    /** Parte do dano que sobra quando três ou mais disputam a mesma pessoa. Não cresce com o tamanho do bando. */
+    private static final float BAND_DAMAGE = 0.85f;
+    /** Decidido no começo de cada golpe, para o aviso e o contato falarem do mesmo ataque. */
+    private boolean crowd;
+
+    /** Só o encontro livre: o duelo do prólogo, a lição, a curva e a Arena montada pelo criador ficam como estão. */
+    private boolean roams() { return !young && !blocker && !trial && !passive && !prologue(); }
+
+    /** Os que disputam a mesma pessoa perto dela, este inclusive. */
+    private java.util.List<Rastejante> band() {
+        if (prey == null || !roams()) return java.util.List.of();
+        return level().getEntitiesOfClass(Rastejante.class, prey.getBoundingBox().inflate(BAND_RANGE), r -> r.isAlive() && r.prey == prey && r.roams() && r.distanceTo(prey) <= BAND_RANGE);
+    }
+
+    /** A vez de atacar vem do que cada um está fazendo agora: quem morre, é interrompido ou perde o alvo a libera sozinho. */
+    private boolean turn(int attack) {
+        java.util.List<Rastejante> band = band();
+        crowd = band.size() >= BAND;
+        if (!crowd) return true;
+        boolean special = blue(attack) || attack == CHARGE;
+        int busy = 0, mine = prepOf(attack);
+        for (Rastejante r : band) {
+            if (r == this || r.state() != PREP && r.state() != ACTIVE) continue;
+            if (++busy >= PREPARING) return false;
+            if (r.state() != PREP) continue;
+            int sign = r.entityData.get(SIGN);
+            if (special && (sign == 1 || sign == 2) || Math.abs(mine - (r.prepOf(r.attack()) - r.stateTime)) < STAGGER) return false;
+        }
+        return true;
+    }
+
+    /** Fora da vez: ronda a uma distância de ameaça, cada um no seu lado, sem fechar o cerco nem subir uns nos outros. */
+    private void circle() {
+        getLookControl().setLookAt(prey, 30, 30);
+        if (tickCount % 8 != getId() % 8) return;
+        Vec3 from = position().subtract(prey.position()).multiply(1, 0, 1);
+        from = from.lengthSqr() < 0.01 ? new Vec3(1, 0, 0) : from.normalize();
+        Vec3 look = prey.getLookAngle().multiply(1, 0, 1).normalize();
+        double way = (getId() & 1) == 0 ? 0.6 : -0.6;
+        if (from.dot(look) < -0.45) way = from.cross(look).y > 0 ? 0.7 : -0.7; // as costas da pessoa ficam livres: ele volta para a frente
+        Vec3 to = prey.position().add(from.yRot((float) way).scale(5 + getId() % 3 * 0.7));
+        for (Rastejante r : band()) if (r != this && r.distanceToSqr(this) < 4) to = to.add(position().subtract(r.position()).multiply(1, 0, 1).normalize().scale(1.4));
+        getNavigation().moveTo(to.x, to.y, to.z, 1.05);
+        if (random.nextInt(6) == 0) playSound(OhmSounds.CRAWLER_CLICK.get(), 0.9f, 0.75f + random.nextFloat() * 0.3f);
+    }
+
     private void stalk() {
         if (prey == null) {
             if (tickCount % 10 == 0) prey = findPrey();
@@ -513,9 +573,9 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
         }
         if (style == 4) { // só a fratura (Arena do Criador)
             if (d < 3.4 && cooldown[FRACTURE] == 0) { start(FRACTURE); return; }
-        } else if (d < 2.6 && cooldown[BITE] == 0 && !((young || trial) && style == 2)) { start(BITE); return; }
-        if (style != 1 && d < 3.4 && cooldown[FRACTURE] == 0 && random.nextFloat() < 0.35f && style == 0) { start(FRACTURE); return; }
-        if ((style == 0 || style == 2) && d > 3.6 && d < 9.5 && sight && cooldown[CHARGE] == 0) { start(CHARGE); return; }
+        } else if (d < 2.6 && cooldown[BITE] == 0 && !((young || trial) && style == 2)) { if (turn(BITE)) start(BITE); else circle(); return; }
+        if (style != 1 && d < 3.4 && cooldown[FRACTURE] == 0 && random.nextFloat() < 0.35f && style == 0 && turn(FRACTURE)) { start(FRACTURE); return; }
+        if ((style == 0 || style == 2) && d > 3.6 && d < 9.5 && sight && cooldown[CHARGE] == 0) { if (turn(CHARGE)) start(CHARGE); else circle(); return; }
         if (tickCount % 5 == 0) getNavigation().moveTo(prey, d > 8 ? 1.25 : 1.0);
         if (tickCount % 40 == 0 && random.nextBoolean()) playSound(OhmSounds.CRAWLER_CLICK.get(), 0.8f, 0.9f + random.nextFloat() * 0.3f);
     }

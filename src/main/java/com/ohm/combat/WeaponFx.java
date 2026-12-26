@@ -63,7 +63,7 @@ public final class WeaponFx {
             REPLY = 37,  // 0.10.8: a resposta do corpo atingido: lugar xyz, frente xyz, 1 cedeu só na postura, 2 postura quebrada, 3 imune
             ART = 38,    // 0.10.14: técnica no estilo novo: quem, lugar xyz, frente xyz, fase (0 preparo, 1 contato, 2 resposta), ticks, alcance, Energia
             LAND = 39,   // 0.10.15: fim da queda com a arma: chão xyz, frente xyz, força (0 a 1)
-            REACT = 40,  // o corpo atingido cede: quem, direção do golpe xyz, força, 0 leve, 1 couraçado, 2 chefe
+            REACT = 40,  // o corpo atingido cede: quem, direção do golpe xyz, força, 0 leve, 1 couraçado, 2 chefe, maneira (Aerial.manner)
             SHUNPO = 41, // 0.10.16: deslocamento até o alvo no ar: quem, poder, origem xyz, destino xyz, alvo
             LAST = SHUNPO;
 

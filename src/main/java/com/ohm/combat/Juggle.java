@@ -170,7 +170,7 @@ public final class Juggle {
     }
 
     private static boolean free(LivingEntity e, int n) {
-        if (!e.isAlive() || !Rank.of(e).rises() || e.isPassenger() || e.isVehicle() || n < tired.getOrDefault(e, 0)) return false;
+        if (!e.isAlive() || !Rank.of(e).rises() || e.isPassenger() || e.isVehicle() || n < tired.getOrDefault(e, 0) || Control.resists(e)) return false;
         for (Session s : all) if (s.e == e) return false;
         return true;
     }

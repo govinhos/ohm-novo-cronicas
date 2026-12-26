@@ -242,6 +242,8 @@ public final class Aerial {
         int n = now(sp);
         double firm = Math.min(1, e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
         int kind = com.ohm.creature.Rank.of(e).mass();
+        String arm = Sample.style(sp).clip();
+        Control.hit(sp, e, arm, step); // antes do lançamento: quem rompeu não sobe
         boolean held = Juggle.in(sp) && Juggle.hit(sp, e, step);
         Vec3 d = heading(sp), r = Spells.right(d), blow;
         float hard = 0.6f;
@@ -273,7 +275,13 @@ public final class Aerial {
         }
         if (s.equals("4") || s.equals("5") || s.equals("arremate") || s.equals("carregado")) hard = 1;
         blow = blow.normalize();
-        WeaponFx.send(sp.serverLevel(), e.position(), WeaponFx.REACT, Arms.of(sp.getMainHandItem()), 0, e.getId(), blow, hard, kind);
+        WeaponFx.send(sp.serverLevel(), e.position(), WeaponFx.REACT, Arms.of(sp.getMainHandItem()), 0, e.getId(), blow, hard, kind, manner(arm, step));
+    }
+
+    /** Como o corpo cede: 0 corte, 1 peso, 2 estocada; +4 no golpe que lança, +8 na queda. Quem desenha é {@code client/render/Joints}. */
+    private static int manner(String arm, String step) {
+        int m = arm.startsWith("decima") || arm.startsWith("costela") || arm.startsWith("punhos") ? 1 : arm.startsWith("lanca") || step.equals("aparo") ? 2 : 0;
+        return m + (step.startsWith("lanca") ? 4 : step.equals("final") || step.startsWith("mergulho") || step.startsWith("pouso") ? 8 : 0);
     }
 
     /** Quem pode subir sobe, sem precisar da postura quebrada; o golpe em preparo dele se perde. Chefe fica no chão e sente na postura. */

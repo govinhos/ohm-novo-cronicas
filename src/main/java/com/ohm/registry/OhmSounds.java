@@ -120,7 +120,7 @@ public final class OhmSounds {
                 "g4_lamina", "g4_haste", "g4_peso", "g4_cobre", "g4_farol", "g4_punho",
                 // 0.10.15: contato por matéria, combate aéreo e as fases de Aethr
                 "toque5_lamina", "toque5_haste", "toque5_peso", "toque5_foice", "toque5_punho", "ar5_lanca", "ar5_salto", "ar5_giro", "ar5_mergulho", "ar5_pouso_peso", "ar5_pouso_foice", "ar6_sobe", "ar6_parte", "ar6_chega", "ar6_fenda", "ar6_vento", "ar6_sombra", "ar6_impacto_peso", "ar6_impacto_foice",
-                "aethr5_concentra", "aethr5_traco", "aethr5_ceu", "aethr5_firmamento"}) EXTRA.put(m, reg(m));
+                "aethr5_concentra", "aethr5_traco", "aethr5_ceu", "aethr5_firmamento", "ar7_rompe"}) EXTRA.put(m, reg(m));
         // O gesto de cada técnica, de 4 até a última. O Encontro (orun_16) não tem voz: fala com a do que sai dele. Nomes soltos: consultar Powers aqui carregaria as armas cedo demais.
         Object[][] own = {{"aethr", 4, 23}, {"orun", 4, 27}, {"nhar", 4, 24}, {"avesso", 16, 25}};
         for (Object[] o : own) for (int k = (int) o[1]; k <= (int) o[2]; k++) { String m = "poder_" + o[0] + "_" + k; if (!m.equals("poder_orun_16")) EXTRA.put(m, reg(m)); }

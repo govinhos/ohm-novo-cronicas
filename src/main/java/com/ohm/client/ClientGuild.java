@@ -96,6 +96,7 @@ public final class ClientGuild {
             case "feitico" -> com.ohm.client.render.SpellMarks.receive(tag);
             case "arma" -> com.ohm.client.render.WeaponMarks.receive(tag);
             case "poder" -> AethrKeys.receive(tag);
+            case "controle" -> com.ohm.client.hud.Plates.control(tag.getInt("id"), tag.getInt("tipo"));
             case "ar_preso" -> Airborne.bar(tag.getBoolean("preso"));
             case "caminho_abrir" -> pathPending = true;
             case "relatorio" -> mc.setScreen(new ReportScreen(tag));

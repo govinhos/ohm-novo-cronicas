@@ -3780,7 +3780,7 @@
  "ohm.diag.cena.37": "Resposta do corpo",
  "ohm.tecla.amostra": "Arena: trocar entre a versão atual e a amostra",
  "ohm.amostra.entrada": "Novo combate ligado. Todas as armas de corpo a corpo têm golpes novos. Aethr, Orun e Nhar usam uma habilidade por tecla, de 1 a 4, e a suprema na tecla 1 da página seguinte. {amostra} volta à versão atual.",
- "ohm.amostra.ligada": "Novo combate. Com a Marreta ou a Foice Colossal, segure o ataque, solte segurando Frente para lançar o inimigo e ataque para surgir diante dele. No ar, cada ataque gasta Impulso; segure para finalizar antes e use a esquiva para trocar de lado. Habilidades nas teclas 1 a 4 e suprema na tecla 1 da página seguinte.",
+ "ohm.amostra.ligada": "Novo combate. Com a Marreta ou a Foice Colossal, segure o ataque, solte segurando Frente para lançar o inimigo e ataque para surgir diante dele. No ar, cada ataque gasta Impulso; segure para finalizar antes e use a esquiva para trocar de lado. Habilidades nas teclas 1 a 4 e suprema na tecla 1 da página seguinte, só no chão. Colchetes âmbar na placa do inimigo: ele está prestes a romper o combo.",
  "ohm.amostra.desligada": "Versão atual do combate.",
  "ohm.amostra.botao.sim": "Combate: novo estilo",
  "ohm.amostra.botao.nao": "Combate: versão atual",
@@ -3962,5 +3962,8 @@
  "ohm.arena.convite.enviado": "Convite enviado. Ele vale enquanto você estiver na sala.",
  "ohm.arena.convite.entrou": "Você entrou na sala. Ao sair, tudo volta como estava.",
  "ohm.arena.convite.ocupado": "Esse jogador não pode entrar agora.",
- "ohm.arena.convite.vencido": "Não há convite aberto para você."
+ "ohm.arena.convite.vencido": "Não há convite aberto para você.",
+ "ohm.dica.ar.habilidade": "As habilidades voltam quando você pousar.",
+ "ohm.hud.combo_rompido": "Rompeu o combo",
+ "ohm.som.ar7_rompe": "Inimigo se firma e rompe o combo"
 }

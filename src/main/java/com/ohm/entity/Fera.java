@@ -141,6 +141,16 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
         clock(up);
     }
 
+    /** 0.10.17: presa por um golpe sólido, ou solta para agir. */
+    @Override
+    public void stagger(boolean on) {
+        if (exposed()) return;
+        getNavigation().stop();
+        if (on) enter(RECOVER, NONE);
+        else if (state() == RECOVER && attack() == NONE) enter(STALK, NONE);
+    }
+    @Override public void guard(int ticks) { for (int i = 0; i < cooldown.length; i++) cooldown[i] = Math.max(cooldown[i], ticks); }
+
     /** Pula para outro ponto do estado atual, nos dois lados. */
     protected void skipTo(int ticks) {
         stateTime = ticks;
@@ -161,6 +171,7 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
             return;
         }
         if (clockHeld) clock(false);
+        if (com.ohm.combat.Control.holds(this)) { getNavigation().stop(); return; } // 0.10.17: entre um golpe e outro da mesma cadeia
         stateTime++;
         sinceHit++;
         for (int i = 0; i < cooldown.length; i++) if (cooldown[i] > 0) cooldown[i]--;

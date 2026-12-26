@@ -49,6 +49,7 @@ public class Dorso extends Colosso {
     @Override public double[] jaw() { return new double[] {1.0 * S, 1.9 * S, 0.5}; }
     @Override public double[] back() { return new double[] {1.6 * S, 1.2 * S}; }
 
+    @Override public boolean solid() { return !curled(); }
     private boolean curled() { return attack() >= ROLL && (state() == ACTIVE || state() == PREP && (attack() == BOUNCE || stateTime > 16)); }
 
     @Override

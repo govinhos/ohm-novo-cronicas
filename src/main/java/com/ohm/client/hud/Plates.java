@@ -55,7 +55,7 @@ public final class Plates {
     private static final class State {
         final LivingEntity e;
         final Rank rank;
-        int active = -1000;
+        int active = -1000, signAt = -1000, sign;
         float hp, ghost, shown, was;
         boolean sight = true;
         State(LivingEntity e, Rank rank) { this.e = e; this.rank = rank; hp = ghost = part(e); }
@@ -70,6 +70,31 @@ public final class Plates {
     private Plates() {}
 
     private static float part(LivingEntity e) { return e.getMaxHealth() <= 0 ? 0 : Mth.clamp(e.getHealth() / e.getMaxHealth(), 0, 1); }
+
+    /** Orçamento de controle (0.10.17): 1 perto do limite, 2 rompeu o combo. O desenho é da interface, sem as formas dos sinais de golpe. */
+    public static void control(int id, int kind) {
+        State s = all.get(id);
+        if (s == null) return;
+        s.sign = kind;
+        s.signAt = s.active = time;
+    }
+
+    /** Dois colchetes âmbar que apertam a placa; quando ela rompe, eles se partem e voam para fora. */
+    private static void bond(GuiGraphics g, Font font, State s, int l, int bar, int bw, float a, float t, float age) {
+        float life = s.sign == 2 ? 26 : 16;
+        if (age < 0 || age > life) return;
+        float k = age / life, burst = s.sign == 2 ? 1 - (1 - k) * (1 - k) : 0, shine = a * (s.sign == 2 ? 1 - k * k : 0.65f + 0.35f * Mth.sin(t * 1.1f));
+        int c = fade(0xF2A93B, shine), out = 8 + Math.round(burst * 14), rise = Math.round(burst * 4);
+        for (int d = -1; d <= 1; d += 2) {
+            int x = d < 0 ? l - out : l + bw + out;
+            for (int q = -1; q <= 1; q += 2) { // cada colchete são duas metades: juntas no aviso, separadas na quebra
+                int y = bar + 1 + q * (2 + rise);
+                g.fill(x, Math.min(y, y + q * 5), x + 1, Math.max(y, y + q * 5) + 1, c);
+                g.fill(Math.min(x, x - d * 3), y + q * 5, Math.max(x, x - d * 3) + 1, y + q * 5 + 1, c);
+            }
+        }
+        if (s.sign == 2) small(g, font, Component.translatable("ohm.hud.combo_rompido"), 0, bar + 11, fade(0xF2A93B, shine), 0.66f);
+    }
 
     // ------------------------------------------------------------------ uma vez por tick
     @SubscribeEvent
@@ -208,6 +233,7 @@ public final class Plates {
             g.fill(x1 - 3, y0, x1 + 1, y0 + 1, k); g.fill(x1, y0, x1 + 1, y0 + 3, k); g.fill(x1 - 3, y1, x1 + 1, y1 + 1, k); g.fill(x1, y1 - 2, x1 + 1, y1, k);
             if (s.e instanceof Poised q && q.maxPosture() > 0) posture(g, l, bar + 4, bw, q, a, t);
         }
+        bond(g, font, s, l, bar, bw, a, t, time - s.signAt + (t - (int) t));
         if (open && !brief) small(g, font, Component.translatable(((Poised) s.e).broken() ? "ohm.hud.postura_quebrada" : "ohm.hud.exposto"), 0, full ? 4 : 2, fade(0xE9A6BE, a * (0.8f + 0.2f * Mth.sin(t * 0.6f))), 0.62f);
         g.pose().popPose();
     }

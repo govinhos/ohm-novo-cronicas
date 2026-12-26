@@ -3128,5 +3128,13 @@
    }
   ],
   "subtitle": "ohm.som.ar6_impacto_foice"
+ },
+ "ar7_rompe": {
+  "sounds": [
+   {
+    "name": "ohm:ar7_rompe"
+   }
+  ],
+  "subtitle": "ohm.som.ar7_rompe"
  }
 }
