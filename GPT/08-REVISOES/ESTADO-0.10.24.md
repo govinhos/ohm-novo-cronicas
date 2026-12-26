@@ -60,6 +60,4 @@ ohm-combate, ohm-golpes, ohm-animacao-3d, ohm-otimizacao; ohm-engenharia, ohm-ar
 - 2 ou 3 de Impulso por golpe: a sequência dura o que devia?
 
 ## Entrega
-Uma compilação, sem testes, passou na primeira. SHA-256 `c6c1f5f17af8da91d6f03d3548153936f591563e5c640c491f164c30146b00aa`. Instalação: ver a última linha.
-
-Instalação pendente.
+Uma compilação, sem testes, passou na primeira. SHA-256 `c6c1f5f17af8da91d6f03d3548153936f591563e5c640c491f164c30146b00aa`. Instalada em `OHM-Claude-Campanha/mods` em 26/12/2026, SHA conferido. A 0.10.23 ficou em `versoes` como `ohm-0.10.23-claude.instalada.jar`. Falta a avaliação em jogo, que cabe ao criador.
