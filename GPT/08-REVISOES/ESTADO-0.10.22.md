@@ -47,3 +47,5 @@ Campanha, Foice, Marreta, gestos da Espada Grande, poderes, sons do Grimório, d
 
 ## Entrega
 Uma compilação, sem testes. Antes dela, duas chamadas erradas pararam sem compilar nada: o Gradle, que não funciona fora de linha, e o script sem permissão. O comando certo é `bash tools/build-offline.sh <bibliotecas> <pasta do Photon>`. SHA-256 `bc146958206f6902621f57ab9308bcf4ac45b9ae0f260b011624f407b131901c`.
+
+Instalada em 26/12/2026, SHA conferido. A 0.10.21 ficou em `versoes` como `ohm-0.10.21-claude.instalada.jar`.
