@@ -47,6 +47,7 @@ BASE = dict(
     px=0, py=0, z=0.70, yaw=0, lean=4, tilt=0,          # quadril: posição, giro, inclinação à frente e para a direita
     cyaw=0, clean=4, ctilt=0,                            # peito além do quadril
     spin=0,                                              # gira o corpo inteiro (mãos e pés juntos): voltas completas
+    flip=0, roll=0,                                      # 0.10.15, só no ar: cambalhota à frente e tombo para a direita, em volta do quadril
     rfx=0.17, rfy=-0.18, rfz=0, rft=25,                  # pé direito: lugar, altura e ponta para fora
     lfx=-0.17, lfy=0.20, lfz=0, lft=-10,
     az=35, el=-30, r=0.52, baz=5, bel=35, cut=0,         # mão direita (em volta do peito) e lâmina
@@ -148,7 +149,7 @@ class Clip:
         """O mesmo golpe para o outro lado. Só para armas em par: as mãos trocam de papel."""
         def flip(v):
             o = dict(v)
-            for k in ("px", "yaw", "tilt", "cyaw", "ctilt", "spin"): o[k] = -v[k]
+            for k in ("px", "yaw", "tilt", "cyaw", "ctilt", "spin", "roll"): o[k] = -v[k]
             for a, b, sign in (("az", "laz", -1), ("el", "lel", 1), ("r", "lr", 1), ("baz", "lbaz", -1), ("bel", "lbel", 1), ("relbow", "lelbow", 1),
                                ("rfx", "lfx", -1), ("rfy", "lfy", 1), ("rfz", "lfz", 1), ("rft", "lft", -1)):
                 o[a], o[b] = sign * v[b], sign * v[a]
@@ -175,7 +176,7 @@ class Clip:
         """Volta à guarda de partida no lugar em que o golpe acabou, recolhendo os pés."""
         last = self.end
         x, y = self.keys[-1][1]["px"], self.keys[-1][1]["py"]
-        turns = round(self.keys[-1][1]["spin"] / 360) * 360
+        turns, over, side = (round(self.keys[-1][1][k] / 360) * 360 for k in ("spin", "flip", "roll"))
         for foot in ("rf", "lf"):
             v = self._foot(foot)[-1]
             gx, gy = self.start[foot + "x"] + x, self.start[foot + "y"] + y
@@ -183,7 +184,7 @@ class Clip:
                 a = max(v[0], last)
                 b = (a + t) / 2
                 self.step(foot, *((a, b) if foot == "rf" else (b, t)), gx, gy, self.start[foot + "t"], 0.06)
-        return self.key(t, **dict(self.start, px=x, py=y, spin=turns, **kw))
+        return self.key(t, **dict(self.start, px=x, py=y, spin=turns, flip=over, roll=side, **kw))
 
     def key(self, t, **kw):
         prev = self.keys[-1][1] if self.keys else self.start
@@ -220,7 +221,8 @@ class Clip:
         return g, slip
 
     def _pose(self, p):
-        S = rz(-p["spin"])
+        F = rx(-p["flip"]) @ ry(p["roll"])
+        S, air = rz(-p["spin"]) @ F, bool(p["flip"] or p["roll"])
         root = np.array([p["px"], p["py"], p["z"]])
         hip = S @ tilt(p["yaw"], p["lean"], p["tilt"])
         half = tilt(p["cyaw"] / 2, p["clean"] / 2, p["ctilt"] / 2)
@@ -238,6 +240,7 @@ class Clip:
         child("Chest", chest @ R0)
         # cabeça: olha para a frente do golpe até onde o pescoço deixa
         fwd = chest @ np.array([0, 1, 0])
+        if air: fwd = rz(-p["spin"]) @ S.T @ fwd  # de ponta-cabeça, o pescoço segue o corpo e não o horizonte
         body = math.degrees(math.atan2(fwd[0], fwd[1]))
         turn = max(-65, min(65, (-body + 180) % 360 - 180)) * p["look"]
         level = -math.degrees(math.asin(max(-1, min(1, fwd[2]))))
@@ -274,7 +277,11 @@ class Clip:
                 o = np.array([p["px"], p["py"], 0])
                 foot = o + S @ (np.array([p[k + "x"], p[k + "y"], 0]) - o)
             foot = foot + [0, 0, p[k + "z"]]
-            y, out, bend, slip["pe" + s] = bone2(at, foot, PERNA, PERNA, S @ way(p[k + "t"], 0) + [0, 0, 0.1])
+            pole = S @ way(p[k + "t"], 0) + [0, 0, 0.1]
+            if air:  # na cambalhota os pés dão a volta com o quadril
+                foot = root + S @ (np.array([p[k + "x"], p[k + "y"], p[k + "z"]]) - root)
+                pole = S @ (way(p[k + "t"], 0) + [0, 0, 0.1])
+            y, out, bend, slip["pe" + s] = bone2(at, foot, PERNA, PERNA, pole)
             leg = np.column_stack([np.cross(y, out), y, out])
             g["Thigh_" + s][:3, :3] = leg
             child("Leg_" + s, leg @ rx(-bend))
@@ -314,7 +321,7 @@ class Clip:
                             g, _ = self.solve(self.at(t + dt))
                             tip.append((g["Tool_" + hand] @ np.array([0, 0, -1.1, 1]))[:3])
                         q = self.at(t)
-                        v = rz(q["spin"]) @ (tip[1] - tip[0])
+                        v = (rz(-q["spin"]) @ rx(-q["flip"]) @ ry(q["roll"])).T @ (tip[1] - tip[0])
                         left, up = tangents(q[naz], q[nel])
                         marks.append((t, math.degrees(math.atan2(v @ up, v @ left))))
                 if not marks: continue
