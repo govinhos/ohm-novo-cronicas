@@ -60,3 +60,6 @@ Lição da 0.6.5.1 (Epic Fight). Sintoma: a espada da viagem atacava como soco. 
 ## Lição 0.10.17: vigor do Epic Fight 21.17.3.1 (lido no bytecode)
 - A volta do vigor não olha o movimento. O que a segura é a espera de 30 ticks que toda ação e todo gasto reiniciam; `EpicFightServer.awaitAtMost` a encurta quando a ação acaba.
 - A esquiva dele cobrava antes e o OHM devolvia a diferença. Agora o preço entra no evento `CONSUME_SKILL` (`readyPrice`): uma cobrança só. `SkillConsumeEvent` usa `getEntityPatch`.
+
+## Lição 0.10.18: som de golpe do Epic Fight
+- `swing_sound` sai quando a janela de contato abre, não quando o corpo começa. Arquivo com o pico no fim soa atrasado: ponha o pico nos primeiros 100 ms.

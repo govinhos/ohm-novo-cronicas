@@ -78,7 +78,8 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
     /** Investida: trajetória travada 0,7 s antes da arrancada. */
     private static final int CHARGE_LOCK = 10, ECHO_LOCK = 10; // 0.8.0: direção trava 0,5 s antes do avanço e da pata
     private static final float MAX_HP = 150; // 12–18 acertos bem aproveitados (hipótese; confirmar em partida real)
-    private static final int STUN = 70, EXPOSE_AFTER_PULSE = 90, EXPOSE_AFTER_PULSE_P2 = 80, HEAL_BLOCK = 240;
+    public static final int STUN = 70; // o modelo lê: a recuperação cabe no fim dele
+    private static final int EXPOSE_AFTER_PULSE = 90, EXPOSE_AFTER_PULSE_P2 = 80, HEAL_BLOCK = 240;
     /** Investida curta: anda no máximo isto (ticks a 0,75–0,85 bloco/tick ≈ 7–8 blocos). */
     private static final int SHORT_CHARGE = 9;
     private static final double ECHO_HALF = 33, ECHO_FROM = 2.8;

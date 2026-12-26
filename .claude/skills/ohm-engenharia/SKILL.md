@@ -54,3 +54,7 @@ Comece pelo sintoma e localize a menor cadeia de chamadas que o explica. Siga de
 - `yield` não serve de nome de método chamado sem prefixo: o Java 21 recusa.
 - Conjunto de jogadores que sobrevive à morte usa UUID; o `ServerPlayer` muda ao renascer, e a chave antiga deixa o cliente preso.
 - Recusar um comando inclui o gesto que já esperava: `Manifest.hush` o desfaz e devolve o custo, senão ele sai no pouso.
+
+## Lição 0.10.18
+- Trocar um valor de outro mod só durante o desenho: troque em `RenderFrameEvent.Pre`, devolva em `Post` e garanta de novo em `ClientTickEvent.Pre`.
+- Tempo que o olho lê (parada, quadro de impacto) é real, em nanossegundos; o que muda a luta é do relógio do servidor.

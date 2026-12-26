@@ -56,10 +56,15 @@ Em client/render procure DevoradorModel, RastejanteModel ou art/CarriageModel. L
 
 ## Combate humanoide com Blender
 - Use Blender 4.5 LTS em segundo plano para animar o jogador. Consulte tools/blender/README.md. Blockbench continua útil para a geometria. Blender é ferramenta de autoria, sem dependência no JAR.
-- No lançamento da Marreta Colossal, parta do clipe-base do gerador, nunca da saída já retocada. Preserve a empunhadura, o movimento da raiz, os apoios, as janelas do Epic Fight e a autoridade do servidor. Mantenha a etapa de pós-processamento reproduzível.
-- Crie uma variante fora de src. Se o gerador, o esqueleto ou a fase mudou, reconcilie antes de integrar. Não rode testes automáticos, render, capturas, cliente ou servidor. Diferencie geração de arquivo de validação em partida.
+- Fonte da Marreta e da Foice Colossais: `tools/blender/gestos_*.py`. Preserve a empunhadura, a raiz, os apoios, as janelas do Epic Fight e a autoridade do servidor. Gerar o arquivo não é validar em partida.
 
-## Lição 0.10.17: passada do Blender e juntas de quem apanha
-- `tools/blender/passada.sh` faz tudo com um comando: lê o clipe-base, aplica curva de tempo, torção e atraso em cadeia, e grava a variante com o SHA-256 da base. `aereo.py` aplica as variantes no fim; base mudada é recusada, e aí se roda a passada de novo. Arma nova: uma linha em `PASSADAS`.
+## Lição 0.10.17: juntas de quem apanha
 - `client/render/Joints` guarda molas por criatura. O modelo só lê os números no fim de `setupAnim`, depois de `resetPose`: nada se acumula. Espécie nova: um método `cede` no modelo e o nome em `Joints.jointed`.
 - Pata no chão: baixe o tronco e dobre perna e canela em sentidos contrários. No ar, a mesma perna só balança.
+
+## Regra 0.10.18: coreografia nasce no Blender
+- Sintoma: infraestrutura nova e golpes quase iguais. Causa: a passada só mudava o tempo das poses antigas. Regra: arma prioritária ganha poses, apoios e trajetórias novas em `tools/blender/gestos_<arma>.py`; `bash tools/blender/passada.sh` regenera tudo e só grava se todos saírem inteiros.
+- Um clipe tem um só gerador. Ao levar uma arma ao Blender, tire-a do gerador antigo no mesmo commit.
+- Chave de impacto (`bate`) entra com velocidade, nunca com curva que freia antes do contato. `rebote` vem depois dele.
+- Parada no contato troca o tempo só entre o começo e o fim do desenho de cada quadro (`EpicFightPose.show` e `restore`). Nunca deixe esse tempo chegar ao tick.
+- Recuperação depois do chão: em `Joints`, o ponto de repouso das molas desce e volta, corpo primeiro e cabeça por último. Criatura de peso (Devorador) gira pouco; placas, pescoço, mandíbula e patas respondem por ela.

@@ -45,3 +45,6 @@ Consulte client/Graphics e o chamador do efeito. Separe trabalho por quadro, por
 
 ## Lição 0.10.17: juntas
 - Molas só para quem apanhou há pouco, no máximo 24 corpos, com passo fixo de um quarto de tick. Assentou, sai da lista e o modelo não faz conta nenhuma.
+
+## Lição 0.10.18
+- Rastro curto de arma comprida pede mais pontos por tick (oito), não mais folhas. O arco principal é o mesmo em todos os perfis; a segunda camada e a distorção é que saem no reduzido.

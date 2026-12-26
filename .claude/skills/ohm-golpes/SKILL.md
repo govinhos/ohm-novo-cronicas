@@ -67,7 +67,7 @@ Molde único de Aethr, Orun e Nhar no novo combate: 1 a 4 e a suprema em Página
 - Contato tem som por matéria (`Sample.touch`), sem cauda longa, um por batida.
 
 ## Combate aéreo (0.10.15)
-1. Clipes em `tools/anim/aereo.py`: `lanca`, `shunpo`, `ar1`…`arN`, `final`, `mergulho`, `pouso`, `baixo` e `giro`, com `px` e `py` em zero no ar: quem move o corpo é o código. Cada um começa na pose em que o anterior acaba.
+1. Clipes em `tools/blender/gestos_<arma>.py`: `lanca`, `shunpo`, `ar1`…`arN`, `final`, `mergulho`, `pouso`, `baixo` e `giro`, com `px` e `py` em zero no ar: quem move o corpo é o código. Cada um começa na pose em que o anterior acaba.
 2. Uma linha em `Juggle.KITS` (0.10.16): preço em Impulso, distância do alvo, custo do lançamento, tick do contato, giro em volta do alvo e altura de cada golpe. Acrescente o nome do clipe em `Aerial.has` e o preço em `client/Airborne.price`. O contato da tabela é o do clipe; mudou um, confira o outro.
 3. Quantidade de golpes = 10 ÷ preço. Pesada: poucos golpes, giro largo. Rápida: muitos golpes, flancos alternados e um golpe por cima. O `final` leva o corpo para cima do alvo antes de descer. Entrada, câmera, reação e pouso já servem a qualquer arma; o desenho do pouso é um caso em `WeaponScenes.land` e `crush`.
 3. Arma sem os clipes continua com o golpe único `ar`.
@@ -76,3 +76,9 @@ Molde único de Aethr, Orun e Nhar no novo combate: 1 a 4 e a suprema em Página
 - Depois de criar ou mudar clipes, rode `python3 tools/anim/elos.py`: ele refaz `combat/Links` com o tempo entre um contato e o próximo. É dele que saem o hitstun e o orçamento da cadeia; não escreva esses números à mão.
 - O modo como o corpo cede (corte, peso, estocada) sai de `Aerial.manner`, pelo nome da arma. Arma nova de peso ou de ponta entra ali.
 - No ar não há habilidade: `Juggle.refuses` decide no servidor e `Airborne.barred` no cliente. Poder novo passa pelos dois sem custo nem recarga.
+
+## Regra 0.10.18: o instante do contato
+- `client/render/Impact` é o único dono de parada, impulso da lente e quadro de impacto. Arma nova: um caso em `feel`, com os números. Só HIT confirmado, uma vez por golpe; errar não chega lá.
+- O quadro de impacto substitui o clarão do Photon (`Ink.hit` pergunta `Impact.framed`): nunca os dois.
+- Rastro da arma prioritária: `Ink.maul` (ar que a cabeça empurra, cobre só na borda) e `Ink.reap` (crescente com `Path.hook`, segundo corte na volta). Duração em `Impact.tail`, de um a três ticks e meio.
+- Som em camadas que não se repetem: `golpe_` é o ar e toca quando a janela abre, então o pico fica no começo do arquivo; `impacto_` é a ressonância, sem estalo; `toque8_` é o estalo. Variações são uma lista em `gen_sounds2.py`; o jogo sorteia.

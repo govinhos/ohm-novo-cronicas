@@ -143,3 +143,9 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 - Combo Breaker: aviso perto do limite, passo para um lado livre e 20 ticks sem novo controle, ainda levando dano. Nunca um contra-ataque na hora: o próximo golpe dela tem o aviso inteiro.
 - Criatura nova: `Rank.Bearer.stagger` e `guard`, `solid` se ela se protege, e a parada de `Control.holds` no começo da inteligência, sem mexer na postura quebrada. Boss não é preso; miniboss só com metade da postura.
 - Bando: a vez de atacar vem do estado vivo de cada um (`Rastejante.turn`), sem fila guardada. Quem morre ou é interrompido a libera sozinho. Nunca apague um aviso já mostrado para dar lugar a outro.
+
+## Lição 0.10.18: encerramentos, custo e tempo
+- Sequência com vários estados se encerra num só lugar, que aceita ser chamado duas vezes. Morte, troca de dimensão e saída do jogador passam por ele antes de qualquer leitura do alvo.
+- Reembolso é da conjuração, não do botão: guarde o que foi cobrado junto do gesto pendente e devolva aquilo, uma vez.
+- Hitstun e quebra contam pelo relógio do servidor, não por `tickCount`: criatura fora do alcance para de contar o dela.
+- Lado do empurrão segue o lado do corte do clipe; coreografia nova confere `Aerial.hurt`.
