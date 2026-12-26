@@ -162,3 +162,10 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 ## Regra 0.10.21: quem sobe é o jogador (decisão do criador)
 - Sintoma: atacar outro inimigo no chão levava o corpo até o lançado, e o salto comum tocava o combo aéreo. Causa: o ataque sozinho decidia as duas coisas. Regra: o Shunpo só sai de pular e atacar; no chão o ataque é do chão; `ar1` em diante só com alvo suspenso.
 - Pedido que depende do salto espera os pés saírem do chão quando as duas teclas chegam juntas.
+
+## Lição 0.10.22: foco, espera e pedido guardado
+- Sintoma: golpes seguidos sem trava atravessavam o inimigo ou erravam. Causa: o Epic Fight só encurta o avanço do golpe quando há um alvo em foco, e fixa a direção do corpo no começo. Regra: `client/Focus` dá o alvo (`EpicFightBridge.focus`) e gira o corpo até a janela de contato fechar. A câmera nunca é tocada, e a trava de B manda.
+- "Habilidades presas" e "há um alvo à espera" são dois estados. Juntos, prendiam quem estava no chão. Pergunte `Juggle.bars` para um e `awaits` para o outro.
+- O alvo suspenso só pertence a quem está no ar com ele: `Juggle.spared`. Dano que não passa por `Spells.foe` é barrado pelo evento.
+- Tecla apertada na recuperação é um pedido com prazo (`leapAt`, `wantAt`), não um estado da tecla. Pedido recusado diz o motivo.
+- O Epic Fight soma metade ao golpe de salto: desconte antes.

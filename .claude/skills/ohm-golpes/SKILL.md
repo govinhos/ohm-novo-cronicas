@@ -98,3 +98,9 @@ Molde único de Aethr, Orun e Nhar no novo combate: 1 a 4 e a suprema em Página
 - Código: uma linha em `Juggle.KITS` (clipe, Impulso, contatos, `voice`), o dano em `Sample.aloft`, a troca em `Juggle.swaps`, o gesto em `Coda.ARMS`, `Impact.feel` e um rastro em `Ink`. O resto pergunta ao Kit.
 - Sons seguem o nome: `ar8_arma_`, `ar8_desce_`, `ar5_pouso_` e `ar6_impacto_` mais a `voice`.
 - Marreta arranca e despenca, Foice gira e engancha, Espada Grande empurra de chapa. A próxima arma precisa de um verbo que nenhuma delas use.
+
+## Regra 0.10.22: impacto por família e Horizonte Partido
+- Arma sem gestos próprios: uma linha em `Impact.FAMILIES` (comum, firme, final) e um desenho em `kindred`. Ao ganhar gestos no Blender, sai da tabela e ganha um caso em `feel` e um rastro em `Ink`.
+- O quadro mostra como a arma toca o corpo (furo, presas, anel), nunca a mesma estrela com outra cor.
+- Verbos usados: arrancar (Marreta), girar e enganchar (Foice), empurrar de chapa (Espada Grande), atravessar e trocar de lado (Horizonte). A próxima arma precisa de outro.
+- O Horizonte saca pela esquerda, então `Aerial` inverte o lado do empurrão.
