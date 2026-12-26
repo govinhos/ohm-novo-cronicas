@@ -129,6 +129,40 @@ public class RastejanteModel extends HierarchicalModel<Rastejante> {
             }
             default -> { }
         }
+        if (e.deathTime == 0) cede(e, pt);
+    }
+
+    /** O golpe no Sílex: as seis patas dobram com o pé no lugar, as placas se abrem e batem de volta. No ar elas ficam penduradas. */
+    private void cede(Rastejante e, float pt) {
+        float[] j = Joints.of(e, pt);
+        if (j == null) return;
+        float press = j[Joints.PRESS], in = Math.max(0, press), roll = j[Joints.ROLL], back = j[Joints.LIMB_PITCH], side = j[Joints.LIMB_ROLL];
+        body.yRot += j[Joints.TWIST] * 0.8f;
+        body.xRot += j[Joints.PITCH] * 0.8f;
+        body.zRot += roll;
+        body.y += 2.2f * press;
+        head.xRot += j[Joints.HEAD_PITCH] * 0.7f;
+        head.yRot += j[Joints.HEAD_YAW] * 0.7f;
+        jawL.yRot -= 0.35f * in;
+        jawR.yRot += 0.35f * in;
+        carapace.xRot -= 0.32f * in + Math.max(0, back) * 0.35f;
+        carapace.zRot += side * 0.5f;
+        membrane.zRot += side * 0.35f;
+        abdomen.xRot += back * 0.5f;
+        abdomen.yRot -= j[Joints.TWIST] * 0.5f;
+        boolean aloft = !e.onGround();
+        for (int i = 0; i < 6; i++) {
+            float s = i < 3 ? 1 : -1, k = press + s * roll * 1.4f;
+            if (aloft) {
+                legs[i].zRot += s * 0.45f * Math.max(0, 0.4f + back) + side * 0.5f;
+                shins[i].zRot -= s * 0.5f * Math.max(0, 0.4f + back);
+                shins[i].xRot += back * 0.6f;
+                continue;
+            }
+            legs[i].y += 2.2f * k;
+            legs[i].zRot -= s * 0.23f * k;
+            shins[i].zRot += s * 0.23f * k;
+        }
     }
 
     /**

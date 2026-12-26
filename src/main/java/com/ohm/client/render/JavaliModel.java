@@ -21,12 +21,20 @@ public final class JavaliModel extends HierarchicalModel<Javali> {
     /** Ticks em que a pose do preparo se desfaz no galope. */
     private static final float BURST = 2.5f;
 
-    private final ModelPart root, head;
+    private final ModelPart root, body, head, tail, earL, earR;
+    private final ModelPart[] legs = new ModelPart[4], shins = new ModelPart[4];
+    private static final String[] LEGS = {"dianteira_e", "dianteira_d", "traseira_e", "traseira_d"};
     private final Vector3f cache = new Vector3f();
 
     public JavaliModel(ModelPart root) {
         this.root = root;
-        head = root.getChild("raiz").getChild("corpo").getChild("cabeca");
+        ModelPart base = root.getChild("raiz");
+        body = base.getChild("corpo");
+        head = body.getChild("cabeca");
+        earL = head.getChild("orelha_e");
+        earR = head.getChild("orelha_d");
+        tail = body.getChild("rabo");
+        for (int i = 0; i < 4; i++) { legs[i] = base.getChild(LEGS[i]); shins[i] = legs[i].getChild("canela_" + LEGS[i]); }
     }
 
     @Override public ModelPart root() { return root; }
@@ -56,6 +64,29 @@ public final class JavaliModel extends HierarchicalModel<Javali> {
                 animateWalk(JavaliMalha.ANDA, limb, limbAmt, 1.6f, 2.5f);
                 head.yRot += Mth.clamp(yawHead, -35, 35) * Mth.DEG_TO_RAD * 0.6f;
             }
+        }
+        cede(j, pt);
+    }
+
+    /** O golpe no javali: as patas do lado atingido cedem sob o peso, o tronco balança e a cabeça maciça chega depois. */
+    private void cede(Javali e, float pt) {
+        float[] j = Joints.of(e, pt);
+        if (j == null) return;
+        float press = j[Joints.PRESS], in = Math.max(0, press), roll = j[Joints.ROLL], back = j[Joints.LIMB_PITCH];
+        body.yRot += j[Joints.TWIST] * 0.7f;
+        body.xRot += j[Joints.PITCH] * 0.7f;
+        body.zRot += roll * 0.9f;
+        body.y += 2.6f * press;
+        head.xRot += j[Joints.HEAD_PITCH] * 0.8f;
+        head.yRot += j[Joints.HEAD_YAW] * 0.8f;
+        earL.zRot += j[Joints.LIMB_ROLL];
+        earR.zRot += j[Joints.LIMB_ROLL];
+        tail.xRot += back;
+        boolean aloft = !e.onGround();
+        for (int i = 0; i < 4; i++) {
+            float k = in + Math.max(0, i % 2 == 0 ? roll : -roll) * 1.6f + (i >= 2 ? Math.max(0, -j[Joints.PITCH]) : 0), way = i < 2 ? -1 : 1; // empurrado para trás, quem segura é o apoio traseiro
+            legs[i].xRot += way * 0.36f * k + (aloft ? back * (i < 2 ? 1 : 0.7f) : 0);
+            shins[i].xRot += -way * 0.7f * k + (aloft ? back * 0.6f : 0);
         }
     }
 

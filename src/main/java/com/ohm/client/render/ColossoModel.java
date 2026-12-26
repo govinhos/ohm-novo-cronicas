@@ -37,6 +37,41 @@ public final class ColossoModel<T extends Colosso> extends HierarchicalModel<T> 
 
     @Override
     public void setupAnim(T e, float limb, float limbAmt, float age, float yawHead, float pitch) {
+        pose(e, limb, limbAmt, age, yawHead, pitch);
+        if (e instanceof com.ohm.entity.Dorso d && e.deathTime == 0 && d.solid()) cede(e, age - e.tickCount);
+    }
+
+    private ModelPart shell, brow, rear;
+    private ModelPart[] plates;
+
+    /** O golpe no Dorso de Cobre: a couraça inclina devagar e as placas chacoalham uma depois da outra, da cabeça para a cauda. */
+    private void cede(T e, float pt) {
+        float[] j = Joints.of(e, pt);
+        if (j == null) return;
+        if (plates == null) {
+            shell = root.getChild("raiz").getChild("corpo");
+            brow = shell.getChild("cabeca");
+            rear = shell.getChild("cauda");
+            plates = new ModelPart[7];
+            for (int i = 0; i < 7; i++) plates[i] = shell.getChild("placa_" + i);
+        }
+        float press = j[Joints.PRESS], back = j[Joints.LIMB_PITCH], side = j[Joints.LIMB_ROLL];
+        shell.yRot += j[Joints.TWIST] * 0.55f;
+        shell.xRot += j[Joints.PITCH] * 0.6f;
+        shell.zRot += j[Joints.ROLL] * 0.9f;
+        shell.y += 2 * press;
+        brow.xRot += j[Joints.HEAD_PITCH] * 0.7f;
+        brow.yRot += j[Joints.HEAD_YAW] * 0.6f;
+        rear.xRot += back * 0.6f;
+        rear.yRot -= j[Joints.TWIST] * 0.5f;
+        for (int i = 0; i < 7; i++) {
+            float k = 0.25f + 0.11f * i;
+            plates[i].xRot -= Math.max(0, press) * 0.10f + back * k * 0.35f;
+            plates[i].zRot += side * k * 0.4f;
+        }
+    }
+
+    private void pose(T e, float limb, float limbAmt, float age, float yawHead, float pitch) {
         root.getAllParts().forEach(ModelPart::resetPose);
         float pt = age - e.tickCount, t = e.stateAge(pt);
         int a = e.attack();

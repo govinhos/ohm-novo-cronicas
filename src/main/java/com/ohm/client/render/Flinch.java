@@ -18,6 +18,7 @@ import java.util.Map;
 
 /**
  * 0.10.15: o corpo atingido cede para onde o golpe corria e volta. Só o desenho inclina; empurrão e altura são do servidor ({@code combat/Aerial}).
+ * Onde o modelo tem juntas próprias ({@link Joints}, 0.10.17) sobra só uma parte dele.
  * No chão gira pelos pés, no ar pelo meio do corpo. Leve, couraçado e chefe cedem quantias diferentes.
  */
 @EventBusSubscriber(modid = OhmMod.MOD_ID, value = Dist.CLIENT)
@@ -62,7 +63,7 @@ public final class Flinch {
         float t = e.level().getGameTime() - b.at + partial;
         if (t < 0 || t > LIFE) return null;
         float in = Math.min(1, t / 1.5f), k = in * (float) (Math.exp(-t / 4.0) * Math.cos(t * 0.5)) * (1 - t / LIFE);
-        return Axis.of(b.axis).rotationDegrees(b.angle * (e.onGround() ? 1 : 1.7f) * k * (b.lift < -0.5f ? 1.3f : 1));
+        return Axis.of(b.axis).rotationDegrees(b.angle * (Joints.jointed(e) ? 0.4f : 1) * (e.onGround() ? 1 : 1.7f) * k * (b.lift < -0.5f ? 1.3f : 1));
     }
 
     private static double pivot(LivingEntity e) { return e.onGround() ? 0 : e.getBbHeight() * 0.5; }
