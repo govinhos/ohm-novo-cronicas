@@ -1,5 +1,7 @@
 # 035 · OHM 0.10.16 · Shunpo e combate aéreo cooperativo
 
+**[Complemento · HUD de inimigos](HUD-Inimigos.md)** · [Referência visual](hud-inimigos.svg)
+
 [Prompt para Claude](Prompt-0.10.16.txt) · [Vídeo da 034](../034/referencia.mp4) · [Base da revisão](https://github.com/govinhos/ohm-novo-cronicas/commit/ffa72f97bbd160a830e30ae068191135e08aaaba)
 
 **Decisão aprovada.** Entregar uma sequência completa na Arena com J ligado para Marreta Colossal e Foice Colossal. Conquistar a abertura deve ser difícil. Depois do acerto, o jogador escolhe perseguir, continuar, finalizar ou sair. Preservar campanha, saves, Tudo livre, modo anterior, correção de Forms.land, Orun, Nhar, Aethr e as armas em tamanho definitivo. Sem versões menores nos pares Grande ou Colossal.

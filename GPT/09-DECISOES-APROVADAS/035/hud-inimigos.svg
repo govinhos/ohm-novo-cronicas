@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="460" viewBox="0 0 760 460" role="img" aria-labelledby="t">
+<title id="t">OHM • Barras de encontro e indicadores acima dos inimigos</title>
+<defs>
+<linearGradient id="bg" x2="0" y2="1"><stop stop-color="#141826"/><stop offset="1" stop-color="#232534"/></linearGradient>
+<linearGradient id="ruby"><stop stop-color="#993b46"/><stop offset="1" stop-color="#da6960"/></linearGradient>
+<g id="hp"><rect x="-86" width="172" height="9" fill="#100f15" stroke="#867460"/><rect x="-84" y="2" width="123" height="5" fill="url(#ruby)"/></g>
+<g id="b"><path d="M-225 0H225L214 14H-214Z" fill="#130f1a" stroke="#c9a55a" stroke-width="2"/><path d="M-220 3H111V11H-214Z" fill="#aa88d8"/><path d="M0 0V14" stroke="#edcf88"/></g>
+</defs>
+<rect width="760" height="460" rx="14" fill="url(#bg)"/>
+<g font-family="Segoe UI,Arial,sans-serif" text-anchor="middle" fill="#f4e9d2">
+<g font-size="13" letter-spacing="2.5" fill="#c9a55a"><text x="380" y="32">OHM  /  TOPO DA TELA  ·  UM ENCONTRO POR VEZ</text></g>
+<use href="#b" x="380" y="53"/><text x="380" y="92" font-size="20">O Último Badalo</text>
+<text x="380" y="119" font-size="12" fill="#c4b3cb">OU</text>
+<use href="#b" transform="translate(380 135) scale(.72 .8)"/><text x="380" y="170" font-size="17">Devorador de Ecos · Caverna</text>
+<path d="M30 202H730" stroke="#4c4550"/>
+<text x="380" y="235" font-size="13" letter-spacing="2.4" fill="#c9a55a">ACIMA DO INIMIGO  ·  EM COMBATE</text>
+<g font-size="15" font-weight="bold">
+<text x="132" y="281" fill="#e4ded1">●  Comum</text><text x="380" y="281" fill="#e8bc66">◆  Elite</text><text x="628" y="281" fill="#e49dff">◆◆  Elite pesada</text>
+</g>
+<g font-size="18"><text x="132" y="310">Rastejante de Sílex</text><text x="380" y="310">Javali do Sulco</text><text x="628" y="310">Dorso de Cobre</text></g>
+<use href="#hp" x="132" y="323"/><use href="#hp" x="380" y="323"/><use href="#hp" x="628" y="323"/>
+<path d="M284 318h-6v20h6M476 318h6v20h-6" fill="none" stroke="#f9e0ac" stroke-width="2"/>
+<path d="M309 340H451" stroke="#080b14" stroke-width="5"/><path d="M309 340H396" stroke="#acc4cf" stroke-width="3"/>
+<text x="380" y="369" font-size="14" fill="#acc4cf">Alvo travado · postura</text>
+<text x="380" y="425" font-size="14" fill="#cbc4b9">Referência de hierarquia visual · Escala ampliada para leitura</text>
+</g></svg>

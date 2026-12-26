@@ -1,5 +1,7 @@
 Claude, implemente a 0.10.16 a partir da sua branch da 0.10.15. Preserve o trabalho local. Leia CLAUDE.md e a orientação 035 na main, em GPT/09-DECISOES-APROVADAS/035/README.md. Use como referência os trechos 1,42–5,85 s e 6,95–8,55 s de GPT/09-DECISOES-APROVADAS/034/referencia.mp4.
 
+Inclua também HUD-Inimigos.md da mesma pasta. Só minibosses e chefes reais terão barra grande no topo. Nos demais inimigos, mostre uma barra compacta sobre a cabeça, com nome e símbolo colorido da categoria. Preserve a postura no alvo em foco e os indicadores dos lacaios durante chefes.
+
 Trabalhe na Arena com J ligado, começando pela Marreta Colossal e pela Foice Colossal. Preserve campanha, saves, Tudo livre, modo anterior, correção do crash e a regra de nenhuma versão menor nos pares Grande ou Colossal.
 
 1. Faça Garça, Javali do Sulco, Rastejante de Sílex e Dorso de Cobre subirem sem quebra de postura. Use a função do inimigo no encontro, independentemente da resistência ao empurrão. Só bosses ficam imunes entre inimigos válidos. Proteja aliados e NPCs.
