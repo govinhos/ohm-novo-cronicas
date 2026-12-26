@@ -2744,5 +2744,205 @@
    }
   ],
   "subtitle": "ohm.som.foice_prende"
+ },
+ "poder_aethr_20": {
+  "sounds": [
+   {
+    "name": "ohm:poder_aethr_20"
+   }
+  ],
+  "subtitle": "ohm.som.poder_aethr_20"
+ },
+ "poder_aethr_21": {
+  "sounds": [
+   {
+    "name": "ohm:poder_aethr_21"
+   }
+  ],
+  "subtitle": "ohm.som.poder_aethr_21"
+ },
+ "poder_aethr_22": {
+  "sounds": [
+   {
+    "name": "ohm:poder_aethr_22"
+   }
+  ],
+  "subtitle": "ohm.som.poder_aethr_22"
+ },
+ "poder_aethr_23": {
+  "sounds": [
+   {
+    "name": "ohm:poder_aethr_23"
+   }
+  ],
+  "subtitle": "ohm.som.poder_aethr_23"
+ },
+ "aethr4_volta": {
+  "sounds": [
+   {
+    "name": "ohm:aethr4_volta"
+   }
+  ],
+  "subtitle": "ohm.som.aethr4_volta"
+ },
+ "aethr4_cai": {
+  "sounds": [
+   {
+    "name": "ohm:aethr4_cai"
+   }
+  ],
+  "subtitle": "ohm.som.aethr4_cai"
+ },
+ "aethr4_corre": {
+  "sounds": [
+   {
+    "name": "ohm:aethr4_corre"
+   }
+  ],
+  "subtitle": "ohm.som.aethr4_corre"
+ },
+ "poder_nhar_20": {
+  "sounds": [
+   {
+    "name": "ohm:poder_nhar_20"
+   }
+  ],
+  "subtitle": "ohm.som.poder_nhar_20"
+ },
+ "poder_nhar_21": {
+  "sounds": [
+   {
+    "name": "ohm:poder_nhar_21"
+   }
+  ],
+  "subtitle": "ohm.som.poder_nhar_21"
+ },
+ "poder_nhar_22": {
+  "sounds": [
+   {
+    "name": "ohm:poder_nhar_22"
+   }
+  ],
+  "subtitle": "ohm.som.poder_nhar_22"
+ },
+ "poder_nhar_23": {
+  "sounds": [
+   {
+    "name": "ohm:poder_nhar_23"
+   }
+  ],
+  "subtitle": "ohm.som.poder_nhar_23"
+ },
+ "poder_nhar_24": {
+  "sounds": [
+   {
+    "name": "ohm:poder_nhar_24"
+   }
+  ],
+  "subtitle": "ohm.som.poder_nhar_24"
+ },
+ "nhar4_rasga": {
+  "sounds": [
+   {
+    "name": "ohm:nhar4_rasga"
+   }
+  ],
+  "subtitle": "ohm.som.nhar4_rasga"
+ },
+ "nhar4_talho": {
+  "sounds": [
+   {
+    "name": "ohm:nhar4_talho"
+   }
+  ],
+  "subtitle": "ohm.som.nhar4_talho"
+ },
+ "nhar4_salto": {
+  "sounds": [
+   {
+    "name": "ohm:nhar4_salto"
+   }
+  ],
+  "subtitle": "ohm.som.nhar4_salto"
+ },
+ "nhar4_quatro": {
+  "sounds": [
+   {
+    "name": "ohm:nhar4_quatro"
+   }
+  ],
+  "subtitle": "ohm.som.nhar4_quatro"
+ },
+ "nhar4_estoura": {
+  "sounds": [
+   {
+    "name": "ohm:nhar4_estoura"
+   }
+  ],
+  "subtitle": "ohm.som.nhar4_estoura"
+ },
+ "nhar4_mortos": {
+  "sounds": [
+   {
+    "name": "ohm:nhar4_mortos"
+   }
+  ],
+  "subtitle": "ohm.som.nhar4_mortos"
+ },
+ "nhar4_volta": {
+  "sounds": [
+   {
+    "name": "ohm:nhar4_volta"
+   }
+  ],
+  "subtitle": "ohm.som.nhar4_volta"
+ },
+ "g4_lamina": {
+  "sounds": [
+   {
+    "name": "ohm:g4_lamina"
+   }
+  ],
+  "subtitle": "ohm.som.g4_lamina"
+ },
+ "g4_haste": {
+  "sounds": [
+   {
+    "name": "ohm:g4_haste"
+   }
+  ],
+  "subtitle": "ohm.som.g4_haste"
+ },
+ "g4_peso": {
+  "sounds": [
+   {
+    "name": "ohm:g4_peso"
+   }
+  ],
+  "subtitle": "ohm.som.g4_peso"
+ },
+ "g4_cobre": {
+  "sounds": [
+   {
+    "name": "ohm:g4_cobre"
+   }
+  ],
+  "subtitle": "ohm.som.g4_cobre"
+ },
+ "g4_farol": {
+  "sounds": [
+   {
+    "name": "ohm:g4_farol"
+   }
+  ],
+  "subtitle": "ohm.som.g4_farol"
+ },
+ "g4_punho": {
+  "sounds": [
+   {
+    "name": "ohm:g4_punho"
+   }
+  ],
+  "subtitle": "ohm.som.g4_punho"
  }
 }

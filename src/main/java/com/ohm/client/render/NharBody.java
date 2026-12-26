@@ -8,6 +8,7 @@ import com.ohm.client.avatar.RaceFeatures;
 import com.ohm.client.render.bb.GarcaMalha;
 import com.ohm.client.render.bb.JavaliMalha;
 import com.ohm.client.render.bb.NharMalha;
+import com.ohm.client.render.bb.PrimordialMalha;
 import com.ohm.combat.WeaponFx;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.animation.AnimationDefinition;
@@ -45,19 +46,21 @@ import java.util.List;
  */
 @EventBusSubscriber(modid = OhmMod.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
 public final class NharBody {
-    private static final ModelLayerLocation LAYER = new ModelLayerLocation(OhmMod.id("nhar_formas"), "main");
-    private static final ResourceLocation SKIN = tex("nhar_formas"), BOAR = tex("ossada_javali_sulco"), CRAWLER = tex("ossada_rastejante_silex"), HERON = tex("ossada_garca_foice");
+    private static final ModelLayerLocation LAYER = new ModelLayerLocation(OhmMod.id("nhar_formas"), "main"), GREAT = new ModelLayerLocation(OhmMod.id("nhar_primordial"), "main");
+    private static final ResourceLocation SKIN = tex("nhar_formas"), GREAT_SKIN = tex("nhar_primordial"), BOAR = tex("ossada_javali_sulco"), CRAWLER = tex("ossada_rastejante_silex"), HERON = tex("ossada_garca_foice");
     private static final int NHAR = 3, ANCIENT = 14, ARMS = 15, RIBS = 16, RELIC = 17, CORTEGE = 18;
+    /** 0.10.14: as teclas de combat/NharFour. As fases do desenho dele começam em 10. */
+    private static final int BONES = 20, SHELL = 21, MARCH = 22, PRIMAL = 23, SCENE = 10;
     /** Do ombro ao cotovelo no corpo do jogo, que não dobra o braço (o do Epic Fight tem articulação própria). */
     private static final float ELBOW = 0.3f;
-    private static Rig nhar, boar, crawler, heron;
+    private static Rig nhar, great, boar, crawler, heron;
 
     private NharBody() {}
 
     private static ResourceLocation tex(String name) { return OhmMod.id("textures/entity/" + name + ".png"); }
 
     @SubscribeEvent
-    public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) { event.registerLayerDefinition(LAYER, NharMalha::create); }
+    public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) { event.registerLayerDefinition(LAYER, NharMalha::create); event.registerLayerDefinition(GREAT, PrimordialMalha::create); }
 
     /** Malha do Blockbench com os seus movimentos, sem criatura por trás. */
     private static final class Rig extends HierarchicalModel<Entity> {
@@ -80,10 +83,12 @@ public final class NharBody {
     }
 
     private static Rig nhar() { return nhar == null ? nhar = new Rig(LAYER) : nhar; }
+    private static Rig great() { return great == null ? great = new Rig(GREAT) : great; }
 
     // ------------------------------------------------------------------ o que este corpo veste agora
     private static final class Look {
-        WeaponMarks.Fx arms, right, left, ribs, struck, beast, shell, claws, plates, ancient, cortege;
+        WeaponMarks.Fx arms, right, left, ribs, struck, beast, shell, claws, plates, ancient, cortege, bones, all, viva, primal, omen, blow;
+        int hits;
         float pt;
         Entity who;
 
@@ -110,6 +115,9 @@ public final class NharBody {
                 case RIBS -> { if (phase == 0) ribs = f; else if (phase == 2) struck = f; }
                 case CORTEGE -> { if (phase == 0) cortege = f; }
                 case ANCIENT -> { if (phase < 20) ancient = f; }
+                case BONES -> { if (phase == SCENE) bones = f; else if (phase == SCENE + 1) { if (f.v[10] > 0) right = f; else if (f.v[10] < 0) left = f; else all = f; } }
+                case SHELL -> { if (phase == SCENE) viva = f; else if (phase == SCENE + 1 && f.v[10] > hits) { hits = (int) f.v[10]; struck = f; } }
+                case PRIMAL -> { if (phase == SCENE) primal = f; else if (phase == SCENE + 8) omen = f; else if (phase > SCENE && phase <= SCENE + 4) blow = f; }
                 default -> { }
             }
         }
@@ -130,7 +138,8 @@ public final class NharBody {
         pose.popPose();
     }
 
-    private static void back(Look l, PoseStack pose, VertexConsumer vc, int light, int overlay) {
+    private static void back(Look l, PoseStack pose, MultiBufferSource buf, int light, int overlay) {
+        VertexConsumer vc = buf.getBuffer(RenderType.entityCutoutNoCull(SKIN));
         Rig r = nhar();
         if (l.arms != null) {
             float a = l.age(l.arms);
@@ -138,7 +147,7 @@ public final class NharBody {
             r.play(NharMalha.MEMBROS_NASCE, a).play(NharMalha.MEMBROS_RESPIRA, a, SpellMarks.in(Math.max(0, a - 8), 8)).play(NharMalha.MEMBROS_GOLPE_D, l.age(l.right)).play(NharMalha.MEMBROS_GOLPE_E, l.age(l.left));
             float size = end(l.arms, a);
             show(p, size, pose, vc, light, overlay);
-            if (a > 6 && size > 0.9f) { claw(l, p, 0, "d", pose); claw(l, p, 1, "e", pose); }
+            if (a > 6 && size > 0.9f) { claw(l, p, "mb_", 0, "d", pose); claw(l, p, "mb_", 1, "e", pose); }
         }
         if (l.ribs != null) {
             float a = l.age(l.ribs);
@@ -168,6 +177,49 @@ public final class NharBody {
             r.play(NharMalha.CORTEJO_NASCE, a).play(NharMalha.CORTEJO_RESPIRA, a, SpellMarks.in(Math.max(0, a - 18), 10));
             show(p, end(l.cortege, a), pose, vc, light, overlay);
         }
+        if (l.primal == null && l.omen == null && l.bones == null && l.viva == null) return;
+        r = great(); // peças de arte/blockbench/nhar_primordial.bbmodel, com textura própria
+        VertexConsumer big = buf.getBuffer(RenderType.entityCutoutNoCull(GREAT_SKIN));
+        if (l.primal != null || l.omen != null) { // a transformação começa no preparo e segue na forma sem emenda
+            float a = l.primal == null ? l.age(l.omen) : l.age(l.primal) + WAKE, b = l.age(l.blow);
+            ModelPart p = r.rest("primordial");
+            r.play(PrimordialMalha.PRIMORDIAL_NASCE, a).play(PrimordialMalha.PRIMORDIAL_RESPIRA, a, SpellMarks.in(Math.max(0, a - 26), 8));
+            if (l.blow != null) r.play(switch ((int) l.blow.v[2] - SCENE) { case 1 -> PrimordialMalha.PRIMORDIAL_GARRA_D; case 2 -> PrimordialMalha.PRIMORDIAL_GARRA_E; case 3 -> PrimordialMalha.PRIMORDIAL_ESMAGA; default -> PrimordialMalha.PRIMORDIAL_BOTE; }, b);
+            show(p, l.primal == null ? 1 : end(l.primal, l.age(l.primal)), pose, big, light, overlay);
+            if (a > 20) { claw(l, p, "pb_", 0, "d", pose); claw(l, p, "pb_", 1, "e", pose); }
+        }
+        if (l.bones != null) {
+            float a = l.age(l.bones), size = end(l.bones, a);
+            ModelPart p = r.rest("profana");
+            r.play(PrimordialMalha.PROFANA_NASCE, a).play(PrimordialMalha.PROFANA_RESPIRA, a, SpellMarks.in(Math.max(0, a - 12), 8)).play(PrimordialMalha.PROFANA_GOLPE_D, l.age(l.right)).play(PrimordialMalha.PROFANA_GOLPE_E, l.age(l.left)).play(PrimordialMalha.PROFANA_GOLPE_TODOS, l.age(l.all));
+            show(p, size, pose, big, light, overlay);
+            if (a > 8 && size > 0.9f) for (int i = 0; i < 4; i++) claw(l, p, i < 2 ? "sp_" : "if_", i, i % 2 == 0 ? "d" : "e", pose);
+        }
+        if (l.viva != null) { // uma espinha a mais por golpe engolido: dá para ler quanto ela guardou
+            float a = l.age(l.viva);
+            ModelPart p = r.rest("viva");
+            r.play(PrimordialMalha.VIVA_NASCE, a).play(PrimordialMalha.VIVA_BATE, l.age(l.struck));
+            for (int i = 1; i <= 4; i++) {
+                p.getChild("vv_" + i + "_d").visible = p.getChild("vv_" + i + "_e").visible = i <= l.hits;
+                if (i == l.hits) r.play(SPINES[i - 1], l.age(l.struck));
+            }
+            show(p, end(l.viva, a), pose, big, light, overlay);
+        }
+    }
+    private static final AnimationDefinition[] SPINES = {PrimordialMalha.VIVA_SOBE_1, PrimordialMalha.VIVA_SOBE_2, PrimordialMalha.VIVA_SOBE_3, PrimordialMalha.VIVA_SOBE_4};
+    /** Ticks do preparo da Forma Primordial (combat/Four.wait). */
+    private static final int WAKE = 24;
+
+    /** Quanto o corpo cresce na Forma Primordial: 1 fora dela. Só o desenho; a caixa de colisão é a mesma. */
+    public static float grown(Entity e, float pt) {
+        float g = 0;
+        for (WeaponMarks.Fx f : WeaponMarks.alive()) {
+            if (f.kind != WeaponFx.TRAIL || (int) f.v[0] != NHAR || (int) f.v[1] != PRIMAL || (int) f.v[3] != e.getId()) continue;
+            float a = WeaponMarks.age(f, pt);
+            if ((int) f.v[2] == SCENE) return 1 + 0.18f * Mth.clamp((f.life - a) / 6, 0, 1);
+            if ((int) f.v[2] == SCENE + 8) g = SpellMarks.in(Math.max(0, a - 6), WAKE - 6);
+        }
+        return 1 + 0.18f * g;
     }
 
     /** Os braços da ossatura fora do mundo, para a prévia do Atlas: nada de criatura, só idades em ticks (negativa: ainda não). */
@@ -179,26 +231,26 @@ public final class NharBody {
     }
 
     /** Diz aos efeitos onde está a garra agora, para a energia seguir o membro de verdade. Desenho de inventário ou de sombra não conta. */
-    private static void claw(Look l, ModelPart piece, int part, String side, PoseStack pose) {
+    private static void claw(Look l, ModelPart piece, String kind, int part, String side, PoseStack pose) {
         if (!com.ohm.client.vfx.Vfx.on() || l.who == null) return;
-        ModelPart arm = piece.getChild("mb_ombro_" + side), fore = arm.getChild("mb_ante_" + side), hand = fore.getChild("mb_garra_" + side);
+        ModelPart arm = piece.getChild(kind + "ombro_" + side), fore = arm.getChild(kind + "ante_" + side), hand = fore.getChild(kind + "garra_" + side);
         pose.pushPose();
         piece.translateAndRotate(pose);
         arm.translateAndRotate(pose);
         fore.translateAndRotate(pose);
         Vector3f a = pose.last().pose().transformPosition(new Vector3f()), b;
         hand.translateAndRotate(pose);
-        b = pose.last().pose().transformPosition(new Vector3f(0, 0.14f, -0.34f));
+        b = pose.last().pose().transformPosition(kind.equals("mb_") ? new Vector3f(0, 0.14f, -0.34f) : new Vector3f(0, 0.28f, -0.32f));
         pose.popPose();
         var cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         Vec3 elbow = cam.add(a.x, a.y, a.z), tip = cam.add(b.x, b.y, b.z);
-        if (tip.distanceToSqr(l.who.getPosition(l.pt).add(0, 1, 0)) < 16) com.ohm.client.vfx.Vfx.limb(l.who.getId(), part, elbow, tip);
+        if (tip.distanceToSqr(l.who.getPosition(l.pt).add(0, 1, 0)) < 25) com.ohm.client.vfx.Vfx.limb(l.who.getId(), part, elbow, tip);
     }
 
     /** @param fore antebraço (do cotovelo à garra); falso: do ombro ao cotovelo */
     private static void limb(Look l, boolean left, boolean fore, PoseStack pose, VertexConsumer vc, int light, int overlay) {
-        WeaponMarks.Fx f = l.form();
-        boolean claw = l.beastly(), side = l.plates != null && (l.plates.v[4] < 0) == left;
+        WeaponMarks.Fx great = l.primal != null ? l.primal : l.omen, f = great != null ? great : l.form();
+        boolean claw = great != null || l.beastly(), side = l.plates != null && (l.plates.v[4] < 0) == left;
         if (f == null) { f = l.claws != null ? l.claws : side ? l.plates : null; claw = l.claws != null; }
         if (f == null) return;
         float a = l.age(f);
@@ -215,35 +267,35 @@ public final class NharBody {
     /** O Epic Fight só repete a camada cuja classe conhece: cada articulação tem a sua, com nome. */
     public abstract static class Joint extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
         Joint(PlayerRenderer parent) { super(parent); }
-        abstract void draw(Look l, PlayerModel<AbstractClientPlayer> body, PoseStack pose, VertexConsumer vc, int light, int overlay);
+        abstract void draw(Look l, PlayerModel<AbstractClientPlayer> body, PoseStack pose, MultiBufferSource buf, int light, int overlay);
         @Override
         public void render(PoseStack pose, MultiBufferSource buf, int light, AbstractClientPlayer e, float limb, float amount, float pt, float age, float yaw, float pitch) {
             if (WeaponMarks.alive().isEmpty() || e.isInvisible()) return;
             Look l = Look.of(e, pt);
             if (l == null) return;
             pose.pushPose();
-            draw(l, RaceFeatures.animated() ? null : getParentModel(), pose, buf.getBuffer(RenderType.entityCutoutNoCull(SKIN)), light, LivingEntityRenderer.getOverlayCoords(e, 0));
+            draw(l, RaceFeatures.animated() ? null : getParentModel(), pose, buf, light, LivingEntityRenderer.getOverlayCoords(e, 0));
             pose.popPose();
         }
     }
 
     public static final class Back extends Joint {
         public Back(PlayerRenderer parent) { super(parent); }
-        @Override void draw(Look l, PlayerModel<AbstractClientPlayer> body, PoseStack pose, VertexConsumer vc, int light, int overlay) {
+        @Override void draw(Look l, PlayerModel<AbstractClientPlayer> body, PoseStack pose, MultiBufferSource buf, int light, int overlay) {
             if (body != null) body.body.translateAndRotate(pose);
-            back(l, pose, vc, light, overlay);
+            back(l, pose, buf, light, overlay);
         }
     }
 
     private abstract static class Limb extends Joint {
         private final boolean left, fore;
         Limb(PlayerRenderer parent, boolean left, boolean fore) { super(parent); this.left = left; this.fore = fore; }
-        @Override void draw(Look l, PlayerModel<AbstractClientPlayer> body, PoseStack pose, VertexConsumer vc, int light, int overlay) {
+        @Override void draw(Look l, PlayerModel<AbstractClientPlayer> body, PoseStack pose, MultiBufferSource buf, int light, int overlay) {
             if (body != null) { // sem o corpo animado, o eixo do ombro fica a um pixel do meio do braço
                 (left ? body.leftArm : body.rightArm).translateAndRotate(pose);
                 pose.translate(left ? 1 / 16f : -1 / 16f, fore ? ELBOW : 0, 0);
             }
-            limb(l, left, fore, pose, vc, light, overlay);
+            limb(l, left, fore, pose, buf.getBuffer(RenderType.entityCutoutNoCull(SKIN)), light, overlay);
         }
     }
     public static final class ArmRight extends Limb { public ArmRight(PlayerRenderer p) { super(p, false, false); } }
@@ -261,7 +313,8 @@ public final class NharBody {
             Vec3 at = f.at(4), d = f.at(7).subtract(at).multiply(1, 0, 1);
             if (d.lengthSqr() < 1e-6) d = new Vec3(0, 0, 1);
             d = d.normalize();
-            if (k == CORTEGE && phase >= 10) husk(all, f, phase, a, at, d, pose, buf);
+            if (k == MARCH && phase >= SCENE && phase < SCENE + 9) march(f, phase - SCENE, a, at, d, pose, buf);
+            else if (k == CORTEGE && phase >= 10) husk(all, f, phase, a, at, d, pose, buf);
             else if (k == RELIC && phase < 10) relic(f, phase, a, at, d, pose, buf);
             else if (k == RIBS && phase == 1) {
                 Rig r = nhar();
@@ -285,6 +338,29 @@ public final class NharBody {
             go = (float) (Math.min(1.4, f.at(7).subtract(at).horizontalDistance() * 0.5) * Mth.sin(Mth.PI * Mth.clamp(a / f.life, 0, 1)));
         } else { r.play(NharMalha.CASCA_NASCE, a).play(NharMalha.CASCA_ESPERA, a, SpellMarks.in(Math.max(0, a - 10), 6)); size = end(f, a); }
         stand(p, SKIN, at.add(d.scale(go)).add(0, 1.5, 0), d, size, 0, pose, buf);
+    }
+
+    /** Procissão dos Mortos: a casca se levanta, anda até o fim do caminho no passo de combat/NharFour (13 a 33), bate e desmonta. */
+    private static void march(WeaponMarks.Fx f, int i, float a, Vec3 at, Vec3 d, PoseStack pose, MultiBufferSource buf) {
+        Rig r = nhar();
+        ModelPart p = r.rest("casca");
+        double far = f.at(7).subtract(at).horizontalDistance();
+        float go = Mth.clamp((a - 13) / 20, 0, 1), hit = f.v[10] - 5, walk = SpellMarks.in(Math.max(0, a - 12), 4) * (1 - SpellMarks.in(Math.max(0, a - hit), 3));
+        if (a < 14) r.play(NharMalha.CASCA_NASCE, a);
+        else if (a >= hit + 12) r.play(NharMalha.CASCA_CAI, (a - hit - 12) * 1.8f);
+        else if (a >= hit) r.play(NharMalha.CASCA_GOLPE, a - hit);
+        if (walk > 0) { // passo pesado e arrastado, cada morto no seu tempo
+            float w = a * 0.62f + i * 1.9f, s = Mth.sin(w) * walk;
+            ModelPart body = p.getChild("cx_tronco");
+            p.getChild("cx_perna_d").xRot += 0.75f * s;
+            p.getChild("cx_perna_e").xRot -= 0.75f * s;
+            body.xRot += 0.28f * walk;
+            body.zRot += 0.10f * Mth.cos(w) * walk;
+            body.getChild("cx_braco_d").xRot -= (1.25f + 0.2f * s) * walk;
+            body.getChild("cx_braco_e").xRot -= (0.95f - 0.3f * s) * walk;
+            body.getChild("cx_cabeca").zRot += 0.18f * Mth.sin(w * 0.5f) * walk;
+        }
+        stand(p, SKIN, at.add(d.scale(far * go)).add(0, 1.5 + 0.06 * Math.abs(Mth.sin(a * 0.62f + i)) * walk, 0), d, i == 2 ? 1.12f : 0.96f, 0, pose, buf);
     }
 
     /** O gesto de um morto: a ossada sobe do chão, faz o movimento uma vez e desmonta. 0 básico, 1 Javali, 2 Rastejante, 3 Garça. */

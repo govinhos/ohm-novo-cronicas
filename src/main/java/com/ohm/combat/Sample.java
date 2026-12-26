@@ -101,7 +101,7 @@ public final class Sample {
     public static void key(ServerPlayer sp, int what) {
         State s = st(sp);
         s.down = what == 1;
-        if (s.down && s.chargeAt < 0 && owns(sp)) { s.wantAt = now(sp); s.struck = false; }
+        if (s.down && s.chargeAt < 0 && (owns(sp) || NharFour.primal(sp))) { s.wantAt = now(sp); s.struck = false; }
     }
 
     /** Aparo confirmado: o próximo ataque é a estocada. */
@@ -114,6 +114,7 @@ public final class Sample {
         State s = states.get(sp.getUUID());
         if (s == null) return;
         int n = now(sp);
+        if (NharFour.primal(sp)) { primal(sp, s, n); return; }
         if (!owns(sp)) { if (Lab.sample(sp) && sp.isAlive()) run(sp, s, n); else s.later.clear(); s.wantAt = s.chargeAt = -1; s.down = s.struck = false; s.combo = 0; return; }
         run(sp, s, n);
         if (Arms.scripted(sp) || com.ohm.campaign.Talk.busy(sp)) { s.wantAt = s.chargeAt = -1; s.struck = false; return; }
@@ -126,6 +127,17 @@ public final class Sample {
             s.struck = false;
             if (EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/" + style(sp).clip + HOLD)) { s.chargeAt = n; s.bell = false; Manifest.sound(sp, "madeira_tensa", 0.4f, 1.3f); }
         }
+    }
+
+    /** Forma Primordial: a arma fica quieta e o ataque é do corpo. Segurar o botão encadeia. */
+    private static void primal(ServerPlayer sp, State s, int n) {
+        run(sp, s, n);
+        s.chargeAt = -1;
+        s.struck = false;
+        s.combo = 0;
+        if (Arms.scripted(sp) || com.ohm.campaign.Talk.busy(sp)) { s.wantAt = -1; return; }
+        if (s.wantAt >= 0 && n - s.wantAt > BUFFER) s.wantAt = -1;
+        if ((s.down || s.wantAt >= 0) && !Vigor.guarding(sp) && NharFour.strike(sp)) s.wantAt = -1;
     }
 
     private static void charge(ServerPlayer sp, State s, int n) {
@@ -193,11 +205,11 @@ public final class Sample {
     // ------------------------------------------------------------------ técnicas de corpo inteiro
     /** Toca o gesto desta técnica, se ela tem um na amostra. Devolve em quantos ticks o corpo solta o efeito, ou −1: vale o gesto de sempre. */
     static int body(ServerPlayer sp, Powers.Power power, int k, int side) {
-        if (power == Powers.Power.ORUN && Lab.sample(sp)) { // 0.10.13: os quatro elementos têm gesto com qualquer arma, porque quem faz é a mão livre
-            String own = OrunFour.clip(k, side);
-            if (own == null || !sp.onGround() || !sp.isAlive() || sp.getVehicle() != null || Arms.scripted(sp) || Bow.active(sp) || Spells.active(sp) || !EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/orun4_" + own)) return -1;
+        if (Four.on(sp, Manifest.of(sp))) { // 0.10.13: estes gestos servem a qualquer arma, porque quem faz é a mão livre
+            String own = Four.clip(power, k, side);
+            if (own == null || !sp.onGround() || !sp.isAlive() || sp.getVehicle() != null || Arms.scripted(sp) || Bow.active(sp) || Spells.active(sp) || !EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/" + own)) return -1;
             rest(st(sp));
-            return OrunFour.wait(k);
+            return Four.wait(power, k);
         }
         if (!films(sp) || !sp.onGround() || Arms.scripted(sp)) return -1;
         String clip;

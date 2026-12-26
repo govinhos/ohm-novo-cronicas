@@ -214,12 +214,27 @@ final class NovaShapes {
 
     // ================================================================== técnicas
     static void draw(Fx x, int power, int k) {
+        if ((power == 1 || power == 3) && k >= 19) { four(x, power, k); return; }
         switch (power) {
             case 1 -> { switch (k) { case 15 -> kept(x); case 16 -> fold(x); case 17 -> fall(x); default -> horizon(x); } }
             case 2 -> orun(x, k);
             case 3 -> { switch (k) { case 15 -> arms(x); case 16 -> ribs(x); case 17 -> relic(x); default -> cortege(x); } }
             default -> { switch (k) { case 15 -> error(x); case 16 -> name(x); case 17 -> page(x); case 18 -> absence(x); case 19 -> witness(x); case 20 -> duel(x); case 21 -> clause(x); default -> loan(x, k); } }
         }
+    }
+
+    /** Aethr e Nhar do novo combate sem o Photon: só o que diz área, linha e contato. As cenas são de client/vfx. */
+    private static void four(Fx x, int power, int k) {
+        int phase = x.phase - 10, one = power == 1 ? IVORY : BONE, two = power == 1 ? VIOLET : SINEW;
+        if (phase < 0 || phase == 9) return;
+        if (power == 1 && k == 19 || power == 3 && k == 22) {
+            Vec3 a = x.at.add(0, power == 1 ? 1.1 : 0.08, 0), b = x.to.add(0, power == 1 ? 1.1 : 0.08, 0);
+            x.pen.tube(a, a.lerp(b, x.go(5)), 0.07, 0.03, one, x.out, 0);
+            if (power == 3) SpellMarks.ring(x.pen, x.at.lerp(x.to, Mth.clamp((x.age - 12) / 20, 0, 1)).add(0, 0.05, 0), 1.2, 0.08, 1, one, x.out);
+            return;
+        }
+        if (x.a > 1.1 && !(power == 1 && k == 21 && phase == 2)) SpellMarks.ring(x.pen, (x.hold > 0 && power == 3 && phase == 0 ? x.me : x.at).add(0, 0.05, 0), x.a, 0.10, 1, phase == 0 ? two : one, x.out);
+        else for (int i = -1; i <= 1; i++) WeaponShapes.crescent(x.pen, x.at.add(0, power == 1 ? 0 : 0.9 + 0.2 * i, 0), x.d, x.s, 1.1, 0.8, 0.10, 0, i == 0 ? one : two, x.out, 0, x.go(3), 12);
     }
 
     // ------------------------------------------------------------------ Aethr

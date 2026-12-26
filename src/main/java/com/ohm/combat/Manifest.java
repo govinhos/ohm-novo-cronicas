@@ -96,6 +96,8 @@ public final class Manifest {
         int cast;
         /** Relógios das habilidades novas: o que vence, o intervalo entre contatos e entre repetições. */
         int dueAt = -1, gapAt = -1000, beatAt = -1000;
+        /** Forma Primordial (NharFour): golpe da vez, tick em que ele pode sair e tick em que a postura volta. */
+        int blow, freeAt = -1000, poseAt = -1;
         /** Lugares e rumos guardados: ações do Horizonte, cascas do Cortejo. */
         final java.util.List<Vec3[]> kept = new java.util.ArrayList<>();
         /** Gesto do último derrubado (NharNova) e a carta aberta pela Cláusula (Avesso). */
@@ -149,8 +151,8 @@ public final class Manifest {
     }
 
     /** As partes de cada poder, na ordem em que o combate as avisa: fundamentos, trilhas e o que veio na 0.10.7. O Avesso é uma parte só. */
-    private static final Map<Power, java.util.List<Kit>> KITS = Map.of(Power.AETHR, java.util.List.of(new Aethr(), new AethrTrail(), new AethrNova()),
-            Power.ORUN, java.util.List.of(new Orun(), new OrunTrail(), new OrunNova()), Power.NHAR, java.util.List.of(new Nhar(), new NharTrail(), new NharNova()),
+    private static final Map<Power, java.util.List<Kit>> KITS = Map.of(Power.AETHR, java.util.List.of(new Aethr(), new AethrTrail(), new AethrNova(), new AethrFour()),
+            Power.ORUN, java.util.List.of(new Orun(), new OrunTrail(), new OrunNova()), Power.NHAR, java.util.List.of(new Nhar(), new NharTrail(), new NharNova(), new NharFour()),
             Power.AVESSO, java.util.List.of(new Avesso()));
     private static final Map<UUID, State> states = new HashMap<>();
     /** Recargas por jogador, poder e habilidade: escolher outra Manifestação, ou nenhuma, não as apaga. */
@@ -160,7 +162,7 @@ public final class Manifest {
     private static final Map<UUID, Elar> sheets = new HashMap<>();
 
     private static java.util.List<Kit> kits(Power p) { return KITS.getOrDefault(p, java.util.List.of()); }
-    private static Kit kit(Power p, int k) { return kits(p).get(p == Power.AVESSO || k < Powers.SIDE ? 0 : k < Powers.TREE ? 1 : 2); }
+    private static Kit kit(Power p, int k) { return kits(p).get(p == Power.AVESSO || k < Powers.SIDE ? 0 : k < Powers.TREE ? 1 : Powers.fresh(p, k) ? 3 : 2); }
     static Elar sheet(ServerPlayer sp) { return Yard.in(sp) ? sheets.computeIfAbsent(sp.getUUID(), x -> Elar.free()) : Elar.saved(sp); }
 
     /** Pedido da árvore e do Atlas ({@link Elar#pack}). Formato de outra versão é recusado inteiro, nunca lido pela metade. */
@@ -314,8 +316,9 @@ public final class Manifest {
         take(sp, p.ordinal());
         State s = of(sp);
         if (s == null) return -1;
-        if (OrunFour.on(sp, s)) {
-            int own = OrunFour.slot(k);
+        if (Powers.fresh(p, k)) Lab.anew(sp);
+        if (Four.on(sp, s)) {
+            int own = Four.slot(p, k);
             if (own < 0) Lab.old(sp); // técnica das antigas: para mostrá-la, a Arena volta a elas
             else {
                 ready(sp, p)[k] = 0;
@@ -359,10 +362,10 @@ public final class Manifest {
         int slot = (arg & 7) - 1, side = arg >> 3 & 3, n = now(sp);
         Arms.Profile arm = Arms.of(sp.getMainHandItem());
         if (s == null || slot < 0 || slot >= Elar.SLOTS || arm == null || !here(sp) || !sp.isAlive() || !Field.allowed(sp) || com.ohm.campaign.Talk.busy(sp) || Support.active(sp) || Sample.waiting(sp)) return;
-        boolean four = OrunFour.on(sp, s); // 0.10.13: uma tecla por elemento
-        int k = four ? OrunFour.keys()[slot] : sheet(sp).slots(s.power)[slot];
+        boolean four = Four.on(sp, s); // 0.10.13 e 0.10.14: quatro teclas e a suprema
+        int k = four ? Four.keys(s.power)[slot] : sheet(sp).slots(s.power)[slot];
         if (k < 0) { Journey.say(sp, 1, "", "ohm.dica.poder.vazia"); return; }
-        Kit kit = four ? OrunFour.KIT : kit(s.power, k);
+        Kit kit = four && s.power == Power.ORUN ? OrunFour.KIT : kit(s.power, k);
         s.both = (arg >> 5 & 1) != 0;
         s.cast = k;
         if (kit.again(sp, s, k, side)) { sync(sp); return; }
@@ -385,6 +388,7 @@ public final class Manifest {
         boolean both = s.both, meet = s.power == Power.ORUN && k == OrunNova.MEET;
         int body = Sample.body(sp, s.power, meet ? Matter.fruit(s.held[0], both && s.held[1] >= 0 && s.held[0] != s.held[1] ? s.held[1] : -1) : k, side);
         if (body >= 0) { // 0.10.11: o corpo faz primeiro, o efeito sai no quadro do gesto
+            if (Powers.fresh(s.power, k)) Four.omen(sp, s, k, body);
             Sample.later(sp, body, () -> {
                 s.both = both;
                 s.cast = k;
@@ -394,7 +398,7 @@ public final class Manifest {
             return;
         }
         begin(sp, s, kit, k, side);
-        if (!Arms.scripted(sp) && !Bow.active(sp) && !Spells.active(sp)) EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/poder_" + s.power.id() + "_" + (s.cast + 1));
+        if (!Arms.scripted(sp) && !Bow.active(sp) && !Spells.active(sp)) EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/poder_" + s.power.id() + "_" + (Four.plain(s.power, s.cast) + 1));
         sync(sp);
     }
 
@@ -410,6 +414,7 @@ public final class Manifest {
         State s = of(sp);
         if (s == null) return;
         if (s.power == Power.ORUN) OrunNova.orbit(sp, s);
+        else drop(sp); // nada do modo anterior continua sem tecla que o encerre
         sync(sp);
     }
 
@@ -715,7 +720,7 @@ public final class Manifest {
         t.putInt("poder", s == null ? 0 : s.power.ordinal());
         if (s != null) {
             int n = now(sp);
-            int[] slots = OrunFour.on(sp, s) ? OrunFour.keys() : sheet(sp).slots(s.power), cool = new int[Elar.SLOTS], open = new int[Elar.SLOTS], ready = ready(sp, s.power);
+            int[] slots = Four.on(sp, s) ? Four.keys(s.power) : sheet(sp).slots(s.power), cool = new int[Elar.SLOTS], open = new int[Elar.SLOTS], ready = ready(sp, s.power);
             for (int i = 0; i < Elar.SLOTS; i++) {
                 int k = slots[i];
                 if (k < 0) continue;

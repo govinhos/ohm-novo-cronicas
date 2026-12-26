@@ -92,6 +92,8 @@ public final class Lab {
 
     /** Volta ao combate antigo, se o novo estiver ligado. */
     public static void old(ServerPlayer sp) { if (sample(sp)) ask(sp, SAMPLE); }
+    /** Para mostrar uma técnica do novo combate, a Arena vai para ele. */
+    public static void anew(ServerPlayer sp) { if (!sample(sp)) ask(sp, SAMPLE); }
 
     public static void ask(ServerPlayer sp, int arg) {
         Lab l = of(sp);

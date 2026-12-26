@@ -58,7 +58,9 @@ public final class AvatarHooks {
             inside = true;
             // 0.9.1: povo e altura escalam a pilha a partir dos pés, por fora do modelo. Vale para o corpo do jogo e para o
             // do Epic Fight, que troca o modelo no meio do desenho. A caixa de colisão continua a mesma para todos.
-            float w = com.ohm.profile.Catalog.widthScale(profile), h = com.ohm.profile.Catalog.heightScale(profile);
+            float w = com.ohm.profile.Catalog.widthScale(profile), h = com.ohm.profile.Catalog.heightScale(profile), grown = com.ohm.client.render.NharBody.grown(pl, event.getPartialTick()); // Forma Primordial
+            w *= grown;
+            h *= grown;
             event.getPoseStack().pushPose();
             event.getPoseStack().scale(w, h, w);
             try {

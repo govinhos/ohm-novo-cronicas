@@ -82,6 +82,8 @@ public final class Powers {
      * @param parent habilidade de que esta é resultado (aparece no Atlas, mas não vai para tecla nenhuma), ou −1
      */
     private record Extra(Power power, String id, char role, int cost, int cool, int window, boolean crown, int parent) {}
+    /** No lugar do pai: só existe no novo combate da Arena, com tecla fixa. */
+    private static final int FRESH = -2;
     private static final List<Extra> EXTRAS = List.of(
             // Aethr: tempo, espaço e gravidade
             new Extra(Power.AETHR, "guardado", 'C', 12, 10, 60, false, -1), new Extra(Power.AETHR, "dobra", 'D', 16, 14, 120, false, -1),
@@ -103,7 +105,13 @@ public final class Powers {
             new Extra(Power.AVESSO, "testemunha", 'D', 16, 14, 160, false, -1), new Extra(Power.AVESSO, "duelo", 'C', 18, 18, 160, false, -1),
             new Extra(Power.AVESSO, "clausula", 'A', 0, 110, 200, true, -1),
             new Extra(Power.AVESSO, "emprestimo_margem", 'M', 6, 8, 0, false, -1), new Extra(Power.AVESSO, "emprestimo_brasa", 'D', 6, 8, 0, false, -1),
-            new Extra(Power.AVESSO, "emprestimo_osso", 'G', 6, 8, 60, false, -1)
+            new Extra(Power.AVESSO, "emprestimo_osso", 'G', 6, 8, 60, false, -1),
+            // 0.10.14: o novo combate de Aethr e de Nhar, uma tecla para cada uma (Four). A suprema de Aethr é a Queda do Firmamento, da árvore
+            new Extra(Power.AETHR, "ruptura", 'M', 14, 8, 44, false, FRESH), new Extra(Power.AETHR, "singularidade", 'C', 16, 13, 52, false, FRESH),
+            new Extra(Power.AETHR, "intervalo", 'C', 16, 15, 80, false, FRESH), new Extra(Power.AETHR, "inversao", 'D', 16, 12, 36, false, FRESH),
+            new Extra(Power.NHAR, "abismo", 'D', 14, 8, 100, false, FRESH), new Extra(Power.NHAR, "profana", 'D', 18, 15, 160, false, FRESH),
+            new Extra(Power.NHAR, "viva", 'G', 15, 14, 120, false, FRESH), new Extra(Power.NHAR, "procissao", 'D', 16, 13, 52, false, FRESH),
+            new Extra(Power.NHAR, "primordial", 'D', 0, 100, 260, true, FRESH)
     );
     private static final Extra[][] MORE = new Extra[Power.values().length][];
     static { for (Power p : Power.values()) MORE[p.ordinal()] = EXTRAS.stream().filter(e -> e.power == p).toArray(Extra[]::new); }
@@ -122,6 +130,8 @@ public final class Powers {
     public static boolean crown(Power p, int k) { Extra e = extra(p, k); return e != null ? e.crown : k >= CROWN && k < TREE; }
     /** Resultado de outra habilidade: não se equipa. */
     public static boolean fruit(Power p, int k) { Extra e = extra(p, k); return e != null && e.parent >= 0; }
+    /** Do novo combate ({@code Four}): tem tecla própria e também não se equipa. */
+    public static boolean fresh(Power p, int k) { Extra e = extra(p, k); return e != null && e.parent == FRESH; }
     public static int parent(Power p, int k) { Extra e = extra(p, k); return e != null && e.parent >= 0 ? e.parent : k; }
     public static char role(Power p, int k) { Extra e = extra(p, k); return e != null ? e.role : ROLES[p.ordinal()].charAt(k); }
 

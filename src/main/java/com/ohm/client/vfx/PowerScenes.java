@@ -46,7 +46,7 @@ final class PowerScenes {
     static boolean mark(Vfx.Mark m, int matter) {
         return switch (m.kind()) {
             case WeaponFx.FORM -> { form(m, matter); yield airy(matter); }
-            case WeaponFx.TRAIL -> { trail(m); yield alone(m.n(0), m.n(1)) || m.n(0) == 1 && m.n(1) == 13 && m.n(2) >= 5 || m.n(0) == 2 && m.n(1) >= 16 && m.n(2) >= 10; }
+            case WeaponFx.TRAIL -> { trail(m); yield alone(m.n(0), m.n(1)) || m.n(0) == 1 && m.n(1) == 13 && m.n(2) >= 5 || m.n(0) == 2 && m.n(1) >= 16 && m.n(2) >= 10 || (m.n(0) == 1 || m.n(0) == 3) && m.n(1) >= 19; }
             case WeaponFx.WEIGHT -> { weight(m); yield true; }
             case WeaponFx.AXIS -> { axis(m); yield true; }
             case WeaponFx.RETURN -> { back(m); yield true; }
@@ -195,6 +195,8 @@ final class PowerScenes {
         Entity e = who(m.n(3));
         Stage c = Stage.at(at).id(m.id());
         if (power == 2 && k >= 16 && phase >= 10) OrunScenes.play(c, k, at, b, d, a, life, m.id());
+        else if (power == 1 && k >= 19) AethrScenes.play(c, k, phase - 10, at, b, d, a, life, e);
+        else if (power == 3 && k >= 19) NharScenes.play(c, k, phase - 10, at, b, d, a, life, e);
         else if (power == 1) aethr(c, m, k, phase, b, d, a, life, e);
         else if (power == 2) orun(c, m, k, phase, at, b, d, a, life, e);
         else if (power == 3) nhar(c, m, k, phase, at, b, d, a, life, e);

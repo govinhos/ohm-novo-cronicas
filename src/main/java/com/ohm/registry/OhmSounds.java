@@ -114,9 +114,12 @@ public final class OhmSounds {
                 // 0.10.8 (doc 030): a resposta de quem levou, o peso das colossais, o contato separado da matéria e as três vozes do Avesso
                 "golpe_imune", "golpe_cede", "golpe_quebra", "colosso_peso", "aethr_contato", "orun_choque", "orun_fusao", "nhar_tendao", "nhar_encaixe", "nhar_apara", "avesso_cumpre", "avesso_expira",
                 // 0.10.9 (doc 031): o cabo sob tensão, a queda, o chão e a volta do eco; na foice, o fio, a captura e a haste
-                "madeira_tensa", "marreta_queda", "marreta_chao", "eco_chao", "foice_cabo", "foice_prende"}) EXTRA.put(m, reg(m));
+                "madeira_tensa", "marreta_queda", "marreta_chao", "eco_chao", "foice_cabo", "foice_prende",
+                // 0.10.14: Aethr, Nhar e o G do novo combate
+                "aethr4_volta", "aethr4_cai", "aethr4_corre", "nhar4_rasga", "nhar4_talho", "nhar4_salto", "nhar4_quatro", "nhar4_estoura", "nhar4_mortos", "nhar4_volta",
+                "g4_lamina", "g4_haste", "g4_peso", "g4_cobre", "g4_farol", "g4_punho"}) EXTRA.put(m, reg(m));
         // O gesto de cada técnica, de 4 até a última. O Encontro (orun_16) não tem voz: fala com a do que sai dele. Nomes soltos: consultar Powers aqui carregaria as armas cedo demais.
-        Object[][] own = {{"aethr", 4, 19}, {"orun", 4, 27}, {"nhar", 4, 19}, {"avesso", 16, 25}};
+        Object[][] own = {{"aethr", 4, 23}, {"orun", 4, 27}, {"nhar", 4, 24}, {"avesso", 16, 25}};
         for (Object[] o : own) for (int k = (int) o[1]; k <= (int) o[2]; k++) { String m = "poder_" + o[0] + "_" + k; if (!m.equals("poder_orun_16")) EXTRA.put(m, reg(m)); }
     }
     public static SoundEvent extra(String name) { return EXTRA.get(name).get(); }

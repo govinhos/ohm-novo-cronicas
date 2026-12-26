@@ -36,7 +36,7 @@ PARES = {
 }
 CRIATURAS = {"garca_foice": "GarcaMalha", "javali_sulco": "JavaliMalha",
              "dorso_cobre": "DorsoMalha", "quebra_rodas": "RodaMalha", "ultimo_badalo": "BadaloMalha",
-             "nhar_formas": "NharMalha", "mula_merrow": "MulaMalha", "cabra_haldrik": "CabraMalha", "cervo_campanario": "CervoMalha"}
+             "nhar_formas": "NharMalha", "nhar_primordial": "PrimordialMalha", "mula_merrow": "MulaMalha", "cabra_haldrik": "CabraMalha", "cervo_campanario": "CervoMalha"}
 PECAS = ("capuz", "gibao", "calca", "bota")
 ARMADURAS = {"couro_estrada": ("CouroMalha", PECAS), "cais": ("CaisMalha", PECAS), "guarda": ("GuardaMalha", PECAS), "haldrik": ("HaldrikMalha", PECAS),
              "arquivo": ("ArquivoMalha", PECAS), "vigilia": ("VigiliaMalha", PECAS), "cacador_sulco": ("CacadorMalha", PECAS), "sineiro_bellmoor": ("SineiroMalha", PECAS),

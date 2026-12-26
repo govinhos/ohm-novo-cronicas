@@ -92,7 +92,9 @@ public final class AethrKeys {
         return slot <= Elar.CROWN_SLOT ? KEYS[slot].getTranslatedKeyMessage() : PAGE.getTranslatedKeyMessage().copy().append(" + ").append(KEYS[slot - Elar.CROWN_SLOT - 1].getTranslatedKeyMessage());
     }
     /** Orun simples (0.10.13): cada tecla é um elemento, não há coleta. O servidor diz isso pelas próprias teclas. */
-    public static boolean four() { return power == Powers.Power.ORUN && slots[0] == 16; }
+    public static boolean four() { return power == Powers.Power.ORUN && slots[0] == 16 || slots[0] >= 0 && Powers.fresh(power, slots[0]); }
+    /** Nhar com a Forma Primordial no corpo: o ataque é do corpo, não da arma. O servidor confere de novo. */
+    public static boolean primal() { return power == Powers.Power.NHAR && slots[4] == 23 && open(4, 0) > 0; }
     /** Configuração em uso (0 a 2). */
     public static int setup() { return setup; }
 

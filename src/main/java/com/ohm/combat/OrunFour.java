@@ -24,7 +24,7 @@ final class OrunFour implements Manifest.Kit {
     /** Fase dos desenhos deste modo; as antigas são menores. */
     static final int SCENE = 10;
     private static final Power O = Power.ORUN;
-    private static final int[] KEYS = {OrunNova.FIRE, OrunNova.WATER, OrunNova.EARTH, OrunNova.WIND, OrunNova.CYCLE, -1, -1};
+    static final int[] KEYS = {OrunNova.FIRE, OrunNova.WATER, OrunNova.EARTH, OrunNova.WIND, OrunNova.CYCLE, -1, -1};
 
     /** Suprema: raio, e em que tick cada elemento chega (água, ar, fogo, terra). O gesto e a cena seguem estes tempos. */
     private static final double WIDE = 5;
@@ -33,10 +33,6 @@ final class OrunFour implements Manifest.Kit {
     private OrunFour() {}
 
     static boolean on(ServerPlayer sp, State s) { return s != null && s.power == O && Lab.sample(sp); }
-    static int[] keys() { return KEYS.clone(); }
-
-    /** Tecla em que esta habilidade está neste modo, ou −1: ela é das antigas. */
-    static int slot(int k) { for (int i = 0; i < KEYS.length; i++) if (KEYS[i] == k) return i; return -1; }
 
     /** Gesto de corpo inteiro e em que tick ele solta o efeito; null se não é deste modo. */
     static String clip(int k, int side) {

@@ -153,7 +153,7 @@ public final class Rehearsal {
     }
 
     private boolean spell(Arms.Profile arm, int k) {
-        Marionette.Clip c = Marionette.clip("skill/poder_" + power.id() + "_" + (k + 1));
+        Marionette.Clip c = Marionette.clip("skill/" + (Powers.fresh(power, k) ? com.ohm.combat.Four.clip(power, k, 0) : "poder_" + power.id() + "_" + (k + 1)));
         if (c == null && Powers.fruit(power, k)) c = Marionette.clip("skill/poder_" + power.id() + "_" + (Powers.parent(power, k) + 1));
         if (c == null) return false;
         takes.add(new Take(c, LEAD));

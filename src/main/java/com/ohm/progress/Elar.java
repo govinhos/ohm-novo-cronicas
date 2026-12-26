@@ -127,7 +127,7 @@ public final class Elar {
         ListTag l = tag.getList(keys(p, setup(p)), Tag.TAG_STRING);
         for (int i = 0; i < SLOTS && i < l.size(); i++) {
             int k = Powers.byId(p, l.getString(i));
-            out[i] = k >= 0 && has(p, k) && !Powers.fruit(p, k) && Powers.crown(p, k) == (i == CROWN_SLOT) ? k : -1;
+            out[i] = k >= 0 && has(p, k) && !Powers.fruit(p, k) && !Powers.fresh(p, k) && Powers.crown(p, k) == (i == CROWN_SLOT) ? k : -1;
         }
         return out;
     }
@@ -136,7 +136,7 @@ public final class Elar {
         int[] out = {-1, -1, -1, -1, -1, -1, -1};
         int i = 0;
         for (int k : Powers.list(p)) {
-            if (Powers.fruit(p, k) || !has(p, k)) continue;
+            if (Powers.fruit(p, k) || Powers.fresh(p, k) || !has(p, k)) continue;
             if (Powers.crown(p, k)) { if (out[CROWN_SLOT] < 0) out[CROWN_SLOT] = k; }
             else if (i < SLOTS - 1 && (free || Powers.tier(k) == 0)) { out[i < CROWN_SLOT ? i : i + 1] = k; i++; }
         }
@@ -145,7 +145,7 @@ public final class Elar {
 
     /** Põe {@code k} na tecla (0 a 6). A técnica que já estava em outra tecla troca de lugar: não há repetição. */
     public boolean equip(Power p, int slot, int k) {
-        if (p == Power.NENHUMA || slot < 0 || slot >= SLOTS || !Powers.exists(p, k) || Powers.fruit(p, k) || !has(p, k) || Powers.crown(p, k) != (slot == CROWN_SLOT)) return false;
+        if (p == Power.NENHUMA || slot < 0 || slot >= SLOTS || !Powers.exists(p, k) || Powers.fruit(p, k) || Powers.fresh(p, k) || !has(p, k) || Powers.crown(p, k) != (slot == CROWN_SLOT)) return false;
         int[] now = slots(p);
         for (int i = 0; i < SLOTS; i++) if (i != slot && now[i] == k) now[i] = now[slot];
         now[slot] = k;

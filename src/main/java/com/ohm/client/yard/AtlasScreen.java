@@ -196,7 +196,7 @@ public final class AtlasScreen extends Folio {
         int n = 5;
         foot(4, n, "ohm.atlas.experimentar", this::attempt).active = can;
         Plate eq = foot(3, n, "ohm.atlas.equipar", this::take);
-        eq.active = can && lab() && !Powers.fruit(pick.power(), pick.k()) && pick.kind() != Kind.GRUPO && (pick.node() == null || !pick.node().free());
+        eq.active = can && lab() && !Powers.fruit(pick.power(), pick.k()) && !Powers.fresh(pick.power(), pick.k()) && pick.kind() != Kind.GRUPO && (pick.node() == null || !pick.node().free());
         if (!lab() && open()) eq.setTooltip(Tooltip.create(Component.translatable("ohm.atlas.equipar.arena")));
         if (trial) foot(2, n, "ohm.atlas.restaurar", () -> ask("atlas_voltar", 0)).setTooltip(Tooltip.create(Component.translatable("ohm.atlas.restaurar.desc")));
         else foot(2, n, pick != null && Stars.has(pick.id()) ? "ohm.atlas.desfavoritar" : "ohm.atlas.favoritar", () -> { Stars.flip(pick.id()); sift(); rebuildWidgets(); }).active = pick != null;
@@ -484,6 +484,7 @@ public final class AtlasScreen extends Folio {
 
     private static Component need(Power p, int k) {
         if (Powers.fruit(p, k)) return Component.translatable("ohm.atlas.requisito.fruto", PowerMark.skill(p, Powers.parent(p, k)));
+        if (Powers.fresh(p, k)) return Subtitles.keyed("ohm.atlas.requisito.novo");
         if (p.secret()) return Component.translatable("ohm.atlas.requisito.avesso");
         return Component.translatable("ohm.atlas.requisito.nivel." + Powers.tier(k));
     }

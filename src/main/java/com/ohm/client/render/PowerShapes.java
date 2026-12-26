@@ -32,7 +32,7 @@ final class PowerShapes {
         if (power == 1) return Matter.RIFT;
         if (power == 4) return k == 22 ? Matter.RIFT : k == 23 ? Matter.FIRE : k == 24 ? Matter.PLATE : Matter.INK;
         if (power == 2 && k >= 16) return k < 26 ? MEET[k - 16] : Matter.WATER;
-        if (power == 3 && k >= Powers.TREE) return k == 16 || k == 18 ? Matter.PLATE : Matter.CLAW;
+        if (power == 3 && k >= Powers.TREE) return k == 16 || k == 18 || k == 21 || k == 22 ? Matter.PLATE : Matter.CLAW;
         if (power == 2) return k == 13 ? Matter.ROOT : k == 14 || k == 4 ? Matter.VAPOR : k == 9 || k == 12 ? Matter.FIRE : b == 0 ? Matter.FIRE : b == 1 ? Matter.ROOT : Matter.VAPOR;
         return b == 1 ? Matter.PLATE : Matter.CLAW;
     }

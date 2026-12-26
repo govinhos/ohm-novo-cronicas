@@ -187,7 +187,7 @@ public final class ShoulderCam {
             Vec3 lens = lens(mc, sec, partial, pivot, scale);
             Vec3 look = gaze(mc, sec, partial).subtract(lens);
             pos = pos.lerp(lens, w);
-            float ty = (float) Math.toDegrees(Math.atan2(-look.x, look.z)), tp = (float) -Math.toDegrees(Math.atan2(look.y, look.horizontalDistance())), hit = sec - FILM_HIT;
+            float ty = (float) Math.toDegrees(Math.atan2(-look.x, look.z)), tp = (float) -Math.toDegrees(Math.atan2(look.y, look.horizontalDistance())), hit = sec - film.hit;
             if (hit > 0 && hit < 0.4f) tp += 1.4f * Mth.sin(Mth.PI * Mth.sqrt(hit / 0.4f)) * (1 - hit / 0.4f); // o chão responde uma vez, sem tremer
             turn = new float[] {Mth.rotLerp(w, yaw, ty), Mth.lerp(w, pitch, tp)};
         }
@@ -214,35 +214,46 @@ public final class ShoulderCam {
         debugState(mc, "ativo", wantLat, curLat);
     }
 
-    // ------------------------------------------------------------------ Queda do Firmamento (0.10.11)
-    /** Segundo do gesto em que as pedras chegam ao chão (4 + 40 ticks). */
-    private static final float FILM_HIT = 2.2f;
+    // ------------------------------------------------------------------ câmeras das supremas (0.10.11; 0.10.14 uma por gesto)
+    /**
+     * Uma suprema filmada: nome do gesto, segundo em que o efeito chega, quando a lente começa a passar do primeiro plano para o segundo
+     * (e em quanto tempo) e quando ela devolve a mira. {@code face}: o primeiro plano olha o rosto de quem usa, não o céu.
+     */
+    private record Film(String clip, float hit, float cut, float pass, float out, boolean face) {}
+    private static final Film[] FILMS = {new Film("amostra_firmamento", 2.2f, 1.5f, 0.5f, 2.3f, false), new Film("aethr4_firmamento", 2.2f, 1.5f, 0.5f, 2.3f, false),
+            new Film("nhar4_primordial", 1.2f, 1.25f, 0.4f, 1.75f, true)};
+    private static Film film;
     private static boolean filming;
     private static float filmYaw;
 
     /** Segundo do gesto da suprema de quem joga aqui, ou −1. Só quem a usa vê a cena; os outros não perdem a câmera. */
     private static float film(Minecraft mc, float partial) {
-        com.ohm.compat.EpicFightPose.Playing g = SampleInput.on() ? com.ohm.compat.EpicFightPose.playing(mc.player) : null;
-        if (g == null || !g.clip().equals("amostra_firmamento")) { filming = false; return -1; }
+        com.ohm.compat.EpicFightPose.Playing g = SampleInput.mode() ? com.ohm.compat.EpicFightPose.playing(mc.player) : null;
+        Film was = film;
+        film = null;
+        if (g != null) for (Film f : FILMS) if (f.clip.equals(g.clip())) film = f;
+        if (film == null) { filming = false; return -1; }
+        if (film != was) filming = false;
         if (!filming) { filming = true; filmYaw = mc.player.getYRot(); } // o mouse não gira a cena
         return Mth.lerp(partial, g.from(), g.to());
     }
 
     /** Quanto a cena manda na lente: entra depois que a mira já foi lida, sai antes de o corpo ficar livre. config/ohm-conforto.txt em 0 desliga. */
-    private static float film(float t) { return smooth((t - 0.22f) / 0.4f) * (1 - smooth((t - 2.3f) / 0.25f)) * (Cinema.comfort() < 0.05f ? 0 : 1); }
+    private static float film(float t) { return smooth((t - 0.22f) / 0.4f) * (1 - smooth((t - film.out) / 0.25f)) * (Cinema.comfort() < 0.05f ? 0 : 1); }
     private static float smooth(float x) { x = Mth.clamp(x, 0, 1); return x * x * (3 - 2 * x); }
     /** Passagem do primeiro plano (baixo, olhando o céu abrir) para o segundo (alto e largo, vendo a queda). */
-    private static float turn(float t) { return smooth((t - 1.5f) / 0.5f); }
+    private static float turn(float t) { return smooth((t - film.cut) / film.pass); }
 
     private static Vec3 lens(Minecraft mc, float t, float partial, Vec3 pivot, double scale) {
         Vec3 f = Vec3.directionFromRotation(0, filmYaw), r = Vec3.directionFromRotation(0, filmYaw + 90).scale(side < 0 ? -1 : 1);
-        Vec3 low = r.scale(2.2).subtract(f.scale(3 + 0.35 * t)).add(0, -1.1, 0), high = r.scale(2.6).subtract(f.scale(5)).add(0, 1.7, 0);
+        Vec3 low = film.face ? r.scale(1.5 - 0.5 * t).add(f.scale(3.6 - 0.5 * t)).add(0, -0.9 + 0.3 * t, 0) : r.scale(2.2).subtract(f.scale(3 + 0.35 * t)).add(0, -1.1, 0), high = r.scale(2.6).subtract(f.scale(5)).add(0, 1.7, 0);
         Vec3 to = low.lerp(high, turn(t)).scale(scale);
         return pivot.add(to.scale(clip(mc, pivot, pivot.add(to)) * 0.97));
     }
 
     private static Vec3 gaze(Minecraft mc, float t, float partial) {
         Vec3 at = mc.player.getPosition(partial), f = Vec3.directionFromRotation(0, filmYaw);
+        if (film.face) return at.add(0, 1.5, 0).lerp(at.add(f.scale(5)).add(0, 1, 0), turn(t));
         return at.add(f.scale(5)).add(0, 5.5, 0).lerp(at.add(f.scale(7)).add(0, 1, 0), turn(t));
     }
 
