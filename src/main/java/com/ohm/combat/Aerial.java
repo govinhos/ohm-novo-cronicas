@@ -289,6 +289,7 @@ public final class Aerial {
     private static void launch(ServerPlayer sp, LivingEntity e, Vec3 d) {
         com.ohm.creature.Rank rank = com.ohm.creature.Rank.of(e);
         if (e instanceof Poised p) p.addPosture(rank == com.ohm.creature.Rank.BOSS ? 20 : 8);
+        if (rank == com.ohm.creature.Rank.MINIBOSS && e instanceof com.ohm.creature.Rank.Bearer b && !(b.yields() && b.solid())) return; // 0.10.19: só na abertura dela, a mesma medida de Control
         if (rank.rises()) Juggle.struck(sp, e, Sample.power(sp), d);
     }
 

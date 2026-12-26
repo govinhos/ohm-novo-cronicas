@@ -34,6 +34,7 @@ public final class Weight {
         LocalPlayer me = Minecraft.getInstance().player;
         if (me == null) return;
         if (f.kind == WeaponFx.HIT || f.kind == WeaponFx.SLAM) {
+            if ((int) f.v[f.kind == WeaponFx.HIT ? 7 : 6] != me.getId()) return; // 0.10.19: o golpe de quem luta ao lado não para nem empurra a minha lente
             if (now() - hitAt < 3) return;
             Arms.Profile arm = Arms.of(me.getMainHandItem());
             if (com.ohm.client.SampleInput.on() && f.at(0).distanceToSqr(me.position()) <= 36) { // 0.10.11: todo corte da amostra para um instante; só os pesados mergulham

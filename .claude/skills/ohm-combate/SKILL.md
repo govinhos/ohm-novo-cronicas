@@ -149,3 +149,8 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 - Reembolso é da conjuração, não do botão: guarde o que foi cobrado junto do gesto pendente e devolva aquilo, uma vez.
 - Hitstun e quebra contam pelo relógio do servidor, não por `tickCount`: criatura fora do alcance para de contar o dela.
 - Lado do empurrão segue o lado do corte do clipe; coreografia nova confere `Aerial.hurt`.
+
+## Lição 0.10.19: acerto garantido e limites
+- Alvo que não pode fugir: a lâmina tem o primeiro tick da janela, e o servidor confirma no seguinte. Marque com `EpicFightServer.tried`, para a mesma passagem não ferir duas vezes.
+- Limite por contagem inclui o golpe de agora antes de comparar. Aviso dado no ar se repete no chão.
+- Todo caminho que tira a criatura do controle dela (prender, lançar) consulta `yields` e `solid`.

@@ -188,9 +188,9 @@ if __name__ == "__main__":
         ler = lambda p: json.loads(p.read_text(encoding="utf-8"))
         def grava(p, o): p.write_text(json.dumps(o, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         # o contato é só da parte que fere: a cabeça do martelo, a folha, o arco da lua (metades, em blocos, a partir da mão)
-        COL = {"decima_batida": ([0.42, 0.5, 0.42], -1.33), "costela_acude": ([0.25, 0.42, 0.83], -1.4), "lua_cobre": ([0.35, 1.05, 0.56], -1.08)}
-        for arma, (meio, z) in COL.items():
-            novo, col = arma + "_colossal", {"number": 3, "size": meio, "center": [0.0, 0.0, z]}
+        COL = {"decima_batida": ([0.42, 0.5, 0.42], -1.33), "costela_acude": ([0.25, 0.42, 0.83], -1.4), "lua_cobre": ([0.38, 1.15, 0.72], -1.0, -0.65)}  # 0.10.19: a lâmina sai para −y; o terceiro número leva a caixa até ela
+        for arma, (meio, z, *y) in COL.items():
+            novo, col = arma + "_colossal", {"number": 3, "size": meio, "center": [0.0, y[0] if y else 0.0, z]}
             t = json.loads(json.dumps(ler(D / f"capabilities/weapons/types/{arma}.json")).replace(arma, novo))
             t["collider"] = col
             t["livingmotion_modifier"]["two_hand"]["idle"] = f"ohm:biped/skill/{novo}_ombro"

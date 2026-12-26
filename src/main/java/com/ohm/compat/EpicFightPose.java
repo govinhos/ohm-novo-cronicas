@@ -88,6 +88,13 @@ public final class EpicFightPose {
      * Devolve null se não houver leitura.
      */
     public static Vec3[] blade(Player p, boolean left, float pt, double... along) {
+        Vec3[] at = new Vec3[along.length];
+        for (int i = 0; i < at.length; i++) at[i] = new Vec3(0, 0, -along[i]);
+        return points(p, left, pt, at);
+    }
+
+    /** O mesmo, para qualquer ponto preso à mão: a haste corre em −z e o fio olha para −y, em blocos. */
+    public static Vec3[] points(Player p, boolean left, float pt, Vec3... held) {
         if (broken || !Compat.epicFight()) return null;
         try {
             Object patch = patch(p);
@@ -100,13 +107,22 @@ public final class EpicFightPose {
             Object body = Calls.find(patch.getClass(), "getModelMatrix", c -> c.getParameterCount() == 1).invoke(patch, pt);
             Object m = Calls.find(matrixType, "mulFront", c -> c.getParameterCount() == 1).invoke(hand, body);
             Vec3 at = p.getPosition(pt);
-            Vec3[] out = new Vec3[along.length];
-            for (int i = 0; i < along.length; i++) {
-                Vec3 v = (Vec3) transform.invoke(null, m, new Vec3(0, 0, -along[i]));
+            Vec3[] out = new Vec3[held.length];
+            for (int i = 0; i < held.length; i++) {
+                Vec3 v = (Vec3) transform.invoke(null, m, held[i]);
                 out[i] = new Vec3(at.x - v.x, at.y + v.y, at.z - v.z); // o modelo do Epic Fight olha para o outro lado
             }
             return out;
         } catch (Throwable t) { fail(t); return null; }
+    }
+
+    /** 0.10.19: vira só o corpo desenhado do golpe para {@code yaw}, sem mexer na lente. O Epic Fight o devolve quando o golpe acaba. {@code tell}: o servidor vira a caixa de contato junto. */
+    public static void face(Player p, float yaw, boolean tell) {
+        if (broken || !Compat.epicFight()) return;
+        try {
+            Object patch = patch(p);
+            if (patch != null) Calls.find(patch.getClass(), "setModelYRot", c -> c.getParameterCount() == 2).invoke(patch, yaw, tell);
+        } catch (Throwable ignored) { }
     }
 
     private static Playing fail(Throwable t) {

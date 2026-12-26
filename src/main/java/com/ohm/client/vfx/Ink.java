@@ -136,11 +136,16 @@ final class Ink {
     }
 
     // ------------------------------------------------------------------ contato
-    /** Este contato é de uma arma do estilo novo na mão de quem joga. */
+    /** O estilo de quem bateu, seja quem joga aqui ou quem luta ao lado. */
+    private static Sample.Style style(Vfx.Mark m) {
+        var level = Minecraft.getInstance().level;
+        return level != null && level.getEntity(m.n(7)) instanceof net.minecraft.world.entity.player.Player p ? Sample.style(p) : null;
+    }
+
+    /** Este contato é de uma arma do estilo novo. */
     static boolean mine(Vfx.Mark m) {
-        var me = Minecraft.getInstance().player;
-        if (me == null || !com.ohm.client.SampleInput.on()) return false;
-        var style = Sample.style(me);
+        if (!com.ohm.client.SampleInput.on()) return false;
+        var style = style(m);
         return style != null && style.arm().id().equals(m.arm());
     }
 
@@ -149,15 +154,15 @@ final class Ink {
      * passa por aqui; bater e não entrar é a resposta apagada de {@code reply}.
      */
     static boolean hit(Vfx.Mark m) {
-        Vec3 at = m.at(0), d = m.at(3), s = Geo.side(d), run = Blades.heading(Minecraft.getInstance().player.getId());
+        Vec3 at = m.at(0), d = m.at(3), s = Geo.side(d), run = Blades.heading(m.n(7));
         run = run.subtract(d.scale(run.dot(d) * 0.7)); // de perfil para quem olha
         run = run.lengthSqr() < 1e-4 ? s.add(0, (m.id() & 1) == 0 ? 0.6 : -0.6, 0).normalize() : run.normalize();
-        int rank = Sample.style(Minecraft.getInstance().player).rank();
+        int rank = style(m).rank();
         double big = m.great() ? 1.45 : 1, hard = 0.8 + 0.3 * m.v()[6];
         boolean heavy = m.v()[6] >= 1;
         Vec3 across = run.cross(d).lengthSqr() < 1e-4 ? s : run.cross(d).normalize();
         Stage c = Stage.at(at).id(m.id());
-        boolean framed = com.ohm.client.render.Impact.framed(); // o clarão deste contato já é o quadro de impacto
+        boolean framed = m.n(7) == Minecraft.getInstance().player.getId() && com.ohm.client.render.Impact.framed(); // o clarão deste contato já é o quadro de impacto
         if (m.style().equals("PEDRA")) { // não corta: racha em estrela, e o ar sai pelas costas
             for (int i = framed ? 1 : 0; i < 3; i++) {
                 double a = Math.PI * (i / 3.0 + 0.11 * (m.id() % 5));
@@ -177,6 +182,12 @@ final class Ink {
                 case "REBITE" -> c.jet(Stage.sparks(0xFFE2B8, 0xFF9A4A, 10).cone(d, 45, 0.05));
                 default -> { }
             }
+        }
+        switch (com.ohm.creature.Matter.at(m.n(10))) { // o que salta é do corpo atingido, não da arma
+            case STONE -> c.jet(Stage.shards(0x8E8A80, 0x4A4742, heavy ? 9 : 5).cone(d.scale(-1).add(run.scale(0.6)).normalize(), 38, 0.12)).jet(Stage.smoke(0x9A948A, 0x5E5A54, 2).cone(d.scale(-1), 40, 0.15).speed(0.8f, 2));
+            case METAL -> c.jet(Stage.sparks(0xFFE7C2, 0xE08A3C, heavy ? 14 : 8).cone(run.subtract(d.scale(0.5)).normalize(), 16, 0.04)); // o fio resvala: um leque fino, de lado
+            case ARMOR -> c.jet(Stage.sparks(0xFFF2DC, 0xB9C2CC, heavy ? 9 : 5).cone(run.subtract(d.scale(0.5)).normalize(), 14, 0.04)).jet(Stage.shards(0xC4CAD0, 0x6E747C, 3).cone(run, 30, 0.1));
+            case FLESH -> { }
         }
         if (heavy && rank >= 2) c.sheet("estalo", Mode.BODY, m.core(), 8, 0.4f, 20, 2, 1, 1.2f, WeaponScenes.slit(run.add(across.scale(0.8)).normalize(), d, 1.1 * big, 0.26)); // o segundo talho, só no golpe que fecha
         if (heavy && rank >= 3) c.sheet("onda", Mode.BODY, 0xF2E8D8, 7, 0.35f, 28, 1, 3, 0.8f, Geo.gate(Vec3.ZERO, d, 0.3, 1.5, 0.09, 4));

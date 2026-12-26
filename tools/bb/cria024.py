@@ -332,14 +332,20 @@ def errante():
     p.salva(REFAZER)
 
 # ==================================================================== armas (Java Block/Item, 2 pixels por unidade, giros de 22,5 ou 45)
-def exibe(p, mao, s3=0.85, gui=0.55, desloca=(0, 0), vira=False, haste=False):
+def exibe(p, mao, s3=0.85, gui=0.55, desloca=(0, 0), vira=False, haste=False, eixo=None):
     """@param mao altura da empunhadura: cai no mesmo ponto da mão da Espada de viagem. 
     @param vira  o fio ou a boca do martelo está em +x: gira meia-volta para ele sair à frente
-    @param haste segura abaixo do couro, como a Lança da Patrulha"""
+    @param haste segura abaixo do couro, como a Lança da Patrulha
+    @param eixo  x do centro da haste (0.10.19). A arma de duas mãos fica reta sobre o eixo da mão, que é o que os clipes, a outra mão, o rastro e o
+                 contato usam: sem a inclinação de 10 graus, e com o desvio da haste no projeto descontado"""
     s = lambda rot, tr, k: {"rotation": list(rot), "translation": [round(v, 2) for v in tr], "scale": [k, k, k]}
     t3, t1 = (0, (6.2 if haste else -1.44) - (mao - 8) * s3, 0.5), (1.13, -1.15 - (mao - 8) * 0.6, 1.13)
     a, b = ((0, -90, 10), (0, 90, -10))[::-1 if vira else 1]
     c, d = ((0, -90, -20), (0, 90, 20))[::-1 if vira else 1]
+    if eixo is not None:
+        a, b, lado, giro = (0, a[1], 0), (0, b[1], 0), 1 if vira else -1, math.radians(20)
+        t3 = (0, t3[1], round(0.5 + lado * (eixo - 8) * s3, 3))
+        t1 = (t1[0], t1[1] + (eixo - 8) * math.sin(giro) * 0.6, t1[2] + lado * (eixo - 8) * math.cos(giro) * 0.6)
     p.display = {"thirdperson_righthand": s(a, t3, s3), "thirdperson_lefthand": s(b, t3, s3), "firstperson_righthand": s(c, t1, 0.6), "firstperson_lefthand": s(d, t1, 0.6),
                  "gui": s((0, 0, -45), (*desloca, 0), gui), "ground": s((0, 0, -45), (0, 2, 0), gui * 0.6), "fixed": s((0, 180, -45), (-desloca[0], desloca[1], 0), gui)}
 

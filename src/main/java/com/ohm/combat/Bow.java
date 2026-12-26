@@ -432,7 +432,7 @@ public final class Bow {
         Contacts.fresh(e); // duas flechas curtas seguidas valem as duas; a proteção da própria criatura (carapaça, aparição, troca de fase) fica
         landing = true;
         try { in = Technique.art(sp, e, (float) a.damage); } finally { landing = false; }
-        if (in) WeaponFx.send(lvl, on, WeaponFx.HIT, Arms.ARCO, a.way, on, way, a.tension >= 1 ? 1 : 0);
+        if (in) WeaponFx.send(lvl, on, WeaponFx.HIT, Arms.ARCO, a.way, on, way, a.tension >= 1 ? 1 : 0, sp.getId(), e.getId(), sp.tickCount, com.ohm.creature.Matter.of(e).ordinal());
         sound(lvl, on, OhmSounds.impact(Arms.ARCO.preset()), 0.9f, (float) (1.1 - 0.2 * a.tension));
         if (e instanceof Poised p) {
             if (a.crack) p.interrupt();

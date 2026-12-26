@@ -82,7 +82,7 @@ public final class Airborne {
             EpicFightPose.Playing g = EpicFightPose.playing(p);
             if (g != null && g.clip().endsWith("_lanca")) hunt = 34;
         }
-        if (now == null) return;
+        if (now == null) { if (SampleInput.on() && !p.onGround()) free(p); return; }
         if (++silent > 12 || !p.isAlive()) { now = null; return; }
         Vec3 go = new Vec3(now.slot().x(), now.slot().y(), now.slot().z()).subtract(p.position()).scale(now.pull());
         if (go.lengthSqr() > 9) go = go.normalize().scale(3);
@@ -93,14 +93,42 @@ public final class Airborne {
         face(p);
     }
 
-    /** O corpo se vira devagar para o alvo quando o flanco muda. Com a trava do Epic Fight, quem vira é ela; o mouse continua valendo. */
+    private static float yaw(LocalPlayer p, LivingEntity e) { return (float) Math.toDegrees(Math.atan2(p.getX() - e.getX(), e.getZ() - p.getZ())); }
+    /** O golpe no ar que está no corpo agora? O pouso já é do chão. */
+    private static boolean striking(LocalPlayer p) {
+        EpicFightPose.Playing g = EpicFightPose.playing(p);
+        if (g == null || !Sample.own(g.clip())) return false;
+        String step = g.clip().substring(g.clip().lastIndexOf('_') + 1);
+        return step.startsWith("ar") && step.length() <= 3 || step.equals("final") || step.equals("mergulho");
+    }
+
+    /** Golpe do salto livre: o corpo procura o inimigo que também está no ar à frente dele. Sem ninguém no alto, vale o olhar. */
+    private static void free(LocalPlayer p) {
+        if (!striking(p)) return;
+        LivingEntity best = null;
+        double near = 4.5 * 4.5;
+        for (LivingEntity e : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(4.5), x -> x != p && x.isAlive() && !x.onGround() && LockOn.hostile(x))) {
+            double d = e.distanceToSqr(p);
+            if (d < near && Math.abs(Mth.wrapDegrees(yaw(p, e) - p.getYRot())) < 80) { near = d; best = e; }
+        }
+        if (best != null) EpicFightPose.face(p, yaw(p, best), true);
+    }
+
+    /**
+     * 0.10.19, trava de mira: durante um golpe o corpo aponta exato para o alvo, porque o Epic Fight prende a direção no começo do golpe e o jogador
+     * continua girando em volta dele. A lente acompanha depressa, sem saltar; entre golpes, devagar, e o mouse continua valendo. Com a trava do Epic
+     * Fight neste alvo, a lente é dela.
+     */
     private static void face(LocalPlayer p) {
         LivingEntity e = target();
-        if (e == null || EpicFightBridge.lockingOn()) return;
+        if (e == null) return;
         double x = e.getX() - p.getX(), z = e.getZ() - p.getZ();
         if (x * x + z * z < 0.3) return;
-        float most = Cinema.comfort() < 0.05f ? 6 : 14, way = Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-x, z)) - p.getYRot());
-        if (Math.abs(way) > 6) p.setYRot(p.getYRot() + Mth.clamp(way * 0.32f, -most, most));
+        boolean hits = now.phase() >= 2 && striking(p), calm = Cinema.comfort() < 0.05f;
+        if (hits) EpicFightPose.face(p, yaw(p, e), false); // o servidor já faz a mesma conta
+        if (EpicFightBridge.lockingOn() && EpicFightBridge.lockTarget() == e) return;
+        float most = hits ? calm ? 10 : 26 : calm ? 6 : 16, way = Mth.wrapDegrees(yaw(p, e) - p.getYRot());
+        if (Math.abs(way) > (hits ? 2 : 6)) p.setYRot(p.getYRot() + Mth.clamp(way * (hits ? 0.5f : 0.36f), -most, most));
     }
 
     @SubscribeEvent

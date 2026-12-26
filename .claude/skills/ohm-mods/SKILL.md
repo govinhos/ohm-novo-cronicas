@@ -63,3 +63,7 @@ Lição da 0.6.5.1 (Epic Fight). Sintoma: a espada da viagem atacava como soco. 
 
 ## Lição 0.10.18: som de golpe do Epic Fight
 - `swing_sound` sai quando a janela de contato abre, não quando o corpo começa. Arquivo com o pico no fim soa atrasado: ponha o pico nos primeiros 100 ms.
+
+## Lição 0.10.19: a mão do Epic Fight
+- A arma entra na junta `Tool_R` com 0,13 para dentro e meia-volta de 90 graus em x: o ponto (x, y, z) da exibição vira (x, z, −y − 0,13). A caixa (`collider`) usa esse mesmo referencial, com `size` em metades; confira se cobre a parte que fere.
+- Os golpes dele ignoram a proteção de meio segundo do alvo; quem evita o segundo dano é a lista `getCurrentlyAttackTriedEntities`.

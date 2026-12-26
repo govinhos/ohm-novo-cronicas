@@ -82,3 +82,8 @@ Molde único de Aethr, Orun e Nhar no novo combate: 1 a 4 e a suprema em Página
 - O quadro de impacto substitui o clarão do Photon (`Ink.hit` pergunta `Impact.framed`): nunca os dois.
 - Rastro da arma prioritária: `Ink.maul` (ar que a cabeça empurra, cobre só na borda) e `Ink.reap` (crescente com `Path.hook`, segundo corte na volta). Duração em `Impact.tail`, de um a três ticks e meio.
 - Som em camadas que não se repetem: `golpe_` é o ar e toca quando a janela abre, então o pico fica no começo do arquivo; `impacto_` é a ressonância, sem estalo; `toque8_` é o estalo. Variações são uma lista em `gen_sounds2.py`; o jogo sorteia.
+
+## Regra 0.10.19: contato com dono e lugar
+- O HIT leva quem bateu, quem levou, o golpe e a matéria. Parada, lente e quadro perguntam o dono antes de tudo.
+- O lugar sai da arma desenhada (`WeaponMarks.meet`): arma de forma própria ganha os pontos da parte que fere, presos à mão (haste em −z, fio em −y).
+- O que salta do contato é do corpo atingido (`creature/Matter`), por cima do gesto da arma. Espécie de corpo duro: uma linha lá.

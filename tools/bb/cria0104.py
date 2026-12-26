@@ -62,7 +62,7 @@ def decima_colossal():
         z = 1.2 if q < 5 else 14.55; x = 6.9 + (q % 5) * 0.65
         p.bloco(f"batida_{q}", (x, 19, z), (x + 0.32, 25, z + 0.25), brilho("#7FE0C8", "#FFFFFF") if q == 9 else couro("#3A2415"), osso=k)
     p.bloco("remate", (6.6, 30.4, 6.6), (9.4, 31.4, 9.4), bronze, osso=c)
-    exibe(p, -3, 0.85, 0.42, vira=True); p.salva(REFAZER)
+    exibe(p, -3, 0.85, 0.42, vira=True, eixo=8); p.salva(REFAZER)
 
 
 def costela_colossal():
@@ -101,7 +101,7 @@ def lua_colossal():
         if k in (1, 2, 3): p.bloco(f"lua_marca_{k}", (cx - 0.7, cy + R - 2.6, 7.2), (cx + 0.7, cy + R - 1.2, 8.8), zin, a and ("z", a, (cx, cy, 8)), l)
     for k, (a, e, m) in enumerate(((-22.5, 2.4, 3.2), (0, 1.5, 2.8))): p.bloco(f"lua_fim_{k}", (cx - R, cy - m, 7.6 + k * 0.03), (cx - R + e, cy + m, 8.4 - k * 0.03), cobre if k == 0 else gume, a and ("z", a, (cx, cy, 8)), l)
     for n, de, ate in (("a", (X - 2.4, 15.6, 6), (X + 2.4, 16.6, 6.8)), ("b", (X - 2.4, 15.6, 9.2), (X + 2.4, 16.6, 10)), ("c", (X - 2.4, 15.62, 6.8), (X - 1.6, 16.58, 9.2)), ("d", (X + 1.6, 15.62, 6.8), (X + 2.4, 16.58, 9.2))): p.bloco("anel_" + n, de, ate, zin, osso=a_)
-    exibe(p, -0.5, 1.0, 0.42, (0, 0)); p.salva(REFAZER)
+    exibe(p, -0.5, 1.0, 0.42, (0, 0), eixo=X); p.salva(REFAZER)
 
 
 if __name__ == "__main__":

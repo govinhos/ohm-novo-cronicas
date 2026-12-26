@@ -48,3 +48,6 @@ Consulte client/Graphics e o chamador do efeito. Separe trabalho por quadro, por
 
 ## Lição 0.10.18
 - Rastro curto de arma comprida pede mais pontos por tick (oito), não mais folhas. O arco principal é o mesmo em todos os perfis; a segunda camada e a distorção é que saem no reduzido.
+
+## Lição 0.10.19
+- Ler a pose da arma custa reflexão: faça por contato confirmado, no máximo três leituras, nunca por quadro.

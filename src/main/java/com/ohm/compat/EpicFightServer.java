@@ -263,6 +263,29 @@ public final class EpicFightServer {
         }
     }
 
+    /**
+     * 0.10.19: vira o corpo do golpe, e a caixa de contato com ele. O Epic Fight prende a direção quando o golpe começa; quem gira em volta do alvo no
+     * ar terminaria o corte olhando para onde o alvo estava. Fora do golpe ele próprio devolve o corpo ao olhar.
+     * @param tell avisa também quem está olhando
+     */
+    public static void face(ServerPlayer sp, float yaw, boolean tell) {
+        if (!Compat.epicFight()) return;
+        try {
+            Object patch = playerPatch(sp);
+            if (patch != null) Calls.find(patch.getClass(), "setModelYRot", c -> c.getParameterCount() == 2).invoke(patch, yaw, tell);
+        } catch (Throwable ignored) { }
+    }
+
+    /** O golpe em curso já tocou esta criatura: o Epic Fight não a fere outra vez na mesma passagem. */
+    @SuppressWarnings("unchecked")
+    public static void tried(ServerPlayer sp, net.minecraft.world.entity.Entity e) {
+        if (!Compat.epicFight()) return;
+        try {
+            Object patch = playerPatch(sp);
+            if (patch != null && Calls.call(patch, "getCurrentlyAttackTriedEntities") instanceof java.util.List<?> l && !l.contains(e)) ((java.util.List<Object>) l).add(e);
+        } catch (Throwable ignored) { }
+    }
+
     /** Animação do Epic Fight tocando agora no servidor (objeto real, sem o acessor), ou null. */
     public static Object animation(ServerPlayer sp) {
         if (!Compat.epicFight()) return null;

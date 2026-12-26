@@ -58,3 +58,7 @@ Comece pelo sintoma e localize a menor cadeia de chamadas que o explica. Siga de
 ## Lição 0.10.18
 - Trocar um valor de outro mod só durante o desenho: troque em `RenderFrameEvent.Pre`, devolva em `Post` e garanta de novo em `ClientTickEvent.Pre`.
 - Tempo que o olho lê (parada, quadro de impacto) é real, em nanossegundos; o que muda a luta é do relógio do servidor.
+
+## Lição 0.10.19
+- Contador estático num evento do servidor mistura jogadores: guarde por jogador.
+- Espera por uma condição física (chão) com prazo: o prazo encerra sem o efeito, nunca finge que ela aconteceu.

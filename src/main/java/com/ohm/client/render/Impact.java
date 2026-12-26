@@ -45,7 +45,7 @@ public final class Impact {
     private static Feel feel, lens;
     private static ClientLevel level;
     private static String clip = "";
-    private static int beat = Integer.MIN_VALUE;
+    private static int beat = Integer.MIN_VALUE, blow = Integer.MIN_VALUE;
     private static boolean own, holding, hammer;
     private static long at, shownAt, lensAt;
     private static float held = -1, lag;
@@ -86,9 +86,11 @@ public final class Impact {
         if (g == null || !Sample.own(g.clip())) return false;
         Feel to = feel(g.clip(), g.clip().substring(g.clip().lastIndexOf('_') + 1));
         int b = WeaponMarks.beat(mc.player.getId(), g);
-        if (b == beat && g.clip().equals(clip) && System.nanoTime() - at < 1_200_000_000L) return to != PASS; // outro alvo do mesmo golpe
+        if ((int) f.v[7] != mc.player.getId()) return false; // só quem bateu sente
+        if ((int) f.v[9] == blow && b == beat && g.clip().equals(clip) && System.nanoTime() - at < 1_200_000_000L) return to != PASS; // outro alvo do mesmo golpe
         float late = WeaponMarks.late(g);
         beat = b;
+        blow = (int) f.v[9];
         if (late > 0.10f) return to != PASS; // a confirmação chegou com o corpo já em outra pose: parar agora seria um tropeço
         begin(mc, g.clip(), to, late > 0.03f ? 0.5f : 1, true);
         hammer = g.clip().startsWith("decima");
@@ -122,7 +124,7 @@ public final class Impact {
 
     private static float ms() { return (System.nanoTime() - at) / 1e6f; }
 
-    private static void clear() { feel = lens = null; holding = false; held = -1; lag = 0; shownAt = -1; from = now = Vec3.ZERO; beat = Integer.MIN_VALUE; clip = ""; }
+    private static void clear() { feel = lens = null; holding = false; held = -1; lag = 0; shownAt = -1; from = now = Vec3.ZERO; beat = blow = Integer.MIN_VALUE; clip = ""; }
 
     private static boolean stale(Minecraft mc) {
         return mc.player == null || mc.level != level || !mc.player.isAlive() || mc.isPaused() || own && !SampleInput.on() || Cinema.scene() != Cinema.Scene.NONE || com.ohm.client.hud.Subtitles.inConversation();

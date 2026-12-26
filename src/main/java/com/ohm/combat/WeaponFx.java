@@ -23,9 +23,9 @@ public final class WeaponFx {
     /** Dados de cada tipo, na ordem em que viajam. "tipo de golpe": 0 básico, 1 G, 2 F, 3 G com Energia. */
     public static final int
             SWING = 0,   // quem, tipo de golpe, ramo, cargas (0 a 3) ou lado, Aethr ativo
-            HIT = 1,     // lugar xyz, direção xyz, força (0 a 2)
+            HIT = 1,     // lugar xyz, direção xyz, força (0 a 2), quem bateu, quem levou, tick em que o golpe começou, matéria (creature/Matter)
             CUT = 2,     // olho xyz, direção xyz, alcance, amplificado
-            SLAM = 3,    // chão xyz, raio do choque, raio do eco, ticks até o eco
+            SLAM = 3,    // chão xyz, raio do choque, raio do eco, ticks até o eco, quem bateu
             ECHO = 4,    // chão xyz, raio
             THRUST = 5,  // saída xyz, fim xyz, alcance cheio
             RAY = 6,     // saída xyz, fim xyz, central
@@ -69,7 +69,8 @@ public final class WeaponFx {
 
     private static final double RANGE = 48;
 
-    private static int heard = -1;
+    /** Último tick em que cada jogador fez soar um contato: um por batida, sem calar o golpe de quem luta ao lado (0.10.19). */
+    private static final java.util.Map<ServerPlayer, Integer> heard = new java.util.WeakHashMap<>();
 
     private WeaponFx() {}
 
@@ -120,14 +121,18 @@ public final class WeaponFx {
         Vec3 eye = sp.getEyePosition().add(0, -0.35, 0), mid = e.getBoundingBox().getCenter(), way = mid.subtract(eye);
         Vec3 at = e.getBoundingBox().clip(eye, mid).orElse(mid);
         way = way.lengthSqr() < 1e-6 ? sp.getLookAngle() : way.normalize();
+        com.ohm.creature.Matter made = com.ohm.creature.Matter.of(e);
+        boolean first = heard.getOrDefault(sp, -1) != sp.tickCount;
         String own = Sample.touch(sp);
         if (own != null) {
-            if (sp.tickCount != heard && !own.isEmpty()) sp.serverLevel().playSound(null, at.x, at.y, at.z, com.ohm.registry.OhmSounds.extra(own), net.minecraft.sounds.SoundSource.PLAYERS, arm.great() ? 1f : 0.8f, 0.96f + sp.getRandom().nextFloat() * 0.08f);
-            heard = sp.tickCount;
-        } else if (arm.great() && sp.tickCount != heard) { // um corpo por batida, por mais inimigos que ela pegue
-            heard = sp.tickCount;
+            if (first && !own.isEmpty() && made.voice != null) sp.serverLevel().playSound(null, at.x, at.y, at.z, com.ohm.registry.OhmSounds.extra(made.voice), net.minecraft.sounds.SoundSource.PLAYERS, arm.great() ? 0.75f : 0.5f,
+                    (made == com.ohm.creature.Matter.ARMOR ? 1.22f : 1) * (0.94f + sp.getRandom().nextFloat() * 0.12f));
+            if (first && !own.isEmpty()) sp.serverLevel().playSound(null, at.x, at.y, at.z, com.ohm.registry.OhmSounds.extra(own), net.minecraft.sounds.SoundSource.PLAYERS, arm.great() ? 1f : 0.8f, 0.96f + sp.getRandom().nextFloat() * 0.08f);
+            heard.put(sp, sp.tickCount);
+        } else if (arm.great() && first) { // um corpo por batida, por mais inimigos que ela pegue
+            heard.put(sp, sp.tickCount);
             sp.serverLevel().playSound(null, at.x, at.y, at.z, com.ohm.registry.OhmSounds.extra(arm.art() == Arms.Art.ANEL_MUDO ? "foice_prende" : "colosso_peso"), net.minecraft.sounds.SoundSource.PLAYERS, Technique.striking(sp) ? 1f : 0.75f, 1f); // a foice prende e puxa, não esmaga
         }
-        send(sp.serverLevel(), at, HIT, arm, Arts.shape(sp, arm.family()), at, way, Technique.striking(sp) ? 2 : Vigor.finished(sp) ? 1 : 0);
+        send(sp.serverLevel(), at, HIT, arm, Arts.shape(sp, arm.family()), at, way, Technique.striking(sp) ? 2 : Vigor.finished(sp) ? 1 : 0, sp.getId(), e.getId(), Sample.owns(sp) ? Sample.struckAt(sp) : sp.tickCount, made.ordinal());
     }
 }

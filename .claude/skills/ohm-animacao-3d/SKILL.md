@@ -68,3 +68,6 @@ Em client/render procure DevoradorModel, RastejanteModel ou art/CarriageModel. L
 - Chave de impacto (`bate`) entra com velocidade, nunca com curva que freia antes do contato. `rebote` vem depois dele.
 - Parada no contato troca o tempo só entre o começo e o fim do desenho de cada quadro (`EpicFightPose.show` e `restore`). Nunca deixe esse tempo chegar ao tick.
 - Recuperação depois do chão: em `Joints`, o ponto de repouso das molas desce e volta, corpo primeiro e cabeça por último. Criatura de peso (Devorador) gira pouco; placas, pescoço, mandíbula e patas respondem por ela.
+
+## Lição 0.10.19: a direção do golpe se prende no começo
+- Sintoma: golpe aéreo no vento. Causa: o Epic Fight congela a direção do corpo (`modelYRot`) quando o golpe começa, e o OHM continuava movendo o jogador em volta do alvo. Regra: quem move o corpo durante um golpe também o vira, com `EpicFightServer.face` no servidor e `EpicFightPose.face` no cliente.

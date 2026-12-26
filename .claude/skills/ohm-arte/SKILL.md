@@ -56,3 +56,6 @@ Consulte GPT/03-DIRECAO-ARTISTICA/IDENTIDADE.md e a prancha necessária em GPT/1
 ## Regra 0.10.18: quadro de impacto
 - Contraste antes de brilho: a mancha escura dá o contorno, o núcleo claro é pequeno. Marreta esmaga (farpas curtas e ar que fecha para dentro); Foice abre (uma incisão na tangente, faíscas só na saída).
 - Dura de 20 a 45 ms, no ponto do contato, nunca na tela inteira. Com conforto baixo fica só a mancha discreta. Azul, vermelho e colchetes âmbar continuam livres.
+
+## Lição 0.10.19: arma longe da mão
+- Sintoma: a Foice flutuava ao lado do corpo. Causa: haste desenhada em x = 13 e exibição calculada para x = 8. Regra: arma com haste fora do centro passa `eixo` a `exibe` (`tools/bb/cria024.py`); a de duas mãos fica reta, sem os 10 graus. Confira por conta que punho e topo da haste caem em (0, ~0, z) na mão.

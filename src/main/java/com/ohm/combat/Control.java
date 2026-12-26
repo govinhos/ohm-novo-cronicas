@@ -30,14 +30,14 @@ import java.util.WeakHashMap;
 @EventBusSubscriber(modid = OhmMod.MOD_ID)
 public final class Control {
     /** Orçamento contínuo no chão: ticks (a primeira cadeia inteira da arma, do primeiro ao último contato, e uma folga) e golpes confirmados, o que vier antes. */
-    private static final int SHORTEST = 60, SLACK = 6, BLOWS = 8;
+    private static final int SHORTEST = 60, SLACK = 6, BLOWS = 8, NEAR = BLOWS - 2;
     /** Ticks de resistência depois de romper, e de liberdade que renovam a conta. */
     private static final int RESIST = 20, FREE = 15, GRACE = 14;
 
     private static final class State {
         final Map<UUID, Integer> last = new HashMap<>();
         int until, spent, blows, limit, free, resist = -1, stepAt = -1;
-        boolean held, warned;
+        boolean held, warned, aired;
         Vec3 step = Vec3.ZERO;
     }
 
@@ -67,19 +67,26 @@ public final class Control {
         State s = all.computeIfAbsent(e, k -> new State());
         Integer was = s.last.put(sp.getUUID(), command);
         if (was != null && was == command) return; // outro contato do mesmo golpe
-        if (Juggle.held(e)) { s.blows++; s.free = 0; return; }
+        if (Juggle.held(e)) { // no ar conta e avisa, mas nunca passa do aviso: a quebra só acontece no chão, depois de vista
+            if (s.blows < NEAR) s.blows++;
+            s.free = 0;
+            s.aired = true;
+            if (s.blows >= NEAR && !s.warned) { s.warned = true; sign(e, 1); }
+            return;
+        }
         if (n < s.resist || !b.solid()) return;
         if (s.limit == 0) s.limit = Math.max(SHORTEST, Links.chain(arm) + SLACK); // vale o ciclo inteiro: trocar de arma não o aumenta
         boolean open = e instanceof Poised q && q.exposed();
+        s.blows++; // 0.10.19: o golpe de agora já conta; o oitavo é o que rompe, e não o nono
         if (s.blows >= BLOWS || s.spent >= s.limit) {
             if (!open) burst(sp, e, b, s, n); // com a postura quebrada, a abertura prevista termina primeiro
             return;
         }
-        s.blows++;
         s.free = 0;
         s.until = Math.max(s.until, n + Links.hold(arm + Sample.MARK + step));
         if (!s.held && !open) { s.held = true; b.stagger(true); }
-        if (!s.warned && (s.blows >= BLOWS - 1 || s.spent >= s.limit * 0.75f)) { s.warned = true; sign(e, 1); }
+        if (!s.warned && (s.blows >= NEAR || s.spent >= s.limit * 0.75f) || s.aired && s.blows >= NEAR) { s.warned = true; sign(e, 1); } // quem volta do ar perto do limite avisa outra vez
+        s.aired = false;
     }
 
     /** Combo Breaker: ela se firma, dá um passo para longe e resiste a novo controle. Continua levando dano, e o próximo golpe dela tem o aviso de sempre. */
@@ -88,7 +95,7 @@ public final class Control {
         b.guard(GRACE);
         s.resist = n + RESIST;
         s.blows = s.spent = s.limit = s.free = 0; // a conta que levou à quebra acaba nela; a proteção é só o relógio
-        s.warned = false;
+        s.warned = s.aired = false;
         s.step = away(e, sp.position());
         s.stepAt = n + 1; // depois do recuo comum do jogo
         sign(e, 2);

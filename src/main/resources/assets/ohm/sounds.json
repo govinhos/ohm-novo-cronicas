@@ -3245,5 +3245,33 @@
    }
   ],
   "subtitle": "ohm.som.ar8_desce_foice"
+ },
+ "toque9_pedra": {
+  "sounds": [
+   {
+    "name": "ohm:toque9_pedra"
+   },
+   {
+    "name": "ohm:toque9_pedra_2"
+   },
+   {
+    "name": "ohm:toque9_pedra_3"
+   }
+  ],
+  "subtitle": "ohm.som.toque9_pedra"
+ },
+ "toque9_metal": {
+  "sounds": [
+   {
+    "name": "ohm:toque9_metal"
+   },
+   {
+    "name": "ohm:toque9_metal_2"
+   },
+   {
+    "name": "ohm:toque9_metal_3"
+   }
+  ],
+  "subtitle": "ohm.som.toque9_metal"
  }
 }

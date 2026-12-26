@@ -3973,5 +3973,7 @@
  "ohm.som.ar8_arma_peso": "Marreta puxa o ar",
  "ohm.som.ar8_arma_foice": "Foice se arma",
  "ohm.som.ar8_desce_peso": "Marreta despenca",
- "ohm.som.ar8_desce_foice": "Foice desce assobiando"
+ "ohm.som.ar8_desce_foice": "Foice desce assobiando",
+ "ohm.som.toque9_pedra": "Pedra lascada",
+ "ohm.som.toque9_metal": "Metal atingido"
 }

@@ -353,12 +353,12 @@ public final class Gestures {
         Vec3 from = sp.position().add(0, 0.6, 0), at = ground(lvl, stop(sp, lvl, from, from.add(r.dir.scale(r.arm.colossal() ? 2.2 : 1.7)))); // onde a cabeça caiu, nunca além da parede
         double base = Numbers.ECHO_WIDE[r.way], head = Numbers.SLAM[r.way];
         quake(sp, lvl, r, at, head, Numbers.SLAM_HURT[r.way], r.way == 2 ? 35 : 28, false);
-        show(lvl, at, WeaponFx.SLAM, r, at, head, base, ECHO);
+        show(lvl, at, WeaponFx.SLAM, r, at, head, base, ECHO, sp.getId());
         if (r.way == 2) Vigor.expose(sp, r.free() - r.move.hit);
         for (int n = 1; n <= (r.power ? 2 : 1); n++) {
             double wide = n == 1 ? base : base + 1;
             int due = n * ECHO;
-            if (n > 1) later(sp, due - ECHO, (p, l) -> show(l, at, WeaponFx.SLAM, r, at, 0.6, wide, ECHO)); // o anel anda para dentro: diz onde e quando
+            if (n > 1) later(sp, due - ECHO, (p, l) -> show(l, at, WeaponFx.SLAM, r, at, 0.6, wide, ECHO, sp.getId())); // o anel anda para dentro: diz onde e quando
             later(sp, due, (p, l) -> quake(p, l, r, at, wide, Numbers.ECHO_HURT[r.way], r.way == 1 ? 10 : 14, true));
         }
     }

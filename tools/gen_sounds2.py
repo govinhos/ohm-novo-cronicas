@@ -1103,6 +1103,15 @@ NOVAS = {
 NEW.update(NOVAS)
 
 
+# 0.10.19 (orientação 038): a matéria de quem apanha, por cima do contato da arma. Pedra estala e solta grão; metal responde curto e desafinado.
+def toque_pedra(k): return lambda: junta((crack(0.05, 380 + 70 * k, 4200) * 1.0, 0), (osso(250 + 40 * k, 0.07) * 0.6, 0.004), (graos(0.26, 15, 240, 2300, 0.18, 910 + k) * 0.5, 0.02))
+def toque_metal(k):
+    f = 560 + 70 * k
+    return lambda: junta((crack(0.02, 1500, 8200) * 0.7, 0), (modos(0.34, ((f, 0.24, 0.10), (f * 1.47, 0.16, 0.08), (f * 2.63, 0.09, 0.05), (f * 4.1, 0.04, 0.03)), 0.003), 0.001), (thump(140, 0.08, 0.5, 0.25) * 0.4, 0))
+NOVAS = {"toque9_pedra": [toque_pedra(k) for k in range(3)], "toque9_metal": [toque_metal(k) for k in range(3)]}
+NEW.update(NOVAS)
+
+
 if __name__ == "__main__":
     path = G.OUT.parent / "sounds.json"
     js = json.loads(path.read_text(encoding="utf-8"))

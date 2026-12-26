@@ -40,8 +40,8 @@ import java.util.WeakHashMap;
 public final class Juggle {
     /** Tempo que uma arma leva no ar. {@code contact}: tick do contato de cada golpe; {@code flank}: quanto se gira em volta do alvo depois dele. */
     private record Kit(String clip, int price, double gap, float lance, int[] contact, int[] flank, double[] lift) {}
-    private static final Kit HAMMER = new Kit("decima_batida_colossal", 5, 1.5, 18, new int[] {7, 8}, new int[] {55, -40}, new double[] {0.1, 0.5}),
-            SCYTHE = new Kit("lua_cobre_colossal", 2, 1.9, 15, new int[] {6, 5, 6, 6, 5}, new int[] {40, -75, 95, -50, 60}, new double[] {0, 0.35, -0.35, 0.3, 0.1});
+    private static final Kit HAMMER = new Kit("decima_batida_colossal", 5, 1.4, 18, new int[] {7, 8}, new int[] {55, -40}, new double[] {0.1, 0.5}),
+            SCYTHE = new Kit("lua_cobre_colossal", 2, 1.55, 15, new int[] {6, 5, 6, 6, 5}, new int[] {40, -75, 95, -50, 60}, new double[] {0, 0.35, -0.35, 0.3, 0.1});
     private static final List<Kit> KITS = List.of(HAMMER, SCYTHE);
 
     /** Impulso de cada alvo e o vigor que o Shunpo pede de quem entra. */
@@ -63,6 +63,7 @@ public final class Juggle {
         double angle, goal, lift;
         int since, step, strikeAt = -100, contactAt = -1, lastAt, late, lost;
         boolean evaded, landed;
+        float yaw = Float.NaN;
         Vec3 slot;
         Part(ServerPlayer sp, int n) { this.sp = sp; since = lastAt = n; slot = sp.position(); }
     }
@@ -73,6 +74,8 @@ public final class Juggle {
         final double floor, high;
         final Vec3 drift;
         final boolean mute;
+        /** O golpe da queda já feriu o alvo. */
+        boolean closed;
         final List<Part> parts = new ArrayList<>();
         ServerPlayer starter, diver;
         Phase phase = Phase.RISE;
@@ -346,6 +349,7 @@ public final class Juggle {
         Part p = part(s, sp);
         Kit k = kit(sp);
         int n = now(sp);
+        if (step.equals("final")) s.closed = true;
         if (k == null || !step.startsWith("ar") || step.length() != 3 || p.contactAt >= 0) return true;
         int i = step.charAt(2) - '1';
         p.contactAt = p.lastAt = n;
@@ -433,10 +437,11 @@ public final class Juggle {
             Kit k = kit(p.sp);
             if (k == null) { waiting = true; free = false; continue; } // trocando de arma: a janela de inatividade ainda decide
             int i = Math.max(0, Math.min(k.contact.length - 1, p.step - 1));
-            // Suspenso, o alvo não tem como sair do arco: se o golpe passou por ele e o contato não veio, o servidor o confere aqui.
-            if (p.strikeAt > 0 && p.contactAt < 0 && n - p.strikeAt == k.contact[i] + 4 && Sample.step(p.sp).equals("ar" + (i + 1)) && reach(s, p, k)) {
-                Contacts.fresh(s.e);
-                s.e.hurt(p.sp.damageSources().playerAttack(p.sp), (float) p.sp.getAttributeValue(Attributes.ATTACK_DAMAGE) * 1.5f);
+            // Suspenso, o alvo não tem como sair do arco. A lâmina tem o primeiro tick da janela para encontrá-lo; depois disso o servidor confirma, ainda
+            // com a arma passando por ele (0.10.19: antes esperava quatro ticks, e o acerto chegava com o corte já no ar vazio).
+            int into = n - p.strikeAt - k.contact[i];
+            if (p.strikeAt > 0 && p.contactAt < 0 && into >= 1 && into <= 5 && Sample.step(p.sp).equals("ar" + (i + 1)) && reach(s, p, k)) {
+                land(s, p);
                 if (!s.e.isAlive()) return true;
             }
             boolean busy = n - p.since < WARP + 2 || n - p.strikeAt < k.contact[i] + 6 || !EpicFightServer.ready(p.sp) && n - Math.max(p.strikeAt, p.since) < 24;
@@ -453,6 +458,13 @@ public final class Juggle {
         }
         if (close && s.hits == 0 || !waiting || n - s.begun > s.limit) { end(s, n, TIRED); return false; }
         return true;
+    }
+
+    /** Fere o alvo com o golpe em curso e o tira da lista do Epic Fight, para a mesma passagem não valer duas vezes. */
+    private static void land(Session s, Part p) {
+        EpicFightServer.tried(p.sp, s.e);
+        Contacts.fresh(s.e);
+        s.e.hurt(p.sp.damageSources().playerAttack(p.sp), (float) p.sp.getAttributeValue(Attributes.ATTACK_DAMAGE) * 1.5f);
     }
 
     private static boolean reach(Session s, Part p, Kit k) {
@@ -476,7 +488,15 @@ public final class Juggle {
         double before = e.getY();
         carry(e, e.position().add(0, -s.fall, 0));
         boolean ground = e.getY() - before > -s.fall + 0.05;
-        if (!ground && t < 60) return true;
+        if (!ground) { // sem chão até aqui: os dois só caem. Pouso, dano e poeira são de quem encontrou o chão
+            if (t < 60) return true;
+            end(s, n, TIRED);
+            return false;
+        }
+        if (!s.closed && reach(s, d, KITS.get(0))) { // a queda inteira com a arma nele, e nenhum contato registrado
+            land(s, d);
+            if (!e.isAlive()) { end(s, n, 0); return false; }
+        }
         // Um impacto só: chão, dano, som e cena saem daqui.
         Kit k = kit(d.sp);
         float strength = (float) Math.max(0.55, Math.min(1, s.high / 7));
@@ -519,17 +539,31 @@ public final class Juggle {
             else p.slot = new Vec3(p.slot.x, Math.min(p.slot.y, to.y), p.slot.z);
             pull = u < WIND ? 0.4f : 0.95f;
         } else {
-            double way = turn(p.goal - p.angle), was = p.angle;
+            boolean aims = p.strikeAt > 0 && p.contactAt < 0 && n - p.strikeAt <= k.contact[Math.max(0, Math.min(k.contact.length - 1, p.step - 1))] + 5;
+            double way = aims ? 0 : turn(p.goal - p.angle), was = p.angle; // do preparo ao contato ninguém gira em volta: o flanco muda entre um golpe e outro
             p.angle += Math.max(-22, Math.min(22, way));
             Vec3 e = s.phase == Phase.RISE ? new Vec3(s.e.getX(), Math.max(s.e.getY(), s.floor + s.high * Math.min(1, (n - s.at + 2) / (double) CLIMB) * 0.95), s.e.getZ()) : s.phase == Phase.AIR ? s.hold : s.e.position();
             Vec3 to = around(s, p, k, e);
             if (fits(p.sp, to)) p.slot = to;
             else { p.angle = was; p.goal = was; } // parede no outro flanco: fica onde está
         }
+        aim(s, p, s.phase == Phase.AIR || s.phase == Phase.FINISH);
         p.lost = t > WARP + 3 && p.sp.position().distanceToSqr(p.slot) > 16 ? p.lost + 1 : 0;
         int phase = t < WARP ? 1 : s.phase == Phase.FINISH ? 3 : 2;
         PacketDistributor.sendToPlayer(p.sp, new Payloads.Air(s.e.getId(), phase, s.balance, Math.max(0, s.limit - (n - s.begun)), pull,
                 p.slot.toVector3f(), s.e.position().toVector3f()));
+    }
+
+    /** Trava de mira: todo golpe da sequência olha para o alvo, do preparo ao fim. */
+    private static void aim(Session s, Part p, boolean on) {
+        String step = on ? Sample.step(p.sp) : "";
+        double x = s.e.getX() - p.sp.getX(), z = s.e.getZ() - p.sp.getZ();
+        if (!step.startsWith("ar") && !step.equals("final")) { p.yaw = Float.NaN; return; }
+        if (x * x + z * z < 0.04) return; // em cima dele: vale a direção que já tinha
+        float yaw = (float) Math.toDegrees(Math.atan2(-x, z));
+        boolean tell = Float.isNaN(p.yaw) || Math.abs(turn(yaw - p.yaw)) > 4;
+        EpicFightServer.face(p.sp, yaw, tell);
+        if (tell) p.yaw = yaw;
     }
 
     private static double turn(double a) { return net.minecraft.util.Mth.wrapDegrees(a); }
