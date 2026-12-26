@@ -1,0 +1,13 @@
+Claude, implemente a 0.10.15 a partir da sua branch mais recente da 0.10.14. Preserve o trabalho local. Leia CLAUDE.md e consulte na main a orientação GPT/09-DECISOES-APROVADAS/034/README.md. Na mesma pasta estão referencia.mp4 e impacto.patch.
+
+1. Corrija primeiro o crash do servidor em Forms.land, linha 298 da 0.10.14. O JAR local já recebeu o ajuste. Incorpore-o ao código-fonte antes de gerar outro JAR. Se c.arm for nulo, preserve o dano e o som do poder e pule apenas o som de impacto da arma. A proteção em WeaponMarks não cobre esse erro.
+
+2. Assista aos trechos 1,42–2,02 s, 6,95–8,55 s e 21,30–24,58 s do vídeo. Use a referência para criar coreografias originais. Quero fluidez de hack and slash, peso, reação do alvo e rastros curtos. Se não conseguir visualizar o MP4, use a análise por tempo da 034 e informe a limitação.
+
+3. Na Arena com J ligado, substitua o ataque aéreo único que zera o combo por lançamento, perseguição opcional, sequência curta e queda ou saída lateral. Priorize Marreta Colossal e Foice Colossal. Crie clipes próprios. Diferencie peso e acrobacia. Respeite vigor, colisão, postura de chefes e comandos do jogador.
+
+4. Refine Photon, SFX, câmera e Aethr. Elimine o borrão branco da Marreta. Separe rastro de velocidade, contato e poeira no chão. Preserve a leitura dos ataques inimigos, Tudo livre, o modo anterior e a campanha. Nenhuma variante menor nos pares Grande ou Colossal.
+
+Use por etapa ohm-golpes, ohm-animacao-3d, ohm-combate, ohm-arte, ohm-mods, ohm-engenharia e ohm-otimizacao. Economize tokens com buscas pontuais, trechos curtos e diffs pequenos. Sem subagentes, históricos completos ou leitura do vídeo como texto.
+
+Não rode testes automáticos, --medir, validadores, Minecraft, servidor, editores, simulações, renders, capturas ou benchmarks. No máximo uma compilação incremental final sem testes. Faça commits por bloco, publique na sua branch e instale a versão se compilar, preservando o JAR corrigido como backup. Resuma comandos, skills usadas, mudanças e pendências. Eu avaliarei em jogo.
