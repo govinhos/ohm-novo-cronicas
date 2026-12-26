@@ -1,0 +1,13 @@
+Claude, conclua e preserve a 0.10.16 antes de implementar a 0.10.17 na sua branch. Gostei do rumo das habilidades. Mantenha a identidade delas e priorize a fluidez do combate.
+
+Leia CLAUDE.md e a orientação 036 na main, em GPT/09-DECISOES-APROVADAS/036/README.md. Traga apenas os arquivos necessários, sem substituir sua branch pela main. Use por etapa as skills ohm-golpes, ohm-animacao-3d, ohm-combate, ohm-engenharia, ohm-arte, ohm-mods e ohm-otimizacao.
+
+1. Integre o piloto Blender da Marreta Colossal. Use tools/blender e a seção nova de ohm-animacao-3d. A variante pronta fica em 036/piloto e o original em piloto/fonte. Se a base coincidir, reutilize a variante. Se mudou, adapte pelo Blender em segundo plano. Preserve a trajetória dos pés, as duas mãos no cabo, o contato, o Shunpo e o Impulso. Não reintroduza armas menores.
+
+2. Por enquanto, bloqueie habilidades ativas durante todo o combo aéreo, no cliente e no servidor, inclusive em Tudo livre e coop. Limpe comandos pendentes, sem gastar recursos nem disparar ao pousar. Preserve os comandos próprios do combo, a troca C, a esquiva aérea e o salto livre.
+
+3. Faça o vigor regenerar enquanto caminho normalmente, após a pausa do último gasto. Reduza o custo-base do rolamento de 18 para 16, respeitando equipamento e evitando cobrança dupla do Epic Fight. Enfraqueça os Rastejantes de Sílex em bando na campanha, espaçando ataques sem prejudicar o tutorial azul e vermelho.
+
+4. Implemente reações direcionais com ragdoll parcial durante os impactos. Quero sentir a diferença entre cortes da Foice e pancadas da Marreta. Comuns e elites devem ficar sem reagir entre golpes conectados. Minibosses e chefes podem resistir conforme a postura. Crie um combo breaker sinalizado contra sequências infinitas, compartilhado por alvo no multiplayer, sem interromper um combo legítimo.
+
+Economize tokens com buscas pontuais e diffs curtos. Sem subagentes, testes automáticos, validadores, Minecraft, servidor, renderizações, capturas ou benchmarks. Não leia binários como texto. No máximo uma compilação incremental final sem testes. Publique na sua branch e, se gerar o JAR, instale com backup da 0.10.16. Resuma o que integrou, as skills usadas, os valores finais e o que ficou pendente para eu avaliar em jogo.

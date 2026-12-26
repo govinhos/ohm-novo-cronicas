@@ -1,6 +1,6 @@
 ---
 name: ohm-animacao-3d
-description: Animar articulações, apoios, expressões e peso de criaturas, passageiros e montarias em OHM.
+description: Animar o jogador com Blender e Epic Fight, articulações, apoios, expressões e peso de criaturas, passageiros e montarias em OHM.
 ---
 
 Em client/render procure DevoradorModel, RastejanteModel ou art/CarriageModel. Localize a origem do tempo e o estado da entidade antes de alterar ângulos.
@@ -53,3 +53,8 @@ Em client/render procure DevoradorModel, RastejanteModel ou art/CarriageModel. L
 - Sintoma: um impulso para cima dava altura, mas o corpo logo voltava ao chão. Regra: na sequência o servidor manda o lugar a cada tick e o cliente anda até ele uma vez por tick (`client/Airborne`). Não some velocidades.
 - O alvo na tela atrasa três ticks por causa da interpolação do jogo. Ponha-o no mesmo passo com `lerpTo(..., 1)`, senão os dois corpos se separam na queda.
 - Corpo que some: cancele `RenderLivingEvent.Pre` com prioridade HIGHEST, antes do Epic Fight. Rastro: `Marionette.shade` desenha a silhueta na pose do próprio clipe, em cor chapada e por menos de meio segundo.
+
+## Combate humanoide com Blender
+- Use Blender 4.5 LTS em segundo plano para animar o jogador. Consulte tools/blender/README.md. Blockbench continua útil para a geometria. Blender é ferramenta de autoria, sem dependência no JAR.
+- No lançamento da Marreta Colossal, parta do clipe-base do gerador, nunca da saída já retocada. Preserve a empunhadura, o movimento da raiz, os apoios, as janelas do Epic Fight e a autoridade do servidor. Mantenha a etapa de pós-processamento reproduzível.
+- Crie uma variante fora de src. Se o gerador, o esqueleto ou a fase mudou, reconcilie antes de integrar. Não rode testes automáticos, render, capturas, cliente ou servidor. Diferencie geração de arquivo de validação em partida.
