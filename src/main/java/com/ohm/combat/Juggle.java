@@ -136,6 +136,18 @@ public final class Juggle {
         return false;
     }
 
+    /** Há um aliado lutando no alto com lugar para mais um, ao alcance deste jogador (0.10.23)? {@code aimed}: e ele está olhando para lá. */
+    static boolean joins(ServerPlayer sp, boolean aimed) {
+        Kit k = all.isEmpty() ? null : kit(sp);
+        if (k == null || of(sp) != null) return false;
+        for (Session s : all) {
+            if (s.level != sp.level() || s.starter == sp || s.begun < 0 || s.phase != Phase.RISE && s.phase != Phase.AIR || s.parts.size() >= MOST || s.balance < k.price) continue;
+            Vec3 to = s.e.getBoundingBox().getCenter().subtract(sp.getEyePosition());
+            if (to.horizontalDistance() <= FAR && (!aimed || s.e == EpicFightServer.target(sp) || to.normalize().dot(sp.getLookAngle()) >= 0.97)) return true;
+        }
+        return false;
+    }
+
     /** Pedidos de habilidade, um por tecla do cliente. O ataque, a esquiva, a troca de arma e a queda não passam por aqui. */
     private static final java.util.Set<String> POWERS = java.util.Set.of("technique", "magia", "arco", "aethr", "colher", "apoio");
     /** O que o cliente de cada um já sabe: 1 habilidades presas, 2 há um alvo dele à espera no alto. */
@@ -158,7 +170,7 @@ public final class Juggle {
     private static void bar(net.minecraft.server.MinecraftServer server) {
         if (all.isEmpty() && locked.isEmpty() && barred.isEmpty()) return;
         for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
-            boolean now = bars(sp), waits = awaits(sp);
+            boolean now = bars(sp), waits = awaits(sp) || joins(sp, false);
             int knew = barred.getOrDefault(sp.getUUID(), 0), is = (now ? 1 : 0) | (waits ? 2 : 0);
             if (is == knew) continue;
             if (is == 0) barred.remove(sp.getUUID()); else barred.put(sp.getUUID(), is);

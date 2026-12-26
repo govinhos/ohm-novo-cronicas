@@ -19,7 +19,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
  * 0.10.22: foco leve, sem B nem Tab. O inimigo mais perto da mira vira o alvo do golpe: o corpo gira para ele do preparo ao contato e o avanço para
- * na distância da arma. A lente nunca é tocada; olhar para outro inimigo troca o foco, e olhar para longe o desfaz. A trava de B continua à parte e
+ * na distância da arma. A lente nunca é tocada; olhar para outro inimigo troca o foco no golpe seguinte, e olhar para longe o desfaz. A trava de B continua à parte e
  * passa na frente. Só no novo combate e com os pés no chão; no ar quem aponta é {@link Airborne}.
  */
 @EventBusSubscriber(modid = OhmMod.MOD_ID, value = Dist.CLIENT)
@@ -33,6 +33,8 @@ public final class Focus {
 
     private static LivingEntity on;
     private static float told = Float.NaN;
+    /** Golpe em curso: do começo ao fim do contato o alvo é um só (0.10.23). */
+    private static String during = "";
 
     private Focus() {}
 
@@ -40,10 +42,11 @@ public final class Focus {
     public static void tick(PlayerTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         if (!(event.getEntity() instanceof LocalPlayer p) || p != mc.player) return;
-        if (!SampleInput.on() || Airborne.active() || !p.onGround() || !p.isAlive() || p.isPassenger() || EpicFightBridge.lockingOn()) { on = null; told = Float.NaN; return; }
+        if (!SampleInput.on() || Airborne.active() || !p.onGround() || !p.isAlive() || p.isPassenger() || EpicFightBridge.lockingOn()) { on = null; told = Float.NaN; during = ""; return; }
         EpicFightPose.Playing g = EpicFightPose.playing(p);
         boolean blow = g != null && Sample.own(g.clip()) && g.to() <= WeaponMarks.closes(g.clip());
-        on = pick(p);
+        if (!blow || !g.clip().equals(during) || !keeps(p, on)) on = pick(p); // olhar para outro no meio do golpe só vale para o próximo
+        during = blow ? g.clip() : "";
         if (on == null) { told = Float.NaN; return; }
         if (blow || Math.abs(Mth.wrapDegrees(yaw(p, on) - p.getYRot())) < 14) EpicFightBridge.focus(on); // mais longe da mira o Epic Fight o soltaria a cada tick: só durante o golpe
         if (!blow) { told = Float.NaN; return; }
@@ -51,6 +54,19 @@ public final class Focus {
         boolean moved = Float.isNaN(told) || Math.abs(Mth.wrapDegrees(now - told)) > 1;
         if (moved) told = now;
         EpicFightPose.face(p, told, moved);
+    }
+
+    /** Para onde o corpo dele aponta de verdade: durante um golpe com foco, o alvo, e não a mira. O que se desenha preso ao golpe parte daqui (0.10.23). */
+    public static Vec3 facing(Entity e) {
+        if (e != Minecraft.getInstance().player || Float.isNaN(told)) return new Vec3(e.getLookAngle().x, 0, e.getLookAngle().z);
+        double a = Math.toRadians(told);
+        return new Vec3(-Math.sin(a), 0, Math.cos(a));
+    }
+
+    /** O alvo deste golpe ainda serve? Quem saiu de perto, morreu ou subiu libera a escolha. */
+    private static boolean keeps(LocalPlayer p, LivingEntity e) {
+        if (e == null || !e.isAlive() || e.level() != p.level() || !LockOn.hostile(e) || e.getY() - p.getY() > HIGH) return false;
+        return Math.sqrt(sq(e.getX() - p.getX()) + sq(e.getZ() - p.getZ())) - (e.getBbWidth() + p.getBbWidth()) / 2 <= FAR * KEEP;
     }
 
     /** Graus na horizontal pesam como distância: dez graus valem um bloco e meio. O alvo de agora ganha um bloco, para dois inimigos juntos não o disputarem. */
@@ -74,5 +90,5 @@ public final class Focus {
     }
 
     @SubscribeEvent
-    public static void left(ClientPlayerNetworkEvent.LoggingOut event) { on = null; told = Float.NaN; }
+    public static void left(ClientPlayerNetworkEvent.LoggingOut event) { on = null; told = Float.NaN; during = ""; }
 }

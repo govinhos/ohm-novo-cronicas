@@ -124,7 +124,7 @@ final class Ink {
         if (me == null || in(step, "final", "mergulho", "pouso")) return; // a queda não deixa horizonte: ela o atravessa
         double high = switch (step) { case "2", "ar1" -> 1.35; case "3", "ar3" -> 1.15; case "baixo", "esquiva" -> 0.55; case "ar2" -> 0.95; case "4" -> 1.2; default -> 1.05; };
         double tilt = switch (step) { case "3", "ar3", "aparo" -> 0.42; case "2" -> -0.10; case "esquiva" -> -0.14; case "lanca" -> 2.6; default -> 0.05; };
-        Vec3 d = Geo.flat(me.getLookAngle()), side = Geo.side(d).add(0, tilt, 0).normalize(), at = new Vec3(0, high, 0);
+        Vec3 d = Geo.flat(com.ohm.client.Focus.facing(me)), side = Geo.side(d).add(0, tilt, 0).normalize(), at = new Vec3(0, high, 0);
         double wide = big ? 1.45 : 1.15, r = big ? 2.0 : 1.75, gap = big ? 0.13 : 0;
         float stay = big ? 15 : 11, wait = in(step, "5") ? 3 : 2;
         for (int h = big ? -1 : 0; h <= (big ? 1 : 0); h += 2) { // inteira no golpe comum; partida em dois níveis no que fecha
@@ -163,7 +163,7 @@ final class Ink {
     private static void signature(Stage s, Blades.Path p, Vfx.Cut c, float life, int n, double ref, boolean big) {
         var level = Minecraft.getInstance().level;
         var me = level == null ? null : level.getEntity(c.who());
-        Vec3 d = me == null ? new Vec3(0, 0, 1) : Geo.flat(me.getLookAngle()), chest = new Vec3(0, 1.15, 0);
+        Vec3 d = me == null ? new Vec3(0, 0, 1) : Geo.flat(com.ohm.client.Focus.facing(me)), chest = new Vec3(0, 1.15, 0);
         switch (c.style()) {
             case "VIGIA" -> { if (big) for (int i = -1; i <= 1; i++) s.sheet("fio_quente", i == 0 ? Mode.GLOW : Mode.BODY, i == 0 ? c.edge() : c.core(), 11, 0.4f, 16, 2, 1, 1 + Math.abs(i), Geo.blade(d.scale(1.6).add(Geo.side(d).scale(0.7 * i)), Geo.UP, Geo.side(d), i == 0 ? 2.6 : 1.8, 0.20, 5)); } // a vela: três luzes de pé
             case "HORIZONTE" -> { if (big) { // a linha fica no ar depois que a lâmina passou

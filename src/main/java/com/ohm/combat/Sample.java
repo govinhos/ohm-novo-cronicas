@@ -175,7 +175,7 @@ public final class Sample {
         if (s.chargeAt >= 0) { charge(sp, s, n); return; }
         boolean free = n - s.strikeAt >= 5 && EpicFightServer.ready(sp);
         if (s.wantAt >= 0) {
-            boolean rises = n - s.leapAt <= CHASE && Juggle.awaits(sp); // pulo e ataque pedidos, com o alvo no alto: os dois esperam o corpo ficar livre
+            boolean rises = n - s.leapAt <= CHASE && (Juggle.awaits(sp) || Juggle.joins(sp, true)); // pulo e ataque pedidos, com o alvo no alto: os dois esperam o corpo ficar livre
             if (n - s.wantAt > (rises ? CHASE : BUFFER) && Vigor.sinceDodge(sp) < 0) s.wantAt = -1;
             else if (free && rises && !off) { // o golpe anterior segurou o pulo: ele sai agora, e o ataque leva ao alvo assim que os pés deixarem o chão
                 if (n - s.hopAt > 8) {
