@@ -3385,5 +3385,98 @@
    }
   ],
   "subtitle": "ohm.som.desfecho21_folha"
+ },
+ "corte22_linha": {
+  "sounds": [
+   {
+    "name": "ohm:corte22_linha"
+   },
+   {
+    "name": "ohm:corte22_linha_2"
+   },
+   {
+    "name": "ohm:corte22_linha_3"
+   },
+   {
+    "name": "ohm:corte22_linha_4"
+   }
+  ],
+  "subtitle": "ohm.som.corte22_linha"
+ },
+ "toque22_corte": {
+  "sounds": [
+   {
+    "name": "ohm:toque22_corte"
+   },
+   {
+    "name": "ohm:toque22_corte_2"
+   },
+   {
+    "name": "ohm:toque22_corte_3"
+   },
+   {
+    "name": "ohm:toque22_corte_4"
+   }
+  ],
+  "subtitle": "ohm.som.toque22_corte"
+ },
+ "corte22_espera": {
+  "sounds": [
+   {
+    "name": "ohm:corte22_espera"
+   },
+   {
+    "name": "ohm:corte22_espera_2"
+   }
+  ],
+  "subtitle": "ohm.som.corte22_espera"
+ },
+ "toque22_corte_fim": {
+  "sounds": [
+   {
+    "name": "ohm:toque22_corte_fim"
+   }
+  ],
+  "subtitle": "ohm.som.toque22_corte_fim"
+ },
+ "ar8_arma_corte": {
+  "sounds": [
+   {
+    "name": "ohm:ar8_arma_corte"
+   }
+  ],
+  "subtitle": "ohm.som.ar8_arma_corte"
+ },
+ "ar8_desce_corte": {
+  "sounds": [
+   {
+    "name": "ohm:ar8_desce_corte"
+   }
+  ],
+  "subtitle": "ohm.som.ar8_desce_corte"
+ },
+ "ar5_pouso_corte": {
+  "sounds": [
+   {
+    "name": "ohm:ar5_pouso_corte"
+   }
+  ],
+  "subtitle": "ohm.som.ar5_pouso_corte"
+ },
+ "ar6_impacto_corte": {
+  "sounds": [
+   {
+    "name": "ohm:ar6_impacto_corte"
+   }
+  ],
+  "subtitle": "ohm.som.ar6_impacto_corte"
+ },
+ "desfecho22_corte": {
+  "sounds": [
+   {
+    "name": "ohm:desfecho22_corte"
+   }
+  ],
+  "subtitle": "ohm.som.desfecho22_corte"
  }
 }

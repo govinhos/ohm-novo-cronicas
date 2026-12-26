@@ -29,7 +29,7 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
  * <p>Nada aqui atrasa o servidor, a entrada, a janela do Epic Fight ou o dano: o tempo mostrado é trocado só entre o começo e o fim do desenho de
  * cada quadro e devolvido antes do tick. Errar não chega aqui.</p>
  *
- * <p>Arma nova: um caso em {@link #feel}.</p>
+ * <p>Arma nova: uma linha em {@link #FAMILIES}; quem tem gestos próprios no Blender ganha um caso em {@link #feel}.</p>
  */
 @EventBusSubscriber(modid = OhmMod.MOD_ID, value = Dist.CLIENT)
 public final class Impact {
@@ -39,6 +39,20 @@ public final class Impact {
     private record Feel(float stop, float push, Way way, float back, float frame, boolean heavy) {}
 
     private static final Feel PASS = new Feel(35, 0, Way.NONE, 0, 0, false);
+    /**
+     * 0.10.22: o impacto das armas que ainda não têm gestos próprios, uma linha por família: golpe comum, golpe firme (3, aparo, corrida, esquiva, salto) e
+     * golpe que fecha. A leve quase não para; a haste recua a lente porque fura; o punho para mais do que o tamanho dele sugere, porque é o corpo que bate.
+     */
+    private record Kin(int plate, Feel light, Feel firm, Feel close) {}
+    private static final java.util.Map<String, Kin> FAMILIES = java.util.Map.of(
+            "espada_viagem", new Kin(4, new Feel(30, 0.012f, Way.SIDE, 95, 22, false), new Feel(36, 0.018f, Way.SLANT, 110, 26, false), new Feel(46, 0.030f, Way.SLANT, 135, 32, true)),
+            "lanca_patrulha", new Kin(5, new Feel(32, 0.016f, Way.BACK, 90, 22, false), new Feel(39, 0.024f, Way.BACK, 110, 26, false), new Feel(50, 0.038f, Way.BACK, 140, 32, true)),
+            "dentes_vau", new Kin(6, new Feel(16, 0.007f, Way.SIDE, 65, 17, false), new Feel(21, 0.011f, Way.SIDE, 75, 20, false), new Feel(32, 0.022f, Way.SLANT, 100, 26, true)),
+            "fio_vigilia", new Kin(7, new Feel(34, 0.016f, Way.SLANT, 115, 26, false), new Feel(42, 0.024f, Way.SLANT, 130, 30, false), new Feel(54, 0.040f, Way.SINK, 160, 38, true)),
+            "farol_submerso", new Kin(8, new Feel(38, 0.022f, Way.BACK, 125, 28, false), new Feel(46, 0.030f, Way.BACK, 145, 32, false), new Feel(58, 0.046f, Way.SINK, 175, 40, true)),
+            "punhos_fundidor", new Kin(9, new Feel(33, 0.018f, Way.BACK, 75, 18, false), new Feel(43, 0.028f, Way.BACK, 90, 22, false), new Feel(62, 0.050f, Way.BACK, 130, 30, true)));
+    private static Kin kin(String clip) { int i = clip.indexOf(Sample.MARK); return i < 0 ? null : FAMILIES.get(clip.substring(0, i)); }
+
     /** Subida da lente e o tempo que o desenho leva para alcançar o jogo depois de solto. */
     private static final float RISE = 22, CATCH = 95;
 
@@ -47,7 +61,7 @@ public final class Impact {
     private static String clip = "";
     private static int beat = Integer.MIN_VALUE, blow = Integer.MIN_VALUE;
     private static boolean own, holding;
-    /** Quadro de impacto da arma: 0 Foice, 1 Marreta, 2 Espada Grande. */
+    /** Quadro de impacto da arma: 0 Foice, 1 Marreta, 2 Espada Grande, 3 Horizonte Partido; de 4 em diante, {@link #FAMILIES}. */
     private static int plate;
     private static long at, shownAt, lensAt;
     private static float held = -1, lag;
@@ -76,13 +90,25 @@ public final class Impact {
             case "lanca", "ar2" -> new Feel(50, 0.038f, Way.BACK, 165, 30, false);
             default -> new Feel(44, 0.030f, Way.SLANT, 145, 28, false);
         };
+        if (clip.startsWith("horizonte_partido")) return switch (step) { // 0.10.22: a lâmina não para, atravessa; a lente vai de lado com ela
+            case "5", "arremate", "carregado", "final", "ar4" -> new Feel(28, 0.040f, Way.SIDE, 150, 38, true);
+            case "3", "4", "lanca", "mergulho", "pouso", "corrida" -> new Feel(24, 0.028f, Way.SIDE, 125, 32, false);
+            default -> new Feel(20, 0.020f, Way.SIDE, 105, 27, false);
+        };
+        Kin k = kin(clip);
+        if (k != null) return switch (step) {
+            case "4", "5", "arremate", "carregado", "queda" -> k.close;
+            case "3", "aparo", "corrida", "esquiva", "ar" -> k.firm;
+            default -> k.light;
+        };
         return PASS;
     }
 
     /** Quantos ticks o rastro deste golpe dura: Foice 1,6 a 2,6, Espada Grande 2,2 a 2,8, Marreta 2,5 a 3,4. Zero: a arma guarda o tempo antigo. */
     public static float tail(String clip, String step) {
         Feel f = feel(clip, step);
-        if (f == PASS) return 0;
+        if (f == PASS || kin(clip) != null) return 0;
+        if (clip.startsWith("horizonte")) return f.heavy ? 2.4f : 1.8f;
         if (clip.startsWith("costela")) return f.heavy ? 2.8f : 2.2f;
         return clip.startsWith("decima") ? f.heavy ? f.stop >= 90 ? 3.4f : 3.0f : 2.5f : f.heavy ? 2.6f : f.push > 0.02f ? 1.9f : 1.6f;
     }
@@ -103,7 +129,7 @@ public final class Impact {
         blow = (int) f.v[9];
         if (late > 0.10f) return to != PASS; // a confirmação chegou com o corpo já em outra pose: parar agora seria um tropeço
         begin(mc, g.clip(), weigh(to, f), late > 0.03f ? 0.5f : 1, true);
-        plate = g.clip().startsWith("decima") ? 1 : g.clip().startsWith("costela") ? 2 : 0;
+        plate = g.clip().startsWith("decima") ? 1 : g.clip().startsWith("costela") ? 2 : g.clip().startsWith("horizonte") ? 3 : kin(g.clip()) != null ? kin(g.clip()).plate : 0;
         spot = f.at(0);
         Vec3 d = f.at(3);
         run = WeaponMarks.run(mc.player.getId());
@@ -223,7 +249,7 @@ public final class Impact {
         MultiBufferSource.BufferSource buf = Minecraft.getInstance().renderBuffers().bufferSource();
         Telegraph.Pen pen = new Telegraph.Pen(buf.getBuffer(RenderType.debugQuads()), pose.last().pose(), cam);
         boolean calm = Cinema.comfort() < 0.4f;
-        switch (plate) { case 1 -> crush(pen, o, u, v, n, k, calm); case 2 -> shut(pen, o, u, v, n, k, calm); default -> incise(pen, o, u, v, n, k, calm); }
+        switch (plate) { case 1 -> crush(pen, o, u, v, n, k, calm); case 2 -> shut(pen, o, u, v, n, k, calm); case 3 -> split(pen, o, u, v, n, k, calm); case 4, 5, 6, 7, 8, 9 -> kindred(pen, o, u, v, n, k, calm); default -> incise(pen, o, u, v, n, k, calm); }
         buf.endBatch(RenderType.debugQuads());
         pose.popPose();
     }
@@ -287,6 +313,79 @@ public final class Impact {
         for (int i = 0; i < (feel.heavy ? 10 : 6); i++) {
             double side = i % 2 == 0 ? 1 : -1, a = side * Math.PI / 2 + (r.nextDouble() - 0.5) * 1.1, r0 = gap + fat * (0.7 + 0.5 * r.nextDouble());
             shard(pen, o.add(u.scale((r.nextDouble() - 0.5) * len * 1.3)), u, v, a, r0, r0 + (0.22 + 0.34 * r.nextDouble()) * (0.8 + 0.5 * k), 0.035, i % 3 == 0 ? 0xF2EAD6 : 0x9A8C6E, al);
+        }
+    }
+
+    /** Horizonte Partido: a linha do corte partida ao meio, cada metade num nível, e o degrau entre as duas é o que se vê. */
+    private static void split(Telegraph.Pen pen, Vec3 o, Vec3 u, Vec3 v, Vec3 n, float k, boolean calm) {
+        double len = feel.heavy ? 1.9 : 1.35, step = (feel.heavy ? 0.24 : 0.15) * (0.35 + 0.65 * k), w = (feel.heavy ? 0.062 : 0.045) * (1 - 0.4 * k);
+        float al = calm ? 0.45f : 0.95f - 0.25f * k;
+        for (int h = -1; h <= 1; h += 2) {
+            Vec3 in = o.add(v.scale(h * step)).add(u.scale(h * 0.05)), out = in.add(u.scale(h * len)), wide = v.scale(w), dark = v.scale(w * 3.2);
+            pen.quad(in.subtract(n.scale(0.05)).subtract(dark), in.subtract(n.scale(0.05)).add(dark), out.add(u.scale(h * 0.12)), out.add(u.scale(h * 0.12)), 0x1E1638, al * 0.85f);
+            if (calm) continue;
+            pen.quad(in.subtract(wide), in.add(wide), out, out, 0xF6F0FF, al);
+            pen.quad(in.add(v.scale(h * w * 2.2)), in.add(v.scale(h * w * 3.0)), out.subtract(u.scale(h * len * 0.35)), out.subtract(u.scale(h * len * 0.35)), 0xC496F0, al);
+        }
+        if (!calm) pen.quad(o.subtract(v.scale(step)).add(u.scale(0.012)), o.subtract(v.scale(step)).subtract(u.scale(0.012)), o.add(v.scale(step)).subtract(u.scale(0.012)), o.add(v.scale(step)).add(u.scale(0.012)), 0xC496F0, al * 0.7f); // o degrau
+    }
+
+    /** O quadro das outras famílias, menor que o das quatro armas próprias: cada uma mostra como toca o corpo, nunca a mesma estrela. */
+    private static void kindred(Telegraph.Pen pen, Vec3 o, Vec3 u, Vec3 v, Vec3 n, float k, boolean calm) {
+        double big = feel.heavy ? 1.35 : 1;
+        float al = calm ? 0.45f : 0.9f - 0.3f * k;
+        Vec3 behind = o.subtract(n.scale(0.05)), front = o.add(n.scale(0.03));
+        switch (plate) {
+            case 4 -> { // Espada: um talho curto e um estilhaço de aço que escapa por um lado só
+                spindle(pen, behind, u, v, 0.86 * big, 0.13 * big, 0x1F1B22, al * 0.85f);
+                if (calm) return;
+                spindle(pen, front, u, v, 0.80 * big, 0.045 * big * (1 - 0.4 * k), 0xF3F0E8, al);
+                shard(pen, front, u, v, 0.55, 0.12, (0.55 + 0.25 * k) * big, 0.03, 0xCEB2F0, al);
+            }
+            case 5 -> { // Lança: o furo. Três farpas finas e um aro pequeno que abre
+                for (int i = 0; i < 3; i++) {
+                    double a = 0.5 + i * Math.PI * 2 / 3;
+                    shard(pen, behind, u, v, a, 0.04, 0.72 * big, 0.075, 0x231F18, al * 0.85f);
+                    if (!calm) shard(pen, front, u, v, a, 0.08, 0.56 * big, 0.028, 0xF2E8CC, al);
+                }
+                if (!calm) hoop(pen, front, u, v, (0.12 + 0.26 * k) * big, 0.03, 12, 0xDED4B8, al * 0.8f);
+            }
+            case 6 -> { // Dentes: duas presas curtas, lado a lado, que se fecham
+                double wide = 0.13 * (1 - 0.6 * k) * big;
+                for (int h = -1; h <= 1; h += 2) {
+                    Vec3 lean = u.add(v.scale(-h * 0.28)).normalize(), across = v.add(u.scale(h * 0.28)).normalize();
+                    spindle(pen, behind.add(v.scale(h * wide)), lean, across, 0.50 * big, 0.075, 0x1D2422, al * 0.8f);
+                    if (!calm) spindle(pen, front.add(v.scale(h * wide)), lean, across, 0.46 * big, 0.026, 0xF0ECD8, al);
+                }
+            }
+            case 7 -> { // Fio da Vigília: o talho e a chama de pé que ele acende
+                spindle(pen, behind, u, v, 1.05 * big, 0.15 * big, 0x2A1E10, al * 0.85f);
+                if (calm) return;
+                spindle(pen, front, u, v, 0.98 * big, 0.042 * big, 0xFFF4DA, al);
+                Vec3 up = new Vec3(0, 1, 0), side = n.cross(up).lengthSqr() < 1e-4 ? v : n.cross(up).normalize();
+                for (int i = feel.heavy ? -1 : 0; i <= (feel.heavy ? 1 : 0); i++) spindle(pen, front.add(side.scale(0.24 * i)).add(up.scale(0.10)), up, side, (i == 0 ? 0.52 : 0.34) * big * (0.7 + 0.3 * k), 0.035, 0xFFC860, al);
+            }
+            case 8 -> { // Farol: a mesma linha vista três vezes através do vidro, e as cores se separam
+                spindle(pen, behind, u, v, 1.0 * big, 0.17 * big, 0x12242A, al * 0.8f);
+                if (calm) return;
+                double off = (0.03 + 0.10 * k) * big;
+                spindle(pen, front.add(v.scale(off)), u, v, 0.86 * big, 0.034, 0x9FD8E8, al);
+                spindle(pen, front, u, v, 0.94 * big, 0.030, 0xFFFFFF, al);
+                spindle(pen, front.subtract(v.scale(off)), u, v, 0.86 * big, 0.034, 0xF2D69A, al);
+            }
+            default -> { // Punhos: um anel achatado e quatro brasas, uma para cada nó dos dedos
+                hoop(pen, behind, u, v, (0.26 + 0.20 * k) * big, 0.13 * big * (1 - 0.5 * k), 9, 0x2A140C, al * 0.85f);
+                if (calm) return;
+                hoop(pen, front, u, v, (0.22 + 0.24 * k) * big, 0.035, 9, 0xFF9A4A, al);
+                for (int i = 0; i < 4; i++) shard(pen, front.add(u.scale((i - 1.5) * 0.10 * big)), u, v, Math.PI / 2, -0.07 * big, 0.07 * big, 0.032 * big, 0xFFF0D2, al);
+            }
+        }
+    }
+
+    private static void hoop(Telegraph.Pen pen, Vec3 o, Vec3 u, Vec3 v, double r, double w, int cuts, int rgb, float al) {
+        for (int i = 0; i < cuts; i++) {
+            double a = i * Math.PI * 2 / cuts, b = (i + 1) * Math.PI * 2 / cuts;
+            pen.quad(on(o, u, v, a, r), on(o, u, v, a, r + w), on(o, u, v, b, r + w), on(o, u, v, b, r), rgb, al);
         }
     }
 

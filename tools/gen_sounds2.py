@@ -1143,6 +1143,25 @@ NOVAS = {
 NEW.update(NOVAS)
 
 
+# 0.10.22 (orientação 041): Horizonte Partido. Um fio só, muito fino, que ao passar se parte em duas notas vizinhas; quase sem grave. O som comum da lâmina
+# (golpe_ e impacto_horizonte_partido) é também o da campanha e não muda: estes entram só no combate novo.
+def linha(d, f, k=0): return modos(d, ((f, 0.10, 0.16), (f * 1.059, 0.09, 0.20), (f * 2.41, 0.03, 0.07)), 0.006) * (1 - 0.08 * k)
+def corte_linha(k): return lambda: junta((sopro(2400 + 260 * k, 10500, 0.17, 0.10, 0.05) * 0.9, 0.06), (sopro(700, 2600, 0.14, 0.08, 0.05) * 0.35, 0.07), (linha(0.55, 1960 + 150 * k), 0.17))
+def corte_toque(k): return lambda: junta((crack(0.018, 3600 + 300 * k, 11500) * 0.9, 0), (sopro(1500 + 160 * k, 7200, 0.06, 0.002, 0.045) * 0.8, 0.002), (thump(190, 0.05, 0.5, 0.15) * 0.3, 0.001), (linha(0.34, 2350 + 170 * k, 2) * 0.7, 0.03))
+NOVAS = {
+    "corte22_linha": [corte_linha(k) for k in range(4)], "toque22_corte": [corte_toque(k) for k in range(4)],
+    "corte22_espera": [lambda: junta((modos(0.10, ((3100, 0.10, 0.02), (4650, 0.05, 0.015)), 0.001), 0.13), (sopro(3000, 11000, 0.16, 0.10, 0.045) * 1.1, 0.33), (sopro(420, 1800, 0.18, 0.10, 0.07) * 0.5, 0.33), (linha(0.9, 1480) * 1.3, 0.45)),
+                       lambda: junta((modos(0.10, ((2900, 0.10, 0.02), (4400, 0.05, 0.015)), 0.001), 0.13), (sopro(2800, 10500, 0.16, 0.10, 0.045) * 1.1, 0.33), (sopro(400, 1700, 0.18, 0.10, 0.07) * 0.5, 0.33), (linha(0.9, 1560) * 1.3, 0.45))],
+    "toque22_corte_fim": lambda: junta((crack(0.022, 3200, 11500), 0), (sopro(1100, 6800, 0.08, 0.002, 0.06) * 0.9, 0.002), (thump(130, 0.10, 0.5, 0.2) * 0.6, 0.002), (crack(0.016, 4200, 12000) * 0.7, 0.07), (linha(0.8, 1720) * 1.1, 0.075)),
+    "ar8_arma_corte": lambda: junta((sopro(1800, 7600, 0.13, 0.08, 0.04) * 0.6, 0), (modos(0.10, ((2700, 0.05, 0.03),), 0.002), 0.07)),
+    "ar8_desce_corte": lambda: junta((sopro(1500, 9200, 0.54, 0.42, 0.09) * 0.8, 0), (sobe(1960, 980, 0.50, 0.26, 0.12) * 0.09, 0.03), (sobe(2075, 1040, 0.50, 0.26, 0.12) * 0.08, 0.03)),
+    "ar5_pouso_corte": lambda: G.reverb(junta((crack(0.035, 2200, 9800) * 0.8, 0), (thump(92, 0.20, 0.45, 0.3) * 0.8, 0.002), (sopro(1600, 9000, 0.22, 0.05, 0.14) * 0.6, 0.02), (linha(0.7, 1640), 0.05), (graos(0.3, 16, 500, 3600, 0.22, 1101) * 0.45, 0.04)), 0.24, 0.12),
+    "ar6_impacto_corte": lambda: G.reverb(junta((crack(0.05, 1700, 9800) * 1.0, 0), (thump(64, 0.46, 0.42, 0.3) * 1.2, 0), (linha(1.2, 1240) * 1.4, 0.012), (linha(1.1, 1240 / 1.335) * 1.1, 0.10), (graos(0.6, 34, 320, 3200, 0.42, 1102) * 0.6, 0.05)), 0.30, 0.15),
+    "desfecho22_corte": lambda: junta((sopro(500, 2600, 0.34, 0.22, 0.10) * 0.3, 0.20), (sopro(2200, 9800, 0.14, 0.08, 0.05) * 0.8, 0.62), (linha(0.7, 1960) * 0.7, 0.70), (sopro(2600, 8200, 0.40, 0.30, 0.08) * 0.28, 1.20), (modos(0.14, ((1750, 0.14, 0.03), (2630, 0.07, 0.02)), 0.001), 1.66)),
+}
+NEW.update(NOVAS)
+
+
 if __name__ == "__main__":
     path = G.OUT.parent / "sounds.json"
     js = json.loads(path.read_text(encoding="utf-8"))

@@ -33,7 +33,7 @@ final class Ink {
         boolean stab = c.style().equals("HASTE") || c.style().equals("VIDRO") ? !step.equals("4") : step.equals("aparo") && !c.style().equals("HORIZONTE");
         boolean own = com.ohm.client.render.Impact.tail(c.clip(), step) > 0;
         if (own) {
-            if (c.style().equals("PEDRA")) maul(s, p, c, life, step, big); else if (c.style().equals("LAJE")) slab(s, p, c, life, step, big); else reap(s, p, c, life, step, big);
+            if (c.style().equals("PEDRA")) maul(s, p, c, life, step, big); else if (c.style().equals("LAJE")) slab(s, p, c, life, step, big); else if (c.style().equals("HORIZONTE")) horizon(s, p, c, life, step, big); else reap(s, p, c, life, step, big);
             if (big) s.light(c.style().equals("PEDRA") ? 0xE39A5E : c.edge(), 4, 5, 3);
             return; // rastro de um a três ticks: raridade aqui é forma, não outra faixa por cima
         }
@@ -106,6 +106,33 @@ final class Ink {
         if (p.low) s.sheet("coroa", Mode.BODY, Soil.dust(p.origin), life + 5, 0.6f, n, 3, 2, 0, p.skirt(heavy ? 0.75 : 0.55, 1.25, 0.15));
         if (p.low && in(step, "1", "corrida", "lanca", "carregado", "arremate", "baixo")) s.jet(Stage.chunks(p.origin, heavy ? 9 : 5).ring(1.3).speed(1.6f, 3.8f));
         signature(s, p, c, life, n, ref, big); // a água do açude, só no golpe grande e rasteiro
+    }
+
+    /**
+     * Horizonte Partido (0.10.22): quase nada de tinta e um fio só; o que conta é a linha que fica no ar, na altura e na inclinação daquele corte, até o golpe
+     * seguinte nascer do outro lado dela. Quem fecha a deixa partida: metade num nível, metade no outro.
+     */
+    private static void horizon(Stage s, Blades.Path p, Vfx.Cut c, float life, String step, boolean big) {
+        int n = 40;
+        double ref = 1.2;
+        s.sheet("cerda", Mode.VOID, 0x1E1638, life, 0.5f, n, 4, 1, 0, p.brush(big ? 0.52 : 0.66, 1.02, ref, 0.08, 0, 0));
+        s.sheet("fio_quente", Mode.GLOW, c.edge(), life, 0.45f, n, 1, 1, 0, p.vein(1.02, 0.10, ref, 0, 0));
+        if (big && s.has(1)) s.sheet("dobra", Mode.WARP, 0xFFFFFF, life, 0.5f, n, 3, 2, 0, p.brush(0.6, 1.12, ref, 0.08, 0.2, 0));
+        if (p.low && in(step, "baixo", "pouso", "3", "lanca")) s.sheet("coroa", Mode.BODY, Soil.dust(p.origin), life + 3, 0.45f, n, 2, 2, 0, p.skirt(0.35, 1.0, 0.2));
+        var level = Minecraft.getInstance().level;
+        var me = level == null ? null : level.getEntity(c.who());
+        if (me == null || in(step, "final", "mergulho", "pouso")) return; // a queda não deixa horizonte: ela o atravessa
+        double high = switch (step) { case "2", "ar1" -> 1.35; case "3", "ar3" -> 1.15; case "baixo", "esquiva" -> 0.55; case "ar2" -> 0.95; case "4" -> 1.2; default -> 1.05; };
+        double tilt = switch (step) { case "3", "ar3", "aparo" -> 0.42; case "2" -> -0.10; case "esquiva" -> -0.14; case "lanca" -> 2.6; default -> 0.05; };
+        Vec3 d = Geo.flat(me.getLookAngle()), side = Geo.side(d).add(0, tilt, 0).normalize(), at = new Vec3(0, high, 0);
+        double wide = big ? 1.45 : 1.15, r = big ? 2.0 : 1.75, gap = big ? 0.13 : 0;
+        float stay = big ? 15 : 11, wait = in(step, "5") ? 3 : 2;
+        for (int h = big ? -1 : 0; h <= (big ? 1 : 0); h += 2) { // inteira no golpe comum; partida em dois níveis no que fecha
+            Vec3 half = at.add(0, h * gap, 0);
+            double a = h <= 0 ? -wide : 0.02, b = h < 0 ? -0.02 : wide;
+            s.sheet("cerda", Mode.VOID, 0x1E1638, stay + 2, 0.5f, 26, 2, 1, wait, Geo.arc(half, d, side, r, 0.17, a, b, 3, 0));
+            s.sheet("fio_quente", Mode.GLOW, h > 0 ? c.core() : c.edge(), stay, 0.5f, 26, 1, 1, wait + 0.5f, Geo.arc(half, d, side, r + 0.02, 0.055, a, b, 3, 0));
+        }
     }
 
     /** Peso sem fio: o ar rasga em volta da cabeça, e a face só acende no trecho mais rápido da queda. */

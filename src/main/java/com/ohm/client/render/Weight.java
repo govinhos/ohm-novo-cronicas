@@ -41,7 +41,7 @@ public final class Weight {
                 com.ohm.compat.EpicFightPose.Playing g = com.ohm.compat.EpicFightPose.playing(me);
                 if (g == null || !com.ohm.combat.Sample.own(g.clip())) return;
                 String step = g.clip().substring(g.clip().lastIndexOf('_') + 1);
-                if (f.kind == WeaponFx.HIT && Impact.felt(f)) return; // Marreta, Foice e Espada Grande: parada, lente e quadro próprios
+                if (f.kind == WeaponFx.HIT && Impact.felt(f)) return; // quem tem linha em Impact: parada, lente e quadro próprios
                 if (f.kind == WeaponFx.SLAM && Impact.tail(g.clip(), step) > 0 && switch (step) { case "pouso", "mergulho", "final" -> true; default -> false; }) return; // o pouso já aproxima a lente
                 hitAt = now();
                 force = switch (step) { case "4", "5", "carregado", "arremate", "queda", "lanca", "mergulho", "final", "pouso", "g", "esq", "resposta" -> 1; case "3", "aparo", "ar4", "ar5" -> 0.5f; default -> 0.2f; };

@@ -241,6 +241,7 @@ public final class Sample {
     private static void strike(ServerPlayer sp, State s, int n, String step, float worth) {
         if (!EpicFightServer.playAnimation(sp, bridge(s, n, step), "ohm:biped/combat/" + style(sp).clip + MARK + step)) return;
         s.strikeAt = n;
+        if (style(sp).clip.equals("horizonte_partido") && !step.equals("final") && !step.equals("mergulho") && !step.equals("pouso")) Manifest.sound(sp, step.equals("5") || step.equals("ar4") ? "corte22_espera" : "corte22_linha", 0.7f, 1);
         Aerial.began(sp, step);
         s.struck = !step.equals("carregado") && !step.equals("arremate") && !flies(step);
         if (step.equals("carregado") || step.equals("lanca")) s.combo = 1;
