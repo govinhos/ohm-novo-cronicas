@@ -45,3 +45,6 @@ Devorador com placas, pescoço, mandíbula e patas; levanta em etapas depois de 
 
 ## Observar na próxima partida
 Mãos e pés nas poses novas; arma que atravesse o corpo; ligação entre golpes; parada pesada ou curta demais; lente perto de parede; quadro de impacto no lugar certo; som do ar adiantado ou atrasado; placas e patas do Devorador.
+
+## Entrega
+Compilou na primeira (código `1e56b88`). SHA-256 `6fd5fc5e54b117c2dd8f375776b3c59fabfdf7f6f8cda46a0449d93f4692abe3`.
