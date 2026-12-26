@@ -19,3 +19,6 @@ Orientação 035 (`71e7622`) e complemento da HUD (`0d69664`). Ramo `claude/proj
 
 ## Observar na próxima partida
 Altura do lançamento do Dorso, tempo do Shunpo, distância da lente com a trava ligada, dano total da Foice no ar, leitura das placas em grupo e, com um segundo jogador, a sincronia do alvo.
+
+## Entrega
+Compilou na primeira (código `8dadb3c`). SHA-256 `bed90d36520f40b12615b6e2d6ce48ff0ec850ab7840df28332105854cbeab27`.
