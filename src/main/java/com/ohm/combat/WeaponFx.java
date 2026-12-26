@@ -122,7 +122,7 @@ public final class WeaponFx {
         way = way.lengthSqr() < 1e-6 ? sp.getLookAngle() : way.normalize();
         String own = Sample.touch(sp);
         if (own != null) {
-            if (sp.tickCount != heard) sp.serverLevel().playSound(null, at.x, at.y, at.z, com.ohm.registry.OhmSounds.extra(own), net.minecraft.sounds.SoundSource.PLAYERS, arm.great() ? 1f : 0.8f, 0.96f + sp.getRandom().nextFloat() * 0.08f);
+            if (sp.tickCount != heard && !own.isEmpty()) sp.serverLevel().playSound(null, at.x, at.y, at.z, com.ohm.registry.OhmSounds.extra(own), net.minecraft.sounds.SoundSource.PLAYERS, arm.great() ? 1f : 0.8f, 0.96f + sp.getRandom().nextFloat() * 0.08f);
             heard = sp.tickCount;
         } else if (arm.great() && sp.tickCount != heard) { // um corpo por batida, por mais inimigos que ela pegue
             heard = sp.tickCount;

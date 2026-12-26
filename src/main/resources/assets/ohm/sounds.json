@@ -1541,6 +1541,12 @@
   "sounds": [
    {
     "name": "ohm:golpe_decima_batida_colossal"
+   },
+   {
+    "name": "ohm:golpe_decima_batida_colossal_2"
+   },
+   {
+    "name": "ohm:golpe_decima_batida_colossal_3"
    }
   ],
   "subtitle": "ohm.som.golpe_decima_batida_colossal"
@@ -1549,6 +1555,12 @@
   "sounds": [
    {
     "name": "ohm:impacto_decima_batida_colossal"
+   },
+   {
+    "name": "ohm:impacto_decima_batida_colossal_2"
+   },
+   {
+    "name": "ohm:impacto_decima_batida_colossal_3"
    }
   ],
   "subtitle": "ohm.som.impacto_decima_batida_colossal"
@@ -1573,6 +1585,15 @@
   "sounds": [
    {
     "name": "ohm:golpe_lua_cobre_colossal"
+   },
+   {
+    "name": "ohm:golpe_lua_cobre_colossal_2"
+   },
+   {
+    "name": "ohm:golpe_lua_cobre_colossal_3"
+   },
+   {
+    "name": "ohm:golpe_lua_cobre_colossal_4"
    }
   ],
   "subtitle": "ohm.som.golpe_lua_cobre_colossal"
@@ -1581,6 +1602,15 @@
   "sounds": [
    {
     "name": "ohm:impacto_lua_cobre_colossal"
+   },
+   {
+    "name": "ohm:impacto_lua_cobre_colossal_2"
+   },
+   {
+    "name": "ohm:impacto_lua_cobre_colossal_3"
+   },
+   {
+    "name": "ohm:impacto_lua_cobre_colossal_4"
    }
   ],
   "subtitle": "ohm.som.impacto_lua_cobre_colossal"
@@ -3136,5 +3166,84 @@
    }
   ],
   "subtitle": "ohm.som.ar7_rompe"
+ },
+ "toque8_peso": {
+  "sounds": [
+   {
+    "name": "ohm:toque8_peso"
+   },
+   {
+    "name": "ohm:toque8_peso_2"
+   },
+   {
+    "name": "ohm:toque8_peso_3"
+   }
+  ],
+  "subtitle": "ohm.som.toque8_peso"
+ },
+ "toque8_foice": {
+  "sounds": [
+   {
+    "name": "ohm:toque8_foice"
+   },
+   {
+    "name": "ohm:toque8_foice_2"
+   },
+   {
+    "name": "ohm:toque8_foice_3"
+   },
+   {
+    "name": "ohm:toque8_foice_4"
+   }
+  ],
+  "subtitle": "ohm.som.toque8_foice"
+ },
+ "toque8_peso_fim": {
+  "sounds": [
+   {
+    "name": "ohm:toque8_peso_fim"
+   }
+  ],
+  "subtitle": "ohm.som.toque8_peso_fim"
+ },
+ "toque8_foice_fim": {
+  "sounds": [
+   {
+    "name": "ohm:toque8_foice_fim"
+   }
+  ],
+  "subtitle": "ohm.som.toque8_foice_fim"
+ },
+ "ar8_arma_peso": {
+  "sounds": [
+   {
+    "name": "ohm:ar8_arma_peso"
+   }
+  ],
+  "subtitle": "ohm.som.ar8_arma_peso"
+ },
+ "ar8_arma_foice": {
+  "sounds": [
+   {
+    "name": "ohm:ar8_arma_foice"
+   }
+  ],
+  "subtitle": "ohm.som.ar8_arma_foice"
+ },
+ "ar8_desce_peso": {
+  "sounds": [
+   {
+    "name": "ohm:ar8_desce_peso"
+   }
+  ],
+  "subtitle": "ohm.som.ar8_desce_peso"
+ },
+ "ar8_desce_foice": {
+  "sounds": [
+   {
+    "name": "ohm:ar8_desce_foice"
+   }
+  ],
+  "subtitle": "ohm.som.ar8_desce_foice"
  }
 }

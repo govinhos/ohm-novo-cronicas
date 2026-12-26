@@ -30,6 +30,9 @@ public final class Joints {
             MOST = {0.62f, 0.46f, 0.38f, 1.15f, 0.60f, 0.60f, 0.75f, 0.75f};
     private static final float STEP = 0.25f, DEG = Mth.DEG_TO_RAD;
     private static final int CROWD = 24;
+    /** Quanto dura a recuperação depois do chão (ticks), e quanto o corpo e a cabeça ficam baixos nela. O corpo se firma primeiro, a cabeça sobe por último. */
+    private static final int SETTLE = 22;
+    private static final float LOW = 0.55f, BOWED = 0.30f;
 
     private static final class Body {
         final float[] x = new float[N], v = new float[N], out = new float[N];
@@ -46,7 +49,7 @@ public final class Joints {
     private Joints() {}
 
     /** O modelo desta criatura tem juntas que respondem? Nela a inclinação do corpo inteiro ({@link Flinch}) é só um resto. */
-    static boolean jointed(LivingEntity e) { return e instanceof com.ohm.entity.Garca || e instanceof com.ohm.entity.Javali || e instanceof com.ohm.entity.Rastejante || e instanceof com.ohm.entity.Dorso; }
+    static boolean jointed(LivingEntity e) { return e instanceof com.ohm.entity.Garca || e instanceof com.ohm.entity.Javali || e instanceof com.ohm.entity.Rastejante || e instanceof com.ohm.entity.Dorso || e instanceof com.ohm.entity.Devorador; }
 
     /** Dano confirmado. @param manner 0 corte, 1 peso, 2 estocada; +4 lança, +8 queda */
     static void hit(int id, Vec3 way, float hard, int mass, int manner) {
@@ -67,7 +70,7 @@ public final class Joints {
         float f = (float) (-Mth.sin(yaw) * way.x + Mth.cos(yaw) * way.z), l = (float) (Mth.cos(yaw) * way.x + Mth.sin(yaw) * way.z), h = Mth.clamp(hard, 0, 1.2f) * b.mass;
         float face = f <= 0 ? 1 : -1; // golpeada pela frente ou pelas costas: a mesma direção torce para lados contrários
         if ((manner & 8) != 0) { // o chão: comprime uma vez e assenta, sem quicar
-            b.slam = 16;
+            b.slam = SETTLE;
             kick(b, PRESS, 1.25f * h);
             kick(b, HEAD_PITCH, 24 * DEG * h);
             kick(b, LIMB_PITCH, 34 * DEG * h);
@@ -121,7 +124,7 @@ public final class Joints {
         b.seen = now;
         float loud = 0;
         for (int i = 0; i < N; i++) { b.out[i] = b.x[i]; loud = Math.max(loud, Math.abs(b.x[i]) + Math.abs(b.v[i]) * 2); }
-        if (loud < 0.004f && !com.ohm.client.Airborne.active()) { all.remove(e.getId()); return null; }
+        if (loud < 0.004f && b.slam <= 0 && !com.ohm.client.Airborne.active()) { all.remove(e.getId()); return null; }
         return b.out;
     }
 
@@ -143,7 +146,8 @@ public final class Joints {
         float ap = 0, at = 0, ar = 0;
         for (int i = 0; i < N; i++) {
             float w = FREQ[i] * (0.8f + 0.2f * b.mass), z = b.slam > 0 && i == PRESS ? 1 : DAMP[i] + (1 - b.mass) * 0.18f; // pesado: mais lento e assenta antes
-            float force = -w * w * b.x[i] - 2 * z * w * b.v[i];
+            float rest = b.slam <= 0 ? 0 : i == PRESS ? LOW * b.mass * Mth.clamp((b.slam - 8) / 6f, 0, 1) : i == HEAD_PITCH ? BOWED * b.mass * Mth.clamp(b.slam / 7f, 0, 1) : 0; // no chão, para onde as molas voltam é mais baixo
+            float force = -w * w * (b.x[i] - rest) - 2 * z * w * b.v[i];
             switch (i) {
                 case HEAD_PITCH -> force -= 0.85f * ap - 0.10f * b.pushF * b.mass + 0.07f * b.pushY * b.mass;
                 case HEAD_YAW -> force -= 0.85f * at;

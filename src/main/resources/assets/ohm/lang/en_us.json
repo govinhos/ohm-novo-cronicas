@@ -3965,5 +3965,13 @@
  "ohm.arena.convite.vencido": "Não há convite aberto para você.",
  "ohm.dica.ar.habilidade": "As habilidades voltam quando você pousar.",
  "ohm.hud.combo_rompido": "Rompeu o combo",
- "ohm.som.ar7_rompe": "Inimigo se firma e rompe o combo"
+ "ohm.som.ar7_rompe": "Inimigo se firma e rompe o combo",
+ "ohm.som.toque8_peso": "Marreta esmaga",
+ "ohm.som.toque8_peso_fim": "Marreta fecha a sequência",
+ "ohm.som.toque8_foice": "Foice corta",
+ "ohm.som.toque8_foice_fim": "Foice fecha a sequência",
+ "ohm.som.ar8_arma_peso": "Marreta puxa o ar",
+ "ohm.som.ar8_arma_foice": "Foice se arma",
+ "ohm.som.ar8_desce_peso": "Marreta despenca",
+ "ohm.som.ar8_desce_foice": "Foice desce assobiando"
 }

@@ -110,7 +110,7 @@ public final class Aerial {
         Air a = of(sp);
         int n = now(sp);
         switch (step) {
-            case "ar1", "ar2" -> { if (n <= a.preyUntil && a.prey != null) ease(a, n, 18); Manifest.sound(sp, "ar5_giro", 0.55f, heavy(sp) ? 0.75f : 1.1f); }
+            case "ar1", "ar2" -> { if (n <= a.preyUntil && a.prey != null) ease(a, n, 18); Manifest.sound(sp, heavy(sp) ? "ar8_arma_peso" : "ar8_arma_foice", 0.6f, 1); }
             case "mergulho" -> {
                 a.dive = n;
                 a.from = sp.getY();
@@ -118,7 +118,7 @@ public final class Aerial {
                 a.softUntil = 0;
                 a.crushed.clear();
                 move(sp, new Vec3(0, 0.12, 0));
-                Manifest.sound(sp, "ar5_mergulho", 0.9f, heavy(sp) ? 0.85f : 1.15f);
+                Manifest.sound(sp, heavy(sp) ? "ar8_desce_peso" : "ar8_desce_foice", 0.9f, 1);
             }
             case "lanca" -> Manifest.sound(sp, "ar5_lanca", 0.9f, heavy(sp) ? 0.9f : 1.15f);
             default -> { }
@@ -269,7 +269,8 @@ public final class Aerial {
                 hard = 1;
                 a.shoves.add(new Shove(e, n + 1, blow.scale(0.34 * (1 - firm)).add(0, 0.12 * (1 - firm), 0), false));
             }
-            case "1", "3", "5", "corrida", "baixo", "arremate" -> { blow = r.scale(-1).add(d.scale(0.4)); a.shoves.add(new Shove(e, n + 1, r.scale(-0.16 * (1 - firm)), false)); }
+            case "baixo" -> { double way = arm.startsWith("lua") ? 1 : -1; blow = r.scale(way).add(d.scale(0.4)); a.shoves.add(new Shove(e, n + 1, r.scale(0.16 * way * (1 - firm)), false)); } // a Foice varre para o outro lado
+            case "1", "3", "5", "corrida", "arremate" -> { blow = r.scale(-1).add(d.scale(0.4)); a.shoves.add(new Shove(e, n + 1, r.scale(-0.16 * (1 - firm)), false)); }
             case "2", "4", "esquiva" -> { blow = r.add(d.scale(0.4)); a.shoves.add(new Shove(e, n + 1, r.scale(0.16 * (1 - firm)), false)); }
             default -> blow = d;
         }

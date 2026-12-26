@@ -249,11 +249,14 @@ public final class Sample {
     static boolean spent(ServerPlayer sp, int ticks) { return now(sp) - st(sp).strikeAt >= ticks; }
     static void settle(ServerPlayer sp) { State s = st(sp); rest(s); s.fullAt = -1000; }
 
-    /** O som do contato, pela matéria de quem bate; null fora do estilo. Um por batida. */
+    /** O som do contato, pela matéria de quem bate; null fora do estilo, vazio se outra coisa já soa. Um por batida. */
     static String touch(ServerPlayer sp) {
         Style s = owns(sp) ? style(sp) : null;
-        if (s == null || step(sp).isEmpty()) return null;
-        return switch (s.clip) { case "decima_batida_colossal", "costela_acude_colossal" -> "toque5_peso"; case "lua_cobre_colossal" -> "toque5_foice"; case "lanca_patrulha", "farol_submerso" -> "toque5_haste"; case "punhos_fundidor" -> "toque5_punho"; default -> "toque5_lamina"; };
+        String at = s == null ? "" : step(sp);
+        if (at.isEmpty()) return null;
+        if (at.equals("pouso")) return ""; // o chão já fala por este golpe
+        String end = switch (at) { case "5", "arremate", "carregado", "final" -> "_fim"; case "4" -> s.clip.startsWith("lua") ? "_fim" : ""; default -> ""; };
+        return switch (s.clip) { case "decima_batida_colossal" -> "toque8_peso" + end; case "lua_cobre_colossal" -> "toque8_foice" + end; case "costela_acude_colossal" -> "toque5_peso"; case "lanca_patrulha", "farol_submerso" -> "toque5_haste"; case "punhos_fundidor" -> "toque5_punho"; default -> "toque5_lamina"; };
     }
 
     /** O arremate épico fere duas vezes: cada corte vale menos. */

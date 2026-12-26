@@ -202,6 +202,7 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
         fight(e, limb, limbAmt, ageInTicks);
         listen(e, ageInTicks, limbAmt);
         phaseTransition(e, ageInTicks);
+        cede(e, ageInTicks - e.tickCount);
         death(e, ageInTicks);
         // Maxilar bipartido: as metades seguem a abertura e se afastam para os lados.
         jawR.xRot = jaw.xRot;
@@ -536,6 +537,18 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
                 body.zRot = Mth.sin(ageInTicks * 0.25f) * 0.08f;
                 body.y += 3;
                 float open = Mth.clamp(t / 6f, 0, 1);
+                // Recuperação: nos últimos 14 ticks as patas refazem o apoio, o corpo sobe e a cabeça vem por último.
+                float up = Mth.clamp((t - (Devorador.STUN - 14)) / 9f, 0, 1), last = Mth.clamp((t - (Devorador.STUN - 8)) / 8f, 0, 1);
+                up = ease(up);
+                last = ease(last);
+                body.zRot *= 1 - up;
+                body.y -= 3 * up;
+                neck.xRot += 0.6f * last;
+                head.xRot -= 0.5f * last;
+                jaw.xRot -= 0.6f * last;
+                open *= 1 - up;
+                float step = Mth.sin(up * Mth.PI);
+                for (int i = 0; i < 6; i++) legs[i].zRot *= 1 + (i % 2 == 0 ? 0.30f : 0.12f) * step; // três apoios se abrem mais que os outros três
                 for (int i = 0; i < plates.length; i++) plates[i].xRot -= (0.25f + 0.1f * i) * open;
             }
             default -> { }
@@ -546,6 +559,40 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
             float sw = 1.35f + 0.12f * Mth.sin(ageInTicks * 0.25f);
             organ.xScale = organ.yScale = organ.zScale = sw;
             openThroat(1f);
+        }
+    }
+
+    /**
+     * 0.10.18: o que o golpe faz nele ({@link Joints}). O corpo pesa demais para girar inteiro; quem responde é o que está solto: as placas batem umas nas
+     * outras em atraso, o pescoço chicoteia, a mandíbula cai e as patas do lado empurrado dobram. De guarda aberta cede mais; armando um golpe, quase
+     * nada, para o aviso continuar legível.
+     */
+    private void cede(Devorador e, float pt) {
+        if (e.state() == Devorador.INTRO || e.isDeadOrDying()) return;
+        float[] j = Joints.of(e, pt);
+        if (j == null) return;
+        float k = e.state() == Devorador.WINDUP || e.state() == Devorador.ACTIVE ? 0.45f : e.exposed() ? 1.7f : 1.15f;
+        float press = j[Joints.PRESS] * k, in = Math.max(0, press), roll = j[Joints.ROLL] * k, back = j[Joints.LIMB_PITCH] * k, side = j[Joints.LIMB_ROLL] * k;
+        body.yRot += j[Joints.TWIST] * 0.45f * k;
+        body.xRot += j[Joints.PITCH] * 0.5f * k;
+        body.zRot += roll * 0.6f;
+        body.y += 3.2f * in;
+        neck.xRot += j[Joints.HEAD_PITCH] * 0.9f * k + 0.18f * in;
+        neck.yRot += j[Joints.HEAD_YAW] * 1.0f * k;
+        head.xRot += j[Joints.HEAD_PITCH] * 0.6f * k;
+        head.yRot += j[Joints.HEAD_YAW] * 0.5f * k;
+        head.zRot += roll * 0.4f;
+        jaw.xRot += Math.min(0.5f, Math.abs(j[Joints.HEAD_PITCH]) * 0.9f * k + 0.25f * in); // solta, só abre
+        for (int i = 0; i < plates.length; i++) {
+            float late = 0.7f + 0.35f * i;
+            plates[i].xRot -= Math.abs(back) * 0.45f * late + 0.30f * in * late;
+            plates[i].zRot += side * 0.6f * late;
+        }
+        for (int i = 0; i < 6; i++) { // apoio: o corpo desce entre as patas, e o lado para onde ele foi carrega o peso
+            float load = Mth.clamp(in + Math.max(0, i < 3 ? roll : -roll) * 1.8f, 0, 1);
+            legs[i].zRot *= 1 + 0.45f * load;
+            legs[i].xRot += j[Joints.PITCH] * -0.35f * k;
+            shins[i].zRot *= 1 - 0.35f * load;
         }
     }
 

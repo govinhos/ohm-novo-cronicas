@@ -1075,6 +1075,34 @@ NOVAS = {
 NEW.update(NOVAS)
 
 
+# 0.10.18 (orientação 037): a Marreta e a Foice Colossais em camadas que não se repetem. O Epic Fight toca a passagem (golpe_) quando a janela
+# abre e a ressonância (impacto_) no contato; o estilo põe por cima só o estalo (toque8_). O pico do ar fica logo no começo do arquivo, junto da
+# lâmina. Uma lista de sons são variações do mesmo nome: o jogo sorteia uma por vez
+def peso_ar(k): return lambda: junta((ar_arma(0.40, 34, 420 + 60 * k, 0.22, 1.0, (), ((88 + 6 * k, 0.10, 0.12),)), 0), (sopro(70, 300, 0.34, 0.05, 0.26) * 0.7, 0.04))
+def peso_metal(k):  # sem estalo: massa, metal grave desafinado e um rabo curto
+    f = 104 + 7 * k
+    return lambda: G.reverb(junta((thump(34 + 2 * k, 0.55, 0.42, 0.20) * 1.4, 0), (modos(0.72, ((f, 0.36, 0.24), (f * 1.51, 0.22, 0.18), (f * 2.37, 0.12, 0.11), (f * 3.9, 0.05, 0.06)), 0.007), 0.012), (graos(0.34, 16, 130, 1300, 0.26, 810 + k) * 0.5, 0.05)), 0.16, 0.10)
+def peso_toque(k): return lambda: junta((crack(0.045, 240 + 60 * k, 3600) * 1.1, 0), (thump(82 + 8 * k, 0.13, 0.5, 0.4) * 1.0, 0.002), (osso(210 + 26 * k, 0.09) * 0.5, 0.008))
+def foice_ar(k): return lambda: junta((ar_arma(0.26, 1500 + 160 * k, 8600, 0.26, 0.0, ((1480 + 120 * k, 0.05),)), 0), (sopro(2600, 9000, 0.16, 0.02, 0.13) * 0.35, 0.05))
+def foice_metal(k):  # o corte já passou: o metal volta, agudo, e apaga
+    f = 1180 + 90 * k
+    return lambda: junta((modos(0.42, ((f, 0.20, 0.13), (f * 1.52, 0.13, 0.10), (f * 2.41, 0.06, 0.06)), 0.005), 0.035), (volta(sopro(1800, 7600, 0.12, 0.02, 0.08)) * 0.45, 0.05), (thump(128, 0.10, 0.5, 0.25) * 0.4, 0))
+def foice_toque(k): return lambda: junta((crack(0.026, 2600 + 240 * k, 10500) * 1.0, 0), (sopro(900 + 120 * k, 5200, 0.07, 0.003, 0.05) * 0.9, 0.003), (thump(150, 0.07, 0.5, 0.2) * 0.45, 0.002))
+NOVAS = {
+    "golpe_decima_batida_colossal": [peso_ar(k) for k in range(3)], "impacto_decima_batida_colossal": [peso_metal(k) for k in range(3)], "toque8_peso": [peso_toque(k) for k in range(3)],
+    "golpe_lua_cobre_colossal": [foice_ar(k) for k in range(4)], "impacto_lua_cobre_colossal": [foice_metal(k) for k in range(4)], "toque8_foice": [foice_toque(k) for k in range(4)],
+    # quem fecha a sequência: mais fundo na Marreta, dois fios na Foice
+    "toque8_peso_fim": lambda: G.reverb(junta((crack(0.08, 180, 4400) * 1.3, 0), (thump(29, 0.72, 0.42, 0.3) * 1.8, 0.002), (thump(70, 0.22, 0.5, 0.45) * 1.0, 0.004), (osso(170, 0.16) * 0.6, 0.02), (graos(0.4, 30, 130, 1700, 0.3, 820) * 0.6, 0.06)), 0.2, 0.12),
+    "toque8_foice_fim": lambda: junta((crack(0.03, 2200, 10500), 0), (sopro(800, 5200, 0.09, 0.003, 0.07), 0.003), (thump(96, 0.16, 0.5, 0.3) * 0.8, 0.002), (crack(0.024, 3200, 11000) * 0.6, 0.085), (modos(0.5, ((980, 0.16, 0.17), (1475, 0.10, 0.12)), 0.005), 0.09)),
+    # no ar: a arma se arma antes do corte, e a queda tem voz própria até o chão, que é outro som
+    "ar8_arma_peso": lambda: junta((sopro(50, 360, 0.26, 0.17, 0.07) * 1.0, 0), (sobe(58, 92, 0.24, 0.12, 0.08) * 0.35, 0)),
+    "ar8_arma_foice": lambda: junta((sopro(1100, 5200, 0.18, 0.12, 0.05) * 0.8, 0), (modos(0.16, ((1620, 0.07, 0.05),)), 0.10)),
+    "ar8_desce_peso": lambda: junta((sopro(60, 520, 0.62, 0.46, 0.12) * 1.1, 0), (sobe(128, 44, 0.60, 0.18, 0.14) * 0.6, 0.02), (graos(0.3, 10, 160, 900, 0.24, 830) * 0.3, 0.1)),
+    "ar8_desce_foice": lambda: junta((sopro(900, 6800, 0.56, 0.42, 0.10) * 0.9, 0), (sobe(720, 1650, 0.50, 0.30, 0.12) * 0.10, 0.04), (sopro(200, 900, 0.5, 0.36, 0.10) * 0.4, 0)),
+}
+NEW.update(NOVAS)
+
+
 if __name__ == "__main__":
     path = G.OUT.parent / "sounds.json"
     js = json.loads(path.read_text(encoding="utf-8"))
@@ -1082,7 +1110,9 @@ if __name__ == "__main__":
     for name, fn in NEW.items():
         if only and name not in only:
             continue
-        G.write(name, fn())
-        js[name] = {"sounds": [{"name": f"ohm:{name}"}], "subtitle": f"ohm.som.{name}"}
+        files = [name] + [f"{name}_{k + 1}" for k in range(1, len(fn))] if isinstance(fn, list) else [name]
+        for file, make in zip(files, fn if isinstance(fn, list) else [fn]):
+            G.write(file, make())
+        js[name] = {"sounds": [{"name": f"ohm:{file}"} for file in files], "subtitle": f"ohm.som.{name}"}
     path.write_text(json.dumps(js, indent=1), encoding="utf-8")
     print("ok", len(NEW))

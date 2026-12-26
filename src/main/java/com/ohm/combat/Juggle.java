@@ -326,7 +326,7 @@ public final class Juggle {
             s.at = n;
             s.diver = sp;
             s.hold = s.e.position();
-            Manifest.sound(sp, "ar5_mergulho", 0.9f, k == HAMMER ? 0.8f : 1.1f);
+            Manifest.sound(sp, k == HAMMER ? "ar8_desce_peso" : "ar8_desce_foice", 0.9f, 1);
             return;
         }
         if (k == null || !step.startsWith("ar") || step.length() != 3) return;
@@ -336,7 +336,7 @@ public final class Juggle {
         p.strikeAt = n;
         p.contactAt = -1;
         p.lift = k.lift[i];
-        Manifest.sound(sp, "ar5_giro", 0.55f, k == HAMMER ? 0.72f : 1 + 0.06f * i);
+        Manifest.sound(sp, k == HAMMER ? "ar8_arma_peso" : "ar8_arma_foice", 0.6f, 1 + 0.03f * i);
     }
 
     /** Dano confirmado de um participante no alvo da sequência. Verdadeiro se a sequência cuida do corpo dele. */
