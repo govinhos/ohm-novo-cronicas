@@ -39,3 +39,5 @@ Orientação [039](../09-DECISOES-APROVADAS/039/README.md). Ramo `claude/project
 
 ## Entrega
 Compilou na primeira tentativa, sem testes. SHA-256 `b7fa5847490413ae731e84974e3ea383827023a9d0a32af271ce12d1d701985a`.
+
+Instalada em 26/12/2026, SHA conferido. A 0.10.19 ficou em `versoes` como `ohm-0.10.19-claude.instalada.jar`.
