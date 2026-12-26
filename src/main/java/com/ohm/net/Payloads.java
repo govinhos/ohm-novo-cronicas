@@ -142,6 +142,24 @@ public final class Payloads {
      * 0.9.0: servidor → dono: cópia de um conjunto de dados que só a ficha, a HUD ou o pátio mostram. Um formato só para
      * todos ("maestria", "guilda", "ganho", "patio", "relatorio"); vai quando muda, nunca por tick.
      */
+    /**
+     * 0.10.16: um tick da sequência no ar, só para quem participa. {@code target} −1: acabou. {@code phase} 1 indo até o alvo, 2 suspenso, 3 caindo com ele.
+     * {@code pull}: parte do caminho até {@code slot} que o corpo anda neste tick; no fim da sequência, a velocidade com que continua a descer.
+     */
+    public record Air(int target, int phase, int impulse, int left, float pull, org.joml.Vector3f slot, org.joml.Vector3f at) implements CustomPacketPayload {
+        public static final Type<Air> TYPE = typeOf("air");
+        public static final StreamCodec<ByteBuf, Air> CODEC = StreamCodec.of((b, a) -> {
+            b.writeInt(a.target).writeByte(a.phase).writeByte(a.impulse).writeShort(a.left).writeFloat(a.pull);
+            b.writeFloat(a.slot.x()).writeFloat(a.slot.y()).writeFloat(a.slot.z()).writeFloat(a.at.x()).writeFloat(a.at.y()).writeFloat(a.at.z());
+        }, b -> new Air(b.readInt(), b.readByte(), b.readByte(), b.readShort(), b.readFloat(), new org.joml.Vector3f(b.readFloat(), b.readFloat(), b.readFloat()),
+                new org.joml.Vector3f(b.readFloat(), b.readFloat(), b.readFloat())));
+
+        @Override
+        public Type<Air> type() {
+            return TYPE;
+        }
+    }
+
     public record State(String kind, net.minecraft.nbt.CompoundTag tag) implements CustomPacketPayload {
         public static final Type<State> TYPE = typeOf("state");
         public static final StreamCodec<ByteBuf, State> CODEC = StreamCodec.composite(

@@ -14,7 +14,7 @@ public final class OhmNet {
     }
 
     private static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar r = event.registrar("10"); // 9 = 0.9.1: atlas, arena e lição do apoio (cliente e servidor precisam da mesma versão)
+        PayloadRegistrar r = event.registrar("11"); // 11 = 0.10.16: a sequência no ar; 9 = 0.9.1: atlas, arena e lição do apoio (cliente e servidor precisam da mesma versão)
         r.playToServer(Payloads.TalkReq.TYPE, Payloads.TalkReq.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer sp) Journey.talkRequest(sp, p.req(), p.entity());
         }));
@@ -39,6 +39,8 @@ public final class OhmNet {
                 (p, ctx) -> ctx.enqueueWork(() -> com.ohm.client.ClientState.journey(p.data(), p.resonance(), p.potions(), p.tutorial(), p.energy())));
         r.playToClient(Payloads.State.TYPE, Payloads.State.CODEC,
                 (p, ctx) -> ctx.enqueueWork(() -> com.ohm.client.ClientGuild.receive(p.kind(), p.tag())));
+        r.playToClient(Payloads.Air.TYPE, Payloads.Air.CODEC,
+                (p, ctx) -> ctx.enqueueWork(() -> com.ohm.client.Airborne.receive(p)));
         r.playToClient(Payloads.Cine.TYPE, Payloads.Cine.CODEC,
                 (p, ctx) -> ctx.enqueueWork(() -> com.ohm.client.cinema.Cinema.play(p.name())));
         r.playToClient(Payloads.Say.TYPE, Payloads.Say.CODEC,

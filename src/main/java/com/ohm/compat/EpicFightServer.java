@@ -234,6 +234,17 @@ public final class EpicFightServer {
         } catch (Throwable ignored) { }
     }
 
+    /** O alvo que o Epic Fight tem para este jogador (trava ou mira), ou null. */
+    public static net.minecraft.world.entity.LivingEntity target(ServerPlayer sp) {
+        if (!Compat.epicFight()) return null;
+        try {
+            Object patch = playerPatch(sp);
+            return patch != null && Calls.call(patch, "getTarget") instanceof net.minecraft.world.entity.LivingEntity e ? e : null;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
     /** Animação do Epic Fight tocando agora no servidor (objeto real, sem o acessor), ou null. */
     public static Object animation(ServerPlayer sp) {
         if (!Compat.epicFight()) return null;

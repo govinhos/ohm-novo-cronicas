@@ -212,7 +212,7 @@ public final class Vigor {
                         : (t - s.lastAttackEnd <= COMBO_GAP ? Math.min(2, s.combo + 1) : 0);
                 s.combo = idx;
                 // Sem saldo nada é cobrado e o corte fere pela metade (0.9.3; antes não feria).
-                float cost = Sample.paid(n) ? 0 : com.ohm.progress.Arts.attackCost(sp, idx); // 0.9.0: por família e pelos nós aprendidos
+                float air = Juggle.price(sp, n), cost = Sample.paid(n) ? 0 : air >= 0 ? air : com.ohm.progress.Arts.attackCost(sp, idx); // 0.9.0: por família e pelos nós aprendidos
                 if (Spells.wields(arm) && v >= 0 && s.last > v) { restore(sp, s.last - v); v = s.last; } // 0.10.3: magia não cansa o corpo, nem pelo Epic Fight
                 float more = com.ohm.equip.Fittings.begin(sp, idx, n);
                 if (cost > 0) cost += more; // a réplica continua de graça
@@ -229,6 +229,8 @@ public final class Vigor {
             }
             s.anim = anim;
         }
+        // Suspenso numa sequência, o vigor não volta: ele recomeça na saída (0.10.16).
+        if (v >= 0 && s.last >= 0 && v > s.last && Juggle.in(sp)) { v = s.last; EpicFightServer.setStamina100(sp, v, com.ohm.progress.Arts.regenAwait(sp)); }
         // Defendendo, a recuperação vem pela metade.
         if (v >= 0 && s.last >= 0 && v > s.last && g) {
             v = s.last + (v - s.last) * 0.5f;

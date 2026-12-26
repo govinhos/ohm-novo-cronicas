@@ -185,7 +185,7 @@ public final class Loadout {
     /** Só chega aqui a troca já feita pelo servidor, a pedido da tecla. Bolsa aberta, número do cinto e troca cancelada não passam. */
     private static void renew(ServerPlayer sp, com.ohm.combat.Arms.Profile from, com.ohm.combat.Arms.Profile to) {
         if (from == null || to == null || from == to || !com.ohm.combat.Field.allowed(sp)) return;
-        if (restLeft(sp) > 0) return;
+        if (restLeft(sp) > 0 || com.ohm.combat.Juggle.in(sp)) return; // no ar a troca não enche nada, nem gasta o fôlego guardado
         renewed.put(sp.getUUID(), sp.server.getTickCount() + RENEW);
         com.ohm.combat.Vigor.restore(sp, 100);
         tell(sp, "folego:", RENEW);

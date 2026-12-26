@@ -100,7 +100,7 @@ public final class Sample {
     }
 
     /** Um pedido espera o corpo ficar livre por tanto tempo; a sequência recomeça depois de {@link #GAP}, contado do começo do último corte. */
-    private static final int BUFFER = 10, GAP = 28, PARRY = 20, DODGE = 24, FINALE = 34;
+    private static final int BUFFER = 10, CHASE = 24, GAP = 28, PARRY = 20, DODGE = 24, FINALE = 34;
     /** Carga: o mínimo antes de soltar, quando ela está cheia e quando sai sozinha. */
     public static final int LEAST = 4, FULL = 18, MOST = 26;
     /** Queda do Firmamento: do efeito ao chão, igual à demora do golpe na tabela de {@link Powers}. */
@@ -113,7 +113,7 @@ public final class Sample {
         /** Número do último corte da sequência (0: a próxima abre). */
         int combo;
         int wantAt = -1, strikeAt = -100, chargeAt = -1, dodged = -1, parryAt = -1000, fullAt = -1000;
-        float worth = 1;
+        float worth = 1, power;
         final List<Later> later = new ArrayList<>();
     }
 
@@ -159,9 +159,9 @@ public final class Sample {
         if (s.chargeAt >= 0) { charge(sp, s, n); return; }
         boolean free = n - s.strikeAt >= 5 && EpicFightServer.ready(sp);
         if (s.wantAt >= 0) {
-            if (n - s.wantAt > BUFFER && Vigor.sinceDodge(sp) < 0) s.wantAt = -1;
+            if (n - s.wantAt > (Juggle.awaits(sp) ? CHASE : BUFFER) && Vigor.sinceDodge(sp) < 0) s.wantAt = -1;
             else if (free) { s.wantAt = -1; if (!Vigor.guarding(sp) || n - s.parryAt <= PARRY) { String step = pick(sp, s, n); if (step != null) strike(sp, s, n, step, 1); } }
-        } else if (s.down && free && !sp.onGround() && n - s.strikeAt <= 40 && Aerial.holds(sp)) strike(sp, s, n, "mergulho", 1); // mantido durante o golpe no ar: cai com a arma
+        } else if (s.down && free && !sp.onGround() && n - s.strikeAt <= 40 && Aerial.holds(sp)) strike(sp, s, n, Aerial.fall(sp), 1); // mantido durante o golpe no ar: cai com a arma
         else if (s.struck && s.down && free && n - s.strikeAt <= GAP + 6 && sp.onGround() && !Vigor.guarding(sp)) { // o botão ficou apertado durante o corte: carrega o próximo
             s.struck = false;
             if (EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/" + style(sp).clip + HOLD)) { s.chargeAt = n; s.bell = false; Manifest.sound(sp, "madeira_tensa", 0.4f, 1.3f); }
@@ -192,6 +192,7 @@ public final class Sample {
         s.chargeAt = -1;
         float full = Math.min(1, held / (float) FULL);
         boolean rise = s.front && sp.onGround() && Aerial.has(style(sp)); // Frente ao soltar: o golpe sobe e leva o alvo
+        s.power = full;
         strike(sp, s, n, rise ? "lanca" : "carregado", rise ? 1 + 0.25f * full : 1.4f + 0.5f * full);
         if (rise) return;
         if (held < FULL || s.strikeAt != n) return;
@@ -221,11 +222,18 @@ public final class Sample {
         s.struck = !step.equals("carregado") && !step.equals("arremate") && !flies(step);
         if (step.equals("carregado") || step.equals("lanca")) s.combo = 1;
         s.worth = switch (step) { case "4" -> 1.25f; case "5" -> 1.35f; case "aparo" -> 1.4f; case "arremate" -> two(sp) ? 0.9f : 1.6f; case "ar", "corrida" -> 1.1f;
-            case "ar1", "mergulho" -> 0.8f; case "ar2" -> style(sp).arm.art() == Arms.Art.ANEL_MUDO ? 0.5f : 0.9f; case "pouso" -> 1.1f; // no ar o Epic Fight já soma metade; a Foice fere duas vezes no alto
+            case "ar1", "ar2", "ar3", "ar4", "ar5", "final", "mergulho", "pouso" -> aloft(sp, step); // no ar o Epic Fight já soma metade; a Foice fere duas vezes no alto
             default -> worth; };
     }
 
-    private static boolean flies(String step) { return step.startsWith("ar1") || step.startsWith("ar2") || step.equals("ar") || step.equals("lanca") || step.equals("mergulho") || step.equals("pouso"); }
+    /** Quanto vale cada golpe do ar. Suspenso, a Foice reparte o dano por cinco acertos e a Marreta por dois; o salto livre continua como era. */
+    private static float aloft(ServerPlayer sp, String step) {
+        boolean scythe = style(sp).arm.art() == Arms.Art.ANEL_MUDO;
+        if (!Juggle.in(sp)) return switch (step) { case "ar2" -> scythe ? 0.5f : 0.9f; case "pouso" -> 1.1f; default -> 0.8f; };
+        return switch (step) { case "ar1" -> scythe ? 0.55f : 1; case "ar2" -> scythe ? 0.35f : 1.2f; case "ar3" -> 0.5f; case "ar4" -> 0.6f; case "ar5" -> 0.35f; case "final" -> scythe ? 0.5f : 0.7f; default -> 1; };
+    }
+
+    private static boolean flies(String step) { return step.length() == 3 && step.startsWith("ar") || step.equals("final") || step.equals("ar") || step.equals("lanca") || step.equals("mergulho") || step.equals("pouso"); }
 
     // ------------------------------------------------------------------ o que Aerial pergunta
     /** Golpe que o próprio combate decide: o pouso, ou a queda depois da troca de arma. */
@@ -233,6 +241,10 @@ public final class Sample {
     /** O golpe do estilo em curso, ou vazio. */
     static String step(ServerPlayer sp) { String a = String.valueOf(EpicFightServer.animation(sp)); int i = a.indexOf(MARK); return i < 0 ? "" : tail(a.substring(i + MARK.length())); }
     private static String tail(String s) { int i = 0; while (i < s.length() && Character.isLetterOrDigit(s.charAt(i))) i++; return s.substring(0, i); }
+    /** Carga com que o golpe que lança saiu, de 0 a 1: sobe mais. */
+    static float power(ServerPlayer sp) { return st(sp).power; }
+    /** O botão do ataque está apertado? */
+    static boolean pressing(ServerPlayer sp) { return st(sp).down; }
     static int struckAt(ServerPlayer sp) { return st(sp).strikeAt; }
     static boolean spent(ServerPlayer sp, int ticks) { return now(sp) - st(sp).strikeAt >= ticks; }
     static void settle(ServerPlayer sp) { State s = st(sp); rest(s); s.fullAt = -1000; }
@@ -255,7 +267,7 @@ public final class Sample {
         int i = anim.indexOf(MARK);
         if (i < 0) return -1;
         String step = anim.substring(i + MARK.length());
-        return step.startsWith("2") || step.startsWith("ar1") || step.startsWith("ar2") ? 1 : step.startsWith("lanca") || step.startsWith("mergulho") ? 2 : step.startsWith("3") || step.startsWith("4") || step.startsWith("5") || step.startsWith("arremate") || step.startsWith("carregado") || step.startsWith("queda") ? 2 : 0;
+        return step.startsWith("2") || step.matches("ar[1-5].*") ? 1 : step.startsWith("lanca") || step.startsWith("mergulho") || step.startsWith("final") ? 2 : step.startsWith("3") || step.startsWith("4") || step.startsWith("5") || step.startsWith("arremate") || step.startsWith("carregado") || step.startsWith("queda") ? 2 : 0;
     }
     static boolean paid(String anim) { return anim.contains(SLAM) || anim.contains(MARK + "pouso"); } // o pouso é o fim da queda, já paga
 
