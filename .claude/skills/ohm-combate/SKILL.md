@@ -129,9 +129,11 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 - Golpe adiado é interceptado antes do `hurt` da criatura. Desfazer o dano depois deixa som, postura e conta de acerto para trás.
 - Todo golpe de poder responde por `Forms.land`: feriu, segurou, quebrou, imune. Som novo de acerto entra ali, uma vez por batida.
 
-## Regra 0.10.15: luta no ar sem combo infinito
-- Um salto dá no máximo dois golpes e uma esquiva, depois só a queda. O mesmo alvo não sobe de novo por 70 ticks. Cada ação cobra vigor uma vez; o pouso é o fim da queda e não cobra.
-- Perseguir exige acerto confirmado, distância, espaço para o corpo, linha livre, chão no destino e vigor. Falhou uma, sai o golpe comum.
-- Leve sobe; couraçado só depois de quebrado; chefe nunca, mas quebrado deixa o jogador subir até ele. Pressão de postura substitui o lançamento.
+## Regra 0.10.16: papel da criatura e luta no ar
+- `creature/Rank` é a única resposta para "sobe?" e "que barra tem?". Criatura nova implementa `Rank.Bearer`. Todos sobem, menos BOSS. Substitui a regra que usava a resistência ao empurrão e a postura quebrada.
+- `aloft(true)` para a navegação, desfaz o golpe em preparo e segura o relógio. Sem isso a inteligência apaga o movimento vertical.
+- `combat/Juggle` tem uma sequência por alvo: Impulso (10), prazo (80 ticks, 100 em dupla) e fim são do alvo, não do jogador. Entrar, trocar de arma ou esquivar nunca os renova. Uma só finalização; vale o pedido de quem lançou.
+- Quem cai não sobe de novo por 120 ticks. Salto livre, sem alvo lançado: dois golpes, uma esquiva e a queda (`Aerial`).
+- Custo: lançamento e Shunpo em vigor; golpes do ar em Impulso (`Juggle.price` devolve 0 ao `Vigor`); vigor não volta durante a sequência.
 - Empurrão próprio sai um tick depois do dano (`Aerial.Shove`): o recuo do jogo vem depois do evento e o apagaria.
-- Gravidade trocada é modificador transitório com prazo, e `Aerial.stop` a devolve quando o novo combate deixa de mandar.
+- Segundo jogador na Arena: `Yard.Session.host`. A luta é do anfitrião; bolsa, vida e volta são de cada um. Pergunte `Yard.lab(sp)` para a bancada e `Arena.creator(sp)` para o que muda a sala.

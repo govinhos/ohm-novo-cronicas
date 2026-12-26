@@ -43,3 +43,9 @@ Comece pelo sintoma e localize a menor cadeia de chamadas que o explica. Siga de
 
 ## Lição 0.10.15: arma nula
 - Sintoma: `NullPointerException` em `Forms.land`. Causa: um golpe agendado chega sem arma na mão, e `c.arm` é nulo no tick em que ele sai. Regra: o que corre depois do pedido pergunta pela arma de novo e aceita a falta dela; `Powers.Grip.of` e `scale` já tratam nulo.
+
+## Lição 0.10.16: suspender um corpo
+- Mob suspenso: `setNoAi(true)`, marca em `persistentData` e limpeza em `EntityJoinLevelEvent`; se o mundo fechar no meio, ele volta a pensar ao ser lido. Guarde se ele já era sem inteligência.
+- Jogador suspenso: modificador transitório de gravidade com id próprio por sistema. Toda saída (morte, queda da conexão, J desligado, alvo sumido, servidor parado) passa pelo mesmo `out`.
+- Convidado numa sala: a cópia guarda também a dimensão. Desconectando de outra dimensão, a cópia fica no arquivo e volta na próxima entrada.
+- Medida de sala mudou? Troque `Arena.READY`: a sala antiga se refaz.

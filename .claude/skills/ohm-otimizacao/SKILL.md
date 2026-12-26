@@ -38,3 +38,7 @@ Consulte client/Graphics e o chamador do efeito. Separe trabalho por quadro, por
 
 ## Lição 0.10.15
 - Peça suspensa (`AethrScenes.plate`) custa uma folha inteira: poucas, e metade no perfil reduzido (`Stage.has(1)`). O que dá volume é a textura, não a quantidade de folhas.
+
+## Lição 0.10.16: placas e silhuetas
+- Placa: candidatos uma vez por tick, parede a cada três ticks por criatura, e por quadro só a projeção da cabeça. No máximo oito.
+- Silhueta: três por deslocamento, sem textura e sem material novo.

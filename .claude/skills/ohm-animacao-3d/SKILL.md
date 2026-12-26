@@ -48,3 +48,8 @@ Em client/render procure DevoradorModel, RastejanteModel ou art/CarriageModel. L
 - No ar o clipe não move o jogador: `move_vertically` falso e `px`, `py` em zero. Quem dá altura é o servidor; os dois juntos brigam.
 - Queda de duração incerta: a pose do mergulho segura até o chão chegar e o pouso é outro clipe, com os joelhos dobrando.
 - Reação de quem apanha: `client/render/Flinch` inclina qualquer modelo dentro de `RenderLivingEvent`, sem tocar no modelo da criatura, e desfaz o giro no fim por causa da sombra.
+
+## Lição 0.10.16: deslocamento instantâneo
+- Sintoma: um impulso para cima dava altura, mas o corpo logo voltava ao chão. Regra: na sequência o servidor manda o lugar a cada tick e o cliente anda até ele uma vez por tick (`client/Airborne`). Não some velocidades.
+- O alvo na tela atrasa três ticks por causa da interpolação do jogo. Ponha-o no mesmo passo com `lerpTo(..., 1)`, senão os dois corpos se separam na queda.
+- Corpo que some: cancele `RenderLivingEvent.Pre` com prioridade HIGHEST, antes do Epic Fight. Rastro: `Marionette.shade` desenha a silhueta na pose do próprio clipe, em cor chapada e por menos de meio segundo.

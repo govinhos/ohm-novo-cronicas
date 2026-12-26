@@ -52,3 +52,7 @@ Lição da 0.6.5.1 (Epic Fight). Sintoma: a espada da viagem atacava como soco. 
 ## Lição 0.10.15: golpe no ar do Epic Fight 21.17.3.1 (lido no bytecode)
 - `AirSlashAnimation` já multiplica o dano por 1,5, move na vertical e não para o corpo. Desconte isso no valor do golpe e escreva `move_vertically: false` no clipe se a altura for do servidor.
 - `setDeltaMovement` com `hurtMarked` no servidor funciona durante a animação: ela preserva a velocidade vertical. A esquiva dele não sai no ar; ali a tecla é lida por `client/SampleInput`.
+
+## Lição 0.10.16: Epic Fight 21.17.3.1
+- A barra de vida dele sobre a cabeça obedece ao campo `ClientConfig.healthBarVisibility`. `Plates.foreign` o põe em NONE na campanha e devolve a escolha do jogador na saída. O arquivo de configuração não é tocado.
+- `getTarget` do jogador serve no servidor para a trava e para a mira (`EpicFightServer.target`).

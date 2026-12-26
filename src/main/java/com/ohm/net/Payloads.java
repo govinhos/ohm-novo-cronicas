@@ -139,10 +139,6 @@ public final class Payloads {
     }
 
     /**
-     * 0.9.0: servidor → dono: cópia de um conjunto de dados que só a ficha, a HUD ou o pátio mostram. Um formato só para
-     * todos ("maestria", "guilda", "ganho", "patio", "relatorio"); vai quando muda, nunca por tick.
-     */
-    /**
      * 0.10.16: um tick da sequência no ar, só para quem participa. {@code target} −1: acabou. {@code phase} 1 indo até o alvo, 2 suspenso, 3 caindo com ele.
      * {@code pull}: parte do caminho até {@code slot} que o corpo anda neste tick; no fim da sequência, a velocidade com que continua a descer.
      */
@@ -160,6 +156,10 @@ public final class Payloads {
         }
     }
 
+    /**
+     * 0.9.0: servidor → dono: cópia de um conjunto de dados que só a ficha, a HUD ou o pátio mostram. Um formato só para
+     * todos ("maestria", "guilda", "ganho", "patio", "relatorio"); vai quando muda, nunca por tick.
+     */
     public record State(String kind, net.minecraft.nbt.CompoundTag tag) implements CustomPacketPayload {
         public static final Type<State> TYPE = typeOf("state");
         public static final StreamCodec<ByteBuf, State> CODEC = StreamCodec.composite(

@@ -43,3 +43,9 @@ Consulte GPT/03-DIRECAO-ARTISTICA/IDENTIDADE.md e a prancha necessária em GPT/1
 
 ## Lição 0.10.15: Aethr
 - Aethr concentra a luz antes de soltá-la. Até o golpe a cena é escura, com fio aceso na beira e pedaços do lugar suspensos; o claro dura poucos ticks. Rasgo e céu têm textura própria (`costura`, `abobada`); não use a faixa de luz dos cortes para representar espaço.
+
+## Regra 0.10.16: vida dos inimigos
+- No alto, uma barra por vez, só para boss e miniboss. Os demais usam a placa de `client/hud/Plates`, pequena, sobre a cabeça, só na luta, à vista e perto.
+- Categoria tem nome, cor e símbolo (● comum, ◆ elite, ◆◆ elite pesada); nunca só a cor. Postura só em quem está em foco, crescendo do meio, para não parecer vida.
+- Placa que cobriria a mira ou outra placa sobe; sem espaço, some. Em grupo, só as três primeiras têm nome.
+- Impacto conjunto: pressão rente ao chão, lajes na borda, um risco vertical na hora exata. O meio fica livre para os corpos.

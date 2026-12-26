@@ -67,6 +67,7 @@ Molde único de Aethr, Orun e Nhar no novo combate: 1 a 4 e a suprema em Página
 - Contato tem som por matéria (`Sample.touch`), sem cauda longa, um por batida.
 
 ## Combate aéreo (0.10.15)
-1. Clipes em `tools/anim/aereo.py`: `lanca`, `salto`, `ar1`, `ar2`, `mergulho`, `pouso`, `baixo` e `giro`, com `px` e `py` em zero no ar. Cada um começa na pose em que o anterior acaba.
-2. Ponha o nome do clipe da arma em `combat/Aerial.has`. Entrada, câmera, reação e pouso já servem a qualquer uma; o desenho do pouso é um caso em `WeaponScenes.land`.
+1. Clipes em `tools/anim/aereo.py`: `lanca`, `shunpo`, `ar1`…`arN`, `final`, `mergulho`, `pouso`, `baixo` e `giro`, com `px` e `py` em zero no ar: quem move o corpo é o código. Cada um começa na pose em que o anterior acaba.
+2. Uma linha em `Juggle.KITS` (0.10.16): preço em Impulso, distância do alvo, custo do lançamento, tick do contato, giro em volta do alvo e altura de cada golpe. Acrescente o nome do clipe em `Aerial.has` e o preço em `client/Airborne.price`. O contato da tabela é o do clipe; mudou um, confira o outro.
+3. Quantidade de golpes = 10 ÷ preço. Pesada: poucos golpes, giro largo. Rápida: muitos golpes, flancos alternados e um golpe por cima. O `final` leva o corpo para cima do alvo antes de descer. Entrada, câmera, reação e pouso já servem a qualquer arma; o desenho do pouso é um caso em `WeaponScenes.land` e `crush`.
 3. Arma sem os clipes continua com o golpe único `ar`.
