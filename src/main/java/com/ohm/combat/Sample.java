@@ -100,7 +100,7 @@ public final class Sample {
     }
 
     /** Um pedido espera o corpo ficar livre por tanto tempo; a sequência recomeça depois de {@link #GAP}, contado do começo do último corte. */
-    private static final int BUFFER = 10, CHASE = 24, GAP = 28, PARRY = 20, DODGE = 24, FINALE = 34;
+    private static final int BUFFER = 10, CHASE = 30, AIRTIME = 60, GAP = 28, PARRY = 20, DODGE = 24, FINALE = 34;
     /** Carga: o mínimo antes de soltar, quando ela está cheia e quando sai sozinha. */
     public static final int LEAST = 4, FULL = 18, MOST = 26;
     /** Queda do Firmamento: do efeito ao chão, igual à demora do golpe na tabela de {@link Powers}. */
@@ -109,9 +109,11 @@ public final class Sample {
     private record Later(int at, Arms.Profile arm, ResourceKey<Level> dim, Powers.Power power, Runnable run, Runnable lost) {}
 
     private static final class State {
-        boolean down, front, leap, struck, bell;
+        boolean down, front, struck, bell, off;
         /** Número do último corte da sequência (0: a próxima abre). */
         int combo;
+        /** Quando o pulo foi pedido, e quando o combate o deu por quem jogava. */
+        int leapAt = -1000, hopAt = -1000;
         int wantAt = -1, strikeAt = -100, chargeAt = -1, dodged = -1, parryAt = -1000, fullAt = -1000;
         float worth = 1, power;
         /** Onde estava no tick passado e quanto andou desde então, no chão. */
@@ -135,15 +137,19 @@ public final class Sample {
     /** As técnicas de corpo inteiro valem com o que está na mão? */
     static boolean films(ServerPlayer sp) { return owns(sp) && style(sp).body; }
 
-    /** O ataque desceu (bit 1) ou subiu, com Frente (bit 2) e Pular (bit 4) apertados ou não. De 16 em diante: esquiva no ar, para um dos oito lados. */
+    /** O ataque desceu (bit 1) ou subiu, com Frente (bit 2) e Pular (bit 4) apertados ou não. Bit 8: só o pulo, sem ataque. De 16 em diante: esquiva no ar, para um dos oito lados. */
     public static void key(ServerPlayer sp, int what) {
         if (what >= 16) { Aerial.dodge(sp, what & 7); return; }
         State s = st(sp);
+        if ((what & 12) != 0) s.leapAt = now(sp);
+        if ((what & 8) != 0) return;
         s.down = (what & 1) != 0;
         s.front = (what & 2) != 0;
-        if (s.down) s.leap = (what & 4) != 0;
         if (s.down && s.chargeAt < 0 && (owns(sp) || NharFour.primal(sp))) { s.wantAt = now(sp); s.struck = false; }
     }
+
+    /** O pulo foi pedido por quem joga, neste salto ou agora há pouco? */
+    static boolean leapt(ServerPlayer sp) { return now(sp) - st(sp).leapAt <= AIRTIME; }
 
     /** Aparo confirmado: o próximo ataque é a estocada. */
     static void parried(ServerPlayer sp) { if (owns(sp)) st(sp).parryAt = now(sp); }
@@ -162,13 +168,22 @@ public final class Sample {
         if (Arms.scripted(sp) || com.ohm.campaign.Talk.busy(sp)) { s.wantAt = s.chargeAt = -1; s.struck = false; return; }
         s.pace = s.was == null ? 0 : sp.position().subtract(s.was).horizontalDistance();
         s.was = sp.position();
+        boolean off = !sp.onGround();
+        if (s.off && !off && s.wantAt < 0) s.leapAt = -1000; // pousou sem atacar: aquele pulo acabou
+        s.off = off;
         Coda.tick(sp, s.wantAt >= 0 || s.down || s.chargeAt >= 0, n);
         if (s.chargeAt >= 0) { charge(sp, s, n); return; }
         boolean free = n - s.strikeAt >= 5 && EpicFightServer.ready(sp);
         if (s.wantAt >= 0) {
-            boolean rises = s.leap && Juggle.awaits(sp); // pulou e atacou quase juntos, com o alvo no alto: o pedido espera os pés saírem do chão
+            boolean rises = n - s.leapAt <= CHASE && Juggle.awaits(sp); // pulo e ataque pedidos, com o alvo no alto: os dois esperam o corpo ficar livre
             if (n - s.wantAt > (rises ? CHASE : BUFFER) && Vigor.sinceDodge(sp) < 0) s.wantAt = -1;
-            else if (free && !(rises && sp.onGround())) { s.wantAt = -1; if (!Vigor.guarding(sp) || n - s.parryAt <= PARRY) { String step = pick(sp, s, n); if (step != null) strike(sp, s, n, step, 1); } }
+            else if (free && rises && !off) { // o golpe anterior segurou o pulo: ele sai agora, e o ataque leva ao alvo assim que os pés deixarem o chão
+                if (n - s.hopAt > 8) {
+                    s.hopAt = n;
+                    sp.setDeltaMovement(sp.getDeltaMovement().x, 0.42, sp.getDeltaMovement().z);
+                    sp.hurtMarked = true;
+                } else if (n - s.hopAt == 8) s.wantAt = -1; // teto baixo: não houve salto
+            } else if (free) { s.wantAt = -1; if (!Vigor.guarding(sp) || n - s.parryAt <= PARRY) { String step = pick(sp, s, n); if (step != null) strike(sp, s, n, step, 1); } }
         } else if (s.down && free && !sp.onGround() && n - s.strikeAt <= 40 && Aerial.holds(sp)) strike(sp, s, n, Aerial.fall(sp), 1); // mantido durante o golpe no ar: cai com a arma
         else if (s.struck && s.down && free && n - s.strikeAt <= GAP + 6 && sp.onGround() && !Vigor.guarding(sp)) { // o botão ficou apertado durante o corte: carrega o próximo
             s.struck = false;
@@ -229,7 +244,8 @@ public final class Sample {
         Aerial.began(sp, step);
         s.struck = !step.equals("carregado") && !step.equals("arremate") && !flies(step);
         if (step.equals("carregado") || step.equals("lanca")) s.combo = 1;
-        s.worth = switch (step) { case "4" -> 1.25f; case "5" -> 1.35f; case "aparo" -> 1.4f; case "arremate" -> two(sp) ? 0.9f : 1.6f; case "ar", "corrida" -> 1.1f;
+        s.worth = switch (step) { case "4" -> style(sp).arm == Arms.COSTELA_COLOSSAL ? 0.8f : 1.25f; case "5" -> 1.35f; case "aparo" -> 1.4f; case "arremate" -> two(sp) ? 0.9f : 1.6f; case "corrida" -> 1.1f; case "ar" -> 0.75f; // 0.10.22: o Epic Fight já soma metade ao golpe de salto; a Espada Grande fere duas vezes no quarto
+           
             case "ar1", "ar2", "ar3", "ar4", "ar5", "final", "mergulho", "pouso" -> aloft(sp, step); // no ar o Epic Fight já soma metade; a Foice fere duas vezes no alto
             default -> worth; };
     }
@@ -246,8 +262,9 @@ public final class Sample {
 
     /** Quanto vale cada golpe do ar. Suspenso, a Foice reparte o dano por cinco acertos, a Espada Grande por três e a Marreta por dois. */
     private static float aloft(ServerPlayer sp, String step) {
-        boolean scythe = style(sp).arm.art() == Arms.Art.ANEL_MUDO, slab = style(sp).arm == Arms.COSTELA_COLOSSAL;
+        boolean scythe = style(sp).arm.art() == Arms.Art.ANEL_MUDO, slab = style(sp).arm == Arms.COSTELA_COLOSSAL, edge = style(sp).clip.equals("horizonte_partido");
         if (!Juggle.in(sp)) return step.equals("pouso") ? 1.1f : 0.8f;
+        if (edge) return switch (step) { case "ar1", "ar2" -> 0.6f; case "ar3" -> 0.65f; case "ar4" -> 0.85f; case "final" -> 0.8f; default -> 1; };
         if (slab) return switch (step) { case "ar1" -> 0.7f; case "ar2" -> 0.75f; case "ar3" -> 0.9f; case "final" -> 0.6f; default -> 1; };
         return switch (step) { case "ar1" -> scythe ? 0.55f : 1; case "ar2" -> scythe ? 0.35f : 1.2f; case "ar3" -> 0.5f; case "ar4" -> 0.6f; case "ar5" -> 0.35f; case "final" -> scythe ? 0.5f : 0.7f; default -> 1; };
     }
@@ -275,7 +292,7 @@ public final class Sample {
         if (at.isEmpty()) return null;
         if (at.equals("pouso")) return ""; // o chão já fala por este golpe
         String end = switch (at) { case "5", "arremate", "carregado", "final" -> "_fim"; case "4" -> s.clip.startsWith("lua") ? "_fim" : ""; default -> ""; };
-        return switch (s.clip) { case "decima_batida_colossal" -> "toque8_peso" + end; case "lua_cobre_colossal" -> "toque8_foice" + end; case "costela_acude_colossal" -> "toque21_folha" + (at.equals("4") ? "_fim" : end); case "lanca_patrulha", "farol_submerso" -> "toque5_haste"; case "punhos_fundidor" -> "toque5_punho"; default -> "toque5_lamina"; };
+        return switch (s.clip) { case "decima_batida_colossal" -> "toque8_peso" + end; case "lua_cobre_colossal" -> "toque8_foice" + end; case "costela_acude_colossal" -> "toque21_folha" + (at.equals("4") ? "_fim" : end); case "horizonte_partido" -> "toque22_corte" + end; case "lanca_patrulha", "farol_submerso" -> "toque5_haste"; case "punhos_fundidor" -> "toque5_punho"; default -> "toque5_lamina"; };
     }
 
     /** O arremate épico fere duas vezes: cada corte vale menos. */
@@ -327,6 +344,7 @@ public final class Sample {
     /** O corpo foi para uma técnica: pedido, carga e sequência recomeçam. */
     private static void rest(State s) {
         s.wantAt = s.chargeAt = -1;
+        s.leapAt = -1000;
         s.struck = false;
         s.combo = 0;
     }

@@ -98,7 +98,7 @@ public final class ClientGuild {
             case "poder" -> AethrKeys.receive(tag);
             case "controle" -> com.ohm.client.hud.Plates.control(tag.getInt("id"), tag.getInt("tipo"));
             case "esquiva" -> com.ohm.combat.Vigor.told = tag.getFloat("preco");
-            case "ar_preso" -> Airborne.bar(tag.getBoolean("preso"));
+            case "ar_preso" -> Airborne.bar(tag.getBoolean("preso"), tag.getBoolean("espera"));
             case "caminho_abrir" -> pathPending = true;
             case "relatorio" -> mc.setScreen(new ReportScreen(tag));
             case "ficha" -> { if (mc.player != null && mc.screen == null) mc.setScreen(new FichaScreen(mc.player)); }

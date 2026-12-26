@@ -26,20 +26,24 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 public final class Airborne {
     private static Payloads.Air now;
     private static int silent, toldAt = -100, taught;
-    private static boolean bar;
+    /** Habilidades presas; e, à parte (0.10.22), um alvo que lancei espera no alto. */
+    private static boolean bar, waits;
 
     private Airborne() {}
 
     public static boolean active() { return now != null; }
     /** Nenhuma habilidade sai agora (0.10.17): o servidor diz quando a sequência começa e quando os pés tocam o chão. */
     public static boolean barred() { return bar || now != null; }
-    static void bar(boolean on) {
+    /** Um alvo lançado por mim ainda espera por mim? */
+    static boolean waiting() { return waits && now == null; }
+    static void bar(boolean on, boolean wait) {
         Minecraft mc = Minecraft.getInstance();
-        if (on && !bar && now == null && mc.player != null && mc.player.onGround() && taught < 4) { // o alvo subiu e quem lançou ficou: diz como ir atrás, só nas primeiras vezes
+        if (wait && !waits && now == null && mc.player != null && mc.player.onGround() && taught < 4) { // o alvo subiu e quem lançou ficou: diz como ir atrás, só nas primeiras vezes
             taught++;
             mc.gui.setOverlayMessage(net.minecraft.network.chat.Component.translatable("ohm.dica.ar.pule"), false);
         }
         bar = on;
+        waits = wait;
     }
     /** Uma tecla de habilidade foi apertada no ar: não vai pedido nenhum, só a explicação. */
     static void refused() {
@@ -59,7 +63,7 @@ public final class Airborne {
     /** Há um alvo no alto e quem o lançou já pulou, ou está pulando: o ataque pede só o vigor do Shunpo. No chão, o golpe é comum e custa o de sempre. */
     public static boolean hunting() {
         Minecraft mc = Minecraft.getInstance();
-        return bar && now == null && mc.player != null && (!mc.player.onGround() || mc.options.keyJump.isDown());
+        return waiting() && mc.player != null && (!mc.player.onGround() || mc.options.keyJump.isDown());
     }
 
     public static LivingEntity target() {
@@ -135,5 +139,5 @@ public final class Airborne {
     }
 
     @SubscribeEvent
-    public static void left(ClientPlayerNetworkEvent.LoggingOut event) { now = null; taught = 0; bar = false; toldAt = -100; com.ohm.combat.Vigor.told = -1; }
+    public static void left(ClientPlayerNetworkEvent.LoggingOut event) { now = null; taught = 0; bar = waits = false; toldAt = -100; com.ohm.combat.Vigor.told = -1; }
 }

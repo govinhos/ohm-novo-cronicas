@@ -264,6 +264,32 @@ public final class EpicFightBridge {
 
     private static boolean lockWarned;
 
+    /**
+     * 0.10.22: aponta o foco do Epic Fight sem travar câmera nem corpo. Com um foco, o avanço dos golpes dele para na distância da arma, e o servidor
+     * sabe quem é o alvo; sem ele, o avanço é inteiro e atravessa o inimigo. Travado, quem manda é a trava.
+     */
+    public static boolean focus(net.minecraft.world.entity.LivingEntity target) {
+        if (!Compat.epicFight() || target == null || lockWarned || lockingOn()) return false;
+        try {
+            Object c = camera();
+            if (c == null) return false;
+            if (Calls.call(c, "getFocusingEntity") == target) return true;
+            if (focusM == null) {
+                sendM = c.getClass().getDeclaredMethod("sendTargeting", net.minecraft.world.entity.LivingEntity.class);
+                sendM.setAccessible(true);
+                focusM = c.getClass().getDeclaredMethod("setFocusingEntity", net.minecraft.world.entity.LivingEntity.class);
+                focusM.setAccessible(true);
+            }
+            focusM.invoke(c, target);
+            sendM.invoke(c, target);
+            return true;
+        } catch (Throwable t) {
+            lockWarned = true;
+            OhmMod.LOGGER.warn("[OHM] foco do Epic Fight indisponível ({})", t.toString());
+            return false;
+        }
+    }
+
     /** Alcance em que o Epic Fight mantém a trava (config dele); 20 sem leitura. */
     public static int lockRange() {
         try {

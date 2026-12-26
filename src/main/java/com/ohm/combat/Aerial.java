@@ -233,6 +233,7 @@ public final class Aerial {
         Control.hit(sp, e, arm, step); // antes do lançamento: quem rompeu não sobe
         if (Juggle.in(sp)) Juggle.hit(sp, e, step);
         Vec3 d = heading(sp), r = Spells.right(d), blow;
+        if (arm.startsWith("horizonte")) r = r.scale(-1); // saca do lado esquerdo: cada corte dela corre ao contrário dos das outras
         float hard = 0.6f;
         String s = step.startsWith("lanca") ? "lanca" : step.startsWith("mergulho") ? "mergulho" : step.startsWith("pouso") ? "pouso" : step;
         switch (s) {

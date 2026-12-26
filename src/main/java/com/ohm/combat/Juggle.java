@@ -44,8 +44,9 @@ public final class Juggle {
     private record Kit(String clip, int price, double gap, float lance, int[] contact, float[] open, int[] flank, double[] lift, String voice, float pitch, double shake, int posture) {}
     private static final Kit HAMMER = new Kit("decima_batida_colossal", 5, 1.4, 18, new int[] {7, 8}, new float[] {0.21f, 0.26f}, new int[] {55, -40}, new double[] {0.1, 0.5}, "peso", 0.85f, 0.45, 14),
             SCYTHE = new Kit("lua_cobre_colossal", 2, 1.55, 15, new int[] {6, 5, 6, 6, 5}, new float[] {0.15f, 0.14f, 0.14f, 0.14f, 0.13f}, new int[] {40, -75, 95, -50, 60}, new double[] {0, 0.35, -0.35, 0.3, 0.1}, "foice", 1.1f, 0.28, 9),
-            SLAB = new Kit("costela_acude_colossal", 3, 1.45, 17, new int[] {7, 7, 7}, new float[] {0.18f, 0.19f, 0.20f}, new int[] {70, -35, 50}, new double[] {0.05, -0.25, 0.45}, "folha", 0.95f, 0.36, 12);
-    private static final List<Kit> KITS = List.of(HAMMER, SCYTHE, SLAB);
+            SLAB = new Kit("costela_acude_colossal", 3, 1.45, 17, new int[] {7, 7, 7}, new float[] {0.18f, 0.19f, 0.20f}, new int[] {70, -35, 50}, new double[] {0.05, -0.25, 0.45}, "folha", 0.95f, 0.36, 12),
+            HORIZON = new Kit("horizonte_partido", 2, 1.35, 13, new int[] {5, 5, 5, 7}, new float[] {0.14f, 0.14f, 0.14f, 0.22f}, new int[] {105, -105, 110, -50}, new double[] {0.15, -0.3, 0.3, 0.1}, "corte", 1.2f, 0.24, 8); // 0.10.22: cada corte troca de lado
+    private static final List<Kit> KITS = List.of(HAMMER, SCYTHE, SLAB, HORIZON);
 
     /** Impulso de cada alvo e o vigor que o Shunpo pede de quem entra. */
     public static final int IMPULSE = 10;
@@ -137,10 +138,11 @@ public final class Juggle {
 
     /** Pedidos de habilidade, um por tecla do cliente. O ataque, a esquiva, a troca de arma e a queda não passam por aqui. */
     private static final java.util.Set<String> POWERS = java.util.Set.of("technique", "magia", "arco", "aethr", "colher", "apoio");
-    private static final java.util.Set<java.util.UUID> barred = new java.util.HashSet<>();
+    /** O que o cliente de cada um já sabe: 1 habilidades presas, 2 há um alvo dele à espera no alto. */
+    private static final Map<java.util.UUID, Integer> barred = new java.util.HashMap<>();
 
-    /** 0.10.17 (doc 036): do lançamento confirmado, ou da entrada aceita do segundo jogador, até os pés tocarem o chão. Um salto comum não conta. */
-    public static boolean bars(ServerPlayer sp) { return in(sp) || awaits(sp) || locked.containsKey(sp) && !lands(sp); }
+    /** Do Shunpo aceito até os pés tocarem o chão (0.10.22). Quem lançou e ficou embaixo usa tudo; o alvo no alto é que não é alcançado ({@link #spared}). */
+    public static boolean bars(ServerPlayer sp) { return in(sp) || locked.containsKey(sp) && !lands(sp); }
     private static boolean lands(ServerPlayer sp) { return sp.onGround() || !sp.isAlive() || sp.isInWater() || sp.onClimbable() || sp.isPassenger() || sp.getAbilities().flying || sp.isFallFlying(); }
 
     /** Pode continuar dono de um alvo que lançou? Vale também para quem ainda espera no chão. */
@@ -156,14 +158,17 @@ public final class Juggle {
     private static void bar(net.minecraft.server.MinecraftServer server) {
         if (all.isEmpty() && locked.isEmpty() && barred.isEmpty()) return;
         for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
-            boolean now = bars(sp);
-            if (now == barred.contains(sp.getUUID())) continue;
-            if (now) { barred.add(sp.getUUID()); Manifest.hush(sp); if (Bow.active(sp)) Bow.key(sp, 2); } else barred.remove(sp.getUUID());
+            boolean now = bars(sp), waits = awaits(sp);
+            int knew = barred.getOrDefault(sp.getUUID(), 0), is = (now ? 1 : 0) | (waits ? 2 : 0);
+            if (is == knew) continue;
+            if (is == 0) barred.remove(sp.getUUID()); else barred.put(sp.getUUID(), is);
+            if (now && (knew & 1) == 0) { Manifest.hush(sp); if (Bow.active(sp)) Bow.key(sp, 2); }
             net.minecraft.nbt.CompoundTag t = new net.minecraft.nbt.CompoundTag();
             t.putBoolean("preso", now);
+            t.putBoolean("espera", waits);
             PacketDistributor.sendToPlayer(sp, new Payloads.State("ar_preso", t));
         }
-        barred.removeIf(id -> server.getPlayerList().getPlayer(id) == null);
+        barred.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
     }
 
     /** O custo deste golpe quando ele não segue a tabela da arma, ou −1. */
@@ -185,7 +190,7 @@ public final class Juggle {
             Hit best = null;
             for (Hit h : due) if (h.sp == sp && free(h.e, n) && (best == null || h.e == lock || best.e != lock && h.e.distanceToSqr(sp) < best.e.distanceToSqr(sp))) best = h;
             due.removeIf(h -> h.sp == sp);
-            if (best != null && of(sp) == null && !awaits(sp)) raise(best, n);
+            if (best != null && of(sp) == null) raise(best, n);
         }
     }
 
@@ -207,6 +212,7 @@ public final class Juggle {
             tired.put(e, n + 40);
             return;
         }
+        for (Session o : new ArrayList<>(all)) if (o.starter == h.sp && o.parts.isEmpty()) end(o, n, TIRED); // 0.10.22: um lançamento novo solta o alvo que esperava
         Session s = new Session(e, h.sp, Math.min(high, want), h.dir.scale(0.9), n);
         all.add(s);
         hang(s, true);
@@ -242,28 +248,30 @@ public final class Juggle {
     /** O ataque pedido no ar leva este jogador até um alvo suspenso? O dele, ou o de um aliado para o qual ele está mirando. */
     static boolean pursue(ServerPlayer sp) {
         Kit k = kit(sp);
-        if (k == null || all.isEmpty() || of(sp) != null || sp.isInWater()) return false;
+        if (k == null || all.isEmpty() || of(sp) != null || sp.isInWater() || !Sample.leapt(sp)) return false; // sem pulo pedido ninguém sobe (0.10.22)
         int n = now(sp);
+        boolean far = false;
         Session best = null;
         LivingEntity lock = EpicFightServer.target(sp);
         for (Session s : all) {
             if (s.level != sp.level() || s.phase != Phase.RISE && s.phase != Phase.AIR || s.parts.size() >= MOST) continue;
             boolean mine = s.starter == sp;
-            if (!mine && s.begun < 0 && s.starter.isAlive() && n - s.at < CLIMB + 6) continue; // quem lançou tem a vez
+            if (!mine && s.begun < 0 && present(s, s.starter)) continue; // quem lançou tem a vez durante toda a espera; o amigo entra depois dele
             if (s.begun >= 0 && (s.balance < k.price || n - s.begun > s.limit - DESCENT - WARP)) continue; // chegaria sem nada a fazer
             Vec3 to = s.e.getBoundingBox().getCenter().subtract(sp.getEyePosition());
+            if (mine && to.horizontalDistance() > NEAR) far = true;
             if (to.horizontalDistance() > (mine ? NEAR : FAR) || !mine && s.e != lock && to.normalize().dot(sp.getLookAngle()) < 0.97) continue;
             if (best == null || mine) best = s;
         }
-        if (best == null) return false;
+        if (best == null) return far && why(sp, "longe");
         Session s = best;
         Part p = new Part(sp, n);
         Vec3 off = sp.position().subtract(s.e.position());
         p.angle = Math.toDegrees(Math.atan2(off.z, off.x));
         if (!s.parts.isEmpty()) p.angle = s.parts.get(0).goal + 180; // o segundo entra pelo outro lado
-        if (!place(s, p, k)) return false;
+        if (!place(s, p, k)) return why(sp, "lugar");
         float v = EpicFightServer.stamina100(sp);
-        if (v >= 0 && v < SHUNPO && !Lab.vigor(sp)) return false;
+        if (v >= 0 && v < SHUNPO && !Lab.vigor(sp)) return why(sp, "vigor");
         if (!EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/" + k.clip + Sample.MARK + "shunpo")) return false;
         Vigor.spend(sp, SHUNPO);
         Vec3 from = sp.position();
@@ -281,6 +289,12 @@ public final class Juggle {
         String own = m == null ? null : switch (m.power) { case AETHR -> "ar6_fenda"; case ORUN -> "ar6_vento"; case NHAR -> "ar6_sombra"; default -> null; };
         if (own != null) Manifest.sound(sp, from, own, 0.8f, 1);
         return true;
+    }
+
+    /** O Shunpo pedido não saiu: diz por quê, numa linha. Sempre falso. */
+    private static boolean why(ServerPlayer sp, String cause) {
+        sp.displayClientMessage(net.minecraft.network.chat.Component.translatable("ohm.dica.ar.nao." + cause), true);
+        return false;
     }
 
     /** Acha um lugar livre em volta do alvo, com chão embaixo e caminho aberto. */
@@ -395,7 +409,7 @@ public final class Juggle {
     /** C no ar: vale entre duas armas que têm os golpes do ar. O Impulso e o prazo ficam como estão. */
     static boolean swaps(ServerPlayer sp, Arms.Profile to) {
         Session s = of(sp);
-        return s != null && s.phase == Phase.AIR && s.diver == null && to != null && (to == Arms.BATIDA_COLOSSAL || to == Arms.MALHO || to == Arms.LUA_COLOSSAL || to == Arms.FOICE_ALTA || to == Arms.COSTELA_COLOSSAL);
+        return s != null && s.phase == Phase.AIR && s.diver == null && to != null && (to == Arms.BATIDA_COLOSSAL || to == Arms.MALHO || to == Arms.LUA_COLOSSAL || to == Arms.FOICE_ALTA || to == Arms.COSTELA_COLOSSAL || to == Arms.HORIZONTE || to == Arms.LAMINA);
     }
     static void swapped(ServerPlayer sp) { Part p = part(of(sp), sp); p.step = 0; p.contactAt = -1; p.tried = false; p.strikeAt = -100; p.lastAt = now(sp); }
 
@@ -515,12 +529,12 @@ public final class Juggle {
             end(s, n, TIRED);
             return false;
         }
-        if (!s.closed && reach(s, d, KITS.get(0))) { // a queda inteira com a arma nele, e nenhum contato registrado
+        Kit k = kit(d.sp) == null ? HAMMER : kit(d.sp);
+        if (!s.closed && reach(s, d, k)) { // a queda inteira com a arma nele, e nenhum contato registrado
             land(s, d);
             if (!e.isAlive()) { end(s, n, 0); return false; }
         }
         // Um impacto só: chão, dano, som e cena saem daqui.
-        Kit k = kit(d.sp) == null ? HAMMER : kit(d.sp);
         float strength = (float) Math.max(0.55, Math.min(1, s.high / 7));
         Vec3 at = e.position(), dir = Vec3.directionFromRotation(0, d.sp.getYRot());
         out(s, d, 0.9f); // ainda por cima do alvo: termina de descer com o peso
@@ -660,6 +674,16 @@ public final class Juggle {
         locked.clear();
         falling.clear();
         barred.clear();
+    }
+
+    /** 0.10.22: o alvo suspenso só pertence a quem está no ar com ele. Habilidade, flecha ou golpe de quem está embaixo passa sem tocá-lo. */
+    static boolean spared(ServerPlayer sp, Entity e) {
+        for (Session s : all) if (s.e == e) return part(s, sp) == null;
+        return false;
+    }
+    @SubscribeEvent
+    public static void untouched(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {
+        if (!all.isEmpty() && event.getSource().getEntity() instanceof ServerPlayer sp && spared(sp, event.getEntity())) event.setCanceled(true);
     }
 
     /** Está suspenso por uma sequência (para quem não deve mexer nele agora)? */

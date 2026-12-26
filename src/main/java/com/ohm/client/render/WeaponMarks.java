@@ -221,6 +221,9 @@ public final class WeaponMarks {
         return late;
     }
 
+    /** Segundo do clipe em que a última janela de contato fecha; 0 sem janela. */
+    public static float closes(String clip) { float b = 0; for (Window w : windows(clip)) b = Math.max(b, w.b); return b; }
+
     /** Para onde a ponta corria há pouco. */
     static Vec3 run(int who) {
         Track k = tracks.get(who);

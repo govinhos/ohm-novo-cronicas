@@ -827,7 +827,7 @@ public final class Spells {
 
     /** Inimigo que um feitiço pode ferir. Jogadores, moradores, montarias e mansos ficam de fora. */
     private static boolean foe(ServerPlayer sp, LivingEntity e) {
-        return e instanceof Mob && e.isAlive() && e != sp.getVehicle() && !(e instanceof Survivor) && !(e instanceof Morador) && !(e instanceof Manso) && !(e instanceof Bruma);
+        return e instanceof Mob && e.isAlive() && !Juggle.spared(sp, e) && e != sp.getVehicle() && !(e instanceof Survivor) && !(e instanceof Morador) && !(e instanceof Manso) && !(e instanceof Bruma);
     }
 
     static List<LivingEntity> near(ServerPlayer sp, Vec3 c, double r) {

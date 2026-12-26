@@ -25,7 +25,7 @@ import org.lwjgl.glfw.GLFW;
 @EventBusSubscriber(modid = OhmMod.MOD_ID, value = Dist.CLIENT)
 public final class SampleInput {
     public static final KeyMapping COMPARE = new KeyMapping("ohm.tecla.amostra", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, "ohm.tecla.categoria");
-    private static boolean down, spent;
+    private static boolean down, spent, jumped;
 
     private SampleInput() {}
 
@@ -60,6 +60,9 @@ public final class SampleInput {
             int f = (o.keyUp.isDown() ? 1 : 0) - (o.keyDown.isDown() ? 1 : 0), r = (o.keyRight.isDown() ? 1 : 0) - (o.keyLeft.isDown() ? 1 : 0);
             if (drain(dodge) && (f != 0 || r != 0)) { send(16 + (Math.round((float) Math.toDegrees(Math.atan2(r, f)) / 45f) & 7)); return; }
         }
+        boolean jump = free && mc.options.keyJump.isDown();
+        if (jump && !jumped) send(8); // o pulo apertado durante a recuperação também conta (0.10.22)
+        jumped = jump;
         if (!held) spent = false;
         if (down && (!held || !free)) { down = false; spent = held; send(0); return; }
         if (!free || spent || down || !(held || tap)) return;
@@ -78,8 +81,8 @@ public final class SampleInput {
     }
 
     private static void send(int what) {
-        if (what < 16 && Minecraft.getInstance().options.keyUp.isDown()) what |= 2; // Frente: escolhe o golpe que lança
-        if (what < 16 && Minecraft.getInstance().options.keyJump.isDown()) what |= 4; // Pular: com um alvo no alto, o ataque é para ir até ele
+        if (what < 8 && Minecraft.getInstance().options.keyUp.isDown()) what |= 2; // Frente: escolhe o golpe que lança
+        if (what < 8 && (what & 1) != 0 && Minecraft.getInstance().options.keyJump.isDown()) what |= 4; // Pular: com um alvo no alto, o ataque é para ir até ele
         PacketDistributor.sendToServer(new Payloads.Action("amostra", what));
     }
 

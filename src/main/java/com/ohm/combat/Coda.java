@@ -19,7 +19,7 @@ import java.util.WeakHashMap;
  */
 final class Coda {
     public static final String CLIP = "desfecho";
-    private static final Map<String, String> ARMS = Map.of("decima_batida_colossal", "desfecho20_peso", "lua_cobre_colossal", "desfecho20_foice", "costela_acude_colossal", "desfecho21_folha");
+    private static final Map<String, String> ARMS = Map.of("decima_batida_colossal", "desfecho20_peso", "lua_cobre_colossal", "desfecho20_foice", "costela_acude_colossal", "desfecho21_folha", "horizonte_partido", "desfecho22_corte");
     private static final double CLEAR = 10;
 
     private static final class Due {
@@ -50,7 +50,7 @@ final class Coda {
         if (!sp.onGround() || Juggle.in(sp) || !EpicFightServer.ready(sp)) return; // o golpe que derrubou termina primeiro
         due.remove(sp);
         if (went.horizontalDistanceSqr() > 0.03 * 0.03 || Vigor.guarding(sp) || !sp.serverLevel().getEntitiesOfClass(Mob.class, sp.getBoundingBox().inflate(CLEAR),
-                m -> m.isAlive() && !m.isNoAi() && Rank.of(m) != Rank.NONE && !(m instanceof com.ohm.yard.Boneco)).isEmpty()) return;
+                m -> m.isAlive() && (!m.isNoAi() || Juggle.held(m)) && Rank.of(m) != Rank.NONE && !(m instanceof com.ohm.yard.Boneco)).isEmpty()) return;
         String clip = Sample.style(sp).clip();
         if (ARMS.containsKey(clip) && EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/" + clip + Sample.MARK + CLIP)) Manifest.sound(sp, ARMS.get(clip), 0.8f, 1);
     }

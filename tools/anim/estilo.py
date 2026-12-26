@@ -9,7 +9,7 @@ acrescenta: rara ganha o arremate depois da carga cheia; épica ganha também um
 """
 import golpes as G
 from corpo import CADEIA, Clip
-from golpes import DEN, HOR, LAN, VIG, gesto, golpe
+from golpes import DEN, LAN, VIG, gesto, golpe
 
 BASE = dict(G.GOLPES)
 G.GOLPES.clear()
@@ -208,75 +208,7 @@ c.key(0.74, py=1.23, el=-34, bel=-26)
 c.step("rf", 0.18, 0.44, 0.20, 1.60, 8, 0.42).step("lf", 0.20, 0.48, -0.22, 0.82, -30, 0.36).rest(1.26)
 golpe(A, "novo_arremate", c, [(0.34, 0.50, "R")], 0.80, ligar=0.05)
 
-# ================================================================ Horizonte Partido (épica: quinto golpe e arremate duplo)
-A = "horizonte_partido"
-refaz(A, "1", "2", "3", "corrida", "ar")
-ABERTO = dict(yaw=24, cyaw=36, lean=6, z=0.62, az=74, el=8, r=0.52, baz=122, bel=22, laz=-78, lel=-20)
-
-# 4: saca girando; a volta inteira desenha a linha do horizonte
-c = novo(HOR)
-c.key(0.10, yaw=-24, cyaw=-28, lean=18, z=0.54, az=-28, el=-46, r=0.45, baz=-160, bel=-4)
-c.key(0.19, py=0.24, yaw=-6, cyaw=-6, spin=80, look=0.3, az=8, el=-22, r=0.55, baz=-70, bel=0, laz=-60, lel=-30)
-c.key(0.29, py=0.58, yaw=8, cyaw=10, spin=220, look=0.4, z=0.58, az=36, el=-8, r=0.57, baz=20, bel=4, laz=-70, lel=-16)
-c.key(0.39, py=0.84, yaw=18, cyaw=26, spin=340, look=1, lean=12, az=60, el=0, r=0.57, baz=92, bel=10)
-c.key(0.54, py=0.90, spin=360, **ABERTO)
-c.step("lf", 0.08, 0.23, -0.16, 0.56, -30, 0.10).step("rf", 0.22, 0.38, 0.16, 1.16, 0, 0.12).rest(1.04, yaw=0, cyaw=0)
-golpe(A, "novo_4", c, [(0.15, 0.41, "R")], 0.56, ligar=0.06)
-
-# 5: embainha, para o mundo um instante e atravessa; o corpo termina de costas para o corte
-c = novo(HOR, **ABERTO)
-c.key(0.16, py=0.06, yaw=-20, cyaw=-20, lean=16, clean=8, z=0.55, az=-24, el=-46, r=0.45, baz=-156, bel=-6, laz=-44, lel=-52)
-c.key(0.32, py=0.06, yaw=-26, cyaw=-30, lean=22, clean=12, z=0.50, az=-30, el=-48, baz=-162, bel=-4, nod=8)
-c.key(0.40, py=1.00, yaw=0, cyaw=0, lean=24, z=0.50, az=12, el=-22, r=0.57, baz=-50, bel=0, laz=-70, lel=-20, nod=0)
-c.key(0.47, py=2.10, yaw=20, cyaw=26, lean=18, z=0.51, az=58, el=-2, r=0.59, baz=70, bel=6, laz=-96, lel=-14)
-c.key(0.56, py=2.70, yaw=28, cyaw=40, lean=12, clean=4, z=0.54, az=84, el=6, r=0.56, baz=126, bel=12, laz=-104, lel=-10)
-c.key(0.80, py=2.76, az=86, el=8, baz=132, bel=14)
-c.step("lf", 0.32, 0.42, -0.18, 1.30, -20, 0.08).step("rf", 0.34, 0.52, 0.18, 3.00, 0, 0.10).step("lf", 0.44, 0.62, -0.24, 2.30, -45, 0.08).rest(1.30, yaw=0, cyaw=0)
-golpe(A, "novo_5", c, [(0.37, 0.56, "R")], 0.86, ligar=0.05)
-
-# esquiva: saque baixo saindo do rolamento
-c = novo(HOR, lean=24, z=0.51)
-c.key(0.07, py=0.12, yaw=-24, cyaw=-26, lean=26, z=0.48, az=-30, el=-46, r=0.46, baz=-162, bel=-4)
-c.key(0.15, py=0.64, yaw=0, cyaw=0, lean=24, z=0.48, az=12, el=-30, r=0.56, baz=-50, bel=-4)
-c.key(0.21, py=1.02, yaw=16, cyaw=18, lean=18, z=0.50, az=50, el=-22, r=0.58, baz=50, bel=0, laz=-74, lel=-20)
-c.key(0.28, py=1.18, yaw=26, cyaw=36, lean=12, z=0.54, az=80, el=-8, r=0.54, baz=118, bel=10, laz=-86)
-c.key(0.42, py=1.22, az=84, el=-4, baz=128, bel=14)
-c.step("rf", 0.02, 0.19, 0.16, 1.44, 5, 0.08).step("lf", 0.10, 0.27, -0.20, 0.80, -42, 0.05).rest(0.84, yaw=0, cyaw=0)
-golpe(A, "novo_esquiva", c, [(0.11, 0.28, "R")], 0.40, ligar=0.05)
-
-# aparo: vira o punho por cima da guarda e desce por dentro do braço do inimigo
-c = novo(HOR, yaw=8, cyaw=10, az=20, el=4, r=0.46, baz=-40, bel=60, laz=-30, lel=-20)
-c.key(0.09, yaw=12, cyaw=20, lean=0, z=0.68, az=52, el=34, r=0.50, baz=50, bel=94, laz=-24, lel=0)
-c.key(0.17, py=0.48, yaw=0, cyaw=0, lean=14, z=0.61, az=22, el=14, r=0.57, baz=20, bel=34, laz=-60)
-c.key(0.23, py=0.78, yaw=-12, cyaw=-18, lean=20, z=0.55, az=-14, el=-20, r=0.56, baz=-50, bel=-16, laz=-84, lel=-16)
-c.key(0.38, py=0.84, yaw=-18, cyaw=-26, az=-32, el=-32, r=0.51, baz=-96, bel=-22, laz=-92)
-c.step("rf", 0.04, 0.20, 0.18, 1.14, 8, 0.12).step("lf", 0.14, 0.30, -0.20, 0.50, -30, 0.05).rest(0.82, yaw=0, cyaw=0)
-golpe(A, "novo_aparo", c, [(0.12, 0.26, "R")], 0.42, ligar=0.04)
-
-SAQUE = dict(yaw=-28, cyaw=-32, lean=20, clean=10, z=0.51, az=-30, el=-46, r=0.45, baz=-162, bel=-4, laz=-44, lel=-52)
-gesto(A, carga(A, HOR, SAQUE, 0.40, yaw=-20, cyaw=-20, lean=12, z=0.60), [], 1.55, 0.08, nome="novo_carga")
-
-# carregado: o saque que atravessa, com a lâmina inteira aberta no fim
-c = novo(HOR, rfy=0.40, **SAQUE)
-c.key(0.06, py=0.08, lean=26, z=0.48)
-c.key(0.15, py=0.95, yaw=0, cyaw=0, lean=24, z=0.49, az=10, el=-22, r=0.57, baz=-54, bel=0, laz=-70, lel=-20)
-c.key(0.22, py=1.80, yaw=18, cyaw=22, lean=18, z=0.51, az=52, el=-4, r=0.59, baz=60, bel=6, laz=-92, lel=-14)
-c.key(0.31, py=2.35, yaw=28, cyaw=40, lean=10, z=0.55, az=84, el=6, r=0.56, baz=126, bel=14, laz=-104)
-c.key(0.56, py=2.42, az=87, el=8, baz=132, bel=16)
-c.step("lf", 0.02, 0.15, -0.18, 1.20, -20, 0.10).step("rf", 0.08, 0.26, 0.18, 2.66, 0, 0.14).step("lf", 0.20, 0.38, -0.24, 1.96, -45, 0.10).rest(1.06, yaw=0, cyaw=0)
-golpe(A, "novo_carregado", c, [(0.11, 0.31, "R")], 0.62, ligar=0.05)
-
-# arremate: dois cortes em cruz, um de volta e outro do alto
-c = novo(HOR, **ABERTO)
-c.key(0.09, yaw=28, cyaw=40, lean=12, z=0.57, az=80, el=-10, r=0.50, baz=142, bel=0)
-c.key(0.18, py=0.36, yaw=0, cyaw=2, lean=14, z=0.56, az=26, el=-10, r=0.58, baz=30, bel=6)
-c.key(0.26, py=0.60, yaw=-18, cyaw=-24, z=0.60, az=-34, el=14, r=0.55, baz=-80, bel=36, laz=-92, lel=-14)
-c.key(0.38, py=0.72, yaw=4, cyaw=10, lean=-6, clean=-8, z=0.90, az=50, el=50, r=0.57, baz=20, bel=112, laz=-30, lel=30)
-c.key(0.47, py=1.10, yaw=0, cyaw=0, lean=18, clean=10, z=0.70, az=16, el=20, r=0.58, baz=10, bel=44, laz=-60, lel=0)
-c.key(0.54, py=1.30, yaw=-8, cyaw=-12, lean=30, clean=18, z=0.50, az=-4, el=-30, r=0.55, baz=-20, bel=-26, laz=-84, lel=-12)
-c.key(0.78, py=1.32, el=-32, bel=-28)
-c.step("rf", 0.06, 0.22, 0.18, 0.90, 5, 0.08).step("rf", 0.28, 0.50, 0.18, 1.66, 5, 0.34).step("lf", 0.26, 0.52, -0.22, 0.92, -35, 0.30).rest(1.30, yaw=0, cyaw=0)
-golpe(A, "novo_arremate", c, [(0.13, 0.27, "R"), (0.42, 0.55, "R")], 0.84, ligar=0.05)
+# Horizonte Partido: desde a 0.10.22 os gestos são do Blender (tools/blender/gestos_horizonte.py)
 
 if __name__ == "__main__":
     G.main()
