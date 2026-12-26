@@ -41,3 +41,4 @@ Em client/render procure DevoradorModel, RastejanteModel ou art/CarriageModel. L
 
 ## Golpe de arma e técnica de corpo inteiro (aprovado na 0.10.11)
 - O método inteiro está em `ohm-golpes`. Use-a sozinha para esse trabalho.
+- 0.10.14: membro novo que imita o golpe lê o relógio da cena do servidor, não a pose da arma. Cada par de braços tem atraso próprio, e o corpo acompanha com tronco e cabeça.

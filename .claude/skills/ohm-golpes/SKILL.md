@@ -37,3 +37,25 @@ Método aprovado pelo criador ao jogar a 0.10.11. Leia só este arquivo e os tre
 - Forma presa à arma: use `Charges.Edge`, que lê a pose do quadro. Não desenhe trajetória à mão.
 - Sem tremor nem clarão de tela; a lente obedece a `Cinema.comfort()`.
 - `COMBO_ATTACK` do Epic Fight sai antes de ele escolher corrida, ar ou sequência: um só ouvinte cobre os três.
+
+## Via com uma tecla por habilidade (0.10.14)
+Molde único de Aethr, Orun e Nhar no novo combate: 1 a 4 e a suprema em Página + 1.
+1. **Números**: `Extra` com `FRESH` em `Powers`. O enum e a lista só crescem no fim.
+2. **Tecla, gesto e espera**: tabelas em `combat/Four` (`of`, `clip`, `wait`, `omen`). O corpo solta o efeito no tick de `wait`, igual ao contato do clipe.
+3. **Regra**: um `Kit` por via (`AethrFour`, `NharFour`), com a interface inteira (`again`, `refuse`, `start`, `shut`). Fase de desenho a partir de 10.
+4. **Gestos**: `tools/anim/vias.py`, clipes `aethr4_*` e `nhar4_*`. Nome por via, sem mexer nos antigos.
+5. **Cena**: `client/vfx/AethrScenes` e `NharScenes`, chamadas por `PowerScenes.play`; sem Photon, `NovaShapes.four` mostra área, linha e contato.
+6. **Câmera de suprema**: uma linha em `ShoulderCam.FILMS` (gesto, contato, passagem, saída, rosto ou céu).
+- Cada habilidade precisa de uma decisão própria do jogador, não só de outra cor: voltar pela fenda, encher a bolha de golpes, guardar o dano recebido.
+- Forma que troca os golpes: `NharFour.strike` com `Sample.primal`; a arma fica quieta e o Epic Fight continua cobrando o vigor.
+- Membro preso ao corpo: segundo esqueleto em `NharBody` (`Rig`), malha gerada por `tools/bb/cria01014.py` e exportada. Nunca edite `PrimordialMalha`.
+
+## Técnica do G no estilo novo
+1. Clipe `<arma>_nova_g` em `tools/anim/tecnicas.py`, com o contato no mesmo tick do antigo (`Gestures.Move`). Dano, custo e tempo não mudam.
+2. O servidor chama `Sample.technique` (nome do clipe), `Sample.flair` (cena) e `Sample.ring` (som com antecedência). Fase 0 prepara, a seguinte acerta.
+3. A cena é um caso em `client/vfx/ArtScenes`; o golpe comum da mesma arma tem assinatura em `Blades.steel` ou `Blades.weight`.
+
+## Martelo, foice, punho e treino
+- Gestos em `tools/anim/estilo_peso.py`: `segura` faz a carga, `par` declara os contatos das duas mãos.
+- Par de armas exige a segunda mão certa em `Sample.style`; família vem de `com.ohm.progress.Family`, não de `Arms`.
+- Peso se lê no corpo: o quadril chega antes, a cabeça da arma chega por último e o chão responde só no contato.

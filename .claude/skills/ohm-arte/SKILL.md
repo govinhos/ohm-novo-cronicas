@@ -36,3 +36,7 @@ Consulte GPT/03-DIRECAO-ARTISTICA/IDENTIDADE.md e a prancha necessária em GPT/1
 - Confira de que lado está a direita do personagem antes de importar: no Blockbench e no jogo, com a frente em −z, ela é o x positivo. Compare com as vistas pela bolsa ou pelo livro.
 - Armadura precisa passar da segunda camada da pele. Dois cubos de cor diferente a menos de 0,02 no mesmo plano piscam: afaste um deles.
 - Pano longo preso ao tronco termina no quadril; o resto pertence a cada perna.
+
+## Lição 0.10.14: três vias que não se confundem
+- Aethr: fendas, geometria e escuro no centro, com pedaços de chão parados no ar. Nhar: osso, tendão e placa, sempre com volume. Orun: matéria viva. Se a cena ficar igual ao trocar a cor, a forma ainda não é própria.
+- Suprema abre o quadro no corpo ou no céu e termina larga, com o inimigo visível.
