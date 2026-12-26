@@ -55,7 +55,7 @@ public final class SampleInput {
         KeyMapping hit = mc.options.keyAttack, ef = com.ohm.client.hud.Subtitles.efMapping("attack"), innate = com.ohm.client.hud.Subtitles.efMapping("innate"), dodge = com.ohm.client.hud.Subtitles.efMapping("dodge");
         boolean tap = drain(hit) | drain(ef), held = hit.isDown() || ef != null && ef.isDown();
         drain(innate); // no Epic Fight, segurar o mesmo botão chama a técnica dele
-        if (free && dodge != null && !mc.player.onGround() && !mc.player.isInWater() && !mc.player.isPassenger() && !AethrKeys.primal()) { // 0.10.15: no ar a esquiva é do servidor, e pede direção
+        if (free && dodge != null && (!mc.player.onGround() || Airborne.active()) && !mc.player.isInWater() && !mc.player.isPassenger() && !AethrKeys.primal()) { // 0.10.15: no ar a esquiva é do servidor, e pede direção
             var o = mc.options;
             int f = (o.keyUp.isDown() ? 1 : 0) - (o.keyDown.isDown() ? 1 : 0), r = (o.keyRight.isDown() ? 1 : 0) - (o.keyLeft.isDown() ? 1 : 0);
             if (drain(dodge) && (f != 0 || r != 0)) { send(16 + (Math.round((float) Math.toDegrees(Math.atan2(r, f)) / 45f) & 7)); return; }
@@ -65,7 +65,8 @@ public final class SampleInput {
         if (!free || spent || down || !(held || tap)) return;
         if (dodge != null && dodge.isDown() || mc.player.isPassenger()) return; // a esquiva pedida passa na frente; o ataque sai quando ela for solta
         float v = com.ohm.compat.EpicFightBridge.stamina();
-        if (!AethrKeys.primal() && v >= 0 && v * 100 < Vigor.nextCost(1000, 0, Arms.of(mc.player.getMainHandItem()), ClientGuild.mastery().has(Node.ESPADA_FIO))) { CombatIntent.deniedAt = mc.player.tickCount; spent = held; return; }
+        float need = Airborne.active() ? 0 : Airborne.hunting() ? com.ohm.combat.Juggle.SHUNPO : Vigor.nextCost(1000, 0, Arms.of(mc.player.getMainHandItem()), ClientGuild.mastery().has(Node.ESPADA_FIO)); // no ar quem paga é o Impulso
+        if (!AethrKeys.primal() && v >= 0 && v * 100 < need) { CombatIntent.deniedAt = mc.player.tickCount; spent = held; return; }
         send(1);
         if (held) down = true; else send(0);
     }

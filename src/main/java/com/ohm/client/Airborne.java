@@ -1,0 +1,97 @@
+package com.ohm.client;
+
+import com.ohm.OhmMod;
+import com.ohm.client.cinema.Cinema;
+import com.ohm.combat.Arms;
+import com.ohm.combat.Sample;
+import com.ohm.compat.EpicFightBridge;
+import com.ohm.compat.EpicFightPose;
+import com.ohm.net.Payloads;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
+/**
+ * 0.10.16: o corpo de quem joga aqui durante a sequência no ar. O servidor ({@code combat/Juggle}) diz o lugar a cada tick; esta classe só anda
+ * até ele, uma vez por tick, para o jogo interpolar entre os quadros. O alvo é posto no mesmo passo, e por isso os dois sobem e caem juntos.
+ */
+@EventBusSubscriber(modid = OhmMod.MOD_ID, value = Dist.CLIENT)
+public final class Airborne {
+    private static Payloads.Air now;
+    private static int silent, hunt;
+
+    private Airborne() {}
+
+    public static boolean active() { return now != null; }
+    /** 1 indo até o alvo, 2 suspenso, 3 caindo com ele; 0 fora da sequência. */
+    public static int phase() { return now == null ? 0 : now.phase(); }
+    public static int impulse() { return now == null ? 0 : now.impulse(); }
+    public static int left() { return now == null ? 0 : now.left(); }
+    /** Impulso que um golpe da arma de agora consome: a mesma conta do servidor. */
+    public static int price() {
+        Sample.Style s = Minecraft.getInstance().player == null ? null : Sample.style(Minecraft.getInstance().player);
+        return s != null && s.arm().art() == Arms.Art.ANEL_MUDO ? 2 : 5;
+    }
+    /** O golpe que lança acabou de sair: o próximo ataque pede só o vigor do Shunpo. */
+    public static boolean hunting() { return hunt > 0; }
+
+    public static LivingEntity target() {
+        Minecraft mc = Minecraft.getInstance();
+        return now != null && mc.level != null && mc.level.getEntity(now.target()) instanceof LivingEntity e ? e : null;
+    }
+
+    public static void receive(Payloads.Air a) {
+        LocalPlayer p = Minecraft.getInstance().player;
+        if (p == null) return;
+        silent = 0;
+        if (a.target() < 0) {
+            if (now != null) p.setDeltaMovement(0, -a.pull(), 0);
+            now = null;
+            return;
+        }
+        now = a;
+        LivingEntity e = target();
+        if (e != null) e.lerpTo(a.at().x(), a.at().y(), a.at().z(), e.getYRot(), e.getXRot(), 1); // sem isto o alvo cairia três ticks atrás do corpo
+    }
+
+    @SubscribeEvent
+    public static void tick(PlayerTickEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!(event.getEntity() instanceof LocalPlayer p) || p != mc.player) return;
+        if (hunt > 0) hunt--;
+        if (SampleInput.on()) {
+            EpicFightPose.Playing g = EpicFightPose.playing(p);
+            if (g != null && g.clip().endsWith("_lanca")) hunt = 34;
+        }
+        if (now == null) return;
+        if (++silent > 12 || !p.isAlive()) { now = null; return; }
+        Vec3 go = new Vec3(now.slot().x(), now.slot().y(), now.slot().z()).subtract(p.position()).scale(now.pull());
+        if (go.lengthSqr() > 9) go = go.normalize().scale(3);
+        p.setDeltaMovement(Vec3.ZERO);
+        p.fallDistance = 0;
+        if (go.lengthSqr() > 1e-6) p.move(MoverType.SELF, go);
+        p.setDeltaMovement(Vec3.ZERO);
+        face(p);
+    }
+
+    /** O corpo se vira devagar para o alvo quando o flanco muda. Com a trava do Epic Fight, quem vira é ela; o mouse continua valendo. */
+    private static void face(LocalPlayer p) {
+        LivingEntity e = target();
+        if (e == null || EpicFightBridge.lockingOn()) return;
+        double x = e.getX() - p.getX(), z = e.getZ() - p.getZ();
+        if (x * x + z * z < 0.3) return;
+        float most = Cinema.comfort() < 0.05f ? 6 : 14, way = Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-x, z)) - p.getYRot());
+        if (Math.abs(way) > 6) p.setYRot(p.getYRot() + Mth.clamp(way * 0.32f, -most, most));
+    }
+
+    @SubscribeEvent
+    public static void left(ClientPlayerNetworkEvent.LoggingOut event) { now = null; hunt = 0; }
+}

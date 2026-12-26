@@ -41,8 +41,8 @@ import java.util.WeakHashMap;
 public final class Juggle {
     /** Tempo que uma arma leva no ar. {@code contact}: tick do contato de cada golpe; {@code flank}: quanto se gira em volta do alvo depois dele. */
     private record Kit(String clip, int price, double gap, float lance, int[] contact, int[] flank, double[] lift) {}
-    private static final Kit HAMMER = new Kit("decima_batida_colossal", 5, 1.5, 18, new int[] {6, 8}, new int[] {55, -40}, new double[] {0.1, 0.5}),
-            SCYTHE = new Kit("lua_cobre_colossal", 2, 1.9, 15, new int[] {5, 5, 5, 5, 6}, new int[] {40, -75, 95, -50, 60}, new double[] {0, 0.35, -0.35, 0.3, 0.1});
+    private static final Kit HAMMER = new Kit("decima_batida_colossal", 5, 1.5, 18, new int[] {7, 8}, new int[] {55, -40}, new double[] {0.1, 0.5}),
+            SCYTHE = new Kit("lua_cobre_colossal", 2, 1.9, 15, new int[] {6, 5, 6, 6, 5}, new int[] {40, -75, 95, -50, 60}, new double[] {0, 0.35, -0.35, 0.3, 0.1});
     private static final List<Kit> KITS = List.of(HAMMER, SCYTHE);
 
     /** Impulso de cada alvo e o vigor que o Shunpo pede de quem entra. */
@@ -398,7 +398,7 @@ public final class Juggle {
             if (k == null) { waiting = true; free = false; continue; } // trocando de arma: a janela de inatividade ainda decide
             int i = Math.max(0, Math.min(k.contact.length - 1, p.step - 1));
             // Suspenso, o alvo não tem como sair do arco: se o golpe passou por ele e o contato não veio, o servidor o confere aqui.
-            if (p.strikeAt > 0 && p.contactAt < 0 && n - p.strikeAt == k.contact[i] + 3 && Sample.step(p.sp).equals("ar" + (i + 1)) && reach(s, p, k)) {
+            if (p.strikeAt > 0 && p.contactAt < 0 && n - p.strikeAt == k.contact[i] + 4 && Sample.step(p.sp).equals("ar" + (i + 1)) && reach(s, p, k)) {
                 Contacts.fresh(s.e);
                 s.e.hurt(p.sp.damageSources().playerAttack(p.sp), (float) p.sp.getAttributeValue(Attributes.ATTACK_DAMAGE) * 1.5f);
                 if (!s.e.isAlive()) return true;

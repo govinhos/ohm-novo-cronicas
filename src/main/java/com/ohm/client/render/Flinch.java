@@ -36,6 +36,8 @@ public final class Flinch {
 
     /** Quem apanhou por último, há menos de dois segundos e perto de quem joga; a câmera do ar o mantém no quadro. */
     public static LivingEntity target() {
+        LivingEntity held = com.ohm.client.Airborne.target();
+        if (held != null) return held;
         var mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null || last < 0 || mc.level.getGameTime() - lastAt > 40) return null;
         return mc.level.getEntity(last) instanceof LivingEntity e && e.isAlive() && e.distanceToSqr(mc.player) < 100 ? e : null;
@@ -60,7 +62,7 @@ public final class Flinch {
         float t = e.level().getGameTime() - b.at + partial;
         if (t < 0 || t > LIFE) return null;
         float in = Math.min(1, t / 1.5f), k = in * (float) (Math.exp(-t / 4.0) * Math.cos(t * 0.5)) * (1 - t / LIFE);
-        return Axis.of(b.axis).rotationDegrees(b.angle * k * (b.lift < -0.5f ? 1.3f : 1));
+        return Axis.of(b.axis).rotationDegrees(b.angle * (e.onGround() ? 1 : 1.7f) * k * (b.lift < -0.5f ? 1.3f : 1));
     }
 
     private static double pivot(LivingEntity e) { return e.onGround() ? 0 : e.getBbHeight() * 0.5; }

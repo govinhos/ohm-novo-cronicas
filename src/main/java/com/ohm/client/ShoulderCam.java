@@ -148,7 +148,7 @@ public final class ShoulderCam {
         active = allowed(mc);
         if (!active) {
             curLat = curBack = -1;
-            aloft = 0;
+            aloft = duo = 0;
             heightAt = Double.NaN;
             debugState(mc, reason(mc), 0, 0);
             return;
@@ -157,6 +157,7 @@ public final class ShoulderCam {
         Vec3 pivot = mc.player.getEyePosition(partial).add(0, LIFT * scale, 0);
         double wide = aloft(mc, partial, dt);
         pivot = follow(mc, pivot, partial, dt);
+        duo = Mth.clamp(duo + (Airborne.active() ? dt * 3 : -dt * 2.4f), 0, 1);
         float yaw = cam.getYRot(), pitch = cam.getXRot();
         Vec3 fwd = Vec3.directionFromRotation(pitch, yaw);
         Vec3 right = Vec3.directionFromRotation(0, yaw + 90);
@@ -167,7 +168,7 @@ public final class ShoulderCam {
         double aspect = mc.getWindow().getHeight() == 0 ? 16 / 9.0 : mc.getWindow().getWidth() / (double) mc.getWindow().getHeight();
         double halfW = Math.tan(Math.toRadians(fovDeg) / 2) * aspect * wantBack; // meia largura do quadro na distância do jogador
         double lateral = Mth.clamp((0.5 - FRAME_X) * 2 * halfW, 0.45, 1.4);
-        double wantLat = lateral * eased;
+        double wantLat = lateral * eased * (1 + 0.45 * smooth(duo)); // no ar a lente sai mais de lado: um corpo não cobre o outro
         // Reduz primeiro a lateral (cheia, metade, zero); só depois o recuo.
         double lat = 0, back = -1;
         for (double f : new double[] {1, 0.5, 0}) {
@@ -195,6 +196,15 @@ public final class ShoulderCam {
             if (hit > 0 && hit < 0.4f) tp += 1.4f * Mth.sin(Mth.PI * Mth.sqrt(hit / 0.4f)) * (1 - hit / 0.4f); // o chão responde uma vez, sem tremer
             turn = new float[] {Mth.rotLerp(w, yaw, ty), Mth.lerp(w, pitch, tp)};
         }
+        else if (duo > 0.01f) { // os dois no quadro: olha para o meio do caminho entre eles, com a trava do Epic Fight ou sem ela
+            var foe = com.ohm.client.render.Flinch.target();
+            float k = smooth(duo) * (com.ohm.compat.EpicFightBridge.lockingOn() ? 0.65f : 0.4f) * (Cinema.comfort() < 0.05f ? 0.5f : 1);
+            if (foe != null) {
+                Vec3 look = foe.getPosition(partial).add(0, foe.getBbHeight() * 0.5, 0).lerp(mc.player.getPosition(partial).add(0, 1, 0), 0.4).subtract(pos);
+                if (look.horizontalDistance() > 0.8) turn = new float[] {Mth.rotLerp(k, yaw, (float) Math.toDegrees(Math.atan2(-look.x, look.z))),
+                        Mth.lerp(k, pitch, Mth.clamp((float) -Math.toDegrees(Math.atan2(look.y, look.horizontalDistance())), -60, 60))};
+            }
+        }
         try {
             if (setPos == null) {
                 setPos = Camera.class.getDeclaredMethod("setPosition", Vec3.class);
@@ -220,14 +230,14 @@ public final class ShoulderCam {
 
     // ------------------------------------------------------------------ combate aéreo (0.10.15)
     /** Quanto a lente está aberta para o ar (0 a 1) e a altura que ela já alcançou. A mira continua de quem joga: só muda de onde se olha. */
-    private static float aloft;
+    private static float aloft, duo;
     private static double heightAt = Double.NaN;
 
     /** Recuo a mais: abre o bastante para caber o alvo, fecha um pouco no pouso (com conforto em 0, não fecha). */
     private static double aloft(Minecraft mc, float partial, float dt) {
         com.ohm.compat.EpicFightPose.Playing g = SampleInput.on() ? com.ohm.compat.EpicFightPose.playing(mc.player) : null;
         String c = g == null ? "" : g.clip(), step = c.contains(com.ohm.combat.Sample.MARK) ? c.substring(c.lastIndexOf('_') + 1) : "";
-        boolean up = switch (step) { case "lanca", "salto", "ar1", "ar2", "giro", "mergulho" -> true; default -> false; } || aloft > 0.05f && !mc.player.onGround();
+        boolean up = switch (step) { case "lanca", "shunpo", "ar1", "ar2", "ar3", "ar4", "ar5", "giro", "final", "mergulho" -> true; default -> false; } || Airborne.active() || aloft > 0.05f && !mc.player.onGround();
         aloft = Mth.clamp(aloft + (up ? dt * 3.2f : -dt * 1.8f), 0, 1);
         if (aloft <= 0) return 0;
         var foe = com.ohm.client.render.Flinch.target();
@@ -239,7 +249,7 @@ public final class ShoulderCam {
     /** No ar a lente segue a altura com um atraso curto e olha um pouco para o lado do alvo na vertical; nunca atravessa teto ou chão. */
     private static Vec3 follow(Minecraft mc, Vec3 pivot, float partial, float dt) {
         if (aloft <= 0 || Double.isNaN(heightAt)) { heightAt = pivot.y; return pivot; }
-        heightAt = pivot.y + Mth.clamp((heightAt - pivot.y) * Math.exp(-dt * 7), -1.1, 1.1);
+        heightAt = pivot.y + Mth.clamp((heightAt - pivot.y) * Math.exp(-dt * 7), -1.4, 1.4);
         var foe = com.ohm.client.render.Flinch.target();
         double lean = foe == null ? 0 : Mth.clamp((foe.getPosition(partial).y + foe.getBbHeight() * 0.5 - pivot.y) * 0.3, -0.7, 0.9);
         Vec3 to = pivot.add(0, (heightAt - pivot.y + lean) * smooth(aloft), 0);
