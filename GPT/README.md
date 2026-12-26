@@ -1,6 +1,8 @@
 # OHM — Direção narrativa e artística
 
-**Prioridade atual · [043 — OHM 0.10.24 · Lança, Punhos e Enlace](09-DECISOES-APROVADAS/043/README.md)** · [Orientações 038 a 042 no ramo de desenvolvimento](https://github.com/govinhos/ohm-novo-cronicas/tree/df9f14b15a5305200a708995a7af47b4454949c3/GPT/09-DECISOES-APROVADAS) · [Estado da 0.10.23](https://github.com/govinhos/ohm-novo-cronicas/blob/df9f14b15a5305200a708995a7af47b4454949c3/GPT/08-REVISOES/ESTADO-0.10.23.md)
+**[044 — OHM 0.10.25 · Parry cinematográfico, recuos e contra-ataques](09-DECISOES-APROVADAS/044/README.md)** · Implementar após concluir a 0.10.24.
+
+**[043 — OHM 0.10.24 · Lança, Punhos e Enlace](09-DECISOES-APROVADAS/043/README.md)** · [Orientações 038 a 042 no ramo de desenvolvimento](https://github.com/govinhos/ohm-novo-cronicas/tree/df9f14b15a5305200a708995a7af47b4454949c3/GPT/09-DECISOES-APROVADAS) · [Estado da 0.10.23](https://github.com/govinhos/ohm-novo-cronicas/blob/df9f14b15a5305200a708995a7af47b4454949c3/GPT/08-REVISOES/ESTADO-0.10.23.md)
 
 **[037 — OHM 0.10.18 · Marreta Colossal e Foice Colossal](09-DECISOES-APROVADAS/037/README.md)** · [Movimento e impacto](09-DECISOES-APROVADAS/037/Movimento-e-impacto.md) · [Prompt](09-DECISOES-APROVADAS/037/Prompt-0.10.18.txt)
 
