@@ -362,7 +362,7 @@ public final class EpicFightServer {
     private static void pivot(Object event) {
         try {
             Object patch = event.getClass().getMethod("getPlayerPatch").invoke(event);
-            if (patch.getClass().getMethod("getOriginal").invoke(patch) instanceof ServerPlayer sp && (com.ohm.combat.Vigor.pivot(sp) || com.ohm.combat.Sample.owns(sp))) event.getClass().getMethod("cancel").invoke(event);
+            if (patch.getClass().getMethod("getOriginal").invoke(patch) instanceof ServerPlayer sp && (com.ohm.combat.Sample.owns(sp) || com.ohm.combat.Vigor.pivot(sp))) event.getClass().getMethod("cancel").invoke(event);
         } catch (ReflectiveOperationException e) { com.ohm.OhmMod.LOGGER.debug("[OHM] pivô: {}", e.toString()); }
     }
 

@@ -49,12 +49,18 @@ public final class Sample {
     }
 
     private static final List<Style> STYLES = List.of(style(Arms.SWORD, "espada_viagem", true), style(Arms.LANCE, "lanca_patrulha", false),
-            style(Arms.DENTES, "dentes_vau", false), style(Arms.VIGILIA, "fio_vigilia", true), style(Arms.HORIZONTE, "horizonte_partido", true));
+            style(Arms.DENTES, "dentes_vau", false), style(Arms.VIGILIA, "fio_vigilia", true), style(Arms.HORIZONTE, "horizonte_partido", true),
+            // 0.10.14: o Farol, os Punhos e as grandes (tools/anim/estilo_peso.py); as de treino usam os mesmos gestos, sem os efeitos da raridade
+            style(Arms.FAROL, "farol_submerso", false), style(Arms.PUNHOS, "punhos_fundidor", false), style(Arms.BATIDA_COLOSSAL, "decima_batida_colossal", false),
+            style(Arms.COSTELA_COLOSSAL, "costela_acude_colossal", false), style(Arms.LUA_COLOSSAL, "lua_cobre_colossal", false),
+            style(Arms.PRACTICE, "espada_viagem", true), style(Arms.ADAGAS, "dentes_vau", false), style(Arms.LAMINA, "horizonte_partido", true),
+            style(Arms.MANOPLAS, "punhos_fundidor", false), style(Arms.MALHO, "decima_batida_colossal", false), style(Arms.FOICE_ALTA, "lua_cobre_colossal", false));
 
     /** O estilo do que está nas mãos, ou null. O par precisa das duas: com outra coisa na esquerda, valem os golpes de sempre. */
     public static Style style(net.minecraft.world.entity.player.Player p) {
         Arms.Profile arm = Arms.of(p.getMainHandItem());
-        if (arm == Arms.DENTES && !p.getOffhandItem().is(com.ohm.registry.OhmItems.DENTES_VAU_COPIA.get()) && Arms.of(p.getOffhandItem()) != Arms.DENTES) return null;
+        if (arm != null && (arm.family() == Arms.Family.ADAGA || arm.family() == Arms.Family.MANOPLA) && Arms.of(p.getOffhandItem()) != arm
+                && !(arm == Arms.DENTES && p.getOffhandItem().is(com.ohm.registry.OhmItems.DENTES_VAU_COPIA.get())) && !(arm == Arms.PUNHOS && p.getOffhandItem().is(com.ohm.registry.OhmItems.PUNHOS_FUNDIDOR_COPIA.get()))) return null;
         for (Style s : STYLES) if (s.arm == arm) return s;
         return null;
     }
