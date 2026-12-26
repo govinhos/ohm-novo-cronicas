@@ -1,5 +1,7 @@
 # OHM — Direção narrativa e artística
 
+**[045 — OHM 0.10.26 · Chefes em duas fases](09-DECISOES-APROVADAS/045/README.md)** · Golpes anunciados, postura, Último Badalo e demais chefes · [Estudo de Iven no Blender e Ponte da Conferência](10-ARTES-CONCEITUAIS/DUELISTA-DO-VEU/Bellmoor-02/README.md)
+
 **[O Duelista do Véu · Iven e Contratempo](10-ARTES-CONCEITUAIS/DUELISTA-DO-VEU/README.md)** · Artes, treino de ritmo, ficha e modelos editáveis para implementação futura.
 
 **[044 — OHM 0.10.25 · Parry cinematográfico, recuos e contra-ataques](09-DECISOES-APROVADAS/044/README.md)** · Implementar após concluir a 0.10.24.
