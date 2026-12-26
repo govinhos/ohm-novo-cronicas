@@ -26,3 +26,14 @@ Na estação local Windows, substitua blender no PowerShell por `& '.\tmp\blende
 4. Informe qual arquivo foi de fato integrado e o que ficou para observação em partida. Sem render, captura, cliente, servidor ou testes automatizados.
 
 Este piloto produziu arquivos de autoria e não foi validado em Minecraft.
+
+## Processo permanente (0.10.17)
+
+Um comando faz tudo, sem janela e sem passo manual: `bash tools/blender/passada.sh`.
+
+1. `tools/anim` gera a base: poses, apoios, janelas de contato e construtor.
+2. `passada.py` dá o ritmo no Blender: curva de tempo, torção e atraso em cadeia. Clipe novo é uma linha em `PASSADAS`.
+3. As variantes ficam em `tools/blender/variantes`, com o SHA-256 da base em `indice.json`.
+4. `tools/anim/variantes.py` as põe no recurso do jogo. `aereo.py` o chama no fim, e uma base diferente recusa a variante antiga com aviso.
+
+O script instala sozinho o Blender 4.5 LTS como módulo de Python (`bpy`), numa pasta fora do repositório. Para usar um Blender instalado, passe `BLENDER=<caminho>`. O piloto da Marreta continua em `marreta.py`; a variante aprovada para integração é a primeira do índice.

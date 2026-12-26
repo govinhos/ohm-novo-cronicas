@@ -1,6 +1,6 @@
 """Combate aéreo da Marreta e da Foice Colossais (0.10.15, orientação 034; 0.10.16, orientação 035). Coreografias próprias: nenhum clipe daqui parte de outro.
 
-Rodar: python3 tools/anim/aereo.py
+Rodar: python3 tools/anim/aereo.py          (no fim aplica as variantes do Blender; para refazê-las, bash tools/blender/passada.sh)
 
 Um só arco por arma: lanca (chão, ergue o alvo) > shunpo (some e reaparece diante dele) > ar1, ar2… (suspenso; a Foice tem cinco, a Marreta dois) >
 final (por cima do alvo, cai com ele) > pouso > baixo. Cada um começa na pose em que o anterior acaba. O salto livre usa ar1, ar2 e mergulho. No ar
@@ -9,7 +9,11 @@ queda até o chão chegar; o peso só se resolve no pouso.
 Tempo: numa sequência de quatro segundos cabem o Shunpo (0,35 s), os golpes e a queda (até 1,1 s). Mudou o contato de um golpe do ar? Confira Juggle.KITS.
 flip e roll (corpo.py) giram o corpo em volta do quadril; tronco, braços e pernas continuam articulados por cima do giro.
 """
+import os
+import sys
+
 import golpes as G
+import variantes
 import estilo
 from golpes import gesto, golpe
 
@@ -242,3 +246,4 @@ for A, base in (("decima_batida_colossal", BAT), ("lua_cobre_colossal", LUA)):
 
 if __name__ == "__main__":
     G.main()
+    if "--medir" not in sys.argv and "OHM_SEM_VARIANTES" not in os.environ: variantes.aplicar()  # o ritmo feito no Blender entra por cima da base
