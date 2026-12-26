@@ -55,4 +55,4 @@ Campanha, dano, custo, recarga e áreas das habilidades, armas e seus gestos, co
 - Entre dois inimigos, o golpe fica em um só?
 
 ## Entrega
-Uma compilação, sem testes, passou na primeira. SHA-256 `18a94d8dbc6dff84aebca323509f41fb54d88f925517fe87689a25f2cd36abef`.
+Uma compilação, sem testes, passou na primeira. SHA-256 `18a94d8dbc6dff84aebca323509f41fb54d88f925517fe87689a25f2cd36abef`. Instalada em `OHM-Claude-Campanha/mods` em 26/12/2026, SHA conferido. A 0.10.22 ficou em `versoes` como `ohm-0.10.22-claude.instalada.jar`.
