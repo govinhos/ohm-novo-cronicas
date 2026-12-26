@@ -1,6 +1,6 @@
 # OHM — Direção narrativa e artística
 
-**Prioridade atual · [042 — OHM 0.10.23 · Habilidades com corpo, impacto e ligação com as armas](09-DECISOES-APROVADAS/042/README.md)** (escrita por Claude, com liberdade dada pelo criador) · [Estado da versão](08-REVISOES/ESTADO-0.10.23.md) · Anteriores: [041](09-DECISOES-APROVADAS/041/README.md), [040](09-DECISOES-APROVADAS/040/README.md), [039](09-DECISOES-APROVADAS/039/README.md)
+**Prioridade atual · [043 — OHM 0.10.24 · Lança, Punhos, Enlace e arremesso](09-DECISOES-APROVADAS/043/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.24.md) · Anteriores: [042](09-DECISOES-APROVADAS/042/README.md), [041](09-DECISOES-APROVADAS/041/README.md), [040](09-DECISOES-APROVADAS/040/README.md), [039](09-DECISOES-APROVADAS/039/README.md)
 
 **[037 — OHM 0.10.18 · Marreta Colossal e Foice Colossal](09-DECISOES-APROVADAS/037/README.md)** · [Movimento e impacto](09-DECISOES-APROVADAS/037/Movimento-e-impacto.md) · [Prompt](09-DECISOES-APROVADAS/037/Prompt-0.10.18.txt) · [Estado da versão](08-REVISOES/ESTADO-0.10.18.md)
 

@@ -174,3 +174,8 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 - Sintoma provável, achado por leitura: com dois inimigos perto, o corpo girava no meio do corte. Causa: `Focus` escolhia o alvo a cada tick. Regra: decisão que orienta um golpe é tomada no começo e vale até o fim do contato.
 - Efeito preso ao golpe usa `Focus.facing`, não a mira.
 - Técnica no meio da sequência guarda a contagem (`Sample.chain`); só a suprema a reinicia.
+
+## Lição 0.10.24: efeito com um dono só
+- Sintoma: uma carga valia em vários contatos ou era gasta pela flecha antiga. Regra: o que voa leva o número da carga, e a carga some antes de marcar qualquer batida. Diga se o efeito é do inimigo ou do chão.
+- Aviso, salto e Shunpo perguntam à mesma função se dá para entrar; três contas parecidas discordam.
+- Juntas em gigante: as patas desfazem o giro do corpo, e armando golpe a reação cai para menos da metade.

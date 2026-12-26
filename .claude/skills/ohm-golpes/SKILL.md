@@ -110,3 +110,9 @@ Molde único de Aethr, Orun e Nhar no novo combate: 1 a 4 e a suprema em Página
 - `Poder` em `gestos_poderes.py`: `bate` vale para a mão livre. O quadro do contato segue `Four.wait`; `px` e `py` são do jogo, não do desenho.
 - Impacto: uma linha em `Impact.MATTERS` e um desenho em `matter`. O corpo só para dentro do gesto da habilidade; contato tardio nunca prende quem já faz outra coisa.
 - Enlace: uma linha em `Bond.of` e uma cena pequena em `BondScenes`. Quem já repete golpes da arma fica fora.
+
+## Regra 0.10.24: arma que sai da mão
+- O item nunca sai do inventário. O servidor guarda fase, lugar e prazo (`Javelin`); o cliente esconde a figura da mão com um predicado do modelo (`ohm:longe`, por último em `overrides`) e desenha a cópia (`JavelinView`). Os dois repetem a mesma conta de voo.
+- A volta, a troca de arma, a morte e a saída do mundo mandam a fase final; o cliente também a esquece sozinho.
+- Direção que escolhe o golpe vale ao soltar: mudança de tecla com o botão apertado viaja à parte (bit 64).
+- Arma de estocada: anéis e risco no eixo, nunca o leque do corte. Arma de punho: a cena nasce na mão ativa.
