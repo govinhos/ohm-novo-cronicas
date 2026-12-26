@@ -40,7 +40,7 @@ import net.minecraft.world.phys.Vec3;
  * <p>Usa os sistemas da 0.8.0 sem exceção: {@link Cue} (faixa vermelha), {@link Lesson} (pausa da primeira vez),
  * {@link Strikes} (resposta) e {@link Vigor}. O corpo é baixo, então a faixa é medida na altura dele.</p>
  */
-public class Javali extends PathfinderMob implements Lesson.Attacker, Cue.Source, Poised, com.ohm.creature.Studied {
+public class Javali extends PathfinderMob implements Lesson.Attacker, Cue.Source, Poised, com.ohm.creature.Studied, com.ohm.creature.Rank.Bearer {
     public static final int IDLE = 0, STALK = 1, PREP = 2, ACTIVE = 3, RECOVER = 4, STUNNED = 5, BROKEN = 6;
     public static final int NONE = 0, BUTT = 1, PLOUGH = 2;
     public static final int[] PREP_T = {0, 16, 26}, OPENING = {0, 16, 24};
@@ -106,6 +106,7 @@ public class Javali extends PathfinderMob implements Lesson.Attacker, Cue.Source
     @Override public com.ohm.creature.Species species() { return com.ohm.creature.Creatures.of(com.ohm.creature.Creatures.BOAR); }
     @Override public int showing() { int s = state(); return s == PREP || s == ACTIVE ? attack() : NONE; }
     @Override public boolean opened() { return exposed(); }
+    @Override public com.ohm.creature.Rank rank() { return com.ohm.creature.Rank.ELITE; }
     @Override public boolean roused() { return state() != IDLE; }
     @Override public void postureRegen(float perTick) { regen = perTick; }
 
@@ -133,6 +134,14 @@ public class Javali extends PathfinderMob implements Lesson.Attacker, Cue.Source
         entityData.set(ATTACK, attack);
         stateSeq = stateSeq + 1 & 0xFFFFF;
         clock(false);
+    }
+
+    /** 0.10.16: no ar o golpe em preparo se perde e o relógio para; a postura quebrada continua quebrada. */
+    @Override
+    public void aloft(boolean up) {
+        getNavigation().stop();
+        if (state() != BROKEN) enter(RECOVER, NONE);
+        clock(up);
     }
 
     @Override

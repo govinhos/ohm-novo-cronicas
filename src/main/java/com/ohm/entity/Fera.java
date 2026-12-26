@@ -30,7 +30,7 @@ import net.minecraft.world.phys.Vec3;
  * abertura. A espécie só escolhe o golpe e diz como cada um acontece; tempos, dano e alcance vêm de {@link #species()}.
  * O Javali e o Rastejante são anteriores a esta classe e continuam com o próprio código.
  */
-public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue.Source, Poised, Studied {
+public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue.Source, Poised, Studied, com.ohm.creature.Rank.Bearer {
     public static final int IDLE = 0, STALK = 1, PREP = 2, ACTIVE = 3, RECOVER = 4, STUNNED = 5, BROKEN = 6;
     public static final int NONE = 0, BREAK_TICKS = 34;
 
@@ -100,6 +100,7 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
     @Override public boolean exposed() { int s = state(); return s == STUNNED || s == BROKEN; }
     @Override public int showing() { return winding() ? attack() : NONE; }
     @Override public boolean opened() { return exposed(); }
+    @Override public com.ohm.creature.Rank rank() { return com.ohm.creature.Rank.COMMON; }
     @Override public boolean roused() { return state() != IDLE; }
     @Override public void postureRegen(float perTick) { regen = perTick; }
 
@@ -130,6 +131,14 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
         entityData.set(ATTACK, attack);
         stateSeq = stateSeq + 1 & 0xFFFFF;
         clock(false);
+    }
+
+    /** 0.10.16: no ar o golpe em preparo se perde e o relógio para; a postura quebrada continua quebrada. */
+    @Override
+    public void aloft(boolean up) {
+        getNavigation().stop();
+        if (state() != BROKEN) enter(RECOVER, NONE);
+        clock(up);
     }
 
     /** Pula para outro ponto do estado atual, nos dois lados. */

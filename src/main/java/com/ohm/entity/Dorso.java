@@ -40,6 +40,8 @@ public class Dorso extends Colosso {
     }
 
     @Override public Species species() { return Creatures.of(Creatures.COPPER); }
+    /** Elite pesada: sobe como qualquer elite, só que mais devagar e menos alto. */
+    @Override public com.ohm.creature.Rank rank() { return com.ohm.creature.Rank.HEAVY; }
     @Override protected Way way(int a) { return WAYS[a]; }
     @Override public double[] figure() { return new double[] {4 * S, 1.6 * S}; }
     @Override public float size() { return S; }

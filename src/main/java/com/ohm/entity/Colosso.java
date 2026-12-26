@@ -403,6 +403,7 @@ public abstract class Colosso extends Fera {
         return sign(a) == Blow.Sign.RING || d >= way(a).near && d <= way(a).far && hasLineOfSight(prey);
     }
 
+    @Override public com.ohm.creature.Rank rank() { return com.ohm.creature.Rank.BOSS; }
     @Override public void knockback(double s, double x, double z) { }
     @Override public boolean isPushable() { return !heavy() && super.isPushable(); }
     /** Dá para passar por baixo e entre as pernas de um colosso sem ser empurrado. */

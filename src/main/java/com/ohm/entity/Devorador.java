@@ -46,7 +46,7 @@ import java.util.function.Consumer;
  * investida termina numa pedra) dobra o dano e corta a regeneração por um tempo.
  * As pedras da Agulha são cobertura contra o pulso.
  */
-public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.Attacker, com.ohm.combat.Cue.Source, com.ohm.creature.Studied {
+public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.Attacker, com.ohm.combat.Cue.Source, com.ohm.creature.Studied, com.ohm.creature.Rank.Bearer {
     // Entrada (sincronizada com a cena do cliente, BOSS_LEN 330).
     /** Relógio da emergência (ticks): garras 14–42, puxada 42–76, raspão 76–102, rugido 102–132, avanço 132–160. */
     // Doc GPT 006: 0–2 s raízes, 2–4 s ganchos, 4–6 s torção e subida, 6–8 s assenta, garganta infla, um rugido.
@@ -82,6 +82,12 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
     /** Investida curta: anda no máximo isto (ticks a 0,75–0,85 bloco/tick ≈ 7–8 blocos). */
     private static final int SHORT_CHARGE = 9;
     private static final double ECHO_HALF = 33, ECHO_FROM = 2.8;
+
+    /** Papel deste encontro (0.10.16): chefe, ou miniboss numa caverna. Vai para o cliente, que escolhe a barra por ele. */
+    private static final EntityDataAccessor<Boolean> LESSER = SynchedEntityData.defineId(Devorador.class, EntityDataSerializers.BOOLEAN);
+    @Override public com.ohm.creature.Rank rank() { return entityData.get(LESSER) ? com.ohm.creature.Rank.MINIBOSS : com.ohm.creature.Rank.BOSS; }
+    /** Quem monta o encontro diz o papel; sem isso, ele é o chefe do prólogo. */
+    public void asMiniboss() { entityData.set(LESSER, true); }
 
     private static final EntityDataAccessor<Integer> AGE = SynchedEntityData.defineId(Devorador.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(Devorador.class, EntityDataSerializers.INT);
@@ -148,6 +154,7 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
         b.define(STAGE, 0);
         b.define(DRAG, false);
         b.define(MEMORY, false);
+        b.define(LESSER, false);
     }
 
     /** Ticks desde o início da emersão (sincronizado). */
@@ -1187,6 +1194,7 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
         tag.putBoolean("ohm_sealed", pitSealed);
         tag.putBoolean("ohm_phase2", phase2);
         tag.putInt("ohm_attacks", attacksDone);
+        tag.putBoolean("ohm_miniboss", entityData.get(LESSER));
     }
 
     @Override
@@ -1199,6 +1207,7 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
         entityData.set(PHASE2, phase2);
         entityData.set(STAGE, getHealth() < despairAt() ? 2 : phase2 ? 1 : 0);
         attacksDone = tag.getInt("ohm_attacks");
+        entityData.set(LESSER, tag.getBoolean("ohm_miniboss"));
         setState(WAIT, NONE);
         setInvulnerable(false);
         noPhysics = false;

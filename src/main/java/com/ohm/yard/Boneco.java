@@ -14,7 +14,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /** Boneco do pátio (0.9.0): recebe o mesmo dano que um inimigo com a armadura escolhida, e nunca cai. */
-public class Boneco extends PathfinderMob {
+public class Boneco extends PathfinderMob implements com.ohm.creature.Rank.Bearer {
     /** 0 pano, 1 couro, 2 ferro. */
     private static final EntityDataAccessor<Integer> PLATE = SynchedEntityData.defineId(Boneco.class, EntityDataSerializers.INT);
     public static final int[] ARMOR = {0, 10, 20};
@@ -47,6 +47,9 @@ public class Boneco extends PathfinderMob {
     @Override public void knockback(double s, double x, double z) { }
     @Override public boolean removeWhenFarAway(double d) { return false; }
     @Override protected SoundEvent getHurtSound(DamageSource s) { return plate() == 2 ? SoundEvents.ARMOR_EQUIP_IRON.value() : SoundEvents.WOOL_HIT; }
+
+    /** O do trilho não sai dele; o parado serve para treinar o combate aéreo. */
+    @Override public com.ohm.creature.Rank rank() { return rail > 0 ? com.ohm.creature.Rank.NONE : com.ohm.creature.Rank.COMMON; }
 
     private double rail;
     private Vec3 home;

@@ -36,7 +36,7 @@ import net.minecraft.world.phys.Vec3;
  * Três golpes legíveis pelo corpo (Mordida, Investida, Fratura), postura com janela de
  * quebra e uma ripostada, carapaça frontal resistente e membrana exposta após colidir.
  */
-public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.Attacker, com.ohm.combat.Cue.Source, com.ohm.combat.Poised, com.ohm.creature.Studied {
+public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.Attacker, com.ohm.combat.Cue.Source, com.ohm.combat.Poised, com.ohm.creature.Studied, com.ohm.creature.Rank.Bearer {
     // estados
     public static final int IDLE = 0, STALK = 1, PREP = 2, ACTIVE = 3, RECOVER = 4, STUNNED = 5, BROKEN = 6, HOME = 7, FLEE = 8, EMERGE = 9;
     /** Doc 006: 2–3 s saindo de baixo da estrada (sulco, seixos, cristais, barriga arrastando). */
@@ -135,6 +135,8 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
     @Override public float maxPosture() { return species().posture(); }
     @Override public int showing() { int s = state(); return s == PREP || s == ACTIVE ? attack() : NONE; }
     @Override public boolean opened() { return exposed(); }
+    /** Fugindo ou saindo do chão ele faz parte da cena, não da luta. */
+    @Override public com.ohm.creature.Rank rank() { int s = state(); return s == FLEE || s == EMERGE ? com.ohm.creature.Rank.NONE : com.ohm.creature.Rank.COMMON; }
     /** Saindo do chão ou fugindo, nada o fere: a trava não serve. */
     @Override public boolean targetable() { int s = state(); return !held && s != EMERGE && s != FLEE; }
     @Override public boolean present() { return !held && !isInvisible() && state() != EMERGE; }
@@ -343,6 +345,14 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
         stateSeq = stateSeq + 1 & 0xFFFFF;
         if (state != PREP && state != ACTIVE) entityData.set(SIGN, 0);
         clock(false);
+    }
+
+    /** 0.10.16: no ar o golpe em preparo se perde e o relógio para; a postura quebrada continua quebrada. */
+    @Override
+    public void aloft(boolean up) {
+        getNavigation().stop();
+        if (state() != BROKEN) enter(RECOVER, NONE);
+        clock(up);
     }
 
     public void setHome(BlockPos pos) { this.home = pos; }
