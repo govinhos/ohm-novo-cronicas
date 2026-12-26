@@ -42,3 +42,9 @@ Em client/render procure DevoradorModel, RastejanteModel ou art/CarriageModel. L
 ## Golpe de arma e técnica de corpo inteiro (aprovado na 0.10.11)
 - O método inteiro está em `ohm-golpes`. Use-a sozinha para esse trabalho.
 - 0.10.14: membro novo que imita o golpe lê o relógio da cena do servidor, não a pose da arma. Cada par de braços tem atraso próprio, e o corpo acompanha com tronco e cabeça.
+
+## Lição 0.10.15: corpo inteiro no ar
+- `corpo.py` aceita `flip` (cambalhota) e `roll` em volta do quadril, zero nos clipes antigos. A arma e os membros continuam articulados por cima do giro.
+- No ar o clipe não move o jogador: `move_vertically` falso e `px`, `py` em zero. Quem dá altura é o servidor; os dois juntos brigam.
+- Queda de duração incerta: a pose do mergulho segura até o chão chegar e o pouso é outro clipe, com os joelhos dobrando.
+- Reação de quem apanha: `client/render/Flinch` inclina qualquer modelo dentro de `RenderLivingEvent`, sem tocar no modelo da criatura, e desfaz o giro no fim por causa da sombra.

@@ -35,3 +35,6 @@ Consulte client/Graphics e o chamador do efeito. Separe trabalho por quadro, por
 - Sintoma: a malha antiga saía porque a cena nova fora aceita, e nada aparecia. Regra: só `Sheet.onDrawn` prova que o desenho chegou à tela; quem substitui um efeito guarda a geração (`Vfx.age`) para o antigo voltar se a cena for desfeita.
 - Um erro desliga o efeito que falhou, nunca a biblioteca inteira. O motivo aparece no diagnóstico da Arena (`Vfx.report`), não só no log.
 - Pincel fino some em jogo: a massa principal precisa de alfa médio perto de 150; fio e faísca vêm por cima.
+
+## Lição 0.10.15
+- Peça suspensa (`AethrScenes.plate`) custa uma folha inteira: poucas, e metade no perfil reduzido (`Stage.has(1)`). O que dá volume é a textura, não a quantidade de folhas.

@@ -40,3 +40,6 @@ Consulte GPT/03-DIRECAO-ARTISTICA/IDENTIDADE.md e a prancha necessária em GPT/1
 ## Lição 0.10.14: três vias que não se confundem
 - Aethr: fendas, geometria e escuro no centro, com pedaços de chão parados no ar. Nhar: osso, tendão e placa, sempre com volume. Orun: matéria viva. Se a cena ficar igual ao trocar a cor, a forma ainda não é própria.
 - Suprema abre o quadro no corpo ou no céu e termina larga, com o inimigo visível.
+
+## Lição 0.10.15: Aethr
+- Aethr concentra a luz antes de soltá-la. Até o golpe a cena é escura, com fio aceso na beira e pedaços do lugar suspensos; o claro dura poucos ticks. Rasgo e céu têm textura própria (`costura`, `abobada`); não use a faixa de luz dos cortes para representar espaço.

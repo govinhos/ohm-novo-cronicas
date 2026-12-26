@@ -128,3 +128,10 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 - Isenção de custo tem um dono só: `yard/Lab.free(sp)`. Quem cobra pergunta a ele; nunca zere recurso caso a caso.
 - Golpe adiado é interceptado antes do `hurt` da criatura. Desfazer o dano depois deixa som, postura e conta de acerto para trás.
 - Todo golpe de poder responde por `Forms.land`: feriu, segurou, quebrou, imune. Som novo de acerto entra ali, uma vez por batida.
+
+## Regra 0.10.15: luta no ar sem combo infinito
+- Um salto dá no máximo dois golpes e uma esquiva, depois só a queda. O mesmo alvo não sobe de novo por 70 ticks. Cada ação cobra vigor uma vez; o pouso é o fim da queda e não cobra.
+- Perseguir exige acerto confirmado, distância, espaço para o corpo, linha livre, chão no destino e vigor. Falhou uma, sai o golpe comum.
+- Leve sobe; couraçado só depois de quebrado; chefe nunca, mas quebrado deixa o jogador subir até ele. Pressão de postura substitui o lançamento.
+- Empurrão próprio sai um tick depois do dano (`Aerial.Shove`): o recuo do jogo vem depois do evento e o apagaria.
+- Gravidade trocada é modificador transitório com prazo, e `Aerial.stop` a devolve quando o novo combate deixa de mandar.

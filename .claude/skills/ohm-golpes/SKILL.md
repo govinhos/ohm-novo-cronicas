@@ -15,7 +15,7 @@ Método aprovado pelo criador ao jogar a 0.10.11. Leia só este arquivo e os tre
 1. **Clipes**, em `tools/anim/estilo.py` (a Espada de Viagem está em `amostra.py`). `refaz(arma, "1", "2", "3", "corrida", "ar")` reaproveita os golpes de `golpes.py` com a cadeia. Escreva só os que faltam: `4`, `esquiva`, `aparo`, `carga` (função pronta), `carregado`. Rara: mais `arremate`. Épica: mais `5` e `arremate`. Nome: `<arma>_novo_<momento>`.
 2. Rode `--medir`. Corrija pé que solta mais de 0,25 (o pé de trás sai antes) e mão fora do cabo. "Lâmina salta" até uns 100 graus em giro rápido foi aceito. Depois rode sem `--medir`; nunca edite o JSON.
 3. **Servidor**: uma linha em `Sample.STYLES`. Raridade, tamanho da sequência, arremate, vigor, entrada, câmera e parada no contato saem daí.
-4. **Efeitos**: nada a fazer; as cores vêm de `WeaponLook`. Assinatura da matéria: um caso no fim de `Blades.steel`.
+4. **Efeitos**: nada a fazer; as cores vêm de `WeaponLook`. Assinatura da matéria: um caso em `Ink.signature`.
 
 ## Compor um golpe
 - Preparo curto e contrário ao corte, contato em 0,10 a 0,20 s de janela, uma pose final que se segura, `rest`. Avanço (`py`) maior no fecho.
@@ -27,9 +27,9 @@ Método aprovado pelo criador ao jogar a 0.10.11. Leia só este arquivo e os tre
 | | 1 incomum | 2 rara | 3 épica |
 |---|---|---|---|
 | Sequência | 4 golpes | 4 e arremate | 5 e arremate duplo |
-| Corte (`Blades.steel`) | corpo, fio, ar nos pesados | eco em todo corte, luz | segundo eco, sombra, lascas, chão |
+| Corte (`Ink.cut`) | tinta escura, cor junto do fio, risco aceso | mais um risco solto e luz nos fechos | mais dois riscos soltos, longe um do outro |
 | Carga (`Charges`) | fio aceso, luz bebida, aro que fecha | espirais, ar dobrado | leque de lâminas de luz, círculo no chão |
-| Contato (`WeaponScenes.rarity`) | o de sempre | aro | aro e fendas cruzadas |
+| Contato (`Ink.hit`) | um gesto de luz e a tinta que o atravessa | segundo talho no golpe que fecha | mais um aro fino no fecho |
 
 ## Limites
 - Só a fita clara até 1,04 da lâmina diz o alcance. Eco, aro e casca não podem parecer área de dano.
@@ -53,9 +53,20 @@ Molde único de Aethr, Orun e Nhar no novo combate: 1 a 4 e a suprema em Página
 ## Técnica do G no estilo novo
 1. Clipe `<arma>_nova_g` em `tools/anim/tecnicas.py`, com o contato no mesmo tick do antigo (`Gestures.Move`). Dano, custo e tempo não mudam.
 2. O servidor chama `Sample.technique` (nome do clipe), `Sample.flair` (cena) e `Sample.ring` (som com antecedência). Fase 0 prepara, a seguinte acerta.
-3. A cena é um caso em `client/vfx/ArtScenes`; o golpe comum da mesma arma tem assinatura em `Blades.steel` ou `Blades.weight`.
+3. A cena é um caso em `client/vfx/ArtScenes`; o golpe comum da mesma arma tem assinatura em `Ink.signature`.
 
 ## Martelo, foice, punho e treino
 - Gestos em `tools/anim/estilo_peso.py`: `segura` faz a carga, `par` declara os contatos das duas mãos.
 - Par de armas exige a segunda mão certa em `Sample.style`; família vem de `com.ohm.progress.Family`, não de `Arms`.
 - Peso se lê no corpo: o quadril chega antes, a cabeça da arma chega por último e o chão responde só no contato.
+
+## Corte como pincelada (0.10.15)
+- Sintoma: "borrão luminoso genérico". Causa: cascas largas de luz somadas, todas com a mesma largura e borda lisa. Regra: o escuro dá volume e direção, a luz é um risco que só existe onde a lâmina corre depressa, e a terra só aparece onde ela passou baixa. Não corrija com mais partículas, brilho ou folhas.
+- `Blades.Path.brush` tira a largura da velocidade da ponta; `vein` acende acima dela. A borda e o fim vêm da textura (`cerda`, `cerda_larga`, `fio_quente`, `estalo`), nunca de transparência uniforme.
+- Quatro tempos separados: carga recolhe (`Charges`), corte corre (`Ink.cut`), contato estala uma vez (`Ink.hit`), cauda some antes do golpe seguinte (`Ink.tail`).
+- Contato tem som por matéria (`Sample.touch`), sem cauda longa, um por batida.
+
+## Combate aéreo (0.10.15)
+1. Clipes em `tools/anim/aereo.py`: `lanca`, `salto`, `ar1`, `ar2`, `mergulho`, `pouso`, `baixo` e `giro`, com `px` e `py` em zero no ar. Cada um começa na pose em que o anterior acaba.
+2. Ponha o nome do clipe da arma em `combat/Aerial.has`. Entrada, câmera, reação e pouso já servem a qualquer uma; o desenho do pouso é um caso em `WeaponScenes.land`.
+3. Arma sem os clipes continua com o golpe único `ar`.
