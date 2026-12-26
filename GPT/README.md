@@ -1,5 +1,9 @@
 # OHM — Direção narrativa e artística
 
+**Prioridade atual · [034 — OHM 0.10.15 · Crash, VFX e combos aéreos](09-DECISOES-APROVADAS/034/README.md)** · [Vídeo](09-DECISOES-APROVADAS/034/referencia.mp4) · [Prompt](09-DECISOES-APROVADAS/034/Prompt-0.10.15.txt)
+
+**[033 — OHM 0.10.14 · Aethr e Nhar na Arena](09-DECISOES-APROVADAS/033/README.md)** · [Prompt](09-DECISOES-APROVADAS/033/Prompt-0.10.14.txt)
+
 **Prioridade atual · [032 — OHM 0.10.10 · Diagnóstico do Photon e novos VFX](09-DECISOES-APROVADAS/032/README.md)** · [Prompt para Claude](09-DECISOES-APROVADAS/032/Prompt-0.10.10.txt)
 
 **Após concluir a 0.10.8 · [031 — Movimento e habilidades · 0.10.9](09-DECISOES-APROVADAS/031/README.md)** · [Prompt](09-DECISOES-APROVADAS/031/Prompt-0.10.9.txt) · [Protótipo](09-DECISOES-APROVADAS/031/031-Movimento.html) · [Roadmap](09-DECISOES-APROVADAS/031/031-Roadmap.md)

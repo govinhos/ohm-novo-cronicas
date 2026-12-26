@@ -1,0 +1,12 @@
+Claude, implemente a 0.10.14 na sua branch mais recente, preservando a 0.10.13. Leia CLAUDE.md e, na main, GPT/09-DECISOES-APROVADAS/033/README.md.
+
+Aprovei a estética e a fluidez do novo combate. Reformule Aethr e Nhar seguindo o modelo de Orun, somente na Arena com J ligado. Use 1 a 4 e Página + 1 para a suprema. Preserve Orun, Tudo livre, o modo anterior e a campanha.
+
+Aethr — Ruptura Espacial, Singularidade, Intervalo, Inversão e Queda do Firmamento.
+Nhar — Garras do Abismo, Ossatura Profana, Carapaça Viva, Procissão dos Mortos e Forma Primordial.
+
+Quero gestos de corpo inteiro, VFX do Photon e SFX próprios sincronizados ao impacto, já expressivos no perfil padrão. Aethr deve manipular espaço, tempo e gravidade. Nhar deve transformar visivelmente o corpo e mudar os ataques na suprema. Nenhuma variante menor nos pares Grande ou Colossal.
+
+Use por etapa as skills ohm-golpes, ohm-animacao-3d, ohm-combate, ohm-engenharia, ohm-arte, ohm-mods e ohm-otimizacao. Economize tokens com buscas pontuais e diffs curtos. Sem subagentes ou históricos extensos.
+
+Não rode testes automáticos, --medir, validadores, Minecraft, servidor, editor, simulações, renders, capturas ou benchmarks. No máximo uma compilação incremental final sem testes. Faça commits por bloco e resuma a entrega, atalhos, skills usadas e pendências. Eu avaliarei em jogo.

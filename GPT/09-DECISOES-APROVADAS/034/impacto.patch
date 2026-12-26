@@ -1,0 +1,11 @@
+diff --git a/src/main/java/com/ohm/combat/Forms.java b/src/main/java/com/ohm/combat/Forms.java
+--- a/src/main/java/com/ohm/combat/Forms.java
++++ b/src/main/java/com/ohm/combat/Forms.java
+@@ -295,6 +295,6 @@
+         if (first && c.power == Power.AETHR) play(c, at, OhmSounds.extra("aethr_contato"), 0.6f, deep(b)); // o grave do Aethr só existe no contato
+         float v = first ? 1 : 0.5f; // as batidas seguintes de uma zona não repetem o impacto cheio
+         play(c, at, OhmSounds.extra(voice(c)), 0.9f * v, deep(b));
+-        if (!Spells.wields(c.arm)) play(c, at, OhmSounds.impact(c.arm.preset()), 0.5f * v, Powers.crown(c.power, c.k) ? 0.7f : 0.85f);
++        if (c.arm != null && !Spells.wields(c.arm)) play(c, at, OhmSounds.impact(c.arm.preset()), 0.5f * v, Powers.crown(c.power, c.k) ? 0.7f : 0.85f);
+     }
+ }
