@@ -57,7 +57,10 @@ public final class Four {
     /** Desenho do preparo: a mão junta o que vai soltar. A Forma Primordial tem o dela. */
     static void omen(ServerPlayer sp, State s, int k, int ticks) {
         if (s.power == Power.NHAR && k == NharFour.PRIMAL) NharFour.omen(sp, s, ticks);
-        else Manifest.draw(sp, s, k, SCENE + 9, sp.position(), sp.position().add(Forms.flat(Spells.dir(sp))), 0, ticks + 2, false);
+        else {
+            if (s.power == Power.AETHR) Manifest.sound(sp, "aethr5_concentra", 0.6f, 1f);
+            Manifest.draw(sp, s, k, SCENE + 9, sp.position(), sp.position().add(Forms.flat(Spells.dir(sp))), 0, ticks + 2, false);
+        }
     }
 
     /** Sem chão ou com a corda puxada não há gesto de corpo inteiro: a técnica veste o da antiga mais parecida. */

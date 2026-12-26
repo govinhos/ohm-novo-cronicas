@@ -2944,5 +2944,125 @@
    }
   ],
   "subtitle": "ohm.som.g4_punho"
+ },
+ "toque5_lamina": {
+  "sounds": [
+   {
+    "name": "ohm:toque5_lamina"
+   }
+  ],
+  "subtitle": "ohm.som.toque5_lamina"
+ },
+ "toque5_haste": {
+  "sounds": [
+   {
+    "name": "ohm:toque5_haste"
+   }
+  ],
+  "subtitle": "ohm.som.toque5_haste"
+ },
+ "toque5_peso": {
+  "sounds": [
+   {
+    "name": "ohm:toque5_peso"
+   }
+  ],
+  "subtitle": "ohm.som.toque5_peso"
+ },
+ "toque5_foice": {
+  "sounds": [
+   {
+    "name": "ohm:toque5_foice"
+   }
+  ],
+  "subtitle": "ohm.som.toque5_foice"
+ },
+ "toque5_punho": {
+  "sounds": [
+   {
+    "name": "ohm:toque5_punho"
+   }
+  ],
+  "subtitle": "ohm.som.toque5_punho"
+ },
+ "ar5_lanca": {
+  "sounds": [
+   {
+    "name": "ohm:ar5_lanca"
+   }
+  ],
+  "subtitle": "ohm.som.ar5_lanca"
+ },
+ "ar5_salto": {
+  "sounds": [
+   {
+    "name": "ohm:ar5_salto"
+   }
+  ],
+  "subtitle": "ohm.som.ar5_salto"
+ },
+ "ar5_giro": {
+  "sounds": [
+   {
+    "name": "ohm:ar5_giro"
+   }
+  ],
+  "subtitle": "ohm.som.ar5_giro"
+ },
+ "ar5_mergulho": {
+  "sounds": [
+   {
+    "name": "ohm:ar5_mergulho"
+   }
+  ],
+  "subtitle": "ohm.som.ar5_mergulho"
+ },
+ "ar5_pouso_peso": {
+  "sounds": [
+   {
+    "name": "ohm:ar5_pouso_peso"
+   }
+  ],
+  "subtitle": "ohm.som.ar5_pouso_peso"
+ },
+ "ar5_pouso_foice": {
+  "sounds": [
+   {
+    "name": "ohm:ar5_pouso_foice"
+   }
+  ],
+  "subtitle": "ohm.som.ar5_pouso_foice"
+ },
+ "aethr5_concentra": {
+  "sounds": [
+   {
+    "name": "ohm:aethr5_concentra"
+   }
+  ],
+  "subtitle": "ohm.som.aethr5_concentra"
+ },
+ "aethr5_traco": {
+  "sounds": [
+   {
+    "name": "ohm:aethr5_traco"
+   }
+  ],
+  "subtitle": "ohm.som.aethr5_traco"
+ },
+ "aethr5_ceu": {
+  "sounds": [
+   {
+    "name": "ohm:aethr5_ceu"
+   }
+  ],
+  "subtitle": "ohm.som.aethr5_ceu"
+ },
+ "aethr5_firmamento": {
+  "sounds": [
+   {
+    "name": "ohm:aethr5_firmamento"
+   }
+  ],
+  "subtitle": "ohm.som.aethr5_firmamento"
  }
 }

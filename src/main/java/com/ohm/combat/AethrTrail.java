@@ -86,7 +86,10 @@ final class AethrTrail implements Manifest.Kit {
                 boolean film = Sample.films(sp) || Four.on(sp, s);
                 Vec3 sky = s.at[k];
                 Manifest.draw(sp, s, k, film ? 5 : 0, sky, sky, 4, Sample.SKY_FALL + 6, false);
-                if (film) Sample.later(sp, Sample.SKY_FALL, () -> Manifest.draw(sp, s, k, 6, sky, sky, 4, 30, false));
+                if (film) {
+                    Manifest.sound(sp, sky.add(0, 6, 0), "aethr5_ceu", 1.2f, 1f);
+                    Sample.later(sp, Sample.SKY_FALL, () -> { Manifest.draw(sp, s, k, 6, sky, sky, 4, 30, false); Manifest.sound(sp, sky, "aethr5_firmamento", 1.4f, 1f); });
+                }
             }
             default -> {
                 s.at[k] = me;

@@ -109,7 +109,7 @@ public final class Sample {
     private record Later(int at, Arms.Profile arm, ResourceKey<Level> dim, Powers.Power power, Runnable run) {}
 
     private static final class State {
-        boolean down, struck, bell;
+        boolean down, front, struck, bell;
         /** Número do último corte da sequência (0: a próxima abre). */
         int combo;
         int wantAt = -1, strikeAt = -100, chargeAt = -1, dodged = -1, parryAt = -1000, fullAt = -1000;
@@ -132,10 +132,12 @@ public final class Sample {
     /** As técnicas de corpo inteiro valem com o que está na mão? */
     static boolean films(ServerPlayer sp) { return owns(sp) && style(sp).body; }
 
-    /** O ataque desceu (1) ou subiu (0). */
+    /** O ataque desceu (bit 1) ou subiu, com Frente apertada (bit 2) ou não. De 16 em diante: esquiva no ar, para um dos oito lados. */
     public static void key(ServerPlayer sp, int what) {
+        if (what >= 16) { Aerial.dodge(sp, what & 7); return; }
         State s = st(sp);
-        s.down = what == 1;
+        s.down = (what & 1) != 0;
+        s.front = (what & 2) != 0;
         if (s.down && s.chargeAt < 0 && (owns(sp) || NharFour.primal(sp))) { s.wantAt = now(sp); s.struck = false; }
     }
 
@@ -149,16 +151,18 @@ public final class Sample {
         State s = states.get(sp.getUUID());
         if (s == null) return;
         int n = now(sp);
-        if (NharFour.primal(sp)) { primal(sp, s, n); return; }
-        if (!owns(sp)) { if (Lab.sample(sp) && sp.isAlive()) run(sp, s, n); else s.later.clear(); s.wantAt = s.chargeAt = -1; s.down = s.struck = false; s.combo = 0; return; }
+        if (NharFour.primal(sp)) { Aerial.stop(sp); primal(sp, s, n); return; }
+        if (!owns(sp)) { if (Lab.sample(sp) && sp.isAlive()) run(sp, s, n); else s.later.clear(); s.wantAt = s.chargeAt = -1; s.down = s.struck = false; s.combo = 0; Aerial.stop(sp); return; }
         run(sp, s, n);
+        Aerial.tick(sp);
         if (Arms.scripted(sp) || com.ohm.campaign.Talk.busy(sp)) { s.wantAt = s.chargeAt = -1; s.struck = false; return; }
         if (s.chargeAt >= 0) { charge(sp, s, n); return; }
         boolean free = n - s.strikeAt >= 5 && EpicFightServer.ready(sp);
         if (s.wantAt >= 0) {
             if (n - s.wantAt > BUFFER && Vigor.sinceDodge(sp) < 0) s.wantAt = -1;
-            else if (free) { s.wantAt = -1; if (!Vigor.guarding(sp) || n - s.parryAt <= PARRY) strike(sp, s, n, pick(sp, s, n), 1); }
-        } else if (s.struck && s.down && free && n - s.strikeAt <= GAP + 6 && sp.onGround() && !Vigor.guarding(sp)) { // o botão ficou apertado durante o corte: carrega o próximo
+            else if (free) { s.wantAt = -1; if (!Vigor.guarding(sp) || n - s.parryAt <= PARRY) { String step = pick(sp, s, n); if (step != null) strike(sp, s, n, step, 1); } }
+        } else if (s.down && free && !sp.onGround() && n - s.strikeAt <= 40 && Aerial.holds(sp)) strike(sp, s, n, "mergulho", 1); // mantido durante o golpe no ar: cai com a arma
+        else if (s.struck && s.down && free && n - s.strikeAt <= GAP + 6 && sp.onGround() && !Vigor.guarding(sp)) { // o botão ficou apertado durante o corte: carrega o próximo
             s.struck = false;
             if (EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/" + style(sp).clip + HOLD)) { s.chargeAt = n; s.bell = false; Manifest.sound(sp, "madeira_tensa", 0.4f, 1.3f); }
         }
@@ -186,17 +190,22 @@ public final class Sample {
         }
         if (held < MOST && (s.down || held < LEAST)) return;
         s.chargeAt = -1;
-        strike(sp, s, n, "carregado", 1.4f + 0.5f * Math.min(1, held / (float) FULL));
+        float full = Math.min(1, held / (float) FULL);
+        boolean rise = s.front && sp.onGround() && Aerial.has(style(sp)); // Frente ao soltar: o golpe sobe e leva o alvo
+        strike(sp, s, n, rise ? "lanca" : "carregado", rise ? 1 + 0.25f * full : 1.4f + 0.5f * full);
+        if (rise) return;
         if (held < FULL || s.strikeAt != n) return;
         s.fullAt = n;
         sp.serverLevel().playSound(null, sp.getX(), sp.getY() + 1, sp.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.8f, 0.55f);
     }
 
-    /** Qual golpe o momento pede. */
+    /** Qual golpe o momento pede; null se nenhum sai agora. */
     private static String pick(ServerPlayer sp, State s, int n) {
         int dodge = n - Vigor.sinceDodgeStart(sp);
         boolean fresh = n - s.strikeAt > GAP;
-        if (!sp.onGround() && !sp.isInWater()) { s.combo = 0; return "ar"; }
+        if (!sp.onGround() && !sp.isInWater()) { s.combo = 0; return Aerial.air(sp); }
+        String after = Aerial.ground(sp);
+        if (after != null) { s.combo = 1; return after.isEmpty() ? null : after; }
         if (n - s.fullAt <= FINALE && style(sp).finale()) { s.fullAt = -1000; s.combo = 0; return "arremate"; } // rara para cima: a carga cheia pede mais um
         if (n - s.parryAt <= PARRY) { s.parryAt = -1000; s.combo = 1; return "aparo"; }
         if (n - dodge <= DODGE && dodge != s.dodged) { s.dodged = dodge; s.combo = 1; return "esquiva"; } // uma por esquiva
@@ -208,9 +217,31 @@ public final class Sample {
     private static void strike(ServerPlayer sp, State s, int n, String step, float worth) {
         if (!EpicFightServer.playAnimation(sp, 0f, "ohm:biped/combat/" + style(sp).clip + MARK + step)) return;
         s.strikeAt = n;
-        s.struck = !step.equals("ar") && !step.equals("carregado") && !step.equals("arremate");
-        if (step.equals("carregado")) s.combo = 1;
-        s.worth = switch (step) { case "4" -> 1.25f; case "5" -> 1.35f; case "aparo" -> 1.4f; case "arremate" -> two(sp) ? 0.9f : 1.6f; case "ar", "corrida" -> 1.1f; default -> worth; };
+        Aerial.began(sp, step);
+        s.struck = !step.equals("carregado") && !step.equals("arremate") && !flies(step);
+        if (step.equals("carregado") || step.equals("lanca")) s.combo = 1;
+        s.worth = switch (step) { case "4" -> 1.25f; case "5" -> 1.35f; case "aparo" -> 1.4f; case "arremate" -> two(sp) ? 0.9f : 1.6f; case "ar", "corrida" -> 1.1f;
+            case "ar1", "mergulho" -> 0.8f; case "ar2" -> style(sp).arm.art() == Arms.Art.ANEL_MUDO ? 0.5f : 0.9f; case "pouso" -> 1.1f; // no ar o Epic Fight já soma metade; a Foice fere duas vezes no alto
+            default -> worth; };
+    }
+
+    private static boolean flies(String step) { return step.startsWith("ar1") || step.startsWith("ar2") || step.equals("ar") || step.equals("lanca") || step.equals("mergulho") || step.equals("pouso"); }
+
+    // ------------------------------------------------------------------ o que Aerial pergunta
+    /** Golpe que o próprio combate decide: o pouso, ou a queda depois da troca de arma. */
+    static void deal(ServerPlayer sp, String step) { State s = st(sp); s.combo = 0; s.wantAt = -1; strike(sp, s, now(sp), step, 1); }
+    /** O golpe do estilo em curso, ou vazio. */
+    static String step(ServerPlayer sp) { String a = String.valueOf(EpicFightServer.animation(sp)); int i = a.indexOf(MARK); return i < 0 ? "" : tail(a.substring(i + MARK.length())); }
+    private static String tail(String s) { int i = 0; while (i < s.length() && Character.isLetterOrDigit(s.charAt(i))) i++; return s.substring(0, i); }
+    static int struckAt(ServerPlayer sp) { return st(sp).strikeAt; }
+    static boolean spent(ServerPlayer sp, int ticks) { return now(sp) - st(sp).strikeAt >= ticks; }
+    static void settle(ServerPlayer sp) { State s = st(sp); rest(s); s.fullAt = -1000; }
+
+    /** O som do contato, pela matéria de quem bate; null fora do estilo. Um por batida. */
+    static String touch(ServerPlayer sp) {
+        Style s = owns(sp) ? style(sp) : null;
+        if (s == null || step(sp).isEmpty()) return null;
+        return switch (s.clip) { case "decima_batida_colossal", "costela_acude_colossal" -> "toque5_peso"; case "lua_cobre_colossal" -> "toque5_foice"; case "lanca_patrulha", "farol_submerso" -> "toque5_haste"; case "punhos_fundidor" -> "toque5_punho"; default -> "toque5_lamina"; };
     }
 
     /** O arremate épico fere duas vezes: cada corte vale menos. */
@@ -224,17 +255,17 @@ public final class Sample {
         int i = anim.indexOf(MARK);
         if (i < 0) return -1;
         String step = anim.substring(i + MARK.length());
-        return step.startsWith("2") ? 1 : step.startsWith("3") || step.startsWith("4") || step.startsWith("5") || step.startsWith("arremate") || step.startsWith("carregado") || step.startsWith("queda") ? 2 : 0;
+        return step.startsWith("2") || step.startsWith("ar1") || step.startsWith("ar2") ? 1 : step.startsWith("lanca") || step.startsWith("mergulho") ? 2 : step.startsWith("3") || step.startsWith("4") || step.startsWith("5") || step.startsWith("arremate") || step.startsWith("carregado") || step.startsWith("queda") ? 2 : 0;
     }
-    static boolean paid(String anim) { return anim.contains(SLAM); }
+    static boolean paid(String anim) { return anim.contains(SLAM) || anim.contains(MARK + "pouso"); } // o pouso é o fim da queda, já paga
 
     @SubscribeEvent
     public static void worth(LivingIncomingDamageEvent event) {
         if (!(event.getSource().getEntity() instanceof ServerPlayer sp) || event.getSource().getDirectEntity() != sp || Technique.striking(sp) || Forms.striking()) return;
         State s = states.get(sp.getUUID());
-        if (s == null || s.worth == 1 || !owns(sp)) return;
+        if (s == null || !owns(sp)) return;
         String anim = String.valueOf(EpicFightServer.animation(sp));
-        if (position(anim) >= 0 && !paid(anim)) event.setAmount(event.getAmount() * s.worth);
+        if (position(anim) >= 0 && !anim.contains(SLAM)) event.setAmount(event.getAmount() * s.worth * Aerial.worth(sp, event.getEntity(), step(sp)));
     }
 
     // ------------------------------------------------------------------ técnicas de corpo inteiro

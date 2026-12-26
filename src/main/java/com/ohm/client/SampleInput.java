@@ -55,6 +55,11 @@ public final class SampleInput {
         KeyMapping hit = mc.options.keyAttack, ef = com.ohm.client.hud.Subtitles.efMapping("attack"), innate = com.ohm.client.hud.Subtitles.efMapping("innate"), dodge = com.ohm.client.hud.Subtitles.efMapping("dodge");
         boolean tap = drain(hit) | drain(ef), held = hit.isDown() || ef != null && ef.isDown();
         drain(innate); // no Epic Fight, segurar o mesmo botão chama a técnica dele
+        if (free && dodge != null && !mc.player.onGround() && !mc.player.isInWater() && !mc.player.isPassenger() && !AethrKeys.primal()) { // 0.10.15: no ar a esquiva é do servidor, e pede direção
+            var o = mc.options;
+            int f = (o.keyUp.isDown() ? 1 : 0) - (o.keyDown.isDown() ? 1 : 0), r = (o.keyRight.isDown() ? 1 : 0) - (o.keyLeft.isDown() ? 1 : 0);
+            if (drain(dodge) && (f != 0 || r != 0)) { send(16 + (Math.round((float) Math.toDegrees(Math.atan2(r, f)) / 45f) & 7)); return; }
+        }
         if (!held) spent = false;
         if (down && (!held || !free)) { down = false; spent = held; send(0); return; }
         if (!free || spent || down || !(held || tap)) return;
@@ -71,7 +76,10 @@ public final class SampleInput {
         return any;
     }
 
-    private static void send(int what) { PacketDistributor.sendToServer(new Payloads.Action("amostra", what)); }
+    private static void send(int what) {
+        if (what < 16 && Minecraft.getInstance().options.keyUp.isDown()) what |= 2; // Frente: escolhe o golpe que lança
+        PacketDistributor.sendToServer(new Payloads.Action("amostra", what));
+    }
 
     @SubscribeEvent
     public static void left(ClientPlayerNetworkEvent.LoggingOut event) { down = spent = false; }

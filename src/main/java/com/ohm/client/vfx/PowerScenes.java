@@ -213,7 +213,11 @@ final class PowerScenes {
         if (phase == 6) {
             c.sheet("dobra", Mode.WARP, 0xFFFFFF, 14, 0.4f, 40, 5, 3, 0, Geo.dome(Vec3.ZERO, 0.6, a * 1.8, 6, 0.02, 1.45)).sheet("pressao", Mode.VEIL, IVORY, 12, 0.35f, 40, 4, 3, 0, Geo.dome(Vec3.ZERO, 0.4, a * 1.25, 5, 0.02, 1.35));
             for (int i = 0; i < 3; i++) c.sheet("onda", i == 1 ? Mode.VOID : Mode.GLOW, i == 0 ? IVORY : i == 1 ? NIGHT : VIOLET, 14 + 3 * i, 0.4f, 48, 3, 5, 1.5f * i, Geo.ring(0.08 + 0.05 * i, 0.4, a * (1.0 + 0.35 * i), 1.1, 6 + i, 0.8 - 0.2 * i));
-            c.sheet("corte_luz", Mode.GLOW, IVORY, 9, 0.3f, 30, 5, 1, 0, Geo.tube(Vec3.ZERO, a * 0.55, a * 0.15, 7, 2, 1.5));
+            c.sheet("estalo", Mode.GLOW, IVORY, 6, 0.3f, 48, 2, 6, 0, Geo.ring(0.15, 0.3, a * 1.1, 0.8, 4, 0.3)).sheet("cerda_larga", Mode.VOID, 0x120C22, 12, 0.35f, 36, 5, 3, 0, Geo.tube(Vec3.ZERO, a * 0.8, a * 0.2, 6, 2, 1.5)).sheet("fio_quente", Mode.GLOW, IVORY, 7, 0.3f, 36, 3, 5, 0, Geo.tube(Vec3.ZERO, a * 0.5, a * 0.1, 8, 2, -1.2));
+            for (int i = 0; i < (c.has(1) ? 9 : 5); i++) { // o céu quebra no chão: as placas saltam para fora e caem
+                double t0 = i * 0.698 + 0.2, v0 = 0.20 + 0.16 * Geo.rnd(71, i), up0 = 0.34 + 0.22 * Geo.rnd(72, i);
+                c.sheet("abobada", i % 3 == 0 ? Mode.GLOW : Mode.VOID, i % 3 == 0 ? VIOLET : NIGHT, 24, 0.7f, 2, 2, 1, 0, AethrScenes.plate(t -> { double q = a * 0.45 + v0 * t, y = Math.max(0.1, 0.4 + up0 * t - 0.022 * t * t); return new Vec3(Math.cos(t0) * q, y, Math.sin(t0) * q); }, 0.4 + 0.4 * Geo.rnd(73, i), 80 + i, 0.25));
+            }
             c.sheet("rachadura", Mode.VOID, 0x120C22, 30, 0.7f, 2, 2, 1, 0, Geo.ground(new Vec3(0, 0.07, 0), new Vec3(0, 0, 1), a * 1.25, 3)).sheet("rachadura", Mode.GLOW, VIOLET, 18, 0.4f, 2, 2, 1, 0, Geo.ground(new Vec3(0, 0.09, 0), new Vec3(0, 0, 1), a * 1.2, 3));
             c.jet(Stage.chunks(at, 34).ring(a * 0.55).speed(3, 8)).jet(Stage.smoke(Soil.dust(at), STONE, 26).ring(a * 0.8).speed(2.5f, 6)).jet(Stage.sparks(IVORY, VIOLET, 26).ball(0.6)).jet(Stage.motes(IVORY, VIOLET, 22).ring(a * 0.7).delay(5).speed(0.3f, 1.4f).fall(-0.12f).life(20, 34));
             c.light(IVORY, 12, (float) a + 9, 9).rule().play();
@@ -223,12 +227,23 @@ final class PowerScenes {
         c.sheet("onda", Mode.VEIL, IVORY, fall + 2, 0.92f, 48, 1, 8, 0, Geo.ring(0.06, a * 0.5, a, 0.14, 8, 0)).sheet("dobra", Mode.VOID, NIGHT, fall + 2, 0.9f, 44, 3, 4, 2, Geo.ring(0.05, 0.3, a * 0.96, a * 0.9, 26, 0));
         // o céu: um poço escuro com a borda acesa, girando em aros que não se fecham
         c.sheet("dobra", Mode.WARP, 0xFFFFFF, fall, 0.88f, 44, 4, 3, 4, Geo.ring(top - 0.2, 0.2, a * 1.35, a, 20, 0)).sheet("dobra", Mode.VOID, 0x120C22, fall - 2, 0.9f, 48, 4, 4, 5, Geo.ring(top, 0.1, a * 1.1, a * 1.1, 20, 0)).sheet("onda", Mode.GLOW, IVORY, fall - 2, 0.9f, 52, 2, 6, 6, Geo.ring(top - 0.05, 0.1, a * 1.12, 0.22, 20, 0));
-        for (int i = 0; i < 3; i++) c.sheet("corte_luz", i == 1 ? Mode.GLOW : Mode.VEIL, i == 1 ? IVORY : VIOLET, fall - 8, 0.85f, 40, 2, 1, 8 + 3 * i, Geo.arc(up.add(0, 0.35 * (i + 1), 0), f, s, a * (0.75 + 0.3 * i), 0.35, i * 2.1, i * 2.1 + 4.4, 16, 0));
+        // a abóbada: seis setores de céu se descolam do centro para fora e mostram o que há por trás
+        for (int i = 0; i < 6; i++) {
+            double t0 = i * Math.PI / 3, away = a * (0.35 + 0.12 * (i % 2));
+            c.sheet("abobada", i % 2 == 0 ? Mode.VOID : Mode.BODY, i % 2 == 0 ? NIGHT : 0x6E62A0, fall - 5, 0.92f, 10, 4, 1, 4 + i * 0.6f, (u, v, age, o) -> {
+                double g = Geo.ease(age / 16), w = t0 + (u - 0.5) * 0.98 + 0.004 * age, q = a * (0.25 + 1.45 * v) + away * g * (0.4 + 0.6 * v), sag = Geo.smooth((age - (fall - 16)) / 9); // no fim os setores cedem antes de cair
+                o[0] = Math.cos(w) * q; o[1] = top + 0.5 + 0.9 * g * (1 - v) - 1.6 * sag * (1 - v); o[2] = Math.sin(w) * q;
+            });
+        }
+        c.sheet("fio_quente", Mode.GLOW, IVORY, fall - 5, 0.9f, 54, 1, 6, 6, Geo.ring(top + 0.4, 0.2, a * 0.62, 0.16, 16, 0));
+        // a área é comprimida logo antes do impacto: o ar e o pó correm para o centro
+        c.sheet("dobra", Mode.WARP, 0xFFFFFF, 8, 0.7f, 44, 4, 4, fall - 8, Geo.dome(Vec3.ZERO, a * 1.35, a * 0.4, 8, 0.02, 1.3)).sheet("cerda", Mode.VOID, 0x120C22, 8, 0.6f, 48, 3, 4, fall - 8, Geo.ring(0.1, a * 1.25, a * 0.3, 0.9, 8, 0.15));
+        for (int i = 0; i < 3; i++) c.sheet("fio_quente", i == 1 ? Mode.GLOW : Mode.BODY, i == 1 ? IVORY : VIOLET, fall - 8, 0.85f, 40, 1, 1, 8 + 3 * i, Geo.arc(up.add(0, 0.35 * (i + 1), 0), f, s, a * (0.75 + 0.3 * i), 0.35, i * 2.1, i * 2.1 + 4.4, 16, 0));
         // o que liga o chão a ele: fios que sobem e pedras arrancadas que esperam no alto
         for (int i = 0; i < 5; i++) c.sheet("tendao", i % 2 == 0 ? Mode.GLOW : Mode.VEIL, i % 2 == 0 ? IVORY : VIOLET, fall - 6, 0.7f, 34, 2, 3, 3 + 2 * i, Geo.helix(new Vec3(0, 0.1, 0), a * 0.95, a * 0.35, top - 0.4, 0.8, 0.16, 18, i * 1.257));
         c.jet(Stage.chunks(at, 22).ring(a * 0.85).speed(0.2f, 0.8f).fall(-0.42f).life(24, 32).over(10)).jet(Stage.motes(IVORY, VIOLET, 40).ring(a * 0.9).speed(0.4f, 1.2f).fall(-0.5f).life(22, 34).over(fall - 14)).jet(new Stage.Jet("lasca", Mode.GLOW, IVORY, VIOLET, 26).from(up).ring(a * 0.8).speed(-0.6f, -0.2f).drag(0).size(0.08f, 0.2f).life(18, 26).fall(0).swirl(1.4f).spin(120).delay(8).over(12));
         // a queda, nos últimos seis ticks
-        c.sheet("corte_luz", Mode.GLOW, IVORY, 9, 0.6f, 36, 5, 2, fall - 6, Geo.fall(a * 0.9, a * 0.5, top, 6, 0.9)).sheet("corte_peso", Mode.VOID, NIGHT, 10, 0.6f, 36, 5, 2, fall - 5, Geo.fall(a, a * 0.7, top, 5, -0.6));
+        c.sheet("abobada", Mode.VOID, 0x120C22, 10, 0.7f, 40, 6, 3, fall - 6, Geo.fall(a, a * 0.75, top, 6, 0.4)).sheet("cerda_larga", Mode.VOID, NIGHT, 9, 0.6f, 36, 5, 3, fall - 5.5f, Geo.fall(a * 0.8, a * 0.5, top, 5.5f, -0.6)).sheet("fio_quente", Mode.GLOW, IVORY, 7, 0.6f, 36, 2, 7, fall - 5, Geo.fall(a * 0.55, a * 0.3, top, 5, 0.9));
         c.jet(new Stage.Jet(Mats.SPARK, Mode.GLOW, IVORY, VIOLET, 40).from(up).ring(a * 0.75).speed(0.1f, 0.6f).drag(0).size(0.06f, 0.14f).life(6, 8).fall(9).streak(5).delay(fall - 7));
         c.light(VIOLET, 5, (float) a + 8, (int) fall).rule().play();
     }

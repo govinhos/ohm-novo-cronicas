@@ -40,7 +40,7 @@ public final class Weight {
                 if (g == null || !com.ohm.combat.Sample.own(g.clip())) return;
                 String step = g.clip().substring(g.clip().lastIndexOf('_') + 1);
                 hitAt = now();
-                force = switch (step) { case "4", "5", "carregado", "arremate", "queda", "g", "esq", "resposta" -> 1; case "3", "aparo" -> 0.5f; default -> 0.2f; };
+                force = switch (step) { case "4", "5", "carregado", "arremate", "queda", "lanca", "mergulho", "pouso", "g", "esq", "resposta" -> 1; case "3", "aparo" -> 0.5f; default -> 0.2f; };
                 com.ohm.compat.EpicFightPose.hold();
                 return;
             }

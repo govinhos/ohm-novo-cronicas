@@ -162,6 +162,8 @@ public final class Vigor {
 
     /** Ticks desde o início da esquiva em curso, ou −1 se não está esquivando. */
     public static int sinceDodge(ServerPlayer sp) {
+        int air = Aerial.dodging(sp); // 0.10.15: a esquiva no ar vale pelos mesmos quadros
+        if (air >= 0) return air;
         State s = st(sp);
         return s.dodging ? now(sp) - s.dodgeStart : -1;
     }

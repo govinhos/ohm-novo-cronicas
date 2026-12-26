@@ -147,6 +147,8 @@ public final class Loadout {
         if (!sp.isAlive() || sp.isSpectator() || com.ohm.campaign.Talk.busy(sp) || com.ohm.combat.Manifest.barred(sp)) return;
         if (slotOf(sp.getInventory(), Role.PRINCIPAL) < 0 && weapon(sp.getOffhandItem())) { recover(sp); return; }
         if (resting(sp)) { refuse(sp); return; } // antes do Passo atrás: a espera não gasta a janela dele
+        int to = target(sp.getInventory());
+        if (to >= 0 && com.ohm.combat.Aerial.swaps(sp, com.ohm.combat.Arms.of(sp.getInventory().items.get(to)))) { pending.remove(sp.getUUID()); apply(sp); com.ohm.combat.Aerial.swapped(sp); return; } // 0.10.15: no ar, da Foice para a Marreta
         if (!com.ohm.combat.Arms.scripted(sp) && com.ohm.progress.Arts.stepBack(sp)) { pending.remove(sp.getUUID()); apply(sp); return; } // Passo atrás
         pending.putIfAbsent(sp.getUUID(), new int[] {sp.server.getTickCount(), sp.server.getTickCount()});
     }

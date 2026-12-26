@@ -148,18 +148,22 @@ public final class ShoulderCam {
         active = allowed(mc);
         if (!active) {
             curLat = curBack = -1;
+            aloft = 0;
+            heightAt = Double.NaN;
             debugState(mc, reason(mc), 0, 0);
             return;
         }
         double scale = Math.max(0.5, Math.min(2, mc.player.getScale()));
         Vec3 pivot = mc.player.getEyePosition(partial).add(0, LIFT * scale, 0);
+        double wide = aloft(mc, partial, dt);
+        pivot = follow(mc, pivot, partial, dt);
         float yaw = cam.getYRot(), pitch = cam.getXRot();
         Vec3 fwd = Vec3.directionFromRotation(pitch, yaw);
         Vec3 right = Vec3.directionFromRotation(0, yaw + 90);
         // Lado suavizado (smoothstep) para a passagem de 0,22 s não começar nem parar seco.
         float s = (side + 1) / 2;
         double eased = (s * s * (3 - 2 * s)) * 2 - 1;
-        double wantBack = BACK * scale;
+        double wantBack = (BACK + wide) * scale;
         double aspect = mc.getWindow().getHeight() == 0 ? 16 / 9.0 : mc.getWindow().getWidth() / (double) mc.getWindow().getHeight();
         double halfW = Math.tan(Math.toRadians(fovDeg) / 2) * aspect * wantBack; // meia largura do quadro na distância do jogador
         double lateral = Mth.clamp((0.5 - FRAME_X) * 2 * halfW, 0.45, 1.4);
@@ -212,6 +216,34 @@ public final class ShoulderCam {
         }
         camPos = pos;
         debugState(mc, "ativo", wantLat, curLat);
+    }
+
+    // ------------------------------------------------------------------ combate aéreo (0.10.15)
+    /** Quanto a lente está aberta para o ar (0 a 1) e a altura que ela já alcançou. A mira continua de quem joga: só muda de onde se olha. */
+    private static float aloft;
+    private static double heightAt = Double.NaN;
+
+    /** Recuo a mais: abre o bastante para caber o alvo, fecha um pouco no pouso (com conforto em 0, não fecha). */
+    private static double aloft(Minecraft mc, float partial, float dt) {
+        com.ohm.compat.EpicFightPose.Playing g = SampleInput.on() ? com.ohm.compat.EpicFightPose.playing(mc.player) : null;
+        String c = g == null ? "" : g.clip(), step = c.contains(com.ohm.combat.Sample.MARK) ? c.substring(c.lastIndexOf('_') + 1) : "";
+        boolean up = switch (step) { case "lanca", "salto", "ar1", "ar2", "giro", "mergulho" -> true; default -> false; } || aloft > 0.05f && !mc.player.onGround();
+        aloft = Mth.clamp(aloft + (up ? dt * 3.2f : -dt * 1.8f), 0, 1);
+        if (aloft <= 0) return 0;
+        var foe = com.ohm.client.render.Flinch.target();
+        double gap = foe == null ? 0 : Math.min(5, foe.getPosition(partial).distanceTo(mc.player.getPosition(partial)));
+        float t = step.equals("pouso") ? Mth.lerp(partial, g.from(), g.to()) : -1, near = t < 0 || Cinema.comfort() < 0.05f ? 0 : smooth(t / 0.10f) * (1 - smooth((t - 0.18f) / 0.35f));
+        return smooth(aloft) * (1.3 + 0.35 * gap) - 0.9 * near;
+    }
+
+    /** No ar a lente segue a altura com um atraso curto e olha um pouco para o lado do alvo na vertical; nunca atravessa teto ou chão. */
+    private static Vec3 follow(Minecraft mc, Vec3 pivot, float partial, float dt) {
+        if (aloft <= 0 || Double.isNaN(heightAt)) { heightAt = pivot.y; return pivot; }
+        heightAt = pivot.y + Mth.clamp((heightAt - pivot.y) * Math.exp(-dt * 7), -1.1, 1.1);
+        var foe = com.ohm.client.render.Flinch.target();
+        double lean = foe == null ? 0 : Mth.clamp((foe.getPosition(partial).y + foe.getBbHeight() * 0.5 - pivot.y) * 0.3, -0.7, 0.9);
+        Vec3 to = pivot.add(0, (heightAt - pivot.y + lean) * smooth(aloft), 0);
+        return pivot.lerp(to, clip(mc, pivot, to));
     }
 
     // ------------------------------------------------------------------ câmeras das supremas (0.10.11; 0.10.14 uma por gesto)

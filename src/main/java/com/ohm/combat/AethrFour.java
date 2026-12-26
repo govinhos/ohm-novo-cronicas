@@ -149,6 +149,8 @@ final class AethrFour implements Manifest.Kit {
                 Vec3[] cut = s.kept.get(i);
                 Forms.run(sp, A, k, cut[0], cut[1], scale(s), List.of(ring(1.7, 3.5, 8, i == s.kept.size() - 1 ? Act.BREAK : Act.NONE, 2 + 2 * i))).quiet = true;
                 Manifest.draw(sp, s, k, Four.SCENE + 2, cut[0], cut[0].add(cut[1]), 2 + 2 * i, 22 + 2 * i, false);
+                float pitch = 0.85f + 0.06f * i;
+                Sample.later(sp, 2 + 2 * i, () -> Manifest.sound(sp, cut[0], "aethr5_traco", 0.7f, pitch)); // cada risco fecha com a própria nota
             }
             Manifest.draw(sp, s, k, Four.SCENE + 3, s.at[k], s.at[k].add(1, 0, 0), BUBBLE, 20, false);
             Manifest.sound(sp, s.at[k], "aethr4_corre", 1.2f, 1f);

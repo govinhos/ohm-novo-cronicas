@@ -28,6 +28,7 @@ final class WeaponScenes {
             case WeaponFx.RING -> ring(m);
             case WeaponFx.REPLY -> { reply(m); yield false; }
             case WeaponFx.ART -> { ArtScenes.mark(m); yield false; }
+            case WeaponFx.LAND -> land(m);
             case WeaponFx.CONE, WeaponFx.PRESS -> { push(m); yield false; }
             default -> false;
         };
@@ -168,6 +169,32 @@ final class WeaponScenes {
         if (Soil.hard(at)) c.jet(Stage.sparks(m.edge(), 0xFFD9A0, 12).cone(Geo.UP, 62, 0.3));
         if (m.way() == 2) c.sheet("onda", Mode.GLOW, m.core(), 12, 0.3f, 40, 2, 4, 3, Geo.ring(0.12, 0.2, r * 0.8, 0.3, 6, 0));
         c.light(m.edge(), 9, (float) r + 3, 5);
+        return c.play();
+    }
+
+    /**
+     * Fim da queda (0.10.15). A Marreta racha o chão e levanta uma coroa baixa de terra; a Foice abre um sulco em meia-lua à frente dos pés.
+     * Tudo é desenho e some em poucos segundos: nenhum bloco muda. chão, frente, força.
+     */
+    private static boolean land(Vfx.Mark m) {
+        Vec3 at = m.at(0), d = Geo.flat(m.at(3)), s = Geo.side(d), y = new Vec3(0, 0.05, 0);
+        double k = m.v()[6], r = 1.5 + 1.3 * k;
+        int dust = Soil.dust(at);
+        Stage c = Stage.at(at).id(m.id());
+        if (m.style().equals("COBRE")) {
+            c.sheet("cerda", Mode.VOID, Ink.ink(dust), 34, 0.55f, 44, 3, 1, 0, Geo.arc(y, d, s, r, 0.5, -1.7, 1.7, 3, 0)); // o sulco fica
+            c.sheet("fio_quente", Mode.GLOW, m.edge(), 8, 0.35f, 44, 1, 1, 0, Geo.arc(y.add(0, 0.03, 0), d, s, r, 0.16, -1.7, 1.7, 3, 0));
+            c.sheet("coroa", Mode.BODY, dust, 12, 0.4f, 44, 3, 3, 1, Geo.arc(new Vec3(0, 0.22, 0), d, s, r * 1.08, 0.5, -1.6, 1.6, 4, 0.25));
+            c.jet(Stage.chunks(at, (float) (5 + 5 * k)).cone(d.add(0, 0.7, 0).normalize(), 48, r * 0.5).speed(2, 4.5f));
+        } else {
+            c.sheet("rachadura", Mode.VOID, 0x1C1512, 60, 0.7f, 2, 2, 1, 0, Geo.ground(y, d, r * 1.1, 2));
+            c.sheet("fio_quente", Mode.GLOW, m.edge(), 5, 0.3f, 40, 1, 2, 0, Geo.ring(0.08, 0.2, r * 0.8, 0.2, 3, 0));
+            c.sheet("coroa", Mode.BODY, dust, 15, 0.45f, 44, 4, 5, 0, Geo.ring(0.04, 0.3, r, 0.55 + 0.35 * k, 4, 0.45 + 0.4 * k)); // baixa: não tapa quem luta
+            c.sheet("onda", Mode.WARP, 0xFFFFFF, 9, 0.45f, 40, 3, 4, 0, Geo.dome(Vec3.ZERO, 0.4, r * 1.5, 6, 0.02, 0.7));
+            c.jet(Stage.chunks(at, (float) (8 + 10 * k)).ring(r * 0.55).speed(2.5f, 5.5f)).jet(Stage.smoke(dust, dark(dust) + 0x303030, (float) (6 + 6 * k)).ring(r * 0.6).speed(1.5f, 3.5f));
+            if (Soil.hard(at)) c.jet(Stage.sparks(m.edge(), 0xFFD9A0, 8).cone(Geo.UP, 65, 0.3));
+        }
+        c.light(m.edge(), (float) (3 + 3 * k), (float) r + 2, 4);
         return c.play();
     }
 

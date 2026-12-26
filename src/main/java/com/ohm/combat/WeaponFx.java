@@ -62,7 +62,9 @@ public final class WeaponFx {
             PACT = 36,   // reação de grupo: qual, lugar xyz, frente xyz, ticks
             REPLY = 37,  // 0.10.8: a resposta do corpo atingido: lugar xyz, frente xyz, 1 cedeu só na postura, 2 postura quebrada, 3 imune
             ART = 38,    // 0.10.14: técnica no estilo novo: quem, lugar xyz, frente xyz, fase (0 preparo, 1 contato, 2 resposta), ticks, alcance, Energia
-            LAST = ART;
+            LAND = 39,   // 0.10.15: fim da queda com a arma: chão xyz, frente xyz, força (0 a 1)
+            REACT = 40,  // o corpo atingido cede: quem, direção do golpe xyz, força, 0 leve, 1 couraçado, 2 chefe
+            LAST = REACT;
 
     private static final double RANGE = 48;
 
@@ -117,7 +119,11 @@ public final class WeaponFx {
         Vec3 eye = sp.getEyePosition().add(0, -0.35, 0), mid = e.getBoundingBox().getCenter(), way = mid.subtract(eye);
         Vec3 at = e.getBoundingBox().clip(eye, mid).orElse(mid);
         way = way.lengthSqr() < 1e-6 ? sp.getLookAngle() : way.normalize();
-        if (arm.great() && sp.tickCount != heard) { // um corpo por batida, por mais inimigos que ela pegue
+        String own = Sample.touch(sp);
+        if (own != null) {
+            if (sp.tickCount != heard) sp.serverLevel().playSound(null, at.x, at.y, at.z, com.ohm.registry.OhmSounds.extra(own), net.minecraft.sounds.SoundSource.PLAYERS, arm.great() ? 1f : 0.8f, 0.96f + sp.getRandom().nextFloat() * 0.08f);
+            heard = sp.tickCount;
+        } else if (arm.great() && sp.tickCount != heard) { // um corpo por batida, por mais inimigos que ela pegue
             heard = sp.tickCount;
             sp.serverLevel().playSound(null, at.x, at.y, at.z, com.ohm.registry.OhmSounds.extra(arm.art() == Arms.Art.ANEL_MUDO ? "foice_prende" : "colosso_peso"), net.minecraft.sounds.SoundSource.PLAYERS, Technique.striking(sp) ? 1f : 0.75f, 1f); // a foice prende e puxa, não esmaga
         }
