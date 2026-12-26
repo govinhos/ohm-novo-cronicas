@@ -35,6 +35,7 @@ public final class OhmMod {
         OhmAttachments.init(modBus);
         com.ohm.equip.Loadout.init(modBus);
         OhmNet.init(modBus);
+        modBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(com.ohm.compat.EpicFightServer::readyPrice)); // 0.10.17: preço da esquiva, nos dois lados
         LOGGER.info("OHM carregado — Capítulo Zero, recomeço Claude.");
         com.ohm.compat.Compat.logDetected();
     }

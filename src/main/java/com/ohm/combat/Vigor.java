@@ -18,7 +18,8 @@ import java.util.UUID;
  * <ul>
  *   <li>Cortes leves custam 9, 11 e 14 (primeiro, segundo e terceiro do encadeamento), cobrados uma vez no início
  *       confirmado da animação de golpe, acerte ou erre, com qualquer número de alvos.</li>
- *   <li>Esquiva custa 18 no total (16,2 a 19,8 conforme a carga do traje, {@code equip/Suits}): o que o Epic Fight já descontou no mesmo início conta (sem cobrança dupla).</li>
+ *   <li>Esquiva custa 16 (14,4 a 17,6 conforme a carga do traje, {@code equip/Suits}). O próprio Epic Fight desconta, com o preço dado aqui ({@link #dodgePrice}):
+ *       um preço só para exigir e cobrar. Se o ouvinte faltar, {@link #tick} completa a diferença, como antes.</li>
  *   <li>Guarda comum custa 22 por impacto (aplicado por quem resolve o golpe, ex.: Devorador). Sem saldo, a guarda
  *       quebra: 0,6 s de vulnerabilidade, sem travar o jogador.</li>
  *   <li>Recuperação só 0,65 s depois do último gasto (espera do próprio Epic Fight); defendendo, pela metade.</li>
@@ -46,7 +47,7 @@ public final class Vigor {
     /** Posição (0 a 2) do último corte no encadeamento. */
     public static int combo(ServerPlayer sp) { return st(sp).combo; }
 
-    public static final float DODGE = 18, GUARD = 22;
+    public static final float DODGE = 16, GUARD = 22;
     /** Parte do dano que sobra num corte sem vigor pago. Até a 0.9.2 era zero, e a arma parecia ter parado de funcionar. */
     public static final float TIRED = 0.5f;
     public static final int REGEN_AWAIT = 13, BREAK_TICKS = 12, COMBO_GAP = 16;
@@ -57,7 +58,8 @@ public final class Vigor {
         boolean guarding, dodging, unpaid;
         /** Gesto dirigido em curso: a animação que o veste já apareceu; o golpe atual é um corte do próprio jogador. */
         boolean dressed, own;
-        float last = -1, dodgeBefore = -1;
+        float last = -1, dodgeBefore = -1, price;
+        int pricedAt = -100;
     }
 
     private static final Map<UUID, State> states = new HashMap<>();
@@ -74,6 +76,21 @@ public final class Vigor {
 
     private static boolean applies(ServerPlayer sp) {
         return Field.allowed(sp) && com.ohm.compat.Compat.epicFight() && sp.isAlive();
+    }
+
+    /**
+     * Preço da esquiva (escala 100) que o Epic Fight vai exigir e descontar agora (0.10.17). Ele pedia o dele, 4 de 15 (26,7%), e só depois o OHM
+     * devolvia a sobra: quem tinha entre 18 e 26 não rolava, e a espera ficava nos 30 ticks dele. A vantagem de um uso só se gasta se o saldo cobre.
+     */
+    public static float dodgePrice(ServerPlayer sp) {
+        if (!applies(sp)) return -1;
+        if (com.ohm.yard.Lab.vigor(sp)) return 0;
+        State s = st(sp);
+        if (s.pricedAt == now(sp)) return s.price;
+        float base = com.ohm.equip.Suits.dodge(com.ohm.equip.Suits.worn(sp)), v = EpicFightServer.stamina100(sp);
+        if (v >= 0 && v < base) return base;
+        s.pricedAt = now(sp);
+        return s.price = com.ohm.equip.Suits.dodgeCost(sp) * OrunTrail.stride(sp);
     }
 
     /** Desconta {@code cost} (escala 100) e segura a recuperação. Retorna false se não havia saldo (fica em 0). */
@@ -186,8 +203,8 @@ public final class Vigor {
             s.dodgeStart = t;
             s.dodgeBefore = s.last;
         }
-        // Esquiva: no tick seguinte ao início, completa o que o Epic Fight não cobrou até 18.
-        if (d && t - s.dodgeStart == 1 && s.dodgeBefore >= 0 && v >= 0) {
+        // Esquiva sem preço combinado: no tick seguinte ao início, completa o que o Epic Fight não cobrou.
+        if (d && t - s.dodgeStart == 1 && s.dodgeBefore >= 0 && v >= 0 && s.dodgeStart - s.pricedAt > 3) {
             float native_ = Math.max(0, s.dodgeBefore - v);
             float cost = com.ohm.equip.Suits.dodgeCost(sp) * OrunTrail.stride(sp); // 0.10.0: a carga do traje move o custo em até 10%
             if (native_ < cost) spend(sp, cost - native_); else if (native_ > cost) restore(sp, native_ - cost);
@@ -196,6 +213,8 @@ public final class Vigor {
         s.dodging = d;
         Object anim = EpicFightServer.animation(sp);
         boolean scripted = Arms.scripted(sp);
+        // Cada ação do Epic Fight reinicia a espera em 30 ticks. Acabada a ação vale a do OHM, parado ou andando em qualquer direção (0.10.17).
+        if (v >= 0 && v < 100 && !d && !scripted && t >= s.vulnerableUntil && !EpicFightServer.isAttack(anim) && !Juggle.in(sp)) EpicFightServer.awaitAtMost(sp, com.ohm.progress.Arts.regenAwait(sp));
         if (!scripted) s.dressed = false;
         else if (!s.dressed) s.own = false; // o gesto acabou de começar: vale a regra dele
         if (scripted && !s.dressed && EpicFightServer.gesture(anim)) { s.dressed = true; s.own = false; } // 0.10.0: corpo próprio do G, que não é um ataque do Epic Fight

@@ -222,6 +222,18 @@ public final class EpicFightServer {
         }
     }
 
+    private static Method getAwait;
+    /** Encurta a espera da recuperação para {@code most} ticks; nunca a alonga nem a recomeça. */
+    public static void awaitAtMost(ServerPlayer sp, int most) {
+        if (!Compat.epicFight()) return;
+        try {
+            Object p = staminaPatch(sp);
+            if (p == null) return;
+            if (getAwait == null) getAwait = p.getClass().getMethod("getStaminaRegenAwaitTicks");
+            if (((Number) getAwait.invoke(p)).intValue() > most) setAwait.invoke(p, most);
+        } catch (Throwable ignored) { }
+    }
+
     /** Ajusta o vigor para {@code v100} (escala 0..100) e, se {@code await} ≥ 0, a espera da recuperação. */
     public static void setStamina100(ServerPlayer sp, float v100, int await) {
         if (!Compat.epicFight()) return;
@@ -358,16 +370,44 @@ public final class EpicFightServer {
         if (pivotReady || !Compat.epicFight()) return;
         pivotReady = true;
         try {
-            Object hook = Class.forName("yesman.epicfight.api.event.EpicFightEventHooks$Player").getField("COMBO_ATTACK").get(null);
-            Class<?> type = Class.forName("yesman.epicfight.api.event.subscription.DefaultEventSubscription");
-            Object ear = java.lang.reflect.Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] {type}, (self, m, args) -> switch (m.getName()) {
-                case "hashCode" -> System.identityHashCode(self);
-                case "equals" -> self == args[0];
-                case "toString" -> "ohm:pivo";
-                default -> { if (args != null && args.length == 1) pivot(args[0]); yield null; }
-            });
-            hook.getClass().getMethod("registerEvent", type, String.class).invoke(hook, ear, "ohm:pivo");
+            listen("COMBO_ATTACK", "ohm:pivo", EpicFightServer::pivot);
         } catch (Throwable t) { com.ohm.OhmMod.LOGGER.warn("[OHM] pivô depois da esquiva indisponível ({}); sai o golpe comum", t.toString()); }
+    }
+
+    /** Um ouvinte de evento do jogador no Epic Fight, por reflexão. */
+    public static void listen(String event, String id, java.util.function.Consumer<Object> run) throws ReflectiveOperationException {
+        Object hook = Class.forName("yesman.epicfight.api.event.EpicFightEventHooks$Player").getField(event).get(null);
+        Class<?> type = Class.forName("yesman.epicfight.api.event.subscription.DefaultEventSubscription");
+        Object ear = java.lang.reflect.Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] {type}, (self, m, args) -> switch (m.getName()) {
+            case "hashCode" -> System.identityHashCode(self);
+            case "equals" -> self == args[0];
+            case "toString" -> id;
+            default -> { if (args != null && args.length == 1) run.accept(args[0]); yield null; }
+        });
+        hook.getClass().getMethod("registerEvent", type, String.class).invoke(hook, ear, id);
+    }
+
+    // ---- 0.10.17 (doc 036): um preço só para a esquiva, o mesmo no cliente que pede e no servidor que cobra
+    private static boolean priceReady;
+    /** Chamado na carga do mod, nos dois lados. */
+    public static void readyPrice() {
+        if (priceReady || !Compat.epicFight()) return;
+        priceReady = true;
+        try { listen("CONSUME_SKILL", "ohm:esquiva", EpicFightServer::price); }
+        catch (Throwable t) { com.ohm.OhmMod.LOGGER.warn("[OHM] preço da esquiva não combinado com o Epic Fight ({}); o servidor completa depois", t.toString()); }
+    }
+
+    private static void price(Object event) {
+        try {
+            if (!event.getClass().getMethod("getSkill").invoke(event).getClass().getName().startsWith("yesman.epicfight.skill.dodge.")) return;
+            if (!"STAMINA".equals(String.valueOf(event.getClass().getMethod("getResourceType").invoke(event)))) return;
+            Object patch = event.getClass().getMethod("getEntityPatch").invoke(event);
+            if (!(patch.getClass().getMethod("getOriginal").invoke(patch) instanceof net.minecraft.world.entity.player.Player p)) return;
+            float cost = p instanceof ServerPlayer sp ? com.ohm.combat.Vigor.dodgePrice(sp) : com.ohm.equip.Suits.dodge(com.ohm.equip.Suits.worn(p));
+            if (cost < 0) return;
+            float max = ((Number) patch.getClass().getMethod("getMaxStamina").invoke(patch)).floatValue();
+            event.getClass().getMethod("setAmount", float.class).invoke(event, cost * max / 100f);
+        } catch (ReflectiveOperationException e) { com.ohm.OhmMod.LOGGER.debug("[OHM] preço da esquiva: {}", e.toString()); }
     }
 
     private static void pivot(Object event) {
