@@ -22,7 +22,7 @@ final class WeaponScenes {
     /** Verdadeiro quando a cena toma o lugar da malha antiga. */
     static boolean mark(Vfx.Mark m) {
         return switch (m.kind()) {
-            case WeaponFx.HIT -> hit(m);
+            case WeaponFx.HIT -> Ink.mine(m) ? Ink.hit(m) : hit(m); // 0.10.15: no estilo novo, uma pincelada na direção do corte
             case WeaponFx.SLAM -> slam(m);
             case WeaponFx.ECHO -> echo(m);
             case WeaponFx.RING -> ring(m);
@@ -66,23 +66,11 @@ final class WeaponScenes {
             case "FIBRA", "ARCO" -> c.jet(Stage.shards(m.core(), m.dust(), 4).cone(d, 45, 0.1));
             default -> c.sheet("corte_luz", Mode.GLOW, m.core(), 7, 0.3f, 16, 2, 1, 0, Geo.arc(d.scale(-0.3), d, s.add(u.scale((m.id() & 1) == 0 ? 0.7 : -0.7)).normalize(), 0.95 * hard, 0.35, -1.3, 1.3, 2.5f, 0)).jet(Stage.sparks(m.edge(), m.core(), (float) (9 * hard)).cone(d, 32, 0.08));
         }
-        rarity(c, m, d, s, u);
         return c.play() && m.great() && !m.style().equals("LAJE");
     }
 
-    /** No estilo novo, o contato também cresce com a raridade: a rara abre um aro, a épica cruza o alvo com duas fendas que o corte deixou. */
-    private static void rarity(Stage c, Vfx.Mark m, Vec3 d, Vec3 s, Vec3 u) {
-        var me = Minecraft.getInstance().player;
-        var style = me == null || !com.ohm.client.SampleInput.on() ? null : com.ohm.combat.Sample.style(me);
-        if (style == null || style.rank() < 2 || !style.arm().id().equals(m.arm())) return;
-        c.sheet("onda", Mode.GLOW, m.edge(), 8, 0.35f, 28, 2, 3, 0, Geo.gate(Vec3.ZERO, d, 0.15, 1.2, 0.16, 5)).light(m.edge(), 3 + style.rank(), 4, 4);
-        if (style.rank() < 3) return;
-        for (int h = -1; h <= 1; h += 2) c.sheet("corte_luz", h < 0 ? Mode.GLOW : Mode.VOID, h < 0 ? m.edge() : dark(m.dust()), 10, 0.4f, 20, 2, 1, h < 0 ? 0 : 1.5f, slit(s.add(u.scale(h * 0.9)).normalize(), d, 1.3, 0.24));
-        c.jet(Stage.shards(m.edge(), m.core(), 10).cone(d, 45, 0.15));
-    }
-
     /** Fenda que abre e fecha no lugar do contato, comprida em {@code along}. */
-    private static Geo.Form slit(Vec3 along, Vec3 d, double len, double width) {
+    static Geo.Form slit(Vec3 along, Vec3 d, double len, double width) {
         Vec3 up = along.cross(d).normalize();
         return (u, v, age, o) -> {
             double g = Geo.ease(age / 2.5), x = (u - 0.5) * 2 * len * g, y = (v - 0.5) * width * Math.sin(Math.PI * u) * (1 - 0.7 * Geo.smooth((age - 2) / 6)), z = 0.3 * (1 - (2 * u - 1) * (2 * u - 1));
@@ -93,7 +81,7 @@ final class WeaponScenes {
     }
 
     /** Sino de ar que sai pelas costas do alvo: boca larga em {@code v} = 1. */
-    private static Geo.Form bell(Vec3 d, double r0, double r1, double len, float ticks) {
+    static Geo.Form bell(Vec3 d, double r0, double r1, double len, float ticks) {
         Vec3 s = Geo.side(d), n = s.cross(d).normalize();
         return (u, v, age, o) -> {
             double g = Geo.ease(age / ticks), r = (r0 + (r1 - r0) * v * v) * (0.4 + 0.6 * g), t = u * Math.PI * 2, z = len * v * g;

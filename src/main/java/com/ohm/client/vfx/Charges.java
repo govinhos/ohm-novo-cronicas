@@ -108,8 +108,8 @@ final class Charges {
         Stage s = Stage.at(at).follow(who, Vec3.ZERO).while_(held);
         if (who.isLocalPlayer()) s.rule();
         for (Edge e : l == null ? new Edge[] {r} : new Edge[] {r, l}) {
-            for (int i = 0; i < 2; i++) s.sheet("corte_luz", Mode.GLOW, c.edge(), life, 0.95f, 14, 2, 1, 0, e.glow(i == 1, 0.05, 0.16 + 0.05 * rank, full, 0.02));
-            s.sheet("lua_corpo", Mode.VEIL, c.core(), life, 0.95f, 14, 3, 1, 0, e.glow(false, 0.10, 0.45 + 0.14 * rank, full, 0.06));
+            for (int i = 0; i < 2; i++) s.sheet("fio_quente", Mode.GLOW, c.edge(), life, 0.95f, 14, 2, 1, 0, e.glow(i == 1, 0.03, 0.12 + 0.03 * rank, full, 0.02));
+            s.sheet("cerda", Mode.VOID, Ink.ink(c.dust()), life, 0.95f, 14, 3, 1, 0, e.glow(false, 0.10, 0.50 + 0.12 * rank, full, 0.10)); // 0.10.15: a tinta se junta na arma; o brilho é só o miolo
             int n = l == null ? 3 + 3 * rank : 2 + 2 * rank;
             for (int i = 0; i < n; i++) s.sheet("corte_luz", Mode.GLOW, i % 2 == 0 ? c.core() : c.edge(), life, 0.95f, 12, 1, 1, 0, e.drink(i, n, 11, 1.7 + 0.25 * rank));
         }

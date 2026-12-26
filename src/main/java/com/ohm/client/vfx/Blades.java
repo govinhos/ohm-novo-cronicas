@@ -15,12 +15,14 @@ final class Blades {
     private record Point(Vec3 root, Vec3 tip, float at) {}
 
     /** O caminho de uma lâmina num golpe. */
-    private static final class Path {
+    static final class Path {
         final int who, track;
         final boolean left;
         final List<Point> p = new ArrayList<>();
         Vec3 origin = Vec3.ZERO;
         float tail, until;
+        /** O golpe começou com os pés no chão: só assim a arma pode levantar terra. */
+        boolean low;
         final Vec3[] mix = new Vec3[2];
         Path(int who, int track, boolean left) { this.who = who; this.track = track; this.left = left; }
 
@@ -59,6 +61,56 @@ final class Blades {
                 o[0] = mix[0].x + arm.x * q + n.x * z - origin.x;
                 o[1] = mix[0].y + arm.y * q + n.y * z + lift * belly - origin.y;
                 o[2] = mix[0].z + arm.z * q + n.z * z - origin.z;
+            };
+        }
+
+        /** Onde a lâmina estava em {@code me} (fica em {@link #mix}) e o quanto corria: 0 quase parada, 1 a {@code ref} blocos por tick. */
+        private double pace(float me, float first, float last, double ref, Vec3[] run) {
+            float a = Math.max(first, me - 0.4f), b = Math.min(last, me + 0.4f);
+            when(b);
+            Vec3 ahead = mix[1];
+            when(a);
+            run[0] = ahead.subtract(mix[1]);
+            when(me);
+            return Geo.smooth(run[0].length() / Math.max(0.15, b - a) / ref);
+        }
+
+        /**
+         * A pincelada (0.10.15): larga onde a ponta corre, fina onde ela arranca e onde freia. O fio fica preso em {@code hi}, que é o alcance; o
+         * que engorda é o lado de dentro. {@code bow} dá volume, e a cauda ondula e segue um pouco o movimento antes de sumir.
+         */
+        Geo.Form brush(double lo, double hi, double ref, double bow, double drift, double late) {
+            Vec3[] run = {Vec3.ZERO};
+            return (u, v, age, o) -> {
+                if (p.size() < 2) { o[0] = o[1] = o[2] = 0; return; }
+                float t = (float) (Vfx.time - 1 - late), last = p.getLast().at, first = p.getFirst().at, head = Math.max(first, Math.min(t, last)), back = Math.min(head, Math.max(first, t - tail));
+                float me = (float) (back + (head - back) * u);
+                double fast = pace(me, first, last, ref, run);
+                Vec3 arm = mix[1].subtract(mix[0]), n = arm.cross(run[0]), go = run[0].lengthSqr() < 1e-8 ? Vec3.ZERO : run[0].normalize();
+                n = n.lengthSqr() < 1e-8 ? Vec3.ZERO : n.normalize();
+                double old = Geo.clamp((t - me) / tail), body = Math.min(1, u * 2.2 + 0.05) * (1 - 0.35 * Geo.smooth((u - 0.85) / 0.15));
+                double q = hi - (hi - lo) * (0.08 + 0.92 * fast) * body * (1 - 0.5 * old) * (1 - v) + drift * old / Math.max(0.3, arm.length());
+                double z = bow * Math.sin(Math.PI * v) * fast * body + 0.20 * old * old * Math.sin(me * 1.9 + v * 2.6), on = 0.30 * old * fast;
+                o[0] = mix[0].x + arm.x * q + n.x * z + go.x * on - origin.x;
+                o[1] = mix[0].y + arm.y * q + n.y * z + go.y * on - origin.y;
+                o[2] = mix[0].z + arm.z * q + n.z * z + go.z * on - origin.z;
+            };
+        }
+
+        /** Risco fino no ponto {@code at} da arma, atravessado ao plano do corte: de lado a pincelada some, ele não. Só existe onde há velocidade. */
+        Geo.Form vein(double at, double width, double ref, double late, double drift) {
+            Vec3[] run = {Vec3.ZERO};
+            return (u, v, age, o) -> {
+                if (p.size() < 2) { o[0] = o[1] = o[2] = 0; return; }
+                float t = (float) (Vfx.time - 1 - late), last = p.getLast().at, first = p.getFirst().at, head = Math.max(first, Math.min(t, last)), back = Math.min(head, Math.max(first, t - tail * 0.8f));
+                float me = (float) (back + (head - back) * u);
+                double fast = pace(me, first, last, ref, run);
+                Vec3 arm = mix[1].subtract(mix[0]), n = arm.cross(run[0]), along = arm.lengthSqr() < 1e-8 ? Vec3.ZERO : arm.normalize();
+                n = n.lengthSqr() < 1e-8 ? Vec3.ZERO : n.normalize();
+                double old = Geo.clamp((t - me) / tail), w = (v - 0.5) * width * fast * fast * Math.min(1, u * 1.5 + 0.1), out = drift * old;
+                o[0] = mix[0].x + arm.x * at + (n.x + along.x) * 0.707 * w + along.x * out - origin.x;
+                o[1] = mix[0].y + arm.y * at + (n.y + along.y) * 0.707 * w + along.y * out - origin.y;
+                o[2] = mix[0].z + arm.z * at + (n.z + along.z) * 0.707 * w + along.z * out - origin.z;
             };
         }
 
@@ -105,78 +157,20 @@ final class Blades {
         p = new Path(c.who(), c.track(), c.left());
         boolean art = c.act() == 1 || c.act() == 3, aid = c.act() == 2;
         p.origin = who.position();
-        p.tail = c.life() * (c.great() ? 0.95f : 0.8f) * (art ? 1.35f : aid ? 0.7f : 1);
+        p.low = who.onGround();
         boolean heavy = c.great() && (c.style().equals("COBRE") || c.style().equals("PEDRA"));
         boolean fresh = com.ohm.combat.Sample.own(c.clip());
-        float life = c.shuts() + p.tail + (heavy || fresh ? 5 + 1.5f * com.ohm.combat.Sample.rank(c.clip()) : 2); // as cascas atrasadas também precisam terminar
+        p.tail = fresh ? Ink.tail(c, art) : c.life() * (c.great() ? 0.95f : 0.8f) * (art ? 1.35f : aid ? 0.7f : 1);
+        float life = c.shuts() + p.tail + (fresh ? 3 : heavy ? 5 : 2); // as cascas atrasadas também precisam terminar
         p.until = Vfx.time + life + 2;
         Stage s = Stage.at(p.origin).while_(() -> who.isAlive() && !who.isRemoved());
         if (who == Minecraft.getInstance().player) s.rule();
-        if (heavy && !aid) { if (c.style().equals("COBRE")) moon(s, p, c, life, art); else hammer(s, p, c, life, art); if (fresh) weight(s, p, c, life, art); power(s, p, c, life, 44); }
-        else if (fresh) { steel(s, p, c, life); power(s, p, c, life, 36); }
+        if (fresh) { Ink.cut(s, p, c, life, art); power(s, p, c, life, 36); }
+        else if (heavy && !aid) { if (c.style().equals("COBRE")) moon(s, p, c, life, art); else hammer(s, p, c, life, art); power(s, p, c, life, 44); }
         else dress(s, p, c, life, art, aid);
         if (!s.play()) return false;
         paths.add(p);
         return true;
-    }
-
-    /**
-     * O corte do estilo novo (0.10.11): um corpo de luz com espessura, o fio claro preso ao alcance e, nos golpes de peso, o ar e o chão. A
-     * raridade soma camadas (0.10.12): a rara solta ecos em todo corte e fere o ar; a épica repete o corte atrasado, acende o chão e solta
-     * lascas. Cada matéria tem ainda a própria assinatura. Só o fio ({@link Path#strip} até 1,04) diz o alcance.
-     */
-    private static void steel(Stage s, Path p, Vfx.Cut c, float life) {
-        String step = c.step();
-        int rank = com.ohm.combat.Sample.rank(c.clip());
-        boolean last = step.equals("5") || step.equals("arremate") || c.act() == 1 || c.act() == 3, big = last || step.equals("4") || step.equals("carregado") || step.equals("queda"), wide = last || rank >= 2 || step.equals("3") || step.equals("ar") || step.equals("carregado");
-        boolean point = c.style().equals("HASTE") || c.style().equals("VIDRO") ? !step.equals("4") : step.equals("aparo") && !c.style().equals("HORIZONTE");
-        int n = 36;
-        double out = point ? 0.1 : big ? 1.0 : wide ? 0.7 : 0.45, fat = big ? 0.22 : 0.12;
-        s.sheet("lua_sombra", Mats.Mode.VOID, dark(c.dust()), life, 0.6f, n, 4, 1, 0, p.shell(0.05, 1.06, 0, out * 0.5, 1, 0));
-        s.sheet("corte_luz", Mats.Mode.VEIL, c.dust(), life, 0.7f, n, 4, 1, 0, p.strip(0.02, 1.04, 0));
-        for (int h = -1; h <= 1; h += 2) s.sheet("lua_corpo", Mats.Mode.GLOW, h < 0 ? c.core() : c.edge(), life, 0.6f, n, 5, 1, 0, p.shell(0.35, 1.04, fat * h, out, 0, 0));
-        s.sheet("corte_luz", Mats.Mode.GLOW, 0xFFF6E6, life, 0.7f, n, 2, 1, 0, p.strip(0.88, 1.04, 0));
-        if (big || wide) {
-            s.sheet("dobra", Mats.Mode.WARP, 0xFFFFFF, life, 0.7f, n, 3, 2, 0, p.shell(0.1, 1.25, fat, out, 0.4, 0));
-            s.sheet("lua_corpo", Mats.Mode.VEIL, c.edge(), life, 0.5f, n, 4, 1, 0, p.shell(0.6, 1.02, 0.05, out + 0.7, 1.4, 0.08)); // a que se solta
-        }
-        if (big && !step.equals("carregado") || step.equals("corrida") || rank >= 3 && step.equals("carregado")) s.sheet("coroa", Mats.Mode.BODY, Soil.dust(p.origin), life, 0.65f, n, 4, 2, 0, p.skirt(0.6, 0.9, 0.3));
-        if (big || rank >= 2) s.light(c.edge(), 3 + rank + (last ? 3 : 0), 4 + rank, 5 + rank);
-        var me = Minecraft.getInstance().level == null ? null : Minecraft.getInstance().level.getEntity(c.who());
-        Vec3 d = me == null ? new Vec3(0, 0, 1) : Geo.flat(me.getLookAngle()), chest = new Vec3(0, 1.15, 0);
-        if (point && !c.left()) for (int i = 0; i < 1 + rank; i++) // a estocada fura o ar: aros que ela atravessa, um depois do outro
-            s.sheet("onda", i == 0 ? Mats.Mode.WARP : Mats.Mode.GLOW, i == 0 ? 0xFFFFFF : i == 1 ? c.edge() : c.core(), 8, 0.4f, 26, 2, 2, 1 + i, Geo.gate(chest.add(d.scale(1.1 + 0.6 * i)), d, 0.1, (big ? 1.0 : 0.65) - 0.12 * i, i == 0 ? 0.5 : 0.14, 4));
-        if (rank >= 2) {
-            s.sheet("lua_corpo", Mats.Mode.GLOW, c.edge(), life, 0.45f, n, 3, 1, 0, p.shell(0.72, 1.0, -0.08, out + 0.4, 1.6, 0.2)); // o eco: o mesmo corte, mais fino e mais tarde
-            s.jet(Stage.motes(c.edge(), c.core(), 6 + 5 * rank).from(chest.add(d.scale(1.2))).ball(0.8));
-        }
-        if (rank >= 3) {
-            s.sheet("lua_corpo", Mats.Mode.VEIL, c.core(), life, 0.45f, n, 4, 1, 0, p.shell(0.5, 1.02, 0.14, out + 0.9, 2.8, -0.2));
-            s.sheet("lua_sombra", Mats.Mode.VOID, dark(c.dust()), life, 0.5f, n, 3, 1, 0, p.shell(0.8, 1.04, 0, out + 0.2, 3.6, 0));
-            s.jet(Stage.shards(c.edge(), c.core(), big ? 14 : 7).from(chest.add(d.scale(1.4))).cone(d, 55, 0.5));
-        }
-        switch (c.style()) {
-            case "VIGIA" -> { if (big) for (int i = -1; i <= 1; i++) s.sheet("corte_luz", Mats.Mode.GLOW, i == 0 ? c.edge() : c.core(), 11, 0.4f, 16, 2, 1, 1 + Math.abs(i), Geo.blade(d.scale(1.6).add(Geo.side(d).scale(0.7 * i)), Geo.UP, Geo.side(d), i == 0 ? 2.6 : 1.8, 0.22, 5)); } // a vela: três luzes de pé
-            case "HORIZONTE" -> { if (big) { // a linha fica no ar depois que a lâmina passou
-                s.sheet("corte_luz", Mats.Mode.VOID, 0x2C2050, 15, 0.5f, 40, 2, 1, 2, Geo.arc(chest, d, Geo.side(d), 1.75, 0.34, -1.5, 1.5, 4, 0));
-                s.sheet("corte_luz", Mats.Mode.GLOW, c.edge(), 13, 0.5f, 40, 1, 1, 3, Geo.arc(chest, d, Geo.side(d), 1.78, 0.09, -1.5, 1.5, 4, 0));
-            } }
-            case "VIDRO" -> { // o Farol: a luz atravessa o vidro e deixa as cores dele separadas no corte
-                s.sheet("corte_luz", Mats.Mode.GLOW, 0x9FD8E8, life, 0.5f, n, 2, 1, 0, p.shell(0.62, 0.78, 0.10, out + 0.35, 1, 0.12));
-                s.sheet("corte_luz", Mats.Mode.GLOW, 0xF2D69A, life, 0.5f, n, 2, 1, 0, p.shell(0.44, 0.60, -0.10, out + 0.6, 2, -0.12));
-                if (big) s.jet(Stage.motes(0xFFFFFF, 0xC9A8F0, 18).from(chest.add(d.scale(1.6))).ball(1).speed(0.1f, 0.5f));
-            }
-            case "REBITE" -> { // os Punhos: o metal ainda está quente, e o soco pesado espirra
-                s.sheet("chama", Mats.Mode.GLOW, c.core(), life, 0.5f, n, 4, 2, 0, p.shell(-0.6, 1.2, 0.2, out + 0.3, 0.6, 0.1));
-                if (big || step.equals("3")) s.sheet("onda", Mats.Mode.GLOW, 0xFF9A4A, 11, 0.35f, 28, 2, 3, 1, Geo.gate(chest.add(d.scale(1.0)), d, 0.15, big ? 1.1 : 0.7, 0.2, 5)).jet(Stage.sparks(0xFFE2B8, 0xFF9A4A, big ? 24 : 12).from(chest.add(d.scale(0.9))).cone(d, 40, 0.2));
-            }
-            case "LAJE" -> { // a Costela: a lâmina larga arrasta água de comporta
-                s.sheet("agua", Mats.Mode.VEIL, 0x9FC4C8, life, 0.6f, n, 5, 2, 0, p.shell(0.3, 1.0, 0.16, out + 0.5, 1, 0));
-                if (big) s.sheet("agua", Mats.Mode.BODY, 0xEAF6F2, life, 0.55f, n, 4, 3, 0, p.skirt(0.8, 1.1, 0.6)).jet(Stage.motes(0xEAF6F2, 0x9FC4C8, 24).from(chest.add(d.scale(1.4))).ball(1.1).speed(1, 3).fall(0.8f));
-            }
-            case "PAR" -> s.sheet("corte_luz", Mats.Mode.GLOW, c.left() ? c.dust() : c.core(), life, 0.5f, n, 2, 1, 0, p.shell(0.5, 0.75, 0.05, out + 0.25, 0.8, c.left() ? -0.12 : 0.12)); // cada mão deixa um segundo risco
-            default -> { }
-        }
     }
 
     private static void dress(Stage s, Path p, Vfx.Cut c, float life, boolean art, boolean aid) {
@@ -277,17 +271,6 @@ final class Blades {
         }
     }
 
-    /** Marreta e foice no estilo novo (0.10.14): o golpe de peso, o que sai da esquiva e o que fecha ganham o que a raridade delas deve. */
-    private static void weight(Stage s, Path p, Vfx.Cut c, float life, boolean art) {
-        int n = 40, rank = com.ohm.combat.Sample.rank(c.clip());
-        String step = c.step();
-        boolean last = art || step.equals("5") || step.equals("arremate"), big = last || step.equals("4") || step.equals("carregado");
-        if (rank < 2) return;
-        s.sheet("lua_corpo", Mats.Mode.GLOW, c.edge(), life, 0.45f, n, 3, 1, 0, p.shell(0.72, 1.0, -0.1, 0.9, 1.6, 0.2)).light(c.edge(), 3 + rank + (last ? 3 : 0), 4 + rank, 5 + rank);
-        if (big) s.sheet("coroa", Mats.Mode.BODY, Soil.dust(p.origin), life, 0.65f, n, 4, 3, 0, p.skirt(0.6, 1.4, 0.6)).sheet("lua_corpo", Mats.Mode.VEIL, c.core(), life, 0.5f, n, 4, 1, 0, p.shell(0.5, 1.02, 0.2, 1.5, 2.6, -0.2)).jet(Stage.chunks(p.origin, last ? 16 : 9).ring(1.6).speed(2, 5));
-        if (rank >= 3) s.sheet("lua_sombra", Mats.Mode.VOID, dark(c.dust()), life, 0.5f, n, 3, 1, 0, p.shell(0.8, 1.04, 0, 0.7, 3.6, 0)).jet(Stage.shards(c.edge(), c.core(), big ? 16 : 8).from(new Vec3(0, 1.1, 0)).ball(1.3));
-    }
-
     /** Cobre mais quente, para as duas cascas não terem o mesmo tom. */
     private static int warm(int rgb) { return Math.min(255, (rgb >> 16 & 255) + 40) << 16 | (rgb >> 8 & 255) * 4 / 5 << 8 | (rgb & 255) * 3 / 5; }
 
@@ -343,6 +326,16 @@ final class Blades {
         if (!p.p.isEmpty() && at - p.p.getLast().at < 0.05f) return;
         p.p.add(new Point(root, tip, at));
         while (p.p.size() > 3 && p.p.get(2).at < Vfx.time - 1 - p.tail) p.p.removeFirst();
+    }
+
+    /** Para onde a ponta da arma corria há pouco, para o contato nascer na mesma direção. */
+    static Vec3 heading(int who) {
+        for (int i = paths.size() - 1; i >= 0; i--) {
+            Path p = paths.get(i);
+            int n = p.p.size();
+            if (p.who == who && p.track >= 0 && n > 1) return p.p.get(n - 1).tip.subtract(p.p.get(Math.max(0, n - 4)).tip);
+        }
+        return Vec3.ZERO;
     }
 
     static void tick() { paths.removeIf(p -> Vfx.time > p.until); }

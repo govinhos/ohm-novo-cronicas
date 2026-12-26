@@ -1,0 +1,144 @@
+package com.ohm.client.vfx;
+
+import com.ohm.client.vfx.Mats.Mode;
+import com.ohm.combat.Sample;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * 0.10.15 · o corte como pincelada, no lugar das cascas de luz somadas. Três matérias, cada uma com um trabalho: a tinta escura dá o volume e a
+ * direção, o risco aceso existe só onde a lâmina corre depressa, e a terra ou o pó só aparece onde a arma passou rente ao chão. A largura sai
+ * da velocidade da ponta ({@link Blades.Path#brush}); a borda e o fim saem da textura (cerda, cerda_larga, fio_quente em tools/gen_fx.py).
+ * Raridade acrescenta riscos finos separados, nunca outra camada de brilho por cima da primeira.
+ */
+final class Ink {
+    private Ink() {}
+
+    /** Quantos ticks a cauda dura: some antes do golpe seguinte. */
+    static float tail(Vfx.Cut c, boolean art) { return (c.great() ? 6.5f : 4.4f) * (art ? 1.25f : 1); }
+
+    /** A cor da arma quase toda bebida pelo escuro. */
+    static int ink(int rgb) { return ((rgb >> 16 & 255) * 34 / 100 + 10) << 16 | ((rgb >> 8 & 255) * 28 / 100 + 7) << 8 | (rgb & 255) * 32 / 100 + 10; }
+
+    private static boolean in(String step, String... of) { for (String s : of) if (s.equals(step)) return true; return false; }
+
+    static void cut(Stage s, Blades.Path p, Vfx.Cut c, float life, boolean art) {
+        String step = c.step();
+        int rank = Sample.rank(c.clip()), n = c.great() ? 44 : 32;
+        boolean last = art || in(step, "5", "arremate", "mergulho"), big = last || in(step, "4", "carregado", "queda", "lanca", "ar2");
+        boolean stab = c.style().equals("HASTE") || c.style().equals("VIDRO") ? !step.equals("4") : step.equals("aparo") && !c.style().equals("HORIZONTE");
+        if (c.style().equals("PEDRA")) stone(s, p, c, life, n, step, big);
+        else {
+            boolean moon = c.great() && c.style().equals("COBRE"), fist = c.style().equals("REBITE");
+            double ref = c.great() ? 1.5 : 1.0, lo = fist ? -0.5 : moon ? 0.18 : big ? 0.26 : 0.40, bow = moon ? 0.34 : 0.14;
+            s.sheet("cerda", Mode.VOID, ink(c.dust()), life, 0.6f, n, 5, 1, 0, p.brush(lo, 1.03, ref, bow, 0.15, 0));
+            s.sheet("cerda", Mode.BODY, c.core(), life, 0.45f, n, 3, 1, 0, p.brush(0.74, 1.02, ref, bow * 0.5, 0, 0.25)); // a cor da arma, só junto do fio
+            s.sheet("fio_quente", Mode.GLOW, c.edge(), life, 0.55f, n, 2, 1, 0, p.vein(1.0, moon ? 0.20 : 0.13, ref, 0, 0));
+            if (big) {
+                s.sheet("cerda", Mode.VOID, ink(c.dust()), life, 0.45f, n, 4, 1, 0, p.brush(0.66, 0.98, ref, -bow, moon ? 1.3 : 0.8, 1.3)); // o que se solta e segue
+                s.sheet("dobra", Mode.WARP, 0xFFFFFF, life, 0.6f, n, 3, 2, 0, p.brush(0.3, 1.18, ref, bow, 0.5, 0.4));
+            }
+            if (p.low && (c.great() || big)) s.sheet("coroa", Mode.BODY, Soil.dust(p.origin), life, 0.55f, n, 3, 2, 0, p.skirt(moon ? 0.7 : 0.5, 1.2, 0.5)); // só sobe onde a lâmina passa baixa
+            if (stab && !c.left()) lance(s, c, big, rank);
+            signature(s, p, c, life, n, ref, big);
+        }
+        for (int i = 0; i < rank - 1; i++) // rara: um risco solto; épica: dois. Finos, atrasados e longe um do outro
+            s.sheet("fio_quente", i == 0 ? Mode.GLOW : Mode.BODY, i == 0 ? c.core() : c.edge(), life, 0.5f, n, 1, 1, 0, p.vein(0.70 - 0.22 * i, 0.07, c.great() ? 1.5 : 1.0, 0.9 + 0.9 * i, 0.35 + 0.35 * i));
+        if (rank >= 2 && big) s.light(c.edge(), 2 + rank, 4 + rank, 4);
+    }
+
+    /** Peso sem fio: o ar rasga em volta da cabeça, e a face só acende no trecho mais rápido da queda. */
+    private static void stone(Stage s, Blades.Path p, Vfx.Cut c, float life, int n, String step, boolean big) {
+        int dust = Soil.dust(p.origin);
+        double fat = big ? 0.62 : 0.42;
+        s.sheet("cerda_larga", Mode.VOID, ink(c.dust()), life, 0.6f, n, 6, 1, 0, p.brush(0.42, 1.12, 1.35, fat, 0.1, 0));
+        s.sheet("cerda_larga", Mode.BODY, c.dust(), life, 0.45f, n, 5, 1, 0, p.brush(0.62, 1.06, 1.35, -fat * 0.8, 0.55, 0.9));
+        s.sheet("fio_quente", Mode.GLOW, c.edge(), life, 0.4f, n, 2, 1, 0, p.vein(0.98, 0.20, 2.3, 0, 0)); // 2,3: o arrasto nunca chega a acender
+        if (big) s.sheet("dobra", Mode.WARP, 0xFFFFFF, life, 0.6f, n, 4, 2, 0, p.brush(0.4, 1.42, 1.35, fat, 0.4, 0));
+        if (p.low) s.sheet("coroa", Mode.BODY, dust, life, 0.6f, n, 4, 3, 0, p.skirt(big ? 0.95 : 0.65, 1.1, 0.2)); // o sulco do arrasto
+        if (p.low && in(step, "3", "lanca", "carregado")) s.jet(Stage.chunks(p.origin, 9).ring(1.3).speed(2, 4.5f));
+    }
+
+    /** A estocada não varre: fura. Um traço de tinta no eixo e o ar que se abre em volta dele. */
+    private static void lance(Stage s, Vfx.Cut c, boolean big, int rank) {
+        var level = Minecraft.getInstance().level;
+        var me = level == null ? null : level.getEntity(c.who());
+        if (me == null) return;
+        Vec3 d = me.getLookAngle(), chest = new Vec3(0, 1.15, 0), from = chest.add(d.scale(0.9));
+        double len = big ? 2.6 : 1.9;
+        s.sheet("cerda", Mode.VOID, ink(c.dust()), 7, 0.35f, 18, 3, 1, 1, Geo.blade(from, d, Geo.side(d), len, 0.42, 2));
+        s.sheet("fio_quente", Mode.GLOW, c.edge(), 5, 0.35f, 18, 2, 1, 1, Geo.blade(from, d, Geo.UP, len, 0.16, 2));
+        if (big || rank >= 2) s.sheet("onda", Mode.WARP, 0xFFFFFF, 7, 0.4f, 26, 2, 2, 1.5f, Geo.gate(chest.add(d.scale(1.5)), d, 0.1, big ? 1.0 : 0.7, 0.45, 4));
+    }
+
+    /** O que só aquela arma deixa. */
+    private static void signature(Stage s, Blades.Path p, Vfx.Cut c, float life, int n, double ref, boolean big) {
+        var level = Minecraft.getInstance().level;
+        var me = level == null ? null : level.getEntity(c.who());
+        Vec3 d = me == null ? new Vec3(0, 0, 1) : Geo.flat(me.getLookAngle()), chest = new Vec3(0, 1.15, 0);
+        switch (c.style()) {
+            case "VIGIA" -> { if (big) for (int i = -1; i <= 1; i++) s.sheet("fio_quente", i == 0 ? Mode.GLOW : Mode.BODY, i == 0 ? c.edge() : c.core(), 11, 0.4f, 16, 2, 1, 1 + Math.abs(i), Geo.blade(d.scale(1.6).add(Geo.side(d).scale(0.7 * i)), Geo.UP, Geo.side(d), i == 0 ? 2.6 : 1.8, 0.20, 5)); } // a vela: três luzes de pé
+            case "HORIZONTE" -> { if (big) { // a linha fica no ar depois que a lâmina passou
+                s.sheet("cerda", Mode.VOID, 0x1E1638, 15, 0.5f, 40, 3, 1, 2, Geo.arc(chest, d, Geo.side(d), 1.75, 0.34, -1.5, 1.5, 4, 0));
+                s.sheet("fio_quente", Mode.GLOW, c.edge(), 13, 0.5f, 40, 1, 1, 3, Geo.arc(chest, d, Geo.side(d), 1.78, 0.09, -1.5, 1.5, 4, 0));
+            } }
+            case "VIDRO" -> { // o Farol: a luz atravessa o vidro e deixa as cores dele separadas no corte
+                s.sheet("fio_quente", Mode.GLOW, 0x9FD8E8, life, 0.5f, n, 1, 1, 0, p.vein(0.76, 0.09, ref, 0.8, 0.3));
+                s.sheet("fio_quente", Mode.GLOW, 0xF2D69A, life, 0.5f, n, 1, 1, 0, p.vein(0.54, 0.09, ref, 1.6, 0.6));
+            }
+            case "REBITE" -> { if (big || c.step().equals("3")) s.jet(Stage.sparks(0xFFE2B8, 0xFF9A4A, big ? 14 : 7).from(chest.add(d.scale(0.9))).cone(d, 34, 0.15)); } // o metal ainda está quente
+            case "LAJE" -> { if (big && p.low) s.sheet("agua", Mode.BODY, 0xEAF6F2, life, 0.55f, n, 4, 3, 0, p.skirt(0.8, 1.1, 0.6)); } // a Costela arrasta água de comporta
+            default -> { }
+        }
+    }
+
+    // ------------------------------------------------------------------ contato
+    /** Este contato é de uma arma do estilo novo na mão de quem joga. */
+    static boolean mine(Vfx.Mark m) {
+        var me = Minecraft.getInstance().player;
+        if (me == null || !com.ohm.client.SampleInput.on()) return false;
+        var style = Sample.style(me);
+        return style != null && style.arm().id().equals(m.arm());
+    }
+
+    /**
+     * Um só gesto de luz, na direção em que a lâmina corria, e a tinta que o atravessa atrasada. O resto é a matéria de quem bateu. Errar não
+     * passa por aqui; bater e não entrar é a resposta apagada de {@code reply}.
+     */
+    static boolean hit(Vfx.Mark m) {
+        Vec3 at = m.at(0), d = m.at(3), s = Geo.side(d), run = Blades.heading(Minecraft.getInstance().player.getId());
+        run = run.subtract(d.scale(run.dot(d) * 0.7)); // de perfil para quem olha
+        run = run.lengthSqr() < 1e-4 ? s.add(0, (m.id() & 1) == 0 ? 0.6 : -0.6, 0).normalize() : run.normalize();
+        int rank = Sample.style(Minecraft.getInstance().player).rank();
+        double big = m.great() ? 1.45 : 1, hard = 0.8 + 0.3 * m.v()[6];
+        boolean heavy = m.v()[6] >= 1;
+        Vec3 across = run.cross(d).lengthSqr() < 1e-4 ? s : run.cross(d).normalize();
+        Stage c = Stage.at(at).id(m.id());
+        if (m.style().equals("PEDRA")) { // não corta: racha em estrela, e o ar sai pelas costas
+            for (int i = 0; i < 3; i++) {
+                double a = Math.PI * (i / 3.0 + 0.11 * (m.id() % 5));
+                Vec3 q = run.scale(Math.cos(a)).add(across.scale(Math.sin(a)));
+                c.sheet("estalo", i == 0 ? Mode.GLOW : Mode.BODY, i == 0 ? m.edge() : m.dust(), 5 + 2 * i, 0.3f, 18, 2, 1, 0.3f * i, WeaponScenes.slit(q, d, (1.15 - 0.2 * i) * big * hard, 0.55 * big));
+            }
+            c.sheet("cerda_larga", Mode.VOID, ink(m.dust()), 9, 0.35f, 26, 4, 1, 0.6f, WeaponScenes.bell(d, 0.2, 0.95 * big * hard, 1.2 * big, 4));
+            c.sheet("onda", Mode.WARP, 0xFFFFFF, 7, 0.4f, 26, 2, 3, 0, Geo.gate(Vec3.ZERO, d, 0.2, 1.6 * big * hard, 0.8 * big, 4));
+            c.jet(Stage.shards(m.core(), m.dust(), 6).cone(d, 40, 0.2)).jet(Stage.smoke(m.dust(), m.core(), 3).cone(d, 40, 0.2).speed(1.5f, 3.5f));
+        } else {
+            c.sheet("estalo", Mode.GLOW, warm(m.edge()), 5, 0.3f, 22, 2, 1, 0, WeaponScenes.slit(run, d, 1.35 * big * hard, 0.42 * big));
+            c.sheet("cerda", Mode.VOID, ink(m.dust()), 9, 0.4f, 24, 4, 1, 0.8f, WeaponScenes.slit(run, d, 1.7 * big * hard, 0.7 * big));
+            c.jet(Stage.sparks(m.edge(), m.core(), (float) (5 * hard)).cone(run, 20, 0.08));
+            switch (m.style()) {
+                case "COBRE", "LAJE" -> c.jet(Stage.shards(m.edge(), m.core(), 5).cone(run.add(d.scale(0.5)).normalize(), 26, 0.1));
+                case "VIDRO", "CRISTAL" -> c.jet(Stage.shards(0xFFFFFF, m.core(), 8).cone(d, 50, 0.1));
+                case "REBITE" -> c.jet(Stage.sparks(0xFFE2B8, 0xFF9A4A, 10).cone(d, 45, 0.05));
+                default -> { }
+            }
+        }
+        if (heavy && rank >= 2) c.sheet("estalo", Mode.BODY, m.core(), 8, 0.4f, 20, 2, 1, 1.2f, WeaponScenes.slit(run.add(across.scale(0.8)).normalize(), d, 1.1 * big, 0.26)); // o segundo talho, só no golpe que fecha
+        if (heavy && rank >= 3) c.sheet("onda", Mode.BODY, 0xF2E8D8, 7, 0.35f, 28, 1, 3, 0.8f, Geo.gate(Vec3.ZERO, d, 0.3, 1.5, 0.09, 4));
+        c.light(m.edge(), heavy ? 5 : 3, 4, 3);
+        return c.play();
+    }
+
+    private static int warm(int rgb) { return 0xFF0000 | ((rgb >> 8 & 255) + 2 * 0xF4) / 3 << 8 | ((rgb & 255) + 2 * 0xE4) / 3; }
+}

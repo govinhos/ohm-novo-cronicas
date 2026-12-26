@@ -267,7 +267,83 @@ def coroa():
     save("coroa", (a + 0.35 * beira) * smooth(0.0, 0.05, v) * smooth(1.0, 0.95, v), 0.45 + 0.30 * g + 0.45 * beira)
 
 
+def cerdas(n, seed, solta=0.75, grosso=0.35):
+    """0.10.15 · feixe de cerdas de verdade: cada uma tem largura, começo e falhas próprias. Devolve alfa e o brilho de cada uma."""
+    r = np.random.default_rng(seed)
+    u, v = grid()
+    corte = np.sort(np.concatenate([[0.0], r.random(n - 1), [1.0]]))
+    onda = 0.018 * (noise(N, N, 3, 2, seed + 1, 2) - 0.5) * 2 # a cerda não corre reta
+    i = np.clip(np.searchsorted(corte, np.clip(v + onda, 0, 0.9999), "right") - 1, 0, n - 1)
+    meio, meia = (corte[i] + corte[i + 1]) / 2, np.maximum((corte[i + 1] - corte[i]) / 2, 1e-3)
+    dentro = smooth(1.0, 1 - grosso, np.abs(v + onda - meio) / meia)
+    comeco = (r.random(n) ** 1.4 * solta)[i]
+    falta = noise(N, N, 7, n, seed + 2, 3)
+    corpo = smooth(comeco, comeco + 0.22, u) * smooth(0.30, 0.48, falta + 0.62 * u)
+    seca = dentro + (1 - dentro) * smooth(0.45, 0.95, u) # na cabeça a tinta ainda junta as cerdas; na cauda elas se separam
+    return corpo * seca, (0.25 + 0.75 * r.random(n))[i], u, v
+
+
+def cerda():
+    """Lâmina: pincel seco, cheio na cabeça e desfiado na cauda. As duas margens são roídas; o fio (v alto) sobrevive mais."""
+    a, tom, u, v = cerdas(38, 151, 0.62)
+    g = noise(N, N, 9, 5, 152, 4)
+    margem = smooth(0.0, 0.05, v - 0.22 * (1 - u) - 0.14 * g) * smooth(0.0, 0.03, 1.0 - v - 0.05 * g)
+    save("cerda", a * margem * smooth(1.0, 0.93, u + 0.05 * g), 0.16 + 0.62 * tom * smooth(0.35, 0.8, g) + 0.22 * smooth(0.8, 1, v))
+
+
+def cerda_larga():
+    """Peso: poucas cerdas grossas, coágulos e rasgos largos. Nada de fio."""
+    a, tom, u, v = cerdas(16, 171, 0.42, 0.45)
+    g, h = noise(N, N, 5, 5, 172, 4), noise(N, N, 16, 12, 173, 3)
+    margem = smooth(0.0, 0.10, v - 0.20 * g - 0.10 * (1 - u)) * smooth(0.0, 0.08, 1 - v - 0.20 * g[::-1] - 0.10 * (1 - u))
+    save("cerda_larga", a * margem * smooth(0.20, 0.40, g + 0.5 * u) * smooth(1.0, 0.92, u + 0.08 * h), 0.20 + 0.45 * tom * h + 0.35 * smooth(0.55, 0.8, h))
+
+
+def fio_quente():
+    """O miolo aceso: um risco que engrossa e afina, inteiro na cabeça e partido em traços na cauda."""
+    u, v = grid()
+    n = noise(N, N, 11, 1, 181, 3)
+    larg = 0.06 + 0.30 * smooth(0.25, 0.85, u) * (0.55 + 0.9 * n)
+    d = np.abs(v - 0.5 - 0.12 * (noise(N, N, 5, 1, 182, 2) - 0.5))
+    a = smooth(larg, larg * 0.35, d) * smooth(0.34, 0.50, noise(N, N, 17, 1, 183, 2) + 0.75 * u - 0.02)
+    save("fio_quente", a * smooth(0.02, 0.16, u) * smooth(1, 0.97, u), 0.55 + 0.45 * smooth(larg * 0.7, 0, d))
+
+
+def estalo():
+    """Contato: lente comprida de luz, duas farpas que se soltam dela e as pontas gastas. u é o comprimento."""
+    u, v = grid()
+    x, y = (u - 0.5) * 2, (v - 0.5) * 2
+    n = noise(N, N, 21, 6, 191, 3)
+    lente = smooth(1.0, 0.75, np.abs(y) / np.maximum(0.30 * np.clip(1 - np.abs(x), 0, 1) ** 0.8 * (0.35 + 1.1 * n), 1e-3))
+    farpa = sum(smooth(1.0, 0.3, np.abs(y - k * (0.32 + 0.30 * x * s)) / np.maximum(0.075 * np.clip(1 - np.abs((x - 0.18 * s) / 0.55) ** 2, 0, 1), 1e-3)) for k, s in ((1, 1), (-1, -1)))
+    save("estalo", (lente + 0.8 * farpa) * smooth(1.0, 0.86, np.abs(x)), 0.5 + 0.5 * lente)
+
+
+def costura():
+    """Aethr: rasgo no espaço. Boca escura irregular, beira fina acesa e fiapos que ainda seguram os dois lados."""
+    u, v = grid()
+    y = (v - 0.5) * 2
+    n = noise(N, N, 9, 1, 201, 4)
+    boca = 0.16 + 0.62 * n * np.sin(np.pi * u) ** 0.6
+    d = np.abs(y + 0.35 * (noise(N, N, 4, 1, 202, 3) - 0.5))
+    beira = np.exp(-((d - boca) / 0.045) ** 2)
+    fiapo = smooth(0.80, 0.90, noise(N, N, 38, 2, 203, 2)) * smooth(boca + 0.03, boca - 0.05, d)
+    save("costura", (smooth(boca + 0.02, boca - 0.04, d) * 0.92 + beira + fiapo) * smooth(0, 0.07, u) * smooth(1, 0.93, u), np.clip(beira + 0.7 * fiapo, 0.05, 1))
+
+
+def abobada():
+    """Aethr: placas do céu partido. Cada pedaço tem um tom; as juntas são a luz que vaza."""
+    r = np.random.default_rng(211)
+    u, v = grid()
+    q = r.random((26, 2))
+    d = np.stack([np.hypot((u - a + 0.5) % 1 - 0.5, (v - b + 0.5) % 1 - 0.5) for a, b in q])
+    o = np.sort(d, axis=0)
+    idx, junta = d.argmin(axis=0), smooth(0.030, 0.004, o[1] - o[0])
+    tom = r.random(26)[idx]
+    save("abobada", np.clip(0.18 + 0.30 * tom + junta, 0, 1), 0.10 + 0.25 * tom + 0.9 * junta)
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    for f in (corte_cobre, corte_peso, corte_luz, onda, fumo, rachadura, garra, tendao, agua, gelo, chama, tinta, dobra, lasca, risco, lua_corpo, lua_sombra, pressao, coroa): f()
+    for f in (corte_cobre, corte_peso, corte_luz, onda, fumo, rachadura, garra, tendao, agua, gelo, chama, tinta, dobra, lasca, risco, lua_corpo, lua_sombra, pressao, coroa, cerda, cerda_larga, fio_quente, estalo, costura, abobada): f()
     print(len(list(OUT.glob("*.png"))), "pincéis")
