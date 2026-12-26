@@ -3478,5 +3478,71 @@
    }
   ],
   "subtitle": "ohm.som.desfecho22_corte"
+ },
+ "enlace23_fogo": {
+  "sounds": [
+   {
+    "name": "ohm:enlace23_fogo"
+   },
+   {
+    "name": "ohm:enlace23_fogo_2"
+   }
+  ],
+  "subtitle": "ohm.som.enlace23_fogo"
+ },
+ "enlace23_agua": {
+  "sounds": [
+   {
+    "name": "ohm:enlace23_agua"
+   },
+   {
+    "name": "ohm:enlace23_agua_2"
+   }
+  ],
+  "subtitle": "ohm.som.enlace23_agua"
+ },
+ "enlace23_terra": {
+  "sounds": [
+   {
+    "name": "ohm:enlace23_terra"
+   },
+   {
+    "name": "ohm:enlace23_terra_2"
+   }
+  ],
+  "subtitle": "ohm.som.enlace23_terra"
+ },
+ "enlace23_ar": {
+  "sounds": [
+   {
+    "name": "ohm:enlace23_ar"
+   },
+   {
+    "name": "ohm:enlace23_ar_2"
+   }
+  ],
+  "subtitle": "ohm.som.enlace23_ar"
+ },
+ "enlace23_aethr": {
+  "sounds": [
+   {
+    "name": "ohm:enlace23_aethr"
+   },
+   {
+    "name": "ohm:enlace23_aethr_2"
+   }
+  ],
+  "subtitle": "ohm.som.enlace23_aethr"
+ },
+ "enlace23_nhar": {
+  "sounds": [
+   {
+    "name": "ohm:enlace23_nhar"
+   },
+   {
+    "name": "ohm:enlace23_nhar_2"
+   }
+  ],
+  "subtitle": "ohm.som.enlace23_nhar"
  }
 }

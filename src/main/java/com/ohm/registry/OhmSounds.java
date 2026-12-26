@@ -130,7 +130,9 @@ public final class OhmSounds {
                 // 0.10.21 (orientação 040): a Espada Grande
                 "toque21_folha", "toque21_folha_fim", "ar8_arma_folha", "ar8_desce_folha", "ar5_pouso_folha", "ar6_impacto_folha", "desfecho21_folha",
                 // 0.10.22 (orientação 041): o Horizonte Partido
-                "corte22_linha", "corte22_espera", "toque22_corte", "toque22_corte_fim", "ar8_arma_corte", "ar8_desce_corte", "ar5_pouso_corte", "ar6_impacto_corte", "desfecho22_corte"}) EXTRA.put(m, reg(m));
+                "corte22_linha", "corte22_espera", "toque22_corte", "toque22_corte_fim", "ar8_arma_corte", "ar8_desce_corte", "ar5_pouso_corte", "ar6_impacto_corte", "desfecho22_corte",
+                // 0.10.23 (orientação 042): o enlace entre habilidade e arma
+                "enlace23_fogo", "enlace23_agua", "enlace23_terra", "enlace23_ar", "enlace23_aethr", "enlace23_nhar"}) EXTRA.put(m, reg(m));
         // O gesto de cada técnica, de 4 até a última. O Encontro (orun_16) não tem voz: fala com a do que sai dele. Nomes soltos: consultar Powers aqui carregaria as armas cedo demais.
         Object[][] own = {{"aethr", 4, 23}, {"orun", 4, 27}, {"nhar", 4, 24}, {"avesso", 16, 25}};
         for (Object[] o : own) for (int k = (int) o[1]; k <= (int) o[2]; k++) { String m = "poder_" + o[0] + "_" + k; if (!m.equals("poder_orun_16")) EXTRA.put(m, reg(m)); }

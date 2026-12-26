@@ -194,7 +194,8 @@ final class PowerScenes {
         float life = Math.max(6, v[11]);
         Entity e = who(m.n(3));
         Stage c = Stage.at(at).id(m.id());
-        if (power == 2 && k >= 16 && phase >= 10) OrunScenes.play(c, k, at, b, d, a, life, m.id());
+        if ((phase == 16 || phase == 17) && power <= 3 && k >= 16 && !(power == 3 && k == 23)) BondScenes.play(c, power, k, phase == 17, d, life, e);
+        else if (power == 2 && k >= 16 && phase >= 10) OrunScenes.play(c, k, at, b, d, a, life, m.id());
         else if (power == 1 && k >= 19) AethrScenes.play(c, k, phase - 10, at, b, d, a, life, e);
         else if (power == 3 && k >= 19) NharScenes.play(c, k, phase - 10, at, b, d, a, life, e);
         else if (power == 1) aethr(c, m, k, phase, b, d, a, life, e);

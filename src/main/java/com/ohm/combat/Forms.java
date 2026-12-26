@@ -50,6 +50,8 @@ public final class Forms {
         boolean low;
         /** Reação de grupo: fere, mas não deixa outra marca. */
         boolean quiet;
+        /** Tem cena própria: a forma da tabela não se desenha por cima (0.10.23). */
+        boolean bare;
         Cast(ServerPlayer sp, Power power, int k, Vec3 contact, Vec3 dir, double scale) {
             owner = sp.getUUID(); level = sp.serverLevel(); start = now(sp); arm = Arms.of(sp.getMainHandItem());
             this.power = power; this.k = k; this.contact = contact; this.dir = dir;
@@ -136,7 +138,7 @@ public final class Forms {
         }
         if (b.shape() == Powers.Shape.CHAIN) { chain(sp, c, b, b.self() ? at.add(0, 1.1, 0) : c.contact); return; }
         if (first) {
-            WeaponFx.send(c.level, at, WeaponFx.FORM, c.arm, c.k, c.power.ordinal(), b.shape().ordinal(), at, dir, a, w, b.act().ordinal(), life(b));
+            if (!c.bare) WeaponFx.send(c.level, at, WeaponFx.FORM, c.arm, c.k, c.power.ordinal(), b.shape().ordinal(), at, dir, a, w, b.act().ordinal(), life(b));
             pass(c, at, b);
         }
         List<LivingEntity> in = new ArrayList<>(Spells.near(sp, at, a + 1.5));
@@ -281,12 +283,21 @@ public final class Forms {
         play(c, at, OhmSounds.extra(voice(c)), 0.42f, deep(b) * 1.18f);
     }
 
+    /** 0.10.23: no novo combate quem usou o poder sente o contato (client/render/Impact.power), com o peso desta batida: 0 leve, 1 firme, 2 fecha. */
+    private static void feel(Cast c, Vec3 at, Beat b) {
+        ServerPlayer sp = c.level.getServer().getPlayerList().getPlayer(c.owner);
+        int matter = switch (c.power) { case AETHR -> 0; case ORUN -> switch (c.k) { case OrunNova.FIRE -> 1; case OrunNova.WATER -> 2; case OrunNova.EARTH -> 3; case OrunNova.WIND -> 4; default -> -1; }; case NHAR -> 5; default -> -1; };
+        if (sp == null || matter < 0 || !com.ohm.yard.Lab.sample(sp)) return;
+        WeaponFx.tell(sp, WeaponFx.POWER, c.arm, c.k, sp.getId(), matter, c.bare ? 1 : b.act() == Act.BREAK || b.damage() >= 8 ? 2 : b.damage() < 3 ? 0 : 1, at, c.dir);
+    }
+
     /**
      * E chega. Feriu: a voz inteira do poder com a matéria da arma por baixo. A casca segurou: raspa. Quebrou: estala por cima de
      * tudo. Não entrou: um toque morto, sem peso. O erro não passa por aqui; dele só se ouve {@link #pass}.
      */
     private static void land(Cast c, Vec3 at, Beat b, int said, boolean first) {
         if (said == SILENT) return;
+        if (first && (said == HURT || said == BROKE)) feel(c, at, b);
         if (said != HURT && (first || said == BROKE)) WeaponFx.send(c.level, at, WeaponFx.REPLY, c.arm, c.k, at, c.dir, said);
         if (said == IMMUNE) { play(c, at, OhmSounds.extra("golpe_imune"), 0.55f, 1f); return; }
         if (said == HELD) { play(c, at, OhmSounds.extra("golpe_cede"), first ? 0.8f : 0.4f, 1f); return; }

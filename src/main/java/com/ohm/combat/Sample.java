@@ -114,6 +114,8 @@ public final class Sample {
         int combo;
         /** Quando o pulo foi pedido, e quando o combate o deu por quem jogava. */
         int leapAt = -1000, hopAt = -1000;
+        /** Até quando a sequência espera por quem acabou de usar uma habilidade (0.10.23). */
+        int chain = -1000;
         int wantAt = -1, strikeAt = -100, chargeAt = -1, dodged = -1, parryAt = -1000, fullAt = -1000;
         float worth = 1, power;
         /** Onde estava no tick passado e quanto andou desde então, no chão. */
@@ -226,7 +228,7 @@ public final class Sample {
     /** Qual golpe o momento pede; null se nenhum sai agora. */
     private static String pick(ServerPlayer sp, State s, int n) {
         int dodge = n - Vigor.sinceDodgeStart(sp);
-        boolean fresh = n - s.strikeAt > GAP;
+        boolean fresh = n - s.strikeAt > GAP && n > s.chain;
         if (!sp.onGround() && !sp.isInWater()) { s.combo = 0; return Aerial.air(sp); }
         String after = Aerial.ground(sp);
         if (after != null) { s.combo = 1; return after.isEmpty() ? null : after; }
@@ -241,6 +243,7 @@ public final class Sample {
     private static void strike(ServerPlayer sp, State s, int n, String step, float worth) {
         if (!EpicFightServer.playAnimation(sp, bridge(s, n, step), "ohm:biped/combat/" + style(sp).clip + MARK + step)) return;
         s.strikeAt = n;
+        s.chain = -1000;
         if (style(sp).clip.equals("horizonte_partido") && !step.equals("final") && !step.equals("mergulho") && !step.equals("pouso")) Manifest.sound(sp, step.equals("5") || step.equals("ar4") ? "corte22_espera" : "corte22_linha", 0.7f, 1);
         Aerial.began(sp, step);
         s.struck = !step.equals("carregado") && !step.equals("arremate") && !flies(step);
@@ -326,7 +329,11 @@ public final class Sample {
         if (Four.on(sp, Manifest.of(sp))) { // 0.10.13: estes gestos servem a qualquer arma, porque quem faz é a mão livre
             String own = Four.clip(power, k, side);
             if (own == null || !sp.onGround() || !sp.isAlive() || sp.getVehicle() != null || Arms.scripted(sp) || Bow.active(sp) || Spells.active(sp) || !EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/" + own)) return -1;
-            rest(st(sp));
+            State mine = st(sp);
+            int kept = now(sp) - mine.strikeAt <= GAP + 12 && !Powers.crown(power, k) ? mine.combo : 0; // a habilidade entra no meio da sequência e não a apaga
+            rest(mine);
+            mine.combo = kept;
+            mine.chain = kept > 0 ? now(sp) + Four.wait(power, k) + Bond.WINDOW : -1000;
             return Four.wait(power, k);
         }
         if (!films(sp) || !sp.onGround() || Arms.scripted(sp)) return -1;

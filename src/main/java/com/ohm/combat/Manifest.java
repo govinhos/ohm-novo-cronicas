@@ -57,6 +57,8 @@ public final class Manifest {
         /** Firmeza contra o empurrão deste tick. */
         double brace;
         int braceAt = -1000;
+        /** Enlace (0.10.23): a habilidade cuja matéria o próximo golpe da arma leva, ou −1, e até quando. */
+        int bond = -1, bondAt = -1000;
         /** Ímpeto (0 a 100): quando cada categoria pagou, e o que entrou nos últimos cinco segundos. */
         float surge;
         final int[] paidAt = {-1000, -1000, -1000};
@@ -423,6 +425,7 @@ public final class Manifest {
         if (Powers.window(s.power, k) > 0) s.until[k] = now(sp) + Powers.window(s.power, k);
         if (k >= Powers.SIDE && !(s.power == Power.ORUN && k == OrunNova.MEET)) sound(sp, voice(s.power, k), Powers.crown(s.power, k) ? 1.2f : 0.9f, 1f); // o Encontro fala com a voz do fruto
         kit.start(sp, s, k, side);
+        Bond.open(sp, s, k);
     }
 
     /** A Arena trocou entre o novo combate e o antigo: as teclas e as cargas de Orun mudam com ele. */
@@ -573,6 +576,7 @@ public final class Manifest {
     public static void hurt(LivingDamageEvent.Post event) {
         if (states.isEmpty() || event.getNewDamage() <= 0 || Forms.striking() || !(event.getSource().getDirectEntity() instanceof ServerPlayer sp) || Bow.landing() || Technique.striking(sp)) return;
         touch(sp, event.getEntity().getBoundingBox().getCenter(), event.getEntity()); // o G já tem a própria forma
+        Bond.hit(sp, event.getEntity());
     }
 
     static void marked(ServerPlayer sp, Forms.Cast c, LivingEntity e) {
@@ -676,6 +680,7 @@ public final class Manifest {
         s.quit = true;
         for (int k : Powers.list(s.power)) if (k < Powers.SIDE || s.until[k] >= 0) close(sp, s, k);
         s.quit = false;
+        Bond.end(sp, s);
         s.paused.clear();
         s.still = s.latest = null;
         s.sealAt = -1;

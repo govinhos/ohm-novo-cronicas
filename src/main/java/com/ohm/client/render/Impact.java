@@ -57,11 +57,13 @@ public final class Impact {
     private static final float RISE = 22, CATCH = 95;
 
     private static Feel feel, lens;
+    /** O que o quadro em cena mostra. Separado da parada, porque o de um poder pode aparecer enquanto a arma ainda está presa ao corpo. */
+    private static Feel shown;
     private static ClientLevel level;
     private static String clip = "";
     private static int beat = Integer.MIN_VALUE, blow = Integer.MIN_VALUE;
     private static boolean own, holding;
-    /** Quadro de impacto da arma: 0 Foice, 1 Marreta, 2 Espada Grande, 3 Horizonte Partido; de 4 em diante, {@link #FAMILIES}. */
+    /** Quadro de impacto da arma: 0 Foice, 1 Marreta, 2 Espada Grande, 3 Horizonte Partido; de 4 a 9, {@link #FAMILIES}; de 10 em diante, as matérias de {@link #power}. */
     private static int plate;
     private static long at, shownAt, lensAt;
     private static float held = -1, lag;
@@ -136,6 +138,7 @@ public final class Impact {
         run = run.subtract(d.scale(run.dot(d) * 0.7));
         run = run.lengthSqr() < 1e-5 ? new Vec3(-d.z, 0.2, d.x).normalize() : run.normalize();
         seed++;
+        shown = feel;
         shownAt = to.frame > 0 ? 0 : -1;
         return to != PASS;
     }
@@ -145,6 +148,47 @@ public final class Impact {
         float k = switch (com.ohm.creature.Matter.at((int) x.v[10])) { case METAL, ARMOR -> 1.15f; case STONE -> 1.08f; case FLESH -> 1; };
         if (x.v.length > 11 && x.v[11] > 0) k *= f.heavy ? 1.35f : 1.2f;
         return k == 1 ? f : new Feel(Math.min(120, f.stop * k), f.push, f.way, f.back, f.frame, f.heavy);
+    }
+
+    // ------------------------------------------------------------------ o acerto de um poder (0.10.23)
+    /**
+     * Cada matéria toca o corpo de um jeito: o Aethr trava, porque o espaço para; o fogo empurra a lente para trás; a água quase não para e leva de lado;
+     * a terra pesa mais que tudo; o ar não segura nada; em Nhar o rasgo puxa na diagonal. Leve, firme e o que fecha.
+     */
+    private static final Feel[][] MATTERS = {
+            {new Feel(18, 0, Way.NONE, 0, 20, false), new Feel(44, 0.018f, Way.BACK, 120, 30, false), new Feel(95, 0.058f, Way.SINK, 220, 46, true)},
+            {new Feel(20, 0.014f, Way.BACK, 100, 22, false), new Feel(34, 0.034f, Way.BACK, 130, 28, false), new Feel(60, 0.052f, Way.BACK, 170, 38, true)},
+            {new Feel(14, 0.014f, Way.SIDE, 140, 22, false), new Feel(20, 0.024f, Way.SIDE, 160, 28, false), new Feel(36, 0.040f, Way.SIDE, 190, 36, true)},
+            {new Feel(34, 0.026f, Way.SINK, 130, 26, false), new Feel(62, 0.048f, Way.SINK, 170, 34, false), new Feel(100, 0.070f, Way.SINK, 210, 46, true)},
+            {new Feel(0, 0.012f, Way.SLANT, 95, 20, false), new Feel(14, 0.022f, Way.SLANT, 110, 24, false), new Feel(28, 0.036f, Way.SLANT, 140, 32, true)},
+            {new Feel(20, 0.010f, Way.SLANT, 80, 20, false), new Feel(30, 0.024f, Way.SLANT, 100, 26, false), new Feel(58, 0.050f, Way.SLANT, 160, 38, true)}};
+
+    /**
+     * O servidor confirmou que um poder deste jogador feriu. O corpo só para se ainda está no gesto da habilidade; o que chega depois (o colapso, o chão da
+     * Inversão, os mortos, o enlace) empurra a lente e mostra o quadro no lugar do contato, sem prender quem já está fazendo outra coisa.
+     */
+    static void power(int who, int matter, int weight, Vec3 point, Vec3 dir) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || who != mc.player.getId() || !SampleInput.on() || point.distanceToSqr(mc.player.position()) > 196 || matter < 0 || matter >= MATTERS.length) return;
+        EpicFightPose.Playing g = EpicFightPose.playing(mc.player);
+        boolean body = g != null && (g.clip().contains("orun4_") || g.clip().contains("aethr4_") || g.clip().contains("nhar4_"));
+        if (!body && weight == 0) return; // batida leve de uma zona, longe do gesto: o som basta
+        Feel to = MATTERS[matter][Mth.clamp(weight, 0, 2)];
+        boolean busy = holding && own && feel != null && g != null && g.clip().equals(clip) && !body;
+        if (busy) { // a arma ainda está presa no corpo de alguém: ela continua mandando na pose
+            if (to.push > now.length()) { from = now; lens = to; lensAt = System.nanoTime(); }
+        } else {
+            begin(mc, body ? g.clip() : "", to, 1, true);
+            holding = body && to.stop > 0;
+        }
+        plate = 10 + matter;
+        spot = point;
+        Vec3 side = dir.cross(new Vec3(0, 1, 0));
+        run = switch (matter) { case 2 -> side.add(0, 0.15, 0); case 3 -> dir.add(0, 0.9, 0); case 5 -> side.add(0, seed % 2 == 0 ? 0.8 : -0.8, 0); case 4 -> side.add(0, 0.6, 0); default -> dir.add(side.scale(0.4)).add(0, 0.25, 0); };
+        run = run.lengthSqr() < 1e-5 ? new Vec3(1, 0, 0) : run.normalize();
+        seed++;
+        shown = to;
+        shownAt = 0;
     }
 
     /** Parada curta de quem não tem impacto próprio (as colossais fora do estilo novo). */
@@ -167,7 +211,7 @@ public final class Impact {
 
     private static float ms() { return (System.nanoTime() - at) / 1e6f; }
 
-    private static void clear() { feel = lens = null; holding = false; held = -1; lag = 0; shownAt = -1; from = now = Vec3.ZERO; beat = blow = Integer.MIN_VALUE; clip = ""; }
+    private static void clear() { feel = lens = shown = null; holding = false; held = -1; lag = 0; shownAt = -1; from = now = Vec3.ZERO; beat = blow = Integer.MIN_VALUE; clip = ""; }
 
     private static boolean stale(Minecraft mc) {
         return mc.player == null || mc.level != level || !mc.player.isAlive() || mc.isPaused() || own && !SampleInput.on() || Cinema.scene() != Cinema.Scene.NONE || com.ohm.client.hud.Subtitles.inConversation();
@@ -231,10 +275,10 @@ public final class Impact {
 
     @SubscribeEvent
     public static void render(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || feel == null || shownAt < 0) return;
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || shown == null || shownAt < 0) return;
         long t = System.nanoTime();
         if (shownAt == 0) shownAt = t; // conta do primeiro quadro desenhado, então ele aparece mesmo a poucos quadros por segundo
-        float k = (t - shownAt) / 1e6f / feel.frame;
+        float k = (t - shownAt) / 1e6f / shown.frame;
         if (k >= 1) { shownAt = -1; return; }
         Vec3 cam = event.getCamera().getPosition(), n = cam.subtract(spot);
         double far = n.length();
@@ -249,7 +293,7 @@ public final class Impact {
         MultiBufferSource.BufferSource buf = Minecraft.getInstance().renderBuffers().bufferSource();
         Telegraph.Pen pen = new Telegraph.Pen(buf.getBuffer(RenderType.debugQuads()), pose.last().pose(), cam);
         boolean calm = Cinema.comfort() < 0.4f;
-        switch (plate) { case 1 -> crush(pen, o, u, v, n, k, calm); case 2 -> shut(pen, o, u, v, n, k, calm); case 3 -> split(pen, o, u, v, n, k, calm); case 4, 5, 6, 7, 8, 9 -> kindred(pen, o, u, v, n, k, calm); default -> incise(pen, o, u, v, n, k, calm); }
+        switch (plate) { case 1 -> crush(pen, o, u, v, n, k, calm); case 2 -> shut(pen, o, u, v, n, k, calm); case 3 -> split(pen, o, u, v, n, k, calm); case 4, 5, 6, 7, 8, 9 -> kindred(pen, o, u, v, n, k, calm); case 10, 11, 12, 13, 14, 15 -> matter(pen, o, u, v, n, k, calm); default -> incise(pen, o, u, v, n, k, calm); }
         buf.endBatch(RenderType.debugQuads());
         pose.popPose();
     }
@@ -265,8 +309,8 @@ public final class Impact {
     /** Marreta: a mancha escura atrás, um núcleo pequeno de cobre e marfim, farpas curtas e o ar fechando em anel para dentro. */
     private static void crush(Telegraph.Pen pen, Vec3 o, Vec3 u, Vec3 v, Vec3 n, float k, boolean calm) {
         RandomSource r = RandomSource.create(seed * 7919L);
-        double big = feel.heavy ? 1.35 : 1;
-        int spikes = feel.heavy ? 11 : 8;
+        double big = shown.heavy ? 1.35 : 1;
+        int spikes = shown.heavy ? 11 : 8;
         float al = calm ? 0.45f : 0.9f - 0.3f * k;
         for (int i = 0; i < spikes; i++) {
             double a = (i + 0.7 * r.nextDouble()) * Math.PI * 2 / spikes, len = big * (0.55 + 0.55 * r.nextDouble()) * (0.85 + 0.3 * k), w = big * (0.07 + 0.05 * r.nextDouble());
@@ -284,14 +328,14 @@ public final class Impact {
     /** Foice: uma incisão na tangente da lâmina, de borda escura, e as faíscas que saem só pelo lado para onde ela foi. */
     private static void incise(Telegraph.Pen pen, Vec3 o, Vec3 u, Vec3 v, Vec3 n, float k, boolean calm) {
         RandomSource r = RandomSource.create(seed * 7919L);
-        double len = feel.heavy ? 1.75 : 1.25, w = (feel.heavy ? 0.10 : 0.07) * (1 - 0.5 * k), slide = 0.35 * k;
+        double len = shown.heavy ? 1.75 : 1.25, w = (shown.heavy ? 0.10 : 0.07) * (1 - 0.5 * k), slide = 0.35 * k;
         float al = calm ? 0.45f : 0.95f - 0.25f * k;
         Vec3 c = o.add(u.scale(slide));
         spindle(pen, c.subtract(n.scale(0.05)), u, v, len * 1.06, w * 2.8, 0x1E1412, al * 0.85f);
         if (calm) return;
         spindle(pen, c.add(v.scale(w * 1.5)), u, v, len * 0.8, w * 0.7, 0xC98560, al);
         spindle(pen, c.add(n.scale(0.03)), u, v, len, w, 0xF4F1EA, al);
-        for (int i = 0; i < (feel.heavy ? 7 : 4); i++) {
+        for (int i = 0; i < (shown.heavy ? 7 : 4); i++) {
             double a = (r.nextDouble() - 0.5) * 0.9, r0 = 0.4 + 0.5 * r.nextDouble();
             shard(pen, c, u, v, a, r0, r0 + 0.35 + 0.5 * r.nextDouble(), 0.022, i % 2 == 0 ? 0xFFE2C4 : 0xD98A5A, al);
         }
@@ -300,7 +344,7 @@ public final class Impact {
     /** Espada Grande: duas folhas escuras se fecham sobre a linha do golpe, uma fresta clara entre elas, e as lascas saltam só pelas duas bordas. */
     private static void shut(Telegraph.Pen pen, Vec3 o, Vec3 u, Vec3 v, Vec3 n, float k, boolean calm) {
         RandomSource r = RandomSource.create(seed * 7919L);
-        double len = feel.heavy ? 1.45 : 1.1, gap = (feel.heavy ? 0.26 : 0.18) * (1 - k) + 0.03, fat = feel.heavy ? 0.34 : 0.24;
+        double len = shown.heavy ? 1.45 : 1.1, gap = (shown.heavy ? 0.26 : 0.18) * (1 - k) + 0.03, fat = shown.heavy ? 0.34 : 0.24;
         float al = calm ? 0.45f : 0.9f - 0.3f * k;
         for (int h = -1; h <= 1; h += 2) {
             Vec3 in = o.add(v.scale(h * gap)), out = o.add(v.scale(h * (gap + fat)));
@@ -310,7 +354,7 @@ public final class Impact {
         }
         if (calm) return;
         spindle(pen, o.add(n.scale(0.03)), u, v, len * 1.05, gap * 0.55, 0xFBF5E6, al);
-        for (int i = 0; i < (feel.heavy ? 10 : 6); i++) {
+        for (int i = 0; i < (shown.heavy ? 10 : 6); i++) {
             double side = i % 2 == 0 ? 1 : -1, a = side * Math.PI / 2 + (r.nextDouble() - 0.5) * 1.1, r0 = gap + fat * (0.7 + 0.5 * r.nextDouble());
             shard(pen, o.add(u.scale((r.nextDouble() - 0.5) * len * 1.3)), u, v, a, r0, r0 + (0.22 + 0.34 * r.nextDouble()) * (0.8 + 0.5 * k), 0.035, i % 3 == 0 ? 0xF2EAD6 : 0x9A8C6E, al);
         }
@@ -318,7 +362,7 @@ public final class Impact {
 
     /** Horizonte Partido: a linha do corte partida ao meio, cada metade num nível, e o degrau entre as duas é o que se vê. */
     private static void split(Telegraph.Pen pen, Vec3 o, Vec3 u, Vec3 v, Vec3 n, float k, boolean calm) {
-        double len = feel.heavy ? 1.9 : 1.35, step = (feel.heavy ? 0.24 : 0.15) * (0.35 + 0.65 * k), w = (feel.heavy ? 0.062 : 0.045) * (1 - 0.4 * k);
+        double len = shown.heavy ? 1.9 : 1.35, step = (shown.heavy ? 0.24 : 0.15) * (0.35 + 0.65 * k), w = (shown.heavy ? 0.062 : 0.045) * (1 - 0.4 * k);
         float al = calm ? 0.45f : 0.95f - 0.25f * k;
         for (int h = -1; h <= 1; h += 2) {
             Vec3 in = o.add(v.scale(h * step)).add(u.scale(h * 0.05)), out = in.add(u.scale(h * len)), wide = v.scale(w), dark = v.scale(w * 3.2);
@@ -332,7 +376,7 @@ public final class Impact {
 
     /** O quadro das outras famílias, menor que o das quatro armas próprias: cada uma mostra como toca o corpo, nunca a mesma estrela. */
     private static void kindred(Telegraph.Pen pen, Vec3 o, Vec3 u, Vec3 v, Vec3 n, float k, boolean calm) {
-        double big = feel.heavy ? 1.35 : 1;
+        double big = shown.heavy ? 1.35 : 1;
         float al = calm ? 0.45f : 0.9f - 0.3f * k;
         Vec3 behind = o.subtract(n.scale(0.05)), front = o.add(n.scale(0.03));
         switch (plate) {
@@ -363,7 +407,7 @@ public final class Impact {
                 if (calm) return;
                 spindle(pen, front, u, v, 0.98 * big, 0.042 * big, 0xFFF4DA, al);
                 Vec3 up = new Vec3(0, 1, 0), side = n.cross(up).lengthSqr() < 1e-4 ? v : n.cross(up).normalize();
-                for (int i = feel.heavy ? -1 : 0; i <= (feel.heavy ? 1 : 0); i++) spindle(pen, front.add(side.scale(0.24 * i)).add(up.scale(0.10)), up, side, (i == 0 ? 0.52 : 0.34) * big * (0.7 + 0.3 * k), 0.035, 0xFFC860, al);
+                for (int i = shown.heavy ? -1 : 0; i <= (shown.heavy ? 1 : 0); i++) spindle(pen, front.add(side.scale(0.24 * i)).add(up.scale(0.10)), up, side, (i == 0 ? 0.52 : 0.34) * big * (0.7 + 0.3 * k), 0.035, 0xFFC860, al);
             }
             case 8 -> { // Farol: a mesma linha vista três vezes através do vidro, e as cores se separam
                 spindle(pen, behind, u, v, 1.0 * big, 0.17 * big, 0x12242A, al * 0.8f);
@@ -379,6 +423,84 @@ public final class Impact {
                 hoop(pen, front, u, v, (0.22 + 0.24 * k) * big, 0.035, 9, 0xFF9A4A, al);
                 for (int i = 0; i < 4; i++) shard(pen, front.add(u.scale((i - 1.5) * 0.10 * big)), u, v, Math.PI / 2, -0.07 * big, 0.07 * big, 0.032 * big, 0xFFF0D2, al);
             }
+        }
+    }
+
+    /** O quadro de um poder: uma forma por matéria, sempre com o escuro por trás. Nenhuma é estrela, porque nenhuma bate como o metal. */
+    private static void matter(Telegraph.Pen pen, Vec3 o, Vec3 u, Vec3 v, Vec3 n, float k, boolean calm) {
+        RandomSource r = RandomSource.create(seed * 7919L);
+        double big = shown.heavy ? 1.5 : 1;
+        float al = calm ? 0.45f : 0.92f - 0.28f * k;
+        Vec3 behind = o.subtract(n.scale(0.05)), front = o.add(n.scale(0.03)), up = new Vec3(0, 1, 0), wide = n.cross(up).lengthSqr() < 1e-4 ? v : n.cross(up).normalize();
+        switch (plate) {
+            case 10 -> { // Aethr: um círculo exato e a linha que o corta; as duas metades já não se encontram
+                double slip = 0.26 * big * (0.4 + 0.6 * k), rad = 0.62 * big;
+                for (int h = 0; h < 2; h++) {
+                    Vec3 off = u.scale(h == 0 ? slip : -slip);
+                    band(pen, behind.add(off), u, v, rad, 0.15 * big, h * Math.PI, (h + 1) * Math.PI, 10, 0x120C22, al * 0.85f);
+                    if (!calm) band(pen, front.add(off), u, v, rad, 0.032, h * Math.PI, (h + 1) * Math.PI, 14, 0xF8F0DE, al);
+                }
+                pen.quad(behind.subtract(u.scale(1.25 * big)), behind.add(v.scale(0.06)), behind.add(u.scale(1.25 * big)), behind.subtract(v.scale(0.06)), 0x120C22, al);
+                if (!calm) pen.quad(front.subtract(u.scale(1.15 * big)), front.add(v.scale(0.016)), front.add(u.scale(1.15 * big)), front.subtract(v.scale(0.016)), 0xB79AF0, al);
+            }
+            case 11 -> { // Fogo: uma língua só, que se curva para onde o corpo ia
+                double tall = 0.95 * big * (0.75 + 0.35 * k);
+                Vec3 lean = up.add(u.scale(0.45)).normalize(), across = n.cross(lean).normalize(), root = up.scale(0.25 * big);
+                spindle(pen, behind.add(root), lean, across, tall, 0.30 * big, 0x2A120A, al * 0.85f);
+                if (calm) return;
+                spindle(pen, o.add(root), lean, across, tall * 0.84, 0.17 * big, 0xC8573A, al);
+                spindle(pen, front.add(root.scale(0.4)), lean, across, tall * 0.5, 0.07 * big, 0xFFE4C0, al);
+                for (int i = 0; i < 3; i++) shard(pen, front.add(lean.scale(tall * (0.2 + 0.25 * i))), lean, across, (r.nextDouble() - 0.5) * 1.2, 0.1, 0.4 * big, 0.03, 0xFFB070, al);
+            }
+            case 12 -> { // Água: duas cristas abertas para o mesmo lado, a de fora já se desfazendo
+                for (int i = 0; i < 2; i++) {
+                    double rad = big * (0.52 + 0.34 * i + 0.16 * k), half = 1.15 - 0.25 * i;
+                    Vec3 off = u.scale(-0.3 * big);
+                    band(pen, behind.add(off), u, v, rad, (0.24 - 0.08 * i) * big, -half, half, 12, 0x17312E, al * 0.8f);
+                    if (!calm) band(pen, front.add(off), u, v, rad + 0.05, (0.10 - 0.05 * i) * big, -half * 0.9, half * 0.9, 12, i == 0 ? 0xF1F7F2 : 0x6FA79A, al);
+                }
+                if (!calm) for (int i = 0; i < 4; i++) { double a = (r.nextDouble() - 0.5) * 1.6; shard(pen, front, u, v, a, 0.75 * big, (0.85 + 0.25 * k) * big, 0.03, 0xBFE0D6, al); }
+            }
+            case 13 -> { // Terra: blocos de quina viva empurrados para cima, cada um num ângulo
+                int many = shown.heavy ? 6 : 4;
+                for (int i = 0; i < many; i++) {
+                    double x = (i - (many - 1) / 2.0) * 0.30 * big, tall = big * (0.45 + 0.35 * r.nextDouble()) * (0.8 + 0.3 * k), w = (0.12 + 0.05 * r.nextDouble()) * big, skew = x * 0.55;
+                    Vec3 foot = wide.scale(x).add(up.scale(-0.35 * big)), top = foot.add(up.scale(tall)).add(wide.scale(skew));
+                    pen.quad(behind.add(foot).subtract(wide.scale(w * 1.4)), behind.add(foot).add(wide.scale(w * 1.4)), behind.add(top).add(wide.scale(w * 1.1)).add(up.scale(0.05)), behind.add(top).subtract(wide.scale(w * 1.1)).add(up.scale(0.09)), 0x201A14, al * 0.9f);
+                    if (!calm) pen.quad(front.add(foot).subtract(wide.scale(w)), front.add(foot).add(wide.scale(w * 0.2)), front.add(top).add(wide.scale(w * 0.1)), front.add(top).subtract(wide.scale(w * 0.8)), i % 2 == 0 ? 0xC9B48C : 0x8C7650, al);
+                }
+            }
+            case 14 -> { // Ar: três ganchos finos que se perseguem, sem centro
+                for (int i = 0; i < 3; i++) {
+                    double a = i * Math.PI * 2 / 3 + 1.1 * k, rad = big * (0.40 + 0.14 * i);
+                    band(pen, behind, u, v, rad, 0.10 * big, a, a + 1.5, 9, 0x26302E, al * 0.6f);
+                    if (!calm) band(pen, front, u, v, rad + 0.02, 0.035 * big, a + 0.1, a + 1.45, 9, 0xE6F0E8, al);
+                }
+            }
+            default -> { // Nhar: três rasgos tortos, com o fundo preto à mostra e osso numa beira só
+                for (int i = -1; i <= 1; i++) {
+                    Vec3 last = null, dark = null;
+                    double len = big * (0.95 - 0.18 * Math.abs(i));
+                    for (int j = 0; j <= 5; j++) {
+                        double x = j / 2.5 - 1, fat = (1 - x * x) * 0.085 * big * (0.8 + 0.5 * k) + 0.004;
+                        Vec3 p = u.scale(x * len).add(v.scale(i * 0.27 * big + (j == 0 || j == 5 ? 0 : (r.nextDouble() - 0.5) * 0.13 * big))), a = p.add(v.scale(fat)), b = p.subtract(v.scale(fat));
+                        if (last != null) {
+                            pen.quad(behind.add(last), behind.add(a), behind.add(b), behind.add(dark), 0x120A0E, al);
+                            if (!calm) pen.quad(front.add(last), front.add(a), front.add(a).add(v.scale(0.03 * big)), front.add(last).add(v.scale(0.03 * big)), i == 0 ? 0xD8674E : 0xEDE1C8, al);
+                        }
+                        last = a;
+                        dark = b;
+                    }
+                }
+            }
+        }
+    }
+
+    /** Pedaço de aro que afina nas duas pontas. */
+    private static void band(Telegraph.Pen pen, Vec3 o, Vec3 u, Vec3 v, double r, double w, double from, double to, int cuts, int rgb, float al) {
+        for (int i = 0; i < cuts; i++) {
+            double x = i / (double) cuts, y = (i + 1) / (double) cuts, a = from + (to - from) * x, b = from + (to - from) * y, wa = w * Math.min(1, 4 * x * (1 - x) + 0.08), wb = w * Math.min(1, 4 * y * (1 - y) + 0.08);
+            pen.quad(on(o, u, v, a, r - wa / 2), on(o, u, v, a, r + wa / 2), on(o, u, v, b, r + wb / 2), on(o, u, v, b, r - wb / 2), rgb, al);
         }
     }
 

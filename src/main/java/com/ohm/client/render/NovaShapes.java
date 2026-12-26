@@ -214,6 +214,10 @@ final class NovaShapes {
 
     // ================================================================== técnicas
     static void draw(Fx x, int power, int k) {
+        if (power <= 3 && k >= 16 && (x.phase == 16 || x.phase == 17) && !(power == 3 && k == 23)) { // enlace (combat/Bond): só o golpe que levou a matéria
+            if (x.phase == 16) for (int i = -1; i <= 1; i += 2) WeaponShapes.crescent(x.pen, x.at.add(0, 0.12 * i, 0), x.d, x.s, 1.0, 0.8, 0.08, 0, power == 1 ? IVORY : power == 3 ? BONE : 0xE8C9A0, x.out, 0, x.go(3), 12);
+            return;
+        }
         if ((power == 1 || power == 3) && k >= 19) { four(x, power, k); return; }
         switch (power) {
             case 1 -> { switch (k) { case 15 -> kept(x); case 16 -> fold(x); case 17 -> fall(x); default -> horizon(x); } }

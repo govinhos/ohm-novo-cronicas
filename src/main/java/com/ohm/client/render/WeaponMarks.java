@@ -75,7 +75,7 @@ public final class WeaponMarks {
     private WeaponMarks() {}
 
     /** Quantos números cada tipo pede, na ordem de {@link WeaponFx}. */
-    private static final int[] SIZE = {5, 11, 8, 7, 4, 7, 7, 10, 5, 2, 9, 6, 7, 8, 6, 4, 6, 6, 2, 4, 6, 3, 5, 6, 3, 8, 7, 3, 0, 11, 12, 5, 8, 8, 5, 12, 8, 7, 11, 7, 8, 9};
+    private static final int[] SIZE = {5, 11, 8, 7, 4, 7, 7, 10, 5, 2, 9, 6, 7, 8, 6, 4, 6, 6, 2, 4, 6, 3, 5, 6, 3, 8, 7, 3, 0, 11, 12, 5, 8, 8, 5, 12, 8, 7, 11, 7, 8, 9, 9};
 
     /** Mensagem "arma" do servidor. */
     public static void receive(CompoundTag t) {
@@ -86,6 +86,7 @@ public final class WeaponMarks {
         float[] v = new float[raw.length];
         for (int i = 0; i < v.length; i++) v[i] = Float.intBitsToFloat(raw[i]);
         if (kind == WeaponFx.REACT) { react(v); return; }
+        if (kind == WeaponFx.POWER) { Impact.power((int) v[0], (int) v[1], (int) v[2], new Vec3(v[3], v[4], v[5]), new Vec3(v[6], v[7], v[8])); return; }
         if (kind == WeaponFx.SHUNPO) Shunpo.start((int) v[0], (int) v[1], new Vec3(v[2], v[3], v[4]), new Vec3(v[5], v[6], v[7]), (int) v[8]);
         Arms.Profile arm = a < 0 || a >= Arms.ALL.size() ? null : Arms.ALL.get(a);
         if (kind == WeaponFx.HIT) meet(v, arm);

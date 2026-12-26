@@ -65,7 +65,8 @@ public final class WeaponFx {
             LAND = 39,   // 0.10.15: fim da queda com a arma: chão xyz, frente xyz, força (0 a 1)
             REACT = 40,  // o corpo atingido cede: quem, direção do golpe xyz, força, 0 leve, 1 couraçado, 2 chefe, maneira (Aerial.manner), quem bateu ou −1
             SHUNPO = 41, // 0.10.16: deslocamento até o alvo no ar: quem, poder, origem xyz, destino xyz, alvo
-            LAST = SHUNPO;
+            POWER = 42,  // 0.10.23: contato de um poder, só para quem o usou: quem, matéria (0 Aethr, 1 fogo, 2 água, 3 terra, 4 ar, 5 Nhar), peso (0 a 2), lugar xyz, frente xyz
+            LAST = POWER;
 
     private static final double RANGE = 48;
 
@@ -85,13 +86,20 @@ public final class WeaponFx {
 
     /** Com número próprio: o desenho novo substitui o anterior de quem o fez, ou se soma a outro já no mundo. */
     static void mark(ServerLevel lvl, Vec3 at, int kind, Arms.Profile arm, int way, int id, Object... data) {
+        PacketDistributor.sendToPlayersNear(lvl, null, at.x, at.y, at.z, RANGE, pack(kind, arm, way, id, data));
+    }
+
+    /** Aviso que só interessa a um jogador. */
+    static void tell(ServerPlayer sp, int kind, Arms.Profile arm, int way, Object... data) { PacketDistributor.sendToPlayer(sp, pack(kind, arm, way, SpellFx.next(), data)); }
+
+    private static Payloads.State pack(int kind, Arms.Profile arm, int way, int id, Object... data) {
         CompoundTag t = new CompoundTag();
         t.putInt("k", kind);
         t.putInt("i", id);
         t.putInt("a", look(arm));
         t.putInt("w", way);
         t.putIntArray("v", SpellFx.bits(data));
-        PacketDistributor.sendToPlayersNear(lvl, null, at.x, at.y, at.z, RANGE, new Payloads.State("arma", t));
+        return new Payloads.State("arma", t);
     }
 
     static void end(ServerLevel lvl, Vec3 at, int id) { mark(lvl, at, END, null, 0, id); }

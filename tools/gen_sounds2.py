@@ -1161,6 +1161,18 @@ NOVAS = {
 }
 NEW.update(NOVAS)
 
+# 0.10.23 (orientação 042): o enlace. A habilidade sai pela arma no primeiro golpe que acerta: som curto, seco no começo e com a matéria só no fim, porque o contato
+# da arma já soa no mesmo instante. Nenhum passa de um segundo.
+NOVAS = {
+    "enlace23_fogo": [(lambda k: lambda: junta((sopro(260, 1500 + 200 * k, 0.34, 0.05, 0.24) * 0.9, 0.07), (thump(96, 0.16, 0.5, 0.3) * 0.6, 0.12), (graos(0.32, 14, 900, 5200, 0.26, 1201 + k) * 0.5, 0.12)))(k) for k in range(2)],
+    "enlace23_agua": [(lambda k: lambda: junta((sopro(320, 1300, 0.36, 0.20, 0.12) * 0.8, 0.03), (sobe(300 + 40 * k, 620, 0.18, 0.02, 0.12) * 0.22, 0.16), (sopro(1400, 5200, 0.22, 0.03, 0.16) * 0.45, 0.20)))(k) for k in range(2)],
+    "enlace23_terra": [(lambda k: lambda: junta((thump(70 - 6 * k, 0.34, 0.45, 0.4) * 1.1, 0.13), (crack(0.07, 420, 2400) * 0.9, 0.13), (graos(0.5, 24, 240, 1800, 0.36, 1211 + k) * 0.7, 0.17)))(k) for k in range(2)],
+    "enlace23_ar": [(lambda k: lambda: junta((sopro(1100, 5200 + 400 * k, 0.12, 0.04, 0.06) * 0.8, 0.06), (sopro(1500, 6800 + 400 * k, 0.14, 0.04, 0.08) * 0.8, 0.21)))(k) for k in range(2)],
+    "enlace23_aethr": [(lambda k: lambda: junta((modos(0.10, ((1240, 0.12, 0.02), (1860, 0.06, 0.015)), 0.001), 0.02), (volta(sopro(700, 3600, 0.20, 0.03, 0.15)) * 0.5, 0.10), (thump(58, 0.22, 0.3, 0.15) * 0.8, 0.29), (modos(0.6, ((620 + 40 * k, 0.12, 0.22), (931 + 60 * k, 0.07, 0.18)), 0.004), 0.29)))(k) for k in range(2)],
+    "enlace23_nhar": [(lambda k: lambda: junta((graos(0.22, 18, 700, 3800, 0.18, 1221 + k) * 0.8, 0.06), (crack(0.05, 600, 3000) * 0.8, 0.14), (sobe(150 - 14 * k, 84, 0.34, 0.03, 0.24) * 0.35, 0.13), (sopro(280, 1100, 0.30, 0.06, 0.20) * 0.5, 0.14)))(k) for k in range(2)],
+}
+NEW.update(NOVAS)
+
 
 if __name__ == "__main__":
     path = G.OUT.parent / "sounds.json"

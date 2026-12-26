@@ -3780,7 +3780,7 @@
  "ohm.diag.cena.37": "Resposta do corpo",
  "ohm.tecla.amostra": "Arena: trocar entre a versão atual e a amostra",
  "ohm.amostra.entrada": "Novo combate ligado. Todas as armas de corpo a corpo têm golpes novos. Aethr, Orun e Nhar usam uma habilidade por tecla, de 1 a 4, e a suprema na tecla 1 da página seguinte. {amostra} volta à versão atual.",
- "ohm.amostra.ligada": "Novo combate. O golpe procura o inimigo mais perto da mira, sem precisar de B nem Tab; olhe para outro e ele troca. Com a Marreta, a Foice ou a Espada Grande Colossal, ou com o Horizonte Partido, segure o ataque e solte segurando Frente para lançar o inimigo; depois pule e ataque para surgir diante dele. No chão, atacar continua no chão. No ar, cada ataque gasta Impulso; segure para finalizar antes e use a esquiva para trocar de lado. Habilidades nas teclas 1 a 4 e suprema na tecla 1 da página seguinte; elas só param enquanto você luta no ar. Colchetes âmbar na placa do inimigo: ele está prestes a romper o combo.",
+ "ohm.amostra.ligada": "Novo combate. O golpe procura o inimigo mais perto da mira, sem precisar de B nem Tab; olhe para outro e ele troca. Com a Marreta, a Foice ou a Espada Grande Colossal, ou com o Horizonte Partido, segure o ataque e solte segurando Frente para lançar o inimigo; depois pule e ataque para surgir diante dele. No chão, atacar continua no chão. No ar, cada ataque gasta Impulso; segure para finalizar antes e use a esquiva para trocar de lado. Habilidades nas teclas 1 a 4 e suprema na tecla 1 da página seguinte; elas só param enquanto você luta no ar. Colchetes âmbar na placa do inimigo: ele está prestes a romper o combo. Depois de uma habilidade, a sequência da arma continua de onde estava, e o primeiro golpe que acertar leva a matéria dela.",
  "ohm.amostra.desligada": "Versão atual do combate.",
  "ohm.amostra.botao.sim": "Combate: novo estilo",
  "ohm.amostra.botao.nao": "Combate: versão atual",
@@ -4001,5 +4001,11 @@
  "ohm.som.ar8_desce_corte": "Horizonte Partido desce",
  "ohm.som.ar5_pouso_corte": "Horizonte Partido toca o chão",
  "ohm.som.ar6_impacto_corte": "A linha se parte no chão",
- "ohm.som.desfecho22_corte": "Horizonte Partido volta à bainha"
+ "ohm.som.desfecho22_corte": "Horizonte Partido volta à bainha",
+ "ohm.som.enlace23_fogo": "Chama corre pelo corte",
+ "ohm.som.enlace23_agua": "Água se fecha no alvo",
+ "ohm.som.enlace23_terra": "Chão racha sob o golpe",
+ "ohm.som.enlace23_ar": "Vento corta duas vezes",
+ "ohm.som.enlace23_aethr": "O corte acontece de novo",
+ "ohm.som.enlace23_nhar": "Algo segura o alvo"
 }
