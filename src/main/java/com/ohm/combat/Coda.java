@@ -19,7 +19,7 @@ import java.util.WeakHashMap;
  */
 final class Coda {
     public static final String CLIP = "desfecho";
-    private static final Map<String, String> ARMS = Map.of("decima_batida_colossal", "desfecho20_peso", "lua_cobre_colossal", "desfecho20_foice");
+    private static final Map<String, String> ARMS = Map.of("decima_batida_colossal", "desfecho20_peso", "lua_cobre_colossal", "desfecho20_foice", "costela_acude_colossal", "desfecho21_folha");
     private static final double CLEAR = 10;
 
     private static final class Due {

@@ -2,10 +2,8 @@ package com.ohm.combat;
 
 import com.ohm.OhmMod;
 import com.ohm.compat.EpicFightServer;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -22,31 +20,28 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * 0.10.15 (orientação 034): a luta no ar do novo combate. Aqui ficam o salto livre (até dois golpes, descer e continuar do
+ * 0.10.15 (orientação 034): a luta no ar do novo combate. Aqui ficam o salto livre (um golpe próprio, descer e continuar do
  * chão) e a resposta física de quem apanha. A sequência com alvo lançado é de {@link Juggle} (0.10.16). Quem escolhe quando golpear é
- * {@link Sample}. Os clipes de {@code tools/blender (gestos_marreta.py e gestos_foice.py)} não movem o corpo: quem move são estes arquivos.
+ * {@link Sample}. Os clipes de {@code tools/blender (gestos_marreta.py, gestos_foice.py e gestos_espada.py)} não movem o corpo: quem move são estes arquivos.
  *
- * <p>Sem voo: um salto dá no máximo {@link #STRIKES} golpes e uma esquiva. Nada atravessa parede, teto ou borda sem chão.
+ * <p>Sem voo: um salto comum dá um golpe e uma esquiva, e nunca toca os clipes da sequência (0.10.21). Nada atravessa parede, teto ou borda sem chão.
  * Quem pode ser lançado é o papel da criatura que diz ({@link com.ohm.creature.Rank}); chefe sente o golpe na postura.</p>
  */
 @EventBusSubscriber(modid = OhmMod.MOD_ID)
 public final class Aerial {
-    private static final ResourceLocation LIGHT = ResourceLocation.fromNamespaceAndPath(OhmMod.MOD_ID, "combate_aereo");
-    private static final int STRIKES = 2, EVADE = 8;
+    private static final int EVADE = 8;
     private static final double LOW = 1.2, PIT = 24;
 
     /** Empurrão marcado para depois do recuo comum do jogo, que de outro modo o apagaria. */
     private record Shove(LivingEntity e, int at, Vec3 v, boolean whole) {}
 
     private static final class Air {
-        boolean up, air, evaded, soft;
-        int strikes, hits, preyUntil, softUntil, lowUntil = -1, dive = -1, fallAt = -1, evadeAt = -100, liftAt = -1;
+        boolean up, air, evaded;
+        int strikes, hits, preyUntil, lowUntil = -1, dive = -1, fallAt = -1, evadeAt = -100;
         double y, vy, from;
-        String last = "";
         LivingEntity prey;
         final Set<Integer> crushed = new HashSet<>();
         final List<Shove> shoves = new ArrayList<>();
-        final Map<LivingEntity, Integer> lifted = new HashMap<>();
     }
 
     private static final Map<UUID, Air> all = new HashMap<>();
@@ -57,8 +52,8 @@ public final class Aerial {
     private static int now(ServerPlayer sp) { return sp.server.getTickCount(); }
     private static Vec3 heading(ServerPlayer sp) { return Vec3.directionFromRotation(0, sp.getYRot()); }
 
-    /** Esta arma tem os clipes do ar? Primeiro as duas de referência; arma nova: os clipes e o nome aqui. */
-    static boolean has(Sample.Style s) { return s != null && (s.clip().equals("decima_batida_colossal") || s.clip().equals("lua_cobre_colossal")); }
+    /** Esta arma tem os clipes do ar? A lista é a de {@link Juggle}. */
+    static boolean has(Sample.Style s) { return Juggle.carries(s); }
     private static boolean has(ServerPlayer sp) { return has(Sample.style(sp)); }
 
     // ------------------------------------------------------------------ o que Sample pergunta
@@ -70,19 +65,16 @@ public final class Aerial {
         Air a = of(sp);
         if (a.dive >= 0 || a.fallAt >= 0) return null;
         boolean falls = sinks(sp);
-        if (a.strikes >= STRIKES) return falls ? "mergulho" : null;
-        if (a.strikes == 0 && a.vy < -0.25 && falls && height(sp, 2.6) >= 2.5) return "mergulho"; // já caindo de alto: a queda vira golpe
-        String step = a.strikes == 0 ? a.vy > 0.08 || a.up ? "ar1" : "ar2" : a.last.equals("ar1") ? "ar2" : "ar1";
+        if (a.vy < -0.25 && falls && height(sp, 2.6) >= 2.5) return "mergulho"; // já caindo de alto: a queda vira golpe
+        if (a.strikes > 0) return null;
         a.strikes++;
-        a.last = step;
-        return step;
+        return "ar"; // 0.10.21: sem alvo lançado, um golpe de salto; ar1 em diante são só da sequência
     }
 
-    /** Ataque com os pés no chão: vazio se o corpo já foi até o alvo lançado, "baixo" logo depois de aterrissar, null para a sequência comum. */
+    /** Ataque com os pés no chão: nunca leva ao alvo lançado (0.10.21, quem quer subir pula e ataca). "baixo" logo depois de aterrissar, null para a sequência comum. */
     static String ground(ServerPlayer sp) {
         if (!has(sp)) return null;
         if (Juggle.in(sp)) return ""; // encostou num beiral durante a sequência: ela continua mandando
-        if (Juggle.pursue(sp)) { rest(sp, of(sp)); return ""; }
         Air a = all.get(sp.getUUID());
         if (a == null) return null;
         if (now(sp) > a.lowUntil) return null;
@@ -110,17 +102,16 @@ public final class Aerial {
         Air a = of(sp);
         int n = now(sp);
         switch (step) {
-            case "ar1", "ar2" -> { if (n <= a.preyUntil && a.prey != null) ease(a, n, 18); Manifest.sound(sp, heavy(sp) ? "ar8_arma_peso" : "ar8_arma_foice", 0.6f, 1); }
+            case "ar" -> Manifest.sound(sp, "ar8_arma_" + Juggle.voice(sp), 0.5f, 1.08f);
             case "mergulho" -> {
                 a.dive = n;
                 a.from = sp.getY();
                 a.up = true;
-                a.softUntil = 0;
                 a.crushed.clear();
                 move(sp, new Vec3(0, 0.12, 0));
-                Manifest.sound(sp, heavy(sp) ? "ar8_desce_peso" : "ar8_desce_foice", 0.9f, 1);
+                Manifest.sound(sp, "ar8_desce_" + Juggle.voice(sp), 0.9f, 1);
             }
-            case "lanca" -> Manifest.sound(sp, "ar5_lanca", 0.9f, heavy(sp) ? 0.9f : 1.15f);
+            case "lanca" -> Manifest.sound(sp, "ar5_lanca", 0.9f, Juggle.pitch(sp));
             default -> { }
         }
     }
@@ -153,7 +144,6 @@ public final class Aerial {
         a.evaded = true;
         a.evadeAt = n;
         a.up = true;
-        a.softUntil = Math.min(a.softUntil, n + 6);
         move(sp, Vec3.directionFromRotation(0, sp.getYRot() + octant * 45).scale(0.5).add(0, Math.max(0.05, Math.min(0.14, a.vy)), 0));
         Manifest.sound(sp, "ar5_giro", 0.7f, 1.3f);
     }
@@ -194,8 +184,6 @@ public final class Aerial {
         } else if (a.air) land(sp, a, n);
         else if (a.up && n > a.dive + 5) { a.up = false; a.dive = a.fallAt = -1; } // o salto não saiu do chão
         a.air = off;
-        boolean soft = off && a.dive < 0 && n < a.softUntil;
-        if (soft != a.soft) { a.soft = soft; weigh(sp, soft ? -0.55 : 0); }
     }
 
     private static void dive(ServerPlayer sp, Air a, int n) {
@@ -221,13 +209,12 @@ public final class Aerial {
         a.up = a.evaded = false;
         a.strikes = a.hits = 0;
         a.prey = null;
-        a.softUntil = 0;
         if (!dove || !sp.onGround()) return; // a água engole o golpe
         Sample.deal(sp, "pouso");
         float k = (float) Math.max(0.35, Math.min(1, fell / 6));
         Vec3 d = heading(sp), at = sp.position().add(d.scale(1.1));
         WeaponFx.send(sp.serverLevel(), at, WeaponFx.LAND, Arms.of(sp.getMainHandItem()), 0, at, d, k);
-        Manifest.sound(sp, heavy(sp) ? "ar5_pouso_peso" : "ar5_pouso_foice", 0.8f + 0.4f * k, 1.1f - 0.2f * k);
+        Manifest.sound(sp, "ar5_pouso_" + Juggle.voice(sp), 0.8f + 0.4f * k, 1.1f - 0.2f * k);
     }
 
     // ------------------------------------------------------------------ o corpo atingido
@@ -244,24 +231,24 @@ public final class Aerial {
         int kind = com.ohm.creature.Rank.of(e).mass();
         String arm = Sample.style(sp).clip();
         Control.hit(sp, e, arm, step); // antes do lançamento: quem rompeu não sobe
-        boolean held = Juggle.in(sp) && Juggle.hit(sp, e, step);
+        if (Juggle.in(sp)) Juggle.hit(sp, e, step);
         Vec3 d = heading(sp), r = Spells.right(d), blow;
         float hard = 0.6f;
         String s = step.startsWith("lanca") ? "lanca" : step.startsWith("mergulho") ? "mergulho" : step.startsWith("pouso") ? "pouso" : step;
         switch (s) {
             case "lanca" -> { blow = new Vec3(0, 1, 0).add(d.scale(0.4)); hard = 1; launch(sp, e, d); }
+            case "ar" -> { blow = d.scale(0.7).add(0, -0.5, 0); hard = 0.75f; a.hits++; a.prey = e; a.preyUntil = n + 24; }
             case "ar1", "ar2", "ar3", "ar4", "ar5" -> {
                 // cada golpe do ar empurra para um lado: de través, por baixo, de volta, por cima
                 blow = switch (s) { case "ar1" -> r.scale(-0.8).add(0, 0.5, 0); case "ar2" -> d.scale(0.4).add(0, 1, 0); case "ar3" -> r.add(0, 0.2, 0); case "ar4" -> d.scale(0.6).add(0, -0.8, 0); default -> r.scale(-1).add(0, 0.3, 0); };
                 hard = 0.8f;
-                if (!held) juggle(sp, a, e, kind, d, n);
             }
             case "final" -> { blow = new Vec3(0, -1, 0).add(d.scale(0.2)); hard = 1; }
             case "mergulho" -> {
                 blow = new Vec3(0, -1, 0).add(d.scale(0.3));
                 hard = 1;
                 a.crushed.add(e.getId());
-                if (kind == 0 && !e.onGround() && !Juggle.held(e)) { a.lifted.remove(e); weigh(e, 0); a.shoves.add(new Shove(e, n + 1, new Vec3(d.x * 0.1, -1.1, d.z * 0.1), true)); }
+                if (kind == 0 && !e.onGround() && !Juggle.held(e)) a.shoves.add(new Shove(e, n + 1, new Vec3(d.x * 0.1, -1.1, d.z * 0.1), true));
             }
             case "pouso" -> {
                 Vec3 out = new Vec3(e.getX() - sp.getX(), 0, e.getZ() - sp.getZ());
@@ -295,30 +282,6 @@ public final class Aerial {
         if (rank.rises()) Juggle.struck(sp, e, Sample.power(sp), d);
     }
 
-    /** Acerto no ar: os dois ganham um instante de altura, uma vez por golpe, e o alvo volta para a frente da arma. */
-    private static void juggle(ServerPlayer sp, Air a, LivingEntity e, int kind, Vec3 d, int n) {
-        a.hits++;
-        int mine = Sample.struckAt(sp);
-        if (a.liftAt != mine) {
-            a.liftAt = mine;
-            a.up = true;
-            a.shoves.add(new Shove(sp, n + 1, new Vec3(0, 0.17, 0), true));
-            ease(a, n, 14);
-        }
-        a.prey = e;
-        a.preyUntil = n + 24;
-        if (kind != 0 || Juggle.held(e) || e.onGround() && !a.lifted.containsKey(e)) return;
-        Vec3 want = sp.position().add(d.scale(1.8)).subtract(e.position()).scale(0.3);
-        if (want.horizontalDistance() > 0.45) want = want.scale(0.45 / want.horizontalDistance());
-        lift(a, e, n + 20, new Vec3(want.x, 0.19, want.z), n);
-    }
-
-    private static void lift(Air a, LivingEntity e, int until, Vec3 v, int n) {
-        a.lifted.put(e, until);
-        weigh(e, -0.35);
-        a.shoves.add(new Shove(e, n + 1, v, true));
-    }
-
     private static void shove(Air a, int n) {
         if (!a.shoves.isEmpty()) {
             List<Shove> due = new ArrayList<>();
@@ -328,26 +291,10 @@ public final class Aerial {
                 s.e.hurtMarked = true;
             }
         }
-        a.lifted.entrySet().removeIf(l -> {
-            LivingEntity e = l.getKey();
-            e.fallDistance = 0; // o tombo já foi cobrado pelo golpe
-            if (n < l.getValue() && e.isAlive()) return false;
-            weigh(e, 0);
-            return true;
-        });
     }
 
     // ------------------------------------------------------------------ apoio
-    private static boolean heavy(ServerPlayer sp) { Sample.Style s = Sample.style(sp); return s != null && s.clip().startsWith("decima"); }
-    private static void ease(Air a, int n, int ticks) { a.softUntil = Math.max(a.softUntil, n + ticks); }
     private static void move(ServerPlayer sp, Vec3 v) { sp.setDeltaMovement(v); sp.hurtMarked = true; sp.fallDistance = 0; }
-
-    private static void weigh(LivingEntity e, double by) {
-        var g = e.getAttribute(Attributes.GRAVITY);
-        if (g == null) return;
-        if (by == 0) g.removeModifier(LIGHT);
-        else g.addOrUpdateTransientModifier(new AttributeModifier(LIGHT, by, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
-    }
 
     private static boolean floor(ServerPlayer sp, Vec3 from, double most) { return Spells.wall(sp, from.add(0, 0.1, 0), from.add(0, -most, 0)).y > from.y - most + 0.01; }
     /** Altura dos pés até o chão, medida até {@code most}. */
@@ -358,7 +305,6 @@ public final class Aerial {
     private static void rest(ServerPlayer sp, Air a) {
         a.dive = a.fallAt = a.lowUntil = -1;
         a.up = false;
-        if (a.soft) { a.soft = false; weigh(sp, 0); }
     }
 
     /** Arena deixada, morte, J desligado: ninguém fica com a gravidade trocada. */
@@ -366,8 +312,6 @@ public final class Aerial {
         Juggle.leave(sp);
         Air a = all.remove(sp.getUUID());
         if (a == null) return;
-        weigh(sp, 0);
-        for (LivingEntity e : a.lifted.keySet()) weigh(e, 0);
     }
 
     @SubscribeEvent

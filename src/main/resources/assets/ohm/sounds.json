@@ -1569,6 +1569,12 @@
   "sounds": [
    {
     "name": "ohm:golpe_costela_acude_colossal"
+   },
+   {
+    "name": "ohm:golpe_costela_acude_colossal_2"
+   },
+   {
+    "name": "ohm:golpe_costela_acude_colossal_3"
    }
   ],
   "subtitle": "ohm.som.golpe_costela_acude_colossal"
@@ -1577,6 +1583,12 @@
   "sounds": [
    {
     "name": "ohm:impacto_costela_acude_colossal"
+   },
+   {
+    "name": "ohm:impacto_costela_acude_colossal_2"
+   },
+   {
+    "name": "ohm:impacto_costela_acude_colossal_3"
    }
   ],
   "subtitle": "ohm.som.impacto_costela_acude_colossal"
@@ -3311,5 +3323,67 @@
    }
   ],
   "subtitle": "ohm.som.desfecho20_foice"
+ },
+ "toque21_folha": {
+  "sounds": [
+   {
+    "name": "ohm:toque21_folha"
+   },
+   {
+    "name": "ohm:toque21_folha_2"
+   },
+   {
+    "name": "ohm:toque21_folha_3"
+   }
+  ],
+  "subtitle": "ohm.som.toque21_folha"
+ },
+ "toque21_folha_fim": {
+  "sounds": [
+   {
+    "name": "ohm:toque21_folha_fim"
+   }
+  ],
+  "subtitle": "ohm.som.toque21_folha_fim"
+ },
+ "ar8_arma_folha": {
+  "sounds": [
+   {
+    "name": "ohm:ar8_arma_folha"
+   }
+  ],
+  "subtitle": "ohm.som.ar8_arma_folha"
+ },
+ "ar8_desce_folha": {
+  "sounds": [
+   {
+    "name": "ohm:ar8_desce_folha"
+   }
+  ],
+  "subtitle": "ohm.som.ar8_desce_folha"
+ },
+ "ar5_pouso_folha": {
+  "sounds": [
+   {
+    "name": "ohm:ar5_pouso_folha"
+   }
+  ],
+  "subtitle": "ohm.som.ar5_pouso_folha"
+ },
+ "ar6_impacto_folha": {
+  "sounds": [
+   {
+    "name": "ohm:ar6_impacto_folha"
+   }
+  ],
+  "subtitle": "ohm.som.ar6_impacto_folha"
+ },
+ "desfecho21_folha": {
+  "sounds": [
+   {
+    "name": "ohm:desfecho21_folha"
+   }
+  ],
+  "subtitle": "ohm.som.desfecho21_folha"
  }
 }

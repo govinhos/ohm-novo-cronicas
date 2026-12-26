@@ -28,7 +28,8 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * 0.10.16 (orientação 035): a sequência no ar, uma por alvo. Um golpe que lança a abre; o ataque seguinte leva o jogador até o alvo (Shunpo); os
+ * 0.10.16 (orientação 035): a sequência no ar, uma por alvo. Um golpe que lança a abre; pular e atacar leva o jogador até o alvo (Shunpo; no chão, atacar
+ * continua no chão, 0.10.21); os
  * dois ficam suspensos enquanto os golpes acertam; o último joga o alvo no chão e desce com ele. Até dois jogadores dividem o mesmo alvo.
  *
  * <p>Quem manda é o servidor: posição do alvo, lugar de cada jogador em volta dele, Impulso, prazo e fim. O cliente só leva o próprio corpo ao
@@ -38,18 +39,20 @@ import java.util.WeakHashMap;
  */
 @EventBusSubscriber(modid = OhmMod.MOD_ID)
 public final class Juggle {
-    /** Tempo que uma arma leva no ar. {@code contact}: tick do contato de cada golpe na velocidade de sempre; {@code open}: segundo do clipe em que a janela dele abre; {@code flank}: quanto se gira em volta do alvo depois dele. */
-    private record Kit(String clip, int price, double gap, float lance, int[] contact, float[] open, int[] flank, double[] lift) {}
-    private static final Kit HAMMER = new Kit("decima_batida_colossal", 5, 1.4, 18, new int[] {7, 8}, new float[] {0.21f, 0.26f}, new int[] {55, -40}, new double[] {0.1, 0.5}),
-            SCYTHE = new Kit("lua_cobre_colossal", 2, 1.55, 15, new int[] {6, 5, 6, 6, 5}, new float[] {0.15f, 0.14f, 0.14f, 0.14f, 0.13f}, new int[] {40, -75, 95, -50, 60}, new double[] {0, 0.35, -0.35, 0.3, 0.1});
-    private static final List<Kit> KITS = List.of(HAMMER, SCYTHE);
+    /** Tempo que uma arma leva no ar. {@code contact}: tick do contato de cada golpe na velocidade de sempre; {@code open}: segundo do clipe em que a janela dele abre; {@code flank}: quanto se gira em volta do alvo depois dele;
+     * {@code voice}: fim do nome dos sons dela; {@code shake}: quanto o alvo cede a cada acerto; {@code posture}: postura que a queda tira. */
+    private record Kit(String clip, int price, double gap, float lance, int[] contact, float[] open, int[] flank, double[] lift, String voice, float pitch, double shake, int posture) {}
+    private static final Kit HAMMER = new Kit("decima_batida_colossal", 5, 1.4, 18, new int[] {7, 8}, new float[] {0.21f, 0.26f}, new int[] {55, -40}, new double[] {0.1, 0.5}, "peso", 0.85f, 0.45, 14),
+            SCYTHE = new Kit("lua_cobre_colossal", 2, 1.55, 15, new int[] {6, 5, 6, 6, 5}, new float[] {0.15f, 0.14f, 0.14f, 0.14f, 0.13f}, new int[] {40, -75, 95, -50, 60}, new double[] {0, 0.35, -0.35, 0.3, 0.1}, "foice", 1.1f, 0.28, 9),
+            SLAB = new Kit("costela_acude_colossal", 3, 1.45, 17, new int[] {7, 7, 7}, new float[] {0.18f, 0.19f, 0.20f}, new int[] {70, -35, 50}, new double[] {0.05, -0.25, 0.45}, "folha", 0.95f, 0.36, 12);
+    private static final List<Kit> KITS = List.of(HAMMER, SCYTHE, SLAB);
 
     /** Impulso de cada alvo e o vigor que o Shunpo pede de quem entra. */
     public static final int IMPULSE = 10;
     public static final float SHUNPO = 8;
     /** Prazo contado da primeira perseguição: sozinho e em dupla. Nada o reinicia. */
     private static final int SOLO = 80, DUO = 100;
-    private static final int CLIMB = 11, APEX = 30, WARP = 7, IDLE = 14, DESCENT = 22, TIRED = 120, MOST = 2;
+    private static final int CLIMB = 11, APEX = 50, WARP = 7, IDLE = 14, DESCENT = 22, TIRED = 120, MOST = 2;
     private static final double PIT = 24, NEAR = 9, FAR = 14;
 
     private static final ResourceLocation LIGHT = ResourceLocation.fromNamespaceAndPath(OhmMod.MOD_ID, "combate_suspenso");
@@ -103,11 +106,19 @@ public final class Juggle {
     private Juggle() {}
 
     private static int now(ServerPlayer sp) { return sp.server.getTickCount(); }
-    private static Kit kit(ServerPlayer sp) {
-        Sample.Style s = Sample.style(sp);
+    private static Kit kit(Sample.Style s) {
         if (s != null) for (Kit k : KITS) if (k.clip.equals(s.clip())) return k;
         return null;
     }
+    private static Kit kit(ServerPlayer sp) { return kit(Sample.style(sp)); }
+
+    /** Este estilo tem os clipes do ar? */
+    static boolean carries(Sample.Style s) { return kit(s) != null; }
+    /** Impulso de um golpe desta arma, para a barra de quem joga. */
+    public static int price(Sample.Style s) { Kit k = kit(s); return k == null ? HAMMER.price : k.price; }
+    /** Fim do nome dos sons da arma na mão, e a altura dos que ela divide com as outras. */
+    static String voice(ServerPlayer sp) { Kit k = kit(sp); return k == null ? HAMMER.voice : k.voice; }
+    static float pitch(ServerPlayer sp) { Kit k = kit(sp); return k == null ? 1 : k.pitch; }
     private static Session of(ServerPlayer sp) {
         for (Session s : all) for (Part p : s.parts) if (p.sp == sp) return s;
         return null;
@@ -228,7 +239,7 @@ public final class Juggle {
     }
 
     // ------------------------------------------------------------------ entrar: Shunpo
-    /** O ataque pedido leva este jogador até um alvo suspenso? O dele, ou o de um aliado para o qual ele está mirando. */
+    /** O ataque pedido no ar leva este jogador até um alvo suspenso? O dele, ou o de um aliado para o qual ele está mirando. */
     static boolean pursue(ServerPlayer sp) {
         Kit k = kit(sp);
         if (k == null || all.isEmpty() || of(sp) != null || sp.isInWater()) return false;
@@ -266,7 +277,7 @@ public final class Juggle {
         Manifest.State m = Manifest.of(sp);
         int way = m == null ? 0 : m.power.ordinal();
         WeaponFx.send(s.level, from, WeaponFx.SHUNPO, Arms.of(sp.getMainHandItem()), 0, sp.getId(), way, from, p.slot, s.e.getId());
-        Manifest.sound(sp, from, "ar6_parte", 0.9f, k == HAMMER ? 0.85f : 1.1f);
+        Manifest.sound(sp, from, "ar6_parte", 0.9f, k.pitch);
         String own = m == null ? null : switch (m.power) { case AETHR -> "ar6_fenda"; case ORUN -> "ar6_vento"; case NHAR -> "ar6_sombra"; default -> null; };
         if (own != null) Manifest.sound(sp, from, own, 0.8f, 1);
         return true;
@@ -329,7 +340,7 @@ public final class Juggle {
             s.at = n;
             s.diver = sp;
             s.hold = s.e.position();
-            Manifest.sound(sp, k == HAMMER ? "ar8_desce_peso" : "ar8_desce_foice", 0.9f, 1);
+            Manifest.sound(sp, "ar8_desce_" + k.voice, 0.9f, 1);
             return;
         }
         if (k == null || !step.startsWith("ar") || step.length() != 3) return;
@@ -340,7 +351,7 @@ public final class Juggle {
         p.contactAt = -1;
         p.tried = false;
         p.lift = k.lift[i];
-        Manifest.sound(sp, k == HAMMER ? "ar8_arma_peso" : "ar8_arma_foice", 0.6f, 1 + 0.03f * i);
+        Manifest.sound(sp, "ar8_arma_" + k.voice, 0.6f, 1 + 0.03f * i);
     }
 
     /** Dano confirmado de um participante no alvo da sequência. Verdadeiro se a sequência cuida do corpo dele. */
@@ -356,7 +367,7 @@ public final class Juggle {
         p.contactAt = p.lastAt = n;
         s.hits++;
         double r = Math.toRadians(p.angle);
-        s.shake = new Vec3(-Math.cos(r), 0.55, -Math.sin(r)).scale(k == HAMMER ? 0.45 : 0.28); // cede ao golpe e volta
+        s.shake = new Vec3(-Math.cos(r), 0.55, -Math.sin(r)).scale(k.shake); // cede ao golpe e volta
         double goal = p.angle + k.flank[Math.min(i, k.flank.length - 1)];
         Part o = s.parts.size() < 2 ? null : s.parts.get(s.parts.get(0) == p ? 1 : 0);
         if (o == null || Math.abs(turn(goal - o.goal)) > 70) p.goal = goal; // dois no ar nunca dividem o mesmo lado
@@ -384,7 +395,7 @@ public final class Juggle {
     /** C no ar: vale entre duas armas que têm os golpes do ar. O Impulso e o prazo ficam como estão. */
     static boolean swaps(ServerPlayer sp, Arms.Profile to) {
         Session s = of(sp);
-        return s != null && s.phase == Phase.AIR && s.diver == null && to != null && (to == Arms.BATIDA_COLOSSAL || to == Arms.MALHO || to == Arms.LUA_COLOSSAL || to == Arms.FOICE_ALTA);
+        return s != null && s.phase == Phase.AIR && s.diver == null && to != null && (to == Arms.BATIDA_COLOSSAL || to == Arms.MALHO || to == Arms.LUA_COLOSSAL || to == Arms.FOICE_ALTA || to == Arms.COSTELA_COLOSSAL);
     }
     static void swapped(ServerPlayer sp) { Part p = part(of(sp), sp); p.step = 0; p.contactAt = -1; p.tried = false; p.strikeAt = -100; p.lastAt = now(sp); }
 
@@ -509,14 +520,14 @@ public final class Juggle {
             if (!e.isAlive()) { end(s, n, 0); return false; }
         }
         // Um impacto só: chão, dano, som e cena saem daqui.
-        Kit k = kit(d.sp);
+        Kit k = kit(d.sp) == null ? HAMMER : kit(d.sp);
         float strength = (float) Math.max(0.55, Math.min(1, s.high / 7));
         Vec3 at = e.position(), dir = Vec3.directionFromRotation(0, d.sp.getYRot());
         out(s, d, 0.9f); // ainda por cima do alvo: termina de descer com o peso
-        if (e instanceof Poised q) q.addPosture(k == HAMMER ? 14 : 9);
+        if (e instanceof Poised q) q.addPosture(k.posture);
         Sample.deal(d.sp, "pouso");
         WeaponFx.send(s.level, at, WeaponFx.LAND, Arms.of(d.sp.getMainHandItem()), 0, at, dir, 1 + strength);
-        Manifest.sound(d.sp, at, k == HAMMER ? "ar6_impacto_peso" : "ar6_impacto_foice", 1.2f, 1);
+        Manifest.sound(d.sp, at, "ar6_impacto_" + k.voice, 1.2f, 1);
         Aerial.landed(d.sp);
         end(s, n, TIRED);
         return false;
@@ -540,7 +551,7 @@ public final class Juggle {
         p.sp.fallDistance = 0;
         int t = n - p.since;
         float pull = t < 2 ? 0 : t < WARP ? 1f / (WARP - t) : 0.55f;
-        if (t == WARP - 2) Manifest.sound(p.sp, p.slot.add(0, 1, 0), "ar6_chega", 0.9f, k == HAMMER ? 0.85f : 1.1f); // o arquivo freia duas batidas depois do começo
+        if (t == WARP - 2) Manifest.sound(p.sp, p.slot.add(0, 1, 0), "ar6_chega", 0.9f, k.pitch); // o arquivo freia duas batidas depois do começo
         if (s.phase == Phase.FINISH && p.sp == s.diver) {
             double r = Math.toRadians(p.angle), gap = s.e.getBbWidth() / 2 + 0.35;
             int u = n - s.at;

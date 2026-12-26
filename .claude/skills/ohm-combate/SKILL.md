@@ -133,7 +133,7 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 - `creature/Rank` é a única resposta para "sobe?" e "que barra tem?". Criatura nova implementa `Rank.Bearer`. Todos sobem, menos BOSS. Substitui a regra que usava a resistência ao empurrão e a postura quebrada.
 - `aloft(true)` para a navegação, desfaz o golpe em preparo e segura o relógio. Sem isso a inteligência apaga o movimento vertical.
 - `combat/Juggle` tem uma sequência por alvo: Impulso (10), prazo (80 ticks, 100 em dupla) e fim são do alvo, não do jogador. Entrar, trocar de arma ou esquivar nunca os renova. Uma só finalização; vale o pedido de quem lançou.
-- Quem cai não sobe de novo por 120 ticks. Salto livre, sem alvo lançado: dois golpes, uma esquiva e a queda (`Aerial`).
+- Quem cai não sobe de novo por 120 ticks. Salto livre, sem alvo lançado: um golpe próprio (`ar`), uma esquiva e, de alto, a queda (`Aerial`).
 - Custo: lançamento e Shunpo em vigor; golpes do ar em Impulso (`Juggle.price` devolve 0 ao `Vigor`); vigor não volta durante a sequência.
 - Empurrão próprio sai um tick depois do dano (`Aerial.Shove`): o recuo do jogo vem depois do evento e o apagaria.
 - Segundo jogador na Arena: `Yard.Session.host`. A luta é do anfitrião; bolsa, vida e volta são de cada um. Pergunte `Yard.lab(sp)` para a bancada e `Arena.creator(sp)` para o que muda a sala.
@@ -158,3 +158,7 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 ## Lição 0.10.20: hora do contato
 - Sintoma possível: acerto fora do lugar com pressa ou lentidão. Causa: ticks fixos para um clipe de velocidade variável. Regra: pergunte `EpicFightServer.within`, que dá −1 durante a ligação.
 - Confirmação do servidor tenta uma vez por golpe. Dano recusado ainda é contato para a sequência.
+
+## Regra 0.10.21: quem sobe é o jogador (decisão do criador)
+- Sintoma: atacar outro inimigo no chão levava o corpo até o lançado, e o salto comum tocava o combo aéreo. Causa: o ataque sozinho decidia as duas coisas. Regra: o Shunpo só sai de pular e atacar; no chão o ataque é do chão; `ar1` em diante só com alvo suspenso.
+- Pedido que depende do salto espera os pés saírem do chão quando as duas teclas chegam juntas.

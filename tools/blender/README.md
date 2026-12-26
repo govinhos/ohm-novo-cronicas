@@ -1,4 +1,4 @@
-# OHM · Blender · Marreta e Foice Colossais
+# OHM · Blender · Marreta, Foice e Espada Grande Colossais
 
 Um comando refaz tudo, em segundo plano e sem passo manual:
 
@@ -13,6 +13,7 @@ bash tools/blender/passada.sh
 |---|---|
 | `gestos_marreta.py` | 21 gestos da Marreta, inclusive o lançamento original |
 | `gestos_foice.py` | 23 gestos da Foice |
+| `gestos_espada.py` | 22 gestos da Espada Grande |
 | `coreografia.py` | o motor: `cadeia` (quem chega antes e quem se atrasa), `bate` (contato), `rebote` (compressão e volta), `relogio` (tempo e torção) |
 | `rig.py` | esqueleto do Epic Fight e manequim para conferir a cena |
 

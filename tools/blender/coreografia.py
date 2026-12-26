@@ -2,7 +2,7 @@
 
 Rodar: bash tools/blender/passada.sh
 
-Cada gesto é uma lista de poses (gestos_marreta.py, gestos_foice.py) em medidas de gente: quadril, peito, mãos, haste, pés. Aqui o Blender anima
+Cada gesto é uma lista de poses (gestos_marreta.py, gestos_foice.py, gestos_espada.py) em medidas de gente: quadril, peito, mãos, haste, pés. Aqui o Blender anima
 cada controle numa curva própria:
   cadeia  o quadril parte antes, o peito depois, e a haste chega atrás das mãos (segundos de avanço ou de atraso por controle);
   bate    a chave marcada recebe o golpe: a haste e a queda chegam nela na velocidade em que vinham e param ali;
@@ -169,7 +169,7 @@ def main():
     parser.add_argument("clipes", nargs="*")
     parser.add_argument("--blend", type=Path)
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])
-    import gestos_marreta, gestos_foice  # noqa: E401,F401  declaram os gestos em G.GOLPES
+    import gestos_marreta, gestos_foice, gestos_espada  # noqa: E401,F401  declaram os gestos em G.GOLPES
     falta = set(args.clipes) - set(G.GOLPES)
     if falta: raise SystemExit("clipe desconhecido: " + ", ".join(sorted(falta)))
     trilhas, prontos = json.loads(G.TRILHAS.read_text(encoding="utf-8")), []

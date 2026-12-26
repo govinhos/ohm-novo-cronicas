@@ -46,7 +46,9 @@ public final class Impact {
     private static ClientLevel level;
     private static String clip = "";
     private static int beat = Integer.MIN_VALUE, blow = Integer.MIN_VALUE;
-    private static boolean own, holding, hammer;
+    private static boolean own, holding;
+    /** Quadro de impacto da arma: 0 Foice, 1 Marreta, 2 Espada Grande. */
+    private static int plate;
     private static long at, shownAt, lensAt;
     private static float held = -1, lag;
     private static Vec3 spot = Vec3.ZERO, run = Vec3.ZERO, from = Vec3.ZERO, now = Vec3.ZERO;
@@ -67,13 +69,21 @@ public final class Impact {
             case "3", "ar4", "ar5", "lanca", "mergulho" -> new Feel(34, 0.024f, Way.SLANT, 115, 28, false);
             default -> new Feel(29, 0.017f, Way.SIDE, 100, 23, false);
         };
+        if (clip.startsWith("costela_acude_colossal")) return switch (step) { // 0.10.21: entre as duas; a chapa empurra, por isso a lente demora mais a voltar
+            case "arremate", "carregado", "pouso" -> new Feel(70, 0.058f, Way.SINK, 210, 40, true);
+            case "3" -> new Feel(66, 0.062f, Way.BACK, 200, 36, true); // a ombrada
+            case "4", "final", "mergulho", "ar3" -> new Feel(56, 0.044f, Way.SLANT, 180, 34, true);
+            case "lanca", "ar2" -> new Feel(50, 0.038f, Way.BACK, 165, 30, false);
+            default -> new Feel(44, 0.030f, Way.SLANT, 145, 28, false);
+        };
         return PASS;
     }
 
-    /** Quantos ticks o rastro deste golpe dura: Foice 1,5 a 2,6, Marreta 2,2 a 3,4. Zero: a arma guarda o tempo antigo. */
+    /** Quantos ticks o rastro deste golpe dura: Foice 1,6 a 2,6, Espada Grande 2,2 a 2,8, Marreta 2,5 a 3,4. Zero: a arma guarda o tempo antigo. */
     public static float tail(String clip, String step) {
         Feel f = feel(clip, step);
         if (f == PASS) return 0;
+        if (clip.startsWith("costela")) return f.heavy ? 2.8f : 2.2f;
         return clip.startsWith("decima") ? f.heavy ? f.stop >= 90 ? 3.4f : 3.0f : 2.5f : f.heavy ? 2.6f : f.push > 0.02f ? 1.9f : 1.6f;
     }
 
@@ -93,7 +103,7 @@ public final class Impact {
         blow = (int) f.v[9];
         if (late > 0.10f) return to != PASS; // a confirmação chegou com o corpo já em outra pose: parar agora seria um tropeço
         begin(mc, g.clip(), weigh(to, f), late > 0.03f ? 0.5f : 1, true);
-        hammer = g.clip().startsWith("decima");
+        plate = g.clip().startsWith("decima") ? 1 : g.clip().startsWith("costela") ? 2 : 0;
         spot = f.at(0);
         Vec3 d = f.at(3);
         run = WeaponMarks.run(mc.player.getId());
@@ -213,7 +223,7 @@ public final class Impact {
         MultiBufferSource.BufferSource buf = Minecraft.getInstance().renderBuffers().bufferSource();
         Telegraph.Pen pen = new Telegraph.Pen(buf.getBuffer(RenderType.debugQuads()), pose.last().pose(), cam);
         boolean calm = Cinema.comfort() < 0.4f;
-        if (hammer) crush(pen, o, u, v, n, k, calm); else incise(pen, o, u, v, n, k, calm);
+        switch (plate) { case 1 -> crush(pen, o, u, v, n, k, calm); case 2 -> shut(pen, o, u, v, n, k, calm); default -> incise(pen, o, u, v, n, k, calm); }
         buf.endBatch(RenderType.debugQuads());
         pose.popPose();
     }
@@ -258,6 +268,25 @@ public final class Impact {
         for (int i = 0; i < (feel.heavy ? 7 : 4); i++) {
             double a = (r.nextDouble() - 0.5) * 0.9, r0 = 0.4 + 0.5 * r.nextDouble();
             shard(pen, c, u, v, a, r0, r0 + 0.35 + 0.5 * r.nextDouble(), 0.022, i % 2 == 0 ? 0xFFE2C4 : 0xD98A5A, al);
+        }
+    }
+
+    /** Espada Grande: duas folhas escuras se fecham sobre a linha do golpe, uma fresta clara entre elas, e as lascas saltam só pelas duas bordas. */
+    private static void shut(Telegraph.Pen pen, Vec3 o, Vec3 u, Vec3 v, Vec3 n, float k, boolean calm) {
+        RandomSource r = RandomSource.create(seed * 7919L);
+        double len = feel.heavy ? 1.45 : 1.1, gap = (feel.heavy ? 0.26 : 0.18) * (1 - k) + 0.03, fat = feel.heavy ? 0.34 : 0.24;
+        float al = calm ? 0.45f : 0.9f - 0.3f * k;
+        for (int h = -1; h <= 1; h += 2) {
+            Vec3 in = o.add(v.scale(h * gap)), out = o.add(v.scale(h * (gap + fat)));
+            double lean = h * 0.18 * len; // as pontas não se alinham: a chapa entra torta
+            pen.quad(in.add(u.scale(-len + lean)), in.add(u.scale(len + lean)), out.add(u.scale(len * 0.72 + lean)), out.add(u.scale(-len * 0.78 + lean)), 0x2A241B, al * 0.8f);
+            if (!calm) pen.quad(in.add(u.scale(-len * 0.8 + lean)), in.add(u.scale(len * 0.86 + lean)), in.add(v.scale(h * 0.035)).add(u.scale(len * 0.7 + lean)), in.add(v.scale(h * 0.035)).add(u.scale(-len * 0.66 + lean)), 0xD9CDB0, al);
+        }
+        if (calm) return;
+        spindle(pen, o.add(n.scale(0.03)), u, v, len * 1.05, gap * 0.55, 0xFBF5E6, al);
+        for (int i = 0; i < (feel.heavy ? 10 : 6); i++) {
+            double side = i % 2 == 0 ? 1 : -1, a = side * Math.PI / 2 + (r.nextDouble() - 0.5) * 1.1, r0 = gap + fat * (0.7 + 0.5 * r.nextDouble());
+            shard(pen, o.add(u.scale((r.nextDouble() - 0.5) * len * 1.3)), u, v, a, r0, r0 + (0.22 + 0.34 * r.nextDouble()) * (0.8 + 0.5 * k), 0.035, i % 3 == 0 ? 0xF2EAD6 : 0x9A8C6E, al);
         }
     }
 

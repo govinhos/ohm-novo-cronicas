@@ -1124,6 +1124,25 @@ NOVAS = {
 NEW.update(NOVAS)
 
 
+# 0.10.21 (orientação 040): a Espada Grande é madeira grossa, osso e ferro: chapa que empurra ar, bate cheia e range. Entre o metal surdo da Marreta e o
+# agudo da Foice. O desfecho segue o gesto: a folha assenta, sai do chão a 0,8 s e cai no ombro a 1,32 s
+def folha_ar(k): return lambda: junta((ar_arma(0.36, 90 + 14 * k, 1250 + 120 * k, 0.24, 0.6, (), ((132 + 9 * k, 0.12, 0.10), (208 + 12 * k, 0.05, 0.07))), 0), (sopro(240, 900, 0.30, 0.06, 0.22) * 0.5, 0.05))
+def folha_corpo(k):
+    f = 168 + 11 * k
+    return lambda: G.reverb(junta((thump(52 + 3 * k, 0.34, 0.42, 0.25) * 1.2, 0), (modos(0.50, ((f, 0.32, 0.13), (f * 1.58, 0.20, 0.09), (f * 2.74, 0.10, 0.05), (f * 5.1, 0.03, 0.05)), 0.004), 0.010), (graos(0.28, 18, 260, 2600, 0.20, 1010 + k) * 0.5, 0.04)), 0.14, 0.08)
+def folha_toque(k): return lambda: junta((crack(0.040, 520 + 90 * k, 5600) * 1.0, 0), (osso(290 + 34 * k, 0.10) * 0.8, 0.003), (thump(104 + 9 * k, 0.12, 0.5, 0.35) * 0.9, 0.002))
+NOVAS = {
+    "golpe_costela_acude_colossal": [folha_ar(k) for k in range(3)], "impacto_costela_acude_colossal": [folha_corpo(k) for k in range(3)], "toque21_folha": [folha_toque(k) for k in range(3)],
+    "toque21_folha_fim": lambda: G.reverb(junta((crack(0.06, 380, 5200) * 1.2, 0), (thump(43, 0.50, 0.42, 0.3) * 1.6, 0.002), (osso(214, 0.18) * 0.9, 0.006), (modos(0.6, ((151, 0.26, 0.18), (243, 0.15, 0.12), (402, 0.07, 0.08)), 0.005), 0.02), (graos(0.36, 26, 220, 2400, 0.28, 1020) * 0.6, 0.06)), 0.18, 0.10),
+    "ar8_arma_folha": lambda: junta((sopro(130, 760, 0.22, 0.14, 0.06) * 0.9, 0), (modos(0.18, ((196, 0.10, 0.06), (311, 0.05, 0.04))), 0.04)),
+    "ar8_desce_folha": lambda: junta((sopro(120, 1300, 0.60, 0.45, 0.11) * 1.0, 0), (sobe(236, 88, 0.56, 0.20, 0.12) * 0.32, 0.02), (graos(0.36, 14, 300, 1500, 0.30, 1021) * 0.25, 0.08)),
+    "ar5_pouso_folha": lambda: G.reverb(junta((crack(0.08, 420, 5600) * 1.1, 0), (thump(42, 0.7, 0.42, 0.35) * 1.6, 0), (osso(196, 0.18) * 0.9, 0.008), (graos(0.7, 52, 200, 2500, 0.55, 1022) * 0.8, 0.05)), 0.28, 0.13),
+    "ar6_impacto_folha": lambda: G.reverb(junta((crack(0.10, 320, 6000) * 1.2, 0), (thump(33, 1.1, 0.4, 0.35) * 1.8, 0), (osso(172, 0.24) * 1.0, 0.010), (modos(0.9, ((126, 0.24, 0.30), (201, 0.14, 0.22), (338, 0.07, 0.14)), 0.006), 0.02), (graos(1.0, 74, 160, 2500, 0.75, 1023) * 0.9, 0.05), (sopro(500, 2600, 0.7, 0.10, 0.55) * 0.35, 0.16)), 0.33, 0.15),
+    "desfecho21_folha": lambda: junta((modos(0.4, ((168, 0.08, 0.14), (266, 0.05, 0.10)), 0.02), 0.42), (graos(0.24, 18, 240, 1900, 0.18, 1024) * 0.5, 0.80), (sopro(140, 800, 0.40, 0.26, 0.10) * 0.55, 0.90), (thump(88, 0.18, 0.45, 0.3) * 0.9, 1.32), (osso(236, 0.12) * 0.5, 1.322)),
+}
+NEW.update(NOVAS)
+
+
 if __name__ == "__main__":
     path = G.OUT.parent / "sounds.json"
     js = json.loads(path.read_text(encoding="utf-8"))

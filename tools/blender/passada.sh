@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Golpes _novo_ da Marreta e da Foice Colossais, do zero e sem janela. O Blender grava numa pasta de trabalho; só um resultado completo entra no
+# Golpes _novo_ da Marreta, da Foice e da Espada Grande Colossais, do zero e sem janela. O Blender grava numa pasta de trabalho; só um resultado completo entra no
 # jogo. Se ele falhar no meio, os recursos atuais ficam como estavam. Nenhum outro gerador escreve esses clipes.
 # O Blender vem como módulo de Python (bpy 4.5 LTS), fora do repositório. BLENDER=<caminho> usa um Blender instalado.
 # uso: bash tools/blender/passada.sh [clipe...]            só os pedidos (decima_batida_colossal_novo_1)

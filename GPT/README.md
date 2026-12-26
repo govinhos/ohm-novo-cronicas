@@ -1,6 +1,6 @@
 # OHM — Direção narrativa e artística
 
-**Prioridade atual · [039 — OHM 0.10.20 · Peso, resposta e desfecho](09-DECISOES-APROVADAS/039/README.md)** (escrita por Claude a pedido do criador) · [Estado da versão](08-REVISOES/ESTADO-0.10.20.md) · Anterior: [038](09-DECISOES-APROVADAS/038/README.md)
+**Prioridade atual · [040 — OHM 0.10.21 · Entrada do combo aéreo e Espada Grande](09-DECISOES-APROVADAS/040/README.md)** (escrita por Claude a partir do retorno do criador) · [Estado da versão](08-REVISOES/ESTADO-0.10.21.md) · Anteriores: [039](09-DECISOES-APROVADAS/039/README.md), [038](09-DECISOES-APROVADAS/038/README.md)
 
 **[037 — OHM 0.10.18 · Marreta Colossal e Foice Colossal](09-DECISOES-APROVADAS/037/README.md)** · [Movimento e impacto](09-DECISOES-APROVADAS/037/Movimento-e-impacto.md) · [Prompt](09-DECISOES-APROVADAS/037/Prompt-0.10.18.txt) · [Estado da versão](08-REVISOES/ESTADO-0.10.18.md)
 

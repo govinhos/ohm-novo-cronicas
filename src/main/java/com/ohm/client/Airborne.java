@@ -2,7 +2,6 @@ package com.ohm.client;
 
 import com.ohm.OhmMod;
 import com.ohm.client.cinema.Cinema;
-import com.ohm.combat.Arms;
 import com.ohm.combat.Sample;
 import com.ohm.compat.EpicFightBridge;
 import com.ohm.compat.EpicFightPose;
@@ -26,7 +25,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 @EventBusSubscriber(modid = OhmMod.MOD_ID, value = Dist.CLIENT)
 public final class Airborne {
     private static Payloads.Air now;
-    private static int silent, hunt, toldAt = -100;
+    private static int silent, toldAt = -100, taught;
     private static boolean bar;
 
     private Airborne() {}
@@ -34,7 +33,14 @@ public final class Airborne {
     public static boolean active() { return now != null; }
     /** Nenhuma habilidade sai agora (0.10.17): o servidor diz quando a sequência começa e quando os pés tocam o chão. */
     public static boolean barred() { return bar || now != null; }
-    static void bar(boolean on) { bar = on; }
+    static void bar(boolean on) {
+        Minecraft mc = Minecraft.getInstance();
+        if (on && !bar && now == null && mc.player != null && mc.player.onGround() && taught < 4) { // o alvo subiu e quem lançou ficou: diz como ir atrás, só nas primeiras vezes
+            taught++;
+            mc.gui.setOverlayMessage(net.minecraft.network.chat.Component.translatable("ohm.dica.ar.pule"), false);
+        }
+        bar = on;
+    }
     /** Uma tecla de habilidade foi apertada no ar: não vai pedido nenhum, só a explicação. */
     static void refused() {
         Minecraft mc = Minecraft.getInstance();
@@ -48,11 +54,13 @@ public final class Airborne {
     public static int left() { return now == null ? 0 : now.left(); }
     /** Impulso que um golpe da arma de agora consome: a mesma conta do servidor. */
     public static int price() {
-        Sample.Style s = Minecraft.getInstance().player == null ? null : Sample.style(Minecraft.getInstance().player);
-        return s != null && s.arm().art() == Arms.Art.ANEL_MUDO ? 2 : 5;
+        return com.ohm.combat.Juggle.price(Minecraft.getInstance().player == null ? null : Sample.style(Minecraft.getInstance().player));
     }
-    /** O golpe que lança acabou de sair: o próximo ataque pede só o vigor do Shunpo. */
-    public static boolean hunting() { return hunt > 0; }
+    /** Há um alvo no alto e quem o lançou já pulou, ou está pulando: o ataque pede só o vigor do Shunpo. No chão, o golpe é comum e custa o de sempre. */
+    public static boolean hunting() {
+        Minecraft mc = Minecraft.getInstance();
+        return bar && now == null && mc.player != null && (!mc.player.onGround() || mc.options.keyJump.isDown());
+    }
 
     public static LivingEntity target() {
         Minecraft mc = Minecraft.getInstance();
@@ -77,11 +85,6 @@ public final class Airborne {
     public static void tick(PlayerTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         if (!(event.getEntity() instanceof LocalPlayer p) || p != mc.player) return;
-        if (hunt > 0) hunt--;
-        if (SampleInput.on()) {
-            EpicFightPose.Playing g = EpicFightPose.playing(p);
-            if (g != null && g.clip().endsWith("_lanca")) hunt = 34;
-        }
         if (now == null) { if (SampleInput.on() && !p.onGround()) free(p); return; }
         if (++silent > 12 || !p.isAlive()) { now = null; return; }
         Vec3 go = new Vec3(now.slot().x(), now.slot().y(), now.slot().z()).subtract(p.position()).scale(now.pull());
@@ -132,5 +135,5 @@ public final class Airborne {
     }
 
     @SubscribeEvent
-    public static void left(ClientPlayerNetworkEvent.LoggingOut event) { now = null; hunt = 0; bar = false; toldAt = -100; com.ohm.combat.Vigor.told = -1; }
+    public static void left(ClientPlayerNetworkEvent.LoggingOut event) { now = null; taught = 0; bar = false; toldAt = -100; com.ohm.combat.Vigor.told = -1; }
 }

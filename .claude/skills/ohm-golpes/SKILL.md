@@ -92,3 +92,9 @@ Molde único de Aethr, Orun e Nhar no novo combate: 1 a 4 e a suprema em Página
 - Desfecho de arma nova: gesto `novo_desfecho` com `livre` de 0,05 s (não prende), uma linha em `combat/Coda.ARMS` e o som. Só depois do último inimigo, e qualquer pedido do jogador o cancela.
 - Imagem residual é da `Shunpo.TRACES`: duas ou três, escuras, só em movimento rápido demais para o olho. Nunca em golpe comum.
 - Todo contato passa por `Ink.body`, inclusive fora do estilo novo. Carne não brilha.
+
+## Regra 0.10.21: arma nova na luta aérea
+- Clipes: `lanca`, `shunpo`, `ar1…`, `final`, `mergulho`, `pouso`, `baixo`, `ar`, `giro` e `desfecho`. `ar` é o do salto comum e não pode parecer o começo da sequência.
+- Código: uma linha em `Juggle.KITS` (clipe, Impulso, contatos, `voice`), o dano em `Sample.aloft`, a troca em `Juggle.swaps`, o gesto em `Coda.ARMS`, `Impact.feel` e um rastro em `Ink`. O resto pergunta ao Kit.
+- Sons seguem o nome: `ar8_arma_`, `ar8_desce_`, `ar5_pouso_` e `ar6_impacto_` mais a `voice`.
+- Marreta arranca e despenca, Foice gira e engancha, Espada Grande empurra de chapa. A próxima arma precisa de um verbo que nenhuma delas use.

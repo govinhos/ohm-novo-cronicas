@@ -156,61 +156,7 @@ c.key(0.70, py=1.12, z=0.46, el=-28, lel=-28, bel=-20, lbel=-20)
 c.step("rf", 0.16, 0.43, 0.22, 1.46, 8, 0.42).step("lf", 0.18, 0.46, -0.22, 0.86, -24, 0.38).rest(1.16)
 par("arremate", c, [(0.34, 0.50, "R")], 0.76, ligar=0.05, estocada=True)
 
-# ================================================================ Costela do Açude Colossal (rara): a folha larga nunca para, só muda de lado
-A = "costela_acude_colossal"
-refaz(A, "1", "2", "3", "corrida", "ar", tronco=1.15)
-
-# 4: a folha continua a volta e o corpo a segue duas vezes, cada vez mais baixo
-c = novo(COS, lean=22, z=0.54, az=8, el=-30, r=0.52, baz=-10, bel=-20)
-c.key(0.18, yaw=28, cyaw=32, lean=16, z=0.54, az=70, el=-28, r=0.47, baz=132, bel=-10, off=-0.10)
-c.key(0.30, py=0.18, yaw=16, cyaw=20, spin=-90, look=0.3, lean=8, z=0.62, az=56, el=-14, r=0.56, baz=106, bel=0, off=-0.20)
-c.key(0.44, py=0.48, yaw=4, cyaw=6, spin=-280, look=0.3, z=0.60, az=36, el=-14, r=0.58, baz=62, bel=0)
-c.key(0.58, py=0.84, spin=-470, look=0.3, lean=16, z=0.54, az=34, el=-20, baz=56, bel=-4)
-c.key(0.72, py=1.14, yaw=-12, cyaw=-16, spin=-720, look=1, lean=20, z=0.50, az=-12, el=-26, r=0.57, baz=-44, bel=-6)
-c.key(0.88, py=1.18, yaw=-24, cyaw=-30, az=-34, el=-24, r=0.50, baz=-100, bel=0)
-c.step("lf", 0.18, 0.36, -0.24, 0.60, 0, 0.10).step("rf", 0.34, 0.52, 0.24, 1.02, 10, 0.10).step("lf", 0.50, 0.70, -0.24, 1.50, -6, 0.10).rest(1.46)
-golpe(A, "novo_4", c, [(0.26, 0.46, "R"), (0.52, 0.76, "R")], 0.96, ligar=0.08)
-
-# esquiva: joelho no chão e a folha passa na altura do tornozelo
-c = novo(COS, z=0.54, lean=20)
-c.key(0.10, py=0.08, yaw=30, cyaw=34, lean=24, z=0.44, az=74, el=-40, r=0.46, baz=140, bel=-14, off=-0.10)
-c.key(0.21, py=0.40, yaw=6, cyaw=8, lean=24, z=0.42, az=34, el=-38, r=0.56, baz=56, bel=-10, off=-0.24)
-c.key(0.30, py=0.62, yaw=-16, cyaw=-18, z=0.44, az=-14, el=-36, r=0.56, baz=-50, bel=-8)
-c.key(0.46, py=0.66, yaw=-24, cyaw=-28, az=-34, el=-32, r=0.50, baz=-96, bel=-4)
-c.step("rf", 0.04, 0.22, 0.28, 0.80, 20, 0.08).rest(1.02)
-golpe(A, "novo_esquiva", c, [(0.16, 0.33, "R")], 0.54, ligar=0.06)
-
-# aparo: a folha é um escudo; o ombro empurra por trás e ela sobe virando fio
-c = novo(COS, yaw=18, cyaw=18, az=20, el=-10, r=0.40, baz=80, bel=60)
-c.key(0.10, py=0.30, yaw=22, cyaw=26, lean=22, z=0.54, az=26, el=-14, r=0.38, baz=86, bel=50)
-c.key(0.20, py=0.62, yaw=10, cyaw=8, lean=12, z=0.58, az=30, el=-26, r=0.54, baz=50, bel=-20, off=-0.24)
-c.key(0.29, py=0.86, yaw=-8, cyaw=-12, lean=-4, z=0.74, az=0, el=22, r=0.58, baz=-20, bel=50)
-c.key(0.48, py=0.90, yaw=-16, cyaw=-22, lean=-8, z=0.76, az=-18, el=38, r=0.52, baz=-60, bel=90)
-c.step("lf", 0.03, 0.18, -0.22, 0.90, 0, 0.08).step("rf", 0.18, 0.34, 0.24, 0.60, 30, 0.06).rest(1.06)
-golpe(A, "novo_aparo", c, [(0.17, 0.32, "R")], 0.58, ligar=0.05)
-
-COMPORTA = dict(yaw=36, cyaw=40, lean=18, clean=8, z=0.48, az=78, el=-32, r=0.47, baz=150, bel=-12, off=-0.08)
-segura(A, COS, COMPORTA, yaw=26, cyaw=28, z=0.60, az=66, el=-24, r=0.47, baz=120, bel=0, off=-0.20)
-
-# carregado: a comporta abre: um corte largo que arrasta o corpo três passos
-c = novo(COS, rfy=-0.52, **COMPORTA)
-c.key(0.08, py=0.10, yaw=40, cyaw=44, z=0.45, lean=22)
-c.key(0.20, py=0.90, yaw=14, cyaw=18, lean=22, z=0.48, az=48, el=-22, r=0.57, baz=84, bel=-6, off=-0.24)
-c.key(0.29, py=1.60, yaw=-8, cyaw=-6, lean=18, z=0.52, az=6, el=-14, r=0.59, baz=-6, bel=0)
-c.key(0.39, py=2.10, yaw=-28, cyaw=-34, lean=8, z=0.60, az=-34, el=2, r=0.54, baz=-96, bel=20, off=-0.34)
-c.key(0.66, py=2.18, yaw=-36, cyaw=-42, lean=4, z=0.62, az=-42, el=8, r=0.50, baz=-124, bel=30)
-c.step("rf", 0.03, 0.24, 0.26, 1.80, 10, 0.16).step("lf", 0.12, 0.40, -0.26, 2.40, -12, 0.14).rest(1.36)
-golpe(A, "novo_carregado", c, [(0.16, 0.41, "R")], 0.86, ligar=0.06)
-
-# arremate: a folha segue por trás da cabeça e volta pelo mesmo lado, de cima
-c = novo(COS, yaw=-34, cyaw=-40, lean=4, z=0.62, az=-40, el=8, r=0.50, baz=-120, bel=30, off=-0.34)
-c.key(0.20, py=0.10, yaw=-10, cyaw=-10, lean=-6, clean=-8, z=0.72, az=20, el=54, r=0.56, baz=-120, bel=100, off=-0.50)
-c.key(0.36, py=0.50, yaw=20, cyaw=26, lean=-8, clean=-10, z=0.98, az=64, el=52, r=0.58, baz=60, bel=120, off=-0.54)
-c.key(0.48, py=0.96, yaw=6, cyaw=8, lean=18, clean=8, z=0.78, az=34, el=26, r=0.58, baz=40, bel=50, off=-0.28)
-c.key(0.56, py=1.20, yaw=-8, cyaw=-10, lean=38, clean=22, z=0.44, az=2, el=-32, r=0.56, baz=-6, bel=-18, off=-0.16)
-c.key(0.88, py=1.22, z=0.43, el=-34)
-c.step("rf", 0.22, 0.53, 0.28, 1.60, 10, 0.44).step("lf", 0.24, 0.56, -0.26, 0.90, -20, 0.40).rest(1.50)
-golpe(A, "novo_arremate", c, [(0.45, 0.62, "R")], 1.00, ligar=0.06)
+# A Costela do Açude Colossal saiu daqui na 0.10.21: tools/blender/gestos_espada.py
 
 if __name__ == "__main__":
     G.main()

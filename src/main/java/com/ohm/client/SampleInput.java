@@ -79,6 +79,7 @@ public final class SampleInput {
 
     private static void send(int what) {
         if (what < 16 && Minecraft.getInstance().options.keyUp.isDown()) what |= 2; // Frente: escolhe o golpe que lança
+        if (what < 16 && Minecraft.getInstance().options.keyJump.isDown()) what |= 4; // Pular: com um alvo no alto, o ataque é para ir até ele
         PacketDistributor.sendToServer(new Payloads.Action("amostra", what));
     }
 

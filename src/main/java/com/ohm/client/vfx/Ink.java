@@ -33,7 +33,7 @@ final class Ink {
         boolean stab = c.style().equals("HASTE") || c.style().equals("VIDRO") ? !step.equals("4") : step.equals("aparo") && !c.style().equals("HORIZONTE");
         boolean own = com.ohm.client.render.Impact.tail(c.clip(), step) > 0;
         if (own) {
-            if (c.style().equals("PEDRA")) maul(s, p, c, life, step, big); else reap(s, p, c, life, step, big);
+            if (c.style().equals("PEDRA")) maul(s, p, c, life, step, big); else if (c.style().equals("LAJE")) slab(s, p, c, life, step, big); else reap(s, p, c, life, step, big);
             if (big) s.light(c.style().equals("PEDRA") ? 0xE39A5E : c.edge(), 4, 5, 3);
             return; // rastro de um a três ticks: raridade aqui é forma, não outra faixa por cima
         }
@@ -88,6 +88,24 @@ final class Ink {
             s.sheet("fio_quente", Mode.BODY, copper, life + 1, 0.4f, n, 1, 1, 0, p.vein(0.72, 0.10, ref, 0.8, 0.25)).sheet("cerda", Mode.VOID, ink(c.dust()), life + 1, 0.4f, n, 3, 1, 0, p.brush(0.62, 0.80, ref, -0.18, 0.4, 0.9));
         if (big && s.has(1)) s.sheet("dobra", Mode.WARP, 0xFFFFFF, life, 0.5f, n, 3, 2, 0, p.brush(0.5, 1.16, ref, 0.24, 0.3, 0.1));
         if (p.low && in(step, "3", "corrida", "baixo", "pouso", "carregado")) s.sheet("coroa", Mode.BODY, Soil.dust(p.origin), life + 3, 0.55f, n, 3, 2, 0, p.skirt(0.55, 1.1, 0.3));
+    }
+
+    /**
+     * Espada Grande Colossal (0.10.21): uma chapa, não um fio. A mancha é larga, cheia e de borda reta; duas linhas correm paralelas, a do corte clara e a
+     * das costas apagada, e entre elas se vê a largura da folha. Rente ao chão ela abre um sulco comprido; no golpe grande o ar fica atrás dela, em bloco.
+     */
+    private static void slab(Stage s, Blades.Path p, Vfx.Cut c, float life, String step, boolean big) {
+        int n = 42;
+        boolean heavy = big || in(step, "3", "ar3", "pouso");
+        double lo = heavy ? 0.34 : 0.46, ref = 1.3;
+        s.sheet("cerda_larga", Mode.VOID, ink(c.dust()), life, 0.55f, n, 5, 1, 0, p.brush(lo, 1.04, ref, 0.05, 0, 0));
+        s.sheet("cerda_larga", Mode.BODY, c.dust(), life, 0.4f, n, 4, 1, 0, p.brush(lo + 0.12, 0.96, ref, 0.04, 0.12, 0.30));
+        s.sheet("fio_quente", Mode.GLOW, c.edge(), life, 0.4f, n, 2, 1, 0, p.vein(1.02, 0.14, 1.5, 0, 0));
+        s.sheet("fio_quente", Mode.BODY, c.core(), life, 0.35f, n, 1, 1, 0, p.vein(lo + 0.02, 0.10, 1.5, 0.15, 0));
+        if (heavy && s.has(1)) s.sheet("dobra", Mode.WARP, 0xFFFFFF, life + 1, 0.5f, n, 4, 2, 0, p.brush(lo, 1.12, ref, -0.10, 0.6, 0.7));
+        if (p.low) s.sheet("coroa", Mode.BODY, Soil.dust(p.origin), life + 5, 0.6f, n, 3, 2, 0, p.skirt(heavy ? 0.75 : 0.55, 1.25, 0.15));
+        if (p.low && in(step, "1", "corrida", "lanca", "carregado", "arremate", "baixo")) s.jet(Stage.chunks(p.origin, heavy ? 9 : 5).ring(1.3).speed(1.6f, 3.8f));
+        signature(s, p, c, life, n, ref, big); // a água do açude, só no golpe grande e rasteiro
     }
 
     /** Peso sem fio: o ar rasga em volta da cabeça, e a face só acende no trecho mais rápido da queda. */
