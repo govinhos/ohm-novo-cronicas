@@ -25,8 +25,14 @@ for arma in sorted({n.split("_novo_")[0] for n in fases}):
     for n, (_, ps) in fases.items():
         if n.split("_novo_")[0] == arma: dura[n] = min(MAIS, math.ceil(20 * (ps[-1][4] - ps[0][2] + seguinte)) + FOLGA)
     linhas += [f'            Map.entry("{n}", {d})' for n, d in sorted(dura.items())]
-    todo = sum(dura[f"{arma}_novo_{s}"] for s in passos) + dura.get(f"{arma}_novo_arremate", 0)
-    cadeias.append(f'            Map.entry("{arma}", {todo})')
+    # a sequência legal inteira, do primeiro ao último contato, com cada golpe saindo no encaixe do anterior: sem folga e sem o arremate, que é outra ação
+    todo, sai = 0.0, 0.0
+    for s in passos:
+        ligar, ps = fases[f"{arma}_novo_{s}"]
+        if s != passos[0]: todo += ligar + ps[0][2]
+        else: sai = ps[0][2]
+        todo += (ps[-1][3] if s == passos[-1] else ps[-1][4])
+    cadeias.append(f'            Map.entry("{arma}", {math.ceil(20 * (todo - sai - sum(fases[f"{arma}_novo_{s}"][1][0][2] for s in passos[1:])))})')
 (RAIZ / "src/main/java/com/ohm/combat/Links.java").write_text('''package com.ohm.combat;
 
 import java.util.Map;

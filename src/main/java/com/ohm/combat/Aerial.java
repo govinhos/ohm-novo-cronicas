@@ -24,7 +24,7 @@ import java.util.UUID;
 /**
  * 0.10.15 (orientação 034): a luta no ar do novo combate. Aqui ficam o salto livre (até dois golpes, descer e continuar do
  * chão) e a resposta física de quem apanha. A sequência com alvo lançado é de {@link Juggle} (0.10.16). Quem escolhe quando golpear é
- * {@link Sample}. Os clipes de {@code tools/anim/aereo.py} não movem o corpo: quem move são estes arquivos.
+ * {@link Sample}. Os clipes de {@code tools/blender (gestos_marreta.py e gestos_foice.py)} não movem o corpo: quem move são estes arquivos.
  *
  * <p>Sem voo: um salto dá no máximo {@link #STRIKES} golpes e uma esquiva. Nada atravessa parede, teto ou borda sem chão.
  * Quem pode ser lançado é o papel da criatura que diz ({@link com.ohm.creature.Rank}); chefe sente o golpe na postura.</p>

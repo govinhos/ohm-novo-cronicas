@@ -1,9 +1,9 @@
-"""Novo estilo no Farol Submerso, nos Punhos do Fundidor e nas três armas colossais (0.10.14). Mesmo método de estilo.py, que não é regravado.
+"""Novo estilo no Farol Submerso, nos Punhos do Fundidor e na Costela do Açude Colossal (0.10.14). Mesmo método de estilo.py, que não é regravado.
 
 Rodar: python3 tools/anim/estilo_peso.py [--medir]
 
-As colossais guardam o compromisso delas: o preparo se vê, o peso puxa o corpo e um golpe nasce de onde o outro acabou. O que muda é que o
-corpo inteiro vai junto. O pivô delas (0.10.9) é o golpe de saída da esquiva. Quem escolhe o golpe é combat/Sample.
+A Marreta e a Foice Colossais saíram daqui na 0.10.18: os golpes _novo_ delas nascem em tools/blender (bash tools/blender/passada.sh), e nenhum
+outro gerador escreve esses nomes. A folha larga guarda o compromisso dela: o preparo se vê e um golpe nasce de onde o outro acabou.
 """
 import golpes as G
 import estilo as E
@@ -17,7 +17,6 @@ G.GOLPES.clear()
 from estilo import carga, novo, refaz  # noqa: E402
 from golpes import FAR, PUN, gesto, golpe  # noqa: E402
 
-BAT, LUA = dict(colossais.BAT), dict(z=0.67, lean=8, yaw=14, cyaw=8, az=44, el=-34, r=0.46, baz=40, bel=52, grip=1, off=-0.48, rfx=0.20, rfy=-0.24, lfx=-0.18, lfy=0.24)
 COS = dict(G.COS)
 
 
@@ -157,77 +156,6 @@ c.key(0.70, py=1.12, z=0.46, el=-28, lel=-28, bel=-20, lbel=-20)
 c.step("rf", 0.16, 0.43, 0.22, 1.46, 8, 0.42).step("lf", 0.18, 0.46, -0.22, 0.86, -24, 0.38).rest(1.16)
 par("arremate", c, [(0.34, 0.50, "R")], 0.76, ligar=0.05, estocada=True)
 
-# ================================================================ Décima Batida Colossal (épica): o martelo manda no corpo
-A = "decima_batida_colossal"
-refaz(A, "1", "2", "corrida", "ar", tronco=1.12)
-E.refaz(A, "pivo", tronco=1.12)
-G.GOLPES[A + "_novo_esquiva"] = tuple(x.replace("_novo_pivo", "_novo_esquiva") if isinstance(x, str) else x for x in G.GOLPES.pop(A + "_novo_pivo"))
-
-# 3: arranca a cabeça do chão e o peso leva o corpo numa volta inteira
-c = novo(BAT, lean=28, clean=16, z=0.48, az=4, el=-34, r=0.54, baz=4, bel=-14, off=-0.20)
-c.key(0.18, yaw=20, cyaw=26, lean=22, z=0.50, az=54, el=-34, r=0.48, baz=110, bel=-14, off=-0.10)
-c.key(0.32, py=0.14, yaw=26, cyaw=30, spin=-60, look=0.5, lean=2, z=0.62, az=62, el=-22, r=0.55, baz=126, bel=0, off=-0.30)
-c.key(0.46, py=0.44, yaw=8, cyaw=12, spin=-230, look=0.3, lean=-4, z=0.66, az=40, el=-10, r=0.58, baz=72, bel=4)
-c.key(0.58, py=0.76, yaw=-10, cyaw=-10, spin=-360, look=1, lean=10, z=0.60, az=0, el=-12, r=0.58, baz=-18, bel=4)
-c.key(0.76, py=0.84, yaw=-28, cyaw=-34, lean=6, z=0.60, az=-36, el=-8, r=0.52, baz=-98, bel=12, off=-0.42)
-c.step("rf", 0.18, 0.36, 0.28, 0.10, 20, 0.08).step("lf", 0.30, 0.48, -0.26, 0.86, -10, 0.12).step("rf", 0.46, 0.62, 0.28, 1.16, 20, 0.10).rest(1.36)
-golpe(A, "novo_3", c, [(0.34, 0.62, "R")], 0.84, ligar=0.08)
-
-# 4: devolve por cima do ombro esquerdo e desaba na diagonal
-c = novo(BAT, yaw=-28, cyaw=-34, z=0.60, az=-34, el=-6, r=0.50, baz=-96, bel=12)
-c.key(0.18, yaw=-20, cyaw=-26, lean=-6, clean=-6, tilt=-6, z=0.74, az=-8, el=38, r=0.52, baz=-110, bel=80, off=-0.58)
-c.key(0.30, py=0.16, yaw=-6, cyaw=-6, lean=-10, clean=-12, tilt=0, z=0.80, az=20, el=56, r=0.58, baz=-40, bel=122, off=-0.62)
-c.key(0.40, py=0.48, yaw=6, cyaw=8, lean=12, z=0.66, az=28, el=26, r=0.57, baz=30, bel=54, off=-0.30)
-c.key(0.48, py=0.72, yaw=18, cyaw=26, lean=30, clean=16, z=0.48, az=46, el=-28, r=0.55, baz=66, bel=-16, off=-0.18)
-c.key(0.72, py=0.74, z=0.46, lean=32, el=-32, bel=-20)
-c.step("lf", 0.16, 0.44, -0.26, 1.02, -8, 0.18).rest(1.30)
-golpe(A, "novo_4", c, [(0.36, 0.52, "R")], 0.86, ligar=0.08)
-
-# 5: segura o cabo pelo fim, sobe com ele e cai do alto com os dois pés
-c = novo(BAT, yaw=16, cyaw=24, lean=28, clean=14, z=0.48, az=44, el=-30, r=0.54, baz=62, bel=-18, off=-0.18)
-c.key(0.22, py=0.10, yaw=24, cyaw=30, lean=20, z=0.44, az=64, el=-34, r=0.48, baz=130, bel=-14, off=-0.10)
-c.key(0.42, py=0.60, yaw=6, cyaw=8, lean=-12, clean=-14, z=1.08, az=50, el=58, r=0.60, baz=-10, bel=128, off=-0.62)
-c.key(0.54, py=1.10, yaw=0, cyaw=2, lean=-8, clean=-10, z=1.06, az=40, el=62, bel=132)
-c.key(0.63, py=1.50, lean=20, clean=14, z=0.72, az=10, el=20, r=0.57, baz=0, bel=44, off=-0.24)
-c.key(0.69, py=1.62, lean=40, clean=26, z=0.40, az=2, el=-36, r=0.55, baz=0, bel=-20, off=-0.14)
-c.key(0.98, py=1.62, z=0.40, lean=38)
-c.step("rf", 0.26, 0.67, 0.30, 1.52, 10, 0.60).step("lf", 0.28, 0.68, -0.28, 2.06, -10, 0.62).rest(1.60)
-golpe(A, "novo_5", c, [(0.60, 0.74, "R")], 1.10, ligar=0.08)
-
-# aparo: empurra com o cabo e gira a cabeça curta na costela
-c = novo(BAT, yaw=10, cyaw=10, az=10, el=4, r=0.46, baz=60, bel=40)
-c.key(0.10, py=0.12, yaw=26, cyaw=30, lean=6, z=0.60, az=60, el=-14, r=0.46, baz=116, bel=10, off=-0.20)
-c.key(0.22, py=0.46, yaw=2, cyaw=4, lean=16, z=0.56, az=26, el=-10, r=0.57, baz=34, bel=2, off=-0.34)
-c.key(0.30, py=0.66, yaw=-16, cyaw=-20, z=0.57, az=-14, el=-8, r=0.56, baz=-50, bel=6)
-c.key(0.48, py=0.70, yaw=-22, cyaw=-28, az=-26, el=-8, r=0.52, baz=-80, bel=12)
-c.step("rf", 0.05, 0.24, 0.26, 0.94, 12, 0.10).step("lf", 0.24, 0.40, -0.24, 0.50, -20, 0.05).rest(1.06)
-golpe(A, "novo_aparo", c, [(0.17, 0.33, "R")], 0.58, ligar=0.05)
-
-TORRE = dict(yaw=20, cyaw=26, lean=-8, clean=-12, z=0.60, az=62, el=46, r=0.58, baz=-16, bel=140, off=-0.60)
-segura(A, BAT, TORRE, yaw=26, cyaw=32, z=0.66, az=64, el=6, r=0.50, baz=120, bel=70, off=-0.40)
-
-# carregado: um passo largo e a torre inteira cai
-c = novo(BAT, rfy=-0.52, **TORRE)
-c.key(0.08, py=0.08, z=0.58, lean=-11, bel=144)
-c.key(0.19, py=0.62, yaw=8, cyaw=10, lean=6, clean=0, z=0.66, az=36, el=48, baz=-4, bel=96, off=-0.40)
-c.key(0.27, py=1.10, yaw=0, cyaw=0, lean=28, clean=18, z=0.54, az=6, el=8, r=0.58, baz=0, bel=24, off=-0.22)
-c.key(0.33, py=1.24, lean=42, clean=26, z=0.38, az=2, el=-38, r=0.55, bel=-22, off=-0.14)
-c.key(0.66, py=1.24, z=0.39, lean=40)
-c.step("lf", 0.06, 0.28, -0.24, 1.70, -8, 0.22).step("rf", 0.18, 0.36, 0.28, 0.84, 30, 0.08).rest(1.40)
-golpe(A, "novo_carregado", c, [(0.24, 0.40, "R")], 0.94, ligar=0.06)
-
-# arremate: o cabo devolve a cabeça, ela dá a volta por trás e bate de novo no mesmo lugar
-c = novo(BAT, lean=38, clean=24, z=0.40, az=2, el=-37, r=0.55, bel=-22, off=-0.14)
-c.key(0.12, py=0.02, lean=24, clean=10, z=0.52, az=6, el=4, r=0.55, bel=40, off=-0.40)
-c.key(0.24, yaw=16, cyaw=22, lean=2, z=0.62, az=62, el=10, r=0.50, baz=140, bel=40, off=-0.30)
-c.key(0.38, py=0.10, yaw=24, cyaw=30, lean=4, z=0.56, az=66, el=-30, r=0.52, baz=146, bel=-14)
-c.key(0.54, py=0.44, yaw=8, cyaw=10, lean=-12, clean=-14, z=0.92, az=58, el=56, r=0.60, baz=-14, bel=132, off=-0.62)
-c.key(0.66, py=0.84, yaw=0, cyaw=0, lean=16, clean=12, z=0.70, az=10, el=26, r=0.58, baz=0, bel=54, off=-0.24)
-c.key(0.73, py=0.98, lean=44, clean=28, z=0.36, az=2, el=-38, r=0.55, bel=-22, off=-0.12)
-c.key(1.06, py=0.98, z=0.37)
-c.step("rf", 0.20, 0.38, 0.30, -0.20, 24, 0.08).step("lf", 0.44, 0.71, -0.28, 1.36, -8, 0.36).step("rf", 0.46, 0.72, 0.30, 0.86, 24, 0.30).rest(1.76)
-golpe(A, "novo_arremate", c, [(0.63, 0.80, "R")], 1.20, ligar=0.06)
-
 # ================================================================ Costela do Açude Colossal (rara): a folha larga nunca para, só muda de lado
 A = "costela_acude_colossal"
 refaz(A, "1", "2", "3", "corrida", "ar", tronco=1.15)
@@ -283,55 +211,6 @@ c.key(0.56, py=1.20, yaw=-8, cyaw=-10, lean=38, clean=22, z=0.44, az=2, el=-32, 
 c.key(0.88, py=1.22, z=0.43, el=-34)
 c.step("rf", 0.22, 0.53, 0.28, 1.60, 10, 0.44).step("lf", 0.24, 0.56, -0.26, 0.90, -20, 0.40).rest(1.50)
 golpe(A, "novo_arremate", c, [(0.45, 0.62, "R")], 1.00, ligar=0.06)
-
-# ================================================================ Lua de Cobre Colossal (rara): a ponta prende e o corpo passa por dentro do arco
-A = "lua_cobre_colossal"
-refaz(A, "1", "2", "3", "corrida", "ar", tronco=1.15)
-E.refaz(A, "pivo", tronco=1.15)
-G.GOLPES[A + "_novo_esquiva"] = tuple(x.replace("_novo_pivo", "_novo_esquiva") if isinstance(x, str) else x for x in G.GOLPES.pop(A + "_novo_pivo"))
-
-# 4: a haste rola nas costas, a lâmina sai por cima do outro ombro e ceifa em volta inteira
-c = novo(LUA, yaw=-38, cyaw=-44, lean=2, z=0.64, az=-50, el=4, r=0.47, baz=-140, bel=22)
-c.key(0.13, yaw=-24, cyaw=-30, lean=14, z=0.58, az=-20, el=24, r=0.48, baz=-170, bel=60, off=-0.30)
-c.key(0.25, py=0.20, yaw=10, cyaw=14, spin=-100, look=0.3, lean=10, z=0.60, az=56, el=6, r=0.55, baz=110, bel=14, off=-0.36)
-c.key(0.37, py=0.52, yaw=6, cyaw=8, spin=-240, look=0.3, lean=16, z=0.54, az=44, el=-14, r=0.58, baz=76, bel=-4)
-c.key(0.48, py=0.82, yaw=-8, cyaw=-10, spin=-360, look=1, lean=20, z=0.50, az=2, el=-24, r=0.58, baz=-20, bel=-8, off=-0.40)
-c.key(0.64, py=0.90, yaw=-22, cyaw=-30, z=0.52, az=-32, el=-26, r=0.50, baz=-92, bel=-6)
-c.step("lf", 0.12, 0.28, -0.22, 0.66, -8, 0.10).step("rf", 0.28, 0.46, 0.24, 1.18, 18, 0.12).rest(1.16)
-golpe(A, "novo_4", c, [(0.22, 0.50, "R")], 0.66, ligar=0.06)
-
-# aparo: o cabo desvia, a curva entra por trás do joelho e puxa
-c = novo(LUA, yaw=6, cyaw=6, az=14, el=6, r=0.46, baz=70, bel=60)
-c.key(0.08, yaw=-10, cyaw=-14, lean=6, z=0.62, az=-6, el=0, r=0.50, baz=-40, bel=30, off=-0.30)
-c.key(0.17, py=0.40, yaw=-4, cyaw=-6, lean=20, z=0.52, az=6, el=-28, r=0.59, baz=-34, bel=-14)
-c.key(0.25, py=0.30, yaw=16, cyaw=20, lean=6, z=0.54, az=40, el=-28, r=0.50, baz=50, bel=-10)
-c.key(0.40, py=0.16, yaw=26, cyaw=34, lean=0, z=0.58, az=62, el=-20, r=0.44, baz=100, bel=0, off=-0.20)
-c.step("rf", 0.03, 0.17, 0.24, 0.62, 14, 0.10).step("rf", 0.24, 0.38, 0.26, -0.10, 34, 0.06).rest(0.92)
-golpe(A, "novo_aparo", c, [(0.13, 0.29, "R")], 0.46, ligar=0.04)
-
-MINGUA = dict(yaw=30, cyaw=38, lean=14, clean=4, z=0.51, az=72, el=-24, r=0.47, baz=150, bel=-6, off=-0.12)
-segura(A, LUA, MINGUA, yaw=24, cyaw=30, z=0.60, az=62, el=0, r=0.48, baz=118, bel=26, off=-0.40)
-
-# carregado: atravessa girando dentro do próprio arco e sai com a lâmina atrás
-c = novo(LUA, rfy=-0.52, **MINGUA)
-c.key(0.07, py=0.12, yaw=34, cyaw=42, z=0.47, lean=20)
-c.key(0.16, py=0.90, yaw=12, cyaw=16, spin=-40, lean=20, z=0.50, az=46, el=-16, r=0.58, baz=84, bel=-4, off=-0.34)
-c.key(0.26, py=1.70, yaw=2, cyaw=4, spin=-200, look=0.3, lean=14, z=0.56, az=36, el=-10, r=0.59, baz=60, bel=0)
-c.key(0.36, py=2.30, yaw=-14, cyaw=-18, spin=-360, look=1, lean=16, z=0.52, az=-10, el=-20, r=0.57, baz=-50, bel=-4, off=-0.40)
-c.key(0.56, py=2.40, yaw=-28, cyaw=-36, z=0.55, az=-38, el=-14, r=0.50, baz=-112, bel=6)
-c.step("rf", 0.02, 0.18, 0.24, 1.40, 10, 0.14).step("lf", 0.10, 0.28, -0.22, 2.10, -8, 0.14).step("rf", 0.24, 0.40, 0.26, 2.70, 16, 0.12).rest(1.12)
-golpe(A, "novo_carregado", c, [(0.12, 0.38, "R")], 0.70, ligar=0.05)
-
-# arremate: a lua sobe inteira atrás do corpo e fecha de cima, com a ponta para dentro
-c = novo(LUA, yaw=-26, cyaw=-34, z=0.55, az=-36, el=-14, r=0.50, baz=-110, bel=6, off=-0.40)
-c.key(0.16, py=0.10, yaw=10, cyaw=14, lean=4, z=0.60, az=54, el=10, r=0.50, baz=120, bel=40, off=-0.50)
-c.key(0.30, py=0.56, yaw=8, cyaw=10, lean=-10, clean=-14, z=0.98, az=52, el=56, r=0.60, baz=20, bel=120, off=-0.66)
-c.key(0.39, py=0.92, yaw=0, cyaw=2, lean=10, clean=6, z=0.86, az=18, el=40, baz=4, bel=74, off=-0.40)
-c.key(0.47, py=1.16, yaw=-4, cyaw=-6, lean=34, clean=22, z=0.48, az=4, el=-22, r=0.58, baz=-6, bel=-24, off=-0.24)
-c.key(0.60, py=1.04, lean=26, z=0.50, az=10, el=-34, r=0.48, bel=-18, off=-0.36)
-c.key(0.80, py=1.02)
-c.step("rf", 0.18, 0.46, 0.24, 1.56, 10, 0.42).step("lf", 0.20, 0.48, -0.24, 0.86, -18, 0.38).rest(1.28)
-golpe(A, "novo_arremate", c, [(0.37, 0.53, "R")], 0.84, ligar=0.05)
 
 if __name__ == "__main__":
     G.main()
