@@ -45,8 +45,10 @@ public final class Juggle {
     private static final Kit HAMMER = new Kit("decima_batida_colossal", 5, 1.4, 18, new int[] {7, 8}, new float[] {0.21f, 0.26f}, new int[] {55, -40}, new double[] {0.1, 0.5}, "peso", 0.85f, 0.45, 14),
             SCYTHE = new Kit("lua_cobre_colossal", 2, 1.55, 15, new int[] {6, 5, 6, 6, 5}, new float[] {0.15f, 0.14f, 0.14f, 0.14f, 0.13f}, new int[] {40, -75, 95, -50, 60}, new double[] {0, 0.35, -0.35, 0.3, 0.1}, "foice", 1.1f, 0.28, 9),
             SLAB = new Kit("costela_acude_colossal", 3, 1.45, 17, new int[] {7, 7, 7}, new float[] {0.18f, 0.19f, 0.20f}, new int[] {70, -35, 50}, new double[] {0.05, -0.25, 0.45}, "folha", 0.95f, 0.36, 12),
-            HORIZON = new Kit("horizonte_partido", 2, 1.35, 13, new int[] {5, 5, 5, 7}, new float[] {0.14f, 0.14f, 0.14f, 0.22f}, new int[] {105, -105, 110, -50}, new double[] {0.15, -0.3, 0.3, 0.1}, "corte", 1.2f, 0.24, 8); // 0.10.22: cada corte troca de lado
-    private static final List<Kit> KITS = List.of(HAMMER, SCYTHE, SLAB, HORIZON);
+            HORIZON = new Kit("horizonte_partido", 2, 1.35, 13, new int[] {5, 5, 5, 7}, new float[] {0.14f, 0.14f, 0.14f, 0.22f}, new int[] {105, -105, 110, -50}, new double[] {0.15, -0.3, 0.3, 0.1}, "corte", 1.2f, 0.24, 8), // 0.10.22: cada corte troca de lado
+            LANCE = new Kit("lanca_patrulha", 3, 1.9, 14, new int[] {5, 5, 7}, new float[] {0.13f, 0.14f, 0.22f}, new int[] {40, -60, 45}, new double[] {0.1, -0.8, 0.8}, "haste", 1.15f, 0.20, 8), // 0.10.24: longe do alvo; a segunda sobe por baixo, a terceira crava de cima
+            FISTS = new Kit("punhos_fundidor", 2, 0.8, 12, new int[] {4, 4, 5, 5}, new float[] {0.11f, 0.11f, 0.15f, 0.14f}, new int[] {60, -80, 75, -45}, new double[] {0, 0.35, 0.05, -0.35}, "punho", 1.0f, 0.40, 10); // colado nele
+    private static final List<Kit> KITS = List.of(HAMMER, SCYTHE, SLAB, HORIZON, LANCE, FISTS);
 
     /** Impulso de cada alvo e o vigor que o Shunpo pede de quem entra. */
     public static final int IMPULSE = 10;

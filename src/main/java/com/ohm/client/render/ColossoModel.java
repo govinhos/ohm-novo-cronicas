@@ -38,7 +38,14 @@ public final class ColossoModel<T extends Colosso> extends HierarchicalModel<T> 
     @Override
     public void setupAnim(T e, float limb, float limbAmt, float age, float yawHead, float pitch) {
         pose(e, limb, limbAmt, age, yawHead, pitch);
-        if (e instanceof com.ohm.entity.Dorso d && e.deathTime == 0 && d.solid()) cede(e, age - e.tickCount);
+        if (e.deathTime > 0) return;
+        float pt = age - e.tickCount;
+        switch (e) {
+            case com.ohm.entity.Dorso d -> { if (d.solid()) cede(e, pt); }
+            case com.ohm.entity.QuebraRodas r -> wheel(e, pt);
+            case Badalo b -> bell(e, pt);
+            default -> { }
+        }
     }
 
     private ModelPart shell, brow, rear;
@@ -69,6 +76,103 @@ public final class ColossoModel<T extends Colosso> extends HierarchicalModel<T> 
             plates[i].xRot -= Math.max(0, press) * 0.10f + back * k * 0.35f;
             plates[i].zRot += side * k * 0.4f;
         }
+    }
+
+    /** De guarda aberta cede mais; armando ou dando um golpe, quase nada, para o aviso continuar legível. */
+    private static float give(Colosso e) { return e.state() == Fera.PREP || e.state() == Fera.ACTIVE ? 0.45f : e.exposed() ? 1.7f : 1.15f; }
+
+    private ModelPart hub, load, wheel, hook, eyeL, eyeR, bell, clapper, crown, rope, weight;
+    private ModelPart[] legs, shins, feet;
+
+    /**
+     * 0.10.24: o golpe no Quebra-Rodas ({@link Joints}). A roda que ele carrega é o que mostra a diferença: a pancada a derruba no braço e afunda o corpo entre as
+     * seis patas; a estocada recua o corpo no eixo, encolhe os olhos e quase não mexe na carga. As patas desfazem o giro do corpo e ficam no chão.
+     */
+    private void wheel(T e, float pt) {
+        float[] j = Joints.of(e, pt);
+        if (j == null) return;
+        if (hub == null) {
+            hub = root.getChild("raiz").getChild("corpo");
+            load = hub.getChild("roda_braco");
+            wheel = load.getChild("roda_solta");
+            hook = hub.getChild("gancho");
+            eyeL = hub.getChild("olho_e");
+            eyeR = hub.getChild("olho_d");
+            legs = new ModelPart[6];
+            shins = new ModelPart[6];
+            for (int i = 0; i < 6; i++) {
+                String n = i % 3 + (i < 3 ? "_d" : "_e");
+                legs[i] = hub.getChild("perna_" + n);
+                shins[i] = legs[i].getChild("canela_" + n);
+            }
+        }
+        float k = give(e), press = j[Joints.PRESS] * k, in = Math.max(0, press), roll = j[Joints.ROLL] * k, pitch = j[Joints.PITCH] * k, back = j[Joints.LIMB_PITCH] * k, side = j[Joints.LIMB_ROLL] * k;
+        float lean = pitch * 0.6f, tilt = roll * 0.7f;
+        hub.yRot += j[Joints.TWIST] * 0.4f * k;
+        hub.xRot += lean;
+        hub.zRot += tilt;
+        hub.y += 3.4f * in;
+        load.xRot += back * 0.7f + 0.22f * in;
+        load.zRot += side * 0.8f;
+        wheel.xRot += back * 0.5f; // solta no braço, chega por último
+        wheel.zRot += side * 0.9f + roll * 0.4f;
+        hook.xRot += back * 0.6f - 0.25f * in;
+        hook.zRot -= side * 0.5f;
+        float flinch = Math.min(0.5f, Math.abs(pitch) * 1.4f);
+        eyeL.xRot += flinch + j[Joints.HEAD_PITCH] * 0.8f * k;
+        eyeR.xRot += flinch + j[Joints.HEAD_PITCH] * 0.8f * k;
+        eyeL.zRot += j[Joints.HEAD_YAW] * 0.6f * k;
+        eyeR.zRot += j[Joints.HEAD_YAW] * 0.6f * k;
+        for (int i = 0; i < 6; i++) {
+            float s = i < 3 ? 1 : -1, bent = Mth.clamp(in * 0.45f + Math.max(0, s * tilt), 0, 0.6f);
+            legs[i].xRot -= lean * 0.9f;
+            legs[i].zRot += -tilt * 0.8f + s * bent * 0.7f; // o joelho sobe e a canela fecha: o pé não acompanha o corpo que desce
+            shins[i].zRot -= s * bent * 0.8f;
+        }
+    }
+
+    /**
+     * 0.10.24: o golpe no Badalo. É um sino: a pancada o balança e dobra os joelhos sob o bronze; a estocada passa por ele e quem dança é o badalo lá dentro,
+     * de frente para trás. A corda e o contrapeso chegam depois, e os pés continuam onde estavam.
+     */
+    private void bell(T e, float pt) {
+        float[] j = Joints.of(e, pt);
+        if (j == null) return;
+        if (bell == null) {
+            hub = root.getChild("raiz").getChild("corpo");
+            bell = hub.getChild("sino");
+            clapper = bell.getChild("badalo");
+            crown = hub.getChild("coroa");
+            rope = hub.getChild("braco_corda");
+            weight = rope.getChild("contrapeso");
+            legs = new ModelPart[]{hub.getChild("coxa_d"), hub.getChild("coxa_e")};
+            shins = new ModelPart[]{legs[0].getChild("canela_d"), legs[1].getChild("canela_e")};
+            feet = new ModelPart[]{shins[0].getChild("pe_d"), shins[1].getChild("pe_e")};
+        }
+        float k = give(e), in = Math.max(0, j[Joints.PRESS] * k), roll = j[Joints.ROLL] * k, pitch = j[Joints.PITCH] * k, back = j[Joints.LIMB_PITCH] * k, side = j[Joints.LIMB_ROLL] * k;
+        float lean = pitch * 0.25f, tilt = roll * 0.3f;
+        hub.xRot += lean;
+        hub.zRot += tilt;
+        bell.yRot += j[Joints.TWIST] * 0.5f * k;
+        bell.xRot += pitch * 0.35f;
+        bell.zRot += roll * 0.6f;
+        clapper.xRot += back * 1.5f - pitch * 0.9f;
+        clapper.zRot += side * 1.5f - roll * 0.6f;
+        crown.xRot += j[Joints.HEAD_PITCH] * 0.5f * k;
+        crown.zRot += side * 0.4f;
+        rope.xRot += back * 0.6f;
+        rope.zRot += side * 0.6f;
+        weight.xRot += back * 0.8f;
+        weight.zRot += side * 0.8f;
+        if (e.state() == Fera.BROKEN) return; // ajoelhado, as pernas são da pose dele e das travas
+        for (int i = 0; i < 2; i++) {
+            float bent = Mth.clamp(in * 0.28f + Math.max(0, i == 0 ? tilt : -tilt), 0, 0.4f);
+            legs[i].xRot -= lean + bent;
+            legs[i].zRot -= tilt;
+            shins[i].xRot += 2 * bent;
+            feet[i].xRot -= bent;
+        }
+        hub.y += 72 * (1 - Mth.cos(Mth.clamp(in * 0.28f, 0, 0.4f))); // a altura que os joelhos dobrados perdem
     }
 
     private void pose(T e, float limb, float limbAmt, float age, float yawHead, float pitch) {

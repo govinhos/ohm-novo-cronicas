@@ -112,7 +112,7 @@ public final class Sample {
     private record Later(int at, Arms.Profile arm, ResourceKey<Level> dim, Powers.Power power, Runnable run, Runnable lost) {}
 
     private static final class State {
-        boolean down, front, struck, bell, off, rising;
+        boolean down, front, rear, struck, bell, off, rising;
         /** Número do último corte da sequência (0: a próxima abre). */
         int combo;
         /** Quando o pulo foi pedido, e quando o combate o deu por quem jogava. */
@@ -142,14 +142,17 @@ public final class Sample {
     /** As técnicas de corpo inteiro valem com o que está na mão? */
     static boolean films(ServerPlayer sp) { return owns(sp) && style(sp).body; }
 
-    /** O ataque desceu (bit 1) ou subiu, com Frente (bit 2) e Pular (bit 4) apertados ou não. Bit 8: só o pulo, sem ataque. De 16 em diante: esquiva no ar, para um dos oito lados. */
+    /** O ataque desceu (bit 1) ou subiu, com Frente (bit 2), Pular (bit 4) e Trás (bit 32) apertados ou não. Bit 8: só o pulo, sem ataque. Bit 64: só Frente e Trás mudaram, com o botão ainda apertado. Bit 16: esquiva no ar, para um dos oito lados. */
     public static void key(ServerPlayer sp, int what) {
-        if (what >= 16) { Aerial.dodge(sp, what & 7); return; }
+        if ((what & 16) != 0) { Aerial.dodge(sp, what & 7); return; }
         State s = st(sp);
         if ((what & 12) != 0) s.leapAt = now(sp);
         if ((what & 8) != 0) return;
-        s.down = (what & 1) != 0;
         s.front = (what & 2) != 0;
+        s.rear = (what & 32) != 0;
+        if ((what & 64) != 0) return;
+        s.down = (what & 1) != 0;
+        if (s.down && Javelin.open(sp)) Javelin.call(sp); // a lança está longe: o ataque a chama
         if (s.down && s.chargeAt < 0 && (owns(sp) || NharFour.primal(sp))) { s.wantAt = now(sp); s.struck = false; }
     }
 
@@ -222,12 +225,14 @@ public final class Sample {
             s.bell = true;
             int rank = style(sp).rank;
             sp.serverLevel().playSound(null, sp.getX(), sp.getY() + 1, sp.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.9f, 1.5f);
+            Javelin.hint(sp);
             if (rank >= 2) sp.serverLevel().playSound(null, sp.getX(), sp.getY() + 1, sp.getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.8f, rank >= 3 ? 0.7f : 1);
         }
         if (held < MOST && (s.down || held < LEAST)) return;
         s.chargeAt = -1;
         float full = Math.min(1, held / (float) FULL);
         boolean rise = s.front && sp.onGround() && Aerial.has(style(sp)); // Frente ao soltar: o golpe sobe e leva o alvo
+        if (s.rear && !s.front && Javelin.throwing(sp, full)) { rest(s); return; } // Trás ao soltar, com uma lança: ela sai da mão (0.10.24)
         s.power = full;
         strike(sp, s, n, rise ? "lanca" : "carregado", rise ? 1 + 0.25f * full : 1.4f + 0.5f * full);
         if (rise) return;
@@ -256,6 +261,11 @@ public final class Sample {
         s.strikeAt = n;
         s.chain = -1000;
         if (style(sp).clip.equals("horizonte_partido") && !step.equals("final") && !step.equals("mergulho") && !step.equals("pouso")) Manifest.sound(sp, step.equals("5") || step.equals("ar4") ? "corte22_espera" : "corte22_linha", 0.7f, 1);
+        if (!step.equals("final") && !step.equals("mergulho") && !step.equals("pouso")) switch (style(sp).clip) { // 0.10.24: a passagem própria da Lança e dos Punhos
+            case "lanca_patrulha" -> Manifest.sound(sp, "haste24_ar", 0.55f, step.equals("carregado") ? 0.86f : 1);
+            case "punhos_fundidor" -> Manifest.sound(sp, "punho24_ar", 0.6f, step.equals("carregado") || step.equals("arremate") ? 0.84f : 1);
+            default -> { }
+        }
         Aerial.began(sp, step);
         s.struck = !step.equals("carregado") && !step.equals("arremate") && !flies(step);
         if (step.equals("carregado") || step.equals("lanca")) s.combo = 1;
@@ -280,6 +290,11 @@ public final class Sample {
         boolean scythe = style(sp).arm.art() == Arms.Art.ANEL_MUDO, slab = style(sp).arm == Arms.COSTELA_COLOSSAL, edge = style(sp).clip.equals("horizonte_partido");
         if (!Juggle.in(sp)) return step.equals("pouso") ? 1.1f : 0.8f;
         if (edge) return switch (step) { case "ar1", "ar2" -> 0.6f; case "ar3" -> 0.65f; case "ar4" -> 0.85f; case "final" -> 0.8f; default -> 1; };
+        switch (style(sp).clip) { // 0.10.24: três estocadas firmes; quatro socos que crescem
+            case "lanca_patrulha" -> { return switch (step) { case "ar1", "ar2" -> 0.85f; case "ar3" -> 1; case "final" -> 0.8f; default -> 1; }; }
+            case "punhos_fundidor" -> { return switch (step) { case "ar1" -> 0.55f; case "ar2" -> 0.6f; case "ar3" -> 0.7f; case "ar4" -> 0.85f; case "final" -> 0.8f; default -> 1; }; }
+            default -> { }
+        }
         if (slab) return switch (step) { case "ar1" -> 0.7f; case "ar2" -> 0.75f; case "ar3" -> 0.9f; case "final" -> 0.6f; default -> 1; };
         return switch (step) { case "ar1" -> scythe ? 0.55f : 1; case "ar2" -> scythe ? 0.35f : 1.2f; case "ar3" -> 0.5f; case "ar4" -> 0.6f; case "ar5" -> 0.35f; case "final" -> scythe ? 0.5f : 0.7f; default -> 1; };
     }
@@ -306,8 +321,8 @@ public final class Sample {
         String at = s == null ? "" : step(sp);
         if (at.isEmpty()) return null;
         if (at.equals("pouso")) return ""; // o chão já fala por este golpe
-        String end = switch (at) { case "5", "arremate", "carregado", "final" -> "_fim"; case "4" -> s.clip.startsWith("lua") ? "_fim" : ""; default -> ""; };
-        return switch (s.clip) { case "decima_batida_colossal" -> "toque8_peso" + end; case "lua_cobre_colossal" -> "toque8_foice" + end; case "costela_acude_colossal" -> "toque21_folha" + (at.equals("4") ? "_fim" : end); case "horizonte_partido" -> "toque22_corte" + end; case "lanca_patrulha", "farol_submerso" -> "toque5_haste"; case "punhos_fundidor" -> "toque5_punho"; default -> "toque5_lamina"; };
+        String end = switch (at) { case "5", "arremate", "carregado", "final" -> "_fim"; case "4" -> s.clip.startsWith("lua") || s.clip.startsWith("punhos") ? "_fim" : ""; default -> ""; };
+        return switch (s.clip) { case "decima_batida_colossal" -> "toque8_peso" + end; case "lua_cobre_colossal" -> "toque8_foice" + end; case "costela_acude_colossal" -> "toque21_folha" + (at.equals("4") ? "_fim" : end); case "horizonte_partido" -> "toque22_corte" + end; case "lanca_patrulha" -> "toque24_haste" + end; case "farol_submerso" -> "toque5_haste"; case "punhos_fundidor" -> "toque24_punho" + end; default -> "toque5_lamina"; };
     }
 
     /** O arremate épico fere duas vezes: cada corte vale menos. */
@@ -339,7 +354,7 @@ public final class Sample {
     static int body(ServerPlayer sp, Powers.Power power, int k, int side) {
         if (Four.on(sp, Manifest.of(sp))) { // 0.10.13: estes gestos servem a qualquer arma, porque quem faz é a mão livre
             String own = Four.clip(power, k, side);
-            if (own == null || !sp.onGround() || !sp.isAlive() || sp.getVehicle() != null || Arms.scripted(sp) || Bow.active(sp) || Spells.active(sp) || !EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/" + own)) return -1;
+            if (own == null || !sp.onGround() || !sp.isAlive() || sp.getVehicle() != null || Arms.scripted(sp) && !Javelin.open(sp) || Bow.active(sp) || Spells.active(sp) || !EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/" + own)) return -1;
             State mine = st(sp);
             int kept = now(sp) - mine.strikeAt <= GAP + 12 && !Powers.crown(power, k) ? mine.combo : 0; // a habilidade entra no meio da sequência e não a apaga
             rest(mine);

@@ -1174,6 +1174,39 @@ NOVAS = {
 NEW.update(NOVAS)
 
 
+# 0.10.24 (orientação 043): Lança de Patrulha e Punhos do Fundidor. A Lança é freixo e ferro: o ar fino que a ponta abre, o furo seco e a madeira que vibra
+# depois. Os Punhos são corpo e metal quente: pano que estala, pancada cheia e uma brasa que chia. O arremesso tem cinco tempos: solta, crava, parede,
+# volta e mão. O desfecho da Lança sacode a ponta a 0,76 s e deita a haste no ombro a 1,24 s; o dos Punhos bate uma
+# manopla na outra a 1,2 s
+def freixo(d, f, k=0): return modos(d, ((f, 0.20, 0.09), (f * 2.02, 0.10, 0.06), (f * 3.35, 0.05, 0.035)), 0.003) * (1 - 0.06 * k)
+def haste_ar(k): return lambda: junta((sopro(1500 + 220 * k, 8200, 0.13, 0.09, 0.035) * 0.85, 0.03), (sopro(420, 1500, 0.12, 0.08, 0.035) * 0.35, 0.04), (freixo(0.18, 310 + 24 * k, k) * 0.5, 0.15))
+def haste_toque(k): return lambda: junta((crack(0.016, 2400 + 260 * k, 9800) * 0.9, 0), (thump(150 + 12 * k, 0.07, 0.5, 0.3) * 0.7, 0.001), (sopro(900, 3600, 0.05, 0.002, 0.04) * 0.6, 0.003), (freixo(0.26, 268 + 22 * k, k) * 0.9, 0.014))
+def punho_ar(k): return lambda: junta((sopro(240 + 40 * k, 1700, 0.15, 0.09, 0.05) * 0.9, 0.02), (crack(0.022, 700, 3400) * 0.25, 0.13), (graos(0.10, 7, 500, 2600, 0.07, 1301 + k) * 0.3, 0.05))
+def punho_toque(k): return lambda: junta((crack(0.030, 300 + 70 * k, 3800) * 0.9, 0), (thump(96 + 9 * k, 0.14, 0.5, 0.35) * 1.2, 0.001), (modos(0.16, ((410 + 26 * k, 0.16, 0.04), (655 + 30 * k, 0.09, 0.03)), 0.003), 0.004), (sopro(1800, 6800, 0.14, 0.01, 0.11) * 0.22, 0.03))
+NOVAS = {
+    "haste24_ar": [haste_ar(k) for k in range(4)], "toque24_haste": [haste_toque(k) for k in range(4)],
+    "toque24_haste_fim": lambda: G.reverb(junta((crack(0.024, 1900, 9200) * 1.1, 0), (thump(78, 0.20, 0.5, 0.35) * 1.2, 0.001), (osso(240, 0.10) * 0.5, 0.006), (freixo(0.55, 208) * 1.4, 0.016), (sopro(700, 4200, 0.18, 0.02, 0.14) * 0.5, 0.05)), 0.2, 0.08),
+    "ar8_arma_haste": lambda: junta((sopro(900, 4800, 0.14, 0.09, 0.04) * 0.6, 0), (freixo(0.12, 340) * 0.5, 0.05)),
+    "ar8_desce_haste": lambda: junta((sopro(1200, 7600, 0.54, 0.43, 0.08) * 0.8, 0), (sobe(560, 1380, 0.50, 0.30, 0.10) * 0.10, 0.03), (sopro(180, 800, 0.5, 0.36, 0.10) * 0.3, 0)),
+    "ar5_pouso_haste": lambda: G.reverb(junta((crack(0.045, 900, 7600) * 0.9, 0), (thump(68, 0.34, 0.45, 0.3) * 1.1, 0.001), (freixo(0.5, 186) * 1.3, 0.012), (graos(0.45, 26, 260, 2800, 0.34, 1311) * 0.6, 0.04)), 0.24, 0.10),
+    "ar6_impacto_haste": lambda: G.reverb(junta((crack(0.07, 700, 8200) * 1.1, 0), (thump(46, 0.7, 0.42, 0.32) * 1.5, 0), (freixo(0.8, 152) * 1.6, 0.012), (graos(0.8, 52, 180, 2500, 0.6, 1312) * 0.8, 0.05)), 0.30, 0.14),
+    "desfecho24_haste": lambda: junta((graos(0.14, 10, 260, 1700, 0.10, 1313) * 0.5, 0.20), (sopro(900, 5600, 0.17, 0.10, 0.05) * 0.8, 0.65), (freixo(0.16, 300) * 0.6, 0.77), (sopro(400, 1900, 0.26, 0.16, 0.08) * 0.3, 1.02), (thump(110, 0.14, 0.45, 0.3) * 0.6, 1.24), (freixo(0.4, 214) * 0.9, 1.245)),
+    "punho24_ar": [punho_ar(k) for k in range(4)], "toque24_punho": [punho_toque(k) for k in range(5)],
+    "toque24_punho_fim": lambda: G.reverb(junta((crack(0.05, 240, 4200) * 1.2, 0), (thump(48, 0.42, 0.45, 0.35) * 1.8, 0.001), (thump(104, 0.16, 0.5, 0.4) * 1.0, 0.003), (modos(0.42, ((292, 0.26, 0.10), (468, 0.16, 0.07), (771, 0.08, 0.05)), 0.004), 0.008), (sopro(1500, 7200, 0.30, 0.02, 0.24) * 0.35, 0.05)), 0.2, 0.09),
+    "ar8_arma_punho": lambda: junta((sopro(260, 1500, 0.13, 0.08, 0.04) * 0.8, 0), (graos(0.08, 6, 600, 2600, 0.05, 1321) * 0.3, 0.03)),
+    "ar8_desce_punho": lambda: junta((sopro(110, 1100, 0.56, 0.44, 0.10) * 1.0, 0), (sobe(210, 74, 0.54, 0.20, 0.12) * 0.40, 0.02), (sopro(1600, 6200, 0.50, 0.38, 0.10) * 0.25, 0.04)),
+    "ar5_pouso_punho": lambda: G.reverb(junta((crack(0.09, 260, 4600) * 1.2, 0), (thump(40, 0.6, 0.42, 0.35) * 1.7, 0), (thump(86, 0.2, 0.5, 0.4) * 0.9, 0.05), (graos(0.7, 48, 150, 2200, 0.52, 1322) * 0.8, 0.04)), 0.26, 0.12),
+    "ar6_impacto_punho": lambda: G.reverb(junta((crack(0.10, 220, 5000) * 1.3, 0), (thump(32, 1.0, 0.4, 0.35) * 1.9, 0), (thump(70, 0.3, 0.5, 0.45) * 1.0, 0.07), (modos(0.7, ((233, 0.22, 0.18), (372, 0.13, 0.13), (610, 0.06, 0.08)), 0.005), 0.01), (graos(1.0, 78, 120, 2300, 0.75, 1323) * 0.9, 0.05)), 0.32, 0.15),
+    "desfecho24_punho": lambda: junta((sopro(200, 1000, 0.34, 0.14, 0.18) * 0.4, 0.14), (graos(0.12, 8, 300, 1700, 0.09, 1324) * 0.3, 0.60), (graos(0.12, 8, 300, 1700, 0.09, 1325) * 0.3, 0.82), (crack(0.028, 420, 4200) * 0.8, 1.19), (thump(98, 0.16, 0.5, 0.35) * 1.0, 1.19), (modos(0.5, ((404, 0.20, 0.15), (642, 0.12, 0.10)), 0.004), 1.194), (sopro(1500, 5200, 0.42, 0.10, 0.30) * 0.25, 1.28)),
+    "lanca24_solta": lambda: junta((sopro(300, 2400, 0.16, 0.10, 0.05) * 1.0, 0), (sopro(1400, 9200, 0.30, 0.06, 0.22) * 0.9, 0.10), (freixo(0.34, 262) * 1.0, 0.13), (sobe(920, 480, 0.30, 0.03, 0.24) * 0.10, 0.12)),
+    "lanca24_crava": [(lambda k: lambda: G.reverb(junta((crack(0.030, 1600, 9000) * 1.1, 0), (thump(58 - 4 * k, 0.34, 0.45, 0.35) * 1.7, 0.001), (osso(196 + 18 * k, 0.16) * 0.8, 0.008), (freixo(0.7, 172 + 12 * k) * 1.6, 0.02), (graos(0.18, 12, 220, 1500, 0.14, 1331 + k) * 0.5, 0.02)), 0.18, 0.08))(k) for k in range(2)],
+    "lanca24_parede": lambda: G.reverb(junta((crack(0.08, 420, 6400) * 1.2, 0), (thump(38, 0.6, 0.42, 0.35) * 1.8, 0), (freixo(0.9, 148) * 1.8, 0.014), (graos(0.7, 46, 200, 2600, 0.5, 1333) * 0.9, 0.03)), 0.28, 0.13),
+    "lanca24_volta": lambda: junta((graos(0.10, 9, 300, 1900, 0.07, 1334) * 0.6, 0), (crack(0.02, 900, 5200) * 0.5, 0.05), *[(sopro(700 + 90 * i, 3600, 0.10, 0.05, 0.04) * 0.6, 0.08 + 0.085 * i) for i in range(5)]),
+    "lanca24_mao": lambda: junta((crack(0.018, 600, 3600) * 0.7, 0), (thump(118, 0.10, 0.5, 0.3) * 0.8, 0.001), (freixo(0.30, 232) * 1.0, 0.006)),
+}
+NEW.update(NOVAS)
+
+
 if __name__ == "__main__":
     path = G.OUT.parent / "sounds.json"
     js = json.loads(path.read_text(encoding="utf-8"))

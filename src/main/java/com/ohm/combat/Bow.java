@@ -124,6 +124,11 @@ public final class Bow {
     public static boolean wields(Arms.Profile p) { return p != null && p.art() == Arms.Art.FENDA; }
     static boolean active(ServerPlayer sp) { return draws.containsKey(sp.getUUID()); }
     public static boolean landing() { return landing; }
+    /** Fere com o que voa, e não com a arma que estiver na mão: a flecha daqui e a lança arremessada ({@link Javelin}). Verdadeiro se entrou. */
+    static boolean lands(ServerPlayer sp, LivingEntity e, float damage) {
+        landing = true;
+        try { return Technique.art(sp, e, damage); } finally { landing = false; }
+    }
     private static boolean cracked(ServerPlayer sp) { return crackUntil.getOrDefault(sp.getUUID(), -1) >= now(sp); }
     private static double mix(double[] v, double k) { return v[0] + (v[1] - v[0]) * k; }
 
@@ -254,14 +259,14 @@ public final class Bow {
     }
 
     /** O que está sob a mira, visto dos olhos: a primeira criatura ou o primeiro bloco. */
-    private static Vec3 sight(ServerPlayer sp, Vec3 d, double far) {
+    static Vec3 sight(ServerPlayer sp, Vec3 d, double far) {
         Vec3 eye = sp.getEyePosition(), end = Spells.wall(sp, eye, eye.add(d.scale(far)));
         List<LivingEntity> seen = Spells.along(sp, eye, end, 0.15);
         return seen.isEmpty() ? end : Spells.touch(seen.get(0), eye, end);
     }
 
     /** Velocidade que leva de {@code a} a {@code b}, caindo {@code g} por tick, com {@code speed} blocos por tick no caminho reto. */
-    private static Vec3 cast(Vec3 a, Vec3 b, double speed, double g) {
+    static Vec3 cast(Vec3 a, Vec3 b, double speed, double g) {
         double n = Math.max(1, a.distanceTo(b) / speed);
         return b.subtract(a).scale(1 / n).add(0, g * (n - 1) / 2, 0);
     }
@@ -433,8 +438,7 @@ public final class Bow {
         if (!a.aid && Manifest.caught(sp, e, (float) a.damage, bar, way, 0)) return; // 0.10.8: Aethr a parou antes de ferir
         boolean in, opened = e instanceof Devorador || e instanceof Poised q && (q.exposed() || q.winding());
         Contacts.fresh(e); // duas flechas curtas seguidas valem as duas; a proteção da própria criatura (carapaça, aparição, troca de fase) fica
-        landing = true;
-        try { in = Technique.art(sp, e, (float) a.damage); } finally { landing = false; }
+        in = lands(sp, e, (float) a.damage);
         if (in) WeaponFx.send(lvl, on, WeaponFx.HIT, Arms.ARCO, a.way, on, way, a.tension >= 1 ? 1 : 0, sp.getId(), e.getId(), sp.tickCount, com.ohm.creature.Matter.of(e).ordinal());
         sound(lvl, on, OhmSounds.impact(Arms.ARCO.preset()), 0.9f, (float) (1.1 - 0.2 * a.tension));
         if (e instanceof Poised p) {

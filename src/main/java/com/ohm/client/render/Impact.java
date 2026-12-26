@@ -46,11 +46,9 @@ public final class Impact {
     private record Kin(int plate, Feel light, Feel firm, Feel close) {}
     private static final java.util.Map<String, Kin> FAMILIES = java.util.Map.of(
             "espada_viagem", new Kin(4, new Feel(30, 0.012f, Way.SIDE, 95, 22, false), new Feel(36, 0.018f, Way.SLANT, 110, 26, false), new Feel(46, 0.030f, Way.SLANT, 135, 32, true)),
-            "lanca_patrulha", new Kin(5, new Feel(32, 0.016f, Way.BACK, 90, 22, false), new Feel(39, 0.024f, Way.BACK, 110, 26, false), new Feel(50, 0.038f, Way.BACK, 140, 32, true)),
             "dentes_vau", new Kin(6, new Feel(16, 0.007f, Way.SIDE, 65, 17, false), new Feel(21, 0.011f, Way.SIDE, 75, 20, false), new Feel(32, 0.022f, Way.SLANT, 100, 26, true)),
             "fio_vigilia", new Kin(7, new Feel(34, 0.016f, Way.SLANT, 115, 26, false), new Feel(42, 0.024f, Way.SLANT, 130, 30, false), new Feel(54, 0.040f, Way.SINK, 160, 38, true)),
-            "farol_submerso", new Kin(8, new Feel(38, 0.022f, Way.BACK, 125, 28, false), new Feel(46, 0.030f, Way.BACK, 145, 32, false), new Feel(58, 0.046f, Way.SINK, 175, 40, true)),
-            "punhos_fundidor", new Kin(9, new Feel(33, 0.018f, Way.BACK, 75, 18, false), new Feel(43, 0.028f, Way.BACK, 90, 22, false), new Feel(62, 0.050f, Way.BACK, 130, 30, true)));
+            "farol_submerso", new Kin(8, new Feel(38, 0.022f, Way.BACK, 125, 28, false), new Feel(46, 0.030f, Way.BACK, 145, 32, false), new Feel(58, 0.046f, Way.SINK, 175, 40, true)));
     private static Kin kin(String clip) { int i = clip.indexOf(Sample.MARK); return i < 0 ? null : FAMILIES.get(clip.substring(0, i)); }
 
     /** Subida da lente e o tempo que o desenho leva para alcançar o jogo depois de solto. */
@@ -63,7 +61,7 @@ public final class Impact {
     private static String clip = "";
     private static int beat = Integer.MIN_VALUE, blow = Integer.MIN_VALUE;
     private static boolean own, holding;
-    /** Quadro de impacto da arma: 0 Foice, 1 Marreta, 2 Espada Grande, 3 Horizonte Partido; de 4 a 9, {@link #FAMILIES}; de 10 em diante, as matérias de {@link #power}. */
+    /** Quadro de impacto da arma: 0 Foice, 1 Marreta, 2 Espada Grande, 3 Horizonte Partido, 5 Lança, 9 Punhos; 4, 6, 7 e 8, {@link #FAMILIES}; de 10 em diante, as matérias de {@link #power}. */
     private static int plate;
     private static long at, shownAt, lensAt;
     private static float held = -1, lag;
@@ -97,6 +95,19 @@ public final class Impact {
             case "3", "4", "lanca", "mergulho", "pouso", "corrida" -> new Feel(24, 0.028f, Way.SIDE, 125, 32, false);
             default -> new Feel(20, 0.020f, Way.SIDE, 105, 27, false);
         };
+        if (clip.startsWith("lanca_patrulha")) return switch (step) { // 0.10.24: entra e sai; a lente recua um instante no eixo da haste, como quem empurra
+            case "carregado", "final", "mergulho", "pouso" -> new Feel(50, 0.040f, Way.BACK, 140, 34, true);
+            case "arremesso" -> new Feel(8, 0.030f, Way.BACK, 170, 34, true); // ela já saiu da mão: a lente sente, o corpo quase não
+            case "4" -> new Feel(44, 0.034f, Way.SIDE, 140, 30, true); // a varrida
+            case "3", "ar3", "lanca", "aparo", "corrida", "baixo" -> new Feel(39, 0.026f, Way.BACK, 105, 27, false);
+            default -> new Feel(30, 0.015f, Way.BACK, 80, 22, false);
+        };
+        if (clip.startsWith("punhos_fundidor")) return switch (step) { // para mais do que o tamanho sugere, porque é o corpo que bate; os rápidos quase não param, para a sequência não engasgar
+            case "arremate", "carregado", "final", "pouso", "mergulho" -> new Feel(62, 0.054f, Way.BACK, 135, 32, true);
+            case "4", "ar4", "lanca" -> new Feel(50, 0.040f, Way.SLANT, 115, 28, true);
+            case "3", "ar3", "baixo", "corrida", "aparo" -> new Feel(40, 0.030f, Way.SIDE, 90, 24, false);
+            default -> new Feel(27, 0.016f, Way.SIDE, 65, 18, false);
+        };
         Kin k = kin(clip);
         if (k != null) return switch (step) {
             case "4", "5", "arremate", "carregado", "queda" -> k.close;
@@ -106,12 +117,14 @@ public final class Impact {
         return PASS;
     }
 
-    /** Quantos ticks o rastro deste golpe dura: Foice 1,6 a 2,6, Espada Grande 2,2 a 2,8, Marreta 2,5 a 3,4. Zero: a arma guarda o tempo antigo. */
+    /** Quantos ticks o rastro deste golpe dura: Foice 1,6 a 2,6, Espada Grande 2,2 a 2,8, Marreta 2,5 a 3,4, Lança e Punhos 1,4 a 2,2. Zero: a arma guarda o tempo antigo. */
     public static float tail(String clip, String step) {
         Feel f = feel(clip, step);
         if (f == PASS || kin(clip) != null) return 0;
         if (clip.startsWith("horizonte")) return f.heavy ? 2.4f : 1.8f;
         if (clip.startsWith("costela")) return f.heavy ? 2.8f : 2.2f;
+        if (clip.startsWith("lanca")) return f.heavy ? 2.2f : 1.6f;
+        if (clip.startsWith("punhos")) return f.heavy ? 2.0f : 1.4f;
         return clip.startsWith("decima") ? f.heavy ? f.stop >= 90 ? 3.4f : 3.0f : 2.5f : f.heavy ? 2.6f : f.push > 0.02f ? 1.9f : 1.6f;
     }
 
@@ -131,7 +144,7 @@ public final class Impact {
         blow = (int) f.v[9];
         if (late > 0.10f) return to != PASS; // a confirmação chegou com o corpo já em outra pose: parar agora seria um tropeço
         begin(mc, g.clip(), weigh(to, f), late > 0.03f ? 0.5f : 1, true);
-        plate = g.clip().startsWith("decima") ? 1 : g.clip().startsWith("costela") ? 2 : g.clip().startsWith("horizonte") ? 3 : kin(g.clip()) != null ? kin(g.clip()).plate : 0;
+        plate = g.clip().startsWith("decima") ? 1 : g.clip().startsWith("costela") ? 2 : g.clip().startsWith("horizonte") ? 3 : g.clip().startsWith("lanca") ? 5 : g.clip().startsWith("punhos") ? 9 : kin(g.clip()) != null ? kin(g.clip()).plate : 0;
         spot = f.at(0);
         Vec3 d = f.at(3);
         run = WeaponMarks.run(mc.player.getId());
@@ -293,7 +306,7 @@ public final class Impact {
         MultiBufferSource.BufferSource buf = Minecraft.getInstance().renderBuffers().bufferSource();
         Telegraph.Pen pen = new Telegraph.Pen(buf.getBuffer(RenderType.debugQuads()), pose.last().pose(), cam);
         boolean calm = Cinema.comfort() < 0.4f;
-        switch (plate) { case 1 -> crush(pen, o, u, v, n, k, calm); case 2 -> shut(pen, o, u, v, n, k, calm); case 3 -> split(pen, o, u, v, n, k, calm); case 4, 5, 6, 7, 8, 9 -> kindred(pen, o, u, v, n, k, calm); case 10, 11, 12, 13, 14, 15 -> matter(pen, o, u, v, n, k, calm); default -> incise(pen, o, u, v, n, k, calm); }
+        switch (plate) { case 1 -> crush(pen, o, u, v, n, k, calm); case 2 -> shut(pen, o, u, v, n, k, calm); case 3 -> split(pen, o, u, v, n, k, calm); case 4, 6, 7, 8 -> kindred(pen, o, u, v, n, k, calm); case 5 -> pierce(pen, o, u, v, n, k, calm); case 9 -> forge(pen, o, u, v, n, k, calm); case 10, 11, 12, 13, 14, 15 -> matter(pen, o, u, v, n, k, calm); default -> incise(pen, o, u, v, n, k, calm); }
         buf.endBatch(RenderType.debugQuads());
         pose.popPose();
     }
@@ -386,14 +399,6 @@ public final class Impact {
                 spindle(pen, front, u, v, 0.80 * big, 0.045 * big * (1 - 0.4 * k), 0xF3F0E8, al);
                 shard(pen, front, u, v, 0.55, 0.12, (0.55 + 0.25 * k) * big, 0.03, 0xCEB2F0, al);
             }
-            case 5 -> { // Lança: o furo. Três farpas finas e um aro pequeno que abre
-                for (int i = 0; i < 3; i++) {
-                    double a = 0.5 + i * Math.PI * 2 / 3;
-                    shard(pen, behind, u, v, a, 0.04, 0.72 * big, 0.075, 0x231F18, al * 0.85f);
-                    if (!calm) shard(pen, front, u, v, a, 0.08, 0.56 * big, 0.028, 0xF2E8CC, al);
-                }
-                if (!calm) hoop(pen, front, u, v, (0.12 + 0.26 * k) * big, 0.03, 12, 0xDED4B8, al * 0.8f);
-            }
             case 6 -> { // Dentes: duas presas curtas, lado a lado, que se fecham
                 double wide = 0.13 * (1 - 0.6 * k) * big;
                 for (int h = -1; h <= 1; h += 2) {
@@ -409,7 +414,7 @@ public final class Impact {
                 Vec3 up = new Vec3(0, 1, 0), side = n.cross(up).lengthSqr() < 1e-4 ? v : n.cross(up).normalize();
                 for (int i = shown.heavy ? -1 : 0; i <= (shown.heavy ? 1 : 0); i++) spindle(pen, front.add(side.scale(0.24 * i)).add(up.scale(0.10)), up, side, (i == 0 ? 0.52 : 0.34) * big * (0.7 + 0.3 * k), 0.035, 0xFFC860, al);
             }
-            case 8 -> { // Farol: a mesma linha vista três vezes através do vidro, e as cores se separam
+            default -> { // Farol: a mesma linha vista três vezes através do vidro, e as cores se separam
                 spindle(pen, behind, u, v, 1.0 * big, 0.17 * big, 0x12242A, al * 0.8f);
                 if (calm) return;
                 double off = (0.03 + 0.10 * k) * big;
@@ -417,12 +422,38 @@ public final class Impact {
                 spindle(pen, front, u, v, 0.94 * big, 0.030, 0xFFFFFF, al);
                 spindle(pen, front.subtract(v.scale(off)), u, v, 0.86 * big, 0.034, 0xF2D69A, al);
             }
-            default -> { // Punhos: um anel achatado e quatro brasas, uma para cada nó dos dedos
-                hoop(pen, behind, u, v, (0.26 + 0.20 * k) * big, 0.13 * big * (1 - 0.5 * k), 9, 0x2A140C, al * 0.85f);
-                if (calm) return;
-                hoop(pen, front, u, v, (0.22 + 0.24 * k) * big, 0.035, 9, 0xFF9A4A, al);
-                for (int i = 0; i < 4; i++) shard(pen, front.add(u.scale((i - 1.5) * 0.10 * big)), u, v, Math.PI / 2, -0.07 * big, 0.07 * big, 0.032 * big, 0xFFF0D2, al);
-            }
+        }
+    }
+
+    /** Lança (0.10.24): o furo é pequeno e escuro, e o que abre está atrás dele. Três farpas compridas saem do outro lado e um risco claro marca o eixo da haste. */
+    private static void pierce(Telegraph.Pen pen, Vec3 o, Vec3 u, Vec3 v, Vec3 n, float k, boolean calm) {
+        double big = shown.heavy ? 1.4 : 1;
+        float al = calm ? 0.45f : 0.95f - 0.3f * k;
+        Vec3 behind = o.subtract(n.scale(0.06)), front = o.add(n.scale(0.03));
+        for (int i = -1; i <= 1; i++) { // as farpas seguem a ponta: um leque estreito, nunca uma estrela
+            double a = i * (0.20 + 0.16 * k), far = (i == 0 ? 1.15 : 0.82) * big * (0.7 + 0.3 * k);
+            shard(pen, behind, u, v, a, 0.10, far, 0.085 * big, 0x231F18, al * 0.85f);
+            if (!calm) shard(pen, front, u, v, a, 0.16, far * 0.82, 0.026 * big, i == 0 ? 0xFFFBEA : 0xD8CBA4, al);
+        }
+        hoop(pen, behind, u, v, (0.10 + 0.07 * k) * big, 0.10 * big, 10, 0x1A1712, al);
+        if (calm) return;
+        hoop(pen, front, u, v, (0.15 + 0.12 * k) * big, 0.022, 12, 0xF2E8CC, al);
+        spindle(pen, front.subtract(u.scale(0.55 * big)), u, v, 0.42 * big, 0.016, 0xF2E8CC, al * 0.8f); // de onde a haste veio
+    }
+
+    /** Punhos (0.10.24): o anel cheio dos nós dos dedos, achatado contra o corpo, e quatro brasas que saltam para onde o soco foi. O que fecha abre um segundo anel. */
+    private static void forge(Telegraph.Pen pen, Vec3 o, Vec3 u, Vec3 v, Vec3 n, float k, boolean calm) {
+        double big = shown.heavy ? 1.45 : 1;
+        float al = calm ? 0.45f : 0.95f - 0.35f * k;
+        Vec3 behind = o.subtract(n.scale(0.06)), front = o.add(n.scale(0.03)), thin = u.scale(0.62); // achatado no rumo do golpe
+        hoop(pen, behind, thin, v, (0.24 + 0.24 * k) * big, 0.16 * big * (1 - 0.6 * k), 9, 0x2A140C, al * 0.9f);
+        if (calm) return;
+        hoop(pen, front, thin, v, (0.20 + 0.28 * k) * big, 0.034 * big, 9, 0xFF9A4A, al);
+        if (shown.heavy) hoop(pen, front, thin, v, (0.42 + 0.46 * k) * big, 0.020, 14, 0xD2622A, al * 0.7f);
+        for (int i = 0; i < 4; i++) {
+            Vec3 knot = front.add(v.scale((i - 1.5) * 0.11 * big));
+            spindle(pen, knot, u, v, 0.055 * big, 0.030 * big, 0xFFF0D2, al);
+            shard(pen, knot, u, v, (i - 1.5) * 0.22, 0.14 + 0.30 * k, (0.34 + 0.42 * k) * big, 0.020, i % 2 == 0 ? 0xFFC27A : 0xFF8A3C, al);
         }
     }
 

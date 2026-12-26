@@ -85,6 +85,9 @@ public final class OhmClient {
         public static void setup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
             event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(com.ohm.registry.OhmItems.LANCA_PATRULHA.get(), OhmMod.id("ponta"),
                     (stack, level, entity, seed) -> stack.getOrDefault(com.ohm.equip.Loadout.TIP.get(), false) ? 1f : 0f));
+            // 0.10.24: a lança arremessada some da mão até voltar; o item continua no lugar dele
+            event.enqueueWork(() -> { for (var lance : java.util.List.of(com.ohm.registry.OhmItems.LANCA_PATRULHA, com.ohm.registry.OhmItems.FAROL_SUBMERSO))
+                net.minecraft.client.renderer.item.ItemProperties.register(lance.get(), OhmMod.id("longe"), (stack, level, entity, seed) -> entity != null && entity.getMainHandItem() == stack && com.ohm.client.render.JavelinView.away(entity.getId()) ? 1f : 0f); });
             // 0.10.4: a corda do arco segue a tensão que o servidor manda, em qualquer jogador à vista
             event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(com.ohm.registry.OhmItems.ARCO_MATA.get(), OhmMod.id("tensao"),
                     (stack, level, entity, seed) -> entity == null || entity.getMainHandItem() != stack ? 0 : com.ohm.client.render.WeaponMarks.tension(entity.getId())));

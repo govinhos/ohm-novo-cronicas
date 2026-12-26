@@ -26,6 +26,8 @@ import org.lwjgl.glfw.GLFW;
 public final class SampleInput {
     public static final KeyMapping COMPARE = new KeyMapping("ohm.tecla.amostra", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, "ohm.tecla.categoria");
     private static boolean down, spent, jumped;
+    /** Frente (2) e Trás (32) como o servidor os conhece. */
+    private static int told;
 
     private SampleInput() {}
 
@@ -65,6 +67,7 @@ public final class SampleInput {
         jumped = jump;
         if (!held) spent = false;
         if (down && (!held || !free)) { down = false; spent = held; send(0); return; }
+        if (down && told != way()) PacketDistributor.sendToServer(new Payloads.Action("amostra", 64 | (told = way()))); // quem segura a carga pode mudar de ideia
         if (!free || spent || down || !(held || tap)) return;
         if (dodge != null && dodge.isDown() || mc.player.isPassenger()) return; // a esquiva pedida passa na frente; o ataque sai quando ela for solta
         float v = com.ohm.compat.EpicFightBridge.stamina();
@@ -81,10 +84,14 @@ public final class SampleInput {
     }
 
     private static void send(int what) {
-        if (what < 8 && Minecraft.getInstance().options.keyUp.isDown()) what |= 2; // Frente: escolhe o golpe que lança
-        if (what < 8 && (what & 1) != 0 && Minecraft.getInstance().options.keyJump.isDown()) what |= 4; // Pular: com um alvo no alto, o ataque é para ir até ele
+        boolean blow = what < 8;
+        if (blow) what |= told = way();
+        if (blow && (what & 1) != 0 && Minecraft.getInstance().options.keyJump.isDown()) what |= 4; // Pular: com um alvo no alto, o ataque é para ir até ele
         PacketDistributor.sendToServer(new Payloads.Action("amostra", what));
     }
+
+    /** Frente ao soltar a carga escolhe o golpe que lança; Trás, com uma lança, o arremesso. */
+    private static int way() { var o = Minecraft.getInstance().options; return (o.keyUp.isDown() ? 2 : 0) | (o.keyDown.isDown() ? 32 : 0); }
 
     @SubscribeEvent
     public static void left(ClientPlayerNetworkEvent.LoggingOut event) { down = spent = false; }

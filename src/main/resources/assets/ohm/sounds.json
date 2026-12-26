@@ -3544,5 +3544,215 @@
    }
   ],
   "subtitle": "ohm.som.enlace23_nhar"
+ },
+ "haste24_ar": {
+  "sounds": [
+   {
+    "name": "ohm:haste24_ar"
+   },
+   {
+    "name": "ohm:haste24_ar_2"
+   },
+   {
+    "name": "ohm:haste24_ar_3"
+   },
+   {
+    "name": "ohm:haste24_ar_4"
+   }
+  ],
+  "subtitle": "ohm.som.haste24_ar"
+ },
+ "toque24_haste": {
+  "sounds": [
+   {
+    "name": "ohm:toque24_haste"
+   },
+   {
+    "name": "ohm:toque24_haste_2"
+   },
+   {
+    "name": "ohm:toque24_haste_3"
+   },
+   {
+    "name": "ohm:toque24_haste_4"
+   }
+  ],
+  "subtitle": "ohm.som.toque24_haste"
+ },
+ "toque24_haste_fim": {
+  "sounds": [
+   {
+    "name": "ohm:toque24_haste_fim"
+   }
+  ],
+  "subtitle": "ohm.som.toque24_haste_fim"
+ },
+ "ar8_arma_haste": {
+  "sounds": [
+   {
+    "name": "ohm:ar8_arma_haste"
+   }
+  ],
+  "subtitle": "ohm.som.ar8_arma_haste"
+ },
+ "ar8_desce_haste": {
+  "sounds": [
+   {
+    "name": "ohm:ar8_desce_haste"
+   }
+  ],
+  "subtitle": "ohm.som.ar8_desce_haste"
+ },
+ "ar5_pouso_haste": {
+  "sounds": [
+   {
+    "name": "ohm:ar5_pouso_haste"
+   }
+  ],
+  "subtitle": "ohm.som.ar5_pouso_haste"
+ },
+ "ar6_impacto_haste": {
+  "sounds": [
+   {
+    "name": "ohm:ar6_impacto_haste"
+   }
+  ],
+  "subtitle": "ohm.som.ar6_impacto_haste"
+ },
+ "desfecho24_haste": {
+  "sounds": [
+   {
+    "name": "ohm:desfecho24_haste"
+   }
+  ],
+  "subtitle": "ohm.som.desfecho24_haste"
+ },
+ "punho24_ar": {
+  "sounds": [
+   {
+    "name": "ohm:punho24_ar"
+   },
+   {
+    "name": "ohm:punho24_ar_2"
+   },
+   {
+    "name": "ohm:punho24_ar_3"
+   },
+   {
+    "name": "ohm:punho24_ar_4"
+   }
+  ],
+  "subtitle": "ohm.som.punho24_ar"
+ },
+ "toque24_punho": {
+  "sounds": [
+   {
+    "name": "ohm:toque24_punho"
+   },
+   {
+    "name": "ohm:toque24_punho_2"
+   },
+   {
+    "name": "ohm:toque24_punho_3"
+   },
+   {
+    "name": "ohm:toque24_punho_4"
+   },
+   {
+    "name": "ohm:toque24_punho_5"
+   }
+  ],
+  "subtitle": "ohm.som.toque24_punho"
+ },
+ "toque24_punho_fim": {
+  "sounds": [
+   {
+    "name": "ohm:toque24_punho_fim"
+   }
+  ],
+  "subtitle": "ohm.som.toque24_punho_fim"
+ },
+ "ar8_arma_punho": {
+  "sounds": [
+   {
+    "name": "ohm:ar8_arma_punho"
+   }
+  ],
+  "subtitle": "ohm.som.ar8_arma_punho"
+ },
+ "ar8_desce_punho": {
+  "sounds": [
+   {
+    "name": "ohm:ar8_desce_punho"
+   }
+  ],
+  "subtitle": "ohm.som.ar8_desce_punho"
+ },
+ "ar5_pouso_punho": {
+  "sounds": [
+   {
+    "name": "ohm:ar5_pouso_punho"
+   }
+  ],
+  "subtitle": "ohm.som.ar5_pouso_punho"
+ },
+ "ar6_impacto_punho": {
+  "sounds": [
+   {
+    "name": "ohm:ar6_impacto_punho"
+   }
+  ],
+  "subtitle": "ohm.som.ar6_impacto_punho"
+ },
+ "desfecho24_punho": {
+  "sounds": [
+   {
+    "name": "ohm:desfecho24_punho"
+   }
+  ],
+  "subtitle": "ohm.som.desfecho24_punho"
+ },
+ "lanca24_solta": {
+  "sounds": [
+   {
+    "name": "ohm:lanca24_solta"
+   }
+  ],
+  "subtitle": "ohm.som.lanca24_solta"
+ },
+ "lanca24_crava": {
+  "sounds": [
+   {
+    "name": "ohm:lanca24_crava"
+   },
+   {
+    "name": "ohm:lanca24_crava_2"
+   }
+  ],
+  "subtitle": "ohm.som.lanca24_crava"
+ },
+ "lanca24_parede": {
+  "sounds": [
+   {
+    "name": "ohm:lanca24_parede"
+   }
+  ],
+  "subtitle": "ohm.som.lanca24_parede"
+ },
+ "lanca24_volta": {
+  "sounds": [
+   {
+    "name": "ohm:lanca24_volta"
+   }
+  ],
+  "subtitle": "ohm.som.lanca24_volta"
+ },
+ "lanca24_mao": {
+  "sounds": [
+   {
+    "name": "ohm:lanca24_mao"
+   }
+  ],
+  "subtitle": "ohm.som.lanca24_mao"
  }
 }
