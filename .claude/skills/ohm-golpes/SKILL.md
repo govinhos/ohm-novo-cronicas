@@ -43,7 +43,7 @@ Molde único de Aethr, Orun e Nhar no novo combate: 1 a 4 e a suprema em Página
 1. **Números**: `Extra` com `FRESH` em `Powers`. O enum e a lista só crescem no fim.
 2. **Tecla, gesto e espera**: tabelas em `combat/Four` (`of`, `clip`, `wait`, `omen`). O corpo solta o efeito no tick de `wait`, igual ao contato do clipe.
 3. **Regra**: um `Kit` por via (`AethrFour`, `NharFour`), com a interface inteira (`again`, `refuse`, `start`, `shut`). Fase de desenho a partir de 10.
-4. **Gestos**: `tools/anim/vias.py`, clipes `aethr4_*` e `nhar4_*`. Nome por via, sem mexer nos antigos.
+4. **Gestos**: `tools/blender/gestos_poderes.py` (0.10.23), clipes `aethr4_*` e `nhar4_*`. Nome por via, sem mexer nos antigos.
 5. **Cena**: `client/vfx/AethrScenes` e `NharScenes`, chamadas por `PowerScenes.play`; sem Photon, `NovaShapes.four` mostra área, linha e contato.
 6. **Câmera de suprema**: uma linha em `ShoulderCam.FILMS` (gesto, contato, passagem, saída, rosto ou céu).
 - Cada habilidade precisa de uma decisão própria do jogador, não só de outra cor: voltar pela fenda, encher a bolha de golpes, guardar o dano recebido.
@@ -104,3 +104,9 @@ Molde único de Aethr, Orun e Nhar no novo combate: 1 a 4 e a suprema em Página
 - O quadro mostra como a arma toca o corpo (furo, presas, anel), nunca a mesma estrela com outra cor.
 - Verbos usados: arrancar (Marreta), girar e enganchar (Foice), empurrar de chapa (Espada Grande), atravessar e trocar de lado (Horizonte). A próxima arma precisa de outro.
 - O Horizonte saca pela esquerda, então `Aerial` inverte o lado do empurrão.
+
+## Regra 0.10.23: habilidade tem corpo, peso e consequência
+- O caráter da via é a `cadeia`: Orun quadril antes e mão por último, Aethr mão antes e parada seca, Nhar coluna antes e membros arrastados. Via nova precisa de outra.
+- `Poder` em `gestos_poderes.py`: `bate` vale para a mão livre. O quadro do contato segue `Four.wait`; `px` e `py` são do jogo, não do desenho.
+- Impacto: uma linha em `Impact.MATTERS` e um desenho em `matter`. O corpo só para dentro do gesto da habilidade; contato tardio nunca prende quem já faz outra coisa.
+- Enlace: uma linha em `Bond.of` e uma cena pequena em `BondScenes`. Quem já repete golpes da arma fica fora.

@@ -169,3 +169,8 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 - O alvo suspenso só pertence a quem está no ar com ele: `Juggle.spared`. Dano que não passa por `Spells.foe` é barrado pelo evento.
 - Tecla apertada na recuperação é um pedido com prazo (`leapAt`, `wantAt`), não um estado da tecla. Pedido recusado diz o motivo.
 - O Epic Fight soma metade ao golpe de salto: desconte antes.
+
+## Lição 0.10.23: um alvo por golpe
+- Sintoma provável, achado por leitura: com dois inimigos perto, o corpo girava no meio do corte. Causa: `Focus` escolhia o alvo a cada tick. Regra: decisão que orienta um golpe é tomada no começo e vale até o fim do contato.
+- Efeito preso ao golpe usa `Focus.facing`, não a mira.
+- Técnica no meio da sequência guarda a contagem (`Sample.chain`); só a suprema a reinicia.
