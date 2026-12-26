@@ -35,6 +35,8 @@ public final class Focus {
     private static float told = Float.NaN;
     /** Golpe em curso: do começo ao fim do contato o alvo é um só (0.10.23). */
     private static String during = "";
+    /** O alvo deste golpe se perdeu (caiu, subiu ou sumiu atrás de algo): o corpo fica livre até o golpe acabar (0.10.24). */
+    private static boolean lost;
 
     private Focus() {}
 
@@ -45,7 +47,8 @@ public final class Focus {
         if (!SampleInput.on() || Airborne.active() || !p.onGround() || !p.isAlive() || p.isPassenger() || EpicFightBridge.lockingOn()) { on = null; told = Float.NaN; during = ""; return; }
         EpicFightPose.Playing g = EpicFightPose.playing(p);
         boolean blow = g != null && Sample.own(g.clip()) && g.to() <= WeaponMarks.closes(g.clip());
-        if (!blow || !g.clip().equals(during) || !keeps(p, on)) on = pick(p); // olhar para outro no meio do golpe só vale para o próximo
+        if (!blow || !g.clip().equals(during)) { on = pick(p); lost = false; } // olhar para outro no meio do golpe só vale para o próximo
+        else if (lost || !keeps(p, on)) { on = null; lost = true; } // sem alvo no meio do golpe, ninguém vira para outro: a ajuda solta e a mira manda
         during = blow ? g.clip() : "";
         if (on == null) { told = Float.NaN; return; }
         if (blow || Math.abs(Mth.wrapDegrees(yaw(p, on) - p.getYRot())) < 14) EpicFightBridge.focus(on); // mais longe da mira o Epic Fight o soltaria a cada tick: só durante o golpe
@@ -65,8 +68,13 @@ public final class Focus {
 
     /** O alvo deste golpe ainda serve? Quem saiu de perto, morreu ou subiu libera a escolha. */
     private static boolean keeps(LocalPlayer p, LivingEntity e) {
-        if (e == null || !e.isAlive() || e.level() != p.level() || !LockOn.hostile(e) || e.getY() - p.getY() > HIGH) return false;
+        if (e == null || !e.isAlive() || e.level() != p.level() || !LockOn.hostile(e) || !reachable(p, e)) return false;
         return Math.sqrt(sq(e.getX() - p.getX()) + sq(e.getZ() - p.getZ())) - (e.getBbWidth() + p.getBbWidth()) / 2 <= FAR * KEEP;
+    }
+
+    /** A mesma régua para escolher e para manter: nem no alto, nem abaixo da beirada, nem atrás de um obstáculo. */
+    private static boolean reachable(LocalPlayer p, LivingEntity e) {
+        return e.getY() - p.getY() <= HIGH && p.getY() - e.getBoundingBox().maxY <= 1 && p.hasLineOfSight(e);
     }
 
     /** Graus na horizontal pesam como distância: dez graus valem um bloco e meio. O alvo de agora ganha um bloco, para dois inimigos juntos não o disputarem. */
@@ -76,7 +84,7 @@ public final class Focus {
         for (LivingEntity e : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(FAR * KEEP + 1), LockOn::hostile)) {
             double give = e == on ? KEEP : 1, gap = Math.sqrt(sq(e.getX() - p.getX()) + sq(e.getZ() - p.getZ())) - (e.getBbWidth() + p.getBbWidth()) / 2;
             double off = Math.abs(Mth.wrapDegrees(yaw(p, e) - p.getYRot()));
-            if (gap > FAR * give || off > (gap < 0.6 ? 70 : CONE) * give || e.getY() - p.getY() > HIGH || p.getY() - e.getBoundingBox().maxY > 1 || !p.hasLineOfSight(e)) continue;
+            if (gap > FAR * give || off > (gap < 0.6 ? 70 : CONE) * give || !reachable(p, e)) continue;
             double score = off * 0.15 + gap - (e == on ? 1 : 0);
             if (score < least) { least = score; best = e; }
         }

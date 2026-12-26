@@ -67,6 +67,9 @@ public final class Sample {
         return null;
     }
 
+    /** O estilo desta arma, sem olhar para as mãos. */
+    static Style style(Arms.Profile arm) { for (Style s : STYLES) if (s.arm == arm) return s; return null; }
+
     /** Posto da raridade de quem é dono deste clipe; 0 se ele não é do estilo. */
     public static int rank(String clip) {
         if (own(clip)) for (Style s : STYLES) if (clip.startsWith(s.clip)) return s.rank;
@@ -109,7 +112,7 @@ public final class Sample {
     private record Later(int at, Arms.Profile arm, ResourceKey<Level> dim, Powers.Power power, Runnable run, Runnable lost) {}
 
     private static final class State {
-        boolean down, front, struck, bell, off;
+        boolean down, front, struck, bell, off, rising;
         /** Número do último corte da sequência (0: a próxima abre). */
         int combo;
         /** Quando o pulo foi pedido, e quando o combate o deu por quem jogava. */
@@ -177,8 +180,15 @@ public final class Sample {
         if (s.chargeAt >= 0) { charge(sp, s, n); return; }
         boolean free = n - s.strikeAt >= 5 && EpicFightServer.ready(sp);
         if (s.wantAt >= 0) {
-            boolean rises = n - s.leapAt <= CHASE && (Juggle.awaits(sp) || Juggle.joins(sp, true)); // pulo e ataque pedidos, com o alvo no alto: os dois esperam o corpo ficar livre
-            if (n - s.wantAt > (rises ? CHASE : BUFFER) && Vigor.sinceDodge(sp) < 0) s.wantAt = -1;
+            String entry = n - s.leapAt <= CHASE ? Juggle.entry(sp) : null;
+            boolean rises = entry != null && entry.isEmpty(); // pulo e ataque pedidos, com o alvo no alto: os dois esperam o corpo ficar livre
+            if (!rises && s.rising && entry != null && !off) { // a entrada se fechou durante a recuperação (0.10.24): nada de salto nem golpe no vazio, só o motivo; o pulo de quem joga continua dele
+                Juggle.why(sp, entry);
+                s.wantAt = s.leapAt = -1000;
+            }
+            s.rising = rises;
+            if (s.wantAt < 0) { s.wantAt = -1; s.rising = false; }
+            else if (n - s.wantAt > (rises ? CHASE : BUFFER) && Vigor.sinceDodge(sp) < 0) s.wantAt = -1;
             else if (free && rises && !off) { // o golpe anterior segurou o pulo: ele sai agora, e o ataque leva ao alvo assim que os pés deixarem o chão
                 if (n - s.hopAt > 8) {
                     s.hopAt = n;
@@ -186,6 +196,7 @@ public final class Sample {
                     sp.hurtMarked = true;
                 } else if (n - s.hopAt == 8) s.wantAt = -1; // teto baixo: não houve salto
             } else if (free) { s.wantAt = -1; if (!Vigor.guarding(sp) || n - s.parryAt <= PARRY) { String step = pick(sp, s, n); if (step != null) strike(sp, s, n, step, 1); } }
+            if (s.wantAt < 0) s.rising = false;
         } else if (s.down && free && !sp.onGround() && n - s.strikeAt <= 40 && Aerial.holds(sp)) strike(sp, s, n, Aerial.fall(sp), 1); // mantido durante o golpe no ar: cai com a arma
         else if (s.struck && s.down && free && n - s.strikeAt <= GAP + 6 && sp.onGround() && !Vigor.guarding(sp)) { // o botão ficou apertado durante o corte: carrega o próximo
             s.struck = false;

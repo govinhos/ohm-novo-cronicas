@@ -252,9 +252,11 @@ public final class Spells {
             sound(lvl, end, OhmSounds.spell("faisca_contato"), 1f, 0.96f + s.idx * 0.06f);
             glass(lvl, hit.get(0), end, 0.7);
         }
-        wound(sp, hit.get(0), SPARK, s.arm.posture(), d, 0.12);
+        int bond = Bond.charge(sp);
+        boolean in = wound(sp, hit.get(0), SPARK, s.arm.posture(), d, 0.12);
         if (second != null) { glass(lvl, second, second.getBoundingBox().getCenter(), 0.5); wound(sp, second, SPARK * 0.5f, s.arm.posture() * 0.5f, d, 0); }
         Manifest.touch(sp, touch(hit.get(0), eye, eye.add(d.scale(SPARK_REACH))), hit.get(0));
+        if (in) Bond.hit(sp, hit.get(0), bond);
     }
 
     /** Ponto de Retorno com o cajado: o último feixe sai de novo, do lugar da volta até onde ele tinha parado. O gesto não tem som próprio. */
@@ -270,7 +272,7 @@ public final class Spells {
     /** Página cortante: a folha sai de um lado, faz um arco curto e volta à linha da mira no fim do alcance. */
     private static void page(ServerPlayer sp, Swing s) {
         Vec3 d = dir(sp), from = sp.getEyePosition().add(d.scale(0.5)).add(0, -0.25, 0), side = right(d).scale(s.idx % 2 == 0 ? -0.6 : 0.6);
-        int id = SpellFx.next();
+        int id = SpellFx.next(), bond = Bond.charge(sp); // a folha leva a carga com que saiu
         sound(sp.serverLevel(), from, OhmSounds.spell("folha"), 0.9f, 0.96f + s.idx * 0.07f);
         SpellFx.send(sp.serverLevel(), from, SpellFx.PAGE, id, from, d, side, PAGE_REACH - 0.5, 6);
         marks.add(new Mark(sp, 6) {
@@ -286,8 +288,9 @@ public final class Spells {
                         SpellFx.send(level, on, SpellFx.CUT, SpellFx.next(), on, 0.75);
                         sound(level, on, OhmSounds.spell("folha_corte"), 1f, 0.96f + s.idx * 0.06f);
                     }
-                    wound(own, e, PAGE, s.arm.posture(), d, 0.12);
+                    boolean in = wound(own, e, PAGE, s.arm.posture(), d, 0.12);
                     Manifest.touch(own, on, e);
+                    if (in) Bond.hit(own, e, bond);
                     return false;
                 }
                 if (c.distanceToSqr(b) < 1e-4 && age < 5) return true;
@@ -306,15 +309,17 @@ public final class Spells {
         Vec3 h = flat(dir(sp)).lengthSqr() < 1e-4 ? heading(sp) : flat(dir(sp)).normalize(), c = sp.position().add(0, 1.1, 0);
         WeaponFx.send(lvl, c, WeaponFx.CONE, s.arm, Arts.way(sp, Family.FOCO), c, h, BELL_REACH, Math.acos(BELL_CONE)); // só o desenho mudou: o sino é o mesmo
         sound(lvl, c, SoundEvents.BELL_BLOCK, 0.7f, 1.4f + s.idx * 0.12f);
-        LivingEntity first = null;
+        LivingEntity first = null, rang = null;
+        int bond = Bond.charge(sp);
         for (LivingEntity e : near(sp, sp.position(), BELL_REACH + 1)) {
             Vec3 to = flat(e.position().subtract(sp.position()));
             double gap = to.length() - e.getBbWidth() / 2;
             if (gap > BELL_REACH || Math.abs(e.getY() - sp.getY()) > 2.5 || gap > 0.5 && to.normalize().dot(h) < BELL_CONE || !sp.hasLineOfSight(e)) continue;
-            wound(sp, e, BELL, s.arm.posture(), h, 0.15);
+            if (wound(sp, e, BELL, s.arm.posture(), h, 0.15) && rang == null) rang = e;
             if (first == null) first = e;
         }
         if (first != null) Manifest.touch(sp, first.getBoundingBox().getCenter(), first);
+        if (rang != null) Bond.hit(sp, rang, bond);
     }
 
     // ------------------------------------------------------------------ G

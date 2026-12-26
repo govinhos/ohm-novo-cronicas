@@ -94,6 +94,8 @@ public final class Bow {
         /** Segundo Guardado: só uma vez por flecha, e a pancada sai mais pesada. */
         boolean kept;
         final boolean crack, aid, fine, axis;
+        /** A carga do enlace com que saiu ({@link Bond#charge}); 0 sem carga. */
+        final int bond;
         /** Peso Suspenso: a massa viaja com ela e cai onde ela parar. */
         boolean mass;
         int id, turnAt = -1;
@@ -103,6 +105,7 @@ public final class Bow {
             owner = sp.getUUID(); level = sp.serverLevel(); born = now(sp); id = SpellFx.next(); way = Arts.way(sp, Family.ARCO);
             this.tension = tension; this.damage = damage; this.posture = posture; this.gravity = gravity; this.crack = crack; this.aid = aid; this.axis = axis;
             fine = Arts.refined(sp, Family.ARCO);
+            bond = aid ? 0 : Bond.charge(sp);
         }
     }
 
@@ -443,7 +446,7 @@ public final class Bow {
             WeaponFx.node(sp, on);
             sound(sp.serverLevel(), sp.position(), OhmSounds.extra("arco_tensao"), 0.4f, 1.9f);
         }
-        if (in && !a.aid) { Aethr.landed(sp, on, a.axis && a.bent, a.mass); Manifest.touch(sp, on, e); }
+        if (in && !a.aid) { Aethr.landed(sp, on, a.axis && a.bent, a.mass); Manifest.touch(sp, on, e); Bond.hit(sp, e, a.bond); }
         if (in && a.aid) {
             com.ohm.campaign.Guild.supported(sp);
             com.ohm.yard.Yard.supported(sp);

@@ -58,7 +58,8 @@ public final class Manifest {
         double brace;
         int braceAt = -1000;
         /** Enlace (0.10.23): a habilidade cuja matéria o próximo golpe da arma leva, ou −1, e até quando. */
-        int bond = -1, bondAt = -1000;
+        int bond = -1, bondAt = -1000, bondId;
+        ResourceKey<Level> bondDim;
         /** Ímpeto (0 a 100): quando cada categoria pagou, e o que entrou nos últimos cinco segundos. */
         float surge;
         final int[] paidAt = {-1000, -1000, -1000};
@@ -432,6 +433,7 @@ public final class Manifest {
     public static void restyle(ServerPlayer sp) {
         State s = of(sp);
         if (s == null) return;
+        Bond.end(sp, s);
         if (s.power == Power.ORUN) OrunNova.orbit(sp, s);
         else drop(sp); // nada do modo anterior continua sem tecla que o encerre
         sync(sp);
@@ -645,6 +647,7 @@ public final class Manifest {
         int n = now(sp);
         if (!here(sp)) { cools.remove(sp.getUUID()); forget(sp); return; }
         breathe(sp, s, n);
+        Bond.tick(sp, s, n);
         if (s.power == Power.NENHUMA) return;
         if (s.any(n) && (!sp.isAlive() || sp.level().dimension() != s.dim || !Support.active(sp) && Arms.of(sp.getMainHandItem()) != s.arm)) { drop(sp); return; }
         for (Kit k : kits(s.power)) k.tick(sp, s, n);

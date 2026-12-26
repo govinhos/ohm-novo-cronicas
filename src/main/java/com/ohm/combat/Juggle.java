@@ -136,17 +136,52 @@ public final class Juggle {
         return false;
     }
 
-    /** Há um aliado lutando no alto com lugar para mais um, ao alcance deste jogador (0.10.23)? {@code aimed}: e ele está olhando para lá. */
-    static boolean joins(ServerPlayer sp, boolean aimed) {
+    /** O caminho até um alvo suspenso: a sequência e o lugar, ou por que não há um ({@code cause}, fim da chave do aviso; null quando nem há o que dizer). */
+    private record Way(Session s, Part p, String cause) {}
+
+    /**
+     * Este jogador pode entrar agora numa sequência? Uma conta só para o aviso do cliente, para o salto que o servidor completa e para o Shunpo (0.10.24):
+     * fase, vez de quem lançou, assento, Impulso, tempo que sobra, distância, mira, vigor e, com {@code room}, espaço.
+     */
+    private static Way way(ServerPlayer sp, boolean aimed, boolean room) {
         Kit k = all.isEmpty() ? null : kit(sp);
-        if (k == null || of(sp) != null) return false;
+        if (k == null || of(sp) != null || sp.isInWater()) return new Way(null, null, null);
+        int n = now(sp);
+        String cause = null;
+        Session best = null;
+        LivingEntity lock = EpicFightServer.target(sp);
         for (Session s : all) {
-            if (s.level != sp.level() || s.starter == sp || s.begun < 0 || s.phase != Phase.RISE && s.phase != Phase.AIR || s.parts.size() >= MOST || s.balance < k.price) continue;
+            if (s.level != sp.level()) continue;
+            boolean mine = s.starter == sp;
+            if (!mine && s.begun < 0 && present(s, s.starter)) continue; // quem lançou tem a vez durante toda a espera; o amigo entra depois dele
             Vec3 to = s.e.getBoundingBox().getCenter().subtract(sp.getEyePosition());
-            if (to.horizontalDistance() <= FAR && (!aimed || s.e == EpicFightServer.target(sp) || to.normalize().dot(sp.getLookAngle()) >= 0.97)) return true;
+            if (to.horizontalDistance() > (mine ? NEAR : FAR)) { if (mine) cause = "longe"; continue; }
+            if (!mine && aimed && s.e != lock && to.normalize().dot(sp.getLookAngle()) < 0.97) continue;
+            if (s.parts.size() >= MOST || late(s, k, n)) { cause = "tarde"; continue; }
+            if (best == null || mine) best = s;
         }
-        return false;
+        if (best == null) return new Way(null, null, cause);
+        float v = EpicFightServer.stamina100(sp);
+        if (v >= 0 && v < SHUNPO && !Lab.vigor(sp)) return new Way(null, null, "vigor");
+        Part p = new Part(sp, n);
+        Vec3 off = sp.position().subtract(best.e.position());
+        p.angle = Math.toDegrees(Math.atan2(off.z, off.x));
+        if (!best.parts.isEmpty()) p.angle = best.parts.get(0).goal + 180; // o segundo entra pelo outro lado
+        return !room || place(best, p, k) ? new Way(best, p, null) : new Way(null, null, "lugar");
     }
+
+    /** Chegaria sem nada a fazer: a queda já começou, o Impulso acabou, ou não cabem o Shunpo e um golpe antes de ela começar. Entrar a dois estica o prazo. */
+    private static boolean late(Session s, Kit k, int n) {
+        if (s.phase != Phase.RISE && s.phase != Phase.AIR) return true;
+        int t = n - s.begun;
+        return s.begun >= 0 && (s.balance < k.price || t >= s.limit - DESCENT || t + WARP + k.contact[0] > Math.max(s.limit, DUO) - DESCENT);
+    }
+
+    /** Há um aliado lutando no alto com lugar, tempo e Impulso para este jogador (0.10.23)? */
+    static boolean joins(ServerPlayer sp) { Session s = way(sp, false, false).s; return s != null && s.starter != sp; }
+
+    /** Pulo e ataque pedidos: vazio se o caminho até o alvo está aberto; senão a causa, ou null se não há alvo nenhum em questão. */
+    static String entry(ServerPlayer sp) { Way w = way(sp, true, true); return w.s != null ? "" : w.cause; }
 
     /** Pedidos de habilidade, um por tecla do cliente. O ataque, a esquiva, a troca de arma e a queda não passam por aqui. */
     private static final java.util.Set<String> POWERS = java.util.Set.of("technique", "magia", "arco", "aethr", "colher", "apoio");
@@ -170,7 +205,7 @@ public final class Juggle {
     private static void bar(net.minecraft.server.MinecraftServer server) {
         if (all.isEmpty() && locked.isEmpty() && barred.isEmpty()) return;
         for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
-            boolean now = bars(sp), waits = awaits(sp) || joins(sp, false);
+            boolean now = bars(sp), waits = awaits(sp) || joins(sp);
             int knew = barred.getOrDefault(sp.getUUID(), 0), is = (now ? 1 : 0) | (waits ? 2 : 0);
             if (is == knew) continue;
             if (is == 0) barred.remove(sp.getUUID()); else barred.put(sp.getUUID(), is);
@@ -261,29 +296,11 @@ public final class Juggle {
     static boolean pursue(ServerPlayer sp) {
         Kit k = kit(sp);
         if (k == null || all.isEmpty() || of(sp) != null || sp.isInWater() || !Sample.leapt(sp)) return false; // sem pulo pedido ninguém sobe (0.10.22)
+        Way way = way(sp, true, true); // conferido de novo aqui, antes de gastar vigor ou mover alguém
+        if (way.s == null) return way.cause != null && why(sp, way.cause);
         int n = now(sp);
-        boolean far = false;
-        Session best = null;
-        LivingEntity lock = EpicFightServer.target(sp);
-        for (Session s : all) {
-            if (s.level != sp.level() || s.phase != Phase.RISE && s.phase != Phase.AIR || s.parts.size() >= MOST) continue;
-            boolean mine = s.starter == sp;
-            if (!mine && s.begun < 0 && present(s, s.starter)) continue; // quem lançou tem a vez durante toda a espera; o amigo entra depois dele
-            if (s.begun >= 0 && (s.balance < k.price || n - s.begun > s.limit - DESCENT - WARP)) continue; // chegaria sem nada a fazer
-            Vec3 to = s.e.getBoundingBox().getCenter().subtract(sp.getEyePosition());
-            if (mine && to.horizontalDistance() > NEAR) far = true;
-            if (to.horizontalDistance() > (mine ? NEAR : FAR) || !mine && s.e != lock && to.normalize().dot(sp.getLookAngle()) < 0.97) continue;
-            if (best == null || mine) best = s;
-        }
-        if (best == null) return far && why(sp, "longe");
-        Session s = best;
-        Part p = new Part(sp, n);
-        Vec3 off = sp.position().subtract(s.e.position());
-        p.angle = Math.toDegrees(Math.atan2(off.z, off.x));
-        if (!s.parts.isEmpty()) p.angle = s.parts.get(0).goal + 180; // o segundo entra pelo outro lado
-        if (!place(s, p, k)) return why(sp, "lugar");
-        float v = EpicFightServer.stamina100(sp);
-        if (v >= 0 && v < SHUNPO && !Lab.vigor(sp)) return why(sp, "vigor");
+        Session s = way.s;
+        Part p = way.p;
         if (!EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/" + k.clip + Sample.MARK + "shunpo")) return false;
         Vigor.spend(sp, SHUNPO);
         Vec3 from = sp.position();
@@ -295,8 +312,7 @@ public final class Juggle {
         sp.setDeltaMovement(Vec3.ZERO);
         sp.fallDistance = 0;
         Manifest.State m = Manifest.of(sp);
-        int way = m == null ? 0 : m.power.ordinal();
-        WeaponFx.send(s.level, from, WeaponFx.SHUNPO, Arms.of(sp.getMainHandItem()), 0, sp.getId(), way, from, p.slot, s.e.getId());
+        WeaponFx.send(s.level, from, WeaponFx.SHUNPO, Arms.of(sp.getMainHandItem()), 0, sp.getId(), m == null ? 0 : m.power.ordinal(), from, p.slot, s.e.getId());
         Manifest.sound(sp, from, "ar6_parte", 0.9f, k.pitch);
         String own = m == null ? null : switch (m.power) { case AETHR -> "ar6_fenda"; case ORUN -> "ar6_vento"; case NHAR -> "ar6_sombra"; default -> null; };
         if (own != null) Manifest.sound(sp, from, own, 0.8f, 1);
@@ -304,7 +320,7 @@ public final class Juggle {
     }
 
     /** O Shunpo pedido não saiu: diz por quê, numa linha. Sempre falso. */
-    private static boolean why(ServerPlayer sp, String cause) {
+    static boolean why(ServerPlayer sp, String cause) {
         sp.displayClientMessage(net.minecraft.network.chat.Component.translatable("ohm.dica.ar.nao." + cause), true);
         return false;
     }
@@ -421,9 +437,9 @@ public final class Juggle {
     /** C no ar: vale entre duas armas que têm os golpes do ar. O Impulso e o prazo ficam como estão. */
     static boolean swaps(ServerPlayer sp, Arms.Profile to) {
         Session s = of(sp);
-        return s != null && s.phase == Phase.AIR && s.diver == null && to != null && (to == Arms.BATIDA_COLOSSAL || to == Arms.MALHO || to == Arms.LUA_COLOSSAL || to == Arms.FOICE_ALTA || to == Arms.COSTELA_COLOSSAL || to == Arms.HORIZONTE || to == Arms.LAMINA);
+        return s != null && s.phase == Phase.AIR && s.diver == null && to != null && kit(Sample.style(to)) != null && com.ohm.equip.Pair.fits(sp, to);
     }
-    static void swapped(ServerPlayer sp) { Part p = part(of(sp), sp); p.step = 0; p.contactAt = -1; p.tried = false; p.strikeAt = -100; p.lastAt = now(sp); }
+    static void swapped(ServerPlayer sp) { com.ohm.equip.Pair.fit(sp); Part p = part(of(sp), sp); p.step = 0; p.contactAt = -1; p.tried = false; p.strikeAt = -100; p.lastAt = now(sp); }
 
     // ------------------------------------------------------------------ andamento
     @SubscribeEvent

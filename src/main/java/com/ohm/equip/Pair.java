@@ -42,6 +42,17 @@ public final class Pair {
         return false;
     }
 
+    /** Esta arma cabe nas mãos agora? A de par precisa da esquerda livre, ou já com uma peça de par. */
+    public static boolean fits(ServerPlayer sp, Arms.Profile to) { ItemStack off = sp.getOffhandItem(); return !PAIRS.containsKey(to) || off.isEmpty() || copy(off); }
+
+    /** A peça da esquerda no mesmo tick da troca: no ar, um tick com meio par seria outra arma (0.10.24). */
+    public static void fit(ServerPlayer sp) {
+        Item want = copyOf(sp.getMainHandItem());
+        ItemStack off = sp.getOffhandItem();
+        if (copy(off) && !(want != null && off.is(want))) sp.getInventory().offhand.set(0, off = ItemStack.EMPTY);
+        if (want != null && off.isEmpty()) sp.getInventory().offhand.set(0, new ItemStack(want));
+    }
+
     @SubscribeEvent
     public static void tick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer sp) || !sp.isAlive()) return;

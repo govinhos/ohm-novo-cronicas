@@ -52,6 +52,8 @@ public final class Forms {
         boolean quiet;
         /** Tem cena própria: a forma da tabela não se desenha por cima (0.10.23). */
         boolean bare;
+        /** Presa a este inimigo: as batidas o seguem e só ferem a ele; se ele cair, sumir ou se esconder, perdem-se (enlace, 0.10.24). */
+        LivingEntity bound;
         Cast(ServerPlayer sp, Power power, int k, Vec3 contact, Vec3 dir, double scale) {
             owner = sp.getUUID(); level = sp.serverLevel(); start = now(sp); arm = Arms.of(sp.getMainHandItem());
             this.power = power; this.k = k; this.contact = contact; this.dir = dir;
@@ -129,6 +131,7 @@ public final class Forms {
 
     // ------------------------------------------------------------------ um golpe
     private static void beat(ServerPlayer sp, Cast c, Beat b, boolean first) {
+        if (c.bound != null) { follow(sp, c, b, first); return; }
         Vec3 base = b.self() ? sp.position() : ground(sp, c.contact), dir = b.self() && b.shape() != Powers.Shape.LINE ? flat(Spells.dir(sp)) : c.dir;
         Vec3 at = base.add(dir.scale(b.ahead()));
         double a = b.shape() == Powers.Shape.CHAIN ? b.a() : b.a() * c.scale, w = b.shape() == Powers.Shape.LINE || b.shape() == Powers.Shape.CROSS ? b.b() * c.scale : b.b();
@@ -152,6 +155,16 @@ public final class Forms {
             if (near == null || weight(reply) > weight(said) || reply == said && e.distanceToSqr(at) < near.distanceToSqr(at)) { near = e; said = reply; } // a resposta mais forte fala por todos
         }
         if (near != null && (fed > 0 || first)) land(c, near.getBoundingBox().getCenter(), b, said, first); // uma voz por batida, no corpo atingido
+    }
+
+    /** A batida presa: no corpo dele, onde quer que o empurrão o tenha deixado, enquanto estiver perto do contato e à vista de quem bateu ou do lugar do golpe. */
+    private static void follow(ServerPlayer sp, Cast c, Beat b, boolean first) {
+        LivingEntity e = c.bound;
+        if (!e.isAlive() || e.isRemoved() || e.level() != c.level || Juggle.spared(sp, e) || e.position().distanceTo(c.contact) > Bond.LEASH || !sp.hasLineOfSight(e) && !Spells.clear(sp, c.contact.add(0, 1, 0), e)) return;
+        Vec3 at = e.position();
+        if (first) pass(c, at, b);
+        hit(sp, c, b, e, at, c.dir);
+        land(c, e.getBoundingBox().getCenter(), b, reply, first);
     }
 
     static int life(Beat b) { return b.shape() == Powers.Shape.ZONE ? (int) b.b() : b.shape() == Powers.Shape.PILLAR ? 16 : 14; }

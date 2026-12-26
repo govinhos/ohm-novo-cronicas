@@ -17,6 +17,10 @@ import java.util.List;
  *
  * <p>Ficam de fora as que já conversam com a arma (Garras, Ossatura e Intervalo repetem ou guardam os golpes) e as supremas. No combo aéreo as
  * habilidades estão presas, e o enlace também. Habilidade nova: uma linha em {@link #of}.</p>
+ *
+ * <p>0.10.24 (orientação 043): vale para o primeiro contato direto de qualquer arma: corpo a corpo, flecha, faísca do cajado, folha do grimório e sino. Quem
+ * voa leva o número da carga com que saiu ({@link #charge}) e só gasta aquela: flecha antiga não rouba carga nova. O que é preso ao inimigo segue o inimigo
+ * atingido, e só ele, mesmo empurrado; o que atrai fica no chão do contato.</p>
  */
 final class Bond {
     /** Ticks, contados do efeito da habilidade, para o golpe acertar. */
@@ -24,7 +28,14 @@ final class Bond {
     /** Fases do desenho em client/vfx/BondScenes: o golpe que leva a matéria, e a arma à espera dele. */
     private static final int STRUCK = Four.SCENE + 6, READY = Four.SCENE + 7;
 
-    private record Tie(String voice, List<Beat> beats) {}
+    /** Até onde do contato o alvo pode ter ido parar para a matéria ainda alcançá-lo. */
+    static final double LEASH = 9;
+
+    /** @param rooted fica no chão do contato; falso: presa ao inimigo atingido */
+    private record Tie(String voice, boolean rooted, List<Beat> beats) {
+        Tie(String voice, List<Beat> beats) { this(voice, false, beats); }
+    }
+    private static int serial;
 
     private Bond() {}
 
@@ -34,14 +45,14 @@ final class Bond {
         return switch (p) {
             case ORUN -> switch (k) {
                 case OrunNova.FIRE -> new Tie("enlace23_fogo", List.of(beat(Shape.PILLAR, 1.4, 3, 4, Act.NONE, 3))); // a chama corre pelo corte um instante depois dele
-                case OrunNova.WATER -> new Tie("enlace23_agua", List.of(beat(Shape.RING, 3.2, 1.5, 5, Act.PULL, 3))); // traz os outros para junto deste
+                case OrunNova.WATER -> new Tie("enlace23_agua", true, List.of(beat(Shape.RING, 3.2, 1.5, 5, Act.PULL, 3))); // traz os outros para junto deste
                 case OrunNova.EARTH -> new Tie("enlace23_terra", List.of(beat(Shape.PILLAR, 1.4, 2, 12, Act.NONE, 3))); // pesa na postura
                 case OrunNova.WIND -> new Tie("enlace23_ar", List.of(beat(Shape.PILLAR, 1.4, 1.5, 3, Act.NONE, 2), beat(Shape.PILLAR, 1.4, 1.5, 3, Act.NONE, 5))); // dois cortes de vento
                 default -> null;
             };
             case AETHR -> switch (k) {
                 case AethrFour.RUPTURE -> new Tie("enlace23_aethr", List.of(beat(Shape.PILLAR, 1.4, 3.5, 6, Act.NONE, 6))); // o mesmo corte acontece de novo
-                case AethrFour.WELL -> new Tie("enlace23_aethr", List.of(beat(Shape.RING, 3, 2, 5, Act.PULL, 4)));
+                case AethrFour.WELL -> new Tie("enlace23_aethr", true, List.of(beat(Shape.RING, 3, 2, 5, Act.PULL, 4)));
                 case AethrFour.INVERT -> new Tie("enlace23_aethr", List.of(beat(Shape.PILLAR, 1.4, 2, 12, Act.NONE, 5))); // o peso volta só para ele
                 default -> null;
             };
@@ -63,24 +74,44 @@ final class Bond {
         end(sp, s);
         if (of(s.power, k) == null || Juggle.in(sp)) return;
         s.bond = k;
+        s.bondId = ++serial;
+        s.bondDim = sp.level().dimension();
         s.bondAt = Manifest.now(sp) + WINDOW;
-        draw(sp, s, k, READY, mark(sp), sp.position(), Forms.flat(Spells.dir(sp)), WINDOW);
+        draw(sp, s, k, READY, mark(sp), sp.position(), Forms.flat(Spells.dir(sp)), WINDOW, sp.getId());
     }
 
-    /** A arma feriu alguém. */
-    static void hit(ServerPlayer sp, LivingEntity e) {
+    /** Corpo a corpo: a arma feriu agora, com a carga de agora. */
+    static void hit(ServerPlayer sp, LivingEntity e) { hit(sp, e, charge(sp)); }
+
+    /**
+     * Um contato direto da arma feriu este alvo. Uma carga, um contato: quem pega vários no mesmo golpe gasta no primeiro. Tudo o que pode recusar vem antes
+     * de gastar, e a carga some antes de qualquer batida ser marcada, então nada do que ela causa volta aqui.
+     */
+    static void hit(ServerPlayer sp, LivingEntity e, int charge) {
         State s = Manifest.of(sp);
-        if (s == null || s.bond < 0) return;
+        if (s == null || s.bond < 0 || charge == 0 || charge != s.bondId || charge(sp) != charge || Forms.striking() || Juggle.in(sp) || !Four.on(sp, s)) return;
+        if (e instanceof net.minecraft.world.entity.player.Player || e.isAlliedTo(sp) || e.level() != sp.level()) return;
         int k = s.bond;
-        boolean late = Manifest.now(sp) > s.bondAt;
-        Tie t = late || Juggle.in(sp) || !Four.on(sp, s) ? null : of(s.power, k);
+        Tie t = of(s.power, k);
+        if (t == null || !t.rooted && !e.isAlive()) return; // este golpe já o derrubou: a matéria espera o próximo inimigo, não troca de alvo
         end(sp, s);
-        if (t == null) return;
-        Vec3 at = e.getBoundingBox().getCenter(), d = Forms.flat(Spells.dir(sp));
-        Forms.Cast c = Forms.run(sp, s.power, k, e.position(), d, 1 / Powers.Grip.scale(Arms.of(sp.getMainHandItem())), t.beats);
+        Vec3 mid = e.getBoundingBox().getCenter(), d = Forms.flat(Spells.dir(sp)), floor = Forms.ground(sp, e.position()), at = t.rooted ? floor.add(0, 0.85, 0) : mid;
+        Forms.Cast c = Forms.run(sp, s.power, k, floor, d, 1 / Powers.Grip.scale(Arms.of(sp.getMainHandItem())), t.beats);
         c.quiet = c.bare = true;
-        draw(sp, s, k, STRUCK, SpellFx.next(), at, d, 20);
+        if (!t.rooted) c.bound = e;
+        draw(sp, s, k, STRUCK, SpellFx.next(), at, d, 20, t.rooted ? -1 : e.getId());
         Manifest.sound(sp, at, t.voice, 0.9f, 1f);
+    }
+
+    /** O número da carga que a arma leva agora; 0 sem carga. O que voa guarda este número ao sair. */
+    static int charge(ServerPlayer sp) {
+        State s = Manifest.of(sp);
+        return s == null || s.bond < 0 || Manifest.now(sp) > s.bondAt ? 0 : s.bondId;
+    }
+
+    /** Passou da hora, morreu ou mudou de dimensão. */
+    static void tick(ServerPlayer sp, State s, int n) {
+        if (s.bond >= 0 && (n > s.bondAt || !sp.isAlive() || sp.level().dimension() != s.bondDim)) end(sp, s);
     }
 
     /** Usado, vencido ou desfeito: a arma volta a ser só ela. */
@@ -90,7 +121,7 @@ final class Bond {
         WeaponFx.end(sp.serverLevel(), sp.position(), mark(sp));
     }
 
-    private static void draw(ServerPlayer sp, State s, int k, int phase, int id, Vec3 at, Vec3 d, int ticks) {
-        WeaponFx.mark(sp.serverLevel(), at, WeaponFx.TRAIL, Arms.of(sp.getMainHandItem()), k, id, s.power.ordinal(), k, phase, sp.getId(), at, at.add(d), 0, ticks);
+    private static void draw(ServerPlayer sp, State s, int k, int phase, int id, Vec3 at, Vec3 d, int ticks, int who) {
+        WeaponFx.mark(sp.serverLevel(), at, WeaponFx.TRAIL, Arms.of(sp.getMainHandItem()), k, id, s.power.ordinal(), k, phase, who, at, at.add(d), 0, ticks);
     }
 }
