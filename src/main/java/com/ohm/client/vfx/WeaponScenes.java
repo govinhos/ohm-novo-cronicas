@@ -29,6 +29,7 @@ final class WeaponScenes {
             case WeaponFx.REPLY -> { reply(m); yield false; }
             case WeaponFx.ART -> { ArtScenes.mark(m); yield false; }
             case WeaponFx.LAND -> land(m);
+            case WeaponFx.SHUNPO -> ShunpoScene.play(m);
             case WeaponFx.CONE, WeaponFx.PRESS -> { push(m); yield false; }
             default -> false;
         };
@@ -178,7 +179,8 @@ final class WeaponScenes {
      */
     private static boolean land(Vfx.Mark m) {
         Vec3 at = m.at(0), d = Geo.flat(m.at(3)), s = Geo.side(d), y = new Vec3(0, 0.05, 0);
-        double k = m.v()[6], r = 1.5 + 1.3 * k;
+        boolean joint = m.v()[6] > 1; // 0.10.16: caiu com o alvo
+        double k = joint ? m.v()[6] - 1 : m.v()[6], r = (1.5 + 1.3 * k) * (joint ? 1.3 : 1);
         int dust = Soil.dust(at);
         Stage c = Stage.at(at).id(m.id());
         if (m.style().equals("COBRE")) {
@@ -194,8 +196,26 @@ final class WeaponScenes {
             c.jet(Stage.chunks(at, (float) (8 + 10 * k)).ring(r * 0.55).speed(2.5f, 5.5f)).jet(Stage.smoke(dust, dark(dust) + 0x303030, (float) (6 + 6 * k)).ring(r * 0.6).speed(1.5f, 3.5f));
             if (Soil.hard(at)) c.jet(Stage.sparks(m.edge(), 0xFFD9A0, 8).cone(Geo.UP, 65, 0.3));
         }
+        if (joint) crush(c, m, at, d, s, r, dust);
         c.light(m.edge(), (float) (3 + 3 * k), (float) r + 2, 4);
         return c.play();
+    }
+
+    /** A queda com o alvo: o chão se parte a partir dele, as lajes se erguem na borda e a pressão corre rente ao piso. O meio fica livre. */
+    private static void crush(Stage c, Vfx.Mark m, Vec3 at, Vec3 d, Vec3 s, double r, int dust) {
+        boolean moon = m.style().equals("COBRE");
+        c.sheet("onda", Mode.WARP, 0xFFFFFF, 11, 0.45f, 44, 2, 5, 1, Geo.ring(0.12, 0.5, r * 2.1, 0.9, 7, 0.35));
+        c.sheet("coroa", Mode.BODY, dust, 20, 0.4f, 48, 3, 7, 1, Geo.ring(0.04, r * 0.7, r * 1.7, 0.55, 6, 0.55));
+        if (moon) for (int h = -1; h <= 1; h += 2) // a lâmina saiu pelos dois lados do alvo
+            c.sheet("cerda", Mode.VOID, 0x241C18, 44, 0.6f, 30, 2, 1, 1, Geo.lane(new Vec3(0, 0.06, 0), s.scale(h).add(d.scale(0.5)).normalize(), r * 1.5, 0.42, 3, 0));
+        else for (int i = 0; i < 7; i++) { // lajes: placas curtas que o baque levanta em volta
+            double t = i * Math.PI * 2 / 7 + Geo.rnd(m.id(), i) * 0.6, q = r * (0.85 + 0.35 * Geo.rnd(m.id(), i + 9));
+            Vec3 o = new Vec3(Math.cos(t), 0, Math.sin(t));
+            c.sheet("rachadura", Mode.VOID, 0x1C1512, 50, 0.65f, 14, 2, 1, 0.5f, Geo.lane(new Vec3(0, 0.055, 0), o, q * 1.25, 0.5, 2.5f, 0));
+            c.jet(Stage.chunks(at, 2).from(o.scale(q * 0.8)).cone(o.scale(0.5).add(0, 1, 0).normalize(), 18, 0.12).size(0.16f, 0.34f).speed(3, 5.5f));
+        }
+        c.sheet("fio_quente", Mode.GLOW, m.edge(), 5, 0.3f, 24, 1, 1, 0, Geo.blade(new Vec3(0, 0.1, 0), Geo.UP, s, moon ? 2.6 : 3.4, 0.16, 1.5f)); // um único risco em pé: a hora exata do impacto
+        c.jet(Stage.chunks(at, moon ? 10 : 16).ring(r * 0.7).speed(3, 6.5f));
     }
 
     /** O segundo baque sai do mesmo ponto: hastes de pressão, sem repetir a coroa. */

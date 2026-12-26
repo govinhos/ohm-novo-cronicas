@@ -167,6 +167,18 @@ final class Marionette {
         pose.last().normal().mul(new Matrix3f(m));
     }
 
+    /** Só a silhueta, numa cor chapada com transparência: o rastro do Shunpo. */
+    static void shade(PoseStack pose, MultiBufferSource buf, Matrix4f[] body, int argb) {
+        VertexConsumer vc = buf.getBuffer(RenderType.entityTranslucentEmissive(FLAT));
+        for (Bone b : bones()) {
+            pose.pushPose();
+            at(pose, body[b.joint], b.hangs);
+            b.part.render(pose, vc, LIGHT, OverlayTexture.NO_OVERLAY, argb);
+            pose.popPose();
+        }
+    }
+    private static final ResourceLocation FLAT = ResourceLocation.withDefaultNamespace("textures/misc/white.png");
+
     /** O corpo do jogador deste computador, com a altura e os traços do povo. */
     static void draw(PoseStack pose, MultiBufferSource buf, Matrix4f[] body, ItemStack right, ItemStack left) {
         var mc = Minecraft.getInstance();

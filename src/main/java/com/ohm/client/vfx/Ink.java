@@ -25,7 +25,7 @@ final class Ink {
     static void cut(Stage s, Blades.Path p, Vfx.Cut c, float life, boolean art) {
         String step = c.step();
         int rank = Sample.rank(c.clip()), n = c.great() ? 44 : 32;
-        boolean last = art || in(step, "5", "arremate", "mergulho"), big = last || in(step, "4", "carregado", "queda", "lanca", "ar2");
+        boolean last = art || in(step, "5", "arremate", "mergulho", "final"), big = last || in(step, "4", "carregado", "queda", "lanca", "ar2", "ar4", "ar5");
         boolean stab = c.style().equals("HASTE") || c.style().equals("VIDRO") ? !step.equals("4") : step.equals("aparo") && !c.style().equals("HORIZONTE");
         if (c.style().equals("PEDRA")) stone(s, p, c, life, n, step, big);
         else {
