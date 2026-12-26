@@ -35,7 +35,7 @@ public final class Joints {
         final float[] x = new float[N], v = new float[N], out = new float[N];
         final float mass;
         double at = -1, seen;
-        int tick = -1, slam;
+        int tick = -1, slam, struck = -100;
         Vec3 speed = Vec3.ZERO;
         float pushF, pushL, pushY;
         Body(float mass) { this.mass = mass; }
@@ -61,6 +61,7 @@ public final class Joints {
             b.at = now;
         }
         b.seen = now;
+        b.struck = e.tickCount;
         // Do mundo para o corpo dela: para a frente, para a esquerda dela, para cima.
         float yaw = e.yBodyRot * DEG;
         float f = (float) (-Mth.sin(yaw) * way.x + Mth.cos(yaw) * way.z), l = (float) (Mth.cos(yaw) * way.x + Mth.sin(yaw) * way.z), h = Mth.clamp(hard, 0, 1.2f) * b.mass;
@@ -114,6 +115,7 @@ public final class Joints {
         float dt = (float) Mth.clamp(now - b.at, 0, 4);
         if (dt > 0) {
             b.at = now;
+            if (Impact.stopped() && e.tickCount - b.struck <= 2) dt = 0; // preso junto com a arma; cede quando ela solta
             for (float left = dt; left > 1e-4f; left -= STEP) step(b, Math.min(STEP, left));
         }
         b.seen = now;

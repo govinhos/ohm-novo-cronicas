@@ -222,6 +222,9 @@ public final class Vfx {
         if (ready == Boolean.TRUE) try { Blades.sample(who, track, left, root, tip, at); } catch (Throwable t) { broke("ponto", t); }
     }
 
+    /** O rastro deste corpo acaba agora: trocou de arma, de lugar ou de mundo. */
+    public static void drop(int who) { if (ready == Boolean.TRUE) Blades.drop(who); }
+
     /** Relógio usado por {@link #sample}, para quem mede a lâmina no mesmo tick. */
     public static int now() { return ticks; }
 

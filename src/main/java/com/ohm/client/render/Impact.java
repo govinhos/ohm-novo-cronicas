@@ -1,0 +1,267 @@
+package com.ohm.client.render;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.ohm.OhmMod;
+import com.ohm.client.SampleInput;
+import com.ohm.client.cinema.Cinema;
+import com.ohm.combat.Sample;
+import com.ohm.compat.EpicFightPose;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+
+/**
+ * 0.10.18 (orientação 037): o instante do contato, em tempo real e só para quem bateu. Um acerto confirmado para o desenho do golpe
+ * (hitstop), empurra a lente uma vez (impulso) e mostra um quadro de impacto no ponto em que a arma encontrou o alvo. Os três saem da mesma
+ * linha de {@link #feel}, uma vez por golpe, por mais inimigos que ele pegue.
+ *
+ * <p>Nada aqui atrasa o servidor, a entrada, a janela do Epic Fight ou o dano: o tempo mostrado é trocado só entre o começo e o fim do desenho de
+ * cada quadro e devolvido antes do tick. Errar não chega aqui.</p>
+ *
+ * <p>Arma nova: um caso em {@link #feel}.</p>
+ */
+@EventBusSubscriber(modid = OhmMod.MOD_ID, value = Dist.CLIENT)
+public final class Impact {
+    /** Para onde a lente cede: de lado com a lâmina, na diagonal dela, para trás, para trás e para baixo. */
+    private enum Way { NONE, SIDE, SLANT, BACK, SINK }
+    /** @param stop ms parado @param push blocos da lente @param back ms da volta da lente @param frame ms do quadro de impacto @param heavy golpe que fecha */
+    private record Feel(float stop, float push, Way way, float back, float frame, boolean heavy) {}
+
+    private static final Feel PASS = new Feel(35, 0, Way.NONE, 0, 0, false);
+    /** Subida da lente e o tempo que o desenho leva para alcançar o jogo depois de solto. */
+    private static final float RISE = 22, CATCH = 95;
+
+    private static Feel feel, lens;
+    private static ClientLevel level;
+    private static String clip = "";
+    private static int beat = Integer.MIN_VALUE;
+    private static boolean own, holding, hammer;
+    private static long at, shownAt, lensAt;
+    private static float held = -1, lag;
+    private static Vec3 spot = Vec3.ZERO, run = Vec3.ZERO, from = Vec3.ZERO, now = Vec3.ZERO;
+    private static int seed;
+
+    private Impact() {}
+
+    // ------------------------------------------------------------------ números de cada golpe
+    private static Feel feel(String clip, String step) {
+        if (clip.startsWith("decima_batida_colossal")) return switch (step) {
+            case "5", "arremate", "carregado", "pouso" -> new Feel(90, 0.075f, Way.SINK, 200, 44, true);
+            case "4", "final", "mergulho" -> new Feel(75, 0.058f, Way.SINK, 190, 40, true);
+            case "3", "lanca" -> new Feel(68, 0.050f, Way.BACK, 170, 36, false);
+            default -> new Feel(60, 0.042f, Way.BACK, 150, 32, false);
+        };
+        if (clip.startsWith("lua_cobre_colossal")) return switch (step) {
+            case "4", "arremate", "carregado", "final", "pouso" -> new Feel(45, 0.036f, Way.SLANT, 130, 34, true);
+            case "3", "ar4", "ar5", "lanca", "mergulho" -> new Feel(34, 0.024f, Way.SLANT, 115, 28, false);
+            default -> new Feel(29, 0.017f, Way.SIDE, 100, 23, false);
+        };
+        return PASS;
+    }
+
+    /** Quantos ticks o rastro deste golpe dura: Foice 1,5 a 2,6, Marreta 2,2 a 3,4. Zero: a arma guarda o tempo antigo. */
+    public static float tail(String clip, String step) {
+        Feel f = feel(clip, step);
+        if (f == PASS) return 0;
+        return clip.startsWith("decima") ? f.heavy ? f.stop >= 90 ? 3.4f : 3.0f : 2.5f : f.heavy ? 2.6f : f.push > 0.02f ? 1.9f : 1.6f;
+    }
+
+    // ------------------------------------------------------------------ o acerto
+    /** O servidor confirmou um contato de quem joga aqui. Devolve verdadeiro se este golpe tem impacto próprio (a câmera antiga não soma). */
+    static boolean felt(WeaponMarks.Fx f) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || !SampleInput.on() || f.at(0).distanceToSqr(mc.player.position()) > 36) return false;
+        EpicFightPose.Playing g = EpicFightPose.playing(mc.player);
+        if (g == null || !Sample.own(g.clip())) return false;
+        Feel to = feel(g.clip(), g.clip().substring(g.clip().lastIndexOf('_') + 1));
+        int b = WeaponMarks.beat(mc.player.getId(), g);
+        if (b == beat && g.clip().equals(clip) && System.nanoTime() - at < 1_200_000_000L) return to != PASS; // outro alvo do mesmo golpe
+        float late = WeaponMarks.late(g);
+        beat = b;
+        if (late > 0.10f) return to != PASS; // a confirmação chegou com o corpo já em outra pose: parar agora seria um tropeço
+        begin(mc, g.clip(), to, late > 0.03f ? 0.5f : 1, true);
+        hammer = g.clip().startsWith("decima");
+        spot = f.at(0);
+        Vec3 d = f.at(3);
+        run = WeaponMarks.run(mc.player.getId());
+        run = run.subtract(d.scale(run.dot(d) * 0.7));
+        run = run.lengthSqr() < 1e-5 ? new Vec3(-d.z, 0.2, d.x).normalize() : run.normalize();
+        seed++;
+        shownAt = to.frame > 0 ? 0 : -1;
+        return to != PASS;
+    }
+
+    /** Parada curta de quem não tem impacto próprio (as colossais fora do estilo novo). */
+    static void brief() {
+        Minecraft mc = Minecraft.getInstance();
+        EpicFightPose.Playing g = mc.player == null ? null : EpicFightPose.playing(mc.player);
+        if (g != null) { begin(mc, g.clip(), new Feel(45, 0, Way.NONE, 0, 0, false), 1, false); shownAt = -1; }
+    }
+
+    private static void begin(Minecraft mc, String what, Feel to, float part, boolean style) {
+        feel = part < 1 ? new Feel(to.stop * part, to.push * part, to.way, to.back, to.frame, to.heavy) : to;
+        clip = what;
+        own = style;
+        level = mc.level;
+        at = System.nanoTime();
+        if (feel.push > 0 && feel.push >= now.length()) { from = now; lens = feel; lensAt = at; } // o recuo forte toma o lugar do fraco; nunca se somam
+        held = -1;
+        holding = true;
+    }
+
+    private static float ms() { return (System.nanoTime() - at) / 1e6f; }
+
+    private static void clear() { feel = lens = null; holding = false; held = -1; lag = 0; shownAt = -1; from = now = Vec3.ZERO; beat = Integer.MIN_VALUE; clip = ""; }
+
+    private static boolean stale(Minecraft mc) {
+        return mc.player == null || mc.level != level || !mc.player.isAlive() || mc.isPaused() || own && !SampleInput.on() || Cinema.scene() != Cinema.Scene.NONE || com.ohm.client.hud.Subtitles.inConversation();
+    }
+
+    // ------------------------------------------------------------------ hitstop
+    /** Quem apanhou agora também espera: a mola dele só parte quando a arma solta. */
+    static boolean stopped() { return holding && feel != null && ms() < feel.stop; }
+
+    /** Quantos ticks o corpo desenhado está atrás do jogo; o rastro usa isto para nunca passar à frente da arma. */
+    public static float lag(int who) { var me = Minecraft.getInstance().player; return lag > 0 && me != null && me.getId() == who ? lag : 0; }
+
+    @SubscribeEvent
+    public static void before(RenderFrameEvent.Pre event) {
+        if (feel == null) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (stale(mc)) { clear(); return; }
+        float t = ms();
+        if (!holding) { if (t > 300) feel = lens = null; return; }
+        EpicFightPose.Playing g = EpicFightPose.playing(mc.player);
+        float step = g == null ? 0 : g.to() - g.from();
+        if (g == null || !g.clip().equals(clip) || step <= 0 || step > 0.2f) { holding = false; lag = 0; return; } // trocou de golpe: nada a segurar
+        float real = Mth.lerp(event.getPartialTick().getGameTimeDeltaPartialTick(false), g.from(), g.to());
+        if (held < 0) held = real;
+        float k = Mth.clamp((t - feel.stop) / CATCH, 0, 1), view = held + (real - held) * k * k * (3 - 2 * k);
+        if (k >= 1 || view > real) { holding = false; lag = 0; return; }
+        lag = (real - view) / step;
+        EpicFightPose.show(mc.player, view);
+    }
+
+    @SubscribeEvent
+    public static void after(RenderFrameEvent.Post event) { EpicFightPose.restore(); }
+
+    /** Garantia: o jogo nunca anda com o tempo do desenho. */
+    @SubscribeEvent
+    public static void tick(ClientTickEvent.Pre event) { EpicFightPose.restore(); }
+
+    @SubscribeEvent
+    public static void left(ClientPlayerNetworkEvent.LoggingOut event) { EpicFightPose.restore(); clear(); }
+
+    // ------------------------------------------------------------------ impulso da lente
+    /** Desvio da lente neste quadro, no mundo; {@code ShoulderCam} soma no fim e ainda passa pela colisão. Um só recuo amortecido, sem tremor. */
+    public static Vec3 kick(Vec3 fwd, Vec3 right) {
+        if (lens == null) return now = Vec3.ZERO;
+        float t = (System.nanoTime() - lensAt) / 1e6f, comfort = Cinema.comfort();
+        if (comfort < 0.05f || t > RISE + lens.back) return now = Vec3.ZERO;
+        Vec3 up = right.cross(fwd).normalize(), d = switch (lens.way) {
+            case SIDE -> right.scale(run.dot(right) < 0 ? -1 : 1);
+            case SLANT -> { Vec3 q = right.scale(run.dot(right)).add(up.scale(run.dot(up))); yield q.lengthSqr() < 1e-3 ? right : q.normalize(); }
+            case BACK -> fwd.scale(-1);
+            case SINK -> fwd.scale(-0.7).subtract(up.scale(0.7));
+            case NONE -> Vec3.ZERO;
+        };
+        double in = Mth.smoothstep(Math.min(1, t / RISE)), out = t <= RISE ? 1 : 1 - (t - RISE) / lens.back;
+        return now = from.scale(1 - in).add(d.scale(lens.push * comfort * in * out * out));
+    }
+
+    // ------------------------------------------------------------------ quadro de impacto
+    /** Este acerto está mostrando o próprio quadro: a cena do Photon deixa o clarão com ele e cuida só do que sobra depois. */
+    public static boolean framed() { return feel != null && feel.frame > 0 && shownAt >= 0 && ms() < 60 && Cinema.comfort() >= 0.4f; }
+
+    @SubscribeEvent
+    public static void render(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || feel == null || shownAt < 0) return;
+        long t = System.nanoTime();
+        if (shownAt == 0) shownAt = t; // conta do primeiro quadro desenhado, então ele aparece mesmo a poucos quadros por segundo
+        float k = (t - shownAt) / 1e6f / feel.frame;
+        if (k >= 1) { shownAt = -1; return; }
+        Vec3 cam = event.getCamera().getPosition(), n = cam.subtract(spot);
+        double far = n.length();
+        if (far < 0.8) return;
+        n = n.scale(1 / far);
+        Vec3 o = spot.add(n.scale(Math.min(0.45, far * 0.2))), u = run.subtract(n.scale(run.dot(n)));
+        u = u.lengthSqr() < 1e-4 ? n.cross(new Vec3(0, 1, 0)).normalize() : u.normalize();
+        Vec3 v = n.cross(u);
+        PoseStack pose = event.getPoseStack();
+        pose.pushPose();
+        pose.translate(-cam.x, -cam.y, -cam.z);
+        MultiBufferSource.BufferSource buf = Minecraft.getInstance().renderBuffers().bufferSource();
+        Telegraph.Pen pen = new Telegraph.Pen(buf.getBuffer(RenderType.debugQuads()), pose.last().pose(), cam);
+        boolean calm = Cinema.comfort() < 0.4f;
+        if (hammer) crush(pen, o, u, v, n, k, calm); else incise(pen, o, u, v, n, k, calm);
+        buf.endBatch(RenderType.debugQuads());
+        pose.popPose();
+    }
+
+    private static Vec3 on(Vec3 o, Vec3 u, Vec3 v, double a, double r) { return o.add(u.scale(Math.cos(a) * r)).add(v.scale(Math.sin(a) * r)); }
+
+    /** Farpa: losango comprido que nasce em {@code r0} e acaba em ponta em {@code r1}. */
+    private static void shard(Telegraph.Pen pen, Vec3 o, Vec3 u, Vec3 v, double a, double r0, double r1, double w, int rgb, float al) {
+        Vec3 c = on(Vec3.ZERO, u, v, a + Math.PI / 2, w), m = on(o, u, v, a, r0 + (r1 - r0) * 0.3);
+        pen.quad(on(o, u, v, a, r0), m.add(c), on(o, u, v, a, r1), m.subtract(c), rgb, al);
+    }
+
+    /** Marreta: a mancha escura atrás, um núcleo pequeno de cobre e marfim, farpas curtas e o ar fechando em anel para dentro. */
+    private static void crush(Telegraph.Pen pen, Vec3 o, Vec3 u, Vec3 v, Vec3 n, float k, boolean calm) {
+        RandomSource r = RandomSource.create(seed * 7919L);
+        double big = feel.heavy ? 1.35 : 1;
+        int spikes = feel.heavy ? 11 : 8;
+        float al = calm ? 0.45f : 0.9f - 0.3f * k;
+        for (int i = 0; i < spikes; i++) {
+            double a = (i + 0.7 * r.nextDouble()) * Math.PI * 2 / spikes, len = big * (0.55 + 0.55 * r.nextDouble()) * (0.85 + 0.3 * k), w = big * (0.07 + 0.05 * r.nextDouble());
+            shard(pen, o.subtract(n.scale(0.06)), u, v, a, 0.05, len, w * 1.7, 0x24160F, al * 0.85f);
+            if (!calm) shard(pen, o, u, v, a, 0.10, len * 0.72, w * 0.7, i % 3 == 0 ? 0xFFF0D6 : 0xD9803F, al);
+        }
+        if (!calm) for (int i = 0; i < 4; i++) shard(pen, o.add(n.scale(0.03)), u, v, i * Math.PI / 2 + 0.4, -0.10 * big, 0.26 * big, 0.10 * big, 0xFFF3DF, al);
+        double ring = big * (1.25 - 0.4 * k);
+        for (int i = 0; i < 7; i++) { // compressão: arcos soltos que correm para o centro
+            double a = i * Math.PI * 2 / 7 + r.nextDouble() * 0.5, b = a + 0.34 + 0.2 * r.nextDouble();
+            pen.quad(on(o, u, v, a, ring), on(o, u, v, a, ring + 0.05), on(o, u, v, b, ring + 0.02), on(o, u, v, b, ring - 0.02), 0x8A5532, al * 0.6f);
+        }
+    }
+
+    /** Foice: uma incisão na tangente da lâmina, de borda escura, e as faíscas que saem só pelo lado para onde ela foi. */
+    private static void incise(Telegraph.Pen pen, Vec3 o, Vec3 u, Vec3 v, Vec3 n, float k, boolean calm) {
+        RandomSource r = RandomSource.create(seed * 7919L);
+        double len = feel.heavy ? 1.75 : 1.25, w = (feel.heavy ? 0.10 : 0.07) * (1 - 0.5 * k), slide = 0.35 * k;
+        float al = calm ? 0.45f : 0.95f - 0.25f * k;
+        Vec3 c = o.add(u.scale(slide));
+        spindle(pen, c.subtract(n.scale(0.05)), u, v, len * 1.06, w * 2.8, 0x1E1412, al * 0.85f);
+        if (calm) return;
+        spindle(pen, c.add(v.scale(w * 1.5)), u, v, len * 0.8, w * 0.7, 0xC98560, al);
+        spindle(pen, c.add(n.scale(0.03)), u, v, len, w, 0xF4F1EA, al);
+        for (int i = 0; i < (feel.heavy ? 7 : 4); i++) {
+            double a = (r.nextDouble() - 0.5) * 0.9, r0 = 0.4 + 0.5 * r.nextDouble();
+            shard(pen, c, u, v, a, r0, r0 + 0.35 + 0.5 * r.nextDouble(), 0.022, i % 2 == 0 ? 0xFFE2C4 : 0xD98A5A, al);
+        }
+    }
+
+    /** Fuso levemente curvo, como a lâmina que o abriu. */
+    private static void spindle(Telegraph.Pen pen, Vec3 o, Vec3 u, Vec3 v, double len, double w, int rgb, float al) {
+        int cuts = 8;
+        Vec3 pa = null, pb = null;
+        for (int i = 0; i <= cuts; i++) {
+            double x = i * 2.0 / cuts - 1, fat = w * (1 - x * x), bow = 0.16 * len * (1 - x * x) - 0.10 * len;
+            Vec3 m = o.add(u.scale(x * len)).add(v.scale(bow)), a = m.add(v.scale(fat)), b = m.subtract(v.scale(fat));
+            if (pa != null) pen.quad(pa, a, b, pb, rgb, al);
+            pa = a;
+            pb = b;
+        }
+    }
+}

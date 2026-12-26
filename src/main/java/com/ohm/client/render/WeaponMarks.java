@@ -103,9 +103,9 @@ public final class WeaponMarks {
         Fx f = new Fx(kind, id, WeaponLook.of(arm), t.getInt("w"), v, now);
         f.life = WeaponShapes.life(f);
         if (kind == WeaponFx.TRAIL && v[0] == 3 && v[1] == 18 && v[2] >= 30) list.removeIf(o -> o.kind == kind && o.v[0] == 3 && o.v[1] == 18 && o.v[2] >= 10 && o.v[2] < 30 && o.at(4).distanceToSqr(f.at(4)) < 0.01); // a casca que cai deixa de esperar
+        Weight.felt(f); // antes da cena: ela sabe se este contato já tem quadro de impacto
         if (Vfx.mark(new Vfx.Mark(kind, id, arm == null ? "" : arm.id(), f.look.kind().name(), f.look.great(), f.look.core(), f.look.edge(), f.look.dust(), f.way, PowerShapes.of(f), v))) f.taken = Vfx.age();
         if (f.life > 0) list.add(f);
-        Weight.felt(f);
     }
 
     /** Tensão da corda de quem está puxando agora (0 a 1). O preparo da Fenda sem corda puxada não conta. */
@@ -130,6 +130,28 @@ public final class WeaponMarks {
     /** Tudo o que o servidor mandou e ainda vale, e há quantos ticks. */
     static List<Fx> alive() { return list; }
     static float age(Fx f, float pt) { return now - f.born + pt; }
+
+    /** Que batida é esta: um número por golpe e por janela dele. */
+    static int beat(int who, EpicFightPose.Playing g) {
+        Track k = tracks.get(who);
+        int w = 0, i = 0;
+        for (Window win : windows(g.clip())) { if (g.to() >= win.a) w = i; i++; }
+        return k == null ? g.clip().hashCode() : k.cut + w;
+    }
+
+    /** Segundos de golpe que já passaram do fim da última janela aberta. */
+    static float late(EpicFightPose.Playing g) {
+        float late = Float.MAX_VALUE;
+        for (Window win : windows(g.clip())) if (g.to() >= win.a - 0.1f) late = Math.max(0, g.to() - win.b);
+        return late;
+    }
+
+    /** Para onde a ponta corria há pouco. */
+    static Vec3 run(int who) {
+        Track k = tracks.get(who);
+        List<Sample> p = k == null ? List.of() : k.right;
+        return p.size() < 2 ? Vec3.ZERO : p.getLast().tip.subtract(p.get(Math.max(0, p.size() - 4)).tip);
+    }
 
     private static List<Window> windows(String clip) {
         if (windows == null) {
@@ -161,6 +183,7 @@ public final class WeaponMarks {
         for (AbstractClientPlayer p : mc.level.players()) {
             double far = p.position().distanceTo(eye);
             Arms.Profile arm = Arms.of(p.getMainHandItem());
+            if (arm == null && tracks.containsKey(p.getId())) Vfx.drop(p.getId());
             if (far > FAR || p.isSpectator() || !p.isAlive() || arm == null) { holding.remove(p.getId()); continue; }
             EpicFightPose.Playing g = EpicFightPose.playing(p);
             if (g != null) sample(p, arm, g, far);
@@ -205,7 +228,9 @@ public final class WeaponMarks {
         k.clip = g.clip();
         k.seen = g.to();
         k.last = now;
-        k.look = WeaponLook.of(arm);
+        WeaponLook look = WeaponLook.of(arm);
+        if (k.look != null && !k.look.equals(look)) { Vfx.drop(p.getId()); k.right.clear(); k.left.clear(); } // trocou de arma: o rastro da outra acaba aqui
+        k.look = look;
         k.plain = far > NEAR;
         if (now > k.until) { k.act = k.extra = k.aethr = k.way = 0; }
         if (g.to() - g.from() > 0.5f || g.to() == g.from()) return;
@@ -222,7 +247,7 @@ public final class WeaponMarks {
             if (wait <= 2 && g.to() < win.b && k.asked.add(k.cut + w) // a cena é pedida antes, para já estar no mundo quando a lâmina chegar
                     && Vfx.cut(cut(p, k, w, win.left, (win.b - g.to()) / step))) k.glow.put(k.cut + w, Vfx.age());
             if (g.to() < win.a || g.from() > win.b) continue;
-            int n = k.plain ? STEPS / 2 : STEPS;
+            int n = k.plain ? STEPS / 2 : k.look.great() ? STEPS * 2 : STEPS; // rastro curto de arma comprida: mais pontos por tick
             for (int i = 1; i <= n; i++) {
                 float pt = i / (float) n, e = Mth.lerp(pt, g.from(), g.to());
                 if (e < win.a || e > win.b) continue;

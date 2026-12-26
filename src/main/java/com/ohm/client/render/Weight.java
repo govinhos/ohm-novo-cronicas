@@ -34,20 +34,22 @@ public final class Weight {
         LocalPlayer me = Minecraft.getInstance().player;
         if (me == null) return;
         if (f.kind == WeaponFx.HIT || f.kind == WeaponFx.SLAM) {
+            if (now() - hitAt < 3) return;
             Arms.Profile arm = Arms.of(me.getMainHandItem());
-            if (com.ohm.client.SampleInput.on() && f.at(0).distanceToSqr(me.position()) <= 36 && now() - hitAt >= 3) { // 0.10.11: todo corte da amostra para um instante; só os pesados mergulham
+            if (com.ohm.client.SampleInput.on() && f.at(0).distanceToSqr(me.position()) <= 36) { // 0.10.11: todo corte da amostra para um instante; só os pesados mergulham
                 com.ohm.compat.EpicFightPose.Playing g = com.ohm.compat.EpicFightPose.playing(me);
                 if (g == null || !com.ohm.combat.Sample.own(g.clip())) return;
                 String step = g.clip().substring(g.clip().lastIndexOf('_') + 1);
+                if (f.kind == WeaponFx.HIT && Impact.felt(f)) return; // Marreta e Foice: parada, lente e quadro próprios
+                if (f.kind == WeaponFx.SLAM && Impact.tail(g.clip(), step) > 0 && switch (step) { case "pouso", "mergulho", "final" -> true; default -> false; }) return; // o pouso já aproxima a lente
                 hitAt = now();
                 force = switch (step) { case "4", "5", "carregado", "arremate", "queda", "lanca", "mergulho", "final", "pouso", "g", "esq", "resposta" -> 1; case "3", "aparo", "ar4", "ar5" -> 0.5f; default -> 0.2f; };
-                com.ohm.compat.EpicFightPose.hold();
                 return;
             }
             if (arm == null || !arm.great() || !f.look.great() || f.at(0).distanceToSqr(me.position()) > 36 || now() - hitAt < 5) return;
             hitAt = now();
             force = f.kind == WeaponFx.SLAM ? 1f : 0.6f + 0.2f * f.v[6];
-            if (f.kind == WeaponFx.HIT && arm.art() != Arms.Art.ANEL_MUDO) com.ohm.compat.EpicFightPose.hold(); // a foice passa, não para
+            if (f.kind == WeaponFx.HIT && arm.art() != Arms.Art.ANEL_MUDO) Impact.brief(); // a foice passa, não para
         } else if (f.kind == WeaponFx.TRAIL && (int) f.v[3] == me.getId()) {
             Powers.Power[] all = Powers.Power.values();
             int p = (int) f.v[0];
@@ -66,7 +68,6 @@ public final class Weight {
     public static void tick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.isPaused()) return;
-        com.ohm.compat.EpicFightPose.settle(mc.player);
         charged = charge;
         com.ohm.compat.EpicFightPose.Playing g = com.ohm.client.SampleInput.on() ? com.ohm.compat.EpicFightPose.playing(mc.player) : null;
         if (charge > 0.9f && g != null && g.clip().endsWith("_carregado")) loosed = now(); // a carga cheia saiu: a lente abre com o corte

@@ -15,7 +15,11 @@ final class Ink {
     private Ink() {}
 
     /** Quantos ticks a cauda dura: some antes do golpe seguinte. */
-    static float tail(Vfx.Cut c, boolean art) { return (c.great() ? 6.5f : 4.4f) * (art ? 1.25f : 1); }
+    static float tail(Vfx.Cut c, boolean art) {
+        float own = com.ohm.client.render.Impact.tail(c.clip(), c.step());
+        return own > 0 ? own * (art ? 1.25f : 1) : old(c, art);
+    }
+    private static float old(Vfx.Cut c, boolean art) { return (c.great() ? 6.5f : 4.4f) * (art ? 1.25f : 1); }
 
     /** A cor da arma quase toda bebida pelo escuro. */
     static int ink(int rgb) { return ((rgb >> 16 & 255) * 34 / 100 + 10) << 16 | ((rgb >> 8 & 255) * 28 / 100 + 7) << 8 | (rgb & 255) * 32 / 100 + 10; }
@@ -27,6 +31,12 @@ final class Ink {
         int rank = Sample.rank(c.clip()), n = c.great() ? 44 : 32;
         boolean last = art || in(step, "5", "arremate", "mergulho", "final"), big = last || in(step, "4", "carregado", "queda", "lanca", "ar2", "ar4", "ar5");
         boolean stab = c.style().equals("HASTE") || c.style().equals("VIDRO") ? !step.equals("4") : step.equals("aparo") && !c.style().equals("HORIZONTE");
+        boolean own = com.ohm.client.render.Impact.tail(c.clip(), step) > 0;
+        if (own) {
+            if (c.style().equals("PEDRA")) maul(s, p, c, life, step, big); else reap(s, p, c, life, step, big);
+            if (big) s.light(c.style().equals("PEDRA") ? 0xE39A5E : c.edge(), 4, 5, 3);
+            return; // rastro de um a três ticks: raridade aqui é forma, não outra faixa por cima
+        }
         if (c.style().equals("PEDRA")) stone(s, p, c, life, n, step, big);
         else {
             boolean moon = c.great() && c.style().equals("COBRE"), fist = c.style().equals("REBITE");
@@ -45,6 +55,39 @@ final class Ink {
         for (int i = 0; i < rank - 1; i++) // rara: um risco solto; épica: dois. Finos, atrasados e longe um do outro
             s.sheet("fio_quente", i == 0 ? Mode.GLOW : Mode.BODY, i == 0 ? c.core() : c.edge(), life, 0.5f, n, 1, 1, 0, p.vein(0.70 - 0.22 * i, 0.07, c.great() ? 1.5 : 1.0, 0.9 + 0.9 * i, 0.35 + 0.35 * i));
         if (rank >= 2 && big) s.light(c.edge(), 2 + rank, 4 + rank, 4);
+    }
+
+    /**
+     * Marreta Colossal (0.10.18): curto e pesado. O que se vê é o ar que a cabeça empurra: uma mancha rasgada que engorda onde ela corre, a dobra logo
+     * à frente e um fio de cobre quente só na borda. O chão responde para o lado do golpe, e nada disso existe onde a arma anda devagar.
+     */
+    private static void maul(Stage s, Blades.Path p, Vfx.Cut c, float life, String step, boolean big) {
+        int n = 40, copper = 0xE08A4A;
+        double fat = big ? 0.66 : 0.46, ref = 1.25;
+        s.sheet("cerda_larga", Mode.VOID, ink(c.dust()), life, 0.5f, n, 6, 1, 0, p.brush(0.40, 1.10, ref, fat, 0.05, 0));
+        s.sheet("cerda_larga", Mode.BODY, c.dust(), life, 0.4f, n, 4, 1, 0, p.brush(0.70, 1.05, ref, -fat * 0.7, 0.35, 0.45));
+        s.sheet("fio_quente", Mode.GLOW, copper, life, 0.35f, n, 2, 1, 0, p.vein(1.02, 0.16, 1.7, 0, 0)); // a face de cima, e só no trecho rápido
+        if (big) s.sheet("fio_quente", Mode.BODY, 0xB4602C, life, 0.35f, n, 2, 1, 0, p.vein(0.74, 0.12, 1.7, 0.3, 0)); // a outra aresta da cabeça
+        if (s.has(1)) s.sheet("dobra", Mode.WARP, 0xFFFFFF, life, 0.5f, n, 4, 2, 0, p.brush(0.45, big ? 1.40 : 1.25, ref, fat, 0.3, 0)); // o ar que não coube na frente
+        if (p.low) s.sheet("coroa", Mode.BODY, Soil.dust(p.origin), life + 4, 0.6f, n, 3, 2, 0, p.skirt(big ? 0.85 : 0.55, 0.9, 0.2));
+        if (p.low && in(step, "3", "lanca", "carregado", "arremate")) s.jet(Stage.chunks(p.origin, big ? 10 : 7).ring(1.2).speed(2, 4.5f));
+    }
+
+    /**
+     * Foice Colossal (0.10.18): crescentes finos. A borda de fora corre à frente do cabo, como a curva da lâmina ({@link Blades.Path#hook}); prata no
+     * fio, cobre por dentro, uma pincelada escura que diz a direção. Quem volta ou fecha deixa um segundo corte, separado do primeiro.
+     */
+    private static void reap(Stage s, Blades.Path p, Vfx.Cut c, float life, String step, boolean big) {
+        int n = 44, silver = 0xEEF2F6, copper = 0xD98A5A;
+        double ref = 1.4;
+        p.hook = 0.42;
+        s.sheet("cerda", Mode.VOID, ink(c.dust()), life, 0.5f, n, 4, 1, 0, p.brush(big ? 0.46 : 0.58, 1.02, ref, 0.24, 0.05, 0));
+        s.sheet("cerda", Mode.BODY, copper, life, 0.4f, n, 3, 1, 0, p.brush(0.84, 1.00, ref, 0.10, 0, 0.12));
+        s.sheet("fio_quente", Mode.GLOW, silver, life, 0.45f, n, 2, 1, 0, p.vein(1.02, 0.13, ref, 0, 0));
+        if (s.has(1) && (big || in(step, "2", "3", "ar2", "ar3", "esquiva"))) // o corte da volta: mais fino, mais perto do cabo e atrasado
+            s.sheet("fio_quente", Mode.BODY, copper, life + 1, 0.4f, n, 1, 1, 0, p.vein(0.72, 0.10, ref, 0.8, 0.25)).sheet("cerda", Mode.VOID, ink(c.dust()), life + 1, 0.4f, n, 3, 1, 0, p.brush(0.62, 0.80, ref, -0.18, 0.4, 0.9));
+        if (big && s.has(1)) s.sheet("dobra", Mode.WARP, 0xFFFFFF, life, 0.5f, n, 3, 2, 0, p.brush(0.5, 1.16, ref, 0.24, 0.3, 0.1));
+        if (p.low && in(step, "3", "corrida", "baixo", "pouso", "carregado")) s.sheet("coroa", Mode.BODY, Soil.dust(p.origin), life + 3, 0.55f, n, 3, 2, 0, p.skirt(0.55, 1.1, 0.3));
     }
 
     /** Peso sem fio: o ar rasga em volta da cabeça, e a face só acende no trecho mais rápido da queda. */
@@ -114,8 +157,9 @@ final class Ink {
         boolean heavy = m.v()[6] >= 1;
         Vec3 across = run.cross(d).lengthSqr() < 1e-4 ? s : run.cross(d).normalize();
         Stage c = Stage.at(at).id(m.id());
+        boolean framed = com.ohm.client.render.Impact.framed(); // o clarão deste contato já é o quadro de impacto
         if (m.style().equals("PEDRA")) { // não corta: racha em estrela, e o ar sai pelas costas
-            for (int i = 0; i < 3; i++) {
+            for (int i = framed ? 1 : 0; i < 3; i++) {
                 double a = Math.PI * (i / 3.0 + 0.11 * (m.id() % 5));
                 Vec3 q = run.scale(Math.cos(a)).add(across.scale(Math.sin(a)));
                 c.sheet("estalo", i == 0 ? Mode.GLOW : Mode.BODY, i == 0 ? m.edge() : m.dust(), 5 + 2 * i, 0.3f, 18, 2, 1, 0.3f * i, WeaponScenes.slit(q, d, (1.15 - 0.2 * i) * big * hard, 0.55 * big));
@@ -124,7 +168,7 @@ final class Ink {
             c.sheet("onda", Mode.WARP, 0xFFFFFF, 7, 0.4f, 26, 2, 3, 0, Geo.gate(Vec3.ZERO, d, 0.2, 1.6 * big * hard, 0.8 * big, 4));
             c.jet(Stage.shards(m.core(), m.dust(), 6).cone(d, 40, 0.2)).jet(Stage.smoke(m.dust(), m.core(), 3).cone(d, 40, 0.2).speed(1.5f, 3.5f));
         } else {
-            c.sheet("estalo", Mode.GLOW, warm(m.edge()), 5, 0.3f, 22, 2, 1, 0, WeaponScenes.slit(run, d, 1.35 * big * hard, 0.42 * big));
+            if (!framed) c.sheet("estalo", Mode.GLOW, warm(m.edge()), 5, 0.3f, 22, 2, 1, 0, WeaponScenes.slit(run, d, 1.35 * big * hard, 0.42 * big));
             c.sheet("cerda", Mode.VOID, ink(m.dust()), 9, 0.4f, 24, 4, 1, 0.8f, WeaponScenes.slit(run, d, 1.7 * big * hard, 0.7 * big));
             c.jet(Stage.sparks(m.edge(), m.core(), (float) (5 * hard)).cone(run, 20, 0.08));
             switch (m.style()) {

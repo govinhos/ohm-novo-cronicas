@@ -205,6 +205,10 @@ public final class ShoulderCam {
                         Mth.lerp(k, pitch, Mth.clamp((float) -Math.toDegrees(Math.atan2(look.y, look.horizontalDistance())), -60, 60))};
             }
         }
+        if (w <= 0.001f) { // o impulso do contato entra por último, e a parede ainda manda
+            Vec3 kick = com.ohm.client.render.Impact.kick(fwd, right);
+            if (kick.lengthSqr() > 1e-8) pos = pos.lerp(pos.add(kick), clip(mc, pos, pos.add(kick)));
+        }
         try {
             if (setPos == null) {
                 setPos = Camera.class.getDeclaredMethod("setPosition", Vec3.class);

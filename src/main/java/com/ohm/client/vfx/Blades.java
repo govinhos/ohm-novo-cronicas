@@ -22,9 +22,14 @@ final class Blades {
         Vec3 origin = Vec3.ZERO;
         float tail, until;
         /** O golpe começou com os pés no chão: só assim a arma pode levantar terra. */
-        boolean low;
+        boolean low, over;
+        /** Curva da lâmina: quanto a borda de fora corre à frente do cabo, em blocos (a Foice). */
+        double hook;
         final Vec3[] mix = new Vec3[2];
         Path(int who, int track, boolean left) { this.who = who; this.track = track; this.left = left; }
+
+        /** O instante que a cauda mostra; enquanto o contato segura o corpo, ela espera junto. */
+        float clock(double late) { return (float) (Vfx.time - 1 - late - com.ohm.client.render.Impact.lag(who)); }
 
         /** Onde a arma estava neste instante: curva que passa por todos os pontos, para o arco não ter quinas. */
         void when(float t) {
@@ -48,7 +53,7 @@ final class Blades {
         Geo.Form shell(double lo, double hi, double thick, double drift, double late, double lift) {
             return (u, v, age, o) -> {
                 if (p.size() < 2) { o[0] = o[1] = o[2] = 0; return; }
-                float t = (float) (Vfx.time - 1 - late), last = p.getLast().at, first = p.getFirst().at, head = Math.max(first, Math.min(t, last)), back = Math.min(head, Math.max(first, t - tail));
+                float t = clock(late), last = p.getLast().at, first = p.getFirst().at, head = Math.max(first, Math.min(t, last)), back = Math.min(head, Math.max(first, t - tail));
                 float me = (float) (back + (head - back) * u);
                 when(Math.min(last, me + 0.35f));
                 Vec3 ahead = mix[1];
@@ -83,14 +88,14 @@ final class Blades {
             Vec3[] run = {Vec3.ZERO};
             return (u, v, age, o) -> {
                 if (p.size() < 2) { o[0] = o[1] = o[2] = 0; return; }
-                float t = (float) (Vfx.time - 1 - late), last = p.getLast().at, first = p.getFirst().at, head = Math.max(first, Math.min(t, last)), back = Math.min(head, Math.max(first, t - tail));
+                float t = clock(late), last = p.getLast().at, first = p.getFirst().at, head = Math.max(first, Math.min(t, last)), back = Math.min(head, Math.max(first, t - tail));
                 float me = (float) (back + (head - back) * u);
                 double fast = pace(me, first, last, ref, run);
                 Vec3 arm = mix[1].subtract(mix[0]), n = arm.cross(run[0]), go = run[0].lengthSqr() < 1e-8 ? Vec3.ZERO : run[0].normalize();
                 n = n.lengthSqr() < 1e-8 ? Vec3.ZERO : n.normalize();
                 double old = Geo.clamp((t - me) / tail), body = Math.min(1, u * 2.2 + 0.05) * (1 - 0.35 * Geo.smooth((u - 0.85) / 0.15));
                 double q = hi - (hi - lo) * (0.08 + 0.92 * fast) * body * (1 - 0.5 * old) * (1 - v) + drift * old / Math.max(0.3, arm.length());
-                double z = bow * Math.sin(Math.PI * v) * fast * body + 0.20 * old * old * Math.sin(me * 1.9 + v * 2.6), on = 0.30 * old * fast;
+                double z = bow * Math.sin(Math.PI * v) * fast * body + 0.20 * old * old * Math.sin(me * 1.9 + v * 2.6), on = 0.30 * old * fast + hook * fast * q * q;
                 o[0] = mix[0].x + arm.x * q + n.x * z + go.x * on - origin.x;
                 o[1] = mix[0].y + arm.y * q + n.y * z + go.y * on - origin.y;
                 o[2] = mix[0].z + arm.z * q + n.z * z + go.z * on - origin.z;
@@ -102,15 +107,16 @@ final class Blades {
             Vec3[] run = {Vec3.ZERO};
             return (u, v, age, o) -> {
                 if (p.size() < 2) { o[0] = o[1] = o[2] = 0; return; }
-                float t = (float) (Vfx.time - 1 - late), last = p.getLast().at, first = p.getFirst().at, head = Math.max(first, Math.min(t, last)), back = Math.min(head, Math.max(first, t - tail * 0.8f));
+                float t = clock(late), last = p.getLast().at, first = p.getFirst().at, head = Math.max(first, Math.min(t, last)), back = Math.min(head, Math.max(first, t - tail * 0.8f));
                 float me = (float) (back + (head - back) * u);
                 double fast = pace(me, first, last, ref, run);
                 Vec3 arm = mix[1].subtract(mix[0]), n = arm.cross(run[0]), along = arm.lengthSqr() < 1e-8 ? Vec3.ZERO : arm.normalize();
                 n = n.lengthSqr() < 1e-8 ? Vec3.ZERO : n.normalize();
                 double old = Geo.clamp((t - me) / tail), w = (v - 0.5) * width * fast * fast * Math.min(1, u * 1.5 + 0.1), out = drift * old;
-                o[0] = mix[0].x + arm.x * at + (n.x + along.x) * 0.707 * w + along.x * out - origin.x;
-                o[1] = mix[0].y + arm.y * at + (n.y + along.y) * 0.707 * w + along.y * out - origin.y;
-                o[2] = mix[0].z + arm.z * at + (n.z + along.z) * 0.707 * w + along.z * out - origin.z;
+                Vec3 go = hook == 0 || run[0].lengthSqr() < 1e-8 ? Vec3.ZERO : run[0].normalize().scale(hook * fast * at * at);
+                o[0] = mix[0].x + arm.x * at + (n.x + along.x) * 0.707 * w + along.x * out + go.x - origin.x;
+                o[1] = mix[0].y + arm.y * at + (n.y + along.y) * 0.707 * w + along.y * out + go.y - origin.y;
+                o[2] = mix[0].z + arm.z * at + (n.z + along.z) * 0.707 * w + along.z * out + go.z - origin.z;
             };
         }
 
@@ -118,7 +124,7 @@ final class Blades {
         Geo.Form skirt(double h, double drift, double late) {
             return (u, v, age, o) -> {
                 if (p.size() < 2) { o[0] = o[1] = o[2] = 0; return; }
-                float t = (float) (Vfx.time - 1 - late), last = p.getLast().at, first = p.getFirst().at, head = Math.max(first, Math.min(t, last)), back = Math.min(head, Math.max(first, t - tail));
+                float t = clock(late), last = p.getLast().at, first = p.getFirst().at, head = Math.max(first, Math.min(t, last)), back = Math.min(head, Math.max(first, t - tail));
                 float me = (float) (back + (head - back) * u);
                 when(me);
                 Vec3 out = Geo.flat(mix[1].subtract(origin));
@@ -133,7 +139,7 @@ final class Blades {
         Geo.Form strip(double lo, double hi, double lag) {
             return (u, v, age, o) -> {
                 if (p.size() < 2) { o[0] = o[1] = o[2] = 0; return; }
-                float t = Vfx.time - 1, last = p.getLast().at, first = p.getFirst().at, head = Math.min(t, last), back = Math.min(head, Math.max(first, t - tail));
+                float t = clock(0), last = p.getLast().at, first = p.getFirst().at, head = Math.min(t, last), back = Math.min(head, Math.max(first, t - tail));
                 when((float) (back + (head - back) * u));
                 double thin = Geo.smooth(Math.min(1, u * 1.7 + 0.08)), low = hi - (hi - lo) * thin, q = low + (hi - low) * v;
                 o[0] = mix[0].x + (mix[1].x - mix[0].x) * q - origin.x;
@@ -161,9 +167,10 @@ final class Blades {
         boolean heavy = c.great() && (c.style().equals("COBRE") || c.style().equals("PEDRA"));
         boolean fresh = com.ohm.combat.Sample.own(c.clip());
         p.tail = fresh ? Ink.tail(c, art) : c.life() * (c.great() ? 0.95f : 0.8f) * (art ? 1.35f : aid ? 0.7f : 1);
+        Path now = p;
         float life = c.shuts() + p.tail + (fresh ? 3 : heavy ? 5 : 2); // as cascas atrasadas também precisam terminar
         p.until = Vfx.time + life + 2;
-        Stage s = Stage.at(p.origin).while_(() -> who.isAlive() && !who.isRemoved());
+        Stage s = Stage.at(p.origin).while_(() -> who.isAlive() && !who.isRemoved() && !now.over);
         if (who == Minecraft.getInstance().player) s.rule();
         if (fresh) { Ink.cut(s, p, c, life, art); power(s, p, c, life, 36); }
         else if (heavy && !aid) { if (c.style().equals("COBRE")) moon(s, p, c, life, art); else hammer(s, p, c, life, art); power(s, p, c, life, 44); }
@@ -324,6 +331,7 @@ final class Blades {
 
     private static void add(Path p, Vec3 root, Vec3 tip, float at) {
         if (!p.p.isEmpty() && at - p.p.getLast().at < 0.05f) return;
+        if (p.track >= 0 && !p.p.isEmpty() && root.distanceToSqr(p.p.getLast().root) > 9) { p.over = true; p.p.clear(); p.until = 0; return; } // um salto no espaço não deixa fita
         p.p.add(new Point(root, tip, at));
         while (p.p.size() > 3 && p.p.get(2).at < Vfx.time - 1 - p.tail) p.p.removeFirst();
     }
@@ -337,6 +345,8 @@ final class Blades {
         }
         return Vec3.ZERO;
     }
+
+    static void drop(int who) { for (Path p : paths) if (p.who == who && p.track >= 0) { p.over = true; p.until = 0; } }
 
     static void tick() { paths.removeIf(p -> Vfx.time > p.until); }
     static void clear() { paths.clear(); }

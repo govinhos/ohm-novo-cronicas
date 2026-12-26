@@ -56,26 +56,31 @@ public final class EpicFightPose {
         } catch (Throwable t) { return fail(t); }
     }
 
-    private static int hold;
-    private static float owed;
+    private static Object shown;
+    private static Method setTime;
+    private static float realFrom, realTo;
 
-    /** Contato forte de colossal (031): a pose de quem bateu fica parada um tick (50 ms) e recupera o atraso nos dois seguintes. Só o desenho espera. */
-    public static void hold() { if (hold == 0) hold = 3; }
-
-    /** Uma vez por tick do cliente, depois de o Epic Fight andar. */
-    public static void settle(Player p) {
-        if (hold == 0 || broken || !Compat.epicFight()) return;
+    /** Só para o desenho deste quadro: o corpo aparece no segundo {@code at} do golpe. {@link #restore} devolve o tempo do jogo logo depois. */
+    public static void show(Player p, float at) {
+        if (broken || shown != null || !Compat.epicFight()) return;
         try {
             Playing g = playing(p);
-            float step = g == null ? 0 : g.to() - g.from();
-            if (g == null || hold == 3 && (step <= 0 || step > 0.2f)) { hold = 0; return; }
+            if (g == null) return;
             Object animator = Calls.call(patch(p), "getAnimator");
             Object player = Calls.find(animator.getClass(), "getPlayerFor", c -> c.getParameterCount() == 1).invoke(animator, (Object) null);
-            Method set = player.getClass().getMethod("setElapsedTime", float.class, float.class);
-            if (hold == 3) { owed = step / 2; set.invoke(player, g.from(), g.from()); }
-            else set.invoke(player, g.from(), g.to() + owed);
-            hold--;
-        } catch (Throwable t) { hold = 0; }
+            if (setTime == null) setTime = player.getClass().getMethod("setElapsedTime", float.class, float.class);
+            realFrom = ((Number) Calls.call(player, "getPrevElapsedTime")).floatValue();
+            realTo = ((Number) Calls.call(player, "getElapsedTime")).floatValue();
+            setTime.invoke(player, at, at);
+            shown = player;
+        } catch (Throwable t) { shown = null; }
+    }
+
+    /** Devolve o tempo que o jogo tinha antes de {@link #show}. */
+    public static void restore() {
+        if (shown == null) return;
+        try { setTime.invoke(shown, realFrom, realTo); } catch (Throwable ignored) { }
+        shown = null;
     }
 
     /**
