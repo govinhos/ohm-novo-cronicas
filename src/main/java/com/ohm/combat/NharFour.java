@@ -18,7 +18,7 @@ import java.util.List;
  * é a Forma Primordial: por alguns segundos o corpo, a postura e a sequência de ataque são outros ({@link #strike}).
  *
  * <p>As peças são de {@code client/render/NharBody} (Blockbench), as cenas de {@code client/vfx/NharScenes}, os gestos de
- * {@code tools/anim/vias.py}. Os ticks de {@link #BLOWS} são os dos gestos {@code nhar4_fera_1} a {@code 4}.</p>
+ * {@code tools/blender/gestos_poderes.py}. Os ticks de {@link #BLOWS} são os dos gestos {@code nhar4_fera_1} a {@code 4}.</p>
  */
 final class NharFour implements Manifest.Kit {
     static final int CLAWS = 19, BONES = 20, SHELL = 21, MARCH = 22, PRIMAL = 23;

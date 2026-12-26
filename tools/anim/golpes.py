@@ -559,6 +559,8 @@ golpe("punhos_fundidor", "apoio", c, [(0.12, 0.23, "R")], 0.36, ligar=0.06, esto
 
 # ---------------------------------------------------------------- Espada de Viagem · uma mão: diagonal, volta, passo
 ESP = dict(z=0.67, lean=6, yaw=10, cyaw=6, az=34, el=-34, r=0.46, baz=16, bel=46, laz=-42, lel=-46, lr=0.40)
+# postura da Forma Primordial de Nhar: tronco caído à frente, cabeça erguida, braços abertos e soltos (vias.py e gestos_poderes.py)
+FERA = dict(yaw=8, cyaw=6, lean=30, clean=8, z=0.50, laz=-46, lel=-36, lr=0.56, az=50, el=-34, r=0.54, baz=130, bel=10, nod=-22)
 c = Clip(ESP).key(0)
 c.key(0.11, yaw=20, cyaw=26, lean=-2, z=0.69, az=62, el=30, r=0.48, baz=110, bel=74, laz=-16, lel=-22, lr=0.46)
 c.key(0.19, py=0.18, yaw=4, cyaw=4, lean=8, z=0.66, az=36, el=14, r=0.56, baz=48, bel=34)

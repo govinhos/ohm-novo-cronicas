@@ -2,7 +2,7 @@
 
 Rodar: bash tools/blender/passada.sh
 
-Cada gesto é uma lista de poses (gestos_marreta.py, gestos_foice.py, gestos_espada.py, gestos_horizonte.py) em medidas de gente: quadril, peito, mãos, haste, pés. Aqui o Blender anima
+Cada gesto é uma lista de poses (gestos_marreta.py, gestos_foice.py, gestos_espada.py, gestos_horizonte.py, gestos_poderes.py) em medidas de gente: quadril, peito, mãos, haste, pés. Aqui o Blender anima
 cada controle numa curva própria:
   cadeia  o quadril parte antes, o peito depois, e a haste chega atrás das mãos (segundos de avanço ou de atraso por controle);
   bate    a chave marcada recebe o golpe: a haste e a queda chegam nela na velocidade em que vinham e param ali;
@@ -34,6 +34,7 @@ ANIM = G.ASSETS / "animmodels/animations/biped"
 G.GOLPES.clear()
 
 ARMA = ("az", "el", "r", "baz", "bel", "off")  # o que a mão e a haste fazem
+MAO = ("laz", "lel", "lr")  # e a mão livre, nos gestos em que é ela quem golpeia (gestos_poderes.py)
 QUEDA = ("z", "lean", "clean")
 INERCIA = dict(cyaw=9.0, yaw=3.5, ctilt=4.0, baz=9.0, az=5.0)  # graus, para o lado em que a haste corria
 QUEDA_INERCIA = dict(bel=7.0, clean=-3.0, nod=-5.0)  # graus por cima ou por baixo
@@ -56,6 +57,7 @@ def no_ar(arma, nome, c, contatos, livre, ligar=0.06):
 
 class Gesto(corpo.Clip):
     """Poses e modos de cada chave. key(t, ...) como em corpo.Clip; bate(t, ...) é a chave que recebe o golpe."""
+    golpeia, ponta, inercia, queda_inercia = ARMA, ("az", "el"), INERCIA, QUEDA_INERCIA  # quem chega no contato em velocidade, e para onde a sobra corre
 
     def __init__(self, base, cadeia, **inicio):
         super().__init__(base)
@@ -101,7 +103,7 @@ class Gesto(corpo.Clip):
             if n[:2] in self.feet: continue
             pontos = [(t, v[n]) for t, v in self.keys]
             if all(abs(v - pontos[0][1]) < 1e-9 for _, v in pontos): self.fixo[n] = pontos[0][1]
-            else: curva(n, pontos, self.golpes if n in ARMA + QUEDA else ())
+            else: curva(n, pontos, self.golpes if n in self.golpeia + QUEDA else ())
         for pe, trilha in self.feet.items():
             for i, e in enumerate("xyzt"): curva(pe + e, [(t, v[i]) for t, v in trilha])
         if self.compressao:
@@ -111,7 +113,7 @@ class Gesto(corpo.Clip):
         no_chao = not any(v["rfz"] > 0.2 or v["lfz"] > 0.2 or v["flip"] or v["roll"] for _, v in self.keys)
         if self.compressao and self.compressao[1] >= 5 and no_chao:
             t, graus = self.compressao
-            a, b = (np.array([self.c[n].evaluate(1 + u * corpo.FPS) if n in self.c else self.fixo[n] for n in ("az", "el")]) for u in (t - 0.06, t))
+            a, b = (np.array([self.c[n].evaluate(1 + u * corpo.FPS) if n in self.c else self.fixo[n] for n in self.ponta]) for u in (t - 0.06, t))
             v = (b - a) / max(1.0, abs(b - a).max())
             self.sobra = v * min(1.0, 0.55 + graus / 20)
             curva("inercia", [(t + 0.04, 0), (t + 0.15, 1), (t + 0.30, -0.42), (t + 0.46, 0.16), (t + 0.62, 0)])
@@ -137,8 +139,8 @@ class Gesto(corpo.Clip):
             for n, peso in REBOTE.items(): p[n] += k * peso
         if self.sobra is not None:
             k = self.le("inercia", t) * min(1.0, (self.end - t) / 0.2)  # o último quadro é sempre a guarda
-            for n, graus in INERCIA.items(): p[n] += k * self.sobra[0] * graus
-            for n, graus in QUEDA_INERCIA.items(): p[n] += k * self.sobra[1] * graus
+            for n, graus in self.inercia.items(): p[n] += k * self.sobra[0] * graus
+            for n, graus in self.queda_inercia.items(): p[n] += k * self.sobra[1] * graus
         return p
 
 
@@ -169,7 +171,7 @@ def main():
     parser.add_argument("clipes", nargs="*")
     parser.add_argument("--blend", type=Path)
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])
-    import gestos_marreta, gestos_foice, gestos_espada, gestos_horizonte  # noqa: E401,F401  declaram os gestos em G.GOLPES
+    import gestos_marreta, gestos_foice, gestos_espada, gestos_horizonte, gestos_poderes  # noqa: E401,F401  declaram os gestos em G.GOLPES
     falta = set(args.clipes) - set(G.GOLPES)
     if falta: raise SystemExit("clipe desconhecido: " + ", ".join(sorted(falta)))
     trilhas, prontos = json.loads(G.TRILHAS.read_text(encoding="utf-8")), []

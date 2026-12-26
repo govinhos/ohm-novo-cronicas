@@ -17,7 +17,7 @@ import java.util.List;
  * novo combate ligado ({@link Lab#sample}); desligado, voltam as técnicas antigas e as teclas que o jogador escolheu.
  *
  * <p>Os números das habilidades são os que já existiam ({@link OrunNova}), então marca, proteção da cunha, custo e recarga continuam lá. Só o
- * gesto ({@code tools/anim/elementos.py}), a área e o desenho (fase {@link #SCENE} em diante, {@code client/vfx/OrunScenes}) são daqui.</p>
+ * gesto ({@code tools/blender/gestos_poderes.py}), a área e o desenho (fase {@link #SCENE} em diante, {@code client/vfx/OrunScenes}) são daqui.</p>
  */
 final class OrunFour implements Manifest.Kit {
     static final OrunFour KIT = new OrunFour();

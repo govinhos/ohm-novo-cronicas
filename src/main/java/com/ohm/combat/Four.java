@@ -10,8 +10,8 @@ import net.minecraft.server.level.ServerPlayer;
  * tecla da segunda página. Vale na Arena com {@link Lab#sample} ligado; desligado, voltam as técnicas antigas e as teclas do jogador.
  *
  * <p>Aqui fica só o que os três dividem: que habilidade está em que tecla, que gesto a faz e em que tick ele solta o efeito. O efeito é do
- * {@link Manifest.Kit} de cada via ({@link OrunFour}, {@link AethrFour}, {@link NharFour}). Os gestos saem de {@code tools/anim/elementos.py}
- * e {@code tools/anim/vias.py}: mudou um tempo lá, mude {@link #wait}.</p>
+ * {@link Manifest.Kit} de cada via ({@link OrunFour}, {@link AethrFour}, {@link NharFour}). Os gestos saem de
+ * {@code tools/blender/gestos_poderes.py}: mudou um tempo lá, mude {@link #wait}.</p>
  */
 public final class Four {
     /** Fase dos desenhos deste modo; as das técnicas antigas são menores. */
