@@ -115,14 +115,14 @@ final class OrunTrail implements Manifest.Kit {
             case VALVE -> Manifest.draw(sp, s, k, 0, me, me.add(d), 0, life, true);
             case SUN -> Manifest.draw(sp, s, k, 0, me, me, 0, life, true);
             case GROVE -> {
-                Forms.run(sp, O, k, me, 1 / Powers.Grip.scale(s.arm.family()));
+                Forms.run(sp, O, k, me, 1 / Powers.Grip.scale(s.arm));
                 Manifest.draw(sp, s, k, 0, me, me.add(d), 2.6, life, false);
                 s.at[k] = me;
                 s.to[k] = d;
             }
             default -> {
                 s.confirm2 = -1;
-                Forms.run(sp, O, k, me, 1 / Powers.Grip.scale(s.arm.family()));
+                Forms.run(sp, O, k, me, 1 / Powers.Grip.scale(s.arm));
                 Manifest.draw(sp, s, k, 0, me, me.add(d.scale(10)), 2.6, 90, false);
                 s.at[k] = me;
             }
@@ -205,7 +205,7 @@ final class OrunTrail implements Manifest.Kit {
 
     @Override public void contact(ServerPlayer sp, State s, Vec3 at, LivingEntity e) {
         int n = now(sp);
-        if (s.open(TRAIL, n) && s.at[TRAIL] == null && s.arm != null && Powers.Grip.of(s.arm.family()).far()) lay(sp, s);
+        if (s.open(TRAIL, n) && s.at[TRAIL] == null && s.arm != null && Powers.Grip.of(s.arm).far()) lay(sp, s);
         if (e == null) return;
         if (s.open(SUN, n) && s.n[SUN] < 3 && n - s.sunAt >= 10) {
             s.sunAt = n;

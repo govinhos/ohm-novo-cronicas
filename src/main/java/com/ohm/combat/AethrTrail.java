@@ -22,7 +22,7 @@ final class AethrTrail implements Manifest.Kit {
     private static final int RECENT = 60;
 
     private static int now(ServerPlayer sp) { return Manifest.now(sp); }
-    private static boolean far(State s) { return Powers.Grip.of(s.arm.family()).far(); }
+    private static boolean far(State s) { return Powers.Grip.of(s.arm).far(); }
     private static int left(ServerPlayer sp, State s, int k) { return Math.max(1, s.until[k] - now(sp)); }
     /** Onde a mira toca o chão, até {@code r}. */
     private static Vec3 aim(ServerPlayer sp, double r) { return Orun.aim(sp, r); }
@@ -81,7 +81,7 @@ final class AethrTrail implements Manifest.Kit {
             }
             case SKY -> {
                 s.at[k] = aim(sp, 12);
-                Forms.run(sp, A, k, s.at[k], 1 / Powers.Grip.scale(s.arm.family())); // a área é a mesma com qualquer arma
+                Forms.run(sp, A, k, s.at[k], 1 / Powers.Grip.scale(s.arm)); // a área é a mesma com qualquer arma
                 // 0.10.11: o desenho durava 62 e caía 16 ticks depois do dano; ele cai a 6 do fim, no mesmo tick do golpe
                 boolean film = Sample.films(sp) || Four.on(sp, s);
                 Vec3 sky = s.at[k];

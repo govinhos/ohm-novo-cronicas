@@ -46,7 +46,7 @@ final class OrunFour implements Manifest.Kit {
 
     @Override public void start(ServerPlayer sp, State s, int k, int side) {
         Vec3 me = sp.position(), d = Forms.flat(Spells.dir(sp));
-        double scale = 1 / Powers.Grip.scale(s.arm.family()); // a área é a mesma com qualquer arma
+        double scale = 1 / Powers.Grip.scale(s.arm); // a área é a mesma com qualquer arma
         boolean body = String.valueOf(com.ohm.compat.EpicFightServer.animation(sp)).contains("orun4_"); // o gesto já leva o corpo
         switch (k) {
             case OrunNova.FIRE -> {

@@ -41,6 +41,9 @@ public final class Powers {
             };
         }
         public static double scale(Family f) { return f == Family.MONTANTE ? 1.25 : f == Family.ADAGA ? 0.85 : 1; }
+        /** Mão vazia ou item fora do arsenal: a Manifestação age com as medidas comuns, sem fingir uma arma. */
+        static Grip of(Arms.Profile arm) { return arm == null ? ESPADA : of(arm.family()); }
+        static double scale(Arms.Profile arm) { return arm == null ? 1 : scale(arm.family()); }
         /** O efeito nasce onde a mira aponta, e não no corpo. */
         public boolean far() { return this == ARCO || this == CAJADO || this == GRIMORIO; }
     }
@@ -195,7 +198,7 @@ public final class Powers {
     /** O que a habilidade golpeia com esta arma. Vazio: ela age no corpo, no terreno ou na defesa, sem ferir por si. */
     public static List<Beat> beats(Power p, int k, Arms.Profile arm) {
         if (p == Power.NENHUMA || arm == null) return List.of();
-        Grip g = Grip.of(arm.family());
+        Grip g = Grip.of(arm);
         List<Beat> out;
         if (k < SIDE) {
             out = OWN.get(root(arm) + p.ordinal() + k);

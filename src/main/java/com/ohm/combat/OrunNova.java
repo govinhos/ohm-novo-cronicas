@@ -141,7 +141,7 @@ final class OrunNova implements Manifest.Kit {
         s.dueAt = n + SPAN[Math.min(step, 4)];
         s.until[CYCLE] = Math.max(s.until[CYCLE], s.dueAt + 4);
         Beat b = Powers.beats(O, CYCLE, s.arm).get(Math.min(step, 4));
-        Forms.run(sp, O, CYCLE, c, Forms.flat(Spells.dir(sp)), 1 / Powers.Grip.scale(s.arm.family()), List.of(b));
+        Forms.run(sp, O, CYCLE, c, Forms.flat(Spells.dir(sp)), 1 / Powers.Grip.scale(s.arm), List.of(b));
         if (step == 0 || step == 2) Orun.spot(sp, c, 1, SPAN[step]);
         if (step > 0) Manifest.sound(sp, c, "poder_orun_27_" + step, 1.2f, 1f);
         if (step >= 4) { Manifest.draw(sp, s, CYCLE, 4, c, c, 5, 34, false); Manifest.close(sp, s, CYCLE); Manifest.sync(sp); return; }

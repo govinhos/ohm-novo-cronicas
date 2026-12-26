@@ -53,7 +53,7 @@ public final class Forms {
         Cast(ServerPlayer sp, Power power, int k, Vec3 contact, Vec3 dir, double scale) {
             owner = sp.getUUID(); level = sp.serverLevel(); start = now(sp); arm = Arms.of(sp.getMainHandItem());
             this.power = power; this.k = k; this.contact = contact; this.dir = dir;
-            this.scale = scale * (arm == null ? 1 : Powers.Grip.scale(arm.family()));
+            this.scale = scale * Powers.Grip.scale(arm);
         }
     }
 
@@ -295,6 +295,6 @@ public final class Forms {
         if (first && c.power == Power.AETHR) play(c, at, OhmSounds.extra("aethr_contato"), 0.6f, deep(b)); // o grave do Aethr só existe no contato
         float v = first ? 1 : 0.5f; // as batidas seguintes de uma zona não repetem o impacto cheio
         play(c, at, OhmSounds.extra(voice(c)), 0.9f * v, deep(b));
-        if (!Spells.wields(c.arm)) play(c, at, OhmSounds.impact(c.arm.preset()), 0.5f * v, Powers.crown(c.power, c.k) ? 0.7f : 0.85f);
+        if (c.arm != null && !Spells.wields(c.arm)) play(c, at, OhmSounds.impact(c.arm.preset()), 0.5f * v, Powers.crown(c.power, c.k) ? 0.7f : 0.85f);
     }
 }

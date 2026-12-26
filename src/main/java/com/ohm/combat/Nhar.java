@@ -83,7 +83,7 @@ final class Nhar implements Manifest.Kit {
 
     @Override public void contact(ServerPlayer sp, State s, Vec3 at, LivingEntity e) {
         int n = Manifest.now(sp);
-        if (s.open(0, n) && Powers.Grip.of(s.arm.family()).far()) { // arco e catalisador: a garra nasce onde o tiro chega
+        if (s.open(0, n) && Powers.Grip.of(s.arm).far()) { // arco e catalisador: a garra nasce onde o tiro chega
             Manifest.close(sp, s, 0);
             if (e == null) Bow.slowFor(sp, 14);
             else { Forms.run(sp, Power.NHAR, 0, at, 1); Manifest.react(sp, s); }
@@ -96,7 +96,7 @@ final class Nhar implements Manifest.Kit {
         Manifest.react(sp, s);
         Forms.run(sp, Power.NHAR, 2, e.position(), 1);
         Pact.act(sp, Pact.HUNTER, e);
-        if (Powers.Grip.of(s.arm.family()).far()) return;
+        if (Powers.Grip.of(s.arm).far()) return;
         Vec3 way = Forms.flat(e.position().subtract(sp.position())); // o passo curto de quem persegue
         double gap = Math.min(0.9, sp.distanceTo(e) - e.getBbWidth() / 2 - 1), far = gap < 0.25 ? 0 : Bow.room(sp, way, gap);
         if (far < 0.25) return;

@@ -149,7 +149,7 @@ final class Orun implements Manifest.Kit {
                 Vec3 from = source(sp, 1, REACH);
                 s.wet = from != null;
                 double scale = s.wet ? 1 : 0.65;
-                Vec3 to = Powers.Grip.of(s.arm.family()).far() ? aim(sp, s.wet ? 20 : 10) : sp.position();
+                Vec3 to = Powers.Grip.of(s.arm).far() ? aim(sp, s.wet ? 20 : 10) : sp.position();
                 if (from != null) WeaponFx.send(sp.serverLevel(), to, WeaponFx.THREAD, s.arm, 1, Power.ORUN.ordinal(), from.add(0, -0.3, 0), to.add(0, 0.1, 0), 26);
                 Forms.run(sp, Power.ORUN, 1, to, scale);
                 Manifest.sound(sp, "orun_raiz", 0.8f, s.wet ? 1f : 1.25f);
@@ -223,7 +223,7 @@ final class Orun implements Manifest.Kit {
 
     /** O Foco da Lanterna protege quem fica atrás da frente. */
     @Override public float guard(ServerPlayer sp, State s, LivingEntity foe, boolean common) {
-        if (!common || s.front == null || !s.open(2, Manifest.now(sp)) || s.arm.family() != Family.FOCO) return 1;
+        if (!common || s.front == null || s.arm == null || !s.open(2, Manifest.now(sp)) || s.arm.family() != Family.FOCO) return 1;
         Vec3 a = foe.position().subtract(s.front), b = sp.position().subtract(s.front);
         double from = a.dot(s.frontDir), here = b.dot(s.frontDir);
         if (here > 1 || from <= Math.max(0, here) || from > DEEP + 3) return 1; // o golpe precisa vir de lá para cá, atravessando a faixa

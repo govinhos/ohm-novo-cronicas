@@ -213,7 +213,7 @@ final class Aethr implements Manifest.Kit {
         WeaponFx.send(l, b, WeaponFx.RETURN, s.arm, 0, a, b);
         Manifest.sound(sp, "aethr_retorno", 1f, 1f);
         if (s.arm.art() == Arms.Art.PRISMA && s.beam != null && now(sp) - s.beamAt <= 200) Spells.again(sp, s.beam);
-        if (!Powers.Grip.of(s.arm.family()).far()) {
+        if (!Powers.Grip.of(s.arm).far()) {
             Vec3 way = b.subtract(a);
             for (LivingEntity e : Spells.along(sp, a, b, 0.5)) Spells.wound(sp, e, 5f, 12f, way, 0.1);
         }

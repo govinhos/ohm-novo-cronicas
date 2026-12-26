@@ -22,7 +22,7 @@ final class NharTrail implements Manifest.Kit {
 
     private static int now(ServerPlayer sp) { return Manifest.now(sp); }
     private static int left(ServerPlayer sp, State s, int k) { return Math.max(1, s.until[k] - now(sp)); }
-    private static boolean far(State s) { return Powers.Grip.of(s.arm.family()).far(); }
+    private static boolean far(State s) { return Powers.Grip.of(s.arm).far(); }
 
     @Override public String refuse(ServerPlayer sp, State s, int k) {
         int n = now(sp);

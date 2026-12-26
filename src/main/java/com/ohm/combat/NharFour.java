@@ -40,7 +40,7 @@ final class NharFour implements Manifest.Kit {
 
     private static int now(ServerPlayer sp) { return Manifest.now(sp); }
     private static int left(ServerPlayer sp, State s, int k) { return Math.max(1, s.until[k] - now(sp)); }
-    private static double scale(State s) { return 1 / Powers.Grip.scale(s.arm.family()); } // a área é a mesma com qualquer arma
+    private static double scale(State s) { return 1 / Powers.Grip.scale(s.arm); } // a área é a mesma com qualquer arma
     private static Forms.Cast run(ServerPlayer sp, State s, int k, Vec3 at, Vec3 d, Beat... beats) { return Forms.run(sp, N, k, at, d, scale(s), List.of(beats)); }
 
     @Override public String refuse(ServerPlayer sp, State s, int k) { return null; }

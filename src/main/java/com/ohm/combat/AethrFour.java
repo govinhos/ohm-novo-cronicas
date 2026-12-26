@@ -37,7 +37,7 @@ final class AethrFour implements Manifest.Kit {
     private static final int TURN = 25, GROUND = 30;
 
     private static int now(ServerPlayer sp) { return Manifest.now(sp); }
-    private static double scale(State s) { return 1 / Powers.Grip.scale(s.arm.family()); } // a área é a mesma com qualquer arma
+    private static double scale(State s) { return 1 / Powers.Grip.scale(s.arm); } // a área é a mesma com qualquer arma
     private static Beat ring(double r, double damage, double posture, Act act, int delay) { return new Beat(Shape.RING, r, 0, (float) damage, (float) posture, act, delay, false, 0); }
 
     @Override public String refuse(ServerPlayer sp, State s, int k) { return null; }
