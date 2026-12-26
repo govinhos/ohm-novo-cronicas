@@ -38,3 +38,5 @@ Sete novos (`toque21_folha`, `toque21_folha_fim`, `ar8_arma_folha`, `ar8_desce_f
 
 ## Entrega
 Compilou na primeira tentativa, sem testes. SHA-256 `594da13dcf48941032f7fad26a2d9bc570f0536921e3ec851df6c91611600650`.
+
+Instalada em 26/12/2026, SHA conferido. A 0.10.20 ficou em `versoes` como `ohm-0.10.20-claude.instalada.jar`.
