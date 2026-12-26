@@ -179,8 +179,9 @@ public final class Technique {
         Journey.sync(sp);
         // 0.7.1 (doc 016 P1·4): corpo inteiro pelo Epic Fight (quadril, ombros, passo, punho e lâmina). A golpe
         // ascendente da espada do EF é a base; o impacto do OHM continua no 6º tick, sincronizado com som e trilha.
-        boolean body = com.ohm.compat.EpicFightServer.playAnimation(sp, 0.0f, "ohm:biped/skill/espada_viagem_g", "SWEEPING_EDGE", "SWORD_DASH", "SWORD_AUTO3");
+        boolean body = com.ohm.compat.EpicFightServer.playAnimation(sp, 0.0f, "ohm:biped/skill/" + Sample.technique(sp, "espada_viagem_g"), "SWEEPING_EDGE", "SWORD_DASH", "SWORD_AUTO3");
         WeaponFx.swing(sp, Arms.of(sp.getMainHandItem()), amp ? 3 : 1, had);
+        Sample.flair(sp, 0, WINDUP, REACH, amp, sp.getLookAngle());
         pending.put(sp.getUUID(), new Cut(now, amp, had, amp ? Energy.CHANNEL : 0, sp.level().dimension(), body));
         // corda tensionada
         sp.level().playSound(null, sp.blockPosition(), OhmSounds.RESONANCE_CHARGE.get(), SoundSource.PLAYERS, 0.9f, amp ? 0.55f : 0.7f);
@@ -212,6 +213,8 @@ public final class Technique {
         Vec3 flat = new Vec3(look.x, 0, look.z).normalize();
         Vec3 right = new Vec3(-flat.z, 0, flat.x);
         Vec3 hand = sp.position().add(0, 1.0, 0).add(right.scale(0.45)).add(flat.scale(-0.15)); // lâmina recolhida atrás do quadril
+        Arms.Profile held = Arms.of(sp.getMainHandItem());
+        if (held != null) Sample.ring(sp, held, (int) (WINDUP - t));
         if (t < WINDUP) {
             // runas acendendo do punho à ponta: a cada tick um trecho a mais da lâmina brilha
             double reach = 0.2 + 0.9 * (t + 1) / WINDUP;
@@ -251,6 +254,7 @@ public final class Technique {
         lvl.playSound(null, sp.blockPosition(), net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.6f, 1.3f);
         if (amp) lvl.playSound(null, sp.blockPosition(), OhmSounds.HAMMER_ECHO.get(), SoundSource.PLAYERS, 0.5f, 1.6f); // cauda grave da forma com Energia
         WeaponFx.send(lvl, eye, WeaponFx.CUT, Arms.of(sp.getMainHandItem()), com.ohm.progress.Arts.shape(sp, com.ohm.progress.Family.ESPADA), eye, flat, len, amp ? 1 : 0);
+        Sample.flair(sp, 1, 0, len, amp, flat);
         AABB sweep = new AABB(eye, eye.add(flat.scale(len))).inflate(1.1);
         for (LivingEntity e : lvl.getEntitiesOfClass(LivingEntity.class, sweep, e -> e != sp && e.isAlive() && !(e instanceof Survivor))) {
             Vec3 c = e.getBoundingBox().getCenter();

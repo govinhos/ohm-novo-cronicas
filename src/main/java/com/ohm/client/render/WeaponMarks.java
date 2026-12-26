@@ -75,7 +75,7 @@ public final class WeaponMarks {
     private WeaponMarks() {}
 
     /** Quantos números cada tipo pede, na ordem de {@link WeaponFx}. */
-    private static final int[] SIZE = {5, 7, 8, 6, 4, 7, 7, 10, 5, 2, 9, 6, 7, 8, 6, 4, 6, 6, 2, 4, 6, 3, 5, 6, 3, 8, 7, 3, 0, 11, 12, 5, 8, 8, 5, 12, 8, 7};
+    private static final int[] SIZE = {5, 7, 8, 6, 4, 7, 7, 10, 5, 2, 9, 6, 7, 8, 6, 4, 6, 6, 2, 4, 6, 3, 5, 6, 3, 8, 7, 3, 0, 11, 12, 5, 8, 8, 5, 12, 8, 7, 11};
 
     /** Mensagem "arma" do servidor. */
     public static void receive(CompoundTag t) {
@@ -185,7 +185,7 @@ public final class WeaponMarks {
         String clip = g == null ? "" : g.clip();
         Vfx.Cut c = new Vfx.Cut(id, 0, false, clip, l.kind().name(), l.great(), l.core(), l.edge(), l.dust(), 0, 0, 0, 0, l.life());
         int rank = com.ohm.combat.Sample.rank(clip);
-        boolean pair = arm == Arms.DENTES;
+        boolean pair = arm.family() == com.ohm.progress.Family.ADAGA || arm.family() == com.ohm.progress.Family.MANOPLA;
         java.util.function.BooleanSupplier held = () -> holding.containsKey(id);
         if (on && since == null) { holding.put(id, now); if (far <= NEAR) Vfx.charge(0, p, pair, c, rank, com.ohm.combat.Sample.FULL, l.root(), l.tip(), held); }
         else if (on && now - since == com.ohm.combat.Sample.FULL) Vfx.charge(1, p, pair, c, rank, 1, l.root(), l.tip(), held);

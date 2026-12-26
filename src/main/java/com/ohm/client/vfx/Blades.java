@@ -107,12 +107,12 @@ final class Blades {
         p.origin = who.position();
         p.tail = c.life() * (c.great() ? 0.95f : 0.8f) * (art ? 1.35f : aid ? 0.7f : 1);
         boolean heavy = c.great() && (c.style().equals("COBRE") || c.style().equals("PEDRA"));
-        boolean fresh = c.clip().contains(com.ohm.combat.Sample.MARK);
+        boolean fresh = com.ohm.combat.Sample.own(c.clip());
         float life = c.shuts() + p.tail + (heavy || fresh ? 5 + 1.5f * com.ohm.combat.Sample.rank(c.clip()) : 2); // as cascas atrasadas também precisam terminar
         p.until = Vfx.time + life + 2;
         Stage s = Stage.at(p.origin).while_(() -> who.isAlive() && !who.isRemoved());
         if (who == Minecraft.getInstance().player) s.rule();
-        if (heavy && !aid) { if (c.style().equals("COBRE")) moon(s, p, c, life, art); else hammer(s, p, c, life, art); power(s, p, c, life, 44); }
+        if (heavy && !aid) { if (c.style().equals("COBRE")) moon(s, p, c, life, art); else hammer(s, p, c, life, art); if (fresh) weight(s, p, c, life, art); power(s, p, c, life, 44); }
         else if (fresh) { steel(s, p, c, life); power(s, p, c, life, 36); }
         else dress(s, p, c, life, art, aid);
         if (!s.play()) return false;
@@ -128,8 +128,8 @@ final class Blades {
     private static void steel(Stage s, Path p, Vfx.Cut c, float life) {
         String step = c.step();
         int rank = com.ohm.combat.Sample.rank(c.clip());
-        boolean last = step.equals("5") || step.equals("arremate"), big = last || step.equals("4") || step.equals("carregado") || step.equals("queda"), wide = last || rank >= 2 || step.equals("3") || step.equals("ar") || step.equals("carregado");
-        boolean point = c.style().equals("HASTE") ? !step.equals("4") : step.equals("aparo") && !c.style().equals("HORIZONTE");
+        boolean last = step.equals("5") || step.equals("arremate") || c.act() == 1 || c.act() == 3, big = last || step.equals("4") || step.equals("carregado") || step.equals("queda"), wide = last || rank >= 2 || step.equals("3") || step.equals("ar") || step.equals("carregado");
+        boolean point = c.style().equals("HASTE") || c.style().equals("VIDRO") ? !step.equals("4") : step.equals("aparo") && !c.style().equals("HORIZONTE");
         int n = 36;
         double out = point ? 0.1 : big ? 1.0 : wide ? 0.7 : 0.45, fat = big ? 0.22 : 0.12;
         s.sheet("lua_sombra", Mats.Mode.VOID, dark(c.dust()), life, 0.6f, n, 4, 1, 0, p.shell(0.05, 1.06, 0, out * 0.5, 1, 0));
@@ -161,6 +161,19 @@ final class Blades {
                 s.sheet("corte_luz", Mats.Mode.VOID, 0x2C2050, 15, 0.5f, 40, 2, 1, 2, Geo.arc(chest, d, Geo.side(d), 1.75, 0.34, -1.5, 1.5, 4, 0));
                 s.sheet("corte_luz", Mats.Mode.GLOW, c.edge(), 13, 0.5f, 40, 1, 1, 3, Geo.arc(chest, d, Geo.side(d), 1.78, 0.09, -1.5, 1.5, 4, 0));
             } }
+            case "VIDRO" -> { // o Farol: a luz atravessa o vidro e deixa as cores dele separadas no corte
+                s.sheet("corte_luz", Mats.Mode.GLOW, 0x9FD8E8, life, 0.5f, n, 2, 1, 0, p.shell(0.62, 0.78, 0.10, out + 0.35, 1, 0.12));
+                s.sheet("corte_luz", Mats.Mode.GLOW, 0xF2D69A, life, 0.5f, n, 2, 1, 0, p.shell(0.44, 0.60, -0.10, out + 0.6, 2, -0.12));
+                if (big) s.jet(Stage.motes(0xFFFFFF, 0xC9A8F0, 18).from(chest.add(d.scale(1.6))).ball(1).speed(0.1f, 0.5f));
+            }
+            case "REBITE" -> { // os Punhos: o metal ainda está quente, e o soco pesado espirra
+                s.sheet("chama", Mats.Mode.GLOW, c.core(), life, 0.5f, n, 4, 2, 0, p.shell(-0.6, 1.2, 0.2, out + 0.3, 0.6, 0.1));
+                if (big || step.equals("3")) s.sheet("onda", Mats.Mode.GLOW, 0xFF9A4A, 11, 0.35f, 28, 2, 3, 1, Geo.gate(chest.add(d.scale(1.0)), d, 0.15, big ? 1.1 : 0.7, 0.2, 5)).jet(Stage.sparks(0xFFE2B8, 0xFF9A4A, big ? 24 : 12).from(chest.add(d.scale(0.9))).cone(d, 40, 0.2));
+            }
+            case "LAJE" -> { // a Costela: a lâmina larga arrasta água de comporta
+                s.sheet("agua", Mats.Mode.VEIL, 0x9FC4C8, life, 0.6f, n, 5, 2, 0, p.shell(0.3, 1.0, 0.16, out + 0.5, 1, 0));
+                if (big) s.sheet("agua", Mats.Mode.BODY, 0xEAF6F2, life, 0.55f, n, 4, 3, 0, p.skirt(0.8, 1.1, 0.6)).jet(Stage.motes(0xEAF6F2, 0x9FC4C8, 24).from(chest.add(d.scale(1.4))).ball(1.1).speed(1, 3).fall(0.8f));
+            }
             case "PAR" -> s.sheet("corte_luz", Mats.Mode.GLOW, c.left() ? c.dust() : c.core(), life, 0.5f, n, 2, 1, 0, p.shell(0.5, 0.75, 0.05, out + 0.25, 0.8, c.left() ? -0.12 : 0.12)); // cada mão deixa um segundo risco
             default -> { }
         }
@@ -262,6 +275,17 @@ final class Blades {
             s.sheet("onda", Mats.Mode.GLOW, c.edge(), life, 0.4f, n, 2, 3, 0, p.shell(0.95, 1.35, fat * 1.4, out + 0.8, 1, 0));
             s.light(c.edge(), art ? 6 : 3, 5, 6);
         }
+    }
+
+    /** Marreta e foice no estilo novo (0.10.14): o golpe de peso, o que sai da esquiva e o que fecha ganham o que a raridade delas deve. */
+    private static void weight(Stage s, Path p, Vfx.Cut c, float life, boolean art) {
+        int n = 40, rank = com.ohm.combat.Sample.rank(c.clip());
+        String step = c.step();
+        boolean last = art || step.equals("5") || step.equals("arremate"), big = last || step.equals("4") || step.equals("carregado");
+        if (rank < 2) return;
+        s.sheet("lua_corpo", Mats.Mode.GLOW, c.edge(), life, 0.45f, n, 3, 1, 0, p.shell(0.72, 1.0, -0.1, 0.9, 1.6, 0.2)).light(c.edge(), 3 + rank + (last ? 3 : 0), 4 + rank, 5 + rank);
+        if (big) s.sheet("coroa", Mats.Mode.BODY, Soil.dust(p.origin), life, 0.65f, n, 4, 3, 0, p.skirt(0.6, 1.4, 0.6)).sheet("lua_corpo", Mats.Mode.VEIL, c.core(), life, 0.5f, n, 4, 1, 0, p.shell(0.5, 1.02, 0.2, 1.5, 2.6, -0.2)).jet(Stage.chunks(p.origin, last ? 16 : 9).ring(1.6).speed(2, 5));
+        if (rank >= 3) s.sheet("lua_sombra", Mats.Mode.VOID, dark(c.dust()), life, 0.5f, n, 3, 1, 0, p.shell(0.8, 1.04, 0, 0.7, 3.6, 0)).jet(Stage.shards(c.edge(), c.core(), big ? 16 : 8).from(new Vec3(0, 1.1, 0)).ball(1.3));
     }
 
     /** Cobre mais quente, para as duas cascas não terem o mesmo tom. */

@@ -37,10 +37,10 @@ public final class Weight {
             Arms.Profile arm = Arms.of(me.getMainHandItem());
             if (com.ohm.client.SampleInput.on() && f.at(0).distanceToSqr(me.position()) <= 36 && now() - hitAt >= 3) { // 0.10.11: todo corte da amostra para um instante; só os pesados mergulham
                 com.ohm.compat.EpicFightPose.Playing g = com.ohm.compat.EpicFightPose.playing(me);
-                if (g == null || !g.clip().contains(com.ohm.combat.Sample.MARK)) return;
+                if (g == null || !com.ohm.combat.Sample.own(g.clip())) return;
                 String step = g.clip().substring(g.clip().lastIndexOf('_') + 1);
                 hitAt = now();
-                force = switch (step) { case "4", "5", "carregado", "arremate", "queda" -> 1; case "3", "aparo" -> 0.5f; default -> 0.2f; };
+                force = switch (step) { case "4", "5", "carregado", "arremate", "queda", "g", "esq", "resposta" -> 1; case "3", "aparo" -> 0.5f; default -> 0.2f; };
                 com.ohm.compat.EpicFightPose.hold();
                 return;
             }

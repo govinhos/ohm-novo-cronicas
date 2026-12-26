@@ -55,8 +55,9 @@ public final class Thrust {
         lastUse.put(sp.getUUID(), now);
         pending.put(sp.getUUID(), now);
         WeaponFx.swing(sp, Arms.of(sp.getMainHandItem()), 1, 0);
+        Sample.flair(sp, 0, WINDUP, REACH, false, sp.getLookAngle());
         net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp, new com.ohm.net.Payloads.Cine("espera:" + c.cool())); // a HUD mostra o tempo até a próxima
-        EpicFightServer.playAnimation(sp, 0.0f, "ohm:biped/skill/lanca_patrulha_g", "HEARTPIERCER", "SPEAR_DASH", "SWORD_DASH");
+        EpicFightServer.playAnimation(sp, 0.0f, "ohm:biped/skill/" + Sample.technique(sp, "lanca_patrulha_g"), "HEARTPIERCER", "SPEAR_DASH", "SWORD_DASH");
         sp.level().playSound(null, sp.blockPosition(), SoundEvents.ARMOR_EQUIP_CHAIN.value(), SoundSource.PLAYERS, 0.8f, 0.7f);
     }
 
@@ -70,6 +71,8 @@ public final class Thrust {
             pending.remove(sp.getUUID());
             return;
         }
+        Arms.Profile held = Arms.of(sp.getMainHandItem());
+        if (held != null) Sample.ring(sp, held, (int) (WINDUP - t));
         if (t == WINDUP) strike(sp, sp.serverLevel());
     }
 
@@ -79,6 +82,7 @@ public final class Thrust {
         double len = lvl.clip(new ClipContext(from, from.add(dir.scale(REACH)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, sp)).getLocation().distanceTo(from);
         lvl.playSound(null, sp.blockPosition(), OhmSounds.swing("lanca_patrulha"), SoundSource.PLAYERS, 1f, 0.8f);
         WeaponFx.send(lvl, from, WeaponFx.THRUST, Arms.of(sp.getMainHandItem()), com.ohm.progress.Arts.shape(sp, com.ohm.progress.Family.LANCA), from, from.add(dir.scale(len)), REACH);
+        Sample.flair(sp, 1, 0, len, false, dir);
         boolean tip = com.ohm.item.LancaPatrulha.tipped(sp.getMainHandItem());
         for (LivingEntity e : lvl.getEntitiesOfClass(LivingEntity.class, new AABB(from, from.add(dir.scale(len))).inflate(HALF + 1), e -> e != sp && e.isAlive() && !(e instanceof Survivor))) {
             Vec3 c = e.getBoundingBox().getCenter();

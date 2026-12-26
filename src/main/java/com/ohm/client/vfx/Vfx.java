@@ -160,7 +160,7 @@ public final class Vfx {
     public static boolean mark(Mark m) {
         String key = "#" + m.kind + (m.kind == WeaponFx.TRAIL ? "/" + m.n(0) + "/" + m.n(1) : m.matter >= 0 ? "/" + m.matter : "/" + m.style);
         Trace t = new Trace("#" + m.kind, key);
-        if (m.kind != WeaponFx.REPLY && !(m.kind == WeaponFx.HIT && scene != null && ticks - scene.born < 10)) scene = t; // o contato não apaga a leitura do golpe que o causou
+        if (m.kind != WeaponFx.REPLY && m.kind != WeaponFx.ART && !(m.kind == WeaponFx.HIT && scene != null && ticks - scene.born < 10)) scene = t; // o contato não apaga a leitura do golpe que o causou
         if (!installed()) return false;
         if (look == Look.ANTIGOS) { t.at(Step.ANTIGO); return false; }
         if (blind > 0 && look == Look.NORMAL) { t.at(Step.ANTIGO, "descarte"); return false; }

@@ -181,9 +181,10 @@ public final class Gestures {
         r.chained = chained;
         runs.put(sp.getUUID(), r);
         PacketDistributor.sendToPlayer(sp, new Payloads.Cine("espera:" + arm.costs().cool()));
-        EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/" + m.clip + (r.side < 0 && arm.art() == Arms.Art.MERGULHO ? "_esq" : ""), "SWORD_AUTO3");
+        EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/" + Sample.technique(sp, m.clip) + (r.side < 0 && arm.art() == Arms.Art.MERGULHO ? "_esq" : ""), "SWORD_AUTO3");
         sound(sp.serverLevel(), sp.position(), SoundEvents.ARMOR_EQUIP_IRON.value(), 0.8f, 0.9f);
         WeaponFx.swing(sp, arm, power ? 3 : 1, r.side);
+        Sample.flair(sp, 0, m.hit, reach(sp, r), power, r.dir);
         if (arm.art() == Arms.Art.COMPORTA && sp.onGround()) sound(sp.serverLevel(), sp.position(), OhmSounds.extra("laje_arrasto"), 0.8f, 1f); // no ar não há piso para arrastar
         if (power) sound(sp.serverLevel(), sp.position(), OhmSounds.RESONANCE_CHARGE.get(), 0.9f, 0.8f);
     }
@@ -200,7 +201,7 @@ public final class Gestures {
 
     /** Só o corpo da técnica (tela de caminhos): nada é gasto, e a animação de técnica não fere por si. */
     public static void show(ServerPlayer sp, Arms.Profile arm) {
-        if (shows(arm) && !Arms.scripted(sp)) EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/" + clip(arm));
+        if (shows(arm) && !Arms.scripted(sp)) EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/" + (Arms.of(sp.getMainHandItem()) == arm ? Sample.technique(sp, clip(arm)) : clip(arm)));
     }
 
     /** Encerra o gesto e apaga o que ele deixou (fim do exercício, troca pela Arena, saída da sala). */
@@ -211,7 +212,7 @@ public final class Gestures {
     }
 
     /** Um desenho de guarda por pessoa: o número dele sai daqui para baixo. */
-    private static final int GUARD_MARK = -100_000_000;
+    public static final int GUARD_MARK = -100_000_000;
 
     /** A forma desta técnica no cliente, com o ramo dela. */
     private static int show(ServerLevel lvl, Vec3 at, int kind, Run r, Object... data) { return WeaponFx.send(lvl, at, kind, r.arm, r.way, data); }
@@ -232,6 +233,7 @@ public final class Gestures {
             else {
                 if (r.power && t < r.move.hit) charge(sp, r, t);
                 act(sp, sp.serverLevel(), r, t);
+                flair(sp, r, t);
             }
         }
         if (waiting.isEmpty()) return;
@@ -243,6 +245,31 @@ public final class Gestures {
             else if (l.at <= now) { it.remove(); due.add(l); }
         }
         for (Later l : due) l.act.accept(sp, sp.serverLevel());
+    }
+
+    /** Som e cena do estilo novo ({@link Sample#flair}): no contato, e na Vigília também na resposta. */
+    private static void flair(ServerPlayer sp, Run r, int t) {
+        if (r.answer >= 0) {
+            Sample.ring(sp, r.arm, r.answer + ANSWER - t);
+            if (t == r.answer + ANSWER) Sample.flair(sp, 2, 0, reach(sp, r), r.power, Vec3.directionFromRotation(0, sp.getYRot()));
+            return;
+        }
+        if (!r.guard()) Sample.ring(sp, r.arm, r.move.hit - t);
+        if (t == r.move.hit + (r.arm.art() == Arms.Art.MERGULHO ? 3 : 0)) Sample.flair(sp, 1, r.guard() ? (r.power ? LIGHT : GUARD) - r.move.hit : 0, reach(sp, r), r.power, r.dir); // o mergulho se mostra na saída, onde as lâminas se cruzam
+    }
+
+    /** Até onde a técnica fere, para a cena nova não prometer mais. */
+    private static double reach(ServerPlayer sp, Run r) {
+        return switch (r.arm.art()) {
+            case REVERBERACAO -> Numbers.SLAM[r.way];
+            case REFRACAO -> { Vec3 a = eyes(sp); yield a.distanceTo(stop(sp, sp.serverLevel(), a, a.add((r.aim == null ? r.dir : r.aim).scale(TIP + EXTRA)))); }
+            case OUTRA_MARGEM -> r.shore() - 0.2;
+            case LUZ_DE_GUARDA -> r.power ? 4.8 : 3.4;
+            case COMPORTA -> r.band();
+            case ANEL_MUDO -> r.sweep();
+            case MOLDE_PARTIDO -> Numbers.PRESS[r.way];
+            default -> 1.9;
+        };
     }
 
     /** Preparo com Energia: a luz da arma sobe pela mão, para a forma ser lida antes do contato. */
@@ -467,7 +494,7 @@ public final class Gestures {
         if (!r.holds(t) && Arms.scripted(sp)) return false; // o corpo já está em outro gesto
         r.answer = t;
         WeaponFx.end(sp.serverLevel(), sp.position(), GUARD_MARK - sp.getId());
-        EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/fio_vigilia_resposta", "SWORD_AUTO3");
+        EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/" + Sample.technique(sp, "fio_vigilia_resposta"), "SWORD_AUTO3");
         return true;
     }
 

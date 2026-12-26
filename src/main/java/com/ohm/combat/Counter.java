@@ -65,7 +65,7 @@ public final class Counter {
         pending.put(sp.getUUID(), now);
         WeaponFx.swing(sp, Arms.of(sp.getMainHandItem()), 1, 0);
         net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp, new com.ohm.net.Payloads.Cine("espera:" + c.cool()));
-        EpicFightServer.playAnimation(sp, 0.0f, "ohm:biped/skill/espada_treino_g", "SWORD_AUTO3", "SWEEPING_EDGE", "SWORD_DASH");
+        EpicFightServer.playAnimation(sp, 0.0f, "ohm:biped/skill/" + (Arms.of(sp.getMainHandItem()) == Arms.PRACTICE ? Sample.technique(sp, "espada_treino_g") : "espada_treino_g"), "SWORD_AUTO3", "SWEEPING_EDGE", "SWORD_DASH");
         sp.level().playSound(null, sp.blockPosition(), SoundEvents.ARMOR_EQUIP_IRON.value(), SoundSource.PLAYERS, 0.8f, 1.3f);
     }
 

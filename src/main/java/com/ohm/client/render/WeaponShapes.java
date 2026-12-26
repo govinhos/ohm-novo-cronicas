@@ -19,6 +19,7 @@ final class WeaponShapes {
     private WeaponShapes() {}
 
     static int life(WeaponMarks.Fx f) {
+        if (f.kind == WeaponFx.ART) return 0; // só existe no Photon; a malha já mostra a área pela forma de cada técnica
         if (f.kind > WeaponFx.FLY && f.kind != WeaponFx.REPLY) return PowerShapes.life(f);
         return switch (f.kind) {
             case WeaponFx.HIT -> f.look.great() ? 16 : 9;

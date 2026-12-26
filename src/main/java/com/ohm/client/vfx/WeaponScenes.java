@@ -27,6 +27,7 @@ final class WeaponScenes {
             case WeaponFx.ECHO -> echo(m);
             case WeaponFx.RING -> ring(m);
             case WeaponFx.REPLY -> { reply(m); yield false; }
+            case WeaponFx.ART -> { ArtScenes.mark(m); yield false; }
             case WeaponFx.CONE, WeaponFx.PRESS -> { push(m); yield false; }
             default -> false;
         };

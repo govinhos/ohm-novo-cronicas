@@ -61,7 +61,8 @@ public final class WeaponFx {
             TRAIL = 35,  // 0.10.6: poder, habilidade, fase, quem, lugar xyz, outro xyz, medida, ticks (TrailShapes)
             PACT = 36,   // reação de grupo: qual, lugar xyz, frente xyz, ticks
             REPLY = 37,  // 0.10.8: a resposta do corpo atingido: lugar xyz, frente xyz, 1 cedeu só na postura, 2 postura quebrada, 3 imune
-            LAST = REPLY;
+            ART = 38,    // 0.10.14: técnica no estilo novo: quem, lugar xyz, frente xyz, fase (0 preparo, 1 contato, 2 resposta), ticks, alcance, Energia
+            LAST = ART;
 
     private static final double RANGE = 48;
 

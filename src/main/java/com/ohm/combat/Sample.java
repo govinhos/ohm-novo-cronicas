@@ -32,6 +32,8 @@ import java.util.UUID;
 public final class Sample {
     /** O que todo clipe do estilo tem no nome; a carga termina em {@link #HOLD}. */
     public static final String MARK = "_novo_", HOLD = MARK + "carga";
+    /** O que toda técnica do G no estilo tem no nome (tools/anim/tecnicas.py). */
+    private static final String ART = "_nova_";
     private static final String SLAM = MARK + "queda";
 
     /**
@@ -59,7 +61,7 @@ public final class Sample {
     /** O estilo do que está nas mãos, ou null. O par precisa das duas: com outra coisa na esquerda, valem os golpes de sempre. */
     public static Style style(net.minecraft.world.entity.player.Player p) {
         Arms.Profile arm = Arms.of(p.getMainHandItem());
-        if (arm != null && (arm.family() == Arms.Family.ADAGA || arm.family() == Arms.Family.MANOPLA) && Arms.of(p.getOffhandItem()) != arm
+        if (arm != null && (arm.family() == com.ohm.progress.Family.ADAGA || arm.family() == com.ohm.progress.Family.MANOPLA) && Arms.of(p.getOffhandItem()) != arm
                 && !(arm == Arms.DENTES && p.getOffhandItem().is(com.ohm.registry.OhmItems.DENTES_VAU_COPIA.get())) && !(arm == Arms.PUNHOS && p.getOffhandItem().is(com.ohm.registry.OhmItems.PUNHOS_FUNDIDOR_COPIA.get()))) return null;
         for (Style s : STYLES) if (s.arm == arm) return s;
         return null;
@@ -67,9 +69,36 @@ public final class Sample {
 
     /** Posto da raridade de quem é dono deste clipe; 0 se ele não é do estilo. */
     public static int rank(String clip) {
-        if (clip.contains(MARK)) for (Style s : STYLES) if (clip.startsWith(s.clip)) return s.rank;
+        if (own(clip)) for (Style s : STYLES) if (clip.startsWith(s.clip)) return s.rank;
         return 0;
     }
+    /** O clipe é do estilo novo, golpe ou técnica? */
+    public static boolean own(String clip) { return clip.contains(MARK) || clip.contains(ART); }
+
+    // ------------------------------------------------------------------ G
+    /** A técnica do G desta pessoa sai no estilo novo? */
+    static boolean arts(ServerPlayer sp) { return Lab.sample(sp) && style(sp) != null; }
+
+    /** O nome do corpo da técnica: o de sempre, ou o novo. Contato, custo e dano são os mesmos. */
+    static String technique(ServerPlayer sp, String clip) {
+        int i = clip.lastIndexOf('_');
+        return arts(sp) ? clip.substring(0, i) + ART + clip.substring(i + 1) : clip;
+    }
+
+    /** Cena da técnica nova: 0 preparo, 1 contato, 2 resposta. {@code ticks}: quanto o preparo, ou a guarda, dura. */
+    static void flair(ServerPlayer sp, int phase, int ticks, double reach, boolean power, net.minecraft.world.phys.Vec3 dir) {
+        if (!arts(sp)) return;
+        Arms.Profile arm = Arms.of(sp.getMainHandItem());
+        WeaponFx.send(sp.serverLevel(), sp.position(), WeaponFx.ART, arm, com.ohm.progress.Arts.way(sp, arm.family()), sp.getId(), sp.position(), dir, phase, ticks, reach, power ? 1 : 0);
+    }
+
+    /** O som da técnica nova, chamado a cada tick do preparo: cada arquivo tem o golpe um pouco depois do começo, e por isso sai antes do contato. */
+    static void ring(ServerPlayer sp, Arms.Profile arm, int left) {
+        String name = switch (arm.art()) { case REVERBERACAO, COMPORTA -> "g4_peso"; case ANEL_MUDO -> "g4_cobre"; case REFRACAO -> "g4_farol"; case MOLDE_PARTIDO -> "g4_punho"; case ESTOCADA -> "g4_haste"; default -> "g4_lamina"; };
+        int lead = switch (name) { case "g4_farol" -> 6; case "g4_peso", "g4_cobre" -> 4; case "g4_punho" -> 2; default -> 3; };
+        if (left == lead && arts(sp)) sp.serverLevel().playSound(null, sp.getX(), sp.getY() + 1, sp.getZ(), com.ohm.registry.OhmSounds.extra(name), SoundSource.PLAYERS, 1, arm.colossal() ? 0.9f : 1);
+    }
+
     /** Um pedido espera o corpo ficar livre por tanto tempo; a sequência recomeça depois de {@link #GAP}, contado do começo do último corte. */
     private static final int BUFFER = 10, GAP = 28, PARRY = 20, DODGE = 24, FINALE = 34;
     /** Carga: o mínimo antes de soltar, quando ela está cheia e quando sai sozinha. */
