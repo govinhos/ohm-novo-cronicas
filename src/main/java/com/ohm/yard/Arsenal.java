@@ -73,7 +73,7 @@ public final class Arsenal {
     // ------------------------------------------------------------------ servidor
     /** Pedido da aba Arsenal. De fora da sala, entra nela primeiro. */
     public static void take(ServerPlayer sp, int code) {
-        if (!Arena.creator(sp)) return;
+        if (!Yard.lab(sp)) return;
         if (Lab.locked(sp)) { com.ohm.campaign.Journey.say(sp, 1, "", "ohm.lab.congelada"); return; }
         if (!Yard.in(sp)) {
             String no = Arena.open(sp);

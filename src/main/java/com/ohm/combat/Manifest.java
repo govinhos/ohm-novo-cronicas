@@ -196,7 +196,7 @@ public final class Manifest {
 
     static int now(ServerPlayer sp) { return sp.server.getTickCount(); }
     /** Onde se pode experimentar: só o criador, só dentro da sala. */
-    private static boolean here(ServerPlayer sp) { return Yard.in(sp) && Arena.creator(sp); }
+    private static boolean here(ServerPlayer sp) { return Yard.in(sp) && Yard.lab(sp); }
     /** O estado só vale com uma Manifestação escolhida; em Nenhuma ele continua guardado, com reserva, Ímpeto e resumo. */
     static State of(ServerPlayer sp) { State s = states.get(sp.getUUID()); return s == null || s.power == Power.NENHUMA ? null : s; }
     private static int[] ready(ServerPlayer sp, Power p) { return cools.computeIfAbsent(sp.getUUID(), k -> new int[Power.values().length][Powers.N])[p.ordinal()]; }

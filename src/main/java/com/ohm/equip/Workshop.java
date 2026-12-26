@@ -60,7 +60,7 @@ public final class Workshop {
 
     private static boolean bench(BlockState s) { return s.is(BlockTags.ANVIL) || s.is(Blocks.SMITHING_TABLE); }
     /** Arena do criador: tudo é simulado. */
-    private static boolean trial(ServerPlayer sp) { return Yard.in(sp) && Arena.creator(sp); }
+    private static boolean trial(ServerPlayer sp) { return Yard.in(sp) && Yard.lab(sp); }
 
     // ------------------------------------------------------------------ abrir
     @SubscribeEvent

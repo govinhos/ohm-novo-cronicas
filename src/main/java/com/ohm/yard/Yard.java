@@ -121,6 +121,8 @@ public final class Yard {
         /** Salas dos chefes: volta de cada comporta, giro da manivela e espera até ela servir de novo. */
         final int[] sluiceBack = {-1, -1};
         int crank, crankBack;
+        /** Convidado (0.10.16): de quem é a sala. A luta, os inimigos e o relógio são do anfitrião; a bolsa e a volta são de cada um. */
+        UUID host;
         final java.util.ArrayDeque<String> contacts = new java.util.ArrayDeque<>();
         /** Lição do apoio: passo, abertura dada e ainda não usada, e a última defesa certa. */
         int step;
@@ -138,6 +140,10 @@ public final class Yard {
 
     static Session session(ServerPlayer sp) { return open.isEmpty() ? null : open.get(sp.getUUID()); }
     public static boolean in(ServerPlayer sp) { return session(sp) != null; }
+    /** Está na sala de outro jogador? */
+    public static boolean guest(ServerPlayer sp) { Session s = session(sp); return s != null && s.host != null; }
+    /** Pode usar a bancada, o arsenal e os poderes de treino: o criador e quem ele convidou, só para si. */
+    public static boolean lab(ServerPlayer sp) { return guest(sp) || Arena.creator(sp); }
     public static boolean owns(Entity e) { return e != null && e.getPersistentData().getBoolean(FOE); }
     /** Nó emprestado pelo "Experimentar" (null fora dele). */
     public static Node preview(ServerPlayer sp) { Session s = session(sp); return s == null ? null : s.preview; }
@@ -174,10 +180,15 @@ public final class Yard {
     public static void tryPower(ServerPlayer sp, int id) {
         com.ohm.combat.Powers.Power p = com.ohm.combat.Powers.Power.byId(id);
         if (p == com.ohm.combat.Powers.Power.NENHUMA) return;
+        if (guest(sp)) { // a luta é do anfitrião: vem só a arma e o poder
+            if (!session(sp).kit) Arsenal.give(sp, p.show());
+            com.ohm.combat.Manifest.take(sp, id);
+            return;
+        }
         if (!Arena.creator(sp)) { Journey.say(sp, 1, "", "ohm.lab.so_criador"); return; }
         Session was = session(sp);
         boolean inside = was != null && was.spec.mode == Mode.ARENA;
-        Arena.Terrain t = p == com.ohm.combat.Powers.Power.ORUN || p.secret() ? Arena.Terrain.MOINHO : inside && was.setup().terrain().tall <= 9 ? was.setup().terrain() : Arena.Terrain.PATIO;
+        Arena.Terrain t = p == com.ohm.combat.Powers.Power.ORUN || p.secret() ? Arena.Terrain.MOINHO : inside && was.setup().terrain().hx <= 20 ? was.setup().terrain() : Arena.Terrain.PATIO;
         // Nhar aprende com o golpe que recebe: um Javali que repete só a cabeçada, comum e aceita na guarda.
         boolean body = p == com.ohm.combat.Powers.Power.NHAR;
         Arena.Setup a = new Arena.Setup(body ? Arena.Creature.JAVALI : Arena.Creature.ALVO, body ? 1 : 3, t, 0, false, false, 0);
@@ -207,7 +218,7 @@ public final class Yard {
     /** Sala sem encontro (Arena): o jogador fica, os inimigos somem. */
     public static void empty(ServerPlayer sp) {
         Session s = session(sp);
-        if (s == null) return;
+        if (s == null || s.host != null) return;
         clear(s);
         Lesson.replay(sp, false);
         s.idle = true;
@@ -220,6 +231,7 @@ public final class Yard {
     public static void request(ServerPlayer sp, int packed) {
         Spec spec = Spec.unpack(packed);
         if (spec == null) return;
+        if (guest(sp)) { Journey.say(sp, 1, "", "ohm.arena.convidado"); return; }
         if (spec.mode == Mode.ARENA) {
             String no = Arena.request(sp, spec, false);
             if (no != null) Journey.say(sp, 1, "", no);
@@ -245,8 +257,8 @@ public final class Yard {
     /** "Experimentar" na árvore: o nó vale só aqui dentro, com a arma da família na mão. */
     public static void tryNode(ServerPlayer sp, int id) {
         Node n = Node.byId(id);
-        if (n == null || n.tree.family == null || Guild.q2(sp) < 2 && !(in(sp) && Arena.creator(sp))) return;
-        if (in(sp) && Arena.creator(sp) && session(sp).spec.mode == Mode.ARENA) { adopt(sp, n); return; }
+        if (n == null || n.tree.family == null || Guild.q2(sp) < 2 && !(in(sp) && lab(sp))) return;
+        if (in(sp) && lab(sp) && session(sp).spec.mode == Mode.ARENA) { adopt(sp, n); return; }
         if (!in(sp) && !City.nearYard(sp)) { Journey.say(sp, 1, "", "ohm.patio.longe"); return; }
         // Nó que depende da defesa certa se experimenta contra o golpe; os outros, no boneco.
         boolean needsFoe = n == Node.ESPADA_REPLICA || n == Node.ESPADA_CONTRA || n == Node.ESPADA_VOLTA || n == Node.ESPADA_RETORNO || n == Node.LANCA_CONTRA || n == Node.LANCA_ROTA || n == Node.LANCA_PASSO;
@@ -294,6 +306,7 @@ public final class Yard {
     static void start(ServerPlayer sp, Spec spec, Node preview) {
         if (!sp.isAlive() || sp.isSpectator() || sp.level().dimension() != Layout.ELDHOLLOW) return;
         Session s = session(sp);
+        if (s != null && s.host != null) return;
         if (s == null) {
             if (Rest.inCombat(sp) || Talk.busy(sp)) { Journey.say(sp, 1, "", "ohm.patio.luta"); return; }
             Mounts.stow(sp);
@@ -371,6 +384,7 @@ public final class Yard {
     public static void restart(ServerPlayer sp) {
         Session s = session(sp);
         if (s == null || !sp.isAlive()) return;
+        if (s.host != null) { ready(sp, s); return; }
         clear(s);
         s.report = new Report();
         s.clock = -COUNTDOWN;
@@ -380,16 +394,8 @@ public final class Yard {
         s.gateBack = -1;
         s.sluiceBack[0] = s.sluiceBack[1] = -1;
         s.crank = s.crankBack = 0;
-        com.ohm.combat.Support.cancel(sp);
-        com.ohm.combat.Fresh.all(sp);
         s.flameStage = s.spec.mode == Mode.LANTERN || s.spec.mode == Mode.TRIAL_SHORT;
-        sp.removeAllEffects();
-        sp.clearFire();
-        sp.setHealth(sp.getMaxHealth());
-        sp.getFoodData().setFoodLevel(20);
-        sp.setData(OhmAttachments.RESONANCE, 3);
-        Rest.refill(sp);
-        com.ohm.combat.Vigor.restore(sp, 100);
+        full(sp);
         Lesson.replay(sp, s.spec.lessons);
         if (s.spec.mode == Mode.APOIO && s.step == 0) Lesson.replay(sp, Lesson.SUPPORT_SEEN); // o cartão abre de novo no primeiro aparo
         Vec3 c = s.centre();
@@ -400,6 +406,98 @@ public final class Yard {
         Journey.sync(sp);
         com.ohm.progress.Progress.sync(sp);
         hud(sp, s);
+    }
+
+    private static void full(ServerPlayer sp) {
+        com.ohm.combat.Support.cancel(sp);
+        com.ohm.combat.Fresh.all(sp);
+        sp.removeAllEffects();
+        sp.clearFire();
+        sp.setHealth(sp.getMaxHealth());
+        sp.getFoodData().setFoodLevel(20);
+        sp.setData(OhmAttachments.RESONANCE, 3);
+        Rest.refill(sp);
+        com.ohm.combat.Vigor.restore(sp, 100);
+    }
+
+    // ------------------------------------------------------------------ segundo jogador (0.10.16)
+    /** Convidado → anfitrião. Vale enquanto o anfitrião estiver na sala. */
+    private static final Map<UUID, UUID> invites = new HashMap<>();
+    private static final int GUESTS = 3;
+
+    private static List<ServerPlayer> guests(ServerPlayer host) {
+        List<ServerPlayer> l = new ArrayList<>();
+        for (ServerPlayer o : host.server.getPlayerList().getPlayers()) if (open.get(o.getUUID()) instanceof Session s && host.getUUID().equals(s.host)) l.add(o);
+        return l;
+    }
+
+    /** Devolve o motivo da recusa, ou nulo. */
+    static String invite(ServerPlayer host, ServerPlayer who) {
+        Session s = session(host);
+        if (s == null || s.host != null || s.spec.mode != Mode.ARENA) return "ohm.arena.nao_esta";
+        if (who == host || in(who)) return "ohm.arena.convite.ocupado";
+        if (guests(host).size() >= GUESTS) return "ohm.arena.lotada";
+        invites.put(who.getUUID(), host.getUUID());
+        who.sendSystemMessage(net.minecraft.network.chat.Component.translatable("ohm.arena.convite", host.getDisplayName()).append(" ")
+                .append(net.minecraft.network.chat.Component.translatable("ohm.arena.convite.aceitar").withStyle(st -> st.withColor(0xC9A55A).withUnderlined(true)
+                        .withClickEvent(new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.RUN_COMMAND, "/ohm arena aceitar")))));
+        return null;
+    }
+
+    /** Entra na sala de quem convidou, com cópia própria da bolsa, da vida e do lugar. Nada volta para a campanha dele. */
+    static String accept(ServerPlayer sp) {
+        UUID by = invites.get(sp.getUUID());
+        ServerPlayer host = by == null ? null : sp.server.getPlayerList().getPlayer(by);
+        Session h = host == null ? null : session(host);
+        if (h == null || h.host != null || h.spec.mode != Mode.ARENA) { invites.remove(sp.getUUID()); return "ohm.arena.convite.vencido"; }
+        if (!sp.isAlive() || sp.isSpectator() || in(sp)) return "ohm.arena.convite.ocupado";
+        if (guests(host).size() >= GUESTS) return "ohm.arena.lotada";
+        boolean test = TestWorld.is(sp.server);
+        if (!test) { // na campanha, as mesmas portas de quem entra sozinho
+            if (sp.level().dimension() != Layout.ELDHOLLOW) return "ohm.arena.fora";
+            if (Journey.data(sp).stage() < JourneyData.FREE) return "ohm.arena.cedo";
+            if (Rest.inCombat(sp) || Talk.busy(sp)) return "ohm.patio.luta";
+        }
+        Mounts.stow(sp);
+        if (sp.isPassenger()) sp.stopRiding();
+        sp.closeContainer();
+        com.ohm.combat.Support.cancel(sp);
+        if (test) TestWorld.prepare(sp);
+        sp.setData(OhmAttachments.YARD, snapshot(sp));
+        Session s = new Session(h.slot, h.spec);
+        s.host = by;
+        s.lab = new Lab(sp);
+        open.put(sp.getUUID(), s);
+        copy(s, h);
+        ready(sp, s);
+        com.ohm.campaign.Guild.sync(sp); // o painel abre com o arsenal
+        return null;
+    }
+
+    private static void copy(Session s, Session h) { s.spec = h.spec; s.clock = h.clock; s.idle = h.idle; s.over = h.over; }
+
+    /** Começo da luta para o convidado: inteiro e ao lado da entrada. */
+    private static void ready(ServerPlayer sp, Session s) {
+        full(sp);
+        Vec3 c = s.centre();
+        sp.teleportTo(sp.server.getLevel(Layout.ELDHOLLOW), c.x - 7, c.y, c.z + 2.5, Set.of(), -90, 0);
+        Journey.sync(sp);
+        com.ohm.progress.Progress.sync(sp);
+        hud(sp, s);
+    }
+
+    /** O convidado segue a sala do anfitrião: terreno, começo e fim. Sem anfitrião, volta para onde estava. */
+    private static void follow(ServerPlayer sp, Session s) {
+        Session h = open.get(s.host);
+        if (h == null || h.spec.mode != Mode.ARENA) { leave(sp); return; }
+        boolean again = h.clock < s.clock || h.setup().terrain() != s.setup().terrain(), told = h.idle != s.idle || h.over != s.over || h.spec != s.spec;
+        copy(s, h);
+        if (again) { ready(sp, s); return; }
+        Vec3 c = s.centre();
+        if (sp.level().dimension() != Layout.ELDHOLLOW || Math.abs(sp.getX() - c.x) > s.setup().terrain().hx + 4 || Math.abs(sp.getZ() - c.z) > s.setup().terrain().hz + 3 || sp.getY() < c.y - 4
+                || Arena.leaving(sp, c, s.setup().terrain())) { leave(sp); return; }
+        Lab.tick(sp, s);
+        if (told || sp.tickCount % 10 == 0) hud(sp, s);
     }
 
     private static void clear(Session s) {
@@ -462,6 +560,7 @@ public final class Yard {
         if (!(event.getEntity() instanceof ServerPlayer sp)) return;
         Session s = session(sp);
         if (s == null) return;
+        if (s.host != null) { follow(sp, s); return; }
         Vec3 c = s.centre();
         if (sp.level().dimension() != Layout.ELDHOLLOW || Math.abs(sp.getX() - c.x) > s.setup().terrain().hx + 4 || Math.abs(sp.getZ() - c.z) > s.setup().terrain().hz + 3 || sp.getY() < c.y - 4) {
             // Fora da sala por qualquer motivo (comando, outro mod): encerra pelo caminho seguro.
@@ -579,6 +678,7 @@ public final class Yard {
     /** Fecha o exercício e mostra o relatório; o jogador continua na sala para repetir, trocar ou sair. */
     private static void end(ServerPlayer sp, boolean won) {
         Session s = session(sp);
+        if (s != null && s.host != null) { ready(sp, s); return; } // o convidado que cai volta à entrada; a luta segue
         if (s == null || s.over) return;
         s.over = true;
         clear(s);
@@ -627,7 +727,9 @@ public final class Yard {
     /** Imunidade do modo criador: o golpe é resolvido e medido, mas não fere. */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void immune(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {
-        if (open.isEmpty() || !(event.getEntity() instanceof ServerPlayer sp) || !in(sp) || !session(sp).setup().immune()) return;
+        if (open.isEmpty() || !(event.getEntity() instanceof ServerPlayer sp) || !in(sp)) return;
+        if (event.getSource().getEntity() instanceof ServerPlayer o && o != sp) { event.setCanceled(true); return; } // aqui dentro os dois são aliados
+        if (!session(sp).setup().immune()) return;
         if (!event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) event.setCanceled(true);
     }
 
@@ -650,6 +752,7 @@ public final class Yard {
         t.putDouble("y", sp.getY());
         t.putDouble("z", sp.getZ());
         t.putFloat("giro", sp.getYRot());
+        t.putString("mundo", sp.level().dimension().location().toString());
         return t;
     }
 
@@ -665,8 +768,11 @@ public final class Yard {
         }
         double x = t.getDouble("x"), y = t.getDouble("y"), z = t.getDouble("z");
         float yaw = t.getFloat("giro");
+        var from = t.contains("mundo") ? net.minecraft.resources.ResourceLocation.tryParse(t.getString("mundo")) : null;
+        ServerLevel lvl = from == null ? null : sp.server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, from));
+        if (lvl == null) lvl = sp.server.getLevel(Layout.ELDHOLLOW);
+        if (!online && lvl != sp.level()) return; // desconectando de outra dimensão: a cópia fica no arquivo e volta na próxima entrada
         sp.setData(OhmAttachments.YARD, new CompoundTag());
-        ServerLevel lvl = sp.server.getLevel(Layout.ELDHOLLOW);
         if (online && lvl != null) {
             sp.teleportTo(lvl, x, y, z, Set.of(), yaw, 0);
             shown(sp);
@@ -705,10 +811,12 @@ public final class Yard {
 
     public static void leave(ServerPlayer sp) {
         // No mundo da Arena não há para onde voltar: a porta leva ao meio da sala, vazia.
-        if (in(sp) && TestWorld.is(sp.server) && Arena.creator(sp) && Arena.open(sp) == null) return;
+        if (in(sp) && !guest(sp) && TestWorld.is(sp.server) && Arena.creator(sp) && Arena.open(sp) == null) return;
         if (in(sp)) Vitrine.back(sp, false);
         Session s = open.remove(sp.getUUID());
         if (s == null) return;
+        for (ServerPlayer o : guests(sp)) leave(o);
+        invites.values().removeIf(sp.getUUID()::equals);
         clear(s);
         com.ohm.combat.Support.cancel(sp); // a arma emprestada ao apoio volta antes de a cópia ser devolvida
         Lesson.replay(sp, false);
@@ -716,6 +824,7 @@ public final class Yard {
         restore(sp, true);
         if (s.body) PacketDistributor.sendToAllPlayers(new Payloads.ProfileSync(sp.getUUID(), sp.getData(OhmAttachments.PROFILE)));
         PacketDistributor.sendToPlayer(sp, new Payloads.State("patio", new CompoundTag()));
+        if (s.host != null) com.ohm.campaign.Guild.sync(sp);
         com.ohm.progress.Progress.sync(sp); // a árvore da campanha volta a ser a que vale
         if (Guild.q2(sp) == 1) Journey.say(sp, 1, "", "ohm.dica.garrick.volta");
     }
@@ -725,7 +834,10 @@ public final class Yard {
         if (!(event.getEntity() instanceof ServerPlayer sp)) return;
         Vitrine.gone(sp);
         Session s = open.remove(sp.getUUID());
+        invites.remove(sp.getUUID());
         if (s == null) return;
+        for (ServerPlayer o : guests(sp)) leave(o);
+        invites.values().removeIf(sp.getUUID()::equals);
         clear(s);
         com.ohm.combat.Support.cancel(sp); // a ordem importa: primeiro a arma volta, depois a cópia substitui a bolsa
         restore(sp, false);

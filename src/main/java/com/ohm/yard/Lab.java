@@ -97,7 +97,7 @@ public final class Lab {
 
     public static void ask(ServerPlayer sp, int arg) {
         Lab l = of(sp);
-        if (l == null || !Arena.creator(sp)) { Journey.say(sp, 1, "", "ohm.lab.so_arena"); return; }
+        if (l == null || !Yard.lab(sp)) { Journey.say(sp, 1, "", "ohm.lab.so_arena"); return; }
         if (arg == SAMPLE) {
             l.flags ^= SAMPLE;
             Journey.say(sp, 1, "", (l.flags & SAMPLE) != 0 ? "ohm.amostra.ligada" : "ohm.amostra.desligada");

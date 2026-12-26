@@ -49,7 +49,11 @@ public final class TestWorld {
 
     @SubscribeEvent
     public static void tick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer sp) || sp.tickCount < 20 || sp.tickCount % 10 != 0 || !sp.isAlive() || !is(sp.server) || !Arena.creator(sp)) return;
+        if (!(event.getEntity() instanceof ServerPlayer sp) || sp.tickCount < 20 || sp.tickCount % 10 != 0 || !sp.isAlive() || !is(sp.server)) return;
+        if (!Yard.lab(sp)) { // visita sem abertura nem criação: espera o convite (/ohm arena convidar)
+            if (Journey.data(sp).stage() == JourneyData.NONE) prepare(sp);
+            return;
+        }
         if (Yard.in(sp)) { skills(sp); return; }
         // Fora do tick do jogador: a entrada troca de dimensão.
         sp.server.tell(new TickTask(sp.server.getTickCount(), () -> { if (sp.isAlive() && !sp.hasDisconnected() && !Yard.in(sp)) enter(sp); }));
@@ -64,7 +68,7 @@ public final class TestWorld {
         if (no != null) OhmMod.LOGGER.warn("[OHM] a Arena não abriu: {}", no);
     }
 
-    private static void prepare(ServerPlayer sp) {
+    static void prepare(ServerPlayer sp) {
         sp.setGameMode(GameType.ADVENTURE);
         sp.server.getGameRules().getRule(GameRules.RULE_KEEPINVENTORY).set(true, sp.server);
         if (!sp.getData(OhmAttachments.PROFILE).confirmed()) {

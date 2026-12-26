@@ -59,7 +59,7 @@ public final class Vitrine {
     // ------------------------------------------------------------------ Tudo livre
     /** Liga ou desliga. De fora da Arena, entra nela primeiro; o servidor confere quem pede. */
     public static void free(ServerPlayer sp) {
-        if (!Arena.creator(sp)) { Journey.say(sp, 1, "", "ohm.lab.so_criador"); return; }
+        if (Yard.guest(sp) || !Arena.creator(sp)) { Journey.say(sp, 1, "", "ohm.lab.so_criador"); return; }
         if (Lab.free(sp)) { back(sp); Journey.say(sp, 1, "", "ohm.livre.desligou"); return; }
         if (Lab.locked(sp)) { Journey.say(sp, 1, "", "ohm.lab.congelada"); return; }
         if (Lab.of(sp) == null) {
@@ -82,7 +82,7 @@ public final class Vitrine {
     public static void show(ServerPlayer sp, int arg) {
         Codex.Entry e = Codex.at(arg & 0xFFF);
         if (e == null) return;
-        if (!Arena.creator(sp)) { Journey.say(sp, 1, "", "ohm.lab.so_criador"); return; }
+        if (Yard.guest(sp) || !Arena.creator(sp)) { Journey.say(sp, 1, "", "ohm.lab.so_criador"); return; }
         if (Lab.locked(sp)) { Journey.say(sp, 1, "", "ohm.lab.congelada"); return; }
         int a = (arg >> 12) - 1;
         Arms.Profile arm = e.arm() == null && a >= 0 && a < Arms.ALL.size() && Arms.PLAYABLE.contains(Arms.ALL.get(a)) ? Arms.ALL.get(a) : Codex.show(e);

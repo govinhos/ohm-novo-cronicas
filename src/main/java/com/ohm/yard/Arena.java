@@ -26,6 +26,7 @@ import com.ohm.registry.OhmEntities;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -79,7 +80,7 @@ public final class Arena {
     public static final String[] FUTURE = {"eco"};
 
     public enum Terrain {
-        PATIO(18, 18, 9), PISO(16, 16, 9), GALERIA(20, 16, 9), ACUDE(24, 20, 14), CAMPANARIO(24, 24, 20), FONTES(18, 18, 9), MOINHO(18, 18, 9);
+        PATIO(18, 18, 16), PISO(16, 16, 16), GALERIA(20, 16, 9), ACUDE(24, 20, 14), CAMPANARIO(24, 24, 20), FONTES(18, 18, 16), MOINHO(18, 18, 16); // 0.10.16: altura para o combate no ar; a Galeria fica baixa para testar o teto
         /** Meias medidas do piso e altura livre. */
         public final int hx, hz, tall;
         Terrain(int hx, int hz, int tall) { this.hx = hx; this.hz = hz; this.tall = tall; }
@@ -108,7 +109,7 @@ public final class Arena {
             int n = Math.max(1, Math.min(creature.max, count)), f = phase > creature.phases() || creature.phases() == 1 ? 0 : phase;
             // O pulso do Devorador precisa de pedra para se abrigar; o piso seco não tem nenhuma.
             Terrain t = creature == Creature.DEVORADOR && terrain == Terrain.PISO ? Terrain.PATIO : terrain;
-            if (creature.home() != null && t.tall < creature.home().tall) t = creature.home(); // o colosso não cabe sob o teto
+            if (creature.home() != null && (t.hx < creature.home().hx || t.tall < creature.home().tall)) t = creature.home(); // o colosso não cabe sob o teto
             return new Setup(creature, n, t, f, passive, immune, posture);
         }
 
@@ -134,6 +135,7 @@ public final class Arena {
 
     /** Porta única do painel e dos comandos. Devolve a chave do motivo da recusa, ou nulo se o encontro começou. */
     static String request(ServerPlayer sp, Yard.Spec spec, boolean empty) {
+        if (Yard.guest(sp)) return "ohm.arena.convidado"; // quem veio de convite não troca a luta do anfitrião
         if (sp.level().dimension() != Layout.ELDHOLLOW) return "ohm.arena.fora";
         if (Journey.data(sp).stage() < JourneyData.FREE) return "ohm.arena.cedo"; // na carroça ou na criação não há como sair e voltar
         Setup s = Setup.unpack(spec.extra());
@@ -330,7 +332,7 @@ public final class Arena {
     private static ServerLevel w;
     private static void set(int x, int y, int z, Block b) { set(x, y, z, b.defaultBlockState()); }
     private static void set(int x, int y, int z, BlockState b) { w.setBlock(new BlockPos(x, y, z), b, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE); }
-    private static final Block READY = Blocks.CHISELED_POLISHED_BLACKSTONE;
+    private static final Block READY = Blocks.GILDED_BLACKSTONE; // trocada quando a medida das salas muda: a sala antiga se refaz
 
     /** Monta a sala uma vez por lugar. A marca sob o centro é posta por último: sala pela metade se refaz. */
     static void room(ServerLevel lvl, Vec3 c, Terrain t) {
@@ -503,6 +505,7 @@ public final class Arena {
                 .then(Commands.literal("limpar").executes(c -> {
                     ServerPlayer sp = inside(c);
                     if (sp == null) return 0;
+                    if (Yard.guest(sp)) return refused(c, "ohm.arena.convidado");
                     Yard.empty(sp);
                     return told(c, "ohm.arena.limpa");
                 }))
@@ -511,7 +514,14 @@ public final class Arena {
                     if (sp == null) return 0;
                     Yard.leave(sp);
                     return told(c, "ohm.arena.saiu");
+                }))
+                // 0.10.16: segundo jogador na mesma sala. O convite vale enquanto o anfitrião estiver nela.
+                .then(Commands.literal("convidar").then(Commands.argument("jogador", EntityArgument.player()).executes(c -> {
+                    ServerPlayer sp = c.getSource().getPlayerOrException(), who = EntityArgument.getPlayer(c, "jogador");
+                    if (!creator(sp)) return refused(c, "ohm.lab.so_criador");
+                    return answer(c, Yard.invite(sp, who), "ohm.arena.convite.enviado");
                 })))
+                .then(Commands.literal("aceitar").executes(c -> answer(c, Yard.accept(c.getSource().getPlayerOrException()), "ohm.arena.convite.entrou"))))
                 // 0.9.5: o criador recebe a armadura sem depender da prova; 0.9.7: qualquer conjunto. No Arsenal ela só vale na sala.
                 .then(Commands.literal("couro").requires(CommandSourceStack::isPlayer).executes(c -> suit(c, OhmArmor.COURO.id())))
                 .then(Commands.literal("armadura").requires(CommandSourceStack::isPlayer)
