@@ -23,3 +23,9 @@ Nenhum clipe foi refeito no Blender. Parada, impulso da lente e quadro mantêm o
 - Os cinco golpes aéreos da Foice acertando com a lâmina, e se a câmera acompanha sem incomodar.
 - Se a Foice no chão ficou com alcance demais.
 - A queda final batendo no alvo, e o aviso da quebra de combo ao voltar do ar.
+
+## Entrega
+Compilou na primeira tentativa, sem testes. SHA-256 `dbad07b910d53bc05b1c70e015dede7c919fd0dbf229d35b73bcefb1bbfb220e`.
+
+## Pendência conhecida
+O Quebra-Rodas responde como metal ao golpe, mas o casco dele é de pedra. É uma linha em `creature/Matter`, percebida depois da única compilação; entra na próxima.
