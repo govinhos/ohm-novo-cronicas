@@ -75,7 +75,7 @@ public final class WeaponMarks {
     private WeaponMarks() {}
 
     /** Quantos números cada tipo pede, na ordem de {@link WeaponFx}. */
-    private static final int[] SIZE = {5, 11, 8, 7, 4, 7, 7, 10, 5, 2, 9, 6, 7, 8, 6, 4, 6, 6, 2, 4, 6, 3, 5, 6, 3, 8, 7, 3, 0, 11, 12, 5, 8, 8, 5, 12, 8, 7, 11, 7, 7, 9};
+    private static final int[] SIZE = {5, 11, 8, 7, 4, 7, 7, 10, 5, 2, 9, 6, 7, 8, 6, 4, 6, 6, 2, 4, 6, 3, 5, 6, 3, 8, 7, 3, 0, 11, 12, 5, 8, 8, 5, 12, 8, 7, 11, 7, 8, 9};
 
     /** Mensagem "arma" do servidor. */
     public static void receive(CompoundTag t) {
@@ -85,7 +85,7 @@ public final class WeaponMarks {
         if (kind < 0 || kind > WeaponFx.LAST || raw.length < SIZE[kind]) return;
         float[] v = new float[raw.length];
         for (int i = 0; i < v.length; i++) v[i] = Float.intBitsToFloat(raw[i]);
-        if (kind == WeaponFx.REACT) { Vec3 way = new Vec3(v[1], v[2], v[3]); Flinch.hit((int) v[0], way, v[4], (int) v[5]); Joints.hit((int) v[0], way, v[4], (int) v[5], (int) v[6]); return; }
+        if (kind == WeaponFx.REACT) { react(v); return; }
         if (kind == WeaponFx.SHUNPO) Shunpo.start((int) v[0], (int) v[1], new Vec3(v[2], v[3], v[4]), new Vec3(v[5], v[6], v[7]), (int) v[8]);
         Arms.Profile arm = a < 0 || a >= Arms.ALL.size() ? null : Arms.ALL.get(a);
         if (kind == WeaponFx.HIT) meet(v, arm);
@@ -120,35 +120,67 @@ public final class WeaponMarks {
      */
     private static void meet(float[] v, Arms.Profile arm) {
         var level = Minecraft.getInstance().level;
-        if (level == null || arm == null || arm.family() == com.ohm.progress.Family.ARCO || !(level.getEntity((int) v[7]) instanceof AbstractClientPlayer p) || !(level.getEntity((int) v[8]) instanceof net.minecraft.world.entity.LivingEntity e)) return;
+        if (level == null || !(level.getEntity((int) v[7]) instanceof AbstractClientPlayer p) || !(level.getEntity((int) v[8]) instanceof net.minecraft.world.entity.LivingEntity e)) return;
+        Vec3 best = touch(p, arm, e);
+        if (best == null) return;
+        v[0] = (float) best.x; v[1] = (float) best.y; v[2] = (float) best.z;
+        Vec3 run = run((int) v[7]);
+        if (arm != Arms.BATIDA_COLOSSAL && arm != Arms.MALHO || run.lengthSqr() < 1e-3) return;
+        Vec3 d = new Vec3(v[3], v[4], v[5]).add(run.normalize().scale(1.2)); // o peso empurra para onde a cabeça corria
+        if (d.lengthSqr() < 0.05) return;
+        d = d.normalize();
+        v[3] = (float) d.x; v[4] = (float) d.y; v[5] = (float) d.z;
+    }
+
+    /** 0.10.20: o corpo cede para onde a arma o levou neste golpe, e não só para o lado que o nome dele promete. Lançar e derrubar continuam na vertical. */
+    private static void react(float[] v) {
+        Vec3 way = new Vec3(v[1], v[2], v[3]);
+        float high = 0;
+        var level = Minecraft.getInstance().level;
+        if (level != null && ((int) v[6] & 12) == 0 && level.getEntity((int) v[7]) instanceof AbstractClientPlayer p && level.getEntity((int) v[0]) instanceof net.minecraft.world.entity.LivingEntity e) {
+            Vec3 run = run(p.getId()), on = touch(p, Arms.of(p.getMainHandItem()), e);
+            if (run.lengthSqr() > 0.01) way = way.scale(0.4).add(run.normalize().scale(0.6));
+            Vec3 out = new Vec3(e.getX() - p.getX(), 0, e.getZ() - p.getZ());
+            if (out.lengthSqr() > 1e-4) way = way.add(out.normalize().scale(0.25)); // e sempre um pouco para longe de quem bate
+            way = way.lengthSqr() < 1e-4 ? new Vec3(v[1], v[2], v[3]) : way.normalize();
+            if (on != null) high = Mth.clamp((float) ((on.y - e.getY()) / Math.max(0.3, e.getBbHeight())) * 2 - 1, -1, 1);
+        }
+        Flinch.hit((int) v[0], way, v[4], (int) v[5]);
+        Joints.hit((int) v[0], way, v[4], (int) v[5], (int) v[6], high);
+    }
+
+    /** Que mãos batem agora: a janela aberta diz. No par, as duas podem estar no corte. */
+    private static boolean[] hands(AbstractClientPlayer p) {
+        EpicFightPose.Playing g = EpicFightPose.playing(p);
+        boolean right = false, left = false;
+        if (g != null) for (Window w : windows(g.clip())) if (g.to() >= w.a - 0.05f && g.from() <= w.b + 0.15f) { if (w.left) left = true; else right = true; }
+        return right || left ? (right && left ? new boolean[] {false, true} : new boolean[] {left}) : new boolean[] {false};
+    }
+
+    /** Onde a arma encontra este corpo agora, no espaço, ou null se ela não passa por perto. */
+    private static Vec3 touch(AbstractClientPlayer p, Arms.Profile arm, net.minecraft.world.entity.LivingEntity e) {
+        if (arm == null || arm.family() == com.ohm.progress.Family.ARCO) return null;
         WeaponLook l = WeaponLook.of(arm);
         double r = l.root(), t = l.tip();
         Vec3[] edge = arm == Arms.LUA_COLOSSAL || arm == Arms.FOICE_ALTA ? MOON : arm == Arms.BATIDA_COLOSSAL || arm == Arms.MALHO ? HEAD : new Vec3[] {held(0, t), held(0, r + (t - r) * 0.66), held(0, r + (t - r) * 0.33), held(0, r)};
         net.minecraft.world.phys.AABB box = e.getBoundingBox().inflate(0.04);
         Vec3 best = null;
         double near = 1.1 * 1.1;
-        for (float pt : new float[] {1, 0.5f, 0}) {
-            Vec3[] at = EpicFightPose.points(p, false, pt, edge);
-            if (at == null) return;
+        for (boolean hand : hands(p)) for (float pt : new float[] {1, 0.5f, 0}) {
+            Vec3[] at = EpicFightPose.points(p, hand, pt, edge);
+            if (at == null) return best;
             for (Vec3 q : at) {
                 Vec3 on = new Vec3(Mth.clamp(q.x, box.minX, box.maxX), Mth.clamp(q.y, box.minY, box.maxY), Mth.clamp(q.z, box.minZ, box.maxZ));
                 double d = on.distanceToSqr(q);
                 if (d == 0) { // a arma já entrou: o contato fica na face por onde ela veio
-                    Vec3 hand = p.getEyePosition().add(0, -0.35, 0);
-                    on = box.clip(hand, q).orElse(q);
+                    Vec3 from = p.getEyePosition().add(0, -0.35, 0);
+                    on = box.clip(from, q).orElse(q);
                 }
                 if (d < near - 1e-4) { near = d; best = on; }
             }
             if (best != null && near == 0) break;
         }
-        if (best == null) return;
-        v[0] = (float) best.x; v[1] = (float) best.y; v[2] = (float) best.z;
-        Vec3 run = run((int) v[7]);
-        if (edge != HEAD || run.lengthSqr() < 1e-3) return;
-        Vec3 d = new Vec3(v[3], v[4], v[5]).add(run.normalize().scale(1.2)); // o peso empurra para onde a cabeça corria
-        if (d.lengthSqr() < 0.05) return;
-        d = d.normalize();
-        v[3] = (float) d.x; v[4] = (float) d.y; v[5] = (float) d.z;
+        return best;
     }
 
     /** Tensão da corda de quem está puxando agora (0 a 1). O preparo da Fenda sem corda puxada não conta. */
@@ -192,7 +224,7 @@ public final class WeaponMarks {
     /** Para onde a ponta corria há pouco. */
     static Vec3 run(int who) {
         Track k = tracks.get(who);
-        List<Sample> p = k == null ? List.of() : k.right;
+        List<Sample> p = k == null ? List.of() : k.left.isEmpty() || !k.right.isEmpty() && k.right.getLast().at >= k.left.getLast().at ? k.right : k.left; // no par, a mão que bateu por último
         return p.size() < 2 ? Vec3.ZERO : p.getLast().tip.subtract(p.get(Math.max(0, p.size() - 4)).tip);
     }
 

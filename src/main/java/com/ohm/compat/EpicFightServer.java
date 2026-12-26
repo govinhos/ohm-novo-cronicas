@@ -317,6 +317,12 @@ public final class EpicFightServer {
         }
     }
 
+    /** O mesmo, só do golpe em si: −1 também na ligação, enquanto o corpo ainda sai da pose anterior (0.10.20). */
+    public static float within(ServerPlayer sp) {
+        Object a = animation(sp);
+        return a == null || a.getClass().getSimpleName().contains("Link") ? -1 : elapsed(sp);
+    }
+
     /** O corpo já aceita outro golpe (a recuperação do último abriu)? Sem leitura, sim: quem pergunta tem o próprio intervalo mínimo. */
     public static boolean ready(ServerPlayer sp) {
         if (!Compat.epicFight()) return false;

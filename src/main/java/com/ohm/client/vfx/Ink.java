@@ -183,16 +183,22 @@ final class Ink {
                 default -> { }
             }
         }
-        switch (com.ohm.creature.Matter.at(m.n(10))) { // o que salta é do corpo atingido, não da arma
-            case STONE -> c.jet(Stage.shards(0x8E8A80, 0x4A4742, heavy ? 9 : 5).cone(d.scale(-1).add(run.scale(0.6)).normalize(), 38, 0.12)).jet(Stage.smoke(0x9A948A, 0x5E5A54, 2).cone(d.scale(-1), 40, 0.15).speed(0.8f, 2));
-            case METAL -> c.jet(Stage.sparks(0xFFE7C2, 0xE08A3C, heavy ? 14 : 8).cone(run.subtract(d.scale(0.5)).normalize(), 16, 0.04)); // o fio resvala: um leque fino, de lado
-            case ARMOR -> c.jet(Stage.sparks(0xFFF2DC, 0xB9C2CC, heavy ? 9 : 5).cone(run.subtract(d.scale(0.5)).normalize(), 14, 0.04)).jet(Stage.shards(0xC4CAD0, 0x6E747C, 3).cone(run, 30, 0.1));
-            case FLESH -> { }
-        }
+        body(c, m, d, run, heavy);
         if (heavy && rank >= 2) c.sheet("estalo", Mode.BODY, m.core(), 8, 0.4f, 20, 2, 1, 1.2f, WeaponScenes.slit(run.add(across.scale(0.8)).normalize(), d, 1.1 * big, 0.26)); // o segundo talho, só no golpe que fecha
         if (heavy && rank >= 3) c.sheet("onda", Mode.BODY, 0xF2E8D8, 7, 0.35f, 28, 1, 3, 0.8f, Geo.gate(Vec3.ZERO, d, 0.3, 1.5, 0.09, 4));
         c.light(m.edge(), heavy ? 5 : 3, 4, 3);
         return c.play();
+    }
+
+    /** O que salta do corpo atingido (creature/Matter). Serve também aos golpes de fora do estilo novo. @param run para onde a arma corria */
+    static void body(Stage c, Vfx.Mark m, Vec3 d, Vec3 run, boolean heavy) {
+        switch (com.ohm.creature.Matter.at(m.n(10))) { // o que salta é do corpo atingido, não da arma
+            case STONE -> c.jet(Stage.shards(0x8E8A80, 0x4A4742, heavy ? 9 : 5).cone(d.scale(-1).add(run.scale(0.6)).normalize(), 38, 0.12)).jet(Stage.smoke(0x9A948A, 0x5E5A54, 2).cone(d.scale(-1), 40, 0.15).speed(0.8f, 2));
+            case METAL -> c.jet(Stage.sparks(0xFFE7C2, 0xE08A3C, heavy ? 14 : 8).cone(run.subtract(d.scale(0.5)).normalize(), 16, 0.04)); // o fio resvala: um leque fino, de lado
+            case ARMOR -> c.jet(Stage.sparks(0xFFF2DC, 0xB9C2CC, heavy ? 9 : 5).cone(run.subtract(d.scale(0.5)).normalize(), 14, 0.04)).jet(Stage.shards(0xC4CAD0, 0x6E747C, 3).cone(run, 30, 0.1));
+            // carne e pano: nada voa longe nem brilha; o ar sai abafado, pó escuro e fiapos caem para o lado do corte
+            case FLESH -> c.jet(Stage.smoke(0x5C4A3E, 0x2E241E, heavy ? 3 : 2).cone(run.add(d.scale(0.6)).normalize(), 34, 0.12).speed(0.6f, 1.6f)).jet(Stage.shards(0x6A5140, 0x33261E, heavy ? 5 : 3).cone(run, 24, 0.08));
+        }
     }
 
     private static int warm(int rgb) { return 0xFF0000 | ((rgb >> 8 & 255) + 2 * 0xF4) / 3 << 8 | ((rgb & 255) + 2 * 0xE4) / 3; }

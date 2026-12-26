@@ -89,6 +89,8 @@ public final class Weight {
     public static void lens(ViewportEvent.ComputeFov event) {
         float c = since(crownAt, event.getPartialTick()), hold = Mth.lerp((float) event.getPartialTick(), charged, charge);
         if (hold > 0 && event.usedConfiguredFov()) event.setFOV(event.getFOV() - 6 * hold * hold * Cinema.comfort());
+        float end = com.ohm.client.ShoulderCam.coda();
+        if (end > 0 && event.usedConfiguredFov()) event.setFOV(event.getFOV() - 5 * end * Cinema.comfort());
         float out = since(loosed, event.getPartialTick());
         if (out >= 0 && out < 10 && event.usedConfiguredFov()) event.setFOV(event.getFOV() + 7 * Mth.sin(Mth.PI * Mth.sqrt(out / 10)) * Cinema.comfort());
         if (!event.usedConfiguredFov() || c < 0 || c >= LENS) return;

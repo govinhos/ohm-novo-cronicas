@@ -51,8 +51,8 @@ public final class Joints {
     /** O modelo desta criatura tem juntas que respondem? Nela a inclinação do corpo inteiro ({@link Flinch}) é só um resto. */
     static boolean jointed(LivingEntity e) { return e instanceof com.ohm.entity.Garca || e instanceof com.ohm.entity.Javali || e instanceof com.ohm.entity.Rastejante || e instanceof com.ohm.entity.Dorso || e instanceof com.ohm.entity.Devorador; }
 
-    /** Dano confirmado. @param manner 0 corte, 1 peso, 2 estocada; +4 lança, +8 queda */
-    static void hit(int id, Vec3 way, float hard, int mass, int manner) {
+    /** Dano confirmado. @param manner 0 corte, 1 peso, 2 estocada; +4 lança, +8 queda @param high onde pegou: −1 nos pés, 1 na cabeça (0.10.20) */
+    static void hit(int id, Vec3 way, float hard, int mass, int manner, float high) {
         var level = Minecraft.getInstance().level;
         if (level == null || !(level.getEntity(id) instanceof LivingEntity e) || !jointed(e) || !Float.isFinite(hard)) return;
         double now = level.getGameTime();
@@ -84,11 +84,15 @@ public final class Joints {
             kick(b, LIMB_PITCH, 30 * DEG * h);
             return;
         }
+        // Em cima, a cabeça leva o tranco e o tronco dobra; embaixo, as pernas falham e o corpo desce de um lado.
+        if (high > 0.2f) { kick(b, HEAD_YAW, -22 * DEG * l * face * h * high); kick(b, HEAD_PITCH, 16 * DEG * f * h * high); }
+        else if (high < -0.2f) { kick(b, LIMB_ROLL, 24 * DEG * l * h * -high); kick(b, LIMB_PITCH, 18 * DEG * f * h * -high); }
+        float low = Math.max(0, -high);
         switch (manner & 3) {
             case 1 -> { // peso: tronco e pernas cedem, cabeça e membros recuam depois
-                kick(b, PRESS, 1.0f * h);
+                kick(b, PRESS, (1.0f + 0.3f * low) * h);
                 kick(b, PITCH, 17 * DEG * f * h);
-                kick(b, ROLL, 11 * DEG * l * h);
+                kick(b, ROLL, (11 + 6 * low) * DEG * l * h);
                 kick(b, TWIST, -8 * DEG * l * face * h);
             }
             case 2 -> { // estocada: recuo estreito no eixo, quase sem giro; as patas de trás seguram
@@ -98,7 +102,7 @@ public final class Joints {
             }
             default -> { // corte: torce com a lâmina, o ombro cede e o corpo volta pelo outro lado
                 kick(b, TWIST, -27 * DEG * l * face * h);
-                kick(b, ROLL, 13 * DEG * l * h);
+                kick(b, ROLL, (13 + 6 * low) * DEG * l * h);
                 kick(b, PITCH, 6 * DEG * f * h);
                 kick(b, PRESS, 0.22f * h);
             }

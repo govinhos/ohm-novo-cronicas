@@ -71,3 +71,7 @@ Em client/render procure DevoradorModel, RastejanteModel ou art/CarriageModel. L
 
 ## Lição 0.10.19: a direção do golpe se prende no começo
 - Sintoma: golpe aéreo no vento. Causa: o Epic Fight congela a direção do corpo (`modelYRot`) quando o golpe começa, e o OHM continuava movendo o jogador em volta do alvo. Regra: quem move o corpo durante um golpe também o vira, com `EpicFightServer.face` no servidor e `EpicFightPose.face` no cliente.
+
+## Lição 0.10.20: inércia
+- Golpe pesado no chão (`bate` com 5 graus ou mais) ganha sozinho a curva `inercia`, para o lado em que a haste corria. Ela começa depois do contato e zera no fim do clipe; não a repita à mão nas chaves.
+- Ligação entre golpes cresce só quando o corpo vem de outra pose (`Sample.bridge`). Em sequência é zero, porque o clipe já começa onde o anterior acabou.

@@ -62,7 +62,9 @@ public final class Arena {
     /** Espécies que existem no jogo. Só acrescente no fim: o ordinal viaja no pedido. */
     public enum Creature {
         BONECO(3, null), SILEX(3, Creatures.SILEX), DEVORADOR(1, Creatures.DEVOURER_YARD), JAVALI(3, Creatures.BOAR), GARCA(3, Creatures.HERON),
-        DORSO(2, Creatures.COPPER), RODA(1, Creatures.WHEEL), BADALO(1, Creatures.BELL), MULA(3, null), CABRA(3, null), CERVO(3, null), ALVO(3, null);
+        DORSO(2, Creatures.COPPER), RODA(1, Creatures.WHEEL), BADALO(1, Creatures.BELL), MULA(3, null), CABRA(3, null), CERVO(3, null), ALVO(3, null),
+        /** 0.10.20: o Devorador com papel de miniboss, para testar a barra do topo e o lançamento só na abertura dele. */
+        DEVORADOR_MENOR(1, Creatures.DEVOURER_YARD);
         /** Quantos cabem na sala. */
         public final int max;
         private final String profile;
@@ -72,6 +74,7 @@ public final class Arena {
         public int attacks() { return profile == null ? 0 : Math.min(7, species().blows().size()); } // o pedido leva até 7
         public int phases() { return profile == null ? 1 : species().phases(); }
         public String id() { return name().toLowerCase(Locale.ROOT); }
+        public boolean devours() { return this == DEVORADOR || this == DEVORADOR_MENOR; }
         /** Sala com o que a luta dela pede; nula para quem luta em qualquer uma. */
         public Terrain home() { return this == RODA ? Terrain.ACUDE : this == BADALO ? Terrain.CAMPANARIO : null; }
     }
@@ -108,7 +111,7 @@ public final class Arena {
         public Setup fit() {
             int n = Math.max(1, Math.min(creature.max, count)), f = phase > creature.phases() || creature.phases() == 1 ? 0 : phase;
             // O pulso do Devorador precisa de pedra para se abrigar; o piso seco não tem nenhuma.
-            Terrain t = creature == Creature.DEVORADOR && terrain == Terrain.PISO ? Terrain.PATIO : terrain;
+            Terrain t = creature.devours() && terrain == Terrain.PISO ? Terrain.PATIO : terrain;
             if (creature.home() != null && (t.hx < creature.home().hx || t.tall < creature.home().tall)) t = creature.home(); // o colosso não cabe sob o teto
             return new Setup(creature, n, t, f, passive, immune, posture);
         }
@@ -207,10 +210,11 @@ public final class Arena {
                     if (a.passive) m.still();
                     lvl.addFreshEntity(m);
                 }
-                case DEVORADOR -> {
+                case DEVORADOR, DEVORADOR_MENOR -> {
                     Devorador d = Yard.foe(s, OhmEntities.DEVORADOR.get().create(lvl), x, 0);
                     if (d == null) return;
                     d.asMemory(BlockPos.containing(s.centre()), Math.max(0, a.phase - 1), hit, s.spec.pace());
+                    if (a.creature == Creature.DEVORADOR_MENOR) d.asMiniboss();
                     d.setNoAi(a.passive);
                     lvl.addFreshEntity(d);
                 }

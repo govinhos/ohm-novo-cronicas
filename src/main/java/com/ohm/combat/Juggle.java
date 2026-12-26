@@ -38,10 +38,10 @@ import java.util.WeakHashMap;
  */
 @EventBusSubscriber(modid = OhmMod.MOD_ID)
 public final class Juggle {
-    /** Tempo que uma arma leva no ar. {@code contact}: tick do contato de cada golpe; {@code flank}: quanto se gira em volta do alvo depois dele. */
-    private record Kit(String clip, int price, double gap, float lance, int[] contact, int[] flank, double[] lift) {}
-    private static final Kit HAMMER = new Kit("decima_batida_colossal", 5, 1.4, 18, new int[] {7, 8}, new int[] {55, -40}, new double[] {0.1, 0.5}),
-            SCYTHE = new Kit("lua_cobre_colossal", 2, 1.55, 15, new int[] {6, 5, 6, 6, 5}, new int[] {40, -75, 95, -50, 60}, new double[] {0, 0.35, -0.35, 0.3, 0.1});
+    /** Tempo que uma arma leva no ar. {@code contact}: tick do contato de cada golpe na velocidade de sempre; {@code open}: segundo do clipe em que a janela dele abre; {@code flank}: quanto se gira em volta do alvo depois dele. */
+    private record Kit(String clip, int price, double gap, float lance, int[] contact, float[] open, int[] flank, double[] lift) {}
+    private static final Kit HAMMER = new Kit("decima_batida_colossal", 5, 1.4, 18, new int[] {7, 8}, new float[] {0.21f, 0.26f}, new int[] {55, -40}, new double[] {0.1, 0.5}),
+            SCYTHE = new Kit("lua_cobre_colossal", 2, 1.55, 15, new int[] {6, 5, 6, 6, 5}, new float[] {0.15f, 0.14f, 0.14f, 0.14f, 0.13f}, new int[] {40, -75, 95, -50, 60}, new double[] {0, 0.35, -0.35, 0.3, 0.1});
     private static final List<Kit> KITS = List.of(HAMMER, SCYTHE);
 
     /** Impulso de cada alvo e o vigor que o Shunpo pede de quem entra. */
@@ -62,7 +62,7 @@ public final class Juggle {
         final ServerPlayer sp;
         double angle, goal, lift;
         int since, step, strikeAt = -100, contactAt = -1, lastAt, late, lost;
-        boolean evaded, landed;
+        boolean evaded, tried;
         float yaw = Float.NaN;
         Vec3 slot;
         Part(ServerPlayer sp, int n) { this.sp = sp; since = lastAt = n; slot = sp.position(); }
@@ -338,6 +338,7 @@ public final class Juggle {
         p.step = i + 1;
         p.strikeAt = n;
         p.contactAt = -1;
+        p.tried = false;
         p.lift = k.lift[i];
         Manifest.sound(sp, k == HAMMER ? "ar8_arma_peso" : "ar8_arma_foice", 0.6f, 1 + 0.03f * i);
     }
@@ -385,7 +386,7 @@ public final class Juggle {
         Session s = of(sp);
         return s != null && s.phase == Phase.AIR && s.diver == null && to != null && (to == Arms.BATIDA_COLOSSAL || to == Arms.MALHO || to == Arms.LUA_COLOSSAL || to == Arms.FOICE_ALTA);
     }
-    static void swapped(ServerPlayer sp) { Part p = part(of(sp), sp); p.step = 0; p.contactAt = -1; p.strikeAt = -100; p.lastAt = now(sp); }
+    static void swapped(ServerPlayer sp) { Part p = part(of(sp), sp); p.step = 0; p.contactAt = -1; p.tried = false; p.strikeAt = -100; p.lastAt = now(sp); }
 
     // ------------------------------------------------------------------ andamento
     @SubscribeEvent
@@ -438,11 +439,13 @@ public final class Juggle {
             if (k == null) { waiting = true; free = false; continue; } // trocando de arma: a janela de inatividade ainda decide
             int i = Math.max(0, Math.min(k.contact.length - 1, p.step - 1));
             // Suspenso, o alvo não tem como sair do arco. A lâmina tem o primeiro tick da janela para encontrá-lo; depois disso o servidor confirma, ainda
-            // com a arma passando por ele (0.10.19: antes esperava quatro ticks, e o acerto chegava com o corte já no ar vazio).
-            int into = n - p.strikeAt - k.contact[i];
-            if (p.strikeAt > 0 && p.contactAt < 0 && into >= 1 && into <= 5 && Sample.step(p.sp).equals("ar" + (i + 1)) && reach(s, p, k)) {
+            // com a arma passando por ele. 0.10.20: quem diz a hora é o relógio do próprio golpe, que corre mais ou menos com pressa e lentidão; e uma vez
+            // só: se o alvo recusar o dano, a arma encostou do mesmo jeito e a sequência segue.
+            if (p.strikeAt > 0 && p.contactAt < 0 && !p.tried && meets(p, k, i, n) && reach(s, p, k)) {
+                p.tried = true;
                 land(s, p);
                 if (!s.e.isAlive()) return true;
+                if (p.contactAt < 0) hit(p.sp, s.e, "ar" + (i + 1));
             }
             boolean busy = n - p.since < WARP + 2 || n - p.strikeAt < k.contact[i] + 6 || !EpicFightServer.ready(p.sp) && n - Math.max(p.strikeAt, p.since) < 24;
             if (busy) free = false; else p.late++;
@@ -458,6 +461,14 @@ public final class Juggle {
         }
         if (close && s.hits == 0 || !waiting || n - s.begun > s.limit) { end(s, n, TIRED); return false; }
         return true;
+    }
+
+    /** A janela deste golpe já está aberta há um instante? Sem leitura do relógio dele, valem os ticks de sempre, com folga. */
+    private static boolean meets(Part p, Kit k, int i, int n) {
+        if (!Sample.step(p.sp).equals("ar" + (i + 1))) return false;
+        float at = EpicFightServer.within(p.sp);
+        int into = n - p.strikeAt - k.contact[i];
+        return at < 0 ? into >= 4 && into <= 6 : at >= k.open[i] + 0.05f && at <= k.open[i] + 0.30f;
     }
 
     /** Fere o alvo com o golpe em curso e o tira da lista do Epic Fight, para a mesma passagem não valer duas vezes. */
@@ -539,7 +550,7 @@ public final class Juggle {
             else p.slot = new Vec3(p.slot.x, Math.min(p.slot.y, to.y), p.slot.z);
             pull = u < WIND ? 0.4f : 0.95f;
         } else {
-            boolean aims = p.strikeAt > 0 && p.contactAt < 0 && n - p.strikeAt <= k.contact[Math.max(0, Math.min(k.contact.length - 1, p.step - 1))] + 5;
+            boolean aims = p.strikeAt > 0 && p.contactAt < 0 && n - p.strikeAt <= k.contact[Math.max(0, Math.min(k.contact.length - 1, p.step - 1))] + 8;
             double way = aims ? 0 : turn(p.goal - p.angle), was = p.angle; // do preparo ao contato ninguém gira em volta: o flanco muda entre um golpe e outro
             p.angle += Math.max(-22, Math.min(22, way));
             Vec3 e = s.phase == Phase.RISE ? new Vec3(s.e.getX(), Math.max(s.e.getY(), s.floor + s.high * Math.min(1, (n - s.at + 2) / (double) CLIMB) * 0.95), s.e.getZ()) : s.phase == Phase.AIR ? s.hold : s.e.position();
@@ -588,7 +599,11 @@ public final class Juggle {
         hang(s, false);
         double left = s.e.getY() - s.floor;
         if (rest > 0) tired.put(s.e, n + rest + (int) Math.max(0, left * 2)); // conta do chão, mesmo quando ele ainda cai
-        if (left > 1) falling.put(s.e, n + 60);
+        if (left > 1 && s.e.isAlive()) {
+            falling.put(s.e, n + 60);
+            s.e.setDeltaMovement(0, -0.42, 0); // cai com o próprio peso, não flutuando até ganhar velocidade
+            s.e.hurtMarked = true;
+        }
     }
 
     /** Alvo solto no alto: cai pelo próprio peso, sem que a altura do lançamento o fira de novo. */
@@ -596,7 +611,16 @@ public final class Juggle {
     @SubscribeEvent
     public static void fell(net.neoforged.neoforge.event.entity.living.LivingFallEvent event) {
         Integer until = falling.remove(event.getEntity());
-        if (until != null && event.getEntity().level().getServer() != null && event.getEntity().level().getServer().getTickCount() <= until) event.setCanceled(true);
+        if (until != null && event.getEntity().level().getServer() != null && event.getEntity().level().getServer().getTickCount() <= until) {
+            event.setCanceled(true);
+            LivingEntity e = event.getEntity(); // sem ferir, o chão ainda se sente: o corpo dela dobra e levanta pó
+            int mass = Rank.of(e).mass();
+            if (e.level() instanceof ServerLevel lvl) {
+                WeaponFx.send(lvl, e.position(), WeaponFx.REACT, null, 0, e.getId(), new Vec3(0, -1, 0), mass > 0 ? 1f : 0.8f, mass, 9, -1);
+                lvl.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, lvl.getBlockState(e.getOnPos())), e.getX(), e.getY() + 0.1, e.getZ(), 8 + 6 * mass, e.getBbWidth() * 0.4, 0.05, e.getBbWidth() * 0.4, 0.08);
+                lvl.playSound(null, e.getX(), e.getY(), e.getZ(), com.ohm.registry.OhmSounds.extra("queda20_corpo"), net.minecraft.sounds.SoundSource.HOSTILE, mass > 0 ? 1 : 0.7f, mass > 0 ? 0.82f : 1.05f);
+            }
+        }
     }
 
     /** Arena deixada, J desligado, morte ou saída do mundo. */

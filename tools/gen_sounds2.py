@@ -1112,6 +1112,18 @@ NOVAS = {"toque9_pedra": [toque_pedra(k) for k in range(3)], "toque9_metal": [to
 NEW.update(NOVAS)
 
 
+# 0.10.20 (orientação 039): carne e pano abafam, sem estalo; o corpo que cai do alto; e o desfecho, que segue o gesto (Marreta: raspa, sobe, assenta no
+# ombro a 1,1 s; Foice: o metal acorda na subida e um só corte de ar a 0,94 s)
+def toque_carne(k): return lambda: junta((thump(96 + 10 * k, 0.12, 0.45, 0.25) * 0.9, 0), (sopro(180 + 40 * k, 1100, 0.10, 0.004, 0.08) * 0.8, 0.002), (graos(0.12, 9, 160, 900, 0.09, 920 + k) * 0.35, 0.008))
+NOVAS = {
+    "toque20_carne": [toque_carne(k) for k in range(3)],
+    "queda20_corpo": lambda: junta((thump(52, 0.42, 0.45, 0.35) * 1.4, 0), (osso(150, 0.12) * 0.4, 0.01), (graos(0.5, 34, 130, 1500, 0.4, 930) * 0.7, 0.02), (thump(74, 0.16, 0.5, 0.3) * 0.5, 0.13)),
+    "desfecho20_peso": lambda: junta((graos(0.36, 26, 140, 1300, 0.28, 931) * 0.6, 0.24), (sopro(60, 420, 0.50, 0.34, 0.12) * 0.7, 0.52), (thump(66, 0.24, 0.45, 0.3) * 1.0, 1.10), (modos(0.5, ((118, 0.20, 0.20), (178, 0.12, 0.15), (280, 0.06, 0.09)), 0.006), 1.11)),
+    "desfecho20_foice": lambda: junta((modos(0.6, ((1180, 0.05, 0.22), (1794, 0.03, 0.17)), 0.05), 0.42), (sopro(300, 1700, 0.40, 0.28, 0.10) * 0.4, 0.50), (ar_arma(0.26, 1500, 8200, 0.26, 0.0, ((1480, 0.05),)) * 0.9, 0.86), (modos(0.7, ((980, 0.10, 0.26), (1490, 0.06, 0.20), (2360, 0.03, 0.12)), 0.004), 0.95)),
+}
+NEW.update(NOVAS)
+
+
 if __name__ == "__main__":
     path = G.OUT.parent / "sounds.json"
     js = json.loads(path.read_text(encoding="utf-8"))

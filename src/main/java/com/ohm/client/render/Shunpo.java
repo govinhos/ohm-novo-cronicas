@@ -26,6 +26,9 @@ import java.util.List;
  * 0.10.16: o corpo durante o Shunpo. Ele some entre a partida e a chegada, e o caminho fica marcado por três silhuetas nas poses que o próprio
  * clipe tinha ali ({@link Marionette}). As silhuetas são tinta: escuras, com a cor do poder, sem brilho e por meio segundo. Poeira, fenda, vento e
  * sombra são cenas ({@code client/vfx/ShunpoScene}).
+ *
+ * <p>0.10.20: a mesma silhueta marca os outros dois movimentos rápidos demais para o olho, a esquiva no ar e a queda com a arma ({@link #TRACES}). Nenhum
+ * golpe comum a tem.</p>
  */
 @EventBusSubscriber(modid = OhmMod.MOD_ID, value = Dist.CLIENT)
 public final class Shunpo {
@@ -37,6 +40,35 @@ public final class Shunpo {
 
     private record Dash(int who, int way, String clip, Vec3 from, Vec3 to, float yaw, long at) {}
     private static final List<Dash> all = new ArrayList<>();
+
+    /** Segundos do clipe em que o corpo deixa uma silhueta. Duas ou três por movimento; quanto duram e quanto cobrem é menos que no Shunpo. */
+    private static final java.util.Map<String, float[]> TRACES = java.util.Map.of("giro", new float[] {0.08f, 0.20f}, "final", new float[] {0.42f, 0.54f, 0.66f}, "mergulho", new float[] {0.40f, 0.54f, 0.68f});
+    private static final float FADE = 6;
+    private static final int COVER = 105;
+    private record Trace(String clip, float at, Vec3 pos, float yaw, long born) {}
+    private static final List<Trace> traces = new ArrayList<>();
+
+    @SubscribeEvent
+    public static void tick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
+        var mc = Minecraft.getInstance();
+        if (mc.level == null || mc.isPaused()) return;
+        long now = mc.level.getGameTime();
+        traces.removeIf(t -> now - t.born > FADE || t.born > now);
+        if (com.ohm.client.cinema.Cinema.comfort() < 0.05f) return;
+        for (Player p : mc.level.players()) {
+            if (!p.isAlive() || p.isInvisible() || p.distanceToSqr(mc.gameRenderer.getMainCamera().getPosition()) > 32 * 32 || Sample.style(p) == null) continue;
+            var g = com.ohm.compat.EpicFightPose.playing(p);
+            if (g == null || !g.clip().contains(Sample.MARK)) continue;
+            String step = g.clip().substring(g.clip().lastIndexOf('_') + 1);
+            float[] when = TRACES.get(step);
+            if (when == null) continue;
+            for (float s : when) if (g.from() < s && g.to() >= s) {
+                Entity foe = step.equals("giro") || p != mc.player ? null : com.ohm.client.Airborne.target();
+                double x = foe == null ? 0 : foe.getX() - p.getX(), z = foe == null ? 0 : foe.getZ() - p.getZ();
+                traces.add(new Trace((step.equals("giro") ? "skill/" : "combat/") + g.clip(), s, p.position(), x * x + z * z < 0.04 ? p.getYRot() : (float) Math.toDegrees(Math.atan2(-x, z)), now));
+            }
+        }
+    }
 
     private Shunpo() {}
 
@@ -63,9 +95,9 @@ public final class Shunpo {
 
     @SubscribeEvent
     public static void draw(RenderLevelStageEvent event) {
-        if (all.isEmpty() || event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
+        if (all.isEmpty() && traces.isEmpty() || event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
         var mc = Minecraft.getInstance();
-        if (mc.level == null) { all.clear(); return; }
+        if (mc.level == null) { all.clear(); traces.clear(); return; }
         float pt = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         all.removeIf(d -> age(d, pt) > GHOSTS[2][2] + LAST || age(d, pt) < -2);
         Vec3 cam = event.getCamera().getPosition();
@@ -88,9 +120,19 @@ public final class Shunpo {
                 pose.popPose();
             }
         }
+        for (Trace r : traces) {
+            Marionette.Clip clip = Marionette.clip(r.clip);
+            float k = (mc.level.getGameTime() - r.born + pt) / FADE;
+            if (clip == null || k < 0.12f || k >= 1 || r.pos.distanceToSqr(cam) < 1.2) continue; // o corpo já precisa ter saído dali
+            pose.pushPose();
+            pose.translate(r.pos.x - cam.x, r.pos.y - cam.y, r.pos.z - cam.z);
+            pose.mulPose(Axis.YP.rotationDegrees(180 - r.yaw));
+            Marionette.shade(pose, buf, Marionette.stand(clip.at(r.at)), (int) (COVER * (1 - k) * (1 - k)) << 24 | TINT[0]);
+            pose.popPose();
+        }
         buf.endBatch();
     }
 
     @SubscribeEvent
-    public static void left(ClientPlayerNetworkEvent.LoggingOut event) { all.clear(); }
+    public static void left(ClientPlayerNetworkEvent.LoggingOut event) { all.clear(); traces.clear(); }
 }

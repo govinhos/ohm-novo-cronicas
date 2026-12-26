@@ -124,7 +124,9 @@ public final class OhmSounds {
                 // 0.10.18: Marreta e Foice Colossais em camadas; a passagem e a ressonância saem pelo Epic Fight
                 "toque8_peso", "toque8_peso_fim", "toque8_foice", "toque8_foice_fim", "ar8_arma_peso", "ar8_arma_foice", "ar8_desce_peso", "ar8_desce_foice",
                 // 0.10.19: o corpo atingido também soa (creature/Matter)
-                "toque9_pedra", "toque9_metal"}) EXTRA.put(m, reg(m));
+                "toque9_pedra", "toque9_metal",
+                // 0.10.20: carne e pano, o corpo que cai do alto e o desfecho de cada arma (combat/Coda)
+                "toque20_carne", "queda20_corpo", "desfecho20_peso", "desfecho20_foice"}) EXTRA.put(m, reg(m));
         // O gesto de cada técnica, de 4 até a última. O Encontro (orun_16) não tem voz: fala com a do que sai dele. Nomes soltos: consultar Powers aqui carregaria as armas cedo demais.
         Object[][] own = {{"aethr", 4, 23}, {"orun", 4, 27}, {"nhar", 4, 24}, {"avesso", 16, 25}};
         for (Object[] o : own) for (int k = (int) o[1]; k <= (int) o[2]; k++) { String m = "poder_" + o[0] + "_" + k; if (!m.equals("poder_orun_16")) EXTRA.put(m, reg(m)); }

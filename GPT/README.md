@@ -1,6 +1,6 @@
 # OHM — Direção narrativa e artística
 
-**Prioridade atual · [038 — OHM 0.10.19 · A arma na mão e o golpe no alvo](09-DECISOES-APROVADAS/038/README.md)** (escrita por Claude a pedido do criador) · [Estado da versão](08-REVISOES/ESTADO-0.10.19.md)
+**Prioridade atual · [039 — OHM 0.10.20 · Peso, resposta e desfecho](09-DECISOES-APROVADAS/039/README.md)** (escrita por Claude a pedido do criador) · [Estado da versão](08-REVISOES/ESTADO-0.10.20.md) · Anterior: [038](09-DECISOES-APROVADAS/038/README.md)
 
 **[037 — OHM 0.10.18 · Marreta Colossal e Foice Colossal](09-DECISOES-APROVADAS/037/README.md)** · [Movimento e impacto](09-DECISOES-APROVADAS/037/Movimento-e-impacto.md) · [Prompt](09-DECISOES-APROVADAS/037/Prompt-0.10.18.txt) · [Estado da versão](08-REVISOES/ESTADO-0.10.18.md)
 

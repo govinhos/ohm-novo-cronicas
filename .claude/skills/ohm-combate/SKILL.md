@@ -154,3 +154,7 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 - Alvo que não pode fugir: a lâmina tem o primeiro tick da janela, e o servidor confirma no seguinte. Marque com `EpicFightServer.tried`, para a mesma passagem não ferir duas vezes.
 - Limite por contagem inclui o golpe de agora antes de comparar. Aviso dado no ar se repete no chão.
 - Todo caminho que tira a criatura do controle dela (prender, lançar) consulta `yields` e `solid`.
+
+## Lição 0.10.20: hora do contato
+- Sintoma possível: acerto fora do lugar com pressa ou lentidão. Causa: ticks fixos para um clipe de velocidade variável. Regra: pergunte `EpicFightServer.within`, que dá −1 durante a ligação.
+- Confirmação do servidor tenta uma vez por golpe. Dano recusado ainda é contato para a sequência.

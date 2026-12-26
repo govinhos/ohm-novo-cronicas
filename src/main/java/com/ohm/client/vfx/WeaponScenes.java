@@ -68,6 +68,7 @@ final class WeaponScenes {
             case "FIBRA", "ARCO" -> c.jet(Stage.shards(m.core(), m.dust(), 4).cone(d, 45, 0.1));
             default -> c.sheet("corte_luz", Mode.GLOW, m.core(), 7, 0.3f, 16, 2, 1, 0, Geo.arc(d.scale(-0.3), d, s.add(u.scale((m.id() & 1) == 0 ? 0.7 : -0.7)).normalize(), 0.95 * hard, 0.35, -1.3, 1.3, 2.5f, 0)).jet(Stage.sparks(m.edge(), m.core(), (float) (9 * hard)).cone(d, 32, 0.08));
         }
+        if (m.v().length > 10) Ink.body(c, m, d, s.add(0, (m.id() & 1) == 0 ? 0.5 : -0.5, 0).normalize(), m.v()[6] >= 1);
         return c.play() && m.great() && !m.style().equals("LAJE");
     }
 

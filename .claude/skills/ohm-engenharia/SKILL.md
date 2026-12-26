@@ -62,3 +62,7 @@ Comece pelo sintoma e localize a menor cadeia de chamadas que o explica. Siga de
 ## Lição 0.10.19
 - Contador estático num evento do servidor mistura jogadores: guarde por jogador.
 - Espera por uma condição física (chão) com prazo: o prazo encerra sem o efeito, nunca finge que ela aconteceu.
+
+## Lição 0.10.20
+- O nome da ligação do Epic Fight traz as duas animações, a de origem primeiro. Para saber o golpe atual, use a última ocorrência no texto.
+- Fato sobre criatura (matéria, papel) se confere no gerador do modelo antes de compilar.

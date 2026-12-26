@@ -7,6 +7,7 @@ cada controle numa curva própria:
   cadeia  o quadril parte antes, o peito depois, e a haste chega atrás das mãos (segundos de avanço ou de atraso por controle);
   bate    a chave marcada recebe o golpe: a haste e a queda chegam nela na velocidade em que vinham e param ali;
   rebote  o corpo comprime e assenta depois do contato, numa curva de controle à parte;
+  inercia depois de um golpe pesado o que ainda corria continua: tronco, haste e cabeça passam do ponto, voltam e assentam (0.10.20);
   relogio curva de tempo e torção do tronco (o lançamento da Marreta guarda a da passada piloto da 0.10.17).
 Depois de cada quadro o resolvedor de tools/anim/corpo.py recoloca as mãos no cabo e os pés no chão, então nenhuma curva solta a arma. O contato,
 o encaixe e o construtor do Epic Fight saem do mesmo gesto e por isso nunca se desencontram do desenho.
@@ -20,6 +21,7 @@ import sys
 import tempfile
 
 import bpy
+import numpy as np
 
 AQUI = Path(__file__).resolve().parent
 RAIZ = AQUI.parents[1]
@@ -33,6 +35,8 @@ G.GOLPES.clear()
 
 ARMA = ("az", "el", "r", "baz", "bel", "off")  # o que a mão e a haste fazem
 QUEDA = ("z", "lean", "clean")
+INERCIA = dict(cyaw=9.0, yaw=3.5, ctilt=4.0, baz=9.0, az=5.0)  # graus, para o lado em que a haste corria
+QUEDA_INERCIA = dict(bel=7.0, clean=-3.0, nod=-5.0)  # graus por cima ou por baixo
 REBOTE = dict(clean=1.0, lean=0.45, tilt=0.25, nod=-0.7, z=-0.004, bel=0.5)
 
 
@@ -103,6 +107,14 @@ class Gesto(corpo.Clip):
         if self.compressao:
             t, _ = self.compressao
             curva("rebote", [(t, 0), (t + 0.05, 1), (t + 0.14, -0.45), (t + 0.24, 0.18), (t + 0.36, 0)])
+        self.sobra = None
+        no_chao = not any(v["rfz"] > 0.2 or v["lfz"] > 0.2 or v["flip"] or v["roll"] for _, v in self.keys)
+        if self.compressao and self.compressao[1] >= 5 and no_chao:
+            t, graus = self.compressao
+            a, b = (np.array([self.c[n].evaluate(1 + u * corpo.FPS) if n in self.c else self.fixo[n] for n in ("az", "el")]) for u in (t - 0.06, t))
+            v = (b - a) / max(1.0, abs(b - a).max())
+            self.sobra = v * min(1.0, 0.55 + graus / 20)
+            curva("inercia", [(t + 0.04, 0), (t + 0.15, 1), (t + 0.30, -0.42), (t + 0.46, 0.16), (t + 0.62, 0)])
         if self.relogio:
             curva("relogio", [(t, u) for t, u, _ in self.relogio])
             curva("torcao", [(t, g) for t, _, g in self.relogio])
@@ -123,6 +135,10 @@ class Gesto(corpo.Clip):
         if self.compressao:
             k = self.le("rebote", t) * self.compressao[1]
             for n, peso in REBOTE.items(): p[n] += k * peso
+        if self.sobra is not None:
+            k = self.le("inercia", t) * min(1.0, (self.end - t) / 0.2)  # o último quadro é sempre a guarda
+            for n, graus in INERCIA.items(): p[n] += k * self.sobra[0] * graus
+            for n, graus in QUEDA_INERCIA.items(): p[n] += k * self.sobra[1] * graus
         return p
 
 

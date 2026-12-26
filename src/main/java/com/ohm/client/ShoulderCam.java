@@ -148,7 +148,7 @@ public final class ShoulderCam {
         active = allowed(mc);
         if (!active) {
             curLat = curBack = -1;
-            aloft = duo = 0;
+            aloft = duo = coda = 0;
             heightAt = Double.NaN;
             debugState(mc, reason(mc), 0, 0);
             return;
@@ -164,11 +164,14 @@ public final class ShoulderCam {
         // Lado suavizado (smoothstep) para a passagem de 0,22 s não começar nem parar seco.
         float s = (side + 1) / 2;
         double eased = (s * s * (3 - 2 * s)) * 2 - 1;
-        double wantBack = (BACK + wide) * scale;
+        coda = Mth.clamp(coda + (codaOn(mc) && Cinema.comfort() >= 0.05f ? dt * 1.6f : -dt * 3.5f), 0, 1);
+        double close = smooth(coda);
+        if (close > 0) { Vec3 low = pivot.add(0, -0.45 * close, 0); pivot = pivot.lerp(low, clip(mc, pivot, low)); }
+        double wantBack = (BACK + wide - 0.85 * close) * scale;
         double aspect = mc.getWindow().getHeight() == 0 ? 16 / 9.0 : mc.getWindow().getWidth() / (double) mc.getWindow().getHeight();
         double halfW = Math.tan(Math.toRadians(fovDeg) / 2) * aspect * wantBack; // meia largura do quadro na distância do jogador
         double lateral = Mth.clamp((0.5 - FRAME_X) * 2 * halfW, 0.45, 1.4);
-        double wantLat = lateral * eased * (1 + 0.45 * smooth(duo)); // no ar a lente sai mais de lado: um corpo não cobre o outro
+        double wantLat = lateral * eased * (1 + 0.45 * smooth(duo) + 0.4 * close); // no ar a lente sai mais de lado: um corpo não cobre o outro
         // Reduz primeiro a lateral (cheia, metade, zero); só depois o recuo.
         double lat = 0, back = -1;
         for (double f : new double[] {1, 0.5, 0}) {
@@ -235,6 +238,14 @@ public final class ShoulderCam {
     // ------------------------------------------------------------------ combate aéreo (0.10.15)
     /** Quanto a lente está aberta para o ar (0 a 1) e a altura que ela já alcançou. A mira continua de quem joga: só muda de onde se olha. */
     private static float aloft, duo;
+    /** 0.10.20: o desfecho aproxima e baixa a lente, sem tirar a mira de ninguém: a direção do olhar continua do mouse. */
+    private static float coda;
+    private static boolean codaOn(Minecraft mc) {
+        com.ohm.compat.EpicFightPose.Playing g = SampleInput.on() ? com.ohm.compat.EpicFightPose.playing(mc.player) : null;
+        return g != null && g.to() < 1.5f && g.clip().endsWith(com.ohm.combat.Sample.MARK + "desfecho");
+    }
+    /** Quanto a lente está no desfecho, de 0 a 1. */
+    public static float coda() { return active ? smooth(coda) : 0; }
     private static double heightAt = Double.NaN;
 
     /** Recuo a mais: abre o bastante para caber o alvo, fecha um pouco no pouso (com conforto em 0, não fecha). */

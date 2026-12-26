@@ -504,12 +504,12 @@ public final class YardScreen extends Folio {
         }
         Arena.Creature c = setup.creature();
         column = 0;
-        int rows = (3 + (c.attacks() > 0 ? 1 : 0) + (c.phases() > 1 ? 1 : 0) + (c == Arena.Creature.DEVORADOR ? 1 : 0) + (c.max > 1 ? 1 : 0) + (creator() ? 3 : 1) + 1) / 2;
+        int rows = (3 + (c.attacks() > 0 ? 1 : 0) + (c.phases() > 1 ? 1 : 0) + (c.devours() ? 1 : 0) + (c.max > 1 ? 1 : 0) + (creator() ? 3 : 1) + 1) / 2;
         oy = top + h - 28 - rows * 17;
         pair("ohm.arena.terreno." + setup.terrain().id(), () -> {
             Arena.Terrain[] ts = Arena.Terrain.values();
             int next = (setup.terrain().ordinal() + 1) % ts.length;
-            if (c == Arena.Creature.DEVORADOR && ts[next] == Arena.Terrain.PISO) next = (next + 1) % ts.length;
+            if (c.devours() && ts[next] == Arena.Terrain.PISO) next = (next + 1) % ts.length;
             if (c.home() != null) while (ts[next].hx < c.home().hx || ts[next].tall < c.home().tall) next = (next + 1) % ts.length;
             change(setup.count(), ts[next], setup.phase(), setup.passive(), setup.immune(), setup.posture());
         });
@@ -517,7 +517,7 @@ public final class YardScreen extends Folio {
         if (c.attacks() > 0) pair(blowKey(), () -> blow = (blow + 1) % (c.attacks() + 1));
         if (c.phases() > 1) {
             pair("ohm.arena.fase." + setup.phase(), () -> change(1, setup.terrain(), (setup.phase() + 1) % (c.phases() + 1), setup.passive(), setup.immune(), setup.posture()));
-            if (c == Arena.Creature.DEVORADOR) pair("ohm.patio.ritmo." + pace, () -> pace = (pace + 1) % 3);
+            if (c.devours()) pair("ohm.patio.ritmo." + pace, () -> pace = (pace + 1) % 3);
         }
         pair(arms(), () -> loan = !loan);
         pair(cards(), () -> lessons = !lessons);
@@ -548,7 +548,7 @@ public final class YardScreen extends Folio {
 
     private static String blowKey() {
         if (blow == 0) return "ohm.arena.golpe.livre";
-        return setup.creature() == Arena.Creature.DEVORADOR ? "ohm.patio.golpe." + blow : "ohm.arena.golpe." + setup.creature().id() + "." + blow;
+        return setup.creature().devours() ? "ohm.patio.golpe." + blow : "ohm.arena.golpe." + setup.creature().id() + "." + blow;
     }
 
     private void dim(Plate p, String why) {

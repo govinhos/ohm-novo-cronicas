@@ -92,7 +92,7 @@ public final class Impact {
         beat = b;
         blow = (int) f.v[9];
         if (late > 0.10f) return to != PASS; // a confirmação chegou com o corpo já em outra pose: parar agora seria um tropeço
-        begin(mc, g.clip(), to, late > 0.03f ? 0.5f : 1, true);
+        begin(mc, g.clip(), weigh(to, f), late > 0.03f ? 0.5f : 1, true);
         hammer = g.clip().startsWith("decima");
         spot = f.at(0);
         Vec3 d = f.at(3);
@@ -102,6 +102,13 @@ public final class Impact {
         seed++;
         shownAt = to.frame > 0 ? 0 : -1;
         return to != PASS;
+    }
+
+    /** 0.10.20: o corpo duro segura a arma um pouco mais, e o golpe que derruba fica à vista. Só a parada muda, e nunca passa de 120 ms. */
+    private static Feel weigh(Feel f, WeaponMarks.Fx x) {
+        float k = switch (com.ohm.creature.Matter.at((int) x.v[10])) { case METAL, ARMOR -> 1.15f; case STONE -> 1.08f; case FLESH -> 1; };
+        if (x.v.length > 11 && x.v[11] > 0) k *= f.heavy ? 1.35f : 1.2f;
+        return k == 1 ? f : new Feel(Math.min(120, f.stop * k), f.push, f.way, f.back, f.frame, f.heavy);
     }
 
     /** Parada curta de quem não tem impacto próprio (as colossais fora do estilo novo). */

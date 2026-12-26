@@ -276,7 +276,9 @@ public final class Aerial {
         }
         if (s.equals("4") || s.equals("5") || s.equals("arremate") || s.equals("carregado")) hard = 1;
         blow = blow.normalize();
-        WeaponFx.send(sp.serverLevel(), e.position(), WeaponFx.REACT, Arms.of(sp.getMainHandItem()), 0, e.getId(), blow, hard, kind, manner(arm, step));
+        hard *= 0.88f + Math.min(0.30f, event.getNewDamage() / Math.max(1, e.getMaxHealth()) * 1.5f); // a mesma pancada pesa mais em quem perde mais vida com ela (0.10.20)
+        WeaponFx.send(sp.serverLevel(), e.position(), WeaponFx.REACT, Arms.of(sp.getMainHandItem()), 0, e.getId(), blow, hard, kind, manner(arm, step), sp.getId());
+        if (e.isDeadOrDying()) Coda.felled(sp, e, step);
     }
 
     /** Como o corpo cede: 0 corte, 1 peso, 2 estocada; +4 no golpe que lança, +8 na queda. Quem desenha é {@code client/render/Joints}. */

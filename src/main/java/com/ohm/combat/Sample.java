@@ -114,6 +114,9 @@ public final class Sample {
         int combo;
         int wantAt = -1, strikeAt = -100, chargeAt = -1, dodged = -1, parryAt = -1000, fullAt = -1000;
         float worth = 1, power;
+        /** Onde estava no tick passado e quanto andou desde então, no chão. */
+        net.minecraft.world.phys.Vec3 was;
+        double pace;
         final List<Later> later = new ArrayList<>();
     }
 
@@ -156,6 +159,9 @@ public final class Sample {
         run(sp, s, n);
         Aerial.tick(sp);
         if (Arms.scripted(sp) || com.ohm.campaign.Talk.busy(sp)) { s.wantAt = s.chargeAt = -1; s.struck = false; return; }
+        s.pace = s.was == null ? 0 : sp.position().subtract(s.was).horizontalDistance();
+        s.was = sp.position();
+        Coda.tick(sp, s.wantAt >= 0 || s.down || s.chargeAt >= 0, n);
         if (s.chargeAt >= 0) { charge(sp, s, n); return; }
         boolean free = n - s.strikeAt >= 5 && EpicFightServer.ready(sp);
         if (s.wantAt >= 0) {
@@ -216,7 +222,7 @@ public final class Sample {
     }
 
     private static void strike(ServerPlayer sp, State s, int n, String step, float worth) {
-        if (!EpicFightServer.playAnimation(sp, 0f, "ohm:biped/combat/" + style(sp).clip + MARK + step)) return;
+        if (!EpicFightServer.playAnimation(sp, bridge(s, n, step), "ohm:biped/combat/" + style(sp).clip + MARK + step)) return;
         s.strikeAt = n;
         Aerial.began(sp, step);
         s.struck = !step.equals("carregado") && !step.equals("arremate") && !flies(step);
@@ -224,6 +230,16 @@ public final class Sample {
         s.worth = switch (step) { case "4" -> 1.25f; case "5" -> 1.35f; case "aparo" -> 1.4f; case "arremate" -> two(sp) ? 0.9f : 1.6f; case "ar", "corrida" -> 1.1f;
             case "ar1", "ar2", "ar3", "ar4", "ar5", "final", "mergulho", "pouso" -> aloft(sp, step); // no ar o Epic Fight já soma metade; a Foice fere duas vezes no alto
             default -> worth; };
+    }
+
+    /**
+     * 0.10.20: segundos a mais de ligação, conforme a pose de onde o corpo vem. O golpe seguinte nasce da pose do anterior e não espera nada; quem corria,
+     * esquivava ou já voltava à guarda ganha um tick para dobrar o corpo em vez de saltar para o preparo. O contato anda junto: é o mesmo clipe.
+     */
+    private static float bridge(State s, int n, String step) {
+        if (flies(step) || step.equals("carregado") || step.equals("arremate") || step.equals("aparo")) return 0;
+        int since = n - s.strikeAt;
+        return step.equals("esquiva") ? 0.04f : since > GAP ? s.pace > 0.08 ? 0.06f : 0.03f : since > 18 ? 0.03f : 0;
     }
 
     /** Quanto vale cada golpe do ar. Suspenso, a Foice reparte o dano por cinco acertos e a Marreta por dois; o salto livre continua como era. */
@@ -239,7 +255,7 @@ public final class Sample {
     /** Golpe que o próprio combate decide: o pouso, ou a queda depois da troca de arma. */
     static void deal(ServerPlayer sp, String step) { State s = st(sp); s.combo = 0; s.wantAt = -1; strike(sp, s, now(sp), step, 1); }
     /** O golpe do estilo em curso, ou vazio. */
-    static String step(ServerPlayer sp) { String a = String.valueOf(EpicFightServer.animation(sp)); int i = a.indexOf(MARK); return i < 0 ? "" : tail(a.substring(i + MARK.length())); }
+    static String step(ServerPlayer sp) { String a = String.valueOf(EpicFightServer.animation(sp)); int i = a.lastIndexOf(MARK); return i < 0 ? "" : tail(a.substring(i + MARK.length())); }
     private static String tail(String s) { int i = 0; while (i < s.length() && Character.isLetterOrDigit(s.charAt(i))) i++; return s.substring(0, i); }
     /** Carga com que o golpe que lança saiu, de 0 a 1: sobe mais. */
     static float power(ServerPlayer sp) { return st(sp).power; }
@@ -367,5 +383,5 @@ public final class Sample {
     }
 
     @SubscribeEvent
-    public static void logout(PlayerEvent.PlayerLoggedOutEvent event) { State s = states.remove(event.getEntity().getUUID()); if (s != null) drop(s, l -> true); }
+    public static void logout(PlayerEvent.PlayerLoggedOutEvent event) { if (event.getEntity() instanceof ServerPlayer sp) Coda.drop(sp); State s = states.remove(event.getEntity().getUUID()); if (s != null) drop(s, l -> true); }
 }

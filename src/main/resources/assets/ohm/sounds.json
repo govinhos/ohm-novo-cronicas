@@ -3273,5 +3273,43 @@
    }
   ],
   "subtitle": "ohm.som.toque9_metal"
+ },
+ "toque20_carne": {
+  "sounds": [
+   {
+    "name": "ohm:toque20_carne"
+   },
+   {
+    "name": "ohm:toque20_carne_2"
+   },
+   {
+    "name": "ohm:toque20_carne_3"
+   }
+  ],
+  "subtitle": "ohm.som.toque20_carne"
+ },
+ "queda20_corpo": {
+  "sounds": [
+   {
+    "name": "ohm:queda20_corpo"
+   }
+  ],
+  "subtitle": "ohm.som.queda20_corpo"
+ },
+ "desfecho20_peso": {
+  "sounds": [
+   {
+    "name": "ohm:desfecho20_peso"
+   }
+  ],
+  "subtitle": "ohm.som.desfecho20_peso"
+ },
+ "desfecho20_foice": {
+  "sounds": [
+   {
+    "name": "ohm:desfecho20_foice"
+   }
+  ],
+  "subtitle": "ohm.som.desfecho20_foice"
  }
 }

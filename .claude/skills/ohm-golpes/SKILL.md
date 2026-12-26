@@ -87,3 +87,8 @@ Molde único de Aethr, Orun e Nhar no novo combate: 1 a 4 e a suprema em Página
 - O HIT leva quem bateu, quem levou, o golpe e a matéria. Parada, lente e quadro perguntam o dono antes de tudo.
 - O lugar sai da arma desenhada (`WeaponMarks.meet`): arma de forma própria ganha os pontos da parte que fere, presos à mão (haste em −z, fio em −y).
 - O que salta do contato é do corpo atingido (`creature/Matter`), por cima do gesto da arma. Espécie de corpo duro: uma linha lá.
+
+## Regra 0.10.20: desfecho e silhueta
+- Desfecho de arma nova: gesto `novo_desfecho` com `livre` de 0,05 s (não prende), uma linha em `combat/Coda.ARMS` e o som. Só depois do último inimigo, e qualquer pedido do jogador o cancela.
+- Imagem residual é da `Shunpo.TRACES`: duas ou três, escuras, só em movimento rápido demais para o olho. Nunca em golpe comum.
+- Todo contato passa por `Ink.body`, inclusive fora do estilo novo. Carne não brilha.
