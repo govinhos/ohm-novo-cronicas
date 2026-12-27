@@ -54,7 +54,9 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
     // Estados
     public static final int INTRO = 0, WAIT = 1, CHASE = 2, WINDUP = 3, ACTIVE = 4, RECOVER = 5, STUNNED = 6;
     // Ataques
-    public static final int NONE = 0, CLAW = 1, CHARGE = 2, PULSE = 3, ECHO = 4, HOOK = 5, MOUTH = 6, SEAM = 7; // 0.10.26: MOUTH, a boca no chão; SEAM, a costura de sílex · ECHO: eco atrasado (fase 2); HOOK: gancho de eco azul (0.7.0)
+    public static final int NONE = 0, CLAW = 1, CHARGE = 2, PULSE = 3, ECHO = 4, HOOK = 5, MOUTH = 6, SEAM = 7,
+            /** 0.10.27: salto, cuspe de sílex, chicote da cauda, mergulho e coro (só no Desespero). */
+            LEAP = 8, SPIT = 9, LASH = 10, DIVE = 11, CHOIR = 12; // 0.10.26: MOUTH, a boca no chão; SEAM, a costura de sílex · ECHO: eco atrasado (fase 2); HOOK: gancho de eco azul (0.7.0)
     /** 0.8.0: a onda do pulso leva este tempo do peito até o limite do alcance; fere uma vez, ao passar por cada um. */
     private static final int PULSE_TRAVEL = 10;
     /**
@@ -77,7 +79,7 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
     private static final int ECHO_REPEAT = 32;
     /** Investida: trajetória travada 0,7 s antes da arrancada. */
     private static final int CHARGE_LOCK = 10, ECHO_LOCK = 10; // 0.8.0: direção trava 0,5 s antes do avanço e da pata
-    private static final float MAX_HP = 150; // 12–18 acertos bem aproveitados (hipótese; confirmar em partida real)
+    private static final float MAX_HP = 230; // 0.10.27: era 150; o criador achou os chefes fáceis demais
     public static final int STUN = 70; // o modelo lê: a recuperação cabe no fim dele
     private static final int EXPOSE_AFTER_PULSE = 90, EXPOSE_AFTER_PULSE_P2 = 80, HEAL_BLOCK = 240;
     /** Investida curta: anda no máximo isto (ticks a 0,75–0,85 bloco/tick ≈ 7–8 blocos). */
@@ -127,9 +129,19 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
     /** Boca no chão: lugar fixo e relógio próprio (−1: nenhuma). */
     private static final EntityDataAccessor<org.joml.Vector3f> MOUTH_AT = SynchedEntityData.defineId(Devorador.class, EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<Integer> MOUTH_AGE = SynchedEntityData.defineId(Devorador.class, EntityDataSerializers.INT);
+    // 0.10.27: o que ele faz com quem fica longe, com quem insiste e com quem decorou o tempo dele
+    private static final EntityDataAccessor<Integer> TEMPO = SynchedEntityData.defineId(Devorador.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<org.joml.Vector3f> LAND = SynchedEntityData.defineId(Devorador.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<CompoundTag> HAIL = SynchedEntityData.defineId(Devorador.class, EntityDataSerializers.COMPOUND_TAG);
+    private static final int[] TEMPI = {-5, -3, 0, 0, 5, 9, 13};
+    private static final int LASH_TRAVEL = 7;
+    private static final double VAULT = 3.6;
+    private final Saraiva hail = new Saraiva();
+    private final Cacada hunt = new Cacada();
+    private int hailOf = SPIT, lashRest;
     /** Último lugar que ele atingiu: é ali que o solo repete, nunca onde o viajante vai estar. */
     private Vec3 lastHit;
-    private boolean due, turned, forced, blind, bitten, mouthShown, seamShown, seamTurn, scaled;
+    private boolean due, turned, forced, blind, bitten, mouthShown, seamShown;
     private float excess;
     /** Abertura ganha no meio de um golpe: começa quando ele acaba. */
     private int owed;
@@ -151,7 +163,7 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
 
     public Devorador(EntityType<? extends Devorador> type, Level level) {
         super(type, level);
-        setInvulnerable(true);
+        if (!level.isClientSide) setInvulnerable(true); // a rede não leva esta marca: no cliente ela ficava ligada para sempre, e a barra e a mira o ignoravam
         noPhysics = true;
         setNoGravity(true);
         xpReward = 0;
@@ -182,6 +194,9 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
         b.define(LESSER, false);
         b.define(MOUTH_AT, new org.joml.Vector3f());
         b.define(MOUTH_AGE, -1);
+        b.define(TEMPO, 0);
+        b.define(LAND, new org.joml.Vector3f());
+        b.define(HAIL, new CompoundTag());
     }
 
     /** Ticks desde o início da emersão (sincronizado). */
@@ -227,7 +242,7 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
         if (st != WINDUP && st != ACTIVE) return null;
         boolean p2 = phase2();
         float prep = prepOf(atk, p2), age = stateTick() + pt - 1 + (st == ACTIVE ? prep : 0);
-        int id = getId() * 8 + atk;
+        int id = getId() * 16 + atk;
         return switch (atk) {
             case HOOK -> st == ACTIVE && age > prep + 4 ? null : new com.ohm.combat.Cue(id, com.ohm.combat.Cue.Kind.BLUE, age, prep + 2, com.ohm.combat.Lunge.locked(age, prep + 2), getYRot(), getPosition(pt),
                     species().reach(HOOK) + com.ohm.combat.Lunge.rest(age, prep + 2, HOOK_ADVANCE), HOOK_HALF, prep + 4);
@@ -243,6 +258,12 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
                         position().add(f.scale(ECHO_FROM)), species().reach(ECHO), ECHO_HALF, prep + ECHO_REPEAT);
             }
             case MOUTH -> mouthCue(id, pt);
+            case LASH -> new com.ohm.combat.Cue(id, com.ohm.combat.Cue.Kind.AMBER_RING, age, prep, true, getYRot(), position().add(0, 2.6, 0), species().reach(LASH), 0, prep + LASH_TRAVEL);
+            case LEAP, DIVE -> {
+                int n = activeOf(atk, p2), show = atk == DIVE ? Salto.EMERGE : n; // só no ar, ou quando a terra começa a ceder
+                float a = age - prep - (n - show);
+                yield st != ACTIVE || a < 0 ? null : new com.ohm.combat.Cue(id, com.ohm.combat.Cue.Kind.RED_SPOT, a, show, true, getYRot(), new Vec3(entityData.get(LAND)), species().reach(atk), 0, show + 4);
+            }
             case SEAM -> new com.ohm.combat.Cue(id, com.ohm.combat.Cue.Kind.BLUE, age, prep + 2, age >= SEAM_LOCK, getYRot(), getPosition(pt), species().reach(SEAM), SEAM_HALF, prep + 4);
             default -> null;
         };
@@ -250,7 +271,7 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
 
     private com.ohm.combat.Cue mouthCue(int id, float pt) {
         int a = entityData.get(MOUTH_AGE);
-        return a < 0 ? null : new com.ohm.combat.Cue(id, com.ohm.combat.Cue.Kind.RED_SPOT, a + pt, BITE, true, getYRot(), new Vec3(entityData.get(MOUTH_AT)), species().reach(MOUTH), 0, BITE + 5);
+        return a < 0 ? null : new com.ohm.combat.Cue(id, com.ohm.combat.Cue.Kind.RED_SPOT, a + pt, BITE, true, getYRot(), new Vec3(entityData.get(MOUTH_AT)), species().reach(MOUTH), 0, BITE + 5, 0, true);
     }
 
     /** O que corre fora do golpe do corpo: a boca atrasada da revanche e as duas fendas da costura. */
@@ -258,9 +279,10 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
     public java.util.List<com.ohm.combat.Cue> extra(float pt) {
         java.util.List<com.ohm.combat.Cue> l = new java.util.ArrayList<>(3);
         int st = state(), atk = attack();
-        if (entityData.get(MOUTH_AGE) >= 0 && (atk != MOUTH || st != WINDUP && st != ACTIVE)) l.add(mouthCue(-getId() * 8 - 1, pt));
+        if (entityData.get(MOUTH_AGE) >= 0 && (atk != MOUTH || st != WINDUP && st != ACTIVE)) l.add(mouthCue(-getId() * 16 - 1, pt));
         if (atk == SEAM && st == WINDUP && stateTick() >= SEAM_LOCK) for (int s = -1; s <= 1; s += 2)
-            l.add(new com.ohm.combat.Cue(-getId() * 8 - (s < 0 ? 2 : 3), com.ohm.combat.Cue.Kind.AMBER_LINE, stateTick() + pt - 1 - SEAM_LOCK, RIP - SEAM_LOCK, true, getYRot(), seam(s), SEAM_LONG, SPLIT, RIP - SEAM_LOCK + 14));
+            l.add(new com.ohm.combat.Cue(-getId() * 16 - (s < 0 ? 2 : 3), com.ohm.combat.Cue.Kind.AMBER_LINE, stateTick() + pt - 1 - SEAM_LOCK, RIP - SEAM_LOCK, true, getYRot(), seam(s), SEAM_LONG, SPLIT, RIP - SEAM_LOCK + 14));
+        if (hail.any()) hail.cues(l, -getId() * 2 - 1, tickCount + pt);
         return l;
     }
 
@@ -287,17 +309,33 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
     private boolean clawStuck;
 
     /** Duração do aviso e do golpe ativo (ticks), para o modelo cronometrar a pose pelo mesmo relógio (0.6.5). */
-    public int prepOf(int atk, boolean p2) { return species().beat(atk, p2 ? 1 : 0).prep(); }
+    public int prepOf(int atk, boolean p2) { return species().beat(atk, p2 ? 1 : 0).prep() + shift(atk); }
+    /** Quanto este preparo foge do tempo decorado; só vale para o golpe em curso. */
+    private int shift(int atk) { int s = state(); return atk == attack() && (s == WINDUP || s == ACTIVE) ? entityData.get(TEMPO) : 0; }
+    /** Ensinando, na campanha, o sinal continua inteiro; depois disso só o corpo dele avisa. */
+    @Override public boolean veiled() { return entityData.get(MEMORY) || stage() > 0; }
+    /** Debaixo da terra: só o monte que anda se vê. */
+    public boolean buried() { return attack() == DIVE && (state() == ACTIVE || state() == WINDUP && stateTick() > 13); }
+    @Override public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (HAIL.equals(key) && level().isClientSide) hail.read(entityData.get(HAIL), tickCount);
+    }
+    @Override public boolean causeFallDamage(float distance, float multiplier, DamageSource source) { return false; }
     public int activeOf(int atk, boolean p2) { return species().beat(atk, p2 ? 1 : 0).active(); }
     public double pulseRadius() { return species().reach(PULSE); }
 
-    private com.ohm.creature.Blow.Beat timing(int atk) { return species().beat(atk, phase2 ? 1 : 0); }
+    private com.ohm.creature.Blow.Beat timing(int atk) {
+        var b = species().beat(atk, phase2 ? 1 : 0);
+        int t = shift(atk);
+        return t == 0 ? b : new com.ohm.creature.Blow.Beat(b.prep() + t, b.active(), b.recover());
+    }
 
     private void setState(int s, int atk) {
         if (s != WINDUP && s != ACTIVE) {
             entityData.set(DRAG, false);
             if (owed > 0) { entityData.set(EXPOSED, Math.max(entityData.get(EXPOSED), owed)); owed = 0; }
         }
+        if (s == WINDUP) entityData.set(TEMPO, repeat != NONE || attacksDone <= 4 ? 0 : Math.max(Math.min(0, 11 - species().beat(atk, phase2 ? 1 : 0).prep()), TEMPI[random.nextInt(TEMPI.length)]));
         entityData.set(STATE, s);
         entityData.set(ATTACK, atk);
         entityData.set(STATE_TICK, 0);
@@ -321,6 +359,8 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
         if (com.ohm.combat.Lesson.holds(this)) { // lição aberta: o golpe espera no quadro em que estava
             getNavigation().stop();
             setDeltaMovement(0, Math.min(0, getDeltaMovement().y), 0);
+            hail.clear();
+            hailing(sl);
             return;
         }
         entityData.set(STATE_TICK, stateTick() + 1);
@@ -329,6 +369,8 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
         if (!pitSealed) sealPit(sl);
         if (committed()) setDeltaMovement(0, Math.min(0, getDeltaMovement().y), 0); // nada de fora desloca o golpe; o avanço dele se escreve adiante
         mouthTick(sl);
+        hailing(sl);
+        if (lashRest > 0) lashRest--;
         if (!committed() && com.ohm.combat.Control.holds(this) || com.ohm.combat.Juggle.held(this)) { getNavigation().stop(); return; } // a inteligência dele mora aqui, fora do alcance de setNoAi
         fight(sl);
         // Passos pesados enquanto anda (seis patas: um baque a cada tripé).
@@ -491,12 +533,15 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
         }
         if (p == null) {
             entityData.set(MOUTH_AGE, -1);
-            scaled = false;
+            joined.clear();
+            hail.clear();
+            hunt.follow(this, null);
             if (st != WAIT) setState(WAIT, NONE);
             goHomeAndRest();
             return;
         }
         if (!blind) target = p.getUUID();
+        hunt.follow(this, p);
         // 0.7.1 (doc 016): Pressão a partir de ~65% de vida, Desespero abaixo de 30%. O limiar só vale entre golpes:
         // um golpe já anunciado nunca é interrompido ao cruzá-lo.
         boolean between = st != WINDUP && st != ACTIVE;
@@ -545,7 +590,7 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
         switch (st) {
             case WAIT -> {
                 if (distanceTo(p) < species().territory()) {
-                    gather(sl);
+                    join(p);
                     setState(CHASE, NONE);
                     cooldown = 32; // >= 1,5 s de controle antes do primeiro golpe
                 } else {
@@ -555,9 +600,11 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
             case CHASE -> {
                 face(p.position(), 6f);
                 double d = distanceTo(p);
+                join(p);
+                if (hunting(sl, p, d)) return;
                 if (unstick(p, d > 3.5 || !getNavigation().isDone())) return; // contornando: não arma golpe no meio
                 if (retreat > 0) retreat--; // recuando para ganhar espaço da investida: não reaproxima
-                else if (d > 3.5) getNavigation().moveTo(p, stage() == 2 ? 1.3 : phase2 ? 1.2 : 1.0); // perseguição mais agressiva
+                else if (d > 3.5) getNavigation().moveTo(p, attacksDone < 4 ? 1.0 : stage() == 2 ? 1.55 : phase2 ? 1.4 : 1.25); // perseguição mais agressiva
                 else getNavigation().stop();
                 // Enquanto a abertura é ensinada (primeiro ciclo) ou há conversa obrigatória, não arma outro golpe.
                 boolean teaching = exposed() && attacksDone <= 3;
@@ -565,12 +612,7 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
                 if (--cooldown <= 0) {
                     int atk = choose(p, d);
                     if (atk != NONE) {
-                        getNavigation().stop();
-                        hitThisAttack.clear();
-                        dodgedThisAttack.clear();
-                        entityData.set(DRAG, atk == CHARGE && shortCharge);
-                        setState(WINDUP, atk);
-                        windupCue(sl, atk);
+                        begin(sl, atk);
                     }
                 }
             }
@@ -581,7 +623,7 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
                 // 0.10.3: o contato do gancho é o segundo tick ativo, então o bote começa dois ticks antes do fim do preparo.
                 boolean lunging = atk == HOOK && com.ohm.combat.Lunge.step(this, blind ? null : p, timing(HOOK).prep() + 2 - t, HOOK_ADVANCE, 3.2);
                 if (atk == SEAM) seamWindup(sl, t);
-                if (blind || atk == MOUTH) { } // a boca já tem lugar; sem alvo, ele não gira para outro
+                if (blind || atk == MOUTH || atk >= LEAP && timing(atk).prep() - t <= 4) { } // a boca já tem lugar; sem alvo, ele não gira para outro
                 else if (atk == CHARGE ? t < lockAt : atk == ECHO ? t < echoAt : atk == SEAM ? t < SEAM_LOCK : !lunging) face(p.position(), atk == CHARGE ? 10f : atk == HOOK ? 9f : 6f);
                 if (atk == CHARGE && t == lockAt || atk == ECHO && t == echoAt) {
                     // 0.8.0: a faixa, o corpo e o golpe usam o mesmo giro; depois daqui ele não vira mais.
@@ -613,7 +655,7 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
                 // a poeira e a explicação da primeira vez de cada cor.
                 if ((atk == HOOK || atk == SEAM) && (left == 8 || left == 4)) sound(OhmSounds.CRAWLER_CLICK.get(), 2.4f, left == 8 ? 1.1f : 1.45f); // clique duplo
                 if (atk == CHARGE && t == 6) sound(OhmSounds.DEVOURER_STEP.get(), 3.0f, 0.5f); // patas se ancoram
-                if (t >= 3 && left > 8 && atk != CLAW) {
+                if (t >= 3 && left > 8 && atk != CLAW && atk < LEAP) {
                     var topic = blue(atk) ? com.ohm.combat.Lesson.Topic.AZUL : atk == CHARGE || atk == MOUTH ? com.ohm.combat.Lesson.Topic.VERMELHO : com.ohm.combat.Lesson.Topic.AMBAR;
                     if (distanceTo(p) < (atk == CHARGE ? 22 : 14) && com.ohm.combat.Lesson.begin(p, this, topic)) return;
                 }
@@ -655,12 +697,15 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
                     if (atk == MOUTH) mouthShown = true;
                     if (atk == SEAM) seamShown = true;
                     if (atk == PULSE) pulse(sl);
+                    if (atk >= LEAP) loose(sl, p, atk);
                     if (atk == ECHO) echoSlam(sl);
                 }
             }
             case ACTIVE -> active(sl, p, t);
             case RECOVER -> {
                 getNavigation().stop();
+                // Quem insiste durante a volta leva a cauda. Aberto ou com a garra presa ele não responde: essa janela é do jogador.
+                if (repeat == NONE && attacksDone > 4 && t > 6 && !exposed() && !clawStuck && chain.isEmpty() && hunt.pressed() && lashRest == 0 && distanceTo(p) < species().reach(LASH)) { retort(sl); break; }
                 // 0.7.1: próximo golpe da sequência depois de um intervalo curto (o gancho vem atrasado, com o aviso
                 // azul inteiro). Garra presa ou aparo cancelam a sequência.
                 if (!chain.isEmpty() && !clawStuck && t >= chainGap) {
@@ -679,7 +724,7 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
                     clawStuck = false;
                     setState(CHASE, NONE);
                     refocus(sl, p);
-                    cooldown = Math.max(mercy, stage() == 2 ? 8 : phase2 ? 10 : 22);
+                    cooldown = Math.max(mercy, attacksDone < 4 ? 22 : stage() == 2 ? 4 : phase2 ? 7 : 13);
                     int least = mercy;
                     mercy = 0;
                     if (chained) {
@@ -854,24 +899,7 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
                 return NONE;
             }
         }
-        if (pick == NONE && phase2 && echoShown && lastAtk != MOUTH && lastAtk != SEAM && entityData.get(MOUTH_AGE) < 0) {
-            // 0.10.26: primeiro a boca sozinha, depois a costura; então as duas se alternam entre os golpes antigos.
-            boolean turn = attacksDone % 3 == 1;
-            if (d < 12 && (!mouthShown || turn && !seamTurn && seamShown)) { pick = MOUTH; seamTurn = true; }
-            else if (d < 8.5 && los && (!seamShown || turn)) { pick = SEAM; seamTurn = false; }
-        }
-        if (pick == NONE) {
-            boolean pulseTurn = phase2 ? attacksDone % 2 == 1 : attacksDone % 3 == 2;
-            boolean echoTurn = phase2 && d < 9 && (!echoShown || attacksDone % 4 == 0);
-            if (echoTurn && lastAtk != ECHO) pick = ECHO;
-            else if (pulseTurn && canPulse && lastAtk != PULSE) pick = PULSE;
-            else if (phase2 && retreat > 0 && canCharge && lastAtk != CHARGE) pick = CHARGE; // investida depois do recuo
-            else if (canClaw && lastAtk != CLAW && lastAtk != HOOK) pick = phase2 ? CLAW : attacksDone % 2 == 0 ? HOOK : CLAW;
-            else if (canClaw && lastAtk == CLAW) pick = HOOK;
-            else if (canClaw && lastAtk == HOOK) pick = CLAW;
-            else if (canCharge && lastAtk != CHARGE) pick = CHARGE;
-            else if (canPulse && lastAtk != PULSE) pick = PULSE;
-        }
+        if (pick == NONE) pick = improvise(d, los, canClaw, canCharge, canPulse);
         if (pick == NONE) {
             cooldown = 10; // fora de alcance ou evitando repetir: reposiciona
             return NONE;
@@ -897,6 +925,144 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
         return pick;
     }
 
+    /** Depois do ensino ele sorteia: cada golpe com um peso, nunca o mesmo duas vezes seguidas. */
+    private int improvise(double d, boolean los, boolean canClaw, boolean canCharge, boolean canPulse) {
+        int[] w = new int[CHOIR + 1];
+        if (canClaw) { w[CLAW] = 3; w[HOOK] = 3; }
+        if (canCharge) w[CHARGE] = d > 8 ? 4 : 2;
+        if (canPulse) w[PULSE] = 2;
+        if (los && d > 4.5 && d < 20) w[LEAP] = 3;
+        if (d > 5 && d < 26) w[SPIT] = 3;
+        if (phase2) {
+            if (d < 9) w[ECHO] = 3;
+            if (d < 14 && entityData.get(MOUTH_AGE) < 0) w[MOUTH] = mouthShown ? 2 : 5;
+            if (d < 8.5 && los) w[SEAM] = seamShown ? 3 : 6;
+            if (d > 3 && d < 24) w[DIVE] = 3;
+        }
+        if (stage() == 2 && d < 26) w[CHOIR] = 4;
+        w[NONE] = 0;
+        w[Math.max(0, lastAtk)] = 0;
+        int sum = 0;
+        for (int v : w) sum += v;
+        if (sum == 0) return NONE;
+        int k = random.nextInt(sum);
+        for (int a = 1; a < w.length; a++) if ((k -= w[a]) < 0) return a;
+        return NONE;
+    }
+
+    private void begin(ServerLevel sl, int atk) {
+        getNavigation().stop();
+        hitThisAttack.clear();
+        dodgedThisAttack.clear();
+        setState(WINDUP, atk);
+        entityData.set(DRAG, atk == CHARGE && shortCharge);
+        windupCue(sl, atk);
+    }
+
+    private void retort(ServerLevel sl) {
+        hunt.answered();
+        lashRest = 90;
+        attacksDone++;
+        lastAtk = LASH;
+        begin(sl, LASH);
+    }
+
+    /** Resposta a quem fica longe, a quem não para de bater e a quem atira. Só depois do ensino e nunca com a garganta aberta. */
+    private boolean hunting(ServerLevel sl, ServerPlayer p, double d) {
+        if (repeat != NONE || attacksDone < 4 || exposed() || com.ohm.campaign.Talk.busy(p)) return false;
+        if (hunt.dashing()) { getNavigation().stop(); hunt.step(this); return true; }
+        if (hunt.pressed() && lashRest == 0 && d < species().reach(LASH)) { retort(sl); return true; }
+        Vec3 aside = hunt.incoming(this);
+        if (aside != null && hunt.dash(this, aside, 4.6, 6, heights())) { swish(sl); return true; }
+        if (hunt.hunted() && hasLineOfSight(p)) {
+            int[] l = phase2 ? new int[] {LEAP, SPIT, DIVE, CHARGE} : new int[] {LEAP, SPIT, CHARGE};
+            int atk = l[random.nextInt(l.length)];
+            if (atk == CHARGE && (d < 7 || !fits(p.position(), Math.min(d, 6)))) atk = LEAP;
+            hunt.answered();
+            shortCharge = false;
+            attacksDone++;
+            lastAtk = atk;
+            begin(sl, atk);
+            return true;
+        }
+        if (tickCount % 16 != 0 || retreat > 0 || random.nextFloat() > (phase2 ? 0.5f : 0.34f)) return false;
+        Vec3 to = p.position().subtract(position()).multiply(1, 0, 1).normalize(), side = new Vec3(-to.z, 0, to.x).scale(random.nextBoolean() ? 1 : -1);
+        if (hunt.dash(this, d > 9 ? to : to.scale(0.25).add(side), d > 9 ? 6.4 : 4.6, 7, heights())) { swish(sl); return true; }
+        return false;
+    }
+
+    private void swish(ServerLevel sl) {
+        sound(OhmSounds.extra("chefe27_passo"), 2.2f, 0.85f);
+        sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ROOTED_DIRT.defaultBlockState()), getX(), getY() + 0.1, getZ(), 24, 1.4, 0.1, 1.4, 0.12);
+    }
+
+    // ------------------------------------------------------------------ salto, mergulho, cuspe e coro (0.10.27)
+    /** O corpo soltou o golpe. */
+    private void loose(ServerLevel sl, ServerPlayer p, int atk) {
+        bitten = false;
+        switch (atk) {
+            case LEAP -> { aimLeap(p, LEAP, timing(LEAP).active() * 0.6); sound(OhmSounds.extra("chefe27_salto"), 3f, 0.8f); swish(sl); }
+            case DIVE -> { aimLeap(p, DIVE, timing(DIVE).active() * 0.5); sound(OhmSounds.extra("devora27_cava"), 3f, 1f); }
+            case SPIT, CHOIR -> hailOf = atk;
+            case LASH -> { sound(OhmSounds.CLAW_WHOOSH.get(), 3f, 0.55f); com.ohm.combat.WeaponFx.boss(sl, BossScene.BURST, position(), com.ohm.combat.Cue.dir(getYRot()), species().reach(LASH)); }
+            default -> { }
+        }
+    }
+
+    private void aimLeap(ServerPlayer p, int atk, double ticks) {
+        Vec3 at = Salto.land(this, blind ? position().add(com.ohm.combat.Cue.dir(getYRot()).scale(5)) : hunt.ahead(p, ticks), atk == LEAP ? 20 : 24, heights());
+        entityData.set(LAND, at.toVector3f());
+        face(at, 180);
+    }
+
+    private void flight(ServerLevel sl, ServerPlayer p, int atk, int t) {
+        int n = timing(atk).active();
+        if (atk == DIVE) {
+            if (n - t > Salto.EMERGE && t % 3 == 0) aimLeap(p, DIVE, Salto.EMERGE); // por baixo ele ainda segue; quando a terra cede, o lugar é aquele
+            sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ROOTED_DIRT.defaultBlockState()), getX(), getY() + 0.15, getZ(), 14, 0.9, 0.15, 0.9, 0.12);
+            if (t % 5 == 0) sound(OhmSounds.QUAKE.get(), 1.8f, 1.1f);
+        }
+        Vec3 at = new Vec3(entityData.get(LAND));
+        if (!Salto.step(this, at, atk == LEAP ? VAULT : 0, t, n)) return;
+        lastHit = at;
+        sound(OhmSounds.extra("chefe27_queda"), 3.6f, 0.65f);
+        com.ohm.combat.WeaponFx.boss(sl, atk == LEAP ? BossScene.FALL : BossScene.BURST, at, com.ohm.combat.Cue.dir(getYRot()), species().reach(atk));
+        crush(sl, at, atk);
+    }
+
+    /** Lascas de sílex cuspidas para o alto: ora onde a pessoa vai estar, ora onde está, ora ao lado. */
+    private void spit(ServerPlayer p, int k) {
+        Vec3 at = switch (k % 3) {
+            case 0 -> hunt.ahead(p, Saraiva.FUSE);
+            case 1 -> p.position();
+            default -> hunt.ahead(p, Saraiva.FUSE * 0.5).add(random.nextDouble() * 5 - 2.5, 0, random.nextDouble() * 5 - 2.5);
+        };
+        hail.mark(new Vec3(at.x, getY(), at.z), species().reach(SPIT), Saraiva.FUSE);
+        sound(OhmSounds.extra("devora27_cuspe"), 2.6f, 0.9f + random.nextFloat() * 0.2f);
+    }
+
+    /** Coro: seis bocas em roda, uma depois da outra, e a última no meio. A saída existe entre as que ainda não fecharam. */
+    private void choir(ServerPlayer p) {
+        Vec3 c = hunt.ahead(p, 10);
+        double turn = random.nextDouble() * Mth.TWO_PI;
+        for (int i = 0; i < 6; i++) {
+            double a = turn + i * Mth.TWO_PI / 6;
+            hail.mark(new Vec3(c.x + Math.cos(a) * 4, getY(), c.z + Math.sin(a) * 4), species().reach(CHOIR), 18 + 3 * i);
+        }
+        hail.mark(new Vec3(c.x, getY(), c.z), species().reach(CHOIR) * 1.0, 40);
+        sound(OhmSounds.DEVOURER_ROAR.get(), 3.5f, 0.7f);
+    }
+
+    private void hailing(ServerLevel sl) {
+        for (Saraiva.Drop d : hail.tick()) {
+            sl.playSound(null, d.at().x, d.at().y, d.at().z, hailOf == CHOIR ? OhmSounds.extra("devora26_boca") : OhmSounds.extra("chefe27_queda"), SoundSource.HOSTILE, 2.2f, 1f + random.nextFloat() * 0.2f);
+            com.ohm.combat.WeaponFx.boss(sl, hailOf == CHOIR ? BossScene.GROUND_MOUTH : BossScene.FALL, d.at(), com.ohm.combat.Cue.dir(getYRot()), d.r());
+            crush(sl, d.at(), hailOf);
+        }
+        CompoundTag t = hail.news();
+        if (t != null) entityData.set(HAIL, t);
+    }
+
     private void windupCue(ServerLevel sl, int atk) {
         switch (atk) {
             case CLAW -> {
@@ -918,6 +1084,10 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
                 openMouth(lastHit != null && distanceToSqr(lastHit) < 15 * 15 ? lastHit : p != null ? p.position() : position().add(com.ohm.combat.Cue.dir(getYRot()).scale(4)));
             }
             case SEAM -> sound(OhmSounds.extra("devora26_costura"), 2.6f, 1f);
+            case LEAP, DIVE -> sound(OhmSounds.extra("devora27_voz"), 3f, atk == LEAP ? 1.1f : 0.8f);
+            case SPIT -> sound(OhmSounds.extra("devora27_engasgo"), 2.8f, 1f);
+            case LASH -> sound(OhmSounds.extra("devora27_cauda"), 2.4f, 1.2f);
+            case CHOIR -> sound(OhmSounds.extra("devora27_coro"), 3.6f, 1f);
             default -> { }
         }
     }
@@ -1009,7 +1179,11 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
                             && !covered(sl, position().add(0, 1.4, 0), sp.position().add(0, 1.2, 0))) resolveHit(sp, SEAM, species().damage(SEAM), 0.8, 0.35);
                 }
             }
-            case PULSE -> pulseTick(sl, t);
+            case PULSE -> waveTick(sl, t, PULSE, PULSE_TRAVEL);
+            case LASH -> waveTick(sl, t, LASH, LASH_TRAVEL);
+            case LEAP, DIVE -> flight(sl, p, atk, t);
+            case SPIT -> { if (t % 6 == 1 && t < 30) spit(p, t / 6); }
+            case CHOIR -> { if (t == 1) choir(p); }
             case ECHO -> echoTick(sl, t);
             default -> { }
         }
@@ -1017,6 +1191,8 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
             setState(RECOVER, atk);
             if (atk == PULSE) entityData.set(EXPOSED, phase2 ? EXPOSE_AFTER_PULSE_P2 : EXPOSE_AFTER_PULSE);
             if (atk == SEAM && hitThisAttack.isEmpty() || atk == MOUTH && !bitten) entityData.set(EXPOSED, Math.max(entityData.get(EXPOSED), BELLY)); // resposta certa: o ventre abre
+            int open = switch (atk) { case SPIT -> 26; case CHOIR -> 44; case LEAP -> bitten ? 0 : 20; case DIVE -> bitten ? 0 : 32; default -> 0; };
+            if (open > 0) entityData.set(EXPOSED, Math.max(entityData.get(EXPOSED), open)); // a garganta fica à mostra depois do esforço, ou quando ele erra
             if (atk == ECHO) entityData.set(EXPOSED, 50); // depois da repetição, a garganta fica ao alcance
         }
     }
@@ -1087,15 +1263,27 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
         Vec3 at = new Vec3(entityData.get(MOUTH_AT));
         sl.playSound(null, at.x, at.y, at.z, OhmSounds.extra("devora26_boca"), SoundSource.HOSTILE, 2.8f, 1);
         com.ohm.combat.WeaponFx.boss(sl, BossScene.GROUND_MOUTH, at, com.ohm.combat.Cue.dir(getYRot()), species().reach(MOUTH));
+        crush(sl, at, MOUTH);
+    }
+
+    /** Quem está num círculo do chão é pego uma vez; a guarda não segura. */
+    private void crush(ServerLevel sl, Vec3 at, int atk) {
         for (ServerPlayer p : sl.players()) {
-            if (p.isSpectator() || p.isCreative() || !p.isAlive() || Math.abs(p.getY() - at.y) > 1.8 || Math.hypot(p.getX() - at.x, p.getZ() - at.z) > species().reach(MOUTH) + 0.2) continue;
+            if (p.isSpectator() || p.isCreative() || !p.isAlive() || Math.abs(p.getY() - at.y) > 1.8 || Math.hypot(p.getX() - at.x, p.getZ() - at.z) > species().reach(atk) + 0.2) continue;
             var r = com.ohm.combat.Strikes.resolve(p, this, false, true, 0, 6);
             com.ohm.combat.Strikes.feedback(p, r, this);
             if (r == com.ohm.combat.Strikes.Result.PERFECT_DODGE || r == com.ohm.combat.Strikes.Result.DODGED) continue;
             bitten = true;
-            if (p.hurt(com.ohm.combat.Strikes.piercing(this), species().damage(MOUTH) * com.ohm.combat.Strikes.penalty(p, r, false))) { p.push(0, 0.55 * com.ohm.equip.Suits.steady(p), 0); p.hurtMarked = true; }
+            if (p.hurt(com.ohm.combat.Strikes.piercing(this), species().damage(atk) * com.ohm.combat.Strikes.penalty(p, r, false))) {
+                Vec3 k = atk == LEAP || atk == DIVE ? p.position().subtract(at).multiply(1, 0, 1).normalize().scale(1.2) : Vec3.ZERO; // o corpo inteiro arremessa; pedra e boca só erguem
+                double hold = com.ohm.equip.Suits.steady(p);
+                p.push(k.x * hold, 0.55 * hold, k.z * hold);
+                p.hurtMarked = true;
+            }
         }
     }
+
+    private final Set<UUID> ripped = new HashSet<>();
 
     /** As duas fendas correm primeiro e param; o meio fica livre até a garra. Depois do rasgo elas não ferem mais: dá para sair de lado. */
     private void seamWindup(ServerLevel sl, int t) {
@@ -1105,12 +1293,16 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
             sound(OhmSounds.extra("devora26_costura"), 2.2f, 1.2f);
         }
         if (t != RIP) return;
+        ripped.clear();
         sound(OhmSounds.ROOT_SNAP.get(), 2.6f, 0.8f);
         Vec3 f = com.ohm.combat.Cue.dir(getYRot());
         for (ServerPlayer p : sl.players()) for (int s = -1; s <= 1; s += 2) {
             Vec3 to = p.position().subtract(seam(s));
             double along = to.dot(f);
-            if (!p.isSpectator() && p.onGround() && along > 0 && along < SEAM_LONG && Math.abs(to.x * -f.z + to.z * f.x) < SPLIT + 0.3 && !hitThisAttack.contains(p.getUUID())) area(p, species().damage(SEAM) * 0.6f, 0.3, 0.25);
+            if (!p.isSpectator() && p.onGround() && along > 0 && along < SEAM_LONG && Math.abs(to.x * -f.z + to.z * f.x) < SPLIT + 0.3 && !com.ohm.combat.Strikes.rolledThrough(p) && ripped.add(p.getUUID())) {
+                // Registro próprio: a fenda não gasta a vez da garra azul que vem pelo meio.
+                if (p.hurt(com.ohm.combat.Strikes.area(this), species().damage(SEAM) * 0.6f)) { p.push(0, 0.25, 0); p.hurtMarked = true; }
+            }
         }
     }
 
@@ -1126,15 +1318,15 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
     /** Já passou da fase dada (1 ou 2). */
     public boolean past(int phase) { return phase <= 1 ? phase2 : stage() == 2; }
 
-    /** Vida pelo tamanho do grupo, decidida uma vez no começo da luta. */
-    private void gather(ServerLevel sl) {
-        if (scaled) return;
-        scaled = true;
-        int n = 0;
-        for (ServerPlayer p : sl.players()) if (engages(p)) n++;
+    /** Quem entrou nesta luta: foi escolhido por ele ou o feriu. Quem só assiste não conta. */
+    private final Set<UUID> joined = new HashSet<>();
+
+    /** A vida cresce com quem entra, na proporção que já tinha; ninguém a encolhe ao sair. */
+    private void join(ServerPlayer p) {
+        if (!engages(p) || !joined.add(p.getUUID())) return;
         var hp = getAttribute(Attributes.MAX_HEALTH);
-        double full = species().health() * (1 + 0.6 * Math.max(0, n - 1));
-        if (hp == null || Math.abs(full - hp.getBaseValue()) < 0.5) return;
+        double full = species().health() * (1 + 0.6 * (joined.size() - 1));
+        if (hp == null || full <= hp.getBaseValue() + 0.5 && joined.size() > 1 || Math.abs(full - hp.getBaseValue()) < 0.5) return;
         float part = getHealth() / getMaxHealth();
         hp.setBaseValue(full);
         super.setHealth((float) (full * part));
@@ -1143,7 +1335,7 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
     /** Em grupo, o próximo golpe procura outra pessoa. */
     private void refocus(ServerLevel sl, ServerPlayer p) {
         java.util.List<ServerPlayer> l = new java.util.ArrayList<>();
-        for (ServerPlayer q : sl.players()) if (engages(q)) l.add(q);
+        for (ServerPlayer q : sl.players()) if (engages(q) && joined.contains(q.getUUID())) l.add(q);
         focus = l.size() < 2 ? null : l.get((l.indexOf(p) + 1) % l.size()).getUUID();
     }
 
@@ -1156,12 +1348,12 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
      * 0.8.0 (doc 018 §3): a onda anda. Cada viajante é decidido uma única vez, no tick em que o anel chega nele: pedra no
      * caminho protege, esquiva naquele instante evita, guarda erguida não. Além de dez blocos nada acontece.
      */
-    private void pulseTick(ServerLevel sl, int t) {
-        double r1 = pulseRadius() * Math.min(1, t / (double) PULSE_TRAVEL), r0 = pulseRadius() * (t - 1) / PULSE_TRAVEL;
+    private void waveTick(ServerLevel sl, int t, int atk, int travel) {
+        double most = species().reach(atk), r1 = most * Math.min(1, t / (double) travel), r0 = most * (t - 1) / travel;
         Vec3 eye = position().add(0, 2.6, 0);
         for (ServerPlayer p : sl.players()) {
             double d = Math.hypot(p.getX() - getX(), p.getZ() - getZ());
-            if (d > r1 || d > pulseRadius() || p.isSpectator() || Math.abs(p.getY() - getY()) > 6 || hitThisAttack.contains(p.getUUID()) || dodgedThisAttack.contains(p.getUUID())) continue;
+            if (d > r1 || d > most || p.isSpectator() || Math.abs(p.getY() - getY()) > 6 || hitThisAttack.contains(p.getUUID()) || dodgedThisAttack.contains(p.getUUID())) continue;
             if (d < r0 - 1.2) { dodgedThisAttack.add(p.getUUID()); continue; } // entrou por dentro da onda que já passou
             if (covered(sl, eye, p.getEyePosition())) {
                 // Atrás da pedra: só o grave chega, e a poeira bate na rocha.
@@ -1169,7 +1361,7 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
                 p.playNotifySound(OhmSounds.PULSE_MUFFLED.get(), SoundSource.HOSTILE, 1.0f, 1.0f);
                 continue;
             }
-            area(p, species().damage(PULSE) * (float) (1 - 0.4 * d / pulseRadius()), 1.3 * (1 - d / pulseRadius()) + 0.4, 0.45);
+            area(p, species().damage(atk) * (float) (1 - 0.4 * d / most), 1.3 * (1 - d / most) + 0.4, 0.45);
         }
     }
 
@@ -1291,7 +1483,9 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
         entityData.set(PHASE2, false);
         entityData.set(STAGE, 0);
         entityData.set(MOUTH_AGE, -1);
-        due = turned = scaled = mouthShown = seamShown = seamTurn = false;
+        due = turned = mouthShown = seamShown = false;
+        joined.clear();
+        hail.clear();
         excess = 0;
         owed = 0;
         lastHit = null;
@@ -1363,6 +1557,16 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
         }
         float mult = organ ? 1.9f : exposed() ? 0.9f : 0.4f;
         forced = source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY);
+        if (!forced) {
+            if (buried()) mult = 0.1f;
+            if (src instanceof ServerPlayer sp) {
+                double d = distanceTo(sp) - getBbWidth() / 2;
+                join(sp);
+                hunt.struck(d);
+                if (d > Cacada.AFAR && !organ) mult *= 0.6f; // de longe, a carapaça fechada segura quase tudo
+            }
+            amount = Math.min(amount, getMaxHealth() * (organ ? 0.16f : 0.09f) / mult); // nenhum golpe sozinho decide a luta
+        }
         boolean ok;
         try { ok = super.hurt(source, amount * mult); } finally { forced = false; }
         if (ok && organ) {
@@ -1437,6 +1641,7 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
         species().shape(this);
         this.repeat = repeat;
         this.pace = pace;
+        attacksDone = 4; // o ensino em ordem é da campanha: aqui ele já entra lutando
         entityData.set(AGE, INTRO_END + 1);
         pitSealed = true;
         setState(WAIT, NONE);
@@ -1447,7 +1652,6 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
             phase2 = turned = true;
             entityData.set(PHASE2, true);
             entityData.set(STAGE, stage);
-            attacksDone = 4; // o ensino em ordem é da primeira etapa
             setHealth(turnAt(stage) - 1);
         }
         if ((repeat == ECHO || repeat == MOUTH || repeat == SEAM) && !phase2) { phase2 = turned = true; entityData.set(PHASE2, true); entityData.set(STAGE, 1); } // o eco só existe na Pressão
@@ -1460,6 +1664,8 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
             case CLAW, HOOK -> d < 5;
             case CHARGE -> d > 5 && d < 22 && los && fits(p.position(), Math.min(d, 6));
             case PULSE -> d < pulseRadius() + 2;
+            case LASH -> d < 5;
+            case LEAP, SPIT, DIVE, CHOIR -> d < 24;
             default -> d < 9;
         };
         if (!ok) {

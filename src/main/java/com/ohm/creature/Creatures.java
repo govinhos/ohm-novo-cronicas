@@ -60,7 +60,7 @@ public final class Creatures {
                 Blow.of("investida", Blow.Sign.RED, 1.6, 4, 100, 24, 14, 24),
                 Blow.of("fratura", Blow.Sign.RING, 3.6, 5, 140, 22, 4, 30))));
         // Devorador de Ecos (docs 03 e 20): segunda linha de tempos a partir da Pressão.
-        Species boss = new Species(DEVOURER, DEVOURER, 150, 0, 0.24, 26, List.of(0.55f, 0.30f), Species.Access.BEATEN,
+        Species boss = new Species(DEVOURER, DEVOURER, 230, 0, 0.24, 26, List.of(0.55f, 0.30f), Species.Access.BEATEN,
                 List.of(new Species.Reward("ohm:nucleo_eco", 1, 1, 1f)), List.of(
                 Blow.of("garra", Blow.Sign.COMMON, 5.2, 3, 0, 18, 6, 22, 18, 6, 14),
                 Blow.of("investida", Blow.Sign.RED, 0.6, 4, 0, 32, 26, 30, 28, 26, 26),
@@ -68,10 +68,18 @@ public final class Creatures {
                 Blow.of("eco", Blow.Sign.FAN, 9, 2.5f, 0, 24, 40, 24),
                 Blow.of("gancho", Blow.Sign.BLUE, 5.2, 3.5f, 0, 20, 6, 24, 18, 6, 18),
                 Blow.of("boca", Blow.Sign.RED, 1.7, 4, 0, 24, 8, 24),
-                Blow.of("costura", Blow.Sign.BLUE, 9, 3.5f, 0, 34, 6, 24)));
+                Blow.of("costura", Blow.Sign.BLUE, 9, 3.5f, 0, 34, 6, 24),
+                Blow.of("salto", Blow.Sign.SPOT, 4.2, 5, 0, 22, 16, 22),
+                Blow.of("cuspe", Blow.Sign.SPOT, 1.9, 4, 0, 18, 32, 18),
+                Blow.of("chicote", Blow.Sign.RING, 6.5, 4, 0, 12, 7, 16),
+                Blow.of("mergulho", Blow.Sign.SPOT, 4.0, 5.5f, 0, 20, 38, 24),
+                Blow.of("coro", Blow.Sign.SPOT, 2.1, 4.5f, 0, 28, 26, 26)));
         put(m, boss);
+        // Na Arena e no Pátio a vida e o dano são os de um chefe de verdade: ali se luta com o arsenal inteiro, não com a espada da viagem.
+        List<Blow> fierce = new java.util.ArrayList<>();
+        for (Blow b : boss.blows()) fierce.add(b.harder(2.6f));
         // A lembrança do Pátio: mesmos golpes, sem recompensa. É ela que os arquivos podem ajustar.
-        put(m, new Species(DEVOURER_YARD, DEVOURER, boss.health(), 0, boss.speed(), boss.territory(), boss.turns(), Species.Access.BEATEN, List.of(), boss.blows()));
+        put(m, new Species(DEVOURER_YARD, DEVOURER, 440, 0, 0.30, boss.territory(), boss.turns(), Species.Access.BEATEN, List.of(), List.copyOf(fierce)));
         // Javali do Sulco: os números continuam na própria classe, que o modelo também lê.
         put(m, new Species(BOAR, BOAR, Javali.HEALTH, Javali.MAX_POSTURE, 0.25, 34, List.of(), Species.Access.SEEN, List.of(new Species.Reward("ohm:presa_javali", 1, 1, 1f)), List.of(
                 Blow.of("cabecada", Blow.Sign.COMMON, 1.3, Javali.DAMAGE[1], Javali.COOL[1], Javali.PREP_T[1], 4, Javali.OPENING[1]),

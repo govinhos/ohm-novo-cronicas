@@ -580,19 +580,14 @@ public abstract class Colosso extends Fera {
     }
 
     // ------------------------------------------------------------------ salto e saraivada (0.10.27)
-    /** Quando ele vem por baixo, a terra cede estes ticks antes. */
-    private static final int EMERGE = 13;
+    private static final int EMERGE = Salto.EMERGE;
     protected Vec3 landing() { return new Vec3(entityData.get(LAND)); }
 
     /** Mira onde a pessoa vai estar, até onde o corpo cabe. */
     private void aimLeap(int a, double ticks) {
-        Vec3 to = prey == null ? Cue.dir(getYRot()).scale(6) : hunt.ahead(prey, ticks).subtract(position()).multiply(1, 0, 1);
-        double d = Math.min(to.length(), way(a).far + 3);
-        if (d < 0.5) { entityData.set(LAND, position().toVector3f()); return; }
-        Vec3 dir = to.normalize();
-        double free = Cue.lane(level(), this, position(), dir, d + getBbWidth() / 2, getBbWidth() / 2 - 0.2, heights()) - getBbWidth() / 2;
-        aim(dir);
-        entityData.set(LAND, position().add(dir.scale(Math.max(0, Math.min(d, free)))).toVector3f());
+        Vec3 at = Salto.land(this, prey == null ? position().add(Cue.dir(getYRot()).scale(6)) : hunt.ahead(prey, ticks), way(a).far + 3, heights()), to = at.subtract(position());
+        if (to.horizontalDistanceSqr() > 0.2) aim(to);
+        entityData.set(LAND, at.toVector3f());
     }
 
     private void jump(int a) {
@@ -600,8 +595,6 @@ public abstract class Colosso extends Fera {
         voice("chefe27_salto", 2.6f, 1.2f - getBbWidth() * 0.07f);
         if (level() instanceof ServerLevel sl) splash(sl, position(), getBbWidth() * 0.5, 30);
     }
-
-    private static double arc(double h, double u) { return 4 * h * u * (1 - u); }
 
     private void flight(ServerLevel sl, int a) {
         Way w = way(a);
@@ -611,17 +604,12 @@ public abstract class Colosso extends Fera {
             splash(sl, position(), 0.8, 10);
             if (stateTime % 5 == 0) playSound(OhmSounds.QUAKE.get(), 1.4f, 1.2f);
         }
-        Vec3 to = landing().subtract(position());
-        int left = Math.max(1, n - stateTime + 1);
-        double dy = w.lift == 0 ? getDeltaMovement().y : arc(w.lift, stateTime / (double) n) - arc(w.lift, (stateTime - 1) / (double) n);
-        setDeltaMovement(to.x / left, dy, to.z / left);
-        if (stateTime < n) return;
+        if (!Salto.step(this, landing(), w.lift, stateTime, n)) return;
         Vec3 at = landing();
         double r = species().reach(a);
         voice(thud(), 3.2f, 0.75f);
         scene(BossScene.FALL, at, Cue.dir(getYRot()), r);
         crush(a, at, r, w.push);
-        setDeltaMovement(to.x, Math.min(-0.4, dy), to.z); // o último passo ainda anda
     }
 
     /** Tudo o que está num círculo do chão, uma vez. */

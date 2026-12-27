@@ -30,5 +30,8 @@ public record Blow(String id, Sign sign, double reach, float damage, int cool, L
         return new Blow(id, sign, reach, damage, cool, List.of(b));
     }
 
+    /** O mesmo golpe com outro peso (0.10.27). */
+    Blow harder(float times) { return new Blow(id, sign, reach, damage * times, cool, beats); }
+
     public Beat beat(int phase) { return beats.get(Math.max(0, Math.min(phase, beats.size() - 1))); }
 }
