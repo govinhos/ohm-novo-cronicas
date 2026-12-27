@@ -12,7 +12,7 @@ Orientação [049](../09-DECISOES-APROVADAS/049/README.md), mais os pedidos do c
 - **Causa, lida no log:** o passo rápido da 0.10.30 inclina a peça `raiz` do modelo; a do Iven se chama `raiz_iven`.
 - **Correção:** nome certo no Iven; peça inexistente vira aviso no log em vez de fechar o jogo. As peças pedidas pelos quatro modelos foram conferidas uma a uma. Nada mais muda.
 - **Compilada:** na 1ª. SHA-256 `ab97e2d33d7392ecfb2297cda3fea6fa99e8f0ecfc7e21cb9fa75e44f4d2808b`.
-- **Instalada:** pendente.
+- **Instalada:** sim, em 27/12/2026, SHA conferido; a 0.10.30 ficou em `versoes` como `ohm-0.10.30-claude.instalada.jar`.
 
 ## Mudou
 - **Aparo:** vale para todo golpe que não é vermelho, inclusive onda, pisão, queda e pancada no chão. Janela única de 7 ticks (era 4). Vale o toque do cliente, mesmo sem vigor. Guarda segurada não apara área, e o jogo explica por quê. O golpe segue inteiro para os outros jogadores.
