@@ -3,7 +3,7 @@
 Orientação [059](../09-DECISOES-APROVADAS/059/README.md). Ramo `claude/project-thread-nyyztc`. Contém a 0.10.38 (peça de cada chefe) e a 0.10.39 (Ezran).
 
 - **Implementada:** sim.
-- **Compilada:** PENDENTE
+- **Compilada:** sim, na 1ª. Código `621fff2`. SHA-256 `417355e71d133f88befe3ac8a2c2ed701ab38c14819f02ea45a2a3abbbe3013e`.
 - **Instalada:** ainda não.
 - **Observada em jogo:** não. Só revisada por leitura.
 
