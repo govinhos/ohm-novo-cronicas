@@ -118,17 +118,19 @@ public final class Impact {
         };
         Kin k = kin(clip);
         if (k != null) return switch (step) {
-            case "4", "5", "arremate", "carregado", "queda" -> k.close;
-            case "3", "aparo", "corrida", "esquiva", "ar" -> k.firm;
+            case "4", "5", "arremate", "carregado", "queda", "final", "mergulho", "pouso" -> k.close;
+            case "3", "aparo", "corrida", "esquiva", "ar", "lanca", "baixo", "ar3", "ar4" -> k.firm;
             default -> k.light;
         };
         return PASS;
     }
 
-    /** Quantos ticks o rastro deste golpe dura: Foice 1,6 a 2,6, Espada Grande 2,2 a 2,8, Marreta 2,5 a 3,4, Lança e Punhos 1,4 a 2,2. Zero: a arma guarda o tempo antigo. */
+    /** Quantos ticks o rastro deste golpe dura: Foice 1,6 a 2,6, Espada Grande 2,2 a 2,8, Marreta 2,5 a 3,4, Lança e Punhos 1,4 a 2,2, as de {@link #FAMILIES} 1,7 a 2,6. Zero: a arma guarda o tempo antigo. */
     public static float tail(String clip, String step) {
         Feel f = feel(clip, step);
-        if (f == PASS || kin(clip) != null) return 0;
+        if (f == PASS) return 0;
+        Kin k = kin(clip);
+        if (k != null) return (k.plate == 4 ? 1.7f : 2.0f) * (f.heavy ? 1.3f : 1); // 0.10.37: Espada, Vigília e Farol têm rastro próprio em vfx/Ink
         if (clip.startsWith("horizonte")) return f.heavy ? 2.4f : 1.8f;
         if (clip.startsWith("costela")) return f.heavy ? 2.8f : 2.2f;
         if (clip.startsWith("lanca")) return f.heavy ? 2.2f : 1.6f;

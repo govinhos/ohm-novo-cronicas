@@ -45,7 +45,7 @@ public final class Shunpo {
     private static final java.util.Map<String, float[]> TRACES = java.util.Map.of("giro", new float[] {0.08f, 0.20f}, "final", new float[] {0.42f, 0.54f, 0.66f}, "mergulho", new float[] {0.40f, 0.54f, 0.68f});
     private static final float FADE = 6;
     private static final int COVER = 105;
-    private record Trace(String clip, float at, Vec3 pos, float yaw, long born) {}
+    private record Trace(String clip, float at, Vec3 pos, float yaw, long born, int tint) {}
     private static final List<Trace> traces = new ArrayList<>();
 
     @SubscribeEvent
@@ -65,9 +65,17 @@ public final class Shunpo {
             for (float s : when) if (g.from() < s && g.to() >= s) {
                 Entity foe = step.equals("giro") || p != mc.player ? null : com.ohm.client.Airborne.target();
                 double x = foe == null ? 0 : foe.getX() - p.getX(), z = foe == null ? 0 : foe.getZ() - p.getZ();
-                traces.add(new Trace((step.equals("giro") ? "skill/" : "combat/") + g.clip(), s, p.position(), x * x + z * z < 0.04 ? p.getYRot() : (float) Math.toDegrees(Math.atan2(-x, z)), now));
+                traces.add(new Trace((step.equals("giro") ? "skill/" : "combat/") + g.clip(), s, p.position(), x * x + z * z < 0.04 ? p.getYRot() : (float) Math.toDegrees(Math.atan2(-x, z)), now, TINT[0]));
             }
         }
+    }
+
+    /** 0.10.37: a esquiva na hora certa deixa o corpo claro parado onde o golpe ia pegar. */
+    static void slip(int who) {
+        var mc = Minecraft.getInstance();
+        if (mc.level == null || !(mc.level.getEntity(who) instanceof Player p) || com.ohm.client.cinema.Cinema.comfort() < 0.05f) return;
+        Sample.Style s = Sample.style(p);
+        traces.add(new Trace("combat/" + (s == null ? "espada_viagem" : s.clip()) + Sample.MARK + "esquiva", 0.05f, p.position(), p.getYRot(), mc.level.getGameTime(), 0xE9E4FF));
     }
 
     private Shunpo() {}
@@ -127,7 +135,7 @@ public final class Shunpo {
             pose.pushPose();
             pose.translate(r.pos.x - cam.x, r.pos.y - cam.y, r.pos.z - cam.z);
             pose.mulPose(Axis.YP.rotationDegrees(180 - r.yaw));
-            Marionette.shade(pose, buf, Marionette.stand(clip.at(r.at)), (int) (COVER * (1 - k) * (1 - k)) << 24 | TINT[0]);
+            Marionette.shade(pose, buf, Marionette.stand(clip.at(r.at)), (int) (COVER * (1 - k) * (1 - k)) << 24 | r.tint);
             pose.popPose();
         }
         buf.endBatch();

@@ -1,4 +1,4 @@
-# 054 — OHM 0.10.35 e 0.10.36 · Magia que acompanha a luta e armas menos aproveitadas
+# 054 — OHM 0.10.35 · Magia que acompanha a luta e armas menos aproveitadas
 
 Pedido do criador (27/12/2026): enfrentar um chefe sozinho com Cajado ou Grimório está muito difícil, principalmente o Iven. Quer recuperação mais rápida depois do ataque, esquiva que saia na hora, ataque básico e habilidades do Cajado melhores. Depois, golpes das armas menos aproveitadas, no Blender, com efeitos na direção do vídeo de referência dele.
 

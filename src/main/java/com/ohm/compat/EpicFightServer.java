@@ -473,7 +473,7 @@ public final class EpicFightServer {
             if (!(p instanceof ServerPlayer sp ? com.ohm.yard.Lab.sample(sp) : fresh.getAsBoolean())) return;
             Object animator = Calls.call(patch, "getAnimator"), player = Calls.find(animator.getClass(), "getPlayerFor", c -> c.getParameterCount() == 1).invoke(animator, (Object) null);
             String name = String.valueOf(Calls.call(Calls.call(player, "getRealAnimation"), "get"));
-            boolean magic = name.contains("biped/skill/cajado_vidro_") || name.contains("biped/skill/grimorio_margens_") || name.contains("biped/skill/foco_lanterna_");
+            boolean magic = name.contains("biped/skill/cajado_vidro_") || name.contains("biped/skill/grimorio_margens_") || name.contains("biped/skill/foco_lanterna_") || name.contains("biped/skill/arco_mata_novo_leque") || name.contains("biped/skill/arco_mata_novo_rente");
             if (!magic && !(name.contains("ohm:biped/combat/") && ((Number) Calls.call(Calls.call(patch, "getEntityState"), "getLevel")).intValue() == 3)) return;
             type.getMethod("setStateExecutable", boolean.class).invoke(event, true);
         } catch (Throwable t) { if (!looseLost) { looseLost = true; com.ohm.OhmMod.LOGGER.warn("[OHM] esquiva na recuperação: {}", t.toString()); } }
