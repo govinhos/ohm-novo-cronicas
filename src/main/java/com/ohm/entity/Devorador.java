@@ -383,6 +383,16 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
         super.die(src);
     }
 
+    /** Quanto dura a queda (ticks): os vinte do jogo não cabiam nela. O encontro já acabou em {@link #die}. */
+    public static final int FALL = 58;
+
+    @Override
+    protected void tickDeath() {
+        if (++deathTime < FALL || level().isClientSide || isRemoved()) return;
+        level().broadcastEntityEvent(this, (byte) 60);
+        remove(RemovalReason.KILLED);
+    }
+
     // ------------------------------------------------------------------ entrada
     /** Células da tampa de lajes sobre a fenda (dx, dz). */
     private static final java.util.List<int[]> CELLS = new java.util.ArrayList<>();

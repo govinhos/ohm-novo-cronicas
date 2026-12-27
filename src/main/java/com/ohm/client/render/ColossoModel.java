@@ -35,9 +35,11 @@ public final class ColossoModel<T extends Colosso> extends HierarchicalModel<T> 
     private final ModelPart root;
     private final Moves m;
     private final Vector3f cache = new Vector3f();
+    private final Blend blend;
 
     public ColossoModel(ModelPart root, Moves moves) {
         this.root = root;
+        blend = new Blend(root);
         m = moves;
     }
 
@@ -46,6 +48,9 @@ public final class ColossoModel<T extends Colosso> extends HierarchicalModel<T> 
     @Override
     public void setupAnim(T e, float limb, float limbAmt, float age, float yawHead, float pitch) {
         pose(e, limb, limbAmt, age, yawHead, pitch);
+        boolean blow = e.deathTime == 0 && (e.state() == Fera.PREP || e.state() == Fera.ACTIVE || e.state() == Fera.RECOVER);
+        blend.pass(e.getId(), e.deathTime > 0 ? -99 : blow ? e.attack() : e.exposed() ? -98 : e.state() == Fera.TURNING ? -97 : -1,
+                !blow || e.state() == Fera.PREP ? Blend.PREP : e.state() == Fera.ACTIVE ? Blend.ACTIVE : Blend.RECOVER, age, e.state() == Fera.ACTIVE ? 1 : 4);
         if (e.deathTime > 0) return;
         float pt = age - e.tickCount;
         switch (e) {
@@ -72,10 +77,14 @@ public final class ColossoModel<T extends Colosso> extends HierarchicalModel<T> 
         if (down) sino.y += 26; // de joelhos a corrente frouxa se recolhe
         float tall = 29 * Math.abs(Mth.cos(sino.xRot)) + 12 * Math.abs(Mth.sin(sino.xRot));
         sino.y = Math.min(sino.y, -body.y - tall - 1);
-        double far = b.swing(pt) * 16 / b.size();
+        double far = b.swing(pt) * 16 / b.size(), round = 0;
+        if (b.attack() == Badalo.WHIRL) { // na revoada o bronze dá a volta por fora do corpo, com a frente do golpe
+            float turned = b.state() == Fera.PREP ? 0 : b.state() == Fera.ACTIVE ? part(b.stateAge(pt), b.beat(Badalo.WHIRL).active()) : 1;
+            round = Math.toRadians(-150 + 300 * turned);
+        }
         Quaternionf turn = new Quaternionf().rotationZYX(body.zRot, body.yRot, body.xRot);
         if (far > 0) {
-            Vector3f way = new Quaternionf(turn).conjugate().transform(new Vector3f(0, 0, (float) -far));
+            Vector3f way = new Quaternionf(turn).conjugate().transform(new Vector3f((float) (-far * Math.sin(round)), 0, (float) (-far * Math.cos(round))));
             sino.x += way.x;
             sino.y += way.y;
             sino.z += way.z;

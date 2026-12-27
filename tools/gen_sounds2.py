@@ -1268,6 +1268,27 @@ NOVAS = {
 }
 NEW.update(NOVAS)
 
+# 0.10.27: chefes. Peso grave que chega antes do estalo, cauda de sala depois dele, e uma voz para cada um.
+NOVAS = {
+    "chefe27_queda": [(lambda k: lambda: G.reverb(junta((thump(30 + 3 * k, 1.0, 0.42, 0.30) * 2.3, 0), (crack(0.07, 180 + 40 * k, 3600) * 1.2, 0.002), (terra(0.9, 11 + k) * 1.0, 0.03), (graos(1.0, 34, 160, 2000, 0.8, 1600 + k) * 0.6, 0.12), (sopro(50, 260, 1.0, 0.02, 0.9) * 0.6, 0.01)), 0.42, 0.22))(k) for k in range(3)],
+    "chefe27_salto": [(lambda k: lambda: junta((thump(52, 0.34, 0.45, 0.35) * 1.5, 0), (terra(0.4, 14 + k) * 0.8, 0), (sopro(60, 620, 0.66, 0.30, 0.30) * 1.3, 0.04), (sobe(44, 96, 0.5, 0.08, 0.3) * 0.4, 0.02)))(k) for k in range(2)],
+    "chefe27_passo": [(lambda k: lambda: junta((thump(60 + 6 * k, 0.20, 0.45, 0.35) * 1.3, 0), (sopro(110, 1100, 0.30, 0.10, 0.18) * 1.0, 0.01), (terra(0.28, 16 + k) * 0.7, 0.02)))(k) for k in range(2)],
+    "chefe27_lanca": [(lambda k: lambda: junta((crack(0.03, 420 + 80 * k, 5200) * 0.9, 0), (sopro(220, 2400, 0.34, 0.08, 0.24) * 1.1, 0.01), (thump(84, 0.16, 0.45, 0.3) * 0.9, 0)))(k) for k in range(2)],
+    "badalo27_voz": lambda: G.reverb(junta((volta(rachado(1.0, 87)) * 1.0, 0), (rosna(46, 1.1, 0.35, 13) * 1.1, 0.15), (bronze(1.3, 116) * 0.6, 0.9), (elos(0.5, 8, 21) * 0.4, 0.3)), 0.46, 0.24),
+    "roda27_voz": lambda: G.reverb(junta((rosna(66, 0.9, 0.5, 31) * 1.2, 0.06), (freixo(0.7, 74) * 1.1, 0), (respingo(0.7, 21) * 0.6, 0.1), (tique(1200) * 0.9, 0.62), (tique(1050) * 0.9, 0.70), (tique(1320) * 0.9, 0.77)), 0.24, 0.12),
+    "dorso27_voz": lambda: G.reverb(junta((rosna(54, 1.0, 0.25, 41) * 1.2, 0), (cobre(0.9, 147) * 0.8, 0.05), (graos(0.8, 60, 900, 6200, 0.7, 1610) * 0.5, 0.1), (sopro(600, 3000, 0.5, 0.1, 0.35) * 0.4, 0.6)), 0.26, 0.12),
+    # O Devorador não tem voz própria: devolve, torta e duas vezes, a que ouviu.
+    "devora27_voz": [(lambda k: lambda: G.reverb(junta((rosna(38 + 5 * k, 1.1, 0.6, 17) * 1.4, 0), (rosna(77 + 9 * k, 0.9, 0.45, 23) * 0.7, 0.05), (rosna(41 + 5 * k, 0.8, -0.3, 29) * 0.5, 0.62), (sopro(300, 2600, 0.9, 0.3, 0.5) * 0.35, 0.1), (tique(700) * 0.6, 0.98), (tique(620) * 0.5, 1.06)), 0.44, 0.22))(k) for k in range(2)],
+    "devora27_engasgo": lambda: junta((osso(130, 0.16) * 1.1, 0), (terra(0.5, 22) * 0.9, 0.03), (rosna(58, 0.55, 0.9, 11) * 1.1, 0.30), (gota(180, 0.16) * 0.7, 0.44), (gota(140, 0.18) * 0.7, 0.60)),
+    "devora27_cuspe": [(lambda k: lambda: junta((thump(92 + 10 * k, 0.16, 0.45, 0.4) * 1.2, 0), (sopro(180, 1900, 0.28, 0.02, 0.24) * 1.1, 0), (graos(0.3, 22, 300, 2600, 0.2, 1620 + k) * 0.7, 0.01), (rosna(88, 0.24, -0.4, 37) * 0.6, 0)))(k) for k in range(3)],
+    "devora27_cauda": lambda: junta((graos(0.36, 26, 500, 3800, 0.34, 1630) * 0.8, 0), (sopro(90, 1300, 0.5, 0.34, 0.14) * 1.4, 0.05), (osso(240, 0.09) * 0.6, 0.12), (osso(290, 0.09) * 0.6, 0.20), (osso(350, 0.09) * 0.6, 0.27)),
+    "devora27_coro": lambda: G.reverb(junta((rosna(41, 2.1, 0.7, 9) * 1.2, 0), (rosna(49, 1.9, 0.5, 13) * 0.9, 0.18), (rosna(62, 1.7, 0.4, 17) * 0.7, 0.36), (modos(1.8, ((196, 0.10, 0.6), (207.6, 0.10, 0.6), (293.7, 0.06, 0.5)), 0.4) * 0.8, 0.3), (thump(34, 0.9, 0.42, 0.3) * 1.6, 1.38), (terra(0.8, 23) * 0.8, 1.40)), 0.50, 0.26),
+    "devora27_cava": lambda: G.reverb(junta((crack(0.06, 200, 3600) * 1.1, 0), (terra(1.5, 24) * 1.3, 0), (sobe(70, 30, 1.4, 0.05, 0.8) * 0.8, 0), (graos(1.3, 90, 140, 1700, 1.1, 1640) * 0.9, 0.05)), 0.22, 0.12),
+    # O choque do aparo ganhou o chão que faltava: um grave que desce depois do metal, e a sala que responde.
+    "aparo25_grave": [(lambda k: lambda: G.reverb(junta((thump(38 - 2 * k, 0.95, 0.40, 0.25) * 2.2, 0), (sobe(74, 30, 0.7, 0.01, 0.5) * 0.8, 0.005), (crack(0.04, 240, 3000) * 0.8, 0), (sopro(70, 420, 0.8, 0.02, 0.7) * 0.7, 0.03)), 0.40, 0.20))(k) for k in range(2)],
+}
+NEW.update(NOVAS)
+
 
 if __name__ == "__main__":
     path = G.OUT.parent / "sounds.json"

@@ -56,8 +56,8 @@ CLASSE = {"badalo": "BadaloChefe", "roda": "RodaChefe", "dorso": "DorsoChefe", "
 class Clipe:
     """Poses-chave. `em(tick, osso=(rx, ry, rz), osso__p=(x, y, z), curva=...)`; a curva vale do tick até a chave seguinte de cada osso."""
 
-    def __init__(self, nome, dura, volta=False, solto=(), pes=None):
-        self.nome, self.dura, self.volta, self.solto, self.pes = nome, dura, volta, solto, pes or {}
+    def __init__(self, nome, dura, volta=False, solto=(), pes=None, prende=None):
+        self.nome, self.dura, self.volta, self.solto, self.pes, self.prende = nome, dura, volta, solto, pes or {}, prende
         self.chaves = []
 
     def em(self, t, curva="mole", **ossos):
@@ -294,7 +294,7 @@ def clipes(chefe):
 
         # Garra (18, 6, 22): o gancho direito sobe por cima da cabeça e crava em diagonal; o corpo inteiro vai atrás.
         novo("GARRA", 46, pes=pontas([(0, FIM), (6, (-6, 34, 6)), (14, (-14, 66, 14)), (18, (-15, 69, 16)), (20, (17, 6, -16)), (23, (22, 0, -14)), (34, (20, 0, -12)), (46, FIM)], [(0, FIM), (12, (4, 0, 4)), (46, FIM)])) \
-            .em(0, **zero).em(8, corpo=(-5, -9, -4), corpo__p=(0, 1, 4), torax=(-9, -10, -5), **pescoco(-6, 4, 4, 14), **boca(10, 8), **cauda(6, 4, 0, 12), **maos(-20)).em(18, corpo=(-8, -14, -7), corpo__p=(0, 2, 8), torax=(-13, -16, -8), **pescoco(-10, 8, 6, 24), **boca(26, 16), **peito(16), **cauda(10, 6, 0, 20), **placas(-10), curva="seco") \
+            .em(0, **zero).em(8, corpo=(-4, -9, -2), corpo__p=(0, 0, 4), torax=(-7, -9, -2), **pescoco(-6, 4, 4, 14), **boca(10, 8), **cauda(6, 4, 0, 12), **maos(-20)).em(18, corpo=(-6, -14, -3), corpo__p=(0, 0, 7), torax=(-10, -14, -4), **pescoco(-10, 8, 6, 24), **boca(26, 16), **peito(16), **cauda(10, 6, 0, 20), **placas(-10), curva="seco") \
             .em(20, corpo=(9, 12, 6), corpo__p=(0, -5, -8), torax=(16, 14, 7), **pescoco(12, 6, -6, -14), **boca(6, 4), **peito(4), **cauda(-10, -8, 0, -20), **placas(8), curva="bate").em(26, corpo=(10, 13, 6), torax=(18, 15, 8), corpo__p=(0, -7, -9)).em(36, corpo=(5, 6, 3), torax=(8, 7, 3), corpo__p=(0, -3, -4), **pescoco(4, 0, 0, -6)).em(46, **zero)
 
         # Investida (32, 26, 30): finca os quatro pés, baixa o crânio até o chão e recolhe os dois ganchos como quem arma um arco.
@@ -331,7 +331,7 @@ def clipes(chefe):
         # Costura (34, 6, 24): crava os ganchos, rasga o chão para os lados como pano e fecha com um golpe só, pelo meio.
         novo("COSTURA", 64, pes=pontas([(0, FIM), (5, (6, 32, 2)), (8, (12, 0, -10)), (14, (-16, 0, -16)), (22, (-10, 10, 0)), (32, (-4, 58, 12)), (34, (-4, 60, 13)), (36, (19, 14, -36)), (42, (20, 8, -38)), (52, (8, 6, -10)), (64, FIM)], [(0, FIM), (5, (6, 32, 2)), (8, (12, 0, -10)), (14, (-16, 0, -16)), (40, (-10, 0, -6)), (64, FIM)])) \
             .em(0, **zero).em(5, corpo=(-9, 0, 0), corpo__p=(0, 3, 3), torax=(-16, 0, 0), **boca(16, 8), curva="seco").em(8, corpo=(9, 0, 0), corpo__p=(0, -8, -4), torax=(24, 0, 0), **pescoco(16, 6, -6), **boca(4, 2)).em(14, corpo=(6, 0, 0), corpo__p=(0, -5, -2), torax=(12, 0, 0), **pescoco(-4, 2, -4), **boca(46, 30), **peito(40)) \
-            .em(24, corpo=(-7, -12, -6), corpo__p=(0, 0, 6), torax=(-10, -14, -8), **pescoco(-6, 6, 4, 18), **boca(20, 10), **peito(24)).em(34, corpo=(-9, -16, -8), corpo__p=(0, 0, 9), torax=(-15, -18, -10), **pescoco(-10, 8, 6, 26), **boca(28, 16), curva="seco") \
+            .em(24, corpo=(-5, -11, -2), corpo__p=(0, -1, 5), torax=(-8, -12, -3), **pescoco(-6, 6, 4, 18), **boca(20, 10), **peito(24)).em(34, corpo=(-7, -14, -3), corpo__p=(0, -1, 7), torax=(-11, -15, -4), **pescoco(-10, 8, 6, 26), **boca(28, 16), curva="seco") \
             .em(36, corpo=(10, 14, 5), corpo__p=(0, -7, -13), torax=(20, 16, 6), **pescoco(8, 0, -8, -12), **boca(40, 26), curva="bate").em(42, corpo=(11, 15, 5), torax=(21, 17, 7), corpo__p=(0, -8, -14)).em(52, corpo=(-4, 4, 0), torax=(-8, 4, 0), corpo__p=(0, 1, 0), **pescoco(-12, 4, 4), **peito(40)).em(64, **zero)
 
         # Salto (22, 16, 22): dobra os quatro joelhos acima do dorso, some para cima e desce com os ganchos primeiro.
@@ -354,7 +354,7 @@ def clipes(chefe):
             .em(15, corpo=(3, 12, 4), corpo__p=(0, -8, 0), torax=(4, -10, -2), **cauda(-18, -24, -8, 40), **boca(34, 20), curva="reto").em(19, corpo=(4, 22, 6), torax=(5, -16, -4), **pescoco(6, 4, 0, -26), **cauda(-14, -16, -6, 74), **placas(-14), curva="bate").em(25, corpo=(2, 10, 3), corpo__p=(0, -4, 0), **cauda(-4, -4, 0, 30)).em(35, **zero)
 
         # Mergulho (20, 38, 24): cava com os dois ganchos, entra de cabeça e volta de baixo, com o peito aberto primeiro.
-        novo("MERGULHO", 82, solto="todos").em(0, **zero, raiz__p=(0, 0, 0), braco_d=(0, 0, 0), braco_e=(0, 0, 0), antebraco_d=(0, 0, 0), antebraco_e=(0, 0, 0)) \
+        novo("MERGULHO", 82, solto="todos", prende=(60, 69)).em(0, **zero, raiz__p=(0, 0, 0), braco_d=(0, 0, 0), braco_e=(0, 0, 0), antebraco_d=(0, 0, 0), antebraco_e=(0, 0, 0)) \
             .em(5, corpo=(10, 0, 0), torax=(20, 6, 0), **pescoco(16, 6, 0), braco_d=(-30, 0, 0), braco_e=(16, 0, 0), raiz__p=(0, 0, 0)).em(9, corpo=(16, 0, 4), torax=(26, -6, 0), **pescoco(24, 10, 4), braco_d=(20, 0, 0), braco_e=(-34, 0, 0), raiz__p=(0, -6, 0)) \
             .em(13, corpo=(24, 0, -4), torax=(30, 6, 0), **pescoco(30, 14, 8), braco_d=(-34, 0, 0), braco_e=(20, 0, 0), raiz__p=(0, -20, -3)).em(20, corpo=(44, 0, 0), torax=(34, 0, 0), **cauda(-30, -30, -20), braco_d=(30, 0, 0), braco_e=(30, 0, 0), raiz__p=(0, -86, -8), curva="reto") \
             .em(44, corpo=(-56, 0, 0), torax=(-24, 0, 0), **pescoco(-20, -12, -10), **boca(50, 34), **peito(30), **cauda(20, 20, 10), braco_d=(-50, 0, -20), braco_e=(-50, 0, 20), antebraco_d=(40, 0, 0), antebraco_e=(40, 0, 0), raiz__p=(0, -88, 0)).em(47, raiz__p=(0, -80, 0), curva="seco") \
@@ -368,14 +368,20 @@ def clipes(chefe):
         for q, t in enumerate(range(33, 55, 3)): k.em(t, torax=(-20, 0, 3 if q % 2 else -3), cabeca=(-14, 5 if q % 2 else -5, 0), **peito(92 if q % 2 else 84), curva="mole")
         k.em(62, corpo=(8, 0, 0), corpo__p=(0, -9, -2), torax=(18, 0, 0), **pescoco(22, 10, 4), **boca(20, 10), **peito(44), orgao__p=(0, 0, -4), **placas(4), **cauda(0, 0, 0), **maos(10)).em(80, **zero, orgao__p=(0, 0, 0))
 
-        # Emersão (160): o buraco é do jogo, que sobe o corpo; aqui os ganchos saem primeiro, travam na borda e puxam o resto para fora.
-        alto = dict(braco_d=(-22, 0, 34), braco_e=(-22, 0, -34), antebraco_d=(0, 0, -126), antebraco_e=(0, 0, 126))
-        novo("EMERSAO", 160, solto="todos").em(0, **zero, **alto, gancho_d=(0, 0, 0), gancho_e=(0, 0, 0), perna_m_d=(0, 0, 20), perna_m_e=(0, 0, -20), perna_t_d=(0, 0, 20), perna_t_e=(0, 0, -20)) \
-            .em(40, corpo=(-20, 0, 0), torax=(-10, 0, 0), **pescoco(30, 20, 20), **alto, gancho_d=(0, 0, 0), gancho_e=(0, 0, 0), curva="seco").em(46, braco_d=(-40, 0, 40), antebraco_d=(10, 0, -112), gancho_d=(-62, 0, 0), corpo=(-18, 0, -8), curva="bate") \
-            .em(56, braco_e=(-22, 0, -34), antebraco_e=(0, 0, 126), curva="seco").em(60, braco_e=(-40, 0, -40), antebraco_e=(10, 0, 112), gancho_e=(-62, 0, 0), corpo=(-18, 0, 8), curva="bate").em(78, corpo=(-24, 0, 0), torax=(-14, 0, 0), braco_d=(-34, 0, 32), braco_e=(-34, 0, -32)) \
-            .em(90, corpo=(-30, 10, 8), torax=(-10, -8, 0), **pescoco(20, 14, 10), braco_d=(-14, 0, 24), braco_e=(-26, 0, -30), antebraco_d=(4, 0, -80), antebraco_e=(8, 0, 96), perna_m_d=(-30, 0, 26), perna_t_e=(20, 0, -26)) \
-            .em(104, corpo=(-22, -10, -8), torax=(-4, 8, 0), braco_d=(-8, 0, 14), braco_e=(-10, 0, -14), antebraco_d=(2, 0, -40), antebraco_e=(2, 0, 40), gancho_d=(-24, 0, 0), gancho_e=(-24, 0, 0), perna_m_d=(10, 0, 8), perna_m_e=(-30, 0, -26), perna_t_e=(0, 0, -6), perna_t_d=(20, 0, 26)) \
-            .em(120, corpo=(8, 0, 0), corpo__p=(0, -4, 0), torax=(12, 0, 0), **pescoco(30, 14, 8), **placas(6), braco_d=(0, 0, 0), braco_e=(0, 0, 0), antebraco_d=(0, 0, 0), antebraco_e=(0, 0, 0), gancho_d=(0, 0, 0), gancho_e=(0, 0, 0), perna_m_d=(0, 0, 0), perna_m_e=(0, 0, 0), perna_t_d=(0, 0, 0), perna_t_e=(0, 0, 0), curva="mole") \
+        # Emersão (160): o jogo sobe o corpo inteiro ({@code sink}); a altura da borda vista daqui é a mesma conta, e os ganchos ficam presos nela.
+        def borda(t):
+            f = 7 if t < 40 else 7 + (5.6 - 7) * (t - 40) / 4 if t < 44 else 5.6 + (4.2 - 5.6) * (t - 44) / 36 if t < 80 else 4.2 * (1 - ((t - 80) / 40) ** 2 * (3 - 2 * (t - 80) / 40)) if t < 120 else 0
+            return f * 16 / 1.5
+
+        def presa(rompe, lado):
+            r = [(0, (-lado * 4, 40, 6)), (rompe - 6, (-lado * 4, 46, 6)), (rompe - 1, (lado * 2, borda(rompe) + 14, 0)), (rompe + 2, (lado * -4, borda(rompe + 2), -2))]
+            return r + [(t, (lado * -4, borda(t), -2)) for t in range(rompe + 4, 121, 2)] + [(132, FIM), (160, FIM)]
+        soltas = tuple(f"perna_{p}_{l}" for p in "mt" for l in "de")
+        novo("EMERSAO", 160, solto=soltas, prende=(100, 118), pes={"braco_d": presa(44, 1), "braco_e": presa(58, -1)}).em(0, **zero, perna_m_d=(0, 0, 20), perna_m_e=(0, 0, -20), perna_t_d=(0, 0, 20), perna_t_e=(0, 0, -20)) \
+            .em(40, corpo=(-20, 0, 0), torax=(-10, 0, 0), **pescoco(30, 20, 20), curva="seco").em(46, corpo=(-18, 0, -8), curva="bate").em(56, corpo=(-18, 0, -6), curva="seco").em(60, corpo=(-18, 0, 8), curva="bate").em(78, corpo=(-24, 0, 0), torax=(-14, 0, 0)) \
+            .em(90, corpo=(-30, 10, 8), torax=(-10, -8, 0), **pescoco(20, 14, 10), perna_m_d=(-30, 0, 26), perna_t_e=(20, 0, -26)) \
+            .em(104, corpo=(-22, -10, -8), torax=(-4, 8, 0), perna_m_d=(10, 0, 8), perna_m_e=(-30, 0, -26), perna_t_e=(0, 0, -6), perna_t_d=(20, 0, 26)) \
+            .em(120, corpo=(8, 0, 0), corpo__p=(0, -4, 0), torax=(12, 0, 0), **pescoco(30, 14, 8), **placas(6), perna_m_d=(0, 0, 0), perna_m_e=(0, 0, 0), perna_t_d=(0, 0, 0), perna_t_e=(0, 0, 0), curva="mole") \
             .em(130, corpo=(-4, 0, 0), corpo__p=(0, 0, 0), torax=(-16, 0, 0), **pescoco(-20, 10, 16), **boca(6, 2), **peito(34), **placas(-16)).em(139, corpo=(-8, 0, 0), torax=(-24, 0, 0), **pescoco(-32, 12, 20), **boca(2, 0), **peito(58), orgao__p=(0, 0, -4), **placas(-30), curva="seco") \
             .em(142, corpo=(4, 0, 0), torax=(2, 0, 0), **pescoco(-6, -14, -14), **boca(66, 40), **peito(80), orgao__p=(0, 0, -9), **placas(-6), **cauda(-14, -10, 0), curva="mola").em(152, **pescoco(-2, -8, -8), **boca(50, 32), **peito(60)).em(160, **zero, orgao__p=(0, 0, 0))
 
@@ -394,10 +400,10 @@ def clipes(chefe):
             .em(18, corpo=(5, 0, 0), corpo__p=(0, -7, 0), torax=(-3, 0, 0), **pescoco(-8, 12, 12), **boca(18, 10), **peito(46), orgao__p=(0, 0, -3), **placas(-4), **cauda(10, 8, 2), **maos(-6)).em(36, corpo=(4, 0, 0), corpo__p=(0, -5, 0), torax=(-8, 0, 0), **pescoco(-14, 10, 12), **boca(28, 16), **peito(58), orgao__p=(0, 0, -6), **placas(-10), **cauda(8, 6, 2), **maos(-20))
 
         # Morte: tenta um último eco, as costelas fecham sobre o órgão e o corpo desaba da frente para trás.
-        novo("MORTE", 60, solto="todos").em(0, **zero, raiz__p=(0, 0, 0)).em(8, corpo=(-14, 0, 0), torax=(-24, 0, 0), **pescoco(-34, -20, -12), **boca(66, 40), **peito(80), orgao__p=(0, 0, -8), braco_d=(-20, 0, -14), braco_e=(-26, 0, 14), curva="seco").em(15, **peito(-6), **boca(10, 4), orgao__p=(0, 0, 0), curva="bate") \
-            .em(24, corpo=(10, 0, -7), torax=(26, 0, -8), **pescoco(30, 16, 14), raiz__p=(0, -8, 0), braco_d=(14, 0, 22), braco_e=(-8, 0, -20), perna_m_d=(0, 0, 16), perna_m_e=(0, 0, -10), canela_m_d=(0, 0, -20), canela_m_e=(0, 0, 14), curva="seco") \
-            .em(32, corpo=(4, 0, -12), corpo__p=(0, -19, 0), torax=(28, 0, -10), **pescoco(34, 14, 6, 20), **boca(34, 26), **cauda(12, 12, 8), raiz__p=(0, -3, 0), braco_d=(10, 0, 40), braco_e=(6, 0, -40), antebraco_d=(0, 0, -34), antebraco_e=(0, 0, 34), perna_m_d=(0, 0, 38), perna_m_e=(0, 0, -38), perna_t_d=(0, 0, 38), perna_t_e=(0, 0, -38), canela_m_d=(0, 0, -30), canela_m_e=(0, 0, 30), canela_t_d=(0, 0, -30), canela_t_e=(0, 0, 30), curva="mola") \
-            .em(46, **pescoco(38, 16, 8, 26), **boca(26, 30), **peito(12), **placas(14)).em(60, **placas(18), **pescoco(38, 16, 8, 26), **maos(24))
+        abre = {f"perna_{p}_{l}": [(0, FIM), (16, FIM), (32, ((-13 if l == "d" else 13), 0, -5 if p == "m" else 6)), (60, ((-13 if l == "d" else 13), 0, -5 if p == "m" else 6))] for p in "mt" for l in "de"}
+        novo("MORTE", 60, pes={**abre, **pontas([(0, FIM), (8, (-8, 24, 4)), (15, (-4, 8, -4)), (24, (-14, 0, -6)), (34, (-24, 0, -10)), (60, (-24, 0, -10))])}).em(0, **zero).em(8, corpo=(-14, 0, 0), torax=(-24, 0, 0), **pescoco(-34, -20, -12), **boca(66, 40), **peito(80), orgao__p=(0, 0, -8), curva="seco").em(15, **peito(-6), **boca(10, 4), orgao__p=(0, 0, 0), curva="bate") \
+            .em(24, corpo=(6, 0, -6), corpo__p=(-2, -9, 0), torax=(18, 0, -6), **pescoco(20, 12, 10), curva="seco").em(32, corpo=(3, 0, -9), corpo__p=(-3, -19, 0), torax=(20, 0, -7), **pescoco(24, 10, 4, 14, 16), **boca(24, 22), **cauda(4, 4, 2), curva="mola") \
+            .em(46, **pescoco(26, 11, 5, 18, 22), **boca(18, 24), **peito(10), **placas(12)).em(60, **placas(15), **pescoco(26, 11, 5, 18, 22), **maos(20))
     return l
 
 
@@ -499,10 +505,38 @@ def apoia(ossos, vals, juntas, pe, ponta, meta, x):
     return x, final
 
 
+# O que não atravessa o chão: (juntas que cedem e quanto cada uma, ossos e pontos que se olham). Só o Devorador, que luta com a cara no chão.
+CEDE = {"devorador": [({"pescoco1": 0.7, "pescoco2": 0.3}, [("cabeca", (0, 6, -17)), ("cabeca", (4, 4, -8)), ("cabeca", (-4, 4, -8)), ("mandibula_d", (-2, 4, -18)), ("mandibula_e", (2, 4, -18)), ("mandibula_d", (-2, 4, 0)), ("mandibula_e", (2, 4, 0))]),
+                      ({"bracinho_d": 1}, [("maozinha_d", (0, 9, 0))]), ({"bracinho_e": 1}, [("maozinha_e", (0, 9, 0))])]}
+
+
+def cede(ossos, vals, juntas, pontos):
+    """A cabeça encosta e o pescoço recolhe: acha por metades o menor recuo que tira os pontos de dentro do chão."""
+    def pose(g):
+        r = dict(vals)
+        for n, k in juntas.items():
+            (x, y, z), d = vals.get(n, ((0,) * 3, (0,) * 3))
+            r[n] = ((x - g * k, y, z), d)
+        return r
+
+    def fundo(v): return max((mundo(ossos, v, o) @ Vector(q)).y for o, q in pontos) - 24
+    if fundo(vals) <= 0.3: return vals
+    a, b = 0, 95
+    for _ in range(9):
+        m = (a + b) / 2
+        a, b = (a, m) if fundo(pose(m)) <= 0.3 else (m, b)
+    return pose(b)
+
+
+def mistura(a, b, u):
+    zero = ((0,) * 3, (0,) * 3)
+    return {n: tuple(tuple(x + (y - x) * u for x, y in zip(p, q)) for p, q in zip(a.get(n, zero), b.get(n, zero))) for n in {*a, *b}}
+
+
 def assa(ob, ossos, c, chefe):
     chavear(ob, ossos, c)
     quadros, pernas = [], {}
-    apoio = {} if c.solto == "todos" else {k: v for k, v in APOIO[chefe].items() if k not in c.solto}
+    preso = 0
     for t in range(c.dura + 1):
         bpy.context.scene.frame_set(t)
         dg = bpy.context.evaluated_depsgraph_get()
@@ -512,14 +546,23 @@ def assa(ob, ossos, c, chefe):
             if not o.animation_data:
                 continue
             vals[n] = (tuple(degrees(a - b) for a, b in zip(ev.rotation_euler, ossos[n][2])), (ev.location.x - ossos[n][1][0], ossos[n][1][1] - ev.location.y, ev.location.z - ossos[n][1][2]))
-        erro = 0
+        if c.prende: preso = min(1, max(0, (t - c.prende[0]) / (c.prende[1] - c.prende[0])))  # o que estava solto volta a pisar aos poucos
+        solta, erro = vals, 0
+        apoio = {k: v for k, v in APOIO[chefe].items() if preso > 0 or c.solto != "todos" and k not in c.solto}
         for nome, (juntas, pe, ponta) in apoio.items():
             fim = pe or juntas[-1][0]
             meta = mundo(ossos, {}, fim) @ Vector(ponta)
             d = alvo(c.pes.get(nome), t)
             meta = meta + Vector((d.x, -d.y, d.z))
             pernas[nome], vals = apoia(ossos, vals, juntas, pe, ponta, meta, pernas.get(nome) or [g for _, _, g in juntas])
-            erro = max(erro, (mundo(ossos, vals, fim) @ Vector(ponta) - meta).length)
+            if c.solto != "todos" and nome not in c.solto or preso == 1: erro = max(erro, (mundo(ossos, vals, fim) @ Vector(ponta) - meta).length)
+            elif preso < 1:
+                for o in {j[0] for j in juntas}: vals = {**vals, o: mistura(solta, vals, preso).get(o)}
+        if not c.prende or preso > 0:
+            for juntas, pontos in CEDE.get(chefe, ()):
+                livre = vals
+                vals = cede(ossos, vals, juntas, pontos)
+                if c.prende and preso < 1: vals = mistura(livre, vals, preso)
         quadros.append((vals, erro))
     print(f"  {c.nome:14} {c.dura} ticks, pé fora do lugar até {max(e for _, e in quadros):.2f} px")
     return [v for v, _ in quadros]

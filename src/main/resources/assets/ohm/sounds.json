@@ -4132,5 +4132,133 @@
    }
   ],
   "subtitle": "ohm.som.devora26_garra"
+ },
+ "chefe27_queda": {
+  "sounds": [
+   {
+    "name": "ohm:chefe27_queda"
+   },
+   {
+    "name": "ohm:chefe27_queda_2"
+   },
+   {
+    "name": "ohm:chefe27_queda_3"
+   }
+  ],
+  "subtitle": "ohm.som.chefe27_queda"
+ },
+ "chefe27_salto": {
+  "sounds": [
+   {
+    "name": "ohm:chefe27_salto"
+   },
+   {
+    "name": "ohm:chefe27_salto_2"
+   }
+  ],
+  "subtitle": "ohm.som.chefe27_salto"
+ },
+ "chefe27_passo": {
+  "sounds": [
+   {
+    "name": "ohm:chefe27_passo"
+   },
+   {
+    "name": "ohm:chefe27_passo_2"
+   }
+  ],
+  "subtitle": "ohm.som.chefe27_passo"
+ },
+ "chefe27_lanca": {
+  "sounds": [
+   {
+    "name": "ohm:chefe27_lanca"
+   },
+   {
+    "name": "ohm:chefe27_lanca_2"
+   }
+  ],
+  "subtitle": "ohm.som.chefe27_lanca"
+ },
+ "badalo27_voz": {
+  "sounds": [
+   {
+    "name": "ohm:badalo27_voz"
+   }
+  ],
+  "subtitle": "ohm.som.badalo27_voz"
+ },
+ "roda27_voz": {
+  "sounds": [
+   {
+    "name": "ohm:roda27_voz"
+   }
+  ],
+  "subtitle": "ohm.som.roda27_voz"
+ },
+ "dorso27_voz": {
+  "sounds": [
+   {
+    "name": "ohm:dorso27_voz"
+   }
+  ],
+  "subtitle": "ohm.som.dorso27_voz"
+ },
+ "devora27_voz": {
+  "sounds": [
+   {
+    "name": "ohm:devora27_voz"
+   },
+   {
+    "name": "ohm:devora27_voz_2"
+   }
+  ],
+  "subtitle": "ohm.som.devora27_voz"
+ },
+ "devora27_engasgo": {
+  "sounds": [
+   {
+    "name": "ohm:devora27_engasgo"
+   }
+  ],
+  "subtitle": "ohm.som.devora27_engasgo"
+ },
+ "devora27_cuspe": {
+  "sounds": [
+   {
+    "name": "ohm:devora27_cuspe"
+   },
+   {
+    "name": "ohm:devora27_cuspe_2"
+   },
+   {
+    "name": "ohm:devora27_cuspe_3"
+   }
+  ],
+  "subtitle": "ohm.som.devora27_cuspe"
+ },
+ "devora27_cauda": {
+  "sounds": [
+   {
+    "name": "ohm:devora27_cauda"
+   }
+  ],
+  "subtitle": "ohm.som.devora27_cauda"
+ },
+ "devora27_coro": {
+  "sounds": [
+   {
+    "name": "ohm:devora27_coro"
+   }
+  ],
+  "subtitle": "ohm.som.devora27_coro"
+ },
+ "devora27_cava": {
+  "sounds": [
+   {
+    "name": "ohm:devora27_cava"
+   }
+  ],
+  "subtitle": "ohm.som.devora27_cava"
  }
 }

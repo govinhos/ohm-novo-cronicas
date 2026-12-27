@@ -31,7 +31,7 @@ public final class EntityRenderers {
     @SubscribeEvent
     public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(RastejanteModel.LAYER, RastejanteModel::create);
-        event.registerLayerDefinition(DevoradorModel.LAYER, DevoradorModel::create);
+        event.registerLayerDefinition(DevoradorModel.LAYER, com.ohm.client.render.bb.DevoradorMalha::create);
         event.registerLayerDefinition(com.ohm.client.render.art.GearLayer.LAYER, com.ohm.client.render.art.GearLayer::create);
         event.registerLayerDefinition(BonecoRenderer.LAYER, BonecoRenderer::create);
         event.registerLayerDefinition(JavaliModel.LAYER, com.ohm.client.render.bb.JavaliMalha::create);
@@ -114,10 +114,10 @@ public final class EntityRenderers {
 
         public Devourer(EntityRendererProvider.Context ctx) {
             super(ctx, new DevoradorModel(ctx.bakeLayer(DevoradorModel.LAYER)), 3.3f);
-            addLayer(new Glow<>(this, GLOW, (e, pt) -> 0.12f + 0.06f * Mth.sin((e.tickCount + pt) * 0.2f)
+            addLayer(new Glow<>(this, GLOW, (e, pt) -> e.deathTime > 0 ? 0.6f * (1 - (e.deathTime + pt) / 26f) : 0.12f + 0.06f * Mth.sin((e.tickCount + pt) * 0.2f)
                     + (Math.abs(e.age() - Devorador.ROAR_AT - 4) < 14 && e.state() == Devorador.INTRO ? 0.45f : 0)
                     + (e.exposed() ? 0.7f + 0.15f * Mth.sin((e.tickCount + pt) * 0.25f) : 0)
-                    + (e.state() == Devorador.WINDUP && e.attack() == Devorador.PULSE ? 0.5f * Math.min(1, e.stateTick() / 20f) : 0)));
+                    + (e.state() == Devorador.WINDUP && (e.attack() == Devorador.PULSE || e.attack() == Devorador.CHOIR) ? 0.5f * Math.min(1, e.stateTick() / 20f) : 0)));
         }
 
         /**
@@ -128,20 +128,13 @@ public final class EntityRenderers {
         public static float sink(Devorador e, float pt) {
             if (e.state() != Devorador.INTRO) return 0;
             float a = e.age() + pt;
-            // 0–2 s: escondido (as raízes sobem sozinhas). 2–4 s: os ganchos travam e o tórax sobe só um pouco.
-            if (a < Devorador.ROOTS_END) return 7f;
-            if (a < Devorador.HOOKS_END) {
-                float k = (a - Devorador.ROOTS_END) / (float) (Devorador.HOOKS_END - Devorador.ROOTS_END);
-                return Mth.lerp(k, 7f, 4.6f);
-            }
-            // 4–6 s: torce e sobe em trancos (puxa nos ganchos, empurra com os outros quatro membros).
-            if (a < Devorador.EMERGE) {
-                float k = (a - Devorador.HOOKS_END) / (float) (Devorador.EMERGE - Devorador.HOOKS_END);
-                return Mth.lerp(k * k * (3 - 2 * k), 4.6f, 0f) + 0.18f * Mth.sin(a * 0.6f) * (1 - k);
-            }
-            // 6–6,6 s: a massa assenta (afunda um pouco e recupera).
-            if (a < Devorador.EMERGE + 12) return 0.35f * Mth.sin((a - Devorador.EMERGE) / 12f * Mth.PI);
-            return 0;
+            // Os ganchos do movimento EMERSAO ficam presos na borda por esta mesma conta (`borda`, em tools/blender/chefes.py): mudou aqui, mude lá.
+            if (a < Devorador.ROOTS_END) return 7f; // escondido; as raízes sobem sozinhas
+            if (a < Devorador.HOOK_A) return Mth.lerp((a - Devorador.ROOTS_END) / (float) (Devorador.HOOK_A - Devorador.ROOTS_END), 7f, 5.6f);
+            if (a < Devorador.HOOKS_END) return Mth.lerp((a - Devorador.HOOK_A) / (float) (Devorador.HOOKS_END - Devorador.HOOK_A), 5.6f, 4.2f);
+            if (a >= Devorador.EMERGE) return 0;
+            float k = (a - Devorador.HOOKS_END) / (float) (Devorador.EMERGE - Devorador.HOOKS_END);
+            return 4.2f * (1 - k * k * (3 - 2 * k));
         }
 
         @Override

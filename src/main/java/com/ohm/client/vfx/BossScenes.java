@@ -132,6 +132,25 @@ final class BossScenes {
                 impact(c, m, dust, 2 * k, 4);
                 c.sheet("onda", Mode.WARP, 0xFFFFFF, 18, 0.5f, 44, 3, 4, 2, Geo.dome(new Vec3(0, 1.6, 0), 0.8, 4 * k, 13, 0, 1.1)).jet(Stage.shards(BONE, FLINT, 18).from(new Vec3(0, 2, 0)).cone(Geo.UP, 70, 0.8));
             }
+            case BossScene.FALL -> { // corpo ou pedra que cai: racha em estrela, coroa de terra e o que ela arrancou
+                impact(c, m, dust, k, 0);
+                for (int i = 0; i < 5; i++) {
+                    double a = i * Math.PI * 2 / 5 + Geo.rnd(m.id(), i) * 0.9;
+                    c.sheet("rachadura", Mode.VOID, 0x140E0C, 60, 0.7f, 8, 2, 1, i % 2, Geo.lane(Vec3.ZERO, new Vec3(Math.cos(a), 0, Math.sin(a)), k * (0.9 + 0.7 * Geo.rnd(m.id(), i + 9)), 0.3 + 0.12 * k, 4, 0.05));
+                }
+                c.jet(Stage.shards(FLINT, BONE, (int) (4 + 4 * k)).cone(Geo.UP, 38, k * 0.4));
+            }
+            case BossScene.BURST -> { // a terra cede de dentro para fora: placas de chão em pé, viradas para longe do centro
+                int n = 7;
+                for (int i = 0; i < n; i++) {
+                    double a = i * Math.PI * 2 / n + Geo.rnd(m.id(), i) * 0.6;
+                    Vec3 out = new Vec3(Math.cos(a), 0, Math.sin(a));
+                    c.sheet("lua_corpo", Mode.BODY, i % 2 == 0 ? dust : FLINT, 13, 0.45f, 26, 3, 2, i % 3, Geo.blade(out.scale(k * 0.45), out.add(0, 1.5 + Geo.rnd(m.id(), i + 3), 0).normalize(), Geo.side(out), k * 0.55, 0.5 + 0.08 * k, 1));
+                    c.sheet("rachadura", Mode.VOID, 0x140E0C, 64, 0.7f, 20, 2, 1, 0, Geo.lane(out.scale(0.4), out, k * 0.95, 0.5, 6, 0.05));
+                }
+                c.sheet("coroa", Mode.BODY, dust, 16, 0.45f, 36, 4, 5, 0, Geo.ring(0.05, k * 0.3, k, 0.7, 4, 1.3));
+                c.jet(Stage.chunks(at, (float) (8 + 3 * k)).ring(k * 0.5).speed(4, 9)).jet(Stage.smoke(dust, FLINT, (float) (5 + k)).ring(k * 0.6).speed(1.5f, 4));
+            }
             default -> { return; }
         }
         c.play();
