@@ -11,7 +11,7 @@ Orientação [058](../09-DECISOES-APROVADAS/058/README.md). Ramo `claude/project
 - **Elementais** (`entity/Elemental`) e o que ele atira (`entity/Orbe`), desenhados com blocos do jogo.
 - **Santuário** (`yard/Santuario`): a sala que se quebra e se refaz.
 - **Efeitos** em `client/vfx/EzranScenes`; o céu da sala acompanha o manto.
-- **Conjunto Manto de Ezran** e 21 sons (32 arquivos).
+- **Conjunto Manto de Ezran** e 21 sons (30 arquivos).
 
 ## Mudou
 - O projétil que volta com o aparo saiu do Iven para `entity/Arremesso`; as falas no meio da luta, para `entity/Fala`. O Iven usa os dois.
