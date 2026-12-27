@@ -1398,6 +1398,16 @@ NOVAS = {
 NEW.update(NOVAS)
 
 
+# 0.10.36 (orientação 055): beber a poção. Couro e vidro, rolha, um gole de cada vez, o ar que volta.
+NOVAS = {
+    "pocao36_tira": lambda: junta((sopro(500, 3200, 0.16, 0.05, 0.08) * 0.6, 0), (modos(0.10, ((2650, 0.10, 0.020), (4120, 0.05, 0.012))) * 0.5, 0.10)),
+    "pocao36_rolha": lambda: junta((sobe(240, 760, 0.07, 0.02, 0.03) * 0.9, 0), (crack(0.012, 500, 3600) * 0.8, 0.045), (modos(0.14, ((1180, 0.12, 0.030), (2360, 0.06, 0.018))) * 0.6, 0.05)),
+    "pocao36_gole": [lambda k=k: junta((sobe(150 + 14 * k, 420 + 30 * k, 0.10, 0.03, 0.04) * 0.9, 0), (sopro(260, 1300, 0.10, 0.03, 0.05) * 0.5, 0.01), (sobe(330 + 20 * k, 170, 0.07, 0.02, 0.03) * 0.5, 0.10)) for k in range(3)],
+    "pocao36_alivio": lambda: junta((sopro(600, 3000, 0.42, 0.06, 0.26) * 0.5, 0), (modos(0.10, ((2380, 0.10, 0.020), (3700, 0.05, 0.012))) * 0.5, 0.20), (sopro(400, 2600, 0.14, 0.04, 0.07) * 0.5, 0.26)),
+}
+NEW.update(NOVAS)
+
+
 if __name__ == "__main__":
     path = G.OUT.parent / "sounds.json"
     js = json.loads(path.read_text(encoding="utf-8"))

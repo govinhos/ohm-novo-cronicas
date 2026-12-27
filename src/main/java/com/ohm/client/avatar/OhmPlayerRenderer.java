@@ -17,6 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 public class OhmPlayerRenderer extends PlayerRenderer {
     public OhmPlayerRenderer(EntityRendererProvider.Context ctx, RaceFeatures feats) {
         super(ctx, false);
+        model = new com.ohm.client.render.Flask.Body(ctx.bakeLayer(net.minecraft.client.model.geom.ModelLayers.PLAYER)); // 0.10.36: fora do Epic Fight, o braço também leva o frasco à boca
         addLayer(new RaceFeatures.HeadTraits(this, feats));
         addLayer(new RaceFeatures.BodyTraits(this, feats));
         addLayer(new NharBody.Back(this)); // 0.10.8: o corpo de Nhar, uma camada por articulação
@@ -24,6 +25,7 @@ public class OhmPlayerRenderer extends PlayerRenderer {
         addLayer(new NharBody.ArmLeft(this));
         addLayer(new NharBody.ForeRight(this));
         addLayer(new NharBody.ForeLeft(this));
+        addLayer(new com.ohm.client.render.Flask(this));
     }
 
     /**

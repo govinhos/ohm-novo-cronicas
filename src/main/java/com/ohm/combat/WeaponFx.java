@@ -71,7 +71,8 @@ public final class WeaponFx {
             BOSS = 45,   // 0.10.26: cena de chefe: qual (client/vfx/BossScenes), lugar xyz, direção xyz, tamanho
             ENCORE = 46, // 0.10.33: o segundo tempo do G (combat/Encore): quem, lugar xyz, frente xyz, fase, ticks, alcance, ato, outro lugar xyz
             CHANT = 47,  // 0.10.35: forma grande dos golpes de catalisador (client/vfx/SpellScenes): quem, lugar xyz, frente xyz, qual, medida, quantos, outro lugar xyz
-            LAST = CHANT;
+            SIP = 48,    // 0.10.36: alguém bebe a poção (client/render/Flask): quem, ticks do gole, 0 bebendo ou 1 interrompido
+            LAST = SIP;
 
     private static final double RANGE = 48;
 
@@ -106,6 +107,9 @@ public final class WeaponFx {
         t.putIntArray("v", SpellFx.bits(data));
         return new Payloads.State("arma", t);
     }
+
+    /** O frasco na mão de quem bebe. Um por pessoa: o aviso de interrupção toma o lugar do gole. */
+    public static void sip(ServerPlayer sp, int ticks, boolean dropped) { mark(sp.serverLevel(), sp.position(), SIP, null, 0, -2_000_000 - sp.getId(), sp.getId(), ticks, dropped ? 1 : 0); }
 
     static void end(ServerLevel lvl, Vec3 at, int id) { mark(lvl, at, END, null, 0, id); }
 

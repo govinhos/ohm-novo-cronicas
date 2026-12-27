@@ -55,3 +55,24 @@ for f,s in src.items():
             pk=f.split('/')[-2]
             of=[k for k in src if k.endswith('/'+c+'.java')][0].split('/')[-2]
             if v and pk!=of and not any('public' in q for q in v):print('PACOTE',w,c+'.'+mm)
+# 0.10.36: método privado com o nome de um herdado que a classe de baixo não pode estreitar
+C={}
+for p in src:
+    s=re.sub(r'/\*.*?\*/','',re.sub(r'//[^\n]*','',src[p]),flags=re.S)
+    m=re.search(r'class (\w+)(?:<[^{]*?>)?(?:\s+extends\s+([\w.]+))?',s)
+    if not m: continue
+    d=0;L=[]
+    ms={}
+    for x in re.finditer(r'^    ((?:(?:public|protected|private|static|final|abstract|synchronized)\s+|@Override\s+)*)(?:<[^>]+>\s+)?([\w.<>\[\], ?]+?)\s+(\w+)\(([^)]*)\)\s*(?:throws [\w., ]+)?[{;]',s,re.M):
+        a=x[4].strip(); n=0 if not a else len(re.sub(r'<[^<>]*>','',re.sub(r'<[^<>]*>','',a)).split(','))
+        ms.setdefault((x[3],n),[]).append((x[1],a,p))
+    C[m[1]]=((m[2] or '').split('.')[-1],ms)
+T=lambda a:[w.strip().rsplit(' ',1)[0].replace('final ','').split('.')[-1] for w in a.split(',')] if a else []
+for c,(b,ms) in C.items():
+    while b in C:
+        for k,v in C[b][1].items():
+            for q,a,_ in v:
+                if 'private' in q: continue
+                for q2,a2,p in ms.get(k,[]):
+                    if T(a)==T(a2) and 'private' in q2: print('TAPA',os.path.relpath(p,R),c+'.'+k[0],'esconde',b)
+        b=C[b][0]

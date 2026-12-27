@@ -151,7 +151,9 @@ public final class OhmSounds {
                 "badalo31_longe", "badalo31_fenda", "badalo31_queda", "badalo31_mundo", "badalo31_nome", "badalo31_fala", "badalo31_pilar",
                 // 0.10.34 (orientação 053): a entrada dos outros, a queda de todos e o golpe que encerra a luta
                 "roda34_longe", "roda34_fenda", "roda34_queda", "roda34_nome", "dorso34_longe", "dorso34_fenda", "dorso34_queda", "dorso34_nome", "iven34_longe", "iven34_fenda", "iven34_queda", "iven34_nome",
-                "chefe34_golpe", "chefe34_quebra", "chefe34_cede", "chefe34_tomba", "chefe34_silencio", "mina34_pilar"}) EXTRA.put(m, reg(m));
+                "chefe34_golpe", "chefe34_quebra", "chefe34_cede", "chefe34_tomba", "chefe34_silencio", "mina34_pilar",
+                // 0.10.36 (orientação 055): beber a poção
+                "pocao36_tira", "pocao36_rolha", "pocao36_gole", "pocao36_alivio"}) EXTRA.put(m, reg(m));
         // O gesto de cada técnica, de 4 até a última. O Encontro (orun_16) não tem voz: fala com a do que sai dele. Nomes soltos: consultar Powers aqui carregaria as armas cedo demais.
         Object[][] own = {{"aethr", 4, 23}, {"orun", 4, 27}, {"nhar", 4, 24}, {"avesso", 16, 25}};
         for (Object[] o : own) for (int k = (int) o[1]; k <= (int) o[2]; k++) { String m = "poder_" + o[0] + "_" + k; if (!m.equals("poder_orun_16")) EXTRA.put(m, reg(m)); }
@@ -167,7 +169,7 @@ public final class OhmSounds {
     public static SoundEvent spell(String name) { return SPELLS.get(name).get(); }
 
     /** Vozes sem palavras (gen_sounds.py): uma frase = um grupo de 2 a 4 sílabas. "_q" sobe no fim (pergunta). */
-    public static final String[] VOICES = {"hale", "tess", "tessa", "grave", "media", "aguda"};
+    public static final String[] VOICES = {"hale", "tess", "tessa", "grave", "media", "aguda", "iven"};
 
     static {
         for (String v : VOICES) {

@@ -101,3 +101,7 @@ Em client/render procure DevoradorModel, RastejanteModel ou art/CarriageModel. L
 
 ## Lição 0.10.30.1: peça pelo nome
 - Sintoma: o jogo fechou ao desenhar o Iven. Causa: código comum aos colossos pediu a peça `raiz`, e a malha dele usa `raiz_iven`. Regra: antes de mexer numa peça em código comum, procure o nome em todas as malhas que passam por ali (`addOrReplaceChild` em `client/render/bb`). `ColossoModel.part` agora avisa no log em vez de lançar exceção.
+
+## Lição 0.10.36: peça na mão durante um gesto de um braço só
+- Gesto que não usa a arma: máscara `left_arms_body` (braço esquerdo, peito e cabeça). A mão direita continua do jeito de cada arma, sem pose própria por família.
+- O objeto fica preso ao antebraço (`Hand_L`), não à `Tool_L`, que é da arma de par. O rumo dele por momento sai de `tools/anim/pocao.py --medir`.
