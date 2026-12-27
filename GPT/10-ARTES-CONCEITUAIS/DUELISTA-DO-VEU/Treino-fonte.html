@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>OHM · A quinta passagem</title>
+<style>
+*{box-sizing:border-box}body{background:#0e1119;color:#ece5d5;margin:0;font:16px/1.5 system-ui,sans-serif}main{max-width:940px;margin:auto;padding:0 18px 38px}header,nav,.row{display:flex;justify-content:space-between;align-items:center;gap:8px}header{padding:19px 0;color:#e6c58a;letter-spacing:.18em;font-size:11px}header strong{font:24px Georgia;letter-spacing:.22em}nav{gap:0;border-block:1px solid #45404a;margin-bottom:16px}button{font:600 15px system-ui;cursor:pointer;background:#222837;color:inherit;border:1px solid #565e70;padding:13px 11px;touch-action:manipulation;border-radius:5px;user-select:none;-webkit-user-select:none}button:active{filter:brightness(1.4)}nav button{flex:1;border:0;border-radius:0;background:none;color:#a5acbc}nav button.on{box-shadow:inset 0 -2px #d8b77a;color:#ffdb9e}h1,h2,h3{font:normal clamp(29px,5vw,48px)/1.06 Georgia;margin:10px 0 15px}h2{font-size:29px}h3{font-size:23px;color:#edcc91}small,.tag{color:#dbbb85;letter-spacing:.13em;font:600 11px/1.5 system-ui;text-transform:uppercase}p{color:#c9cbd1}img{display:block;width:100%;border-radius:6px}.hero{display:grid;grid-template-columns:0.9fr 1fr;gap:24px;align-items:center}blockquote{margin:18px 0;border-left:2px solid #be995e;padding-left:15px;font:italic 20px/1.45 Georgia;color:#f5d9a6}.gold{background:#eac889;color:#17181e;border-color:#edd6a9}.row>*{flex:1}.scene{position:relative;height:clamp(145px,34vh,385px);background:url('Aparo.png') center 44%/cover;border-radius:7px;overflow:hidden}.scene:after{content:'';position:absolute;inset:45% 0 0;background:linear-gradient(transparent,#0e1119)}#marks{position:absolute;bottom:15px;z-index:1;width:100%;display:flex;justify-content:center;gap:12px}#marks i{height:19px;width:19px;border:2px solid #f5d9a6;background:#13192c;box-shadow:0 0 0 2px #201d23}#marks .good{background:#eac889}#marks .miss{border-color:#ff9483;background:#723a39}#marks .now{outline:2px solid white;outline-offset:4px}.lab{text-align:center;max-width:760px;margin:auto}.lab h2{margin:8px 0}.lab p{font-size:14px;min-height:44px;margin:8px 0}#cue{font-size:23px;font-weight:bold;line-height:1.2;padding:8px 0}.track{height:16px;position:relative;background:#2a3141;margin:10px 0 19px;border-radius:3px}.track span{display:block;height:100%;width:0;background:#f4d095;border-radius:3px}.track b{position:absolute;top:-4px;bottom:-4px;right:0;background:#ffffff24;border-inline:2px solid #f7efda;width:25%}#parry,#roll{padding:20px 6px;font-size:17px}#parry{background:#18344f;color:#b9e5ff;border-color:#478fc4}#roll{background:#4a252d;color:#ffc3ba;border-color:#bc6459}.settings{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:12px 0;font-size:14px;color:#d9d8df}input{accent-color:#deb777}.lab button:disabled{opacity:.5;cursor:default}.note{color:#949cac;font-size:13px}section[hidden]{display:none}article{max-width:660px;margin:auto}article p{margin:9px 0 19px}footer{border-top:1px solid #393e50;margin-top:24px;padding-top:12px}#play{width:100%}@media(max-width:640px){.hero{grid-template-columns:1fr;gap:18px}.hero img{max-height:49vh;object-fit:contain;background:#151923}.scene{height:24vh}main{padding-inline:13px}header{padding:10px 0}nav button{padding:10px 5px}.lab h2{font-size:24px}.lab p{font-size:13px}nav{margin-bottom:10px}}
+</style><main>
+<header><strong>OHM</strong><span>BELLMOOR · ESTUDO 01</span></header>
+<nav><button class="on">O Duelista</button><button>Treinar</button><button>O segredo</button></nav>
+<section><div class="hero"><img alt="Iven, duelista de máscara marfim e véu índigo" src="Iven.png"><div><small>Chefe opcional · Ponte da Conferência</small><h1>O Duelista do Véu</h1>
+<p>O homem sob o sino tira uma fita de papel do bolso. Na ponta do cachecol há quatro quadrados claros. Do quinto, só ficou a costura.</p>
+<blockquote>“Vou bater cinco vezes. Quando acabar, me diga quantas ficaram no papel.”</blockquote>
+<button class="gold" id="try">Aceitar o duelo →</button><p class="note">Duas rodadas de ritmo. Use o toque ou o teclado.</p></div></div></section>
+<section class="lab" hidden><div class="scene" role="img" aria-label="Aparo contra Iven na ponte"><div id="marks"></div></div>
+<div class="settings"><label><input id="two" type="checkbox"> Fase II</label><label><input type="checkbox" id="slow" checked> Treino lento</label><label><input type="checkbox" id="sound"> Som</label></div>
+<small id="phase">I · A contagem</small>
+<div id="cue" aria-live="polite">Espere a faixa clara</div>
+<div class="track"><span id="fill"></span><b id="zone"></b></div>
+<div class="row"><button id="parry">◇ Aparar</button><button id="roll">↗ Esquivar</button></div>
+<p id="msg" role="status">Toque quando a barra entrar na faixa clara. Azul pede aparo. Vermelho pede esquiva.</p>
+<button id="play" class="gold">Começar</button>
+<p class="note">Teclado · Espaço apara e Shift esquiva. O quinto golpe da fase II tem uma pausa. Espere a barra voltar a avançar.</p></section>
+<section hidden><article><small>História proposta · Contém spoilers</small><h2>A quinta passagem</h2>
+<p>Iven conferia a saída dos funcionários da ponte. Ele lembra de cinco bilhetes. No livro do dia seguinte só havia quatro nomes. Faltava o de Mara, sua irmã. Iven assinou a página mesmo assim.</p>
+<img src="Aparo.png" alt="O jogador apara o sabre de Iven na ponte">
+<h3>Como vencer sem feri-lo</h3><p>O duelo completo teria duas saídas. Quebre a postura de Iven ou fique sobre a faixa de latão e apare o quinto corte quando o véu voltar a se mover. Também é possível atrair o corte sobre a chapa e sair de lado. A vibração perfura o papel no espaço que deveria estar vazio.</p>
+<blockquote>“Da outra vez eu deixei ela ir sozinha.”</blockquote>
+<p>Iven escreve Mara debaixo do quinto furo e assina o próprio nome. No próximo encontro ele já entrega duas cópias de cada recibo, uma para a pessoa que cruzou.</p>
+<h3>Contratempo</h3><p>O desenho de sua lâmina curva permite guardar o contra-ataque pesado por até 0,6 segundo depois de um aparo perfeito. O adversário pode entrar na linha ou escapar. O corte só acerta uma vez.</p>
+<button id="again" class="gold">Treinar o corte atrasado</button></article></section>
+<footer class="note">Arte conceitual e protótipo de ritmo · Estudo independente do Minecraft. A página simula a leitura dos sinais e o tempo de defesa.</footer></main>
+<script>
+const $=id=>document.getElementById(id), tabs=[...document.querySelectorAll('nav button')], pages=[...document.querySelectorAll('section')];
+let live=false,idx=0,score=0,t0=0,frame=0,picked=false,slow=1,second=false,ctx,was=0,prev=-1,beats=[];
+const msg=$('msg'),cue=$('cue'),fill=$('fill'),zone=$('zone');
+function enabled(){for(const id of ['two','slow'])$(id).disabled=live;for(const id of ['parry','roll'])$(id).disabled=!live}
+function stop(){live=false;cancelAnimationFrame(frame);enabled();$('play').textContent='Recomeçar'}
+function paintPhase(){$('phase').textContent=$('two').checked?'II · O intervalo':'I · A contagem'}
+function reset(){stop();paintPhase();$('marks').innerHTML='<i></i>'.repeat(5);cue.textContent='Espere a faixa clara';cue.style.color='';msg.textContent='Toque quando a barra entrar na faixa clara. Azul pede aparo. Vermelho pede esquiva.';fill.style.width='0%';$('play').textContent='Começar'}
+function tab(n){reset();tabs.forEach((t,i)=>{t.classList.toggle('on',n===i);pages[i].hidden=n!==i});scrollTo(0,0)}
+tabs.forEach((b,i)=>b.onclick=()=>tab(i));$('try').onclick=()=>tab(1);$('again').onclick=()=>{$('two').checked=true;tab(1)};$('two').onchange=reset;
+function fx(ok){if(!$('sound').checked||!ctx)return;let t=ctx.currentTime;for(let hz of ok?[1160,2890,4090]:[89,138]){let o=ctx.createOscillator(),g=ctx.createGain();o.type='triangle';o.frequency.setValueAtTime(hz,t);o.frequency.exponentialRampToValueAtTime(hz*.84,t+.09);g.gain.setValueAtTime(.055,t);g.gain.exponentialRampToValueAtTime(.0001,t+.17);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+.19)}}
+function prime(){try{let C=window.AudioContext||window.webkitAudioContext;if(C&&$('sound').checked){ctx=ctx||new C();ctx.resume()}}catch{}}
+$('sound').onchange=prime;
+function start(){reset();prime();live=true;enabled();idx=score=0;second=$('two').checked;slow=$('slow').checked?1.6:1;beats=[1200,650,1150,550,900];t0=performance.now();$('play').textContent='Parar';prev=-1;next();frame=requestAnimationFrame(loop)}
+function next(){picked=false;prev=-1;$('marks').children[idx].className='now';zone.style.width=100*(slow>1?280:200)/beats[idx]+'%';fill.style.background=second&&idx===1?'#ff9988':'#8dd9ff';cue.style.color=fill.style.background;fill.style.width='0%'}
+function clock(now){let dt=(now-t0)/slow,hold=idx===4&&second,paused=hold&&dt>=550&&dt<1150,v=hold&&dt>550?Math.max(550,dt-600):dt;return {paused,v,left:beats[idx]-v}}
+function mark(ok,label){picked=true;if(ok)score++;$('marks').children[idx].className=ok?'good':'miss';msg.textContent=label+' · '+score+' de 5';fx(ok)}
+function hit(red){if(!live||picked)return;let c=clock(performance.now());if(c.paused||c.left>(slow>1?280:200))mark(false,c.paused?'A lâmina ainda estava suspensa':'Cedo demais');else if(c.left<0)mark(false,'Tarde demais');else if(red!==(second&&idx===1))mark(false,red?'Era aparo':'Era esquiva');else mark(true,red?'Esquiva perfeita':'Aparo perfeito')}
+function loop(now){if(!live)return;let c=clock(now);if(c.left<=0){if(!picked)mark(false,'O golpe passou');t0+=(beats[idx]+(second&&idx===4?600:0))*slow;if(++idx>=5){stop();cue.style.color='';cue.textContent=score+' de 5 defesas';msg.textContent=score===5?(second?'A fita tem cinco furos. Iven baixa a espada.':'Cinco batidas. Quatro furos. Experimente a fase II.'):'Confira as marcas. As vermelhas indicam onde você errou.';fill.style.width='100%';$('play').textContent='Repetir';return}next();c=clock(now)}
+let label=c.paused?'Espere · fio suspenso':(second&&idx===1?'↗ Esquive':'◇ Apare')+'  ·  '+(idx+1)+'/5';if(prev!==label){cue.textContent=label;prev=label}fill.style.width=Math.max(0,100*c.v/beats[idx])+'%';frame=requestAnimationFrame(loop)}
+$('play').onclick=()=>live?reset():start();
+for(let id of ['parry','roll']){$(id).onpointerdown=e=>{e.preventDefault();hit(id==='roll')};$(id).onclick=e=>{if(e.detail===0)hit(id==='roll')}}
+document.addEventListener('keydown',e=>{if(live&&(e.code==='Space'||e.key==='Shift')){e.preventDefault();if(!e.repeat)hit(e.key==='Shift')}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&live)reset()});reset()
+</script></html>

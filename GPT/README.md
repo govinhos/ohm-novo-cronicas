@@ -1,6 +1,8 @@
 # OHM — Direção narrativa e artística
 
-**Prioridade atual · [048 — OHM 0.10.29 · Chefes legíveis e Quebra-Rodas refeito](09-DECISOES-APROVADAS/048/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.29.md)
+**Prioridade atual · [049 — OHM 0.10.30 · Aparo universal, mobilidade e inteligência dos chefes](09-DECISOES-APROVADAS/049/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.30.md)
+
+**[048 — OHM 0.10.29 · Chefes legíveis e Quebra-Rodas refeito](09-DECISOES-APROVADAS/048/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.29.md)
 
 **[047 — OHM 0.10.28 · Iven, o Duelista do Véu, fase 1](09-DECISOES-APROVADAS/047/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.28.md)
 
