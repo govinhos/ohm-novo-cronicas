@@ -4,7 +4,7 @@ Orientação [046](../09-DECISOES-APROVADAS/046/README.md): pedido do criador e 
 
 - **Implementada:** sim.
 - **Compilada:** sim, na 1ª. Código `94fa019`. SHA-256 `5cf4fd87cf5323dc09b2568ad1bdbf84084d95d9f03d703597dc5683017ca583`.
-- **Instalada:** pendente.
+- **Instalada:** não. O PC estava fora do ar; a 0.10.28 (Iven, ramo `claude/project-thread-yn9cwu`) contém esta versão inteira e será instalada no lugar dela.
 - **Observada em jogo:** não. Nada foi visto nem ouvido em partida. O código foi revisado por leitura; os movimentos, só por conta de posição (pés e cabeça em relação ao chão).
 
 ## O bug da vida e da mira do Devorador
