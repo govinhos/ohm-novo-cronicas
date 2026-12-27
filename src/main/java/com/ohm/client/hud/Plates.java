@@ -69,7 +69,7 @@ public final class Plates {
 
     private Plates() {}
 
-    private static float part(LivingEntity e) { return e.getMaxHealth() <= 0 ? 0 : Mth.clamp(e.getHealth() / e.getMaxHealth(), 0, 1); }
+    private static float part(LivingEntity e) { return e instanceof Colosso k ? k.bar(1) : e.getMaxHealth() <= 0 ? 0 : Mth.clamp(e.getHealth() / e.getMaxHealth(), 0, 1); }
 
     /** Orçamento de controle (0.10.17): 1 perto do limite, 2 rompeu o combo. O desenho é da interface, sem as formas dos sinais de golpe. */
     public static void control(int id, int kind) {
@@ -244,8 +244,11 @@ public final class Plates {
         g.fill(x - 1, y - 1, x + w + 1, y + h + 1, fade(LINE, a));
         int lost = Math.round(w * s.ghost), now = s.hp > 0 ? Math.max(1, Math.round(w * s.hp)) : 0;
         if (lost > now) g.fill(x + now, y, x + lost, y + h, fade(0xFFEBDCC2, a));
-        if (now > 0) g.fillGradient(x, y, x + now, y + h, fade(0xFFDA6960, a), fade(0xFF993B46, a));
+        if (now > 0) g.fillGradient(x, y, x + now, y + h, late(s.e) ? fade(0xFF7FC7A6, a) : fade(0xFFDA6960, a), late(s.e) ? fade(0xFF2F7A63, a) : fade(0xFF993B46, a));
     }
+
+    /** 0.10.31: a segunda fase enche a barra de novo, em verde de cobre velho. */
+    private static boolean late(LivingEntity e) { return e instanceof Colosso k && k.split() && k.late(); }
 
     private static void posture(GuiGraphics g, int x, int y, int w, Poised q, float a, float t) {
         g.fill(x, y, x + w, y + 1, fade(0xFF2A2B33, a * 0.9f));
@@ -297,7 +300,9 @@ public final class Plates {
                 for (int i = 0; i < 14; i++) g.fill(c + d * (6 + i), mid, c + d * (6 + i) + 1, mid + 1, 0xC9A55A | (220 - i * 15) << 24);
             }
         } else for (int d = 0; d < 2; d++) gem(g, d == 0 ? x - 4 : x + bw + 3, mid, 2, 0xFF6E6258);
-        int turns = e instanceof Devorador v ? v.species().turns().size() : e instanceof Colosso k ? k.species().turns().size() : 0;
+        boolean split = e instanceof Colosso k && k.split();
+        if (split && !late(e)) { gem(g, x + bw - 3, y - 7, 3, LINE); gem(g, x + bw - 3, y - 7, 2, 0xFF7FC7A6); } // ainda há outra barra depois desta
+        int turns = split ? 0 : e instanceof Devorador v ? v.species().turns().size() : e instanceof Colosso k ? k.species().turns().size() : 0;
         for (int i = 1; i <= turns; i++) { // onde a luta muda; a marca já vencida escurece
             float at = (e instanceof Devorador v ? v.turnAt(i) : ((Colosso) e).turnAt(i)) / e.getMaxHealth();
             int m = x + Math.round(bw * at);

@@ -44,7 +44,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 @EventBusSubscriber(modid = OhmMod.MOD_ID, value = Dist.CLIENT)
 public final class Cinema {
-    public enum Scene { NONE, OPENING, CREATION, RIDE, BOSS, ARRIVAL, CITY, TALK, MORNING }
+    public enum Scene { NONE, OPENING, CREATION, RIDE, BOSS, ARRIVAL, CITY, TALK, MORNING, STAGE }
 
     public static final int OPENING_LEN = 320, RIDE_LEN = 460, BOSS_LEN = 340, ARRIVAL_LEN = 300;
     /**
@@ -296,6 +296,10 @@ public final class Cinema {
                     com.ohm.combat.Lesson.Topic.valueOf(name.substring(6).toUpperCase(java.util.Locale.ROOT))));
             return;
         }
+        if (name.startsWith("entrada:") || name.startsWith("virada:")) { // 0.10.31: o chefe como cena
+            if ((scene == Scene.NONE || scene == Scene.STAGE) && mc.screen == null && BossStage.open(name)) start(Scene.STAGE);
+            return;
+        }
         if (name.startsWith("entra:")) { // 0.10.27: a resposta ao aparo cobre o recuo
             String[] p = name.split(":");
             com.ohm.client.render.Clashes.enter(Float.parseFloat(p[1]), Float.parseFloat(p[2]));
@@ -517,6 +521,7 @@ public final class Cinema {
             case BOSS -> bossTick(mc);
             case CITY -> cityTick(mc);
             case MORNING -> morningTick(mc);
+            case STAGE -> stageTick(mc);
             case ARRIVAL -> {
                 if (ticks == 1) ui(OhmSounds.MOTIF_WAGON.get(), 1f, 0.7f);
                 if (ticks == 150) Subtitles.say(3, "ohm.npc.hale", "ohm.fala.hale.fim");
@@ -1038,6 +1043,16 @@ public final class Cinema {
         if (a >= com.ohm.entity.Devorador.INTRO_END || ticks >= 300) stop();
     }
 
+    /** 0.10.31: entrada ou virada de um chefe. Na entrada o salto é pedido ao servidor, que leva o corpo ao chão; na virada só a câmera volta. */
+    private static void stageTick(Minecraft mc) {
+        shake = Math.max(shake, BossStage.jolt(mc) * comfort());
+        boolean skip = skipCheck(mc);
+        if (BossStage.entering()) {
+            if (skip && !sentDone) { sentDone = true; PacketDistributor.sendToServer(new Payloads.Action("badalo_pula", 0)); }
+        } else if (skipHold >= 8) { stop(); return; }
+        if (BossStage.done(mc, ticks)) stop();
+    }
+
     /** Segurar Espaço por 1 s pula (a cena atual vai direto ao ponto seguro seguinte). */
     private static boolean skipCheck(Minecraft mc) {
         if (mc.screen == null && mc.options.keyJump.isDown()) skipHold++;
@@ -1061,6 +1076,7 @@ public final class Cinema {
             case CITY -> city(t);
             case MORNING -> morning(mc, t);
             case TALK -> talkShot(mc, t);
+            case STAGE -> BossStage.shot(mc, t, pt);
             default -> new Vec3[] {mc.player.getEyePosition(), mc.player.getEyePosition().add(mc.player.getLookAngle())};
         };
         Vec3 p = pl[0];
@@ -1827,7 +1843,7 @@ public final class Cinema {
         g.pose().translate(0, 0, 400);
         boolean bars = scene != Scene.CREATION;
         if (bars) {
-            int bh = h / 9;
+            int bh = scene == Scene.STAGE ? Math.round(h / 9f * BossStage.bars(mc, t, pt)) : h / 9;
             g.fill(0, 0, w, bh, 0xFF000000);
             g.fill(0, h - bh, w, h, 0xFF000000);
         }
@@ -1880,6 +1896,9 @@ public final class Cinema {
                 g.fill(w / 2 - 70, (int) (h * 0.68f) + 20, w / 2 + 70, (int) (h * 0.68f) + 21, Subtitles.alpha(0xA58AF0, a * 0.8f));
             }
             black = Mth.clamp(1 - t / 12f, 0, 1);
+        } else if (scene == Scene.STAGE) {
+            BossStage.overlay(g, w, h, t, pt);
+            black = BossStage.black(t);
         }
         float veil = veil(pt);
         if (veil > 0) {
@@ -1893,7 +1912,7 @@ public final class Cinema {
         }
         if (black > 0) g.fill(0, 0, w, h, Subtitles.alpha(0x000000, black));
         // Dica de pular (abertura e viagem).
-        if ((scene == Scene.OPENING || scene == Scene.CITY || scene == Scene.MORNING || scene == Scene.BOSS || (scene == Scene.RIDE && t > 30 && t < WAVE_HIT)) && black < 0.9f) {
+        if ((scene == Scene.OPENING || scene == Scene.CITY || scene == Scene.MORNING || scene == Scene.BOSS || scene == Scene.STAGE && BossStage.entering() || (scene == Scene.RIDE && t > 30 && t < WAVE_HIT)) && black < 0.9f) {
             Component c = Component.translatable("ohm.cena.pular");
             int a = skipHold > 0 ? 220 : 110;
             g.drawString(mc.font, c, w - mc.font.width(c) - 10, h - 10 - (bars ? h / 9 - 4 : 6), (a << 24) | 0xC8BBA0, false);

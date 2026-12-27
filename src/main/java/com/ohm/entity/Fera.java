@@ -34,6 +34,8 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
     public static final int IDLE = 0, STALK = 1, PREP = 2, ACTIVE = 3, RECOVER = 4, STUNNED = 5, BROKEN = 6;
     /** 0.10.26: o chefe muda de fase. Dura {@link #TURN} ticks e não tem golpe. */
     public static final int TURNING = 7, TURN = 20;
+    /** 0.10.31: a criatura entra em cena. Não tem golpe, não procura ninguém e só sai por conta própria ({@link #arriving}). */
+    public static final int ENTERING = 8;
     public static final int NONE = 0, BREAK_TICKS = 34;
 
     private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(Fera.class, EntityDataSerializers.INT);
@@ -80,6 +82,11 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
     public int breakTicks() { return BREAK_TICKS; }
     /** 0.10.26: papel de chefe neste encontro; o golpe anunciado sempre termina. */
     protected boolean firm() { return false; }
+    /** Ticks da transformação, iguais nos dois lados, e um tick dela. */
+    public int turnTicks() { return TURN; }
+    protected void turning(int t) {}
+    /** Um tick da entrada em cena; {@code stateTime} é a idade dela. */
+    protected void arriving() { enter(IDLE, NONE); }
     /** A transformação terminou. */
     protected void risen() { enter(STALK, NONE); }
     /** Quanto o dano muda pelo lado de onde vem e pela abertura. @param front 1 de frente, −1 pelas costas */
@@ -110,7 +117,7 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
     @Override public boolean exposed() { int s = state(); return s == STUNNED || s == BROKEN; }
     @Override public int showing() { return winding() ? attack() : NONE; }
     @Override public boolean opened() { return exposed(); }
-    @Override public boolean committed() { int s = state(); return firm() && (s == PREP || s == ACTIVE || s == TURNING); }
+    @Override public boolean committed() { int s = state(); return firm() && (s == PREP || s == ACTIVE || s == TURNING || s == ENTERING); }
     @Override public boolean cracked() { return entityData.get(CRACK); }
     @Override public com.ohm.creature.Rank rank() { return com.ohm.creature.Rank.COMMON; }
     @Override public boolean roused() { return state() != IDLE; }
@@ -214,8 +221,9 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
                 int wait = state() == STUNNED ? parried(a) : Math.max(12, beat(a).recover());
                 if (stateTime >= wait) { enter(STALK, NONE); rested(a); }
             }
-            case BROKEN -> { if (stateTime >= breakTicks()) { entityData.set(POSTURE, maxPosture() * 0.4f); enter(STALK, NONE); } }
-            case TURNING -> { getNavigation().stop(); if (stateTime >= TURN) risen(); }
+            case BROKEN -> { if (stateTime >= breakTicks()) { entityData.set(POSTURE, maxPosture() * rest()); enter(STALK, NONE); } }
+            case TURNING -> { getNavigation().stop(); turning(stateTime); if (stateTime >= turnTicks()) risen(); }
+            case ENTERING -> { getNavigation().stop(); arriving(); }
             default -> enter(IDLE, NONE);
         }
     }
@@ -362,13 +370,13 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
         }
         sinceHit = 0;
         boolean ok = super.hurt(source, bear(source, amount * mult));
-        if (ok && isAlive()) addPosture(posture);
+        if (ok && isAlive()) addPosture(firm() ? posture * 0.75f : posture); // 0.10.31: num chefe quem quebra a postura é o aparo; o corte ajuda
         return ok;
     }
 
     @Override
     public void addPosture(float amount) {
-        if (state() == BROKEN || level().isClientSide) return;
+        if (state() == BROKEN || state() == TURNING || state() == ENTERING || level().isClientSide) return;
         sinceHit = 0;
         float p = posture() + amount;
         entityData.set(POSTURE, Math.min(maxPosture(), p));
@@ -383,7 +391,9 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
     }
 
     /** A fissura se paga na abertura que já veio: não vira uma segunda queda. */
-    protected void mend() { entityData.set(CRACK, false); entityData.set(POSTURE, maxPosture() * 0.4f); }
+    protected void mend() { entityData.set(CRACK, false); entityData.set(POSTURE, maxPosture() * rest()); }
+    /** Quanto da postura já vem gasta depois de uma quebra. Chefe volta quase inteiro. */
+    private float rest() { return firm() ? 0.15f : 0.4f; }
 
     protected void collapse() {
         entityData.set(CRACK, false);

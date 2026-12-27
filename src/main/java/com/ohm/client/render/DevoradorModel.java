@@ -61,6 +61,9 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
         int st = e.state(), atk = e.attack();
         float t = e.stateTick() + pt;
         float roar = blend.since(e.getId(), e.phase2(), age);
+        boolean last = e.wild() && e.stage() == 2;
+        float rage = blend.since(-1 - e.getId(), last, age); // 0.10.31: o Desespero ruge de novo; conta à parte da mesma criatura
+        if (last) roar = Math.min(roar, rage);
         boolean blow = atk > 0 && atk <= BLOWS.length && (st == Devorador.WINDUP || st == Devorador.ACTIVE || st == Devorador.RECOVER);
         int key = -st, stage = 0;
         if (st == Devorador.INTRO) {

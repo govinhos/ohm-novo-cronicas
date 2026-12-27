@@ -49,7 +49,7 @@ public final class ColossoModel<T extends Colosso> extends HierarchicalModel<T> 
     public void setupAnim(T e, float limb, float limbAmt, float age, float yawHead, float pitch) {
         pose(e, limb, limbAmt, age, yawHead, pitch);
         boolean blow = e.deathTime == 0 && (e.state() == Fera.PREP || e.state() == Fera.ACTIVE || e.state() == Fera.RECOVER);
-        blend.pass(e.getId(), e.deathTime > 0 ? -99 : blow ? e.attack() : e.exposed() ? -98 : e.state() == Fera.TURNING ? -97 : e instanceof com.ohm.entity.Iven i && i.flick(age - e.tickCount) >= 0 ? -96 : -1,
+        blend.pass(e.getId(), e.deathTime > 0 ? -99 : blow ? e.attack() : e.exposed() ? -98 : e.state() == Fera.TURNING ? -97 : e.state() == Fera.ENTERING ? -95 : e instanceof com.ohm.entity.Iven i && i.flick(age - e.tickCount) >= 0 ? -96 : -1,
                 !blow || e.state() == Fera.PREP ? Blend.PREP : e.state() == Fera.ACTIVE ? Blend.ACTIVE : Blend.RECOVER, age, e.state() == Fera.ACTIVE ? 1 : 4);
         if (e.deathTime > 0) return;
         float pt = age - e.tickCount, ahead = e.leanAhead(pt), aside = e.leanSide(pt);
@@ -268,7 +268,14 @@ public final class ColossoModel<T extends Colosso> extends HierarchicalModel<T> 
         int a = e.attack();
         if (e.deathTime > 0) { at(m.death, Mth.clamp((e.deathTime + pt - 1) / (Colosso.FALL - 6f), 0, 1) * m.death.lengthInSeconds()); return; }
         Second two = m.second;
-        if (two != null && e.state() == Fera.TURNING) { at(m.breathe, age / 20f); at(two.turn, part(t, Fera.TURN) * two.turn.lengthInSeconds()); detail(e, age); return; }
+        if (two != null && e.state() == Fera.TURNING) { at(m.breathe, age / 20f); turn(e, two, t); detail(e, age); return; }
+        if (e.state() == Fera.ENTERING) {
+            float[] go = e.entry(t);
+            at(m.breathe, age / 20f);
+            if (go != null) stroke(e, (int) go[0], (int) go[1], Mth.clamp(go[2], 0, 1));
+            detail(e, age);
+            return;
+        }
         if (two != null && e.late() && !e.exposed()) at(two.stance, age / 20f);
         if (a > 0 && a <= m.blows.length && (e.state() == Fera.PREP || e.state() == Fera.ACTIVE || e.state() == Fera.RECOVER)) {
             Blow.Beat drawn = Creatures.original(e.species().id()).beat(a, 0), now = e.beat(a);
@@ -299,6 +306,22 @@ public final class ColossoModel<T extends Colosso> extends HierarchicalModel<T> 
         at(m.breathe, age / 20f);
         animateWalk(m.walk, limb, limbAmt, m.stride, 2.5f);
         detail(e, age);
+    }
+
+    /** 0.10.31: a transformação e, depois dela, a bravata com o gesto da resposta curta; no fim o corpo já está na postura nova. */
+    private void turn(T e, Second two, float t) {
+        int own = Colosso.SHIFT, all = e.turnTicks();
+        if (all <= own || t < own) { at(two.turn, part(t, Math.min(own, all)) * two.turn.lengthInSeconds()); return; }
+        at(two.stance, (e.tickCount + t - (int) t) / 20f);
+        int a = e.flaunt();
+        float k = part(t - own, all - own);
+        if (a > 0 && a <= m.blows.length) stroke(e, a, k < 0.35f ? 0 : k < 0.5f ? 1 : 2, k < 0.35f ? k / 0.35f : k < 0.5f ? (k - 0.35f) / 0.15f : (k - 0.5f) / 0.5f);
+    }
+
+    /** Um trecho de um golpe fora da luta: 0 preparo, 1 contato, 2 volta. */
+    private void stroke(T e, int a, int stage, float k) {
+        Blow.Beat b = Creatures.original(e.species().id()).beat(a, 0);
+        at(m.blows[a - 1], (stage == 0 ? b.prep() * k : stage == 1 ? b.prep() + b.active() * k : b.prep() + b.active() + b.recover() * k) / 20f);
     }
 
     /** Queda e volta no tempo desenhado, com a pose segura no meio: abertura longa não vira câmera lenta. */

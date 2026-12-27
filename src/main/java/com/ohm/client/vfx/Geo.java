@@ -51,6 +51,16 @@ final class Geo {
         };
     }
 
+    /** Aro deitado que corre sempre na mesma velocidade, em blocos por tick: a borda de uma sala que muda. */
+    static Form sweep(double y, double speed, double width, double lift) {
+        return (u, v, age, o) -> {
+            double r = Math.max(0.2, age * speed), q = r - Math.min(width, r) * (1 - v), t = u * Math.PI * 2;
+            o[0] = Math.cos(t) * q;
+            o[1] = y + lift * v * v;
+            o[2] = Math.sin(t) * q;
+        };
+    }
+
     /** Aro em pé, virado para {@code d}. */
     static Form gate(Vec3 c, Vec3 d, double r0, double r1, double width, float ticks) {
         Vec3 s = side(d), n = s.cross(d).normalize();

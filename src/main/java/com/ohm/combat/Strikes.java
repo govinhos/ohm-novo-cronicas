@@ -30,8 +30,8 @@ public final class Strikes {
     /** 0.8.0: golpe de área. A guarda não segura; a esquiva e, desde a 0.10.30, o aparo no instante certo evitam. */
     public static final ResourceKey<DamageType> AREA = ResourceKey.create(Registries.DAMAGE_TYPE, OhmMod.id("golpe_area"));
 
-    /** Ticks antes do contato em que um toque novo de guarda apara, em qualquer golpe que não seja vermelho (0.10.30; antes 4). */
-    public static final int PARRY = 7;
+    /** Ticks antes do contato em que um toque novo de guarda apara, em qualquer golpe que não seja vermelho (0.10.31; a 0.10.30 dava 7 e a 0.10.29, 4). */
+    public static final int PARRY = 5;
 
     /** Quadros de invencibilidade do rolamento contados pelo OHM (0,4 s); o resto da animação é vulnerável. */
     public static final int IFRAMES = 8;
@@ -234,8 +234,8 @@ public final class Strikes {
 
     // ------------------------------------------------------------------ trégua (0.10.30)
     /** Depois de um golpe do OHM, o que vier por cima nos ticks seguintes fere esta parte: errar uma defesa custa um golpe, não a sequência inteira. */
-    private static final int MERCY = 30;
-    private static final float SECOND = 0.4f;
+    private static final int MERCY = 22;
+    private static final float SECOND = 0.5f;
     /** Nenhum golpe sozinho tira mais do que esta parte da vida cheia. */
     private static final float MOST = 0.38f;
     private static final java.util.Map<java.util.UUID, Integer> wounded = new java.util.HashMap<>();

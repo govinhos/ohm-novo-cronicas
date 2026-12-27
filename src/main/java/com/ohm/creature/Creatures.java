@@ -77,9 +77,9 @@ public final class Creatures {
         put(m, boss);
         // Na Arena e no Pátio a vida e o dano são os de um chefe de verdade: ali se luta com o arsenal inteiro, não com a espada da viagem.
         List<Blow> fierce = new java.util.ArrayList<>();
-        for (Blow b : boss.blows()) fierce.add(b.harder(2.6f));
+        for (Blow b : boss.blows()) fierce.add(b.harder(1.8f));
         // A lembrança do Pátio: mesmos golpes, sem recompensa. É ela que os arquivos podem ajustar.
-        put(m, new Species(DEVOURER_YARD, DEVOURER, 440, 0, 0.30, boss.territory(), boss.turns(), Species.Access.BEATEN, List.of(), List.copyOf(fierce)));
+        put(m, new Species(DEVOURER_YARD, DEVOURER, 600, 0, 0.30, boss.territory(), boss.turns(), Species.Access.BEATEN, List.of(), List.copyOf(fierce)));
         // Javali do Sulco: os números continuam na própria classe, que o modelo também lê.
         put(m, new Species(BOAR, BOAR, Javali.HEALTH, Javali.MAX_POSTURE, 0.25, 34, List.of(), Species.Access.SEEN, List.of(new Species.Reward("ohm:presa_javali", 1, 1, 1f)), List.of(
                 Blow.of("cabecada", Blow.Sign.COMMON, 1.3, Javali.DAMAGE[1], Javali.COOL[1], Javali.PREP_T[1], 4, Javali.OPENING[1]),
@@ -91,13 +91,14 @@ public final class Creatures {
         // Dorso de Cobre, Quebra-Rodas e Último Badalo (021): sinais, faixas e tempos do estudo; dano a 0,4 dele, como nos outros.
         // 0.10: corpos maiores, um golpe-chave por espécie e tempos diferentes entre si. O contato das investidas é o tempo máximo de corrida.
         // Os movimentos do Blockbench foram desenhados com estes ticks: mudou aqui, o corpo se estica junto.
+        // 0.10.31: chefe não tem arquivo em data/ohm/criaturas. Os antigos venciam estes números em silêncio e deixavam o Badalo com 220 de vida.
         put(m, new Species(COPPER, COPPER, 96, 100, 0.2, 26, List.of(), Species.Access.SEEN, List.of(new Species.Reward("ohm:placa_cobre", 1, 1, 1f)), List.of(
                 Blow.of("sino", Blow.Sign.RING, 9.5, 11, 150, 34, 11, 30),
                 Blow.of("cinzel", Blow.Sign.FAN, 5.5, 8, 60, 22, 4, 20),
                 Blow.of("bola", Blow.Sign.RED, 18, 11, 190, 32, 26, 24),
                 Blow.of("ricochete", Blow.Sign.RED, 18, 11, 0, 17, 26, 24))));
         // 0.10.26 (045): o Dorso com papel de chefe. Mesma página e mesmos quatro golpes, mais os três da muda.
-        put(m, new Species(COPPER_CHIEF, COPPER, 400, 200, 0.29, 34, List.of(0.5f), Species.Access.SEEN, List.of(), List.of(
+        put(m, new Species(COPPER_CHIEF, COPPER, 560, 330, 0.29, 34, List.of(0.5f), Species.Access.SEEN, List.of(), List.of(
                 Blow.of("sino", Blow.Sign.RING, 9.5, 12, 130, 34, 11, 26),
                 Blow.of("cinzel", Blow.Sign.FAN, 5.5, 10, 60, 22, 4, 20),
                 Blow.of("bola", Blow.Sign.RED, 18, 12, 170, 32, 26, 24),
@@ -110,25 +111,25 @@ public final class Creatures {
                 Blow.of("lascas", Blow.Sign.SPOT, 1.8, 10, 170, 18, 40, 14),
                 Blow.of("espinhos", Blow.Sign.RING, 5.2, 12, 110, 9, 5, 14),
                 Blow.of("broca", Blow.Sign.SPOT, 3.8, 15, 210, 18, 34, 20))));
-        put(m, new Species(WHEEL, WHEEL, 400, 210, 0.34, 34, List.of(0.5f), Species.Access.SEEN, List.of(new Species.Reward("ohm:eixo_acude", 1, 1, 1f)), List.of(
-                Blow.of("pinca", Blow.Sign.BLUE, 2.6, 11, 60, 22, 4, 18),
-                Blow.of("solta", Blow.Sign.RED, 14, 14, 150, 34, 27, 20),
-                Blow.of("vazante", Blow.Sign.FAN, 9, 12, 110, 26, 5, 22),
-                Blow.of("rebote", Blow.Sign.BLUE, 3.2, 12, 0, 31, 4, 24),
-                Blow.of("arrancada", Blow.Sign.RED, 21, 16, 170, 36, 34, 26),
-                Blow.of("cheia", Blow.Sign.RING, 20, 13, 260, 44, 16, 26),
+        put(m, new Species(WHEEL, WHEEL, 560, 340, 0.34, 34, List.of(0.5f), Species.Access.SEEN, List.of(new Species.Reward("ohm:eixo_acude", 1, 1, 1f)), List.of(
+                Blow.of("pinca", Blow.Sign.BLUE, 2.6, 9, 60, 22, 4, 18),
+                Blow.of("solta", Blow.Sign.RED, 14, 12, 150, 34, 27, 20),
+                Blow.of("vazante", Blow.Sign.FAN, 9, 10, 110, 26, 5, 22),
+                Blow.of("rebote", Blow.Sign.BLUE, 3.2, 10, 0, 31, 4, 24),
+                Blow.of("arrancada", Blow.Sign.RED, 21, 14, 170, 36, 34, 26),
+                Blow.of("cheia", Blow.Sign.RING, 20, 11, 260, 44, 16, 26),
                 Blow.of("sulco", Blow.Sign.RED, 14, 15, 170, 30, 10, 12),
                 Blow.of("eixo", Blow.Sign.BLUE, 3.4, 14, 0, 22, 4, 20),
                 Blow.of("bote", Blow.Sign.SPOT, 4.4, 15, 130, 16, 13, 18),
                 Blow.of("cascalho", Blow.Sign.SPOT, 2.0, 11, 170, 18, 36, 16),
                 Blow.of("roda_viva", Blow.Sign.RING, 6.2, 13, 110, 10, 6, 14),
                 Blow.of("ceifa", Blow.Sign.FAN, 8.5, 15, 150, 24, 10, 20))));
-        put(m, new Species(BELL, BELL, 460, 210, 0.32, 34, List.of(0.55f), Species.Access.SEEN, List.of(new Species.Reward("ohm:bronze_afinado", 1, 1, 1f)), List.of(
-                Blow.of("contrapeso", Blow.Sign.FAN, 10, 14, 110, 32, 10, 24),
-                Blow.of("corda", Blow.Sign.BLUE, 3, 12, 60, 23, 4, 22),
-                Blow.of("dobre", Blow.Sign.RING, 16, 13, 220, 32, 13, 12),
-                Blow.of("pendulo", Blow.Sign.RED, 16, 16, 150, 22, 10, 12),
-                Blow.of("badalada", Blow.Sign.RING, 5.4, 15, 90, 20, 5, 20),
+        put(m, new Species(BELL, BELL, 620, 360, 0.32, 34, List.of(0.55f), Species.Access.SEEN, List.of(new Species.Reward("ohm:bronze_afinado", 1, 1, 1f)), List.of(
+                Blow.of("contrapeso", Blow.Sign.FAN, 10, 12, 110, 32, 10, 24),
+                Blow.of("corda", Blow.Sign.BLUE, 3, 10, 60, 23, 4, 22),
+                Blow.of("dobre", Blow.Sign.RING, 16, 11, 220, 32, 13, 12),
+                Blow.of("pendulo", Blow.Sign.RED, 16, 14, 150, 22, 10, 12),
+                Blow.of("badalada", Blow.Sign.RING, 5.4, 13, 90, 20, 5, 20),
                 Blow.of("boca", Blow.Sign.BLUE, 3.2, 15, 110, 26, 4, 24),
                 Blow.of("toque", Blow.Sign.RING, 16, 14, 170, 24, 30, 22),
                 Blow.of("retorno", Blow.Sign.RED, 16, 14, 0, 16, 10, 24),
@@ -137,7 +138,7 @@ public final class Creatures {
                 Blow.of("sacudida", Blow.Sign.RING, 7.5, 14, 120, 11, 7, 14),
                 Blow.of("revoada", Blow.Sign.FAN, 11, 16, 170, 26, 14, 24))));
         // Iven, o Duelista do Véu (0.10.28), fase 1. Quem está com espera 0 só sai emendado ou em resposta. Movimentos do Blender desenhados com estes ticks.
-        put(m, new Species(IVEN, IVEN, 360, 180, 0.36, 34, List.of(), Species.Access.SEEN, List.of(), List.of(
+        put(m, new Species(IVEN, IVEN, 620, 320, 0.36, 34, List.of(), Species.Access.SEEN, List.of(), List.of(
                 Blow.of("rubrica", Blow.Sign.BLUE, 2.4, 9, 46, 12, 3, 8),
                 Blow.of("reves", Blow.Sign.BLUE, 2.5, 9, 0, 9, 3, 14),
                 Blow.of("terceira", Blow.Sign.BLUE, 2.6, 13, 0, 22, 3, 18),

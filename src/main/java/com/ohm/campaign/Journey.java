@@ -180,6 +180,7 @@ public final class Journey {
             case "sword_mode" -> Tutorial.swordMode(sp);
             case "talk_end" -> Talk.end(sp, arg);
             case "talk_cancel" -> Talk.cancel(sp, arg);
+            case "badalo_pula" -> com.ohm.yard.Arena.skip(sp);
             case "boss_skip" -> {
                 if (sp.level() instanceof ServerLevel lvl) {
                     for (Devorador dv : lvl.getEntitiesOfClass(Devorador.class, new AABB(BlockPos.containing(Layout.BOSS_FISSURE)).inflate(64))) dv.skipIntro();

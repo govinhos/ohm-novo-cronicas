@@ -3,7 +3,7 @@
 | Parte | Onde | O que mora ali |
 |---|---|---|
 | Dados | `creature/Creatures` | id, vida, postura, dano, velocidade, território, fases, recompensa, acesso e golpes |
-| Ajuste sem recompilar | `data/ohm/criaturas/<id>.json` | os mesmos campos numéricos |
+| Ajuste sem recompilar | `data/ohm/criaturas/<id>.json` | os mesmos campos numéricos. O arquivo vence o código: chefe não tem arquivo (0.10.31) |
 | Comportamento | `entity/<Criatura>` | estados, escolha do golpe, contato, cenas |
 | Sinal e corpo | `combat/Cue`, `client/render/Telegraph` e o modelo | lidos do mesmo relógio |
 | Bestiário | `creature/Bestiary.PAGES` e `ohm.bestiario.<id>.*` | página, golpes vistos, fraqueza |

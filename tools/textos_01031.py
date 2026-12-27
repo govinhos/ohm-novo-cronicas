@@ -1,0 +1,21 @@
+# 0.10.31: a entrada do Último Badalo e o nome da segunda fase de cada chefe. Executado por gen_lang.py, depois de textos_01030.py.
+L.update({
+    "ohm.npc.badalo": "O Último Badalo",
+    "ohm.fala.badalo.chega": "Quem ainda responde ao sino?",
+    "ohm.fala.badalo.turno": "Então este é o último toque do seu turno.",
+    "ohm.chefe.badalo.sub": "Guardião do turno de Bellmoor",
+    "ohm.chefe.fase2": "Segunda fase",
+    "ohm.chefe.fase3": "Última fase",
+    "ohm.chefe.ultimo_badalo.fase2": "O sino sem freio",
+    "ohm.chefe.quebra_rodas.fase2": "A roda solta",
+    "ohm.chefe.dorso_cobre.fase2": "A couraça aberta",
+    "ohm.chefe.devorador_ecos.fase2": "Ecos em fúria",
+    "ohm.chefe.devorador_ecos.fase3": "Desespero",
+    "ohm.som.badalo31_longe": "Um sino toca ao longe",
+    "ohm.som.badalo31_fenda": "O teto se parte",
+    "ohm.som.badalo31_queda": "O Último Badalo cai",
+    "ohm.som.badalo31_mundo": "A sala se transforma",
+    "ohm.som.badalo31_nome": "O bronze ressoa",
+    "ohm.som.badalo31_fala": "O sino fala",
+    "ohm.som.badalo31_pilar": "Um pilar se move",
+})

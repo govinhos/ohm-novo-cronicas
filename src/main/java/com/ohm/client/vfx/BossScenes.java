@@ -12,7 +12,7 @@ import net.minecraft.world.phys.Vec3;
  * <p>Valores: cena, lugar, direção, tamanho (metros ou força, conforme a cena).</p>
  */
 final class BossScenes {
-    private static final int BRONZE = 0xC08A4A, HOT = 0xFFDCA0, SOOT = 0x2A1E16, WATER = 0xBFD9E2, DEEP = 0x5E8794, WOOD = 0x8A6A48, COPPER = 0xD98A56, PATINA = 0x7FBFA8, SPARK = 0xFFF0D0, FLINT = 0x3A3630, BONE = 0xE6DAC6, STEEL = 0xC9D3DC, INDIGO = 0x2E2A5C, BRASS = 0xD6A24E;
+    private static final int BRONZE = 0xC08A4A, IVORY = 0xF5ECD8, HOT = 0xFFDCA0, SOOT = 0x2A1E16, WATER = 0xBFD9E2, DEEP = 0x5E8794, WOOD = 0x8A6A48, COPPER = 0xD98A56, PATINA = 0x7FBFA8, SPARK = 0xFFF0D0, FLINT = 0x3A3630, BONE = 0xE6DAC6, STEEL = 0xC9D3DC, INDIGO = 0x2E2A5C, BRASS = 0xD6A24E;
 
     private BossScenes() {}
 
@@ -176,6 +176,19 @@ final class BossScenes {
                 }
                 c.sheet("onda", Mode.GLOW, 0xE2EDF4, 7, 0.35f, 30, 2, 2, 0, Geo.gate(new Vec3(0, 1.1, 0), f, 0.2, 1.7 * k, 0.4, 5)).sheet("dobra", Mode.WARP, 0xFFFFFF, 10, 0.4f, 30, 4, 3, 0, Geo.dome(new Vec3(0, 1, 0), 0.4, 2.4 * k, 6, -0.6, 1.4));
                 c.jet(Stage.sparks(0xFFFFFF, 0x8FB8D6, 16).from(new Vec3(0, 1.1, 0)).cone(f.scale(-1).add(0, 0.7, 0).normalize(), 40, 0.2)).light(0xBFE0F4, 5, 6, 7);
+            }
+            case BossScene.RIFT -> { // o teto abre: um rasgo claro, fio de luz até o chão e o pó da pedra
+                Vec3 up = new Vec3(0, k, 0), s = Geo.side(Geo.flat(d));
+                c.rule();
+                c.sheet("fio_quente", Mode.GLOW, IVORY, 48, 0.6f, 8, 1, 5, 0, Geo.lane(up.subtract(s.scale(8.5)), s, 17, 0.5, 12, 0));
+                c.sheet("pressao", Mode.VEIL, IVORY, 46, 0.35f, 34, 3, 8, 4, Geo.tube(Vec3.ZERO, 3.4, 5.2, k, 6, 0.1));
+                for (int i = 0; i < 3; i++) c.jet(Stage.smoke(SOOT, dust, 16).from(up.add(s.scale(5.0 * (i - 1)))).cone(new Vec3(0, -1, 0), 26, 1.6).speed(2, 5).delay(i * 6));
+                c.jet(Stage.shards(FLINT, BONE, 18).from(up).cone(new Vec3(0, -1, 0), 50, 3)).light(IVORY, 9, 26, 8);
+            }
+            case BossScene.WORLD -> { // a borda do anel que troca a sala, na mesma velocidade dos blocos
+                c.rule();
+                c.sheet("coroa", Mode.BODY, SOOT, 34, 0.5f, 60, 3, 4, 0, Geo.sweep(0.06, 1.7, 1.6, 1.8));
+                c.sheet("fio_quente", Mode.GLOW, IVORY, 34, 0.4f, 60, 1, 4, 0, Geo.sweep(0.1, 1.7, 0.3, 0.25));
             }
             default -> { return; }
         }
