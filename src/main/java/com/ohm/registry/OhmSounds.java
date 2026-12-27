@@ -147,6 +147,8 @@ public final class OhmSounds {
                 // 0.10.33 (orientação 052): o segundo tempo do G; cajado, grimório e lanterna seguem com os sons deles
                 "dente33_ar", "toque33_dente", "toque33_dente_fim", "ar8_arma_dente", "ar8_desce_dente", "ar5_pouso_dente", "ar6_impacto_dente", "desfecho33_dente",
                 "g32_tempo", "g32_compasso", "g32_corda", "g32_roda", "g32_corrente", "g32_arranca", "g32_lente", "g32_margem", "g32_vela", "g32_represa", "g32_colheita", "g32_rasgo",
+                // 0.10.37 (orientação 056): Espada de Viagem, Fio da Vigília, Farol Submerso e o arco sem tensão
+                "via37_ar", "toque37_via", "toque37_via_fim", "ar8_arma_via", "ar8_desce_via", "ar5_pouso_via", "ar6_impacto_via", "desfecho37_via", "vela37_ar", "toque37_vela", "toque37_vela_fim", "ar8_arma_vela", "ar8_desce_vela", "ar5_pouso_vela", "ar6_impacto_vela", "desfecho37_vela", "farol37_ar", "toque37_farol", "toque37_farol_fim", "ar8_arma_farol", "ar8_desce_farol", "ar5_pouso_farol", "ar6_impacto_farol", "desfecho37_farol", "coronha37_ar", "toque37_coronha", "arco37_exata",
                 // 0.10.31 (orientação 050): entrada do Último Badalo e a sala que muda
                 "badalo31_longe", "badalo31_fenda", "badalo31_queda", "badalo31_mundo", "badalo31_nome", "badalo31_fala", "badalo31_pilar",
                 // 0.10.34 (orientação 053): a entrada dos outros, a queda de todos e o golpe que encerra a luta

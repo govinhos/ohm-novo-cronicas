@@ -1408,6 +1408,44 @@ NOVAS = {
 NEW.update(NOVAS)
 
 
+# 0.10.37 (orientação 056): Espada de Viagem, Fio da Vigília, Farol Submerso e o arco sem tensão. A Espada é aço simples que canta um pouco; a Vigília corta seco e a
+# chama responde depois; o Farol é haste grossa e um vidro que tine por dentro. Desfechos no tempo dos gestos (tools/blender/gestos_*.py).
+def via_ar(k): return lambda: junta((sopro(1200 + 180 * k, 7600, 0.15, 0.08, 0.05) * 0.85, 0.02), (fio(0.18, 1560 + 130 * k) * 0.14, 0.08))
+def via_toque(k): return lambda: junta((crack(0.018, 2000 + 240 * k, 9600) * 0.95, 0), (thump(132 + 12 * k, 0.07, 0.5, 0.2) * 0.55, 0.001), (sopro(900, 4600, 0.07, 0.002, 0.05) * 0.8, 0.002), (fio(0.24, 1680 + 120 * k) * 0.42, 0.010))
+def pavio(d, id=1): return junta((sopro(220, 1500, d, 0.05, d * 0.7) * 0.55, 0), (graos(d, int(36 * d) + 4, 1400, 6200, d * 0.8, 1900 + id) * 0.28, 0.03))
+def vela_ar(k): return lambda: junta((sopro(700 + 90 * k, 6400, 0.16, 0.10, 0.04) * 0.95, 0.02), (pavio(0.34, k) * 0.5, 0.13))
+def vela_toque(k): return lambda: junta((crack(0.022, 1200 + 160 * k, 8200) * 1.05, 0), (thump(92 + 8 * k, 0.12, 0.45, 0.25) * 0.9, 0.001), (fio(0.34, 980 + 70 * k) * 0.40, 0.008), (pavio(0.26, 10 + k) * 0.7, 0.04))
+def farol_ar(k): return lambda: junta((sopro(300 + 40 * k, 3200, 0.22, 0.12, 0.07) * 0.95, 0.01), (modos(0.22, ((1210 + 60 * k, 0.05, 0.05), (1830 + 80 * k, 0.03, 0.04)), 0.004) * 0.45, 0.10))
+def farol_toque(k): return lambda: junta((crack(0.024, 900 + 130 * k, 7000) * 1.0, 0), (thump(104 + 9 * k, 0.10, 0.48, 0.25) * 0.8, 0.001), (freixo(0.24, 236 + 18 * k) * 0.55, 0.003), (vidro(1420 + 90 * k, 0.26, 0.8) * 0.22, 0.012))
+NOVAS = {
+    "via37_ar": [via_ar(k) for k in range(4)], "toque37_via": [via_toque(k) for k in range(5)],
+    "toque37_via_fim": lambda: junta((crack(0.030, 1300, 9000) * 1.1, 0), (thump(86, 0.16, 0.45, 0.3) * 1.1, 0.001), (sopro(600, 5200, 0.14, 0.003, 0.10) * 0.9, 0.003), (fio(0.7, 1310) * 0.7, 0.010), (fio(0.5, 1965) * 0.35, 0.030)),
+    "ar8_arma_via": lambda: junta((sopro(900, 6400, 0.14, 0.09, 0.04) * 0.6, 0), (fio(0.2, 1740) * 0.18, 0.06)),
+    "ar8_desce_via": lambda: junta((sopro(900, 7600, 0.52, 0.42, 0.08) * 0.85, 0), (sobe(980, 460, 0.48, 0.28, 0.10) * 0.10, 0.03)),
+    "ar5_pouso_via": lambda: G.reverb(junta((crack(0.032, 1000, 7600) * 0.95, 0), (thump(74, 0.28, 0.45, 0.3) * 1.1, 0.001), (terra(0.34, 101) * 0.6, 0.02), (fio(0.5, 1310) * 0.4, 0.01)), 0.22, 0.09),
+    "ar6_impacto_via": lambda: G.reverb(junta((crack(0.05, 800, 8600) * 1.15, 0), (thump(54, 0.55, 0.42, 0.3) * 1.4, 0), (fio(0.8, 1170) * 0.8, 0.012), (graos(0.5, 34, 240, 2800, 0.36, 1905) * 0.6, 0.04)), 0.28, 0.12),
+    "desfecho37_via": lambda: junta((sopro(1100, 6800, 0.24, 0.14, 0.08) * 0.4, 0.26), (sopro(2600, 9200, 0.32, 0.12, 0.16) * 0.28, 0.62), (sopro(1800, 7200, 0.12, 0.07, 0.04) * 0.35, 1.06), (modos(0.14, ((760, 0.14, 0.03), (1180, 0.07, 0.02)), 0.001) * 0.7, 1.18)),
+    "vela37_ar": [vela_ar(k) for k in range(4)], "toque37_vela": [vela_toque(k) for k in range(5)],
+    "toque37_vela_fim": lambda: G.reverb(junta((crack(0.040, 700, 8600) * 1.2, 0), (thump(60, 0.34, 0.42, 0.3) * 1.4, 0.001), (fio(0.9, 740) * 0.7, 0.010), (pavio(0.7, 20) * 1.1, 0.06)), 0.24, 0.10),
+    "ar8_arma_vela": lambda: junta((sopro(420, 3600, 0.18, 0.12, 0.05) * 0.6, 0), (pavio(0.22, 21) * 0.5, 0.04)),
+    "ar8_desce_vela": lambda: junta((sopro(420, 6200, 0.52, 0.42, 0.08) * 0.95, 0), (pavio(0.5, 22) * 0.6, 0.02), (sobe(620, 280, 0.48, 0.28, 0.10) * 0.10, 0.03)),
+    "ar5_pouso_vela": lambda: G.reverb(junta((crack(0.040, 600, 6800) * 1.0, 0), (thump(58, 0.36, 0.45, 0.3) * 1.3, 0.001), (terra(0.4, 102) * 0.7, 0.02), (pavio(0.6, 23) * 0.9, 0.06)), 0.24, 0.11),
+    "ar6_impacto_vela": lambda: G.reverb(junta((crack(0.06, 520, 8000) * 1.2, 0), (thump(46, 0.65, 0.42, 0.3) * 1.5, 0), (fio(1.0, 660) * 0.7, 0.012), (pavio(0.8, 24) * 1.2, 0.05)), 0.32, 0.15),
+    "desfecho37_vela": lambda: junta((sopro(600, 5200, 0.26, 0.16, 0.08) * 0.35, 0.20), (pavio(0.42, 25) * 0.4, 0.46), (sopro(420, 2600, 0.26, 0.05, 0.18) * 0.7, 0.94), (thump(118, 0.10, 0.45, 0.25) * 0.5, 1.46), (modos(0.12, ((540, 0.14, 0.03), (830, 0.07, 0.02)), 0.001) * 0.7, 1.46)),
+    "farol37_ar": [farol_ar(k) for k in range(4)], "toque37_farol": [farol_toque(k) for k in range(5)],
+    "toque37_farol_fim": lambda: G.reverb(junta((crack(0.040, 700, 8000) * 1.15, 0), (thump(68, 0.26, 0.42, 0.3) * 1.3, 0.001), (freixo(0.4, 188) * 0.7, 0.004), (vidro(1180, 0.8, 1.0) * 0.38, 0.014), (vidro(1770, 0.6, 0.8) * 0.18, 0.05)), 0.26, 0.11),
+    "ar8_arma_farol": lambda: junta((sopro(320, 2800, 0.18, 0.12, 0.05) * 0.6, 0), (vidro(1510, 0.22, 0.8) * 0.14, 0.05)),
+    "ar8_desce_farol": lambda: junta((sopro(320, 5200, 0.52, 0.42, 0.08) * 0.95, 0), (sobe(1240, 640, 0.48, 0.28, 0.10) * 0.10, 0.03)),
+    "ar5_pouso_farol": lambda: G.reverb(junta((crack(0.040, 620, 6400) * 1.0, 0), (thump(64, 0.32, 0.45, 0.3) * 1.2, 0.001), (terra(0.4, 103) * 0.7, 0.02), (vidro(1290, 0.6, 0.9) * 0.24, 0.02)), 0.26, 0.12),
+    "ar6_impacto_farol": lambda: G.reverb(junta((crack(0.06, 560, 8000) * 1.2, 0), (thump(48, 0.6, 0.42, 0.3) * 1.45, 0), (vidro(980, 1.0, 1.0) * 0.42, 0.014), (onda(0.9, 90, 1600, 0.2) * 0.5, 0.05)), 0.34, 0.16),
+    "desfecho37_farol": lambda: junta((sopro(360, 3400, 0.24, 0.14, 0.08) * 0.4, 0.32), (thump(118, 0.12, 0.45, 0.25) * 0.9, 0.56), (freixo(0.24, 210) * 0.7, 0.56), (vidro(1060, 0.7, 0.8) * 0.20, 0.57), (vidro(1410, 0.4, 0.8) * 0.10, 1.52)),
+    "coronha37_ar": lambda: junta((sopro(420, 3600, 0.13, 0.08, 0.04) * 0.8, 0.02), (freixo(0.12, 260) * 0.15, 0.08)),
+    "toque37_coronha": lambda: junta((crack(0.026, 700, 5600) * 1.1, 0), (thump(112, 0.10, 0.48, 0.25) * 1.0, 0.001), (freixo(0.30, 224) * 0.9, 0.002), (modos(0.4, ((143, 0.10, 0.14), (214, 0.05, 0.10))) * 0.5, 0.01)),
+    "arco37_exata": lambda: junta((modos(0.45, ((392, 0.16, 0.16), (587, 0.10, 0.12), (1174, 0.04, 0.07))) * 0.9, 0), (crack(0.008, 2200, 8000) * 0.4, 0)),
+}
+NEW.update(NOVAS)
+
+
 if __name__ == "__main__":
     path = G.OUT.parent / "sounds.json"
     js = json.loads(path.read_text(encoding="utf-8"))

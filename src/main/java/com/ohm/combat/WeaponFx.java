@@ -72,7 +72,8 @@ public final class WeaponFx {
             ENCORE = 46, // 0.10.33: o segundo tempo do G (combat/Encore): quem, lugar xyz, frente xyz, fase, ticks, alcance, ato, outro lugar xyz
             CHANT = 47,  // 0.10.35: forma grande dos golpes de catalisador (client/vfx/SpellScenes): quem, lugar xyz, frente xyz, qual, medida, quantos, outro lugar xyz
             SIP = 48,    // 0.10.36: alguém bebe a poção (client/render/Flask): quem, ticks do gole, 0 bebendo ou 1 interrompido
-            LAST = SIP;
+            SLIP = 49,   // 0.10.37: esquiva na hora certa (client/vfx/Grand, client/render/Shunpo): quem, lugar xyz, frente xyz
+            LAST = SLIP;
 
     private static final double RANGE = 48;
 

@@ -3,7 +3,7 @@
 Orientação [054](../09-DECISOES-APROVADAS/054/README.md), primeira parte. Ramo `claude/project-thread-chyg2h`. Contém a 0.10.34 (chefes).
 
 - **Compilada:** sim, na primeira. Os textos do Guia entraram no JAR depois, sem nova compilação. SHA-256 `949135442a8d6db30d2bf6ffbea134f65c2b6e292c2b699f35b24799996414e8`.
-- **Instalada:** ainda não.
+- **Instalada:** sim, em 27/12/2026, com o Minecraft fechado e o SHA conferido. A 0.10.33 ficou em `versoes` como `ohm-0.10.33-claude.instalada.jar`.
 - **Observada em jogo:** não. A esquiva foi conferida lendo o código do Epic Fight 21.17.3.1; o resto, só por leitura.
 
 ## Mudou

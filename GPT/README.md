@@ -1,6 +1,8 @@
 # OHM — Direção narrativa e artística
 
-**Prioridade atual · [055 — OHM 0.10.36 · Beber a poção e a voz do Iven](09-DECISOES-APROVADAS/055/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.36.md)
+**Prioridade atual · [056 — OHM 0.10.37 · Três armas, arco sem tensão e forma dos golpes](09-DECISOES-APROVADAS/056/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.37.md)
+
+**[055 — OHM 0.10.36 · Beber a poção e a voz do Iven](09-DECISOES-APROVADAS/055/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.36.md)
 
 **[054 — OHM 0.10.35 · Magia que acompanha a luta e armas menos aproveitadas](09-DECISOES-APROVADAS/054/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.35.md)
 

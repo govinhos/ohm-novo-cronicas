@@ -34,6 +34,7 @@ final class WeaponScenes {
             case WeaponFx.JAVELIN -> { JavelinScenes.mark(m); yield false; }
             case WeaponFx.ENCORE -> { EncoreScenes.mark(m); yield false; }
             case WeaponFx.CHANT -> { SpellScenes.mark(m); yield false; }
+            case WeaponFx.SLIP -> { Stage c = Stage.at(m.at(1)).id(m.id()); Grand.slip(c, Geo.flat(m.at(4))); c.play(); yield false; }
             case WeaponFx.BOSS -> { BossScenes.mark(m); yield false; }
             case WeaponFx.CONE, WeaponFx.PRESS -> { push(m); yield false; }
             default -> false;

@@ -212,7 +212,8 @@ public final class Strikes {
             }
             case PERFECT_DODGE -> {
                 sl.playSound(null, p.blockPosition(), SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 1f, 1.6f);
-                sl.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, p.getX(), p.getY() + 1, p.getZ(), 10, 0.4, 0.5, 0.4, 0.02);
+                if (com.ohm.yard.Lab.sample(p)) WeaponFx.send(sl, p.position(), WeaponFx.SLIP, null, 0, p.getId(), p.position(), Vec3.directionFromRotation(0, p.getYRot()));
+                else sl.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, p.getX(), p.getY() + 1, p.getZ(), 10, 0.4, 0.5, 0.4, 0.02);
             }
             case BLOCKED -> sl.playSound(null, p.blockPosition(), SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 1f, 0.8f);
             case BROKEN, HELD -> {

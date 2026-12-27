@@ -33,7 +33,8 @@ final class Ink {
         boolean stab = c.style().equals("HASTE") || c.style().equals("VIDRO") ? !step.equals("4") : step.equals("aparo") && !c.style().equals("HORIZONTE");
         boolean own = com.ohm.client.render.Impact.tail(c.clip(), step) > 0;
         if (own) {
-            if (c.style().equals("PEDRA")) maul(s, p, c, life, step, big); else if (c.style().equals("LAJE")) slab(s, p, c, life, step, big); else if (c.style().equals("HORIZONTE")) horizon(s, p, c, life, step, big); else if (c.style().equals("HASTE")) pierce(s, p, c, life, step, big, stab); else if (c.style().equals("REBITE")) forge(s, p, c, life, step, big); else if (c.style().equals("PAR")) stitch(s, p, c, life, step, big); else reap(s, p, c, life, step, big);
+            if (c.clip().startsWith("espada_viagem")) road(s, p, c, life, step, big); else if (c.clip().startsWith("fio_vigilia")) candle(s, p, c, life, step, big); else if (c.clip().startsWith("farol_submerso")) beacon(s, p, c, life, step, big);
+            else if (c.style().equals("PEDRA")) maul(s, p, c, life, step, big); else if (c.style().equals("LAJE")) slab(s, p, c, life, step, big); else if (c.style().equals("HORIZONTE")) horizon(s, p, c, life, step, big); else if (c.style().equals("HASTE")) pierce(s, p, c, life, step, big, stab); else if (c.style().equals("REBITE")) forge(s, p, c, life, step, big); else if (c.style().equals("PAR")) stitch(s, p, c, life, step, big); else reap(s, p, c, life, step, big);
             if (big) s.light(c.style().equals("PEDRA") ? 0xE39A5E : c.edge(), 4, 5, 3);
             return; // rastro de um a três ticks: raridade aqui é forma, não outra faixa por cima
         }
@@ -203,6 +204,75 @@ final class Ink {
         }
     }
 
+    /**
+     * Espada de Viagem (0.10.37): uma fita só, que não se parte entre um corte e outro; a cor da arma ocupa o fio inteiro. O giro deixa um aro à volta de quem
+     * girou, e quem fecha abre um leque grande na frente.
+     */
+    private static void road(Stage s, Blades.Path p, Vfx.Cut c, float life, String step, boolean big) {
+        int n = 32, dark = ink(c.dust());
+        s.sheet("cerda", Mode.VOID, dark, life + 1, 0.5f, n, 4, 1, 0, p.brush(big ? 0.40 : 0.55, 1.03, 1.0, 0.08, 0.1, 0));
+        s.sheet("cerda", Mode.BODY, c.core(), life, 0.45f, n, 2, 1, 0, p.brush(0.80, 1.02, 1.0, 0.04, 0, 0.2));
+        s.sheet("fio_quente", Mode.GLOW, c.edge(), life, 0.45f, n, 1, 1, 0, p.vein(1.0, 0.11, 1.0, 0, 0));
+        if (p.low && in(step, "baixo", "pouso", "4", "corrida")) s.sheet("coroa", Mode.BODY, Soil.dust(p.origin), life + 3, 0.45f, n, 2, 2, 0, p.skirt(0.35, 1.0, 0.2));
+        Vec3 d = bearing(c, switch (step) { case "4", "carregado", "ar4" -> 0.001; default -> 0.0001; });
+        if (d == null) return;
+        if (in(step, "3", "ar3")) s.sheet("corte_luz", Mode.GLOW, c.core(), 9, 0.4f, 48, 1, 1, 1, Geo.ring(1.05, 1.0, 1.75, 0.10, 4, 0));
+        else if (in(step, "4", "carregado", "ar4")) Grand.fan(s, new Vec3(0, 1.15, 0), d, step.equals("carregado") ? 0.05 : 0.55, 2.3, 1.3, dark, c.edge(), 8, 1);
+    }
+
+    /**
+     * Fio da Vigília (0.10.37): o corte passa depressa e a luz é que demora. Onde a lâmina desceu fica uma linha de pé, como um pavio aceso; o golpe que fecha
+     * desenha um círculo fino no chão em volta dela.
+     */
+    private static void candle(Stage s, Blades.Path p, Vfx.Cut c, float life, String step, boolean big) {
+        int n = 34, dark = 0x2A1E10;
+        s.sheet("cerda", Mode.VOID, dark, life + 1, 0.5f, n, 4, 1, 0, p.brush(big ? 0.34 : 0.52, 1.03, 1.15, 0.10, 0.1, 0));
+        s.sheet("fio_quente", Mode.GLOW, c.edge(), life, 0.45f, n, 2, 1, 0, p.vein(1.0, big ? 0.16 : 0.12, 1.15, 0, 0));
+        s.sheet("fio_quente", Mode.BODY, 0xFFC860, life + 1, 0.4f, n, 1, 1, 0, p.vein(0.72, 0.07, 1.15, 0.7, 0.2));
+        if (p.low && in(step, "baixo", "3", "arremate", "pouso")) s.sheet("coroa", Mode.BODY, Soil.dust(p.origin), life + 4, 0.45f, n, 3, 2, 0, p.skirt(0.45, 1.1, 0.2));
+        if (in(step, "final", "mergulho", "lanca")) return;
+        Vec3 d = bearing(c, 0.0001);
+        if (d == null) return;
+        Vec3 side = Geo.side(d);
+        if (in(step, "carregado", "4")) { Grand.fan(s, new Vec3(0, 1.2, 0), d, 0, 2.5, 1.45, dark, c.edge(), 9, 1); return; } // corte deitado: a linha também deita
+        if (!in(step, "3", "arremate", "ar3", "corrida", "aparo", "pouso")) return;
+        boolean last = in(step, "arremate", "pouso");
+        double far = step.equals("pouso") ? 0.7 : 1.55;
+        Grand.pillar(s, d.scale(far).add(0, p.low ? 0.05 : -0.2, 0), side, last ? 3.4 : 2.3, last ? 0.15 : 0.10, dark, 0xFFE7B0, last ? 14 : 10, 1.5f);
+        if (p.low && last) Grand.circle(s, 2.4, 0xFFC860, 14, 1);
+    }
+
+    /**
+     * Farol Submerso (0.10.37): a luz vai com a cabeça de vidro. A varrida acende o setor inteiro que ela percorreu; no ar as duas primeiras ficam o bastante para
+     * se cruzarem. A estocada é um feixe reto, e a volta completa, um aro. As duas cores que o vidro separa correm atrás do fio.
+     */
+    private static void beacon(Stage s, Blades.Path p, Vfx.Cut c, float life, String step, boolean big) {
+        int n = 34, dark = 0x12242A, pale = 0x9FD8E8, warm = 0xF2D69A;
+        s.sheet("cerda", Mode.VOID, dark, life + 1, 0.5f, n, 4, 1, 0, p.brush(0.62, 1.03, 1.2, 0.08, 0.1, 0));
+        s.sheet("fio_quente", Mode.GLOW, c.edge(), life, 0.45f, n, 1, 1, 0, p.vein(1.0, 0.12, 1.2, 0, 0));
+        s.sheet("fio_quente", Mode.GLOW, pale, life + 1, 0.45f, n, 1, 1, 0, p.vein(0.82, 0.07, 1.2, 0.7, 0.2)).sheet("fio_quente", Mode.GLOW, warm, life + 1, 0.45f, n, 1, 1, 0, p.vein(0.66, 0.07, 1.2, 1.3, 0.4));
+        if (p.low && in(step, "1", "baixo", "corrida", "pouso")) s.sheet("coroa", Mode.BODY, Soil.dust(p.origin), life + 3, 0.45f, n, 2, 2, 0, p.skirt(0.35, 1.0, 0.2));
+        if (in(step, "final", "mergulho", "pouso", "lanca", "g", "g2")) return;
+        Vec3 d = bearing(c, 0.0001), chest = new Vec3(0, 1.1, 0);
+        if (d == null) return;
+        switch (step) {
+            case "2", "5", "esquiva", "ar3" -> Grand.beam(s, new Vec3(0, step.equals("esquiva") ? 0.8 : 1.15, 0).add(d.scale(0.9)), step.equals("ar3") ? bearing(c, 0) : d, big ? 3.6 : 2.6, big ? 0.80 : 0.50, dark, c.edge(), big ? 9 : 7, 1);
+            case "4", "ar4" -> s.sheet("corte_luz", Mode.GLOW, warm, 11, 0.4f, 52, 1, 1, 1, Geo.ring(step.equals("4") ? 1.35 : 1.05, 1.2, 2.5, 0.11, 5, 0)).sheet("pressao", Mode.VEIL, pale, 8, 0.35f, 48, 2, 1, 1, Geo.ring(step.equals("4") ? 1.33 : 1.03, 0.8, 2.4, 1.3, 5, 0));
+            case "3", "ar2" -> Grand.sector(s, chest, d, step.equals("3") ? 0.35 : -0.6, 2.5, -1.15, 1.15, warm, c.edge(), step.equals("3") ? 7 : 9);
+            case "carregado" -> Grand.sector(s, chest, d, 0, 3.1, 1.5, -1.5, warm, c.edge(), 10);
+            case "arremate" -> { if (!c.left()) Grand.sector(s, chest, d, 0, 2.4, 1.4, -1.4, pale, c.edge(), 7); Grand.beam(s, chest.add(d.scale(0.9)), d, 4.0, 0.9, dark, c.edge(), 9, 6); }
+            default -> Grand.sector(s, step.equals("baixo") || step.equals("1") ? new Vec3(0, 0.55, 0) : chest, d, step.equals("ar1") ? -0.5 : 0, 2.4, 1.15, -1.15, pale, c.edge(), step.equals("ar1") ? 13 : 7);
+        }
+    }
+
+    /** O golpe em curso de quem bateu: só o nome do golpe. */
+    private static String step(Vfx.Mark m) {
+        var level = Minecraft.getInstance().level;
+        if (level == null || !(level.getEntity(m.n(7)) instanceof net.minecraft.world.entity.player.Player p)) return "";
+        var g = com.ohm.compat.EpicFightPose.playing(p);
+        return g == null ? "" : g.clip().substring(g.clip().lastIndexOf('_') + 1);
+    }
+
     /** Para onde este golpe vai: a frente do corpo, inclinada {@code up} para cima ou para baixo. */
     private static Vec3 bearing(Vfx.Cut c, double up) {
         var level = Minecraft.getInstance().level;
@@ -311,8 +381,10 @@ final class Ink {
             }
         }
         body(c, m, d, run, heavy);
-        if (heavy && rank >= 2) c.sheet("estalo", Mode.BODY, m.core(), 8, 0.4f, 20, 2, 1, 1.2f, WeaponScenes.slit(run.add(across.scale(0.8)).normalize(), d, 1.1 * big, 0.26)); // o segundo talho, só no golpe que fecha
-        if (heavy && rank >= 3) c.sheet("onda", Mode.BODY, 0xF2E8D8, 7, 0.35f, 28, 1, 3, 0.8f, Geo.gate(Vec3.ZERO, d, 0.3, 1.5, 0.09, 4));
+        boolean ends = rank >= 2 && in(step(m), "arremate", "final"); // 0.10.37: o fecho das raras cerca o alvo de talhos, no lugar do segundo talho e do aro
+        if (ends) Grand.sphere(c, m.id(), d, 1.25 * big, rank >= 3 ? 6 : 4, ink(m.dust()), m.core(), m.edge());
+        else if (heavy && rank >= 2) c.sheet("estalo", Mode.BODY, m.core(), 8, 0.4f, 20, 2, 1, 1.2f, WeaponScenes.slit(run.add(across.scale(0.8)).normalize(), d, 1.1 * big, 0.26)); // o segundo talho, só no golpe que fecha
+        if (!ends && heavy && rank >= 3) c.sheet("onda", Mode.BODY, 0xF2E8D8, 7, 0.35f, 28, 1, 3, 0.8f, Geo.gate(Vec3.ZERO, d, 0.3, 1.5, 0.09, 4));
         c.light(m.edge(), heavy ? 5 : 3, 4, 3);
         return c.play();
     }
