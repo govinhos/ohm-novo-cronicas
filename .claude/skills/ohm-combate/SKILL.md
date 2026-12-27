@@ -209,3 +209,7 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 ## Regra 0.10.28: chefe do tamanho de gente
 - Estenda `Colosso` mesmo assim: escolha, salto, passo rápido e defesa servem. Para emendar sem voltar à guarda, chame `start` no último tick do contato (`Iven.flow`); cada elo mantém preparo, clique e aparo próprios. Elo só emendado tem `phase` 0.
 - Resposta especial (flecha, gole, insistência) nasce do que o mundo mostra: projétil, uso do item, golpe recebido. Dê sempre uma brecha à mesma arma.
+
+## Regra 0.10.30: aparo e passo rápido
+- Substitui "a guarda não segura área" da 0.8.0: área continua sem guarda, mas se apara. Use `Strikes.swell` uma vez por pulso e por pessoa, `Strikes.feedback(..., from)` e o sinal `AMBER_SPOT` de quem vai receber. Só o vermelho não se apara.
+- Sintoma: chefe largo nunca usava o passo rápido. Causa: a distância livre exigida somava a folga duas vezes e passava do que era medido. Regra: medida e exigência saem da mesma conta (`Cacada.dash`).

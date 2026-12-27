@@ -1302,6 +1302,31 @@ NOVAS = {
 }
 NEW.update(NOVAS)
 
+# 0.10.30: a onda aparada estala e se abre; cada colosso tem o seu passo rápido; os quatro elementos têm um segundo tempo, mais pesado que o primeiro.
+def estouro(f, d=0.5): return junta((thump(f, d, 0.42, 0.3) * 1.7, 0), (crack(0.035, 260, 5200) * 0.9, 0), (sobe(f * 1.7, f * 0.8, d * 0.8, 0.01, d * 0.5) * 0.6, 0.004))
+NOVAS = {
+    "aparo30_onda": [(lambda k: lambda: G.reverb(junta((crack(0.014, 2400 + 260 * k, 11500) * 1.1, 0), (estouro(58 - 3 * k, 0.55) * 1.0, 0.002), (modos(0.7, ((1180 + 70 * k, 0.20, 0.22), (1770 + 90 * k, 0.12, 0.16), (2960, 0.06, 0.09)), 0.001) * 1.1, 0.002), (sopro(320, 5200, 0.42, 0.015, 0.36) * 1.0, 0.012)), 0.30, 0.14))(k) for k in range(3)],
+    "onda30_chega": lambda: junta((sopro(90, 1500, 0.62, 0.46, 0.12) * 1.3, 0), (sobe(52, 118, 0.6, 0.42, 0.12) * 0.7, 0), (graos(0.55, 36, 160, 1500, 0.5, 1700) * 0.7, 0.03)),
+    "passo30_bronze": [(lambda k: lambda: junta((thump(50 + 4 * k, 0.30, 0.45, 0.35) * 1.5, 0), (rachado(0.7, 118 + 9 * k) * 0.45, 0.01), (sopro(90, 1200, 0.42, 0.14, 0.24) * 1.2, 0.02), (elos(0.35, 6, 31 + k) * 0.4, 0.10)))(k) for k in range(2)],
+    "passo30_cobre": [(lambda k: lambda: junta((thump(66 + 6 * k, 0.20, 0.45, 0.35) * 1.3, 0), (cobre(0.30, 196 + 18 * k) * 0.5, 0.005), (graos(0.36, 40, 1100, 6200, 0.3, 1702 + k) * 0.6, 0), (sopro(130, 1500, 0.32, 0.09, 0.2) * 1.0, 0.01)))(k) for k in range(2)],
+    "passo30_casca": [(lambda k: lambda: junta(*[(osso(210 + 34 * ((i * 3 + k) % 4), 0.07) * 0.8, 0.055 * i) for i in range(5)], (respingo(0.4, 41 + k) * 0.6, 0.02), (thump(74, 0.18, 0.45, 0.35) * 1.0, 0), (sopro(110, 1300, 0.34, 0.10, 0.2) * 1.0, 0.02)))(k) for k in range(2)],
+    # Orun. Primeiro tempo: curto e já com corpo. Fogo lambe, água arrasta, pedra morde, ar assobia.
+    "poder_orun_17": lambda: junta((thump(76, 0.22, 0.45, 0.35) * 1.1, 0), (sopro(180, 4200, 0.62, 0.03, 0.5) * 1.2, 0), (graos(0.7, 64, 900, 7200, 0.6, 1710) * 0.7, 0.01), (sopro(60, 360, 0.7, 0.05, 0.55) * 0.9, 0.02)),
+    "poder_orun_18": lambda: junta((sobe(64, 104, 0.34, 0.12, 0.2) * 0.7, 0), (onda(0.9, 90, 1700, 0.20) * 1.3, 0), (thump(58, 0.34, 0.42, 0.3) * 1.0, 0.20), (respingo(0.6, 43) * 0.9, 0.18), (chuva(0.5, 16, 420, 1500) * 0.6, 0.34)),
+    "poder_orun_19": lambda: junta((estouro(48, 0.5) * 1.0, 0), (terra(0.7, 45) * 1.1, 0.01), (toque(0.4, 70, ((132, 0.40, 0.08), (204, 0.20, 0.06)), (0.8, 200, 1900)) * 1.0, 0.06), (graos(0.6, 44, 180, 2200, 0.45, 1712) * 0.8, 0.03)),
+    "poder_orun_20": lambda: junta((assobio(420, 0.45, 1500) * 1.0, 0), (sopro(500, 8200, 0.42, 0.03, 0.34) * 1.0, 0), (sopro(90, 700, 0.4, 0.03, 0.3) * 0.8, 0.01), (crack(0.016, 1500, 8000) * 0.5, 0)),
+    # Segundo tempo: o mesmo elemento responde ao segundo toque.
+    "orun30_elo": [(lambda k: lambda: G.reverb(modos(0.7, ((523 * 1.125 ** (2 * k), 0.13, 0.24), (784 * 1.125 ** (2 * k), 0.09, 0.18), (1568 * 1.125 ** (2 * k), 0.03, 0.08)), 0.004), 0.3, 0.16))(k) for k in range(3)],
+    "orun30_irrompe": lambda: G.reverb(junta((estouro(42, 0.75) * 1.2, 0), (sopro(120, 5200, 0.95, 0.03, 0.8) * 1.3, 0), (graos(0.95, 90, 700, 7000, 0.8, 1714) * 0.8, 0.02), (sopro(50, 300, 1.0, 0.06, 0.8) * 1.0, 0.03)), 0.26, 0.12),
+    "orun30_rebenta": lambda: G.reverb(junta((thump(52, 0.5, 0.42, 0.3) * 1.5, 0.05), (onda(1.1, 70, 2100, 0.12) * 1.4, 0), (respingo(0.9, 47) * 1.1, 0.04), (chuva(0.9, 30, 420, 1700) * 0.7, 0.30)), 0.24, 0.12),
+    "orun30_placas": [(lambda k: lambda: junta((crack(0.05, 220 + 40 * k, 4400) * 1.2, 0), (estouro(54 + 5 * k, 0.4) * 0.9, 0.004), (terra(0.6, 49 + k) * 1.0, 0.02), (sopro(110, 1700, 0.4, 0.04, 0.32) * 0.9, 0.02), (osso(160, 0.12) * 0.7, 0.09)))(k) for k in range(2)],
+    "orun30_estoca": lambda: junta((sopro(700, 9800, 0.26, 0.05, 0.18) * 1.3, 0), (assobio(760, 0.3, 2100) * 0.8, 0), (crack(0.02, 1900, 11000) * 1.0, 0.055), (thump(98, 0.2, 0.45, 0.35) * 1.0, 0.055), (sopro(90, 900, 0.36, 0.02, 0.3) * 0.7, 0.06)),
+    "orun30_quatro": lambda: G.reverb(junta(*[(modos(1.0, ((f, 0.12, 0.34), (f * 1.5, 0.07, 0.24), (f * 3.01, 0.025, 0.10)), 0.004), 0.07 * i) for i, f in enumerate((294, 392, 494, 587))], (sobe(48, 96, 0.8, 0.3, 0.45) * 0.8, 0), (sopro(200, 3400, 0.8, 0.30, 0.45) * 0.6, 0)), 0.4, 0.2),
+    # Comum às três vias: o instante em que o poder sai do corpo. Só peso e ar, para o timbre do poder vir por cima.
+    "manifesta30_solta": [(lambda k: lambda: junta((thump(46 + 5 * k, 0.34, 0.42, 0.3) * 1.5, 0), (sobe(120, 52, 0.26, 0.01, 0.2) * 0.6, 0), (sopro(140 + 40 * k, 2400, 0.24, 0.02, 0.2) * 0.7, 0)))(k) for k in range(3)],
+}
+NEW.update(NOVAS)
+
 
 if __name__ == "__main__":
     path = G.OUT.parent / "sounds.json"

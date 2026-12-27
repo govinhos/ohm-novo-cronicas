@@ -1,0 +1,90 @@
+# 0.10.30: aparo para todo golpe que não é vermelho, vigor que se recupera lutando e Orun sem guardar elementos. Executado por gen_lang.py, depois de textos_01029.py.
+L.update({
+    # vigor
+    "ohm.no.espada.base.como": "{ataque} até três vezes seguidas. Cada corte custa pouco vigor, e acertar devolve parte dele.",
+    "ohm.no.espada.fio.antes": "Primeiro corte: 4 de vigor.",
+    "ohm.no.espada.fio.depois": "2 de vigor.",
+    "ohm.no.espada.talho.antes": "Terceiro corte: 6 de vigor.",
+    "ohm.no.espada.talho.depois": "3 de vigor, 35% mais dano e mais 10 de postura.",
+    "ohm.no.lanca.base.como": "{ataque} mantendo a criatura na ponta. {tecnica} solta a Estocada longa. Cada golpe custa pouco vigor, e acertar devolve parte dele.",
+    "ohm.guia.combate.faz": "O vigor é o fôlego da defesa: esquivar e bloquear gastam, atacar quase não gasta. Acertar golpes e aparar devolvem vigor.",
+    "ohm.guia.combate.usar": "Ataque sem medo e guarde o fôlego para defender. Aparar ou esquivar no tempo certo abre {apoio}: a arma reserva entra com um golpe só, por 15 de vigor.",
+    "ohm.guia.combate.falha": "Bloquear custa 14 e esquivar custa 11. Sem o bastante, a guarda quebra. Aparar não custa nada, mesmo sem vigor.",
+    # defesa
+    "ohm.guia.ataques.usar": "Golpe comum: guarda ou aparo. Azul, arcos que se fecham: toque {guarda} quando se encontrarem. Vermelho, rasgo em V: saia da linha com {esquiva} ou andando. Onda, pisão, queda ou pancada no chão: toque {guarda} no instante em que chega a você, esquive ou saia da marca.",
+    "ohm.guia.ataques.falha": L["ohm.guia.ataques.falha"].replace("A guarda não segura vermelho nem âmbar.", "Guarda segurada não segura onda nem pancada no chão: ali vale o toque na hora, e um aro azul aos seus pés se fecha para dizer quando. Vermelho não se apara."),
+    "ohm.dica.azul": "AZUL · Aparo\nQuando os arcos se fecharem, toque {guarda} de frente para o golpe. Segurar desde antes só amortece e custa mais vigor.",
+    "ohm.dica.onda.segurou": "Segurar a guarda não para uma onda. Toque {guarda} no instante em que ela chega a você.",
+    "ohm.licao.ambar.faca": "Saia da marca ou toque {guarda} no instante em que o golpe chega a você. No impacto, {esquiva} também evita.",
+    "ohm.licao.ambar.faca.sem": "Saia da marca ou fique atrás de uma pedra que a corte.",
+    "ohm.licao.ambar.evite": "Segurar a guarda dentro da marca. Só o toque na hora certa apara este golpe.",
+    "ohm.licao.azul.evite": "Segurar a guarda desde antes. Isso custa mais vigor e ainda fere.",
+    "ohm.licao.azul.evite.sem": "Ficar parado na frente dela.",
+    # Orun
+    "ohm.poder.orun.frase": "Fogo, água, terra e ar respondem na hora, cada um na sua tecla. Nada se colhe e nada se guarda.",
+    "ohm.lab.provar.orun": "{manifesta1} fogo, {manifesta2} água, {manifesta3} terra, {manifesta4} ar. Toque a mesma tecla de novo para completar o gesto. A suprema fica em {pagina} + {manifesta1}.",
+    "ohm.poder.orun.17": "Rastro de Brasa",
+    "ohm.poder.orun.17.faz": "Fogo, para ferir. Você avança com um corte que põe em chamas quem ele toca e deixa um rastro aceso.",
+    "ohm.poder.orun.17.como": "Toque {manifesta1} de frente para o inimigo.",
+    "ohm.poder.orun.17.segunda": "Toque de novo em até um segundo e meio: o rastro irrompe do chão e ergue quem ficou sobre ele. Não custa nada.",
+    "ohm.poder.orun.17.falha": "O rastro não anda. Quem já saiu da linha escapa da erupção.",
+    "ohm.poder.orun.18": "Corrente Viva",
+    "ohm.poder.orun.18.faz": "Água, para responder. Puxa quem está à frente e fica girando em volta de você: o primeiro golpe comum que chegar perde mais da metade da força e volta como onda.",
+    "ohm.poder.orun.18.como": "Toque {manifesta2} pouco antes de o inimigo atacar.",
+    "ohm.poder.orun.18.segunda": "Toque de novo para soltar a onda antes. Ela empurra em volta e devolve 14 de vigor. Não custa nada.",
+    "ohm.poder.orun.18.falha": "Não segura azul, vermelho, onda nem pancada no chão. Fere pouco.",
+    "ohm.poder.orun.19": "Placas Erguidas",
+    "ohm.poder.orun.19.faz": "Terra, para quebrar a postura. As placas rompem o chão, erguem quem está à frente e cobrem você de um golpe comum.",
+    "ohm.poder.orun.19.como": "Toque {manifesta3} de frente para o inimigo e fique atrás das placas.",
+    "ohm.poder.orun.19.segunda": "Toque de novo em até um segundo e meio: as placas são arremessadas em linha e batem forte na postura. Não custa nada.",
+    "ohm.poder.orun.19.falha": "Azul e vermelho passam. Pelos lados você continua aberto.",
+    "ohm.poder.orun.20": "Passo do Vento",
+    "ohm.poder.orun.20.faz": "Ar, para se mover. Uma rajada ergue quem está em volta e leva você para trás ou para o lado.",
+    "ohm.poder.orun.20.como": "Toque {manifesta4}. Segure {esquerda} ou {direita} para escolher o lado.",
+    "ohm.poder.orun.20.segunda": "Toque de novo para voltar em estocada. Se ela acertar, o Passo do Vento fica pronto outra vez na hora.",
+    "ohm.poder.orun.20.falha": "Parede encurta o passo. Errar a estocada deixa você perto demais.",
+    "ohm.poder.orun.27": "Convergência",
+    "ohm.poder.orun.27.faz": "Suprema. Os quatro elementos caem no mesmo círculo: a água puxa, o ar ergue, o fogo queima e a terra se fecha em cima.",
+    "ohm.poder.orun.27.como": "Com o Ímpeto cheio, toque {pagina} e depois {manifesta1}. O Ímpeto sobe quando você acerta golpes, apara e fere com qualquer elemento.",
+    "ohm.poder.orun.27.segunda": "Não tem segundo toque: os quatro vêm sozinhos.",
+    "ohm.poder.orun.27.falha": "O círculo não sai do lugar. Chefe grande não é puxado nem erguido, mas recebe os quatro golpes.",
+    # tecla que antes colhia
+    "ohm.tecla.colher": "Tudo livre: escolher o vestígio",
+    "ohm.tecla.colher.titulo": "Tecla de escolha",
+    "ohm.tecla.colher.mudou": "A tecla de escolha do Tudo livre agora é {colher}. Você pode trocar em Opções, Controles.",
+    "ohm.tecla.colher.agora": "Tudo livre escolhe com: %s",
+    "ohm.livre.desc": L["ohm.livre.desc"].replace("com qualquer matéria e qualquer vestígio", "com qualquer vestígio"),
+    "ohm.livre.ligou": "Tudo livre ligado. {colher} abre a escolha de vestígio.",
+    # sons
+    "ohm.som.aparo30_onda": "Onda se parte no aparo",
+    "ohm.som.onda30_chega": "Onda chega perto",
+    "ohm.som.passo30_bronze": "Passo de bronze",
+    "ohm.som.passo30_cobre": "Passo de cobre",
+    "ohm.som.passo30_casca": "Passo de casca",
+    "ohm.som.orun30_elo": "Vento volta à mão",
+    "ohm.som.orun30_irrompe": "Rastro de fogo irrompe",
+    "ohm.som.orun30_rebenta": "Corrente rebenta",
+    "ohm.som.orun30_placas": "Placas de pedra voam",
+    "ohm.som.orun30_estoca": "Vento estoca",
+    "ohm.som.orun30_quatro": "Quatro elementos se fecham",
+    "ohm.som.manifesta30_solta": "Manifestação se solta",
+    "ohm.som.poder_orun_17": "Orun: Rastro de Brasa",
+    "ohm.som.poder_orun_18": "Orun: Corrente Viva",
+    "ohm.som.poder_orun_19": "Orun: Placas Erguidas",
+    "ohm.som.poder_orun_20": "Orun: Passo do Vento",
+    "ohm.som.poder_orun_27": "Orun: Convergência",
+})
+# O gesto e a área de Orun são os mesmos com qualquer arma: a linha por arma diz o que encaixa depois.
+_depois = {
+    "17": "Emende {ataque} enquanto o alvo queima.",
+    "18": "O alvo chega puxado para perto: emende {ataque}.",
+    "19": "O alvo sai do chão: emende {ataque} antes de ele cair.",
+    "20": "Acerte {ataque} depois da estocada e saia outra vez.",
+    "27": "Emende {ataque} quando a terra se fechar.",
+}
+for _k, _v in _depois.items():
+    for _g in ("espada", "lanca", "foice", "martelo", "manopla", "arco", "cajado", "grimorio"):
+        L[f"ohm.poder.orun.{_k}.{_g}"] = _v
+# Textos da coleta, que não existe mais.
+for _k in [k for k in L if k.startswith(("ohm.dica.orun.ja_tem", "ohm.dica.orun.substituir", "ohm.dica.orun.sem_carga", "ohm.dica.orun.uma_carga", "ohm.dica.orun.iguais", "ohm.livre.nenhuma", "ohm.livre.frente", "ohm.livre.tras", "ohm.livre.sai"))]:
+    del L[_k]

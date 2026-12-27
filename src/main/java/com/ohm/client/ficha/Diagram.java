@@ -52,7 +52,8 @@ final class Diagram {
     private static String to(double a, double b) { return n(a) + " → " + n(b); }
     private static String sec(int ticks) { return n(ticks / 20.0) + " s"; }
     private static String part(double k) { return (k < 0 ? "−" : "+") + Math.round(Math.abs(k) * 100) + "%"; }
-    private static String chain(Arms.Profile a) { return a.costs().chain().stream().map(v -> n(v)).collect(java.util.stream.Collectors.joining(" · ")); }
+    private static List<Float> cuts(Arms.Profile a) { return List.of(Vigor.cost(a, 0, false), Vigor.cost(a, 1, false), Vigor.cost(a, 2, false)); }
+    private static String chain(Arms.Profile a) { return cuts(a).stream().map(v -> n(v)).collect(java.util.stream.Collectors.joining(" · ")); }
 
     /** Cena de técnica do {@link Gestures}: contato e volta vêm dele; {@code active} é o tempo em que ela fere. */
     private static void tech(Arms.Profile arm, String key, double span, double foe, int active, int rest, List<Shape> s, Measure... m) {
@@ -62,10 +63,10 @@ final class Diagram {
 
     static {
         Arms.Profile blade = Arms.SWORD, lance = Arms.LANCE;
-        List<Float> cut = blade.costs().chain();
+        List<Float> cut = cuts(blade);
         put("espada.base", 4, 2.2, 5, 3, 7, List.of(fan(0.4, 2.8, 0.9, true)), m("vigor", chain(blade)));
         put("espada.fio", 4, 2.2, 5, 3, 7, List.of(fan(0.4, 2.8, 0.9, false), line(1.2, -1.1, 2.7, 0.7, true)), m("vigor1", to(cut.get(0), Vigor.cost(blade, 0, true))));
-        put("espada.talho", 4, 2.2, 6, 3, 9, List.of(line(1.2, -1.1, 2.7, 0.7, false), line(1.2, 1.1, 2.7, -0.7, true), line(1.2, 1.3, 2.7, -0.5, true)), m("vigor3", to(cut.get(2), cut.get(2) - Arts.TALHO_LESS)), m("dano", part(Arts.TALHO_HURT - 1)));
+        put("espada.talho", 4, 2.2, 6, 3, 9, List.of(line(1.2, -1.1, 2.7, 0.7, false), line(1.2, 1.1, 2.7, -0.7, true), line(1.2, 1.3, 2.7, -0.5, true)), m("vigor3", to(cut.get(2), Math.max(0, cut.get(2) - Arts.TALHO_LESS))), m("dano", part(Arts.TALHO_HURT - 1)));
         put("espada.replica", 4, 2.2, 1, Arts.REPLY - 1, 4, List.of(fan(0.5, 0.75, 1.1, true), line(2.0, 0, 0.9, 0, false), line(1.0, 0, 2.7, 0, true)), m("janela", sec(Arts.REPLY)), m("vigor", "0"));
         put("espada.volta", 4, 2.2, 1, com.ohm.combat.Support.WINDOW, 4, List.of(fan(0.5, 0.75, 1.1, true), line(2.0, 0, 0.9, 0, false), go(0.2, 1.0, 1.9, 0.5)), m("janela", sec(com.ohm.combat.Support.WINDOW)));
         put("espada.contra", 4, 2.2, com.ohm.combat.Counter.WINDUP, 2, com.ohm.combat.Counter.RECOVER, List.of(fan(0.5, 2.4, 1.1, true), line(2.0, 0, 0.9, 0, false)), m("janela", sec(30)), m("vigor", String.valueOf((int) Arms.PRACTICE.costs().art())));

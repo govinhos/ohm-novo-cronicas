@@ -77,7 +77,7 @@ final class Saraiva {
     void cues(List<Cue> to, int owner, float now) {
         for (Drop d : live) {
             float age = now - zero - d.born, contact = d.due - d.born;
-            if (age >= 0 && age <= contact + 4) to.add(new Cue(-(owner * 4096 + d.id) - 1, Cue.Kind.RED_SPOT, age, contact, true, 0, d.at, d.r, 0, contact + 4));
+            if (age >= 0 && age <= contact + 4) to.add(new Cue(-(owner * 4096 + d.id) - 1, Cue.Kind.AMBER_SPOT, age, contact, true, 0, d.at, d.r, 0, contact + 4));
         }
     }
 }

@@ -1,12 +1,8 @@
 package com.ohm.combat;
 
-import com.ohm.campaign.Journey;
 import com.ohm.combat.Manifest.State;
-import com.ohm.combat.Powers.Act;
 import com.ohm.combat.Powers.Beat;
 import com.ohm.combat.Powers.Power;
-import com.ohm.combat.Powers.Shape;
-import com.ohm.yard.Lab;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -16,62 +12,26 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 
 /**
- * Encontro das Matérias (0.10.7, orientação 029): Orun carrega até duas matérias colhidas do mundo ({@link Matter}). Um toque usa só a
- * da frente; segurar e soltar junta as duas, e cada par vira outra coisa, com outra tarefa. O número da habilidade que sai é o do
- * fruto, então ficha, desenho e golpe são dele. O Ciclo das Águas, a suprema, é a mesma água em cinco estados.
+ * Números, marcas e proteções das matérias de Orun, e o que os chefes e os pactos leem delas. O Encontro das Matérias (0.10.7), que colhia e juntava cargas,
+ * saiu na 0.10.30 por decisão do criador: quem começa as habilidades é {@link OrunFour}, uma tecla por elemento, sem nada guardado.
  */
 final class OrunNova implements Manifest.Kit {
     static final int MEET = 15, FIRE = 16, WATER = 17, EARTH = 18, WIND = 19, JET = 20, ICE = 21, MUD = 22, SLAG = 23, THERMAL = 24, SAND = 25, CYCLE = 26;
     private static final Power O = Power.ORUN;
     /** Ticks em que a placa de escória ainda queima; depois só cobre. */
     private static final int HOT = 45;
-    /** Fase do desenho das cargas em volta do corpo. */
-    private static final int ORBIT = 40;
 
     private static int now(ServerPlayer sp) { return Manifest.now(sp); }
     private static int left(ServerPlayer sp, State s, int k) { return Math.max(1, s.until[k] - now(sp)); }
 
-    // ------------------------------------------------------------------ cargas
-    /** Tecla de colher: 0 troca a da frente, 1 colhe o que a mira alcança. */
-    static void gather(ServerPlayer sp, State s, int what) {
-        int n = now(sp);
-        if (what == 0) {
-            if (s.held[1] < 0) return;
-            int a = s.held[0];
-            s.held[0] = s.held[1];
-            s.held[1] = a;
-            Manifest.sound(sp, "latao_encaixe", 0.35f, 1.8f);
-        } else {
-            int m = Matter.aimed(sp);
-            Vec3 from = Matter.from(sp);
-            // 0.10.8 (030): só fonte do mundo. Brasa e poça deixadas por uma técnica servem à luta, não voltam a ser carga.
-            if (m < 0) { Journey.say(sp, 1, "", "ohm.dica.orun.nada_na_mira"); return; }
-            if (s.held[1] >= 0 && s.swapAt < n) { s.swapAt = n + 60; Journey.say(sp, 1, "", "ohm.dica.orun.substituir"); return; } // cheias: só o segundo pedido troca a de trás
-            s.swapAt = -1;
-            s.held[1] = s.held[0];
-            s.held[0] = m;
-            Manifest.draw(sp, s, MEET, m, from, sp.position().add(0, 1, 0), 0, 24, false);
-            Manifest.sound(sp, from, voice(FIRE + m), 0.7f, 1.35f);
-        }
-        orbit(sp, s);
-        Manifest.sync(sp);
-    }
-
-    static void orbit(ServerPlayer sp, State s) {
-        int a = OrunFour.on(sp, s) ? -1 : s.held[0], b = a < 0 ? -1 : s.held[1]; // no Orun simples nada gira em volta do corpo
-        Manifest.draw(sp, s, MEET, ORBIT + (a + 1) * 5 + b + 1, sp.position(), sp.position(), 0, a < 0 ? 1 : 240, true);
-    }
-
-    /** Voz da matéria, para o golpe e para a colheita. */
+    /** Voz da matéria, para o golpe. */
     static String voice(int k) {
         return switch (k) { case WATER, CYCLE -> "orun_agua"; case EARTH, MUD, SLAG -> "orun_terra"; case WIND, THERMAL, SAND -> "orun_ar"; case JET -> "orun_vapor"; case ICE -> "orun_gelo"; default -> "orun_brasa"; };
     }
 
     // ------------------------------------------------------------------ teclas
     @Override public String refuse(ServerPlayer sp, State s, int k) {
-        if (k != MEET) return null;
-        if (s.held[0] < 0) return "ohm.dica.orun.sem_carga";
-        return s.both && s.held[1] < 0 ? "ohm.dica.orun.uma_carga" : null;
+        return null;
     }
 
     @Override public boolean again(ServerPlayer sp, State s, int k, int side) {
@@ -89,16 +49,7 @@ final class OrunNova implements Manifest.Kit {
             turn(sp, s);
             return;
         }
-        boolean mix = s.both && s.held[1] >= 0 && s.held[0] != s.held[1]; // duas iguais são dois usos simples, não uma fusão
-        if (s.both && !mix) Journey.say(sp, 1, "", "ohm.dica.orun.iguais");
-        int f = Matter.fruit(s.held[0], mix ? s.held[1] : -1), life = Powers.window(O, f);
-        if (Lab.free(sp)) { /* a escolha fica para o próximo uso */ } else if (mix) s.held[0] = s.held[1] = -1; else { s.held[0] = s.held[1]; s.held[1] = -1; }
-        orbit(sp, s);
-        if (s.until[f] >= n) Manifest.close(sp, s, f); // uma obra de cada por vez
-        s.cast = f;
-        s.used[f]++;
-        s.n[f] = 0;
-        if (life > 0) s.until[f] = n + life;
+        int f = k, life = Powers.window(O, f);
         Vec3 ahead = me.add(d.scale(Bow.room(sp, d, 4)));
         switch (f) {
             case FIRE -> { Forms.run(sp, O, f, me, 1); Orun.spot(sp, ahead.add(0, 0.2, 0), 0, 120); Manifest.draw(sp, s, f, 0, me, ahead, 0, 22, false); }
@@ -184,7 +135,8 @@ final class OrunNova implements Manifest.Kit {
     }
 
     @Override public void marked(ServerPlayer sp, State s, int k, LivingEntity e) {
-        if (k == FIRE || k == SLAG || k == JET || k == THERMAL) Orun.mark(sp, e, 0, Orun.MARK);
+        OrunFour.touched(sp, s, k, e);
+        if (k == SLAG || k == JET || k == THERMAL) Orun.mark(sp, e, 0, Orun.MARK);
         if (k == WATER || k == MUD || k == JET || k == CYCLE) Orun.mark(sp, e, 1, Orun.MARK);
         if (k == WATER) e.clearFire();
         if (k == FIRE) Pact.act(sp, Pact.EMBER, e);
@@ -194,6 +146,7 @@ final class OrunNova implements Manifest.Kit {
     /** Cunha de terra e placa de escória: param o golpe comum que vem do outro lado delas. */
     @Override public float guard(ServerPlayer sp, State s, LivingEntity foe, boolean common) {
         if (!common) return 1;
+        if (OrunFour.flow(sp, s)) return 0.4f;
         int n = now(sp);
         if (s.open(EARTH, n) && behind(sp, foe, s.at[EARTH].add(s.to[EARTH].scale(1.3)), s.to[EARTH], 2)) {
             Manifest.draw(sp, s, EARTH, 1, s.at[EARTH].add(s.to[EARTH].scale(1.3)), foe.position(), 1.3, 20, false);
@@ -228,7 +181,6 @@ final class OrunNova implements Manifest.Kit {
 
     // ------------------------------------------------------------------ andamento
     @Override public void tick(ServerPlayer sp, State s, int n) {
-        if (s.held[0] >= 0 && sp.tickCount % 220 == 0 && !OrunFour.on(sp, s)) orbit(sp, s);
         if (s.open(CYCLE, n) && s.dueAt <= n) turn(sp, s);
         if (n % 5 != 0) return;
         if (s.open(ICE, n)) {

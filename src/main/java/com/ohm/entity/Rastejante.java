@@ -716,7 +716,10 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
                         if (e.distanceTo(this) > species().reach(FRACTURE) || !e.onGround() || e instanceof Survivor) continue;
                         // 0.8.0: golpe de área (âmbar): a guarda não segura, a esquiva no contato evita.
                         if (e instanceof ServerPlayer sp) {
-                            if (com.ohm.combat.Strikes.rolledThrough(sp)) continue;
+                            var r = com.ohm.combat.Strikes.swell(sp, this, position());
+                            com.ohm.combat.Strikes.feedback(sp, r, this, position());
+                            if (r == com.ohm.combat.Strikes.Result.PARRIED) addPosture(20);
+                            if (com.ohm.combat.Strikes.spared(r)) continue;
                             if (sp.hurt(com.ohm.combat.Strikes.area(this), dmg(FRACTURE))) {
                                 Vec3 k = sp.position().subtract(position()).multiply(1, 0, 1).normalize().scale(0.7 * com.ohm.equip.Suits.steady(sp));
                                 sp.push(k.x, 0.18, k.z);

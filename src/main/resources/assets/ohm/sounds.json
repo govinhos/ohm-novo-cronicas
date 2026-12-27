@@ -4337,5 +4337,131 @@
    }
   ],
   "subtitle": "ohm.som.iven_bilhete"
+ },
+ "aparo30_onda": {
+  "sounds": [
+   {
+    "name": "ohm:aparo30_onda"
+   },
+   {
+    "name": "ohm:aparo30_onda_2"
+   },
+   {
+    "name": "ohm:aparo30_onda_3"
+   }
+  ],
+  "subtitle": "ohm.som.aparo30_onda"
+ },
+ "onda30_chega": {
+  "sounds": [
+   {
+    "name": "ohm:onda30_chega"
+   }
+  ],
+  "subtitle": "ohm.som.onda30_chega"
+ },
+ "passo30_bronze": {
+  "sounds": [
+   {
+    "name": "ohm:passo30_bronze"
+   },
+   {
+    "name": "ohm:passo30_bronze_2"
+   }
+  ],
+  "subtitle": "ohm.som.passo30_bronze"
+ },
+ "passo30_cobre": {
+  "sounds": [
+   {
+    "name": "ohm:passo30_cobre"
+   },
+   {
+    "name": "ohm:passo30_cobre_2"
+   }
+  ],
+  "subtitle": "ohm.som.passo30_cobre"
+ },
+ "passo30_casca": {
+  "sounds": [
+   {
+    "name": "ohm:passo30_casca"
+   },
+   {
+    "name": "ohm:passo30_casca_2"
+   }
+  ],
+  "subtitle": "ohm.som.passo30_casca"
+ },
+ "orun30_elo": {
+  "sounds": [
+   {
+    "name": "ohm:orun30_elo"
+   },
+   {
+    "name": "ohm:orun30_elo_2"
+   },
+   {
+    "name": "ohm:orun30_elo_3"
+   }
+  ],
+  "subtitle": "ohm.som.orun30_elo"
+ },
+ "orun30_irrompe": {
+  "sounds": [
+   {
+    "name": "ohm:orun30_irrompe"
+   }
+  ],
+  "subtitle": "ohm.som.orun30_irrompe"
+ },
+ "orun30_rebenta": {
+  "sounds": [
+   {
+    "name": "ohm:orun30_rebenta"
+   }
+  ],
+  "subtitle": "ohm.som.orun30_rebenta"
+ },
+ "orun30_placas": {
+  "sounds": [
+   {
+    "name": "ohm:orun30_placas"
+   },
+   {
+    "name": "ohm:orun30_placas_2"
+   }
+  ],
+  "subtitle": "ohm.som.orun30_placas"
+ },
+ "orun30_estoca": {
+  "sounds": [
+   {
+    "name": "ohm:orun30_estoca"
+   }
+  ],
+  "subtitle": "ohm.som.orun30_estoca"
+ },
+ "orun30_quatro": {
+  "sounds": [
+   {
+    "name": "ohm:orun30_quatro"
+   }
+  ],
+  "subtitle": "ohm.som.orun30_quatro"
+ },
+ "manifesta30_solta": {
+  "sounds": [
+   {
+    "name": "ohm:manifesta30_solta"
+   },
+   {
+    "name": "ohm:manifesta30_solta_2"
+   },
+   {
+    "name": "ohm:manifesta30_solta_3"
+   }
+  ],
+  "subtitle": "ohm.som.manifesta30_solta"
  }
 }

@@ -94,3 +94,7 @@ Em client/render procure DevoradorModel, RastejanteModel ou art/CarriageModel. L
 - Corpo que torce mais de 15 graus leva os pés junto em passo curto (`segue`, em `chefes.py`). Preso no lugar, o pé fica até 20 px longe do chão.
 - Pendurados (antena, cauda, palpos, dedos) saem de `segue`, a partir das chaves do corpo: não os anime um a um.
 - Meça também o que entra no chão com o corpo abaixado: presas, cauda e ponta da pinça, não só os pés.
+
+## Lição 0.10.30
+- Encurtar só o preparo de um clipe pronto: `tools/anim/apressa.py`; mude junto `Four.wait` ou `OrunFour.wait`.
+- Retoque leve num `.bbmodel` aprovado: script que soma cubos aos grupos existentes (`tools/bb/cria01030.py`), sem refazer movimentos.

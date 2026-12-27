@@ -40,6 +40,15 @@ public final class Support {
 
     private static final Map<UUID, Integer> openUntil = new HashMap<>();
     private static final Map<UUID, Move> moves = new HashMap<>();
+    /** 0.10.30: quem abriu a janela de agora. O apoio vai para essa criatura, não para a última aparada. Vale a defesa mais recente. */
+    private record Origin(UUID foe, net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dim) {}
+    private static final Map<UUID, Origin> origins = new HashMap<>();
+
+    /** A criatura desta abertura, se ainda está de pé, neste mundo e à vista. */
+    private static LivingEntity origin(ServerPlayer sp) {
+        Origin o = origins.get(sp.getUUID());
+        return o != null && o.dim == sp.level().dimension() && sp.serverLevel().getEntity(o.foe) instanceof LivingEntity e && e.isAlive() && e.distanceTo(sp) < 24 && sp.hasLineOfSight(e) ? e : null;
+    }
 
     private Support() {}
 
@@ -65,6 +74,8 @@ public final class Support {
      */
     public static void open(ServerPlayer sp, LivingEntity foe) {
         if (!Field.allowed(sp) || active(sp) || !ready(sp) || Avesso.barred(sp)) return; // 0.10.7: o Inventário de Ausências entregou o apoio
+        if (foe == null) origins.remove(sp.getUUID()); // antes da lição: a janela que ela devolve continua sendo desta criatura
+        else origins.put(sp.getUUID(), new Origin(foe.getUUID(), foe.level().dimension()));
         if (foe != null && foe.isAlive() && Lesson.begin(sp, foe, Lesson.Topic.APOIO)) return;
         grant(sp);
     }
@@ -108,7 +119,7 @@ public final class Support {
         if (v >= 0 && v < arm.costs().aid()) { Journey.say(sp, 1, "", "ohm.dica.apoio.vigor"); return; } // a abertura continua valendo
         if (Spells.wields(arm) && !Spells.charge(sp, arm, Spells.AID, Spells.BODY_AID)) { Spells.lack(sp, arm); return; } // 0.10.3: apoio mágico gasta só Energia
         openUntil.remove(sp.getUUID());
-        Clash.lunge(sp, arm);
+        Clash.lunge(sp, arm, origin(sp));
         Clash.decided(sp);
         if (arm.costs().aid() > 0) Vigor.spend(sp, arm.costs().aid());
         moves.put(sp.getUUID(), new Move(sp.server.getTickCount(), arm, Loadout.lend(sp, slot)));
@@ -144,6 +155,7 @@ public final class Support {
 
     private static void end(ServerPlayer sp) {
         turned.remove(sp.getUUID());
+        origins.remove(sp.getUUID());
         Move m = moves.remove(sp.getUUID());
         if (m != null) Loadout.giveBack(sp, m.loan);
     }
@@ -153,13 +165,14 @@ public final class Support {
         if (Bow.wields(arm)) { Bow.support(sp, arm); return; }
         ServerLevel lvl = sp.serverLevel();
         Arms.Aid aid = arm.aid();
-        Vec3 look = sp.getLookAngle().multiply(1, 0, 1).normalize(), eye = sp.getEyePosition();
+        LivingEntity own = origin(sp);
+        Vec3 look = sp.getLookAngle().multiply(1, 0, 1).normalize();
         lvl.playSound(null, sp.blockPosition(), OhmSounds.swing(arm.preset()), SoundSource.PLAYERS, 0.9f, 1.1f);
         for (LivingEntity e : lvl.getEntitiesOfClass(LivingEntity.class, sp.getBoundingBox().inflate(aid.reach() + 1), e -> e != sp && e.isAlive() && !(e instanceof Survivor))) {
             Vec3 to = e.position().subtract(sp.position()).multiply(1, 0, 1);
             double gap = to.length() - e.getBbWidth() / 2;
             if (gap > aid.reach() || Math.abs(e.getY() - sp.getY()) > 2.5) continue;
-            if (gap > 0.6 && to.normalize().dot(look) < aid.cone()) continue;
+            if (gap > 0.6 && e != own && to.normalize().dot(look) < aid.cone()) continue; // quem abriu a janela é atingido mesmo fora do cone, dentro do alcance
             if (!sp.hasLineOfSight(e)) continue;
             Vec3 at = e.getBoundingBox().getCenter();
             lvl.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 10, 0.3, 0.3, 0.3, 0.2);
@@ -183,5 +196,6 @@ public final class Support {
     public static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer sp) end(sp);
         openUntil.remove(event.getEntity().getUUID());
+        origins.remove(event.getEntity().getUUID());
     }
 }

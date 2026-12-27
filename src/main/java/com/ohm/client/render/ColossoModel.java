@@ -52,7 +52,13 @@ public final class ColossoModel<T extends Colosso> extends HierarchicalModel<T> 
         blend.pass(e.getId(), e.deathTime > 0 ? -99 : blow ? e.attack() : e.exposed() ? -98 : e.state() == Fera.TURNING ? -97 : e instanceof com.ohm.entity.Iven i && i.flick(age - e.tickCount) >= 0 ? -96 : -1,
                 !blow || e.state() == Fera.PREP ? Blend.PREP : e.state() == Fera.ACTIVE ? Blend.ACTIVE : Blend.RECOVER, age, e.state() == Fera.ACTIVE ? 1 : 4);
         if (e.deathTime > 0) return;
-        float pt = age - e.tickCount;
+        float pt = age - e.tickCount, ahead = e.leanAhead(pt), aside = e.leanSide(pt);
+        if (Math.abs(ahead) + Math.abs(aside) > 0.01f) { // 0.10.30: o corpo entra no passo rápido antes das patas
+            ModelPart all = part("raiz");
+            float k = e instanceof Badalo ? 0.09f : 0.17f;
+            all.xRot += ahead * k;
+            all.zRot += aside * k;
+        }
         switch (e) {
             case com.ohm.entity.Dorso d -> {
                 boolean shed = PecasSoltas.shed(d, pt);
@@ -272,7 +278,7 @@ public final class ColossoModel<T extends Colosso> extends HierarchicalModel<T> 
         }
         if (e.exposed()) {
             boolean own = e.state() == Fera.STUNNED && e.span() > 0;
-            held(own && two != null && two.docked != null && e.brief() && e.span() < 40 ? two.docked : own ? m.opened : m.broken, t, e.state() == Fera.BROKEN ? e.breakTicks() : own ? e.span() : Math.max(1, e.beat(a).recover()));
+            held(own && two != null && two.docked != null && e.brief() && e.span() < 60 ? two.docked : own ? m.opened : m.broken, t, e.state() == Fera.BROKEN ? e.breakTicks() : e.daze());
             if (!e.posed()) at(m.breathe, age / 20f);
             detail(e, age);
             return;

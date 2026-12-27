@@ -40,7 +40,7 @@ public class QuebraRodas extends Colosso {
     public static final int CLAW = 1, WHEEL = 2, EBB = 3, REBOUND = 4, RAM = 5, FLOOD = 6, GROOVE = 7, AXLE = 8, POUNCE = 9, GRAVEL = 10, WHIP = 11, SCYTHE = 12;
     private static final float S = 2f;
     /** Abertura em ticks: comporta e pedra. */
-    private static final int DRENCHED = 124, DAZED = 48, DOCKED = 28, FLANK = 16;
+    private static final int DRENCHED = 144, DAZED = 76, DOCKED = 48, FLANK = 32;
     /** A roda no sulco: ida, espera na ponta, volta seca e volta molhada, em ticks. */
     private static final int GO = 10, WAIT = 34, HOME = 14, SLOW = 24;
     /** Perigo solto: roda no sulco, e roda molhada (o relógio recomeça na ponta). */
@@ -49,7 +49,7 @@ public class QuebraRodas extends Colosso {
     private static final int OUT = 10, TURN = 14, BACK = 25;
     private static final Way[] WAYS = {null, new Way(0, 5.2, 50, 2, 0.8, 1), new Way(5, 15, 1.4, 9, 1.3, 3), new Way(0, 10, 50, 8, 1.1, 1), new Way(0, 6.2, 55, 2, 0.8, 0),
             new Way(0, 22, 2.3, 10, 1.7, 1).rush(0.72), new Way(0, 18, 0, 6, 0.9, 2).flood(), new Way(3, 15, 1.5, 10, 1.4, 2), new Way(0, 9, 46, 2, 0.9, 0),
-            new Way(5, 21, 0, 4, 1.4, 1).leap(2.6), new Way(6, 40, 0, 5, 0.8, 1).hail(6), new Way(0, 6, 0, 3, 1.4, 0), new Way(0, 8.5, 140, 6, 1.5, 2).swept(-1)};
+            new Way(5, 21, 0, 4, 1.4, 2).leap(2.6), new Way(6, 40, 0, 5, 0.8, 2).hail(6), new Way(0, 6, 0, 3, 1.4, 0), new Way(0, 8.5, 140, 6, 1.5, 2).swept(-1)};
     private double free;
     private final Set<UUID> rolled = new HashSet<>();
     private boolean aligned;
@@ -64,6 +64,25 @@ public class QuebraRodas extends Colosso {
     @Override public Species species() { return Creatures.of(Creatures.WHEEL); }
     @Override protected Way way(int a) { return WAYS[a]; }
     @Override protected int follow(int a) { return a == CLAW && late() ? REBOUND : a == GROOVE ? AXLE : a == POUNCE ? CLAW : NONE; }
+    @Override protected int combo(int a) { return switch (a) { case SCYTHE -> CLAW; case GRAVEL -> POUNCE; case EBB -> SCYTHE; case WHIP -> EBB; default -> NONE; }; }
+    // 0.10.30: caranguejo: passo comprido e sempre de lado, às vezes dois seguidos, com as pinças viradas para a pessoa.
+    private static final Gait CRAB = new Gait(6.2, 7, 8, 0.3f, 0.42f, 0);
+    private boolean again;
+    @Override protected Gait gait() { return CRAB; }
+    @Override protected String swift() { return "passo30_casca"; }
+    @Override
+    protected void settled() {
+        again = !again && prey != null && random.nextFloat() < 0.4f;
+        if (!again) return;
+        Vec3 to = prey.position().subtract(position()).multiply(1, 0, 1).normalize();
+        if (hunt.dash(this, new Vec3(-to.z, 0, to.x).scale(random.nextBoolean() ? 1 : -1), 4.5, 7, heights())) swish();
+    }
+    @Override
+    protected boolean guardBack(Vec3 to, Vec3 side) {
+        if (!hunt.dash(this, side, CRAB.side(), 8, heights()) && !hunt.dash(this, side.reverse(), CRAB.side(), 8, heights())) return false;
+        swish();
+        return true;
+    }
     @Override protected int counter() { return WHIP; }
     @Override protected int favourite() { return late() ? GROOVE : RAM; }
     @Override protected int reward(int a) { return a == AXLE && peril() != 0 ? DOCKED + 8 : 0; }

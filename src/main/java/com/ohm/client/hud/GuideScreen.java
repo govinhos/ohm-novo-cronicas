@@ -142,7 +142,7 @@ public final class GuideScreen extends Folio {
         g.drawString(font, Serif.of(new ItemStack(arm.item().get()).getHoverName(), Serif.TITLE), tx, y, INK, false);
         y = move(g, key(minecraft.options.keyAttack, "ohm.caminho.golpes"), k + ".golpes", y + 17, GOLD);
         y = note(g, arm.art() == Arms.Art.FENDA ? Component.translatable("ohm.guia.armas.custo.arco", (int) com.ohm.combat.Bow.LOW, (int) com.ohm.combat.Bow.HIGH) : magic ? Component.translatable("ohm.guia.armas.custo.basico", com.ohm.combat.Spells.BASIC)
-                : Component.translatable("ohm.guia.armas.custo.combo", String.join(" · ", arm.costs().chain().stream().map(c -> String.valueOf(c.intValue())).toList())), y);
+                : Component.translatable("ohm.guia.armas.custo.combo", String.join(" · ", java.util.stream.IntStream.range(0, 3).mapToObj(i -> String.valueOf(Math.round(com.ohm.combat.Vigor.cost(arm, i, false)))).toList())), y);
         y = move(g, Component.literal(key + " \u00B7 ").append(Component.translatable(arm.art().key())), k + ".tecnica", y, GOLD);
         y = para(g, arm.charges() ? Component.translatable("ohm.guia.armas.custo.carga") : magic ? Component.translatable("ohm.guia.armas.custo.magia", arm.art().energy())
                 : Component.translatable("ohm.guia.armas.custo.vigor", (int) arm.costs().art()), tx, y, tw, MUTED);

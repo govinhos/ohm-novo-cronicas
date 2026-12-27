@@ -165,6 +165,18 @@ final class BossScenes {
                 c.sheet("rachadura", Mode.VOID, 0x140E0C, 50, 0.7f, 10, 2, 1, 0, Geo.ground(new Vec3(0, 0.05, 0), new Vec3(0, 0, 1), 0.7, 2));
                 c.jet(Stage.sparks(BRASS, STEEL, 9).cone(Geo.UP, 40, 0.1)).jet(Stage.chunks(at, 5).cone(Geo.UP, 40, 0.2).speed(1.5f, 3.5f));
             }
+            case BossScene.SPLIT -> { // a frente bate em quem aparou e se abre em duas asas que passam ao lado; nada cobre o corpo
+                Vec3 f = Geo.flat(d), s = Geo.side(f);
+                for (int h = -1; h <= 1; h += 2) {
+                    Vec3 wing = f.scale(0.75).add(s.scale(0.66 * h)).normalize();
+                    c.sheet("lua_corpo", Mode.BODY, dust, 13, 0.4f, 24, 4, 1, 0, Geo.blade(s.scale(0.35 * h), wing, Geo.UP, 4.2 * k, 1.9 * k, 3));
+                    c.sheet("corte_luz", Mode.GLOW, 0xBFE0F4, 8, 0.35f, 24, 2, 1, 0, Geo.blade(s.scale(0.3 * h).add(0, 0.9, 0), wing, Geo.UP, 3.4 * k, 0.5 * k, 3));
+                    c.sheet("rachadura", Mode.VOID, 0x140E0C, 46, 0.7f, 20, 2, 1, 0, Geo.lane(s.scale(0.3 * h).add(0, 0.05, 0), wing, 3.4 * k, 0.5, 4, 0));
+                    c.jet(Stage.chunks(at, 9).cone(wing.add(0, 0.5, 0).normalize(), 22, 0.4).speed(4, 9)).jet(Stage.smoke(dust, dust, 5).cone(wing, 20, 0.4).speed(2, 5));
+                }
+                c.sheet("onda", Mode.GLOW, 0xE2EDF4, 7, 0.35f, 30, 2, 2, 0, Geo.gate(new Vec3(0, 1.1, 0), f, 0.2, 1.7 * k, 0.4, 5)).sheet("dobra", Mode.WARP, 0xFFFFFF, 10, 0.4f, 30, 4, 3, 0, Geo.dome(new Vec3(0, 1, 0), 0.4, 2.4 * k, 6, -0.6, 1.4));
+                c.jet(Stage.sparks(0xFFFFFF, 0x8FB8D6, 16).from(new Vec3(0, 1.1, 0)).cone(f.scale(-1).add(0, 0.7, 0).normalize(), 40, 0.2)).light(0xBFE0F4, 5, 6, 7);
+            }
             default -> { return; }
         }
         c.play();

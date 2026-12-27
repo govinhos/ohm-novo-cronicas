@@ -37,7 +37,7 @@ public final class Report {
     public static void defended(ServerPlayer sp, Strikes.Result res) {
         Report r = of(sp);
         if (r == null) return;
-        int press = Vigor.sinceGuardPress(sp);
+        int press = Vigor.sinceTap(sp);
         Yard.Session s = Yard.session(sp);
         if (res == Strikes.Result.PARRIED || res == Strikes.Result.PERFECT_DODGE) s.dodged = res == Strikes.Result.PERFECT_DODGE;
         // Só o toque de guarda é medido em ticks; os outros contatos ficam sem tempo, em vez de um palpite.

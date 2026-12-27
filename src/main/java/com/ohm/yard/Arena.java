@@ -69,7 +69,7 @@ public final class Arena {
         DUELO(1, Creatures.SILEX),
         /** 0.10.26: o Dorso de Cobre com papel de chefe e a muda. O exemplar comum é o DORSO. */
         DORSO_CHEFE(1, Creatures.COPPER_CHIEF),
-        /** 0.10.28: Iven, o Duelista do Véu, fase 1. Última que cabe nos 4 bits do pedido. */
+        /** 0.10.28: Iven, o Duelista do Véu, fase 1. */
         IVEN(1, Creatures.IVEN);
         /** Quantos cabem na sala. */
         public final int max;
@@ -97,19 +97,22 @@ public final class Arena {
         int z() { return ordinal() * 96; }
     }
 
-    /** Escolhas do encontro em 15 bits: espécie 3 (mais o bit 13) · quantidade 2 · terreno 2 (mais o bit 14) · fase 2 · passivo 1 · imune 1 · postura 2. */
+    /**
+     * Escolhas do encontro em 17 bits: espécie 3 (mais os bits 13 e 15) · quantidade 2 · terreno 2 (mais os bits 14 e 16) · fase 2 · passivo 1 · imune 1 · postura 2.
+     * Desde a 0.10.30 cabem 32 espécies e 16 terrenos; o que foi gravado antes tem os bits novos em zero e abre igual.
+     */
     public record Setup(Creature creature, int count, Terrain terrain, int phase, boolean passive, boolean immune, int posture) {
         public static final Setup FIRST = new Setup(Creature.SILEX, 1, Terrain.PATIO, 0, false, false, 0);
 
         public int pack() {
-            return creature.ordinal() & 7 | (creature.ordinal() >> 3) << 13 | count - 1 << 3 | (terrain.ordinal() & 3) << 5 | (terrain.ordinal() >> 2) << 14 | phase << 7 | (passive ? 1 << 9 : 0) | (immune ? 1 << 10 : 0) | posture << 11;
+            return creature.ordinal() & 7 | (creature.ordinal() >> 3 & 1) << 13 | (creature.ordinal() >> 4) << 15 | count - 1 << 3 | (terrain.ordinal() & 3) << 5 | (terrain.ordinal() >> 2 & 1) << 14 | (terrain.ordinal() >> 3) << 16 | phase << 7 | (passive ? 1 << 9 : 0) | (immune ? 1 << 10 : 0) | posture << 11;
         }
 
         /** Valor de fora: nada inválido passa, e o que não combina com a espécie volta ao padrão dela. */
         public static Setup unpack(int v) {
             Creature[] cs = Creature.values();
             Terrain[] ts = Terrain.values();
-            int c = v & 7 | (v >> 13 & 1) << 3, t = v >> 5 & 3 | (v >> 14 & 1) << 2;
+            int c = v & 7 | (v >> 13 & 1) << 3 | (v >> 15 & 1) << 4, t = v >> 5 & 3 | (v >> 14 & 1) << 2 | (v >> 16 & 1) << 3;
             if (c >= cs.length || t >= ts.length) return null;
             return new Setup(cs[c], (v >> 3 & 3) + 1, ts[t], v >> 7 & 3, (v >> 9 & 1) != 0, (v >> 10 & 1) != 0, Math.min(2, v >> 11 & 3)).fit();
         }

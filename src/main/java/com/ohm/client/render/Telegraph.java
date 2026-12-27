@@ -45,9 +45,9 @@ import java.util.List;
 public final class Telegraph {
     private static final int DARK = 0x080B12, BLUE = 0x8FB8D6, BLUE_HOT = 0xE2EDF4, RED = 0xC8574A, RED_DEEP = 0x8E2A24, AMBER = 0xC99A5A, AMBER_HOT = 0xF0DDB4;
     /** 0.10.27: paleta dos chefes, tirada da pedra, do osso e do aço. */
-    private static final int BONE = 0xB9A58C, ASH = 0x8F8A84, EMBER = 0x9C4A3C, STEEL = 0x9FB4C4;
+    private static final int BONE = 0xB9A58C, ASH = 0x8F8A84, EMBER = 0xB04A3A;
     /** Ticks finais em que o chefe deixa ver onde o golpe cai. Antes disso só o corpo dele conta. */
-    private static final float HINT = 8;
+    private static final float HINT = 13;
     private static final int RING_STEPS = 48;
     private static final double RANGE = 48;
 
@@ -102,7 +102,7 @@ public final class Telegraph {
                 s.fanFree = new double[Cue.FAN_RAYS];
                 for (int i = 0; i < Cue.FAN_RAYS; i++) s.fanFree[i] = Cue.fanRay(lvl, e, c.origin(), Cue.fanAngle(c.yaw(), c.half(), i), c.reach());
             }
-            case RED_SPOT, AMBER_LINE -> { }
+            case RED_SPOT, AMBER_SPOT, AMBER_LINE -> { }
         }
         return s;
     }
@@ -138,14 +138,59 @@ public final class Telegraph {
                 case RED -> red(pen, mc.level, s, c, pt);
                 case AMBER_RING -> ring(pen, mc.level, s, c);
                 case AMBER_FAN -> fan(pen, mc.level, s, c);
-                case RED_SPOT -> spot(pen, mc.level, c);
+                case RED_SPOT, AMBER_SPOT -> spot(pen, mc.level, c);
                 case AMBER_LINE -> line(pen, mc.level, c);
             }
         }
+        crest(pen, mc, pt);
         if (locked != null) LockMark.draw(pen, locked, pt, mc.player.tickCount + pt);
         buf.endBatch(type);
         pose.popPose();
     }
+
+    // ------------------------------------------------------------------ o instante, aos pés de quem joga (0.10.30)
+    /**
+     * Só o golpe mais próximo de pegar VOCÊ. Aparável: duas meias-luas azuis que se fecham em volta dos pés e clareiam na janela do toque de guarda; a onda
+     * de longe chega depois, e o anel espera por ela. Vermelho: quatro cantos abertos que não fecham, porque ali não há toque que resolva. A ponta diz de onde vem.
+     */
+    private static void crest(Pen pen, Minecraft mc, float pt) {
+        Entity me = mc.player;
+        Vec3 at = me.getPosition(pt);
+        Cue soon = null;
+        LivingEntity by = null;
+        float left = CREST;
+        for (Shot s : shots) {
+            if (!s.who.isAlive() || s.who.isRemoved()) continue;
+            Cue c = read(s, pt);
+            if (c == null || c.age() < 0) continue;
+            double free = c.kind() == Cue.Kind.RED ? s.free : c.reach(), a = Math.atan2(at.z - c.origin().z, at.x - c.origin().x);
+            if (s.ringFree != null) free = s.ringFree[Math.floorMod((int) Math.round(a / Mth.TWO_PI * RING_STEPS), RING_STEPS)];
+            else if (s.fanFree != null && c.kind() == Cue.Kind.AMBER_FAN && c.half() > 0) {
+                double off = Mth.wrapDegrees(Math.toDegrees(a) - 90 - c.yaw()) / c.half();
+                free = s.fanFree[Mth.clamp((int) Math.round((off + 1) / 2 * (Cue.FAN_RAYS - 1)), 0, Cue.FAN_RAYS - 1)];
+            }
+            float t = c.arrival(at, s.who.getY(), free);
+            if (t > -1.5f && t < left) { left = t; soon = c; by = s.who; }
+        }
+        if (soon == null) return;
+        boolean flee = soon.kind().fled(), now = !flee && left <= com.ohm.combat.Strikes.PARRY;
+        float in = Mth.clamp((CREST - left) / 4, 0, 1), u = Mth.clamp(left / CREST, 0, 1);
+        double r = 0.85 + (flee ? 0.35 : 1.15 * u), to = Math.atan2(by.getZ() - at.z, by.getX() - at.x);
+        int col = flee ? RED : now ? BLUE_HOT : BLUE;
+        double w = now ? 0.10 : 0.06, span = flee ? 0.32 : 0.5 + 0.95 * (1 - u); // as meias-luas crescem até se tocarem
+        for (int g = 0; g < (flee ? 4 : 2); g++) {
+            double mid = to + (flee ? Mth.HALF_PI * g + Mth.HALF_PI / 2 : Mth.HALF_PI + Mth.PI * g);
+            for (int i = -3; i < 3; i++) arc(pen, mc.level, at, at.y, mid + span * i / 3, mid + span * (i + 1) / 3, r, w, col, 0.9f * in, true, false);
+        }
+        Vec3 tip = floor(mc.level, at, at.y, to, r + 0.5);
+        for (int g = -1; g <= 1; g += 2) {
+            Vec3 b = floor(mc.level, at, at.y, to + g * 0.22, r + 0.18), d = b.subtract(tip).multiply(1, 0, 1).normalize(), out = new Vec3(-d.z, 0, d.x);
+            pen.strip(tip, b, out, 0.11, DARK, 0.55f * in, 0.04);
+            pen.strip(tip, b, out, 0.06, col, 0.9f * in, 0.055);
+        }
+    }
+    /** Ticks em que o anel dos pés aparece antes do contato. */
+    private static final float CREST = 14;
 
     // ------------------------------------------------------------------ chefes
     private static void veiled(Pen pen, Level lvl, Shot s, Cue c, float pt) {
@@ -162,10 +207,10 @@ public final class Telegraph {
                 Vec3 f = Cue.dir(Mth.rotLerp(pt, s.who.yBodyRotO, s.who.yBodyRot)), r = new Vec3(-f.z, 0, f.x), at = s.who.getPosition(pt).add(f.scale(jaw[1])).add(0, jaw[0], 0);
                 double z = jaw[2] * (0.16 + 0.34 * hint);
                 float a = (0.28f + 0.62f * hint) * early; // cedo, só um fio no aço; perto da hora, abre
-                pen.tube(at.add(r.scale(-z * 1.6)), at, 0.004, z * 0.11, STEEL, a, 0.05);
-                pen.tube(at, at.add(r.scale(z * 1.6)), z * 0.11, 0.004, STEEL, a, 0.05);
-                pen.tube(at.add(0, -z * 0.7, 0), at, 0.004, z * 0.08, STEEL, a, 0.05);
-                pen.tube(at, at.add(0, z * 0.7, 0), z * 0.08, 0.004, STEEL, a, 0.05);
+                pen.tube(at.add(r.scale(-z * 1.6)), at, 0.004, z * 0.14, BLUE, a, 0.05);
+                pen.tube(at, at.add(r.scale(z * 1.6)), z * 0.14, 0.004, BLUE, a, 0.05);
+                pen.tube(at.add(0, -z * 0.7, 0), at, 0.004, z * 0.10, BLUE_HOT, a, 0.05);
+                pen.tube(at, at.add(0, z * 0.7, 0), z * 0.10, 0.004, BLUE_HOT, a, 0.05);
             }
             case RED -> {
                 if (hint <= 0) return;
@@ -178,6 +223,8 @@ public final class Telegraph {
             case AMBER_RING -> {
                 if (s.ringFree == null || hint <= 0) return;
                 double in = c.inner(), front = in + (c.reach() - in) * gone;
+                if (in > 0.5) for (int i = 0; i < RING_STEPS; i += 2) // daqui para dentro é abrigo
+                    arc(pen, lvl, c.origin(), base, i * Mth.TWO_PI / RING_STEPS, (i + 1) * Mth.TWO_PI / RING_STEPS, in, 0.05, BONE, 0.7f * hint * (1 - gone), true, false);
                 if (left > 0) for (int i = 0; i < RING_STEPS; i += 6) {
                     double a = i * Mth.TWO_PI / RING_STEPS;
                     crack(pen, lvl, c.origin().add(Math.cos(a) * in, 0, Math.sin(a) * in), base, a, Math.min(s.ringFree[i] - in, 2.2 * hint), 0.04, ASH, 0.55f * hint, i + seed, c.low());
@@ -197,7 +244,7 @@ public final class Telegraph {
                     crack(pen, lvl, c.origin().add(Math.cos(Cue.fanAngle(c.yaw(), c.half(), i)) * in, 0, Math.sin(Cue.fanAngle(c.yaw(), c.half(), i)) * in), base, Cue.fanAngle(c.yaw(), c.half(), i),
                             Math.max(0, s.fanFree[i] - in) * (left > 0 ? 0.35 * hint : 1), 0.045, left > 0 || !again ? ASH : EMBER, a, i * 7 + seed, false);
             }
-            case RED_SPOT -> {
+            case RED_SPOT, AMBER_SPOT -> {
                 float near = 0.35f + 0.65f * Mth.clamp(c.age() / Math.max(1, c.contact()), 0, 1); // a sombra aparece assim que o lugar para de seguir
                 shadow(pen, lvl, c, near, 1 - gone);
                 if (c.low() && left < 6) teeth(pen, lvl, c, near, BONE);
@@ -217,7 +264,7 @@ public final class Telegraph {
         double a = Math.toRadians(c.yaw() + 90), r = s.who.getBbWidth() * 0.5 + 0.9;
         Vec3 o = at(s.who.position(), base);
         int col = c.locked() ? EMBER : BONE;
-        float al = (c.locked() ? 0.75f : 0.5f) * in;
+        float al = (c.locked() ? 0.85f : 0.65f) * in;
         switch (c.kind()) {
             case RED -> {
                 Vec3 tip = floor(lvl, o, base, a, r + 0.55);
@@ -226,6 +273,10 @@ public final class Telegraph {
                     pen.strip(tip, b, out, 0.10, DARK, al * 0.6f, 0.04);
                     pen.strip(tip, b, out, 0.055, col, al, 0.055);
                 }
+            }
+            case BLUE -> { // duas meias-luas viradas uma para a outra: aqui a resposta é o aparo
+                for (int g = -1; g <= 1; g += 2) for (int i = 0; i < 3; i++)
+                    arc(pen, lvl, o, base, a + g * (0.10 + 0.11 * i), a + g * (0.10 + 0.11 * (i + 1)), r + 0.12 * i, 0.06, BLUE, al, true, false);
             }
             case AMBER_FAN -> {
                 double w = Math.min(Math.toRadians(c.half()), 1.4) * 0.6;
@@ -402,16 +453,16 @@ public final class Telegraph {
         Vec3 o = c.origin();
         double r = c.reach(), base = o.y;
         float in = Mth.clamp(c.age() / 4f, 0, 1), u = Mth.clamp(c.age() / Math.max(1, c.contact()), 0, 1);
-        final int n = 28;
+        final int n = 28, col = c.kind() == Cue.Kind.RED_SPOT ? RED : AMBER, deep = c.kind() == Cue.Kind.RED_SPOT ? RED_DEEP : AMBER;
         boolean bite = c.age() >= c.contact();
         for (int i = 0; i < n; i++) {
             double a0 = i * Mth.TWO_PI / n, a1 = (i + 1) * Mth.TWO_PI / n;
-            arc(pen, lvl, o, base, a0, a1, r, 0.085, RED, 0.95f * in, true, false);
+            arc(pen, lvl, o, base, a0, a1, r, 0.085, col, 0.95f * in, true, false);
             Vec3 p = floor(lvl, o, base, a0, r), q = floor(lvl, o, base, a1, r), m = at(o, ground(lvl, o, base));
-            pen.quad(up(m, 0.025), up(p, 0.025), up(q, 0.025), up(m, 0.025), RED_DEEP, 0.12f + 0.26f * u);
-            if (!bite) arc(pen, lvl, o, base, a0, a1, r * (1 - u), 0.05, RED, 0.8f * in, false, false); // chega ao centro na mordida
+            pen.quad(up(m, 0.025), up(p, 0.025), up(q, 0.025), up(m, 0.025), deep, 0.12f + 0.26f * u);
+            if (!bite) arc(pen, lvl, o, base, a0, a1, r * (1 - u), 0.05, col, 0.8f * in, false, false); // chega ao centro na mordida
         }
-        teeth(pen, lvl, c, in, RED);
+        if (c.kind() == Cue.Kind.RED_SPOT) teeth(pen, lvl, c, in, RED);
     }
 
     private static void teeth(Pen pen, Level lvl, Cue c, float in, int col) {

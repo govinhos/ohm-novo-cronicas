@@ -51,8 +51,8 @@ public final class Codex {
             l.add(new Entry("apoio." + a.id(), Kind.APOIO, a.aid().trick() == Arms.Trick.DEFLECT ? Role.DEFESA : a.aid().trick() == Arms.Trick.NONE ? Role.DANO : Role.CONTROLE, k + ".apoio", Power.NENHUMA, 2, a, null));
         }
         for (Node n : Node.values()) l.add(new Entry("no." + n.key, n.tree.family == null ? Kind.PASSIVA : Kind.MAESTRIA, n.tree.family == null ? Role.APOIO : needsFoe(n) ? Role.DEFESA : Role.DANO, "ohm.no." + n.key, Power.NENHUMA, 0, null, n));
-        for (Power p : Power.values()) for (int k : Powers.list(p))
-            l.add(new Entry("poder." + Powers.id(p, k), Powers.crown(p, k) ? Kind.SUPREMA : Powers.fruit(p, k) ? Kind.FUSAO : Kind.PODER, letter(Powers.role(p, k)), "ohm.poder." + p.id() + "." + (k + 1), p, k, null, null));
+        for (Power p : Power.values()) for (int k : Powers.list(p)) if (p != Power.ORUN || com.ohm.combat.Four.slot(p, k) >= 0) // 0.10.30: de Orun, só o que tem tecla
+            l.add(new Entry("poder." + Powers.id(p, k), Powers.crown(p, k) ? Kind.SUPREMA : p != Power.ORUN && Powers.fruit(p, k) ? Kind.FUSAO : Kind.PODER, letter(Powers.role(p, k)), "ohm.poder." + p.id() + "." + (k + 1), p, k, null, null));
         for (int i = 0; i < PAIRS.length; i++) l.add(new Entry("grupo." + i, Kind.GRUPO, letter(PAIR_ROLES[i].charAt(0)), "ohm.pacto." + i, (Power) PAIRS[i][0], i, null, null));
         return all = List.copyOf(l);
     }

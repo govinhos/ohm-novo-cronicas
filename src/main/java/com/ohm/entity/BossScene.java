@@ -7,7 +7,9 @@ public final class BossScene {
             SHED = 12, PLATE = 13, ARC = 14, CHILL = 15, BRAKE = 16, BROW = 17,
             GROUND_MOUTH = 18, SEAM = 19, SECOND_MOUTH = 20,
             FALL = 21, BURST = 22,
-            VEIL = 23, CUT = 24, STUCK = 25;
+            VEIL = 23, CUT = 24, STUCK = 25,
+            /** 0.10.30: a onda, a queda ou o jato se parte em volta de quem o aparou. */
+            SPLIT = 26;
 
     private BossScene() {}
 }

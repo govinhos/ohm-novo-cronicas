@@ -602,11 +602,10 @@ public final class OhmHud {
             float cool = com.ohm.client.AethrKeys.cool(slot, pt), open = com.ohm.client.AethrKeys.open(slot, pt), all = com.ohm.combat.Powers.cool(p, k);
             boolean again = open > 0, held = p == com.ohm.combat.Powers.Power.AETHR && k == 1 && com.ohm.client.AethrKeys.heavy(pt) > 0, poor = (crown ? surge < 100 : have < cost) && !again && !held;
             boolean waits = p == com.ohm.combat.Powers.Power.NHAR && k == 1 && !com.ohm.client.AethrKeys.memory() && !again; // nada guardado para defender
-            if (p == com.ohm.combat.Powers.Power.ORUN && k == 15) { waits = com.ohm.client.AethrKeys.matter(0) < 0; int up = Math.round(s * com.ohm.client.AethrKeys.meeting()); g.fill(x - 2, y + s - up, x - 1, y + s, 0xFFF8F0DE); } // sem matéria, nada a encontrar; o fio sobe enquanto junta
             if (com.ohm.client.Airborne.barred()) { waits = true; again = held = false; } // no ar nenhuma sai: todas apagadas
             boolean can = cool <= 0 && !poor && !waits;
             g.fill(x, y, x + s, y + s, 0xC00C141E);
-            com.ohm.client.ui.PowerMark.draw(g, p, sign(p, k), cx, cy + (held ? 2 : 0), again || held ? 0xF8F0DE : can ? tint : 0x6B6880, 1);
+            com.ohm.client.ui.PowerMark.draw(g, p, k, cx, cy + (held ? 2 : 0), again || held ? 0xF8F0DE : can ? tint : 0x6B6880, 1);
             if (cool > 0 && !again) g.fill(x + 1, y + 1, x + s - 1, y + 1 + Math.round((s - 2) * Math.min(1, cool / all)), 0xB0101820);
             if (crown && surge < 100) g.fill(x + 1, y + 1 + Math.round((s - 2) * (1 - surge / 100f)), x + s - 1, y + s - 1, 0x50000000 | tint);
             else if (crown && can) g.renderOutline(x - 2, y - 2, s + 4, s + 4, 0xC0F8F0DE); // pronta
@@ -648,38 +647,9 @@ public final class OhmHud {
             g.drawString(font, b.toString(), x0 + wide - font.width(b.toString()), y - 21, 0xFFE8C878, true);
         }
         int out = x0 - (hasOther(second) ? 10 + keyCapW(font, hint) : 14);
-        if (p == com.ohm.combat.Powers.Power.ORUN && !com.ohm.client.AethrKeys.four()) matters(g, font, x0, y, s + 5, second);
         return out;
     }
 
-    /** O sinal da casa: o Encontro mostra o que vai sair dele agora, e o Vestígio não muda. */
-    private static int sign(com.ohm.combat.Powers.Power p, int k) { return p == com.ohm.combat.Powers.Power.ORUN && k == 15 && com.ohm.client.AethrKeys.fruit() >= 0 ? com.ohm.client.AethrKeys.fruit() : k; }
-
-    /** Orun: as duas matérias em cima do Encontro, a da frente maior. A tecla da coleta e o nome só aparecem com algo a colher na mira. */
-    private static void matters(GuiGraphics g, Font font, int x0, int y, int step, boolean second) {
-        var o = com.ohm.combat.Powers.Power.ORUN;
-        int at = 0, tint = com.ohm.client.ui.PowerMark.tint(o);
-        for (int i = 0; i < 3; i++) if (com.ohm.client.AethrKeys.slot(com.ohm.client.AethrKeys.place(i, second)) == 15) at = i;
-        int x = x0 + at * step;
-        for (int i = 0; i < 2; i++) {
-            int m = com.ohm.client.AethrKeys.matter(i), z = i == 0 ? 11 : 8, a = i == 0 ? x - 1 : x + 11, b = y - 5 - z;
-            g.fill(a, b, a + z, b + z, 0xC00C141E);
-            g.renderOutline(a, b, z, z, m < 0 ? 0xFF2E3848 : i == 0 ? 0xFFF8F0DE : 0xFF000000 | tint);
-            if (m < 0) continue;
-            g.pose().pushPose();
-            g.pose().translate(a + z / 2f, b + z / 2f, 0);
-            g.pose().scale(z / 18f, z / 18f, 1);
-            com.ohm.client.ui.PowerMark.draw(g, o, 16 + m, 0, 0, i == 0 ? 0xF8F0DE : tint, 1);
-            g.pose().popPose();
-        }
-        int up = Math.round(11 * com.ohm.client.AethrKeys.gathering()), aim = com.ohm.client.AethrKeys.aimed();
-        if (up > 0) g.fill(x - 3, y - 5 - up, x - 2, y - 5, 0xFFF8F0DE);
-        if (aim < 0) return;
-        String t = com.ohm.client.ui.PowerMark.skill(o, 16 + aim).getString(), cap = com.ohm.client.AethrKeys.GATHER.getTranslatedKeyMessage().getString();
-        int left = x - 6 - font.width(t);
-        g.drawString(font, t, left, y - 14, 0xFFF5ECD8, true);
-        keyCap(g, font, cap, left - 4 - keyCapW(font, cap), y - 16);
-    }
     /** A outra página tem alguma técnica? */
     private static boolean hasOther(boolean second) { for (int i = 0; i < 3; i++) if (com.ohm.client.AethrKeys.slot(com.ohm.client.AethrKeys.place(i, !second)) >= 0) return true; return false; }
 

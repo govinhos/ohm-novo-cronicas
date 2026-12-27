@@ -165,7 +165,7 @@ public final class YardScreen extends Folio {
             b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("ohm.poder." + now.id() + "." + (k + 1) + ".faz")));
         }
         if (now != Powers.Power.NENHUMA) {
-            Plate tree = plate(x + 4 * (sw + 4), skills, sw, 15, "ohm.lab.trilhas", () -> minecraft.setScreen(now.secret() ? new AtlasScreen(this) : new TrailScreen(this)));
+            Plate tree = plate(x + 4 * (sw + 4), skills, sw, 15, "ohm.lab.trilhas", () -> minecraft.setScreen(now.secret() || now == com.ohm.combat.Powers.Power.ORUN ? new AtlasScreen(this) : new TrailScreen(this)));
             tree.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("ohm.lab.trilhas.desc")));
             tree.active = in;
         }

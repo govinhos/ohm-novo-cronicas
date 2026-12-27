@@ -40,13 +40,13 @@ public class Badalo extends Colosso {
     public static final int WEIGHT = 1, ROPE = 2, TOLL = 3, PENDULUM = 4, DROP = 5, MOUTH = 6, BROKEN_TOLL = 7, RETURN = 8, LEAP = 9, SHRAPNEL = 10, SHAKE = 11, WHIRL = 12;
     /** Ferragens: a esquerda segura o segundo aro, a direita a volta do pêndulo. */
     public static final int LEFT = 1, RIGHT = 2;
-    private static final int KNEEL = 48, INSIDE = 32, FAR_INSIDE = 20;
+    private static final int KNEEL = 84, INSIDE = 50, FAR_INSIDE = 30;
     /** Ticks do sino até a ponta da faixa, e do segundo aro depois do primeiro. */
     private static final int CROSS = 8, WAVE = 12, SECOND = 18;
     private static final float S = 2.2f;
     private static final Way[] WAYS = {null, new Way(3.5, 12, 75, 9, 1.5, 3).hollow(4.2).swept(1), new Way(0, 6, 60, 2, 0.8, 1), new Way(0, 15, 0, 6, 1.0, 3).hollow(5.2),
             new Way(0, 15, 1.7, 10, 1.7, 2), new Way(0, 4.4, 0, 6, 1.2, 3), new Way(0, 6.5, 60, 2, 0.9, 2), new Way(0, 15, 0, 6, 1.0, 2).hollow(4.6), new Way(0, 40, 1.7, 99, 1.7, 0),
-            new Way(5, 22, 0, 5, 1.6, 1).leap(3.4), new Way(6, 40, 0, 5, 0.9, 1).hail(7), new Way(0, 7, 0, 3, 1.5, 0), new Way(0, 11, 150, 6, 1.6, 2).hollow(3.6).swept(1)};
+            new Way(5, 22, 0, 5, 1.6, 1).leap(3.4), new Way(6, 40, 0, 5, 0.9, 2).hail(7), new Way(0, 7, 0, 3, 1.5, 0), new Way(0, 11, 150, 6, 1.6, 2).hollow(3.6).swept(1)};
     private static final EntityDataAccessor<Integer> LOCKS = SynchedEntityData.defineId(Badalo.class, EntityDataSerializers.INT);
     private int tolls;
     private boolean spentLock;
@@ -61,7 +61,7 @@ public class Badalo extends Colosso {
 
     @Override public Species species() { return Creatures.of(Creatures.BELL); }
     @Override protected Way way(int a) { return WAYS[a]; }
-    @Override protected float turnRate() { return late() ? 10 : 7.5f; }
+    @Override protected float turnRate() { return twist > 0 ? 17 : late() ? 10 : 7.5f; }
     @Override protected int counter() { return SHAKE; }
     /** A boca conta três fendas no próprio gesto: ali o corpo não segura pose nenhuma. */
     @Override public boolean poised(int a) { return a != MOUTH && super.poised(a); }
@@ -71,7 +71,28 @@ public class Badalo extends Colosso {
     @Override protected float riposte(int a) { return 62; }
     @Override protected int reward(int a) { return a == MOUTH ? INSIDE : 0; }
     @Override protected int favourite() { return late() ? PENDULUM : NONE; }
-    @Override protected void beginning() { tolls = 0; }
+    @Override protected void beginning() { super.beginning(); tolls = 0; }
+    /** Fase II: o sino que gira puxa a corda, os estilhaços cobrem o salto, a corda solta vira outra volta. */
+    @Override protected int combo(int a) { return switch (a) { case WHIRL, RETURN -> ROPE; case SHRAPNEL -> LEAP; case ROPE -> WHIRL; default -> NONE; }; }
+
+    // ------------------------------------------------------------------ peso (0.10.30)
+    /** Ele não desliza: dá um passo só, longo e lento, e o chão treme quando assenta. Quem lhe toma as costas faz o tronco girar, com o bronze rangendo. */
+    private static final Gait HEAVY = new Gait(3.4, 5.5, 12, 0.16f, 0.26f, 0.4);
+    private int twist;
+    @Override protected Gait gait() { return HEAVY; }
+    @Override protected void swish() { voice("passo30_bronze", 2.6f, 0.95f); }
+    @Override
+    protected void settled() {
+        playSound(OhmSounds.GROUND_SLAM.get(), 2.4f, 0.55f);
+        playSound(OhmSounds.QUAKE.get(), 1.4f, 0.8f);
+        if (level() instanceof ServerLevel sl) splash(sl, position(), getBbWidth() * 0.6, 40);
+    }
+    @Override
+    protected boolean guardBack(Vec3 to, Vec3 side) {
+        twist = 16;
+        voice("passo30_bronze", 2.2f, 1.2f);
+        return false;
+    }
 
     /** Fase I: a onda e o badalo logo atrás. Fase II: o pêndulo volta pela mesma faixa enquanto a ferragem direita o segura. */
     @Override
@@ -108,7 +129,7 @@ public class Badalo extends Colosso {
     @Override
     protected float taken(double front) {
         if (state() == BROKEN) return 1.3f;
-        if (exposed()) return span() > 0 ? 1.8f : 1;
+        if (exposed()) return span() > 0 ? 1.8f : 1.3f;
         if (!late()) { playSound(SoundEvents.SHIELD_BLOCK, 1.2f, 0.5f); teach(0, "ohm.luta.badalo.bronze"); }
         return late() ? 0.6f : 0.45f;
     }
@@ -171,6 +192,7 @@ public class Badalo extends Colosso {
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
+        if (twist > 0) twist--;
         if (state() != BROKEN || tickCount % 5 != 0 || !(level() instanceof ServerLevel sl)) return;
         for (int side : new int[] {LEFT, RIGHT}) if (lit(side)) {
             Vec3 at = fitting(side);
@@ -229,6 +251,7 @@ public class Badalo extends Colosso {
             case PENDULUM, RETURN -> swing(sl, attack);
             case BROKEN_TOLL -> {
                 if (stateTime <= WAVE) wave(sl, attack, stateTime, WAVE);
+                if (stateTime == SECOND - 8) voice("onda30_chega", 2.2f, 1.25f); // a segunda se anuncia no meio da primeira: é outro toque de guarda
                 if (stateTime == SECOND) { met.clear(); voice("badalo26_rachado", 3f, 0.84f); scene(BossScene.TOLL, position(), Cue.dir(getYRot()), 0.8); }
                 if (stateTime > SECOND) wave(sl, attack, stateTime - SECOND, WAVE);
             }

@@ -7,11 +7,11 @@ import net.minecraft.server.level.ServerPlayer;
 
 /**
  * O novo combate das Manifestações (Orun na 0.10.13, Aethr e Nhar na 0.10.14): quatro habilidades nas teclas 1 a 4 e a suprema na primeira
- * tecla da segunda página. Vale na Arena com {@link Lab#sample} ligado; desligado, voltam as técnicas antigas e as teclas do jogador.
+ * tecla da segunda página. Vale na Arena com {@link Lab#sample} ligado; desligado, voltam as técnicas antigas de Aethr e Nhar. Orun é sempre este (0.10.30).
  *
  * <p>Aqui fica só o que os três dividem: que habilidade está em que tecla, que gesto a faz e em que tick ele solta o efeito. O efeito é do
  * {@link Manifest.Kit} de cada via ({@link OrunFour}, {@link AethrFour}, {@link NharFour}). Os gestos saem de
- * {@code tools/blender/gestos_poderes.py}: mudou um tempo lá, mude {@link #wait}.</p>
+ * {@code tools/blender/gestos_poderes.py}: mudou um tempo lá, mude {@link #wait}. Desde a 0.10.30 o preparo é curto ({@code tools/anim/apressa.py}): conjurar cabe entre dois golpes de um chefe.</p>
  */
 public final class Four {
     /** Fase dos desenhos deste modo; as das técnicas antigas são menores. */
@@ -21,7 +21,7 @@ public final class Four {
 
     private Four() {}
 
-    static boolean on(ServerPlayer sp, State s) { return s != null && of(s.power) != null && Lab.sample(sp); }
+    static boolean on(ServerPlayer sp, State s) { return s != null && of(s.power) != null && (s.power == Power.ORUN || Lab.sample(sp)); }
     private static int[] of(Power p) { return switch (p) { case AETHR -> AETHR; case ORUN -> OrunFour.KEYS; case NHAR -> NHAR; default -> null; }; }
     static int[] keys(Power p) { return of(p).clone(); }
 
@@ -48,8 +48,8 @@ public final class Four {
     static int wait(Power p, int k) {
         return switch (p) {
             case ORUN -> OrunFour.wait(k);
-            case AETHR -> switch (k) { case AethrFour.RUPTURE -> 6; case AethrTrail.SKY -> 4; default -> 8; };
-            case NHAR -> switch (k) { case NharFour.CLAWS -> 4; case NharFour.BONES -> 12; case NharFour.PRIMAL -> 24; default -> 8; };
+            case AETHR -> switch (k) { case AethrFour.RUPTURE -> 3; case AethrTrail.SKY -> 4; default -> 5; };
+            case NHAR -> switch (k) { case NharFour.CLAWS -> 3; case NharFour.BONES -> 6; case NharFour.PRIMAL -> 16; default -> 5; };
             default -> 0;
         };
     }
@@ -64,5 +64,5 @@ public final class Four {
     }
 
     /** Sem chão ou com a corda puxada não há gesto de corpo inteiro: a técnica veste o da antiga mais parecida. */
-    static int plain(Power p, int k) { return !Powers.fresh(p, k) ? k : p == Power.NHAR && k == NharFour.PRIMAL ? NharTrail.ANCIENT : k - 4; }
+    static int plain(Power p, int k) { return p == Power.ORUN || !Powers.fresh(p, k) ? k : p == Power.NHAR && k == NharFour.PRIMAL ? NharTrail.ANCIENT : k - 4; }
 }

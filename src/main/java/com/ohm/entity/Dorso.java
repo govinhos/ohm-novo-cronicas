@@ -41,7 +41,7 @@ import java.util.List;
 public class Dorso extends Colosso {
     public static final int BELL = 1, CHISEL = 2, ROLL = 3, BOUNCE = 4, FORK = 5, ARC = 6, BROW = 7, VAULT = 8, SLIVERS = 9, BRISTLE = 10, DRILL = 11;
     private static final float S = 1.35f;
-    private static final int CRASHES = 3, DIZZY = 84, MOLT_DIZZY = 60, OPEN_BROW = 26, BRAKE = 5, COLD = 240;
+    private static final int CRASHES = 3, DIZZY = 104, MOLT_DIZZY = 90, OPEN_BROW = 48, BRAKE = 5, COLD = 240;
     /** Placas no mundo: as duas vivas, a primeira apagada, a segunda apagada, as duas apagadas. */
     private static final int LIVE = 1, COLD_A = 2, COLD_B = 3, COLD_BOTH = 4;
     private static final double PACE = 0.85, LEG = 12;
@@ -49,7 +49,7 @@ public class Dorso extends Colosso {
             new Way(4, 17, 1.3, 9, 1.2, 1).rush(0.8), new Way(0, 40, 1.3, 7, 1.2, 0).rush(0.8)};
     private static final Way[] MOLT = {null, new Way(0, 9, 0, 6, 0.9, 3), new Way(0, 5.6, 35, 8, 0.7, 1), new Way(4, 17, 1.3, 9, 1.2, 1).rush(0.8), new Way(0, 40, 1.3, 7, 1.2, 0).rush(0.8),
             new Way(0, 18, 1.4, 10, 1.4, 2), new Way(0, 18, 0.9, 20, 0.8, 2), new Way(0, 10, 55, 2, 0.9, 0),
-            new Way(4, 20, 0, 4, 1.3, 1).leap(3.2), new Way(5, 40, 0, 5, 0.7, 1).hail(8), new Way(0, 5, 0, 3, 1.4, 0), new Way(3, 24, 0, 4, 1.2, 2).leap(0)};
+            new Way(4, 20, 0, 4, 1.3, 1).leap(3.2), new Way(5, 40, 0, 5, 0.7, 2).hail(8), new Way(0, 5, 0, 3, 1.4, 0), new Way(3, 24, 0, 4, 1.2, 2).leap(0)};
     private static final EntityDataAccessor<Boolean> CHIEF = SynchedEntityData.defineId(Dorso.class, EntityDataSerializers.BOOLEAN);
     /** Forquilha: onde ele vira e onde termina. */
     private static final EntityDataAccessor<Vector3f> TURN_AT = SynchedEntityData.defineId(Dorso.class, EntityDataSerializers.VECTOR3), END_AT = SynchedEntityData.defineId(Dorso.class, EntityDataSerializers.VECTOR3);
@@ -77,6 +77,17 @@ public class Dorso extends Colosso {
     @Override public com.ohm.creature.Rank rank() { return chief() ? com.ohm.creature.Rank.BOSS : com.ohm.creature.Rank.HEAVY; }
     @Override protected Way way(int a) { return (chief() ? MOLT : WAYS)[a]; }
     @Override protected int follow(int a) { return a == FORK ? BROW : a == VAULT ? CHISEL : NONE; }
+    /** Depois da muda: as lascas cobrem o tombo, a broca sai já de garra armada, o cinzel fecha na testa. */
+    @Override protected int combo(int a) { return switch (a) { case SLIVERS -> VAULT; case DRILL -> CHISEL; case CHISEL -> BROW; case BRISTLE -> ROLL; default -> NONE; }; }
+    // 0.10.30: bicho de couraça: anda em roda da pessoa, sempre de frente, e quem lhe toma o flanco o vê recuar e mostrar a carapaça.
+    private static final Gait SHELL = new Gait(4.6, 7, 8, 0.22f, 0.36f, 0.05);
+    @Override protected Gait gait() { return SHELL; }
+    @Override protected String swift() { return "passo30_cobre"; }
+    @Override protected boolean guardBack(Vec3 to, Vec3 side) {
+        if (!hunt.dash(this, to.scale(-1), 5, 8, heights()) && !hunt.dash(this, side, 4, 7, heights())) return false;
+        swish();
+        return true;
+    }
     @Override protected int counter() { return chief() ? BRISTLE : NONE; }
     @Override protected int reward(int a) { return a == BROW ? OPEN_BROW : 0; }
     @Override public double[] figure() { return new double[] {4 * S, 1.6 * S}; }

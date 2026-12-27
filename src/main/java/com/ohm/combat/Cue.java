@@ -35,7 +35,32 @@ public record Cue(int id, Kind kind, float age, float contact, boolean locked, f
         /** 0.10.26: círculo no chão num lugar fixo; {@code reach} é o raio. A guarda não segura. */
         RED_SPOT,
         /** 0.10.26: linha acesa entre dois pontos; {@code half} é a meia largura. */
-        AMBER_LINE }
+        AMBER_LINE,
+        /** 0.10.30: queda ou pancada num lugar fixo que se apara no instante do contato. O {@link #RED_SPOT} fica para o que só se evita. */
+        AMBER_SPOT;
+        public boolean spot() { return this == RED_SPOT || this == AMBER_SPOT; }
+        /** Vermelho: nenhum toque de guarda resolve. */
+        public boolean fled() { return this == RED || this == RED_SPOT; }
+    }
+
+    /**
+     * 0.10.30: em quantos ticks este golpe alcança quem está em {@code p}, ou infinito se não alcança. É a conta que o anel aos pés do jogador mostra: a
+     * mesma frente de onda, o mesmo raio e a mesma pedra no caminho ({@code free}: até onde a onda corre na direção dele).
+     */
+    public float arrival(Vec3 p, double floor, double free) {
+        double d = Math.sqrt((p.x - origin.x) * (p.x - origin.x) + (p.z - origin.z) * (p.z - origin.z));
+        float left = contact - age;
+        double off = Math.toRadians(net.minecraft.util.Mth.wrapDegrees(Math.toDegrees(Math.atan2(p.z - origin.z, p.x - origin.x)) - 90 - yaw));
+        boolean hits = switch (kind) {
+            case AMBER_RING -> d >= inner - 0.3 && d <= Math.min(reach, free) + 0.4 && (!low || p.y <= floor + DRY);
+            case AMBER_FAN -> d >= inner - 0.3 && d <= Math.min(reach, free) + 0.4 && Math.abs(Math.toDegrees(off)) <= half + 3;
+            case RED_SPOT, AMBER_SPOT -> d <= reach + 0.4;
+            case BLUE -> d <= Math.max(reach, 3) + 0.6;
+            case RED, AMBER_LINE -> Math.cos(off) * d > -0.5 && Math.cos(off) * d <= Math.min(reach, free) + 0.5 && Math.abs(Math.sin(off) * d) <= half + 0.5;
+        };
+        if (!hits) return Float.POSITIVE_INFINITY;
+        return kind == Kind.AMBER_RING ? left + (float) (Math.max(0, d - inner) / Math.max(0.1, reach - inner)) * (until - contact) : left;
+    }
 
     /** Quem anuncia golpes. Nulo quando não há nada a mostrar. */
     public interface Source {

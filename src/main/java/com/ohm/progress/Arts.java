@@ -85,7 +85,7 @@ public final class Arts {
         if (f == Family.ESPADA) {
             Open w = o(sp);
             if (w.reply >= now(sp)) return 0;                                                        // Réplica
-            if (idx == 2 && w.finish >= now(sp) && Progress.has(sp, Node.ESPADA_TALHO)) return c - TALHO_LESS; // Talho limpo
+            if (idx == 2 && w.finish >= now(sp) && Progress.has(sp, Node.ESPADA_TALHO)) return Math.max(0, c - TALHO_LESS); // Talho limpo
         }
         return c;
     }

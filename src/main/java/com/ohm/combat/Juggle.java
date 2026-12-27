@@ -186,7 +186,7 @@ public final class Juggle {
     static String entry(ServerPlayer sp) { Way w = way(sp, true, true); return w.s != null ? "" : w.cause; }
 
     /** Pedidos de habilidade, um por tecla do cliente. O ataque, a esquiva, a troca de arma e a queda não passam por aqui. */
-    private static final java.util.Set<String> POWERS = java.util.Set.of("technique", "magia", "arco", "aethr", "colher", "apoio");
+    private static final java.util.Set<String> POWERS = java.util.Set.of("technique", "magia", "arco", "aethr", "apoio");
     /** O que o cliente de cada um já sabe: 1 habilidades presas, 2 há um alvo dele à espera no alto. */
     private static final Map<java.util.UUID, Integer> barred = new java.util.HashMap<>();
 

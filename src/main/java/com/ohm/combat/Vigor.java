@@ -16,23 +16,22 @@ import java.util.UUID;
  * 0.7.0 (doc 015 §2): um saldo só de vigor, o do Epic Fight, decidido no servidor. Escala de referência 0..100.
  *
  * <ul>
- *   <li>Cortes leves custam 9, 11 e 14 (primeiro, segundo e terceiro do encadeamento), cobrados uma vez no início
- *       confirmado da animação de golpe, acerte ou erre, com qualquer número de alvos.</li>
- *   <li>Esquiva custa 16 (14,4 a 17,6 conforme a carga do traje, {@code equip/Suits}). O próprio Epic Fight desconta, com o preço dado aqui ({@link #dodgePrice}):
+ *   <li>0.10.30: o corte custa {@link #SWING} do valor da ficha, no início confirmado da animação, e o que acerta devolve o que custou e mais
+ *       {@link #FEED}, uma vez por golpe. Só gasta quem corta o ar. Sem saldo ele sai igual e fere inteiro: vigor é para esquivar, defender e carregar.</li>
+ *   <li>Esquiva custa {@link #DODGE} (10% a mais ou a menos conforme a carga do traje, {@code equip/Suits}). O próprio Epic Fight desconta, com o preço dado aqui ({@link #dodgePrice}):
  *       um preço só para exigir e cobrar. Se o ouvinte faltar, {@link #tick} completa a diferença, como antes.</li>
- *   <li>Guarda comum custa 22 por impacto (aplicado por quem resolve o golpe, ex.: Devorador). Sem saldo, a guarda
+ *   <li>Guarda comum custa {@link #GUARD} por impacto (aplicado por quem resolve o golpe, ex.: Devorador); o aparo devolve. Sem saldo, a guarda
  *       quebra: 0,6 s de vulnerabilidade, sem travar o jogador.</li>
- *   <li>Recuperação só 0,65 s depois do último gasto (espera do próprio Epic Fight); defendendo, pela metade.</li>
+ *   <li>Recuperação só 0,65 s depois do último gasto (espera do próprio Epic Fight), com {@link #BREATH} a mais por tick; defendendo, pela metade.</li>
  * </ul>
- * O cliente nega o clique antes da animação quando o saldo não cobre o corte (CombatIntent); aqui o saldo nunca fica
- * negativo. O corte que mesmo assim sai sem saldo fere pela metade ({@link #TIRED}, 0.9.3): golpe que encosta sempre fere.
+ * O saldo nunca fica negativo.
  */
 @EventBusSubscriber(modid = OhmMod.MOD_ID)
 public final class Vigor {
     /** Custo do corte {@code idx} pelo perfil da arma (sem perfil, o da espada); {@code light} = nó Fio curto. Cliente e servidor usam a mesma conta. */
     public static float cost(Arms.Profile arm, int idx, boolean light) {
-        float c = (arm == null ? Arms.SWORD : arm).costs().chain().get(idx);
-        return light && idx == 0 && arm != null && arm.family() == com.ohm.progress.Family.ESPADA ? c - 3 : c;
+        float c = (arm == null ? Arms.SWORD : arm).costs().chain().get(idx) * SWING;
+        return light && idx == 0 && arm != null && arm.family() == com.ohm.progress.Family.ESPADA ? Math.max(0, c - 3) : c;
     }
 
     /** Aberto por {@code ticks}: a guarda não protege, sem perder vigor (erro da Luz de Guarda). */
@@ -47,18 +46,18 @@ public final class Vigor {
     /** Posição (0 a 2) do último corte no encadeamento. */
     public static int combo(ServerPlayer sp) { return st(sp).combo; }
 
-    public static final float DODGE = 16, GUARD = 22;
-    /** Parte do dano que sobra num corte sem vigor pago. Até a 0.9.2 era zero, e a arma parecia ter parado de funcionar. */
-    public static final float TIRED = 0.5f;
+    public static final float DODGE = 11, GUARD = 14;
+    /** 0.10.30: parte do custo da ficha que um corte cobra; o que ele devolve além disso ao acertar; e o que volta a mais por tick a quem descansa. */
+    public static final float SWING = 0.4f, FEED = 3, BREATH = 0.7f;
     public static final int REGEN_AWAIT = 13, BREAK_TICKS = 12, COMBO_GAP = 16;
 
     private static final class State {
         Object anim;
-        int unpaidLog = -100, combo, lastAttackEnd = -100, guardStart = -100, touchAt = -100, dodgeStart = -100, pivoted = -100, vulnerableUntil = -100;
-        boolean guarding, dodging, unpaid;
+        int spam, combo, lastAttackEnd = -100, guardStart = -100, touchAt = -100, dodgeStart = -100, pivoted = -100, vulnerableUntil = -100;
+        boolean guarding, dodging, fed;
         /** Gesto dirigido em curso: a animação que o veste já apareceu; o golpe atual é um corte do próprio jogador. */
         boolean dressed, own;
-        float last = -1, dodgeBefore = -1, price, sent = -1;
+        float last = -1, dodgeBefore = -1, price, sent = -1, swung;
         int pricedAt = -100, stuck;
     }
 
@@ -153,12 +152,6 @@ public final class Vigor {
         s.vulnerableUntil = now(sp) + BREAK_TICKS;
     }
 
-    /** Zera o vigor sem quebrar guarda (golpe azul recebido de peito aberto). */
-    public static void drain(ServerPlayer sp) {
-        EpicFightServer.setStamina100(sp, 0, REGEN_AWAIT);
-        st(sp).last = 0;
-    }
-
     /** Até quando, contado do começo da esquiva, o próximo ataque sai como pivô (031). */
     private static final int PIVOT = 24;
 
@@ -187,14 +180,29 @@ public final class Vigor {
         return now(sp) < st(sp).vulnerableUntil;
     }
 
-    /** Ticks desde o último início de guarda (novo toque), ou grande se não está defendendo. */
-    public static int sinceGuardPress(ServerPlayer sp) {
+    /** A tecla de guarda desceu de verdade no cliente (0.10.27). Não ergue nada: só diz que a próxima guarda é um toque novo. */
+    public static void touch(ServerPlayer sp) {
         State s = st(sp);
-        return s.guarding ? now(sp) - s.guardStart : Integer.MAX_VALUE;
+        int t = now(sp);
+        s.spam = t - s.touchAt <= SPAM ? Math.min(3, s.spam + 1) : 0;
+        s.touchAt = t;
     }
 
-    /** A tecla de guarda desceu de verdade no cliente (0.10.27). Não ergue nada: só diz que a próxima guarda é um toque novo. */
-    public static void touch(ServerPlayer sp) { st(sp).touchAt = now(sp); }
+    /** Dois toques mais perto do que isto, sem aparo no meio, são tentativa: cada um encurta a janela do seguinte. */
+    private static final int SPAM = 14;
+
+    /**
+     * Ticks desde o último toque de guarda. 0.10.30: o que vale é a tecla, dita pelo cliente; a guarda do Epic Fight pode demorar a subir, já ter descido ou
+     * voltar sozinha com a tecla presa, e nada disso é um toque.
+     */
+    public static int sinceTap(ServerPlayer sp) {
+        State s = st(sp);
+        return s.touchAt > -100 ? now(sp) - s.touchAt : s.guarding ? now(sp) - s.guardStart : Integer.MAX_VALUE;
+    }
+    /** Quanto a insistência já tirou da janela. */
+    static int spam(ServerPlayer sp) { return 2 * st(sp).spam; }
+    /** Aparou: o próximo toque é um toque limpo. */
+    static void parried(ServerPlayer sp) { State s = st(sp); s.spam = 0; s.vulnerableUntil = -100; }
 
     /** Ticks desde o início da esquiva em curso, ou −1 se não está esquivando. */
     public static int sinceDodge(ServerPlayer sp) {
@@ -241,6 +249,7 @@ public final class Vigor {
             // espera e sem nada voltar por cinco ticks, o OHM repõe; no tick em que o dele voltar a andar, este para. Nunca os dois.
             s.stuck = await == 0 && !g && !sp.isSprinting() && v <= s.last + 1e-3f ? s.stuck + 1 : 0;
             if (s.stuck > 5) { restore(sp, 1.2f); v = EpicFightServer.stamina100(sp); }
+            if (await == 0 && !g) { restore(sp, BREATH); v = EpicFightServer.stamina100(sp); }
         } else s.stuck = 0;
         tell(sp, s, t);
         if (!scripted) s.dressed = false;
@@ -248,8 +257,8 @@ public final class Vigor {
         if (scripted && !s.dressed && EpicFightServer.gesture(anim)) { s.dressed = true; s.own = false; } // 0.10.0: corpo próprio do G, que não é um ataque do Epic Fight
         if (anim != s.anim) {
             if (EpicFightServer.isAttack(anim) && scripted && !s.dressed) {
-                s.dressed = true;
-                s.unpaid = false; // gesto dirigido: o custo já foi cobrado por quem o começou
+                s.dressed = true; // gesto dirigido: o custo já foi cobrado por quem o começou
+                s.fed = true;
             } else if (EpicFightServer.isAttack(anim)) {
                 s.own = true; // também na recuperação de um gesto: é corte novo, cobra e fere
                 String n = String.valueOf(anim).toLowerCase();
@@ -258,13 +267,13 @@ public final class Vigor {
                 int idx = at >= 0 ? at : n.contains("auto1") ? 0 : n.contains("auto2") ? 1 : n.contains("auto3") || n.contains("auto4") ? 2
                         : (t - s.lastAttackEnd <= COMBO_GAP ? Math.min(2, s.combo + 1) : 0);
                 s.combo = idx;
-                // Sem saldo nada é cobrado e o corte fere pela metade (0.9.3; antes não feria).
                 float air = Juggle.price(sp, n), cost = Sample.paid(n) ? 0 : air >= 0 ? air : com.ohm.progress.Arts.attackCost(sp, idx); // 0.9.0: por família e pelos nós aprendidos
                 if (Spells.wields(arm) && v >= 0 && s.last > v) { restore(sp, s.last - v); v = s.last; } // 0.10.3: magia não cansa o corpo, nem pelo Epic Fight
                 float more = com.ohm.equip.Fittings.begin(sp, idx, n);
                 if (cost > 0) cost += more; // a réplica continua de graça
-                s.unpaid = v >= 0 && v < cost;
-                if (!s.unpaid && cost > 0) spend(sp, cost);
+                s.swung = Math.max(0, cost);
+                s.fed = false;
+                if (cost > 0) spend(sp, cost); // 0.10.30: sem saldo cobra o que houver e o corte sai igual
                 if (arm != null && arm.great() && arm.art() == Arms.Art.REVERBERACAO) sp.serverLevel().playSound(null, sp.getX(), sp.getY(), sp.getZ(), com.ohm.registry.OhmSounds.extra("madeira_tensa"), net.minecraft.sounds.SoundSource.PLAYERS, 0.5f, 1.1f);
                 if (EpicFightServer.ours(anim)) WeaponFx.swing(sp, arm, 0, arm != null && arm.charges() ? Technique.charges(sp) : 0);
                 Spells.swing(sp, anim, idx); // catalisador: o feitiço sai no contato deste golpe
@@ -272,7 +281,6 @@ public final class Vigor {
                 v = EpicFightServer.stamina100(sp);
             } else if (EpicFightServer.isAttack(s.anim)) {
                 s.lastAttackEnd = t;
-                s.unpaid = false;
             }
             s.anim = anim;
         }
@@ -296,30 +304,26 @@ public final class Vigor {
         State s = states.get(sp.getUUID());
         return Spells.mute(sp) || applies(sp) && Arms.scripted(sp) && (s == null || !s.own);
     }
-    /** Quanto vale o corte em curso: inteiro, ou a parte de quem não tinha vigor para ele. */
-    static float worth(ServerPlayer sp) {
+
+    /** O corte que acertou devolve o que custou e um pouco mais, uma vez por golpe, com qualquer número de alvos (0.10.30). No ar quem paga é o Impulso. */
+    @SubscribeEvent
+    public static void fed(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post event) {
+        if (!(event.getSource().getEntity() instanceof ServerPlayer sp) || event.getSource().getDirectEntity() != sp || event.getEntity() == sp || event.getNewDamage() <= 0) return;
         State s = states.get(sp.getUUID());
-        return s != null && s.unpaid && applies(sp) ? TIRED : 1;
+        if (s == null || s.fed || !applies(sp) || Juggle.in(sp) || !EpicFightServer.isAttack(s.anim)) return;
+        s.fed = true;
+        restore(sp, s.swung + FEED);
     }
 
-    /** Golpe do jogador sem vigor pago: fere pela metade (a técnica não passa por aqui). */
+    /** A animação do Epic Fight que só veste um gesto do OHM não fere. */
     @SubscribeEvent
-    public static void unpaidHit(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {
+    public static void mute(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {
         if (!(event.getSource().getEntity() instanceof ServerPlayer sp) || event.getSource().getDirectEntity() != sp) return;
         if (com.ohm.combat.Technique.striking(sp)) return;
         if (Spells.mute(sp)) { event.setCanceled(true); return; }
         // 0.8.0: a animação do Epic Fight que veste a técnica ou o apoio não fere de novo (dano duplicado).
         State s = states.get(sp.getUUID());
-        if (applies(sp) && Arms.scripted(sp) && (s == null || !s.own)) { event.setCanceled(true); return; }
-        if (s != null && s.unpaid && applies(sp)) {
-            event.setAmount(event.getAmount() * TIRED);
-            if (now(sp) - s.unpaidLog > 100) {
-                s.unpaidLog = now(sp);
-                com.ohm.campaign.Journey.say(sp, 1, "", "ohm.dica.corte.cansado");
-                Arms.Profile arm = Arms.of(sp.getMainHandItem());
-                OhmMod.LOGGER.info("[OHM] corte {} sem vigor ({}): metade do dano", s.combo + 1, arm == null ? "sem perfil" : arm.id());
-            }
-        }
+        if (applies(sp) && Arms.scripted(sp) && (s == null || !s.own)) event.setCanceled(true);
     }
 
     @SubscribeEvent

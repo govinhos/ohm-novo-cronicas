@@ -77,12 +77,7 @@ public final class CombatIntent {
             cost = 0;
         }
         if (mc.player.tickCount <= replyUntil) cost = 0; // réplica depois da defesa: o servidor também não cobra
-        if (st >= 0 && st * 100f < cost) {
-            event.setCanceled(true);
-            event.setSwingHand(false);
-            deniedAt = mc.player.tickCount;
-            return;
-        }
+        if (st >= 0 && st * 100f < cost) deniedAt = mc.player.tickCount; // 0.10.30: sem saldo o corte sai igual; a barra só avisa
         combo = next;
         lastClick = mc.player.tickCount;
     }

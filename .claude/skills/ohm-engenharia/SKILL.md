@@ -73,3 +73,7 @@ Comece pelo sintoma e localize a menor cadeia de chamadas que o explica. Siga de
 ## Lição 0.10.27
 - Sintoma: um chefe sem barra de vida e sem trava de mira. Causa: `setInvulnerable` no construtor vale também no cliente, e essa marca não é sincronizada. Regra: estado que a tela consulta vai em `SynchedEntityData` ou só é mudado no servidor.
 - Movimentos gerados: um método por movimento. Um inicializador estático só passa do limite de 64 KB do Java.
+
+## Lição 0.10.30
+- Os dois verificadores têm muitos avisos falsos. Rode-os também num `git worktree` do HEAD, tire os números de linha e compare: só a linha nova importa.
+- Escolhas do encontro da Arena ocupam 17 bits; bit novo entra no fim, para pedido antigo abrir igual.

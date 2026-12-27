@@ -3,9 +3,7 @@ package com.ohm.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.ohm.OhmMod;
 import com.ohm.combat.Arms;
-import com.ohm.combat.Vigor;
 import com.ohm.net.Payloads;
-import com.ohm.progress.Node;
 import com.ohm.yard.Lab;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -47,7 +45,7 @@ public final class SampleInput {
         Minecraft mc = Minecraft.getInstance();
         boolean swap = drain(COMPARE);
         if (mc.player == null) { down = spent = shield = false; return; }
-        if (mode()) { // 0.10.27: com qualquer arma, o toque de guarda de verdade é dito ao servidor
+        if (ClientState.inCampaign() && com.ohm.compat.Compat.epicFight()) { // 0.10.27: com qualquer arma, o toque de guarda de verdade é dito ao servidor; 0.10.30: na campanha também
             KeyMapping g = com.ohm.client.hud.Subtitles.efMapping("guard");
             boolean up = g != null ? g.isDown() : mc.options.keyUse.isDown();
             if (up && !shield) PacketDistributor.sendToServer(new Payloads.Action("guarda", 1));
@@ -77,7 +75,7 @@ public final class SampleInput {
         if (!free || spent || down || !(held || tap)) return;
         if (dodge != null && dodge.isDown() || mc.player.isPassenger()) return; // a esquiva pedida passa na frente; o ataque sai quando ela for solta
         float v = com.ohm.compat.EpicFightBridge.stamina();
-        float need = Airborne.active() ? 0 : Airborne.hunting() ? com.ohm.combat.Juggle.SHUNPO : Vigor.nextCost(1000, 0, Arms.of(mc.player.getMainHandItem()), ClientGuild.mastery().has(Node.ESPADA_FIO)); // no ar quem paga é o Impulso
+        float need = Airborne.active() ? 0 : Airborne.hunting() ? com.ohm.combat.Juggle.SHUNPO : 0; // no ar quem paga é o Impulso; no chão, sem vigor o corte sai igual (0.10.30)
         if (!AethrKeys.primal() && v >= 0 && v * 100 < need) { CombatIntent.deniedAt = mc.player.tickCount; spent = held; return; }
         send(1);
         if (held) down = true; else send(0);

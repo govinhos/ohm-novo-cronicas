@@ -85,14 +85,17 @@ public final class Clash {
     }
 
     /** Verdadeiro se o choque novo toma o lugar do som e das partículas antigas. */
-    static boolean meet(ServerPlayer p, LivingEntity foe) {
+    static boolean meet(ServerPlayer p, LivingEntity foe) { return meet(p, foe, null); }
+
+    /** @param from 0.10.30: de onde vem a onda aparada. O choque nasce diante da pessoa, ela cede um passo e quem fez a onda, longe, não sai do lugar. */
+    static boolean meet(ServerPlayer p, LivingEntity foe, Vec3 from_) {
         Arms.Profile arm = Arms.of(p.getMainHandItem());
         if (arm == null || !Lab.sample(p) || !Field.allowed(p) || p.getVehicle() != null) return false;
         int n = now(p);
         State s = states.computeIfAbsent(p.getUUID(), k -> new State());
         boolean same = n - s.at <= CHAIN && s.foe == foe.getId();
         s.count = same ? s.count + 1 : 1;
-        Vec3 way = p.position().subtract(foe.position()).multiply(1, 0, 1);
+        Vec3 way = p.position().subtract(from_ == null ? foe.position() : from_).multiply(1, 0, 1);
         way = way.lengthSqr() < 1e-4 ? Vec3.directionFromRotation(0, p.getYRot()).scale(-1) : way.normalize();
         // O lado do primeiro vem de onde o golpe chega; os seguintes trocam de lado, e por isso dois aparos nunca repetem a pose.
         Vec3 look = Vec3.directionFromRotation(0, p.getYRot()), right = new Vec3(-look.z, 0, look.x);
@@ -103,13 +106,13 @@ public final class Clash {
         s.open = true;
 
         int told = foe instanceof Rastejante r ? r.dueling() : -1; // o duelo diz se este é um golpe do meio ou o que fecha
-        double[] far = recoil(foe);
+        double[] far = from_ == null ? recoil(foe) : new double[] {0.7, 0};
         boolean big = far[0] >= 0.5;
         int weight = told >= 0 ? told : s.count > 1 ? 0 : big ? 2 : 1;
         double part = weight == 0 ? MIDDLE : 1;
         double mine = far[0] * part * (arm.great() ? 0.8 : arm.family() == Family.MANOPLA ? 0.6 : 1), theirs = far[1] * part;
         double gap = Math.max(0, p.position().subtract(foe.position()).horizontalDistance() - foe.getBbWidth() / 2), room = Math.max(0, answer(arm) + LUNGE - gap);
-        if (mine + theirs > room) { double k = room / (mine + theirs); mine *= k; theirs *= k; }
+        if (from_ == null && mine + theirs > room) { double k = room / (mine + theirs); mine *= k; theirs *= k; }
         Vec3 back = way;
         if (arm.family() == Family.ADAGA) { // sai pela diagonal, para o flanco
             Vec3 across = new Vec3(-way.z, 0, way.x).scale(s.side);
@@ -122,7 +125,7 @@ public final class Clash {
         String clip = clip(arm);
         if (clip != null && p.onGround() && !Support.active(p)) EpicFightServer.playAnimation(p, 0f, "ohm:biped/skill/" + clip + "_novo_desvia_" + (s.side > 0 ? "d" : "e"));
         Vec3 eye = p.getEyePosition().add(0, -0.35, 0), on = foe.getBoundingBox().clip(foe.getBoundingBox().getCenter(), eye).orElse(foe.getBoundingBox().getCenter());
-        Vec3 at = eye.lerp(on, Mth.clamp(0.75 / Math.max(0.75, eye.distanceTo(on)), 0.35, 0.6)); // entre os dois, mais perto da arma que defendeu
+        Vec3 at = from_ != null ? eye.add(way.scale(-0.75)) : eye.lerp(on, Mth.clamp(0.75 / Math.max(0.75, eye.distanceTo(on)), 0.35, 0.6)); // entre os dois, mais perto da arma que defendeu
         Matter made = Matter.of(foe);
         WeaponFx.send(p.serverLevel(), at, WeaponFx.CLASH, arm, 0, p.getId(), foe.getId(), at, way, back.x * mine, back.z * mine, weight, s.side, s.count, made.ordinal());
         voice(p.serverLevel(), at, arm, made, weight, s.count, foe.position());
@@ -159,12 +162,14 @@ public final class Clash {
     }
 
     /** A resposta entra: cobre o recuo até a arma alcançar quem foi aparado. */
-    static void lunge(ServerPlayer sp, Arms.Profile arm) {
-        LivingEntity e = foe(sp);
+    static void lunge(ServerPlayer sp, Arms.Profile arm) { lunge(sp, arm, foe(sp)); }
+
+    /** 0.10.30: a entrada vai para quem abriu esta janela, dito por quem chama. */
+    static void lunge(ServerPlayer sp, Arms.Profile arm, LivingEntity e) {
         if (e == null || arm == null || !sp.onGround()) return;
         Vec3 to = e.position().subtract(sp.position()).multiply(1, 0, 1);
         double gap = to.length() - e.getBbWidth() / 2, want = Math.min(LUNGE, gap - answer(arm) * 0.6);
-        if (want < 0.3 || Math.abs(e.getY() - sp.getY()) > 2) return;
+        if (want < 0.3 || gap > LUNGE + answer(arm) || Math.abs(e.getY() - sp.getY()) > 2) return; // 0.10.30: de longe a entrada não alcançaria; quem aparou uma onda ali não sai do lugar
         Vec3 way = to.normalize();
         want = clear(sp, way, want);
         if (want > 0.1) net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp, new com.ohm.net.Payloads.Cine("entra:" + (float) (way.x * want) + ":" + (float) (way.z * want)));

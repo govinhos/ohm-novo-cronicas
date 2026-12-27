@@ -321,7 +321,8 @@ public class Javali extends PathfinderMob implements Lesson.Attacker, Cue.Source
             if (e instanceof ServerPlayer sp) {
                 Strikes.Result r = Strikes.resolve(sp, this, false, a == PLOUGH, 4, 5);
                 Strikes.feedback(sp, r, this);
-                if (r == Strikes.Result.DODGED || r == Strikes.Result.PERFECT_DODGE || r == Strikes.Result.BLOCKED) continue;
+                if (r == Strikes.Result.PARRIED) addPosture(34);
+                if (Strikes.spared(r)) continue;
                 if (sp.hurt(Strikes.piercing(this), DAMAGE[a] * Strikes.penalty(sp, r, false))) shove(sp, push);
             } else if (e.hurt(damageSources().mobAttack(this), DAMAGE[a])) shove(e, push);
         }

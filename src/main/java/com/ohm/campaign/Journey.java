@@ -137,7 +137,6 @@ public final class Journey {
             case "arco" -> com.ohm.combat.Bow.key(sp, arg); // 0.10.4: 1 desceu, 0 subiu, 2 a guarda desfez
             case "amostra" -> com.ohm.combat.Sample.key(sp, arg); // 0.10.11: ataque da Espada de Viagem nova, só na Arena
             case "aethr" -> com.ohm.combat.Manifest.press(sp, arg);
-            case "colher" -> com.ohm.combat.Manifest.gather(sp, arg);
             case "manifestacao" -> com.ohm.combat.Manifest.choose(sp, arg);
             case "manifestacao_inicial" -> com.ohm.combat.Manifest.begin(sp, arg);
             case "elar_tecla" -> com.ohm.combat.Manifest.equip(sp, arg);

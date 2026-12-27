@@ -66,7 +66,7 @@ public final class Powers {
     public record Beat(Shape shape, double a, double b, float damage, float posture, Act act, int delay, boolean self, double ahead) {}
 
     /** Reserva própria das habilidades, volta por segundo e silêncio antes de voltar (Recursos.md). */
-    public static final int RESERVE = 60, BACK = 4, QUIET = 40;
+    public static final int RESERVE = 60, BACK = 6, QUIET = 20;
     /**
      * Cada poder tem quinze habilidades em três ramos (0.10.6, orientação 028). O número {@code k} é estável: 0 a 2 fundamentos, 3 a 8
      * laterais (duas por ramo), 9 a 11 domínios, 12 a 14 supremas. O save usa o nome ({@link #id}), nunca o número.
@@ -90,18 +90,18 @@ public final class Powers {
     private static final List<Extra> EXTRAS = List.of(
             // Aethr: tempo, espaço e gravidade
             new Extra(Power.AETHR, "guardado", 'C', 12, 10, 60, false, -1), new Extra(Power.AETHR, "dobra", 'D', 16, 14, 120, false, -1),
-            new Extra(Power.AETHR, "queda", 'C', 16, 14, 100, false, -1), new Extra(Power.AETHR, "horizonte", 'C', 0, 95, 110, true, -1),
+            new Extra(Power.AETHR, "queda", 'C', 16, 14, 100, false, -1), new Extra(Power.AETHR, "horizonte", 'C', 0, 60, 110, true, -1),
             // Orun: o Encontro e o que sai dele, uma matéria só ou duas juntas (Matter)
             new Extra(Power.ORUN, "encontro", 'D', 14, 5, 0, false, -1),
-            new Extra(Power.ORUN, "fogo", 'D', 14, 5, 0, false, 15), new Extra(Power.ORUN, "agua", 'C', 14, 5, 0, false, 15),
-            new Extra(Power.ORUN, "terra", 'G', 14, 5, 60, false, 15), new Extra(Power.ORUN, "ar", 'M', 14, 5, 0, false, 15),
+            new Extra(Power.ORUN, "fogo", 'D', 10, 4, 34, false, FRESH), new Extra(Power.ORUN, "agua", 'C', 10, 4, 34, false, FRESH),
+            new Extra(Power.ORUN, "terra", 'G', 10, 5, 60, false, FRESH), new Extra(Power.ORUN, "ar", 'M', 8, 4, 34, false, FRESH),
             new Extra(Power.ORUN, "jato", 'D', 14, 5, 0, false, 15), new Extra(Power.ORUN, "gelo", 'M', 14, 5, 120, false, 15),
             new Extra(Power.ORUN, "barro", 'C', 14, 5, 80, false, 15), new Extra(Power.ORUN, "escoria", 'G', 14, 5, 140, false, 15),
             new Extra(Power.ORUN, "termica", 'M', 14, 5, 40, false, 15), new Extra(Power.ORUN, "abrasao", 'D', 14, 5, 100, false, 15),
-            new Extra(Power.ORUN, "ciclo", 'C', 0, 100, 200, true, -1),
+            new Extra(Power.ORUN, "ciclo", 'C', 0, 40, 0, true, FRESH),
             // Nhar: membros, costelas e o que os mortos deixam
             new Extra(Power.NHAR, "bracos", 'D', 18, 16, 120, false, -1), new Extra(Power.NHAR, "costelas", 'G', 15, 13, 120, false, -1),
-            new Extra(Power.NHAR, "vestigio", 'D', 16, 12, 0, false, -1), new Extra(Power.NHAR, "cortejo", 'D', 0, 100, 160, true, -1),
+            new Extra(Power.NHAR, "vestigio", 'D', 16, 12, 0, false, -1), new Extra(Power.NHAR, "cortejo", 'D', 0, 60, 160, true, -1),
             // Avesso: uma regra por vez
             new Extra(Power.AVESSO, "erro", 'D', 14, 10, 120, false, -1), new Extra(Power.AVESSO, "nome", 'G', 14, 14, 240, false, -1),
             new Extra(Power.AVESSO, "pagina", 'G', 16, 14, 140, false, -1), new Extra(Power.AVESSO, "ausencias", 'M', 16, 16, 200, false, -1),
@@ -110,11 +110,11 @@ public final class Powers {
             new Extra(Power.AVESSO, "emprestimo_margem", 'M', 6, 8, 0, false, -1), new Extra(Power.AVESSO, "emprestimo_brasa", 'D', 6, 8, 0, false, -1),
             new Extra(Power.AVESSO, "emprestimo_osso", 'G', 6, 8, 60, false, -1),
             // 0.10.14: o novo combate de Aethr e de Nhar, uma tecla para cada uma (Four). A suprema de Aethr é a Queda do Firmamento, da árvore
-            new Extra(Power.AETHR, "ruptura", 'M', 14, 8, 44, false, FRESH), new Extra(Power.AETHR, "singularidade", 'C', 16, 13, 52, false, FRESH),
-            new Extra(Power.AETHR, "intervalo", 'C', 16, 15, 80, false, FRESH), new Extra(Power.AETHR, "inversao", 'D', 16, 12, 36, false, FRESH),
-            new Extra(Power.NHAR, "abismo", 'D', 14, 8, 100, false, FRESH), new Extra(Power.NHAR, "profana", 'D', 18, 15, 160, false, FRESH),
-            new Extra(Power.NHAR, "viva", 'G', 15, 14, 120, false, FRESH), new Extra(Power.NHAR, "procissao", 'D', 16, 13, 52, false, FRESH),
-            new Extra(Power.NHAR, "primordial", 'D', 0, 100, 260, true, FRESH)
+            new Extra(Power.AETHR, "ruptura", 'M', 10, 6, 44, false, FRESH), new Extra(Power.AETHR, "singularidade", 'C', 12, 9, 52, false, FRESH),
+            new Extra(Power.AETHR, "intervalo", 'C', 12, 11, 80, false, FRESH), new Extra(Power.AETHR, "inversao", 'D', 12, 9, 36, false, FRESH),
+            new Extra(Power.NHAR, "abismo", 'D', 10, 6, 100, false, FRESH), new Extra(Power.NHAR, "profana", 'D', 13, 11, 160, false, FRESH),
+            new Extra(Power.NHAR, "viva", 'G', 11, 10, 120, false, FRESH), new Extra(Power.NHAR, "procissao", 'D', 12, 9, 52, false, FRESH),
+            new Extra(Power.NHAR, "primordial", 'D', 0, 50, 260, true, FRESH)
     );
     private static final Extra[][] MORE = new Extra[Power.values().length][];
     static { for (Power p : Power.values()) MORE[p.ordinal()] = EXTRAS.stream().filter(e -> e.power == p).toArray(Extra[]::new); }
@@ -152,7 +152,7 @@ public final class Powers {
     private static final int[][] COST = {{},
             {10, 12, 22, 8, 12, 8, 12, 10, 14, 16, 16, 18, 0, 0, 0}, {8, 12, 20, 9, 12, 8, 14, 8, 12, 16, 16, 17, 0, 0, 0}, {9, 12, 22, 8, 11, 9, 12, 10, 12, 15, 16, 17, 0, 0, 0}},
             COOL = {{},
-            {5, 9, 22, 6, 8, 7, 9, 8, 12, 12, 13, 15, 90, 90, 100}, {6, 11, 24, 7, 10, 7, 13, 6, 10, 14, 14, 16, 90, 100, 95}, {6, 12, 24, 6, 8, 7, 11, 8, 10, 13, 14, 15, 85, 100, 100}},
+            {5, 9, 22, 6, 8, 7, 9, 8, 12, 12, 13, 15, 60, 60, 45}, {6, 11, 24, 7, 10, 7, 13, 6, 10, 14, 14, 16, 60, 60, 60}, {6, 12, 24, 6, 8, 7, 11, 8, 10, 13, 14, 15, 60, 60, 60}},
             WINDOW = {{},
             {80, 40, 100, 30, 100, 30, 40, 80, 80, 120, 60, 160, 140, 44, 120}, {120, 0, 120, 0, 120, 120, 80, 100, 0, 100, 120, 60, 160, 140, 100}, {100, 120, 140, 0, 40, 60, 0, 40, 60, 120, 80, 100, 140, 140, 180}};
 

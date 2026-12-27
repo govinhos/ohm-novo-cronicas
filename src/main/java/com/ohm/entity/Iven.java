@@ -39,7 +39,7 @@ public class Iven extends Colosso {
     /** Fração da vida em que ele se rende enquanto a segunda fase não existe. */
     private static final float YIELD = 0.5f;
     /** Aberturas, em ticks: aparo final, batida na pedra, guarda vencida pelas costas, sabre preso no vazio e em alguém. */
-    private static final int PARRIED = 30, DAZED = 26, FLANKED = 30, STUCK = 52, STUCK_HIT = 40;
+    private static final int PARRIED = 46, DAZED = 42, FLANKED = 46, STUCK = 74, STUCK_HIT = 60;
     /** Golpes de frente que a guarda recebe antes de devolver. */
     private static final int PATIENCE = 4;
     /** Flechas cortadas em seguida; a próxima passa. */
@@ -76,6 +76,8 @@ public class Iven extends Colosso {
     @Override protected Way way(int a) { return WAYS[a]; }
     @Override protected double ease() { return 1; } // homem com sabre, não colosso: os tempos são os da ficha
     @Override protected int counter() { return REBUFF; }
+    private static final Gait DUEL = new Gait(3.4, 5, 6, 0.34f, 0.5f, 0.25);
+    @Override protected Gait gait() { return DUEL; }
     @Override protected int fury() { return PATIENCE; }
     @Override protected int reward(int a) { return a == BACKHAND || a == LATE_CUT || a == SPIN || a == TURN_CUT || a == VEIL_SIDE || a == REBUFF ? PARRIED : 0; }
     @Override protected float riposte(int a) { return a == SLASH ? 28 : 40; }
@@ -282,7 +284,7 @@ public class Iven extends Colosso {
             cutAt = tickCount;
             clang(p);
             if (state() == IDLE && !p.isCreative()) { prey = p; enter(STALK, NONE); }
-            hunt.struck(distanceTo(p));
+            hunt.struck(p, distanceTo(p), false);
             return false;
         }
         return super.hurt(source, amount);

@@ -148,6 +148,8 @@ public final class ShoulderCam {
         active = allowed(mc);
         if (!active) {
             curLat = curBack = -1;
+            far = lift = chase = 0;
+            boss = null;
             aloft = duo = coda = 0;
             heightAt = Double.NaN;
             debugState(mc, reason(mc), 0, 0);
@@ -155,8 +157,9 @@ public final class ShoulderCam {
         }
         double scale = Math.max(0.5, Math.min(2, mc.player.getScale()));
         Vec3 pivot = mc.player.getEyePosition(partial).add(0, LIFT * scale, 0);
-        double wide = aloft(mc, partial, dt);
+        double wide = aloft(mc, partial, dt) + duel(mc, partial, dt);
         pivot = follow(mc, pivot, partial, dt);
+        if (lift > 0.01) { Vec3 up = pivot.add(0, lift, 0); pivot = pivot.lerp(up, clip(mc, pivot, up)); }
         duo = Mth.clamp(duo + (Airborne.active() ? dt * 3 : -dt * 2.4f), 0, 1);
         float yaw = cam.getYRot(), pitch = cam.getXRot();
         Vec3 fwd = Vec3.directionFromRotation(pitch, yaw);
@@ -208,6 +211,11 @@ public final class ShoulderCam {
                         Mth.lerp(k, pitch, Mth.clamp((float) -Math.toDegrees(Math.atan2(look.y, look.horizontalDistance())), -60, 60))};
             }
         }
+        else if (chase > 0.01f && boss != null && Cinema.comfort() >= 0.05f) { // o chefe rápido saiu do quadro num salto ou arrancada: a lente vai atrás dele até a metade; a mira segue do mouse
+            Vec3 look = boss.getPosition(partial).add(0, tall(boss) * 0.45, 0).subtract(pos);
+            float off = Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-look.x, look.z)) - yaw);
+            if (Math.abs(off) < 100 && look.horizontalDistance() > 1.5) turn = new float[] {yaw + Mth.clamp(off * 0.5f, -16, 16) * smooth(chase), pitch};
+        }
         if (w <= 0.001f) { // o impulso do contato entra por último, e a parede ainda manda
             Vec3 kick = com.ohm.client.render.Impact.kick(fwd, right);
             if (kick.lengthSqr() > 1e-8) pos = pos.lerp(pos.add(kick), clip(mc, pos, pos.add(kick)));
@@ -233,6 +241,50 @@ public final class ShoulderCam {
         }
         camPos = pos;
         debugState(mc, "ativo", wantLat, curLat);
+    }
+
+    // ------------------------------------------------------------------ luta de chefe (0.10.30)
+    /** O chefe perto, quanto a lente já recuou e subiu por causa dele, e quanto ela o acompanha num deslocamento rápido. */
+    private static net.minecraft.world.entity.LivingEntity boss;
+    private static double far, lift;
+    private static float chase;
+    private static final double SEEN = 30, MOST = 7.5;
+
+    private static double tall(net.minecraft.world.entity.LivingEntity e) { return e instanceof com.ohm.entity.Colosso c ? Math.max(c.figure()[1], e.getBbHeight()) : e.getBbHeight(); }
+
+    /** Escolhido uma vez por tick: o chefe em luta mais próximo. */
+    @SubscribeEvent
+    public static void scout(ClientTickEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        net.minecraft.world.entity.LivingEntity best = null;
+        double near = SEEN * SEEN;
+        if (mc.level != null && mc.player != null && active) for (var e : mc.level.entitiesForRendering())
+            if (e instanceof com.ohm.combat.Cue.Source src && src.veiled() && src.targetable() && e instanceof net.minecraft.world.entity.LivingEntity le && le.isAlive() && e.distanceToSqr(mc.player) < near) { near = e.distanceToSqr(mc.player); best = le; }
+        if (best != null || mc.level == null) boss = best;
+        else if (boss != null && (!boss.isAlive() || boss.isRemoved() || boss.level() != mc.level || boss.distanceToSqr(mc.player) > SEEN * SEEN * 1.3)) boss = null;
+    }
+
+    /**
+     * Recuo a mais numa luta de chefe: o bastante para o corpo inteiro caber na altura do quadro, contando com a distância que já existe entre os dois. Golpe em preparo
+     * ou em curso abre mais um pouco. Vai devagar para não puxar o olho, e a parede continua mandando no recuo final.
+     */
+    private static double duel(Minecraft mc, float partial, float dt) {
+        double want = 0, up = 0;
+        boolean fast = false;
+        if (boss != null) {
+            double high = tall(boss), gap = Math.max(0, boss.getPosition(partial).subtract(mc.player.getPosition(partial)).horizontalDistance() - boss.getBbWidth() * 0.5);
+            double need = high * 1.25 / (2 * Math.tan(Math.toRadians(fovDeg) / 2)); // de onde ele cabe inteiro
+            var cue = ((com.ohm.combat.Cue.Source) boss).cue(partial);
+            want = Mth.clamp(need - gap * 0.75 - BACK, 0, MOST) + 0.7 + (cue != null && cue.age() < cue.contact() + 4 ? 0.9 : 0);
+            up = Mth.clamp((high - 2.5) * 0.14, 0, 1.3);
+            double vx = boss.getX() - boss.xOld, vz = boss.getZ() - boss.zOld;
+            fast = vx * vx + vz * vz > 0.36 * 0.36;
+        }
+        double k = 1 - Math.exp(-dt * (want > far ? 2.6 : 1.3));
+        far += (want - far) * k;
+        lift += (up - lift) * k;
+        chase = Mth.clamp(chase + (fast ? dt * 4 : -dt * 1.6f), 0, 1);
+        return far;
     }
 
     // ------------------------------------------------------------------ combate aéreo (0.10.15)
@@ -278,7 +330,7 @@ public final class ShoulderCam {
      */
     private record Film(String clip, float hit, float cut, float pass, float out, boolean face) {}
     private static final Film[] FILMS = {new Film("amostra_firmamento", 2.2f, 1.5f, 0.5f, 2.3f, false), new Film("aethr4_firmamento", 2.2f, 1.5f, 0.5f, 2.3f, false),
-            new Film("nhar4_primordial", 1.2f, 1.25f, 0.4f, 1.75f, true)};
+            new Film("nhar4_primordial", 0.8f, 0.85f, 0.4f, 1.35f, true)};
     private static Film film;
     private static boolean filming;
     private static float filmYaw;
