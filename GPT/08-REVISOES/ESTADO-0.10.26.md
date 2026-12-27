@@ -4,7 +4,7 @@ Orientação [045](../09-DECISOES-APROVADAS/045/README.md). Ramo `claude/project
 
 - **Implementada:** sim.
 - **Compilada:** sim, na 2ª, autorizada pelo criador por cartão. A 1ª parou porque `combat/Orun` não era pública e `Colosso.wet` precisa dela. Código `1060425`. SHA-256 `6e07e5fca837a4c9fa500c9a0272b4977cbf1bdf7bfc1f7823d738cb0343bc5d`.
-- **Instalada:** não. Em `mods` segue a 0.10.24.
+- **Instalada:** sim, em 26/12/2026 (horário de Brasília), em `mods`. A 0.10.24 ficou em `versoes` como `ohm-0.10.24-claude.instalada.jar`.
 - **Observada em jogo:** não. Nada foi visto nem ouvido em partida; tudo foi revisado só por leitura.
 
 ## Novo para os quatro chefes

@@ -3,7 +3,7 @@
 Orientação [044](../09-DECISOES-APROVADAS/044/README.md). Ramo `claude/project-thread-nyyztc`, código `87b95e3`. Vale só na Arena, com J.
 
 - **Compilada:** sim, na 1ª. SHA-256 `6d5bd4bef979ea8c11791d38f225ac4c9fad49ae25afd4be2e935a6a9b5f502c`.
-- **Instalada:** o JAR fica guardado em `versoes`; em `mods` entra a 0.10.26, que a contém.
+- **Instalada:** só dentro da 0.10.26, que a contém. O JAR próprio fica em `versoes`.
 - **Observada em jogo:** não. Tudo foi revisado só por leitura.
 
 ## Novo
