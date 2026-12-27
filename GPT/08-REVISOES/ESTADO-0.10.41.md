@@ -3,8 +3,8 @@
 Orientação [060](../09-DECISOES-APROVADAS/060/README.md). Ramo `claude/project-thread-8sbiws`, a partir da 0.10.40 na main.
 
 - **Implementada:** sim.
-- **Compilada:** sim, na 1ª. Código `@@CODE@@`. SHA-256 `0fb53ecd40c001e8f7c284585c9b1d3e8462fc9c255de2ec0a02972319e70bf2`.
-- **Instalada:** @@INST@@
+- **Compilada:** sim, na 1ª. Código `bab7a39`. SHA-256 `0fb53ecd40c001e8f7c284585c9b1d3e8462fc9c255de2ec0a02972319e70bf2`.
+- **Instalada:** sim, em 27/12/2026, com o jogo fechado. A 0.10.40 está em `versoes/ohm-0.10.40-claude.instalada.jar`.
 - **Observada em jogo:** não. Só revisada por leitura.
 
 ## Novo
