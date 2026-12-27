@@ -69,7 +69,7 @@ public final class Arena {
         DUELO(1, Creatures.SILEX),
         /** 0.10.26: o Dorso de Cobre com papel de chefe e a muda. O exemplar comum é o DORSO. */
         DORSO_CHEFE(1, Creatures.COPPER_CHIEF),
-        /** 0.10.28: Iven, o Duelista do Véu, fase 1. */
+        /** 0.10.28: Iven, o Duelista do Véu; segunda fase na 0.10.32. */
         IVEN(1, Creatures.IVEN);
         /** Quantos cabem na sala. */
         public final int max;
@@ -338,6 +338,8 @@ public final class Arena {
                 lvl.sendParticles(ParticleTypes.SPLASH, c.x, c.y + 2, c.z - in * (Terrain.ACUDE.hz - 2.0), 60, 1.8, 1.4, 1.6, 0.3);
             if (s.clock >= s.sluiceBack[k]) { s.sluiceBack[k] = -1; sluice(lvl, c, k, true); }
         }
+        if (s.setup().terrain() == Terrain.PONTE && !s.foes.isEmpty() && s.foes.get(0) instanceof com.ohm.entity.Iven i && i.late()
+                && (i.state() != com.ohm.entity.Fera.TURNING || i.stateAge(0) >= 58)) PonteParada.stop(lvl, c, ++s.bridge);
         if (s.setup().terrain() != Terrain.CAMPANARIO || s.foes.isEmpty() || !(s.foes.get(0) instanceof Badalo b)) return;
         s.belfry.tick(lvl, c, b);
         if (s.crankBack > 0) { s.crankBack--; return; }

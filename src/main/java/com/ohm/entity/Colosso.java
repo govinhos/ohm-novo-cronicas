@@ -442,7 +442,7 @@ public abstract class Colosso extends Fera {
             else area(e, a, push, null, 0.3f);
         }
     }
-    private boolean foe(LivingEntity e) { return e != this && e.isAlive() && !e.isSpectator() && e.getType() != getType() && !(e instanceof Survivor); }
+    protected boolean foe(LivingEntity e) { return e != this && e.isAlive() && !e.isSpectator() && e.getType() != getType() && !(e instanceof Survivor); }
 
     protected void voice(String name, float volume, float pitch) { playSound(OhmSounds.extra(name), volume, pitch); }
     protected void scene(int what, Vec3 at, Vec3 way, double size) { if (level() instanceof ServerLevel sl) com.ohm.combat.WeaponFx.boss(sl, what, at, way, size); }
@@ -956,14 +956,15 @@ public abstract class Colosso extends Fera {
      * segue inteiro para os outros e a sequência do chefe não para por isso.
      * @param from de onde vem a força (nulo: de cima ou de baixo da pessoa); @param weight parte da postura de um aparo comum que este tira
      */
-    private void area(LivingEntity e, int a, double push, Vec3 from, float weight) {
+    protected Strikes.Result area(LivingEntity e, int a, double push, Vec3 from, float weight) {
         if (e instanceof ServerPlayer sp) {
             Strikes.Result r = Strikes.swell(sp, this, from);
             Strikes.feedback(sp, r, this, from == null ? sp.position().add(Cue.dir(sp.getYRot())) : from);
             if (r == Strikes.Result.PARRIED) addPosture(riposte(a) * weight);
-            if (Strikes.spared(r)) return;
+            if (Strikes.spared(r)) return r;
         }
         if (e.hurt(e instanceof ServerPlayer ? Strikes.area(this) : damageSources().mobAttack(this), species().damage(a))) shove(e, push);
+        return Strikes.Result.HIT;
     }
 
     protected void splash(ServerLevel sl, Vec3 p, double wide, int n) { sl.sendParticles(debris(), p.x, getY() + 0.15, p.z, n, wide, 0.15, wide, 0.12); }

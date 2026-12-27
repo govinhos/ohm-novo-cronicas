@@ -59,7 +59,7 @@ final class Bichos {
         event.registerEntityRenderer(OhmEntities.IVEN.get(), c -> new Grande<>(c, IVEN, 0.5f, new ColossoModel.Moves(
                 IvenChefe.VIGILIA, IvenChefe.ANDA, IvenChefe.QUEBRADA, IvenChefe.PRESO, IvenChefe.RENDICAO, 1.7f, new ColossoModel.Second(null, null, IvenChefe.DESARMADO),
                 IvenChefe.RUBRICA, IvenChefe.REVES, IvenChefe.TERCEIRA, IvenChefe.GIRO, IvenChefe.COBRANCA, IvenChefe.FREIA, IvenChefe.VIRADA, IvenChefe.CRAVA, IvenChefe.RESVALA, IvenChefe.RASTEIRA,
-                IvenChefe.VEU_LADO, IvenChefe.VEU_CIMA, IvenChefe.BILHETES, IvenChefe.GUARDA, IvenChefe.REBATE, IvenChefe.TRAVESSIA, IvenChefe.ESTOCADA)));
+                IvenChefe.VEU_LADO, IvenChefe.VEU_CIMA, IvenChefe.BILHETES, IvenChefe.GUARDA, IvenChefe.REBATE, IvenChefe.TRAVESSIA, IvenChefe.ESTOCADA, IvenChefe.GIRO, IvenChefe.TRAVESSIA)));
         event.registerEntityRenderer(OhmEntities.MULA.get(), c -> new Calmo(c, MULA, MulaMalha.RESPIRA, MulaMalha.ANDA));
         event.registerEntityRenderer(OhmEntities.CABRA.get(), c -> new Calmo(c, CABRA, CabraMalha.RESPIRA, CabraMalha.ANDA));
         event.registerEntityRenderer(OhmEntities.CERVO.get(), c -> new Calmo(c, CERVO, CervoMalha.RESPIRA, CervoMalha.ANDA));
@@ -88,6 +88,7 @@ final class Bichos {
             pose.translate(0, up, 0);
             super.render(e, yaw, pt, pose, buf, light);
             pose.popPose();
+            if (e instanceof com.ohm.entity.Iven i && i.isAlive()) Fios.draw(i, model, skin, pt, pose, buf);
             PecasSoltas.draw(e, model, skin, pt, pose, buf);
         }
         /** Na segunda fase parte dele anda longe do corpo: sai da tela só quando os dois saem, então ele fica sempre. */
