@@ -650,7 +650,14 @@ public final class Yard {
         }
         switch (m) {
             case DUMMY -> { }
-            case ARENA -> { if (Arena.finished(s, alive)) end(sp, true); }
+            case ARENA -> {
+                String prize = Arena.prize(s);
+                if (prize != null) for (LivingEntity f : s.foes) if (f instanceof com.ohm.entity.Palco k && f.deathTime == k.floored() + 14) {
+                    com.ohm.equip.Trophies.rise(sp, prize, f);
+                    for (ServerPlayer o : guests(sp)) com.ohm.equip.Trophies.rise(o, prize, f);
+                }
+                if (Arena.finished(s, alive)) end(sp, true);
+            }
             case APOIO -> {
                 if (s.opened && !com.ohm.combat.Support.waiting(sp) && !com.ohm.combat.Support.active(sp)) { // passou sem usar: outra chance no próximo golpe
                     s.opened = false;
@@ -714,6 +721,11 @@ public final class Yard {
         if (s.spec.mode == Mode.ARENA && s.setup().creature().species() != null) com.ohm.creature.Bestiary.trained(sp, s.setup().creature().species());
         PacketDistributor.sendToPlayer(sp, new Payloads.State("relatorio", t));
         if (won && s.spec.mode.trial()) Guild.trialDone(sp);
+        String prize = won && s.spec.mode == Mode.ARENA ? Arena.prize(s) : null;
+        if (prize != null) {
+            com.ohm.equip.Trophies.won(sp, prize);
+            for (ServerPlayer o : guests(sp)) com.ohm.equip.Trophies.won(o, prize);
+        }
     }
 
     static void show(ServerPlayer sp) { Session s = session(sp); if (s != null) hud(sp, s); }

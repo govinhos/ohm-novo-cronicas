@@ -253,6 +253,9 @@ public final class Arena {
     }
 
     /** Luta inteira, na sala do próprio chefe: tem entrada, sala viva e queda em cena. Treino de um golpe só, alvo parado e outra sala continuam diretos. */
+    /** Luta inteira contra um chefe, na sala dele e sem ajuda de criador: a que rende a peça dele (equip/Trophies). */
+    static String prize(Yard.Session s) { return staged(s) && s.setup().phase == 0 && !s.setup().creatorOnly() ? s.setup().creature.species().id() : null; }
+
     private static boolean staged(Yard.Session s) {
         Setup a = s.setup();
         return a.creature.home() == a.terrain && a.count == 1 && s.spec.repeat() == 0 && !a.passive;

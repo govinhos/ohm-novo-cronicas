@@ -82,6 +82,7 @@ public final class ClientGuild {
                 gainAt = now;
             }
             case "achado" -> { finds.addFirst(new Find(tag, System.currentTimeMillis())); while (finds.size() > 3) finds.removeLast(); }
+            case "trofeu" -> com.ohm.client.render.TrophyView.receive(tag);
             case "patio" -> {
                 int was = lab();
                 yard = tag;

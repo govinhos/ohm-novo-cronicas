@@ -71,7 +71,7 @@ public final class Spoils {
         if (!(foe.level() instanceof ServerLevel lvl) || !(foe instanceof Studied s) || Yard.owns(foe) || foe.getPersistentData().getBoolean(PAID)) return;
         CompoundTag by = foe.getPersistentData().getCompound(FOUGHT);
         foe.getPersistentData().putBoolean(PAID, true);
-        for (ServerPlayer sp : lvl.players()) if (by.contains(sp.getStringUUID()) && sp.distanceToSqr(foe) < NEAR) share(sp, s.species().page(), foe);
+        for (ServerPlayer sp : lvl.players()) if (by.contains(sp.getStringUUID()) && sp.distanceToSqr(foe) < NEAR) { share(sp, s.species().page(), foe); Trophies.won(sp, s.species().id()); }
     }
 
     /** A parte de uma pessoa. O Devorador da campanha não está aqui: o Núcleo é da história e sai pela missão. */
@@ -100,6 +100,15 @@ public final class Spoils {
     /** Peça única: uma por personagem, para sempre. Falso se ele já a teve. */
     public static boolean once(ServerPlayer sp, Item item) {
         if (Yard.in(sp) || received(sp, item)) return false;
+        in(sp, SEEN).putBoolean(id(item), true);
+        Relics.give(sp, new ItemStack(item));
+        tell(sp, item, 1, true, false);
+        return true;
+    }
+
+    /** Peça de chefe: como a única, mas vale também na Arena, onde espera na guarda até a pessoa voltar. */
+    static boolean trophy(ServerPlayer sp, Item item) {
+        if (received(sp, item)) return false;
         in(sp, SEEN).putBoolean(id(item), true);
         Relics.give(sp, new ItemStack(item));
         tell(sp, item, 1, true, false);
