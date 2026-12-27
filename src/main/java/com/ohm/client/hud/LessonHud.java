@@ -164,7 +164,7 @@ final class LessonHud {
                 label = lit ? "ohm.quadro.agora" : "ohm.quadro.espere";
             }
             case ESQUIVA -> {
-                if (cue == null || cue.kind() != Cue.Kind.RED) return;
+                if (cue == null || cue.kind() != Cue.Kind.RED && cue.kind() != Cue.Kind.RED_SPOT) return;
                 lit = cue.locked(); // a direção travou: sair agora sempre tira o jogador da faixa
                 key = hasDodge(bits) ? "{esquiva}" : null;
                 label = lit ? "ohm.quadro.lado" : "ohm.quadro.espere";

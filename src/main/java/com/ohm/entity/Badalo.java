@@ -172,6 +172,24 @@ public class Badalo extends Colosso {
     }
 
     // ------------------------------------------------------------------ o sino solto
+    private double span;
+    private int spanAt = -1;
+
+    /** Quantos blocos à frente dele o sino está agora, para o desenho: a mesma conta do dano em {@link #swing(ServerLevel, int)}. */
+    public double swing(float pt) {
+        int a = attack(), st = state();
+        if (a != PENDULUM && a != RETURN || st != PREP && st != ACTIVE && st != RECOVER) return 0;
+        float t = stateAge(pt);
+        double k = a == PENDULUM ? st == PREP ? 0 : st == ACTIVE ? Math.min(1, t / CROSS) : freed(RIGHT) ? Math.max(0, 1 - t / beat(a).recover()) : 1
+                : st == PREP ? 1 : st == ACTIVE ? Math.max(0, 1 - t / CROSS) : 0;
+        if (k <= 0) return 0;
+        if (spanAt != tickCount) {
+            spanAt = tickCount;
+            span = Cue.lane(level(), this, position(), Cue.dir(getYRot()), species().reach(PENDULUM), way(PENDULUM).half(), heights());
+        }
+        return k * span;
+    }
+
     @Override
     protected void turned() {
         voice("badalo26_solta", 3.4f, 1);

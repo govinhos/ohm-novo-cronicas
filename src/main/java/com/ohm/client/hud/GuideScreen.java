@@ -242,9 +242,10 @@ public final class GuideScreen extends Folio {
         y = head(g, "ohm.bestiario.golpes", y);
         int seen = t.getInt(Bestiary.BLOWS);
         boolean all = true;
-        for (int i = 1; i <= s.blows().size(); i++) {
+        Species moves = beast.equals(Creatures.COPPER) ? Creatures.of(Creatures.COPPER_CHIEF) : s; // a mesma página guarda os golpes do chefe
+        for (int i = 1; i <= moves.blows().size(); i++) {
             if ((seen & 1 << i) == 0) { all = false; continue; }
-            Blow b = s.blow(i);
+            Blow b = moves.blow(i);
             Component sign = Component.translatable("ohm.bestiario.sinal." + b.sign().id()).withColor(color(b.sign()));
             y = para(g, Component.empty().append(sign).append(" ").append(Component.translatable(k + "." + b.id())), tx, y, tw, INK) + 2;
         }

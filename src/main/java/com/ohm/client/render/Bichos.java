@@ -2,11 +2,14 @@ package com.ohm.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.ohm.OhmMod;
+import com.ohm.client.render.bb.BadaloChefe;
 import com.ohm.client.render.bb.BadaloMalha;
 import com.ohm.client.render.bb.CabraMalha;
 import com.ohm.client.render.bb.CervoMalha;
+import com.ohm.client.render.bb.DorsoChefe;
 import com.ohm.client.render.bb.DorsoMalha;
 import com.ohm.client.render.bb.MulaMalha;
+import com.ohm.client.render.bb.RodaChefe;
 import com.ohm.client.render.bb.RodaMalha;
 import com.ohm.entity.Colosso;
 import com.ohm.entity.Manso;
@@ -39,11 +42,14 @@ final class Bichos {
 
     static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(OhmEntities.DORSO.get(), c -> new Grande<>(c, DORSO, 1.9f, new ColossoModel.Moves(
-                DorsoMalha.RESPIRA, DorsoMalha.ANDA, DorsoMalha.QUEBRADA, DorsoMalha.VIRADO, DorsoMalha.MORTE, 4f, DorsoMalha.SINO_DE_MINA, DorsoMalha.CINZEL, DorsoMalha.BOLA, DorsoMalha.RICOCHETE)));
+                DorsoMalha.RESPIRA, DorsoMalha.ANDA, DorsoMalha.QUEBRADA, DorsoMalha.VIRADO, DorsoMalha.MORTE, 4f, new ColossoModel.Second(DorsoChefe.MUDA, DorsoChefe.MUDADO, null),
+                DorsoMalha.SINO_DE_MINA, DorsoMalha.CINZEL, DorsoMalha.BOLA, DorsoMalha.RICOCHETE, DorsoChefe.FORQUILHA, DorsoChefe.DESCARGA, DorsoChefe.TESTADA)));
         event.registerEntityRenderer(OhmEntities.RODA.get(), c -> new Grande<>(c, RODA, 4.4f, new ColossoModel.Moves(
-                RodaMalha.RESPIRA, RodaMalha.ANDA, RodaMalha.QUEBRADA, RodaMalha.EXPOSTO, RodaMalha.MORTE, 2.3f, RodaMalha.PINCA, RodaMalha.RODA_SOLTA, RodaMalha.VAZANTE, RodaMalha.REBOTE, RodaMalha.ARRANCADA, RodaMalha.CHEIA)));
+                RodaMalha.RESPIRA, RodaMalha.ANDA, RodaMalha.QUEBRADA, RodaMalha.EXPOSTO, RodaMalha.MORTE, 2.3f, new ColossoModel.Second(RodaChefe.VIRADA, RodaChefe.PARTIDO, RodaChefe.ENCAIXE),
+                RodaMalha.PINCA, RodaMalha.RODA_SOLTA, RodaMalha.VAZANTE, RodaMalha.REBOTE, RodaMalha.ARRANCADA, RodaMalha.CHEIA, RodaChefe.SULCO, RodaChefe.EIXO)));
         event.registerEntityRenderer(OhmEntities.BADALO.get(), c -> new Grande<>(c, BADALO, 4.6f, new ColossoModel.Moves(
-                BadaloMalha.RESPIRA, BadaloMalha.ANDA, BadaloMalha.QUEBRADA, BadaloMalha.QUEBRADA, BadaloMalha.MORTE, 1.1f, BadaloMalha.CONTRAPESO, BadaloMalha.CORDA_TENSA, BadaloMalha.DOBRE, BadaloMalha.CORDA_PARTIDA, BadaloMalha.BADALADA)));
+                BadaloMalha.RESPIRA, BadaloMalha.ANDA, BadaloMalha.QUEBRADA, BadaloMalha.QUEBRADA, BadaloMalha.MORTE, 1.1f, new ColossoModel.Second(BadaloChefe.VIRADA, BadaloChefe.SOLTO, null),
+                BadaloMalha.CONTRAPESO, BadaloMalha.CORDA_TENSA, BadaloMalha.DOBRE, BadaloChefe.PENDULO, BadaloMalha.BADALADA, BadaloChefe.BOCA, BadaloChefe.TOQUE_PARTIDO, BadaloChefe.RETORNO)));
         event.registerEntityRenderer(OhmEntities.MULA.get(), c -> new Calmo(c, MULA, MulaMalha.RESPIRA, MulaMalha.ANDA));
         event.registerEntityRenderer(OhmEntities.CABRA.get(), c -> new Calmo(c, CABRA, CabraMalha.RESPIRA, CabraMalha.ANDA));
         event.registerEntityRenderer(OhmEntities.CERVO.get(), c -> new Calmo(c, CERVO, CervoMalha.RESPIRA, CervoMalha.ANDA));
@@ -57,6 +63,16 @@ final class Bichos {
             skin = skin(l);
         }
         @Override public ResourceLocation getTextureLocation(T e) { return skin; }
+        @Override
+        public void render(T e, float yaw, float pt, PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buf, int light) {
+            super.render(e, yaw, pt, pose, buf, light);
+            PecasSoltas.draw(e, model, skin, pt, pose, buf);
+        }
+        /** Na segunda fase parte dele anda longe do corpo: sai da tela só quando os dois saem, então ele fica sempre. */
+        @Override
+        public boolean shouldRender(T e, net.minecraft.client.renderer.culling.Frustum view, double x, double y, double z) {
+            return super.shouldRender(e, view, x, y, z) || (e.late() || e.peril() != 0) && e.shouldRender(x, y, z);
+        }
         @Override protected void scale(T e, PoseStack pose, float pt) { pose.scale(e.size(), e.size(), e.size()); }
         @Override protected float getFlipDegrees(T e) { return 0; }
         @Override protected boolean shouldShowName(T e) { return false; }

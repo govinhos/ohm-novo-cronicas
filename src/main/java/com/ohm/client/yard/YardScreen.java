@@ -45,7 +45,7 @@ public final class YardScreen extends Folio {
     private static final int HOME = -1;
     private static final String[] TABS = {"aprender", "duelo", "encontro", "arsenal", "corpo"};
     /** Golpes do Devorador que o pátio sabe repetir, na ordem do número do golpe (1 a 5). */
-    private static final int REPEATS = 6;
+    private static final int REPEATS = 8;
     private static int tab;
     /** Página inicial já mostrada nesta sessão do jogo: daí em diante a tecla reabre a última seção. */
     private static boolean welcomed;

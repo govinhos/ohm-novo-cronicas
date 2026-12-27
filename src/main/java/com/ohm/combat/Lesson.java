@@ -44,7 +44,7 @@ public final class Lesson {
         AZUL(BLUE_SEEN), VERMELHO(RED_SEEN), AMBAR(AMBER_SEEN), APOIO(SUPPORT_SEEN);
         public final int bit;
         Topic(int bit) { this.bit = bit; }
-        public static Topic of(Cue.Kind kind) { return kind == Cue.Kind.BLUE ? AZUL : kind == Cue.Kind.RED ? VERMELHO : AMBAR; }
+        public static Topic of(Cue.Kind kind) { return kind == Cue.Kind.BLUE ? AZUL : kind == Cue.Kind.RED || kind == Cue.Kind.RED_SPOT ? VERMELHO : AMBAR; }
         public String id() { return name().toLowerCase(java.util.Locale.ROOT); }
     }
 

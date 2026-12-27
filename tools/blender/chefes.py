@@ -1,0 +1,416 @@
+"""OHM / Blender 4.5 LTS. Movimentos dos chefes (0.10.26, orientação 045), do zero e sem janela.
+
+O esqueleto vem do próprio jogo: ossos e pivôs são lidos de client/render/bb/<X>Malha.java, então o que se anima aqui é o que se desenha lá.
+Cada osso é um vazio com rotação XYZ do Blender (Rz·Ry·Rx), a mesma conta do ModelPart. As poses são chaves com curvas do Blender; depois delas,
+os pés em APOIO são presos ao chão quadro a quadro. O resultado sai em uma classe Java por chefe, com as chaves que sobram depois de tirar as retas.
+
+uso: bash tools/blender/chefes.sh [chefe...]        chefes: badalo roda dorso devorador
+     --blend <pasta> grava também a cena, para abrir e ajustar as curvas
+
+Unidades: graus e pixels do modelo; y para cima nas posições (como no Blockbench). xRot positivo inclina para a frente. Tempo em ticks do golpe original.
+"""
+import pathlib
+import re
+import sys
+from math import degrees, radians
+
+import bpy
+from mathutils import Euler, Matrix, Vector
+
+RAIZ = pathlib.Path(__file__).resolve().parents[2]
+SAIDA = RAIZ / "src/main/java/com/ohm/client/render/bb"
+TOL_G, TOL_P = 0.45, 0.10  # erro máximo ao tirar uma chave
+
+
+# ---------------------------------------------------------------- esqueletos
+def do_jogo(nome):
+    s = (SAIDA / f"{nome}Malha.java").read_text(encoding="utf-8")
+    ossos, var = {}, {"raiz": None}
+    for m in re.finditer(r'(?:PartDefinition (p\d+) = )?(\w+)\.addOrReplaceChild\("(\w+)",.*?PartPose\.(\w+)\(([^)]*)\)\);', s, re.S):
+        v, pai, osso, tipo, n = m.groups()
+        if re.search(r"_r\d+$", osso):
+            continue
+        n = [float(x.strip().rstrip("f")) for x in n.split(",")]
+        ossos[osso] = (var.get(pai), n[:3], n[3:] or [0, 0, 0])
+        if v:
+            var[v] = osso
+    return ossos
+
+
+def devorador():
+    """Modelo escrito à mão em DevoradorModel.create: os mesmos pivôs e giros de repouso."""
+    o = {"body": (None, [0, -11, 2], [0, 0, 0]), "neck": ("body", [0, -2, -19], [0.3, 0, 0]), "head": ("neck", [0, 0, -13], [-0.2, 0, 0]),
+         "jaw": ("head", [0, 4, -4], [0, 0, 0]), "hump": ("body", [0, 2, -4], [-0.08, 0, 0]), "abdomen": ("body", [0, 1, 11], [0.25, 0, 0])}
+    for i in range(6):
+        esq, par = i < 3, i % 3
+        ab = (0.45, 0.75, 0.35)[par]
+        o[f"leg{i}"] = (None, [14 if esq else -14, -8 if par == 2 else -6, (-14, -1, 10)[par] + 2], [0.5 if par == 2 else 0, 0, -ab if esq else ab])
+        o[f"shin{i}"] = (f"leg{i}", [0, 11, 0], [-0.9 if par == 2 else 0, 0, 0.6 if esq else -0.6])
+    return o
+
+
+# Pé que fica no chão: ossos que se dobram (osso, eixo, palpite em graus), osso do pé ou None, ponta no último osso.
+APOIO = {
+    "badalo": {l: ([(f"coxa_{l}", 0, -8), (f"coxa_{l}", 2, 0), (f"canela_{l}", 0, 16)], f"pe_{l}", (0, 0, 0)) for l in "de"},
+    "roda": {f"{i}_{l}": ([(f"perna_{i}_{l}", 1, 0), (f"perna_{i}_{l}", 2, 0), (f"canela_{i}_{l}", 2, 0)], None, (-4.5 if l == "d" else 4.5, 26.5, 0))
+             for i in range(3) for l in "de"},
+    "dorso": {**{f"braco_{l}": ([(f"braco_{l}", 0, 0), (f"braco_{l}", 2, 0), (f"mao_{l}", 0, 0)], None, (0, 4.6, -4)) for l in "de"},
+              **{f"pata_{p}_{l}": ([(f"pata_{p}_{l}", 0, 0), (f"pata_{p}_{l}", 2, 0)], None, (0, 8, -2)) for p in ("meio", "tras") for l in "de"}},
+    "devorador": {},
+}
+CHEFES = {"badalo": lambda: do_jogo("Badalo"), "roda": lambda: do_jogo("Roda"), "dorso": lambda: do_jogo("Dorso"), "devorador": devorador}
+CLASSE = {"badalo": "BadaloChefe", "roda": "RodaChefe", "dorso": "DorsoChefe", "devorador": "DevoradorChefe"}
+
+
+# ---------------------------------------------------------------- poses
+class Clipe:
+    """Poses-chave. `em(tick, osso=(rx, ry, rz), osso__p=(x, y, z), curva=...)`; a curva vale do tick até a chave seguinte de cada osso."""
+
+    def __init__(self, nome, dura, volta=False, solto=(), pes=None):
+        self.nome, self.dura, self.volta, self.solto, self.pes = nome, dura, volta, solto, pes or {}
+        self.chaves = []
+
+    def em(self, t, curva="mole", **ossos):
+        self.chaves.append((t, curva, ossos))
+        return self
+
+
+CURVAS = {"mole": ("BEZIER", "AUTO"), "seco": ("EXPO", "EASE_IN"), "bate": ("QUART", "EASE_OUT"), "passa": ("BACK", "EASE_OUT"), "mola": ("ELASTIC", "EASE_OUT"), "reto": ("LINEAR", "AUTO")}
+
+
+def clipes(chefe):
+    l = []
+
+    def novo(*a, **k):
+        l.append(Clipe(*a, **k))
+        return l[-1]
+
+    if chefe == "badalo":
+        chao = (0, -40, 0)  # o sino solto, rente ao chão
+        # Sem freio: a corrente corre, o sino cai entre as pernas, quica uma vez e fica balançando. O corpo, aliviado, sobe e depois se arrasta para baixo.
+        novo("VIRADA", 20, pes={}).em(0, corpo=(0, 0, 0), corpo__p=(0, 0, 0), sino__p=(0, 0, 0), sino=(0, 0, 0), badalo=(0, 0, 0), coroa=(0, 0, 0), braco_corda=(0, 0, 0), contrapeso=(0, 0, 0)) \
+            .em(4, corpo=(-6, 5, 3), corpo__p=(0, 4, 2), sino=(10, 0, -7), badalo=(-24, 0, 10), coroa=(-14, 0, 8), braco_corda=(0, 0, -7), sino__p=(0, 3, 0), curva="seco") \
+            .em(9, corpo=(13, -4, -3), corpo__p=(0, -9, -2), sino__p=(0, -44, 0), sino=(-5, 0, 3), badalo=(30, 0, -12), coroa=(16, 0, -6), braco_corda=(0, 0, 10), contrapeso=(18, 0, -12), curva="bate") \
+            .em(12, corpo=(7, 0, 1), corpo__p=(0, -4, 0), sino__p=(0, -33, 2), sino=(9, 0, -5), badalo=(-18, 0, 8), contrapeso=(-12, 0, 8)) \
+            .em(16, sino__p=(0, -41, 0), sino=(-6, 0, 3), badalo=(12, 0, -4), coroa=(5, 0, 2), curva="mole") \
+            .em(20, corpo=(9, 0, 0), corpo__p=(0, -5, 0), sino__p=chao, sino=(0, 0, 0), badalo=(0, 0, 0), coroa=(6, 0, 0), braco_corda=(0, 0, 3), contrapeso=(0, 0, 0))
+        # Postura da segunda fase, por baixo de tudo: corpo curvado sobre a corrente e o sino que nunca para.
+        novo("SOLTO", 48, volta=True, solto="todos").em(0, corpo=(9, 0, 0), sino__p=chao, sino=(9, 0, 4), badalo=(-16, 0, -6), coroa=(6, 0, 0), braco_corda=(0, 0, 3)) \
+            .em(12, sino=(0, 5, -3), badalo=(3, 0, 5)).em(24, corpo=(10.5, 0, 0), sino__p=(0, -39, 0), sino=(-9, 0, -4), badalo=(16, 0, 6), coroa=(8, 0, 0), braco_corda=(0, 0, 5)) \
+            .em(36, sino=(0, -5, 3), badalo=(-3, 0, -5)).em(48, corpo=(9, 0, 0), sino__p=chao, sino=(9, 0, 4), badalo=(-16, 0, -6), coroa=(6, 0, 0), braco_corda=(0, 0, 3))
+        # Pêndulo (22, 10, 12): o tronco gira e puxa a corrente para trás; o sino some por baixo dele e sai rasgando. Quem o leva pela faixa é o jogo.
+        novo("PENDULO", 44).em(0, corpo=(0, 0, 0), corpo__p=(0, 0, 0), sino=(0, 0, 0), sino__p=(0, 0, 0), badalo=(0, 0, 0), coroa=(0, 0, 0), braco_corda=(0, 0, 0), contrapeso=(0, 0, 0)) \
+            .em(8, corpo=(-13, 16, 5), corpo__p=(5, -4, 9), sino__p=(0, 5, 20), sino=(34, 0, 8), badalo=(-20, 0, 0), coroa=(-12, -10, 0), braco_corda=(0, -8, -8), contrapeso=(12, 0, 6)) \
+            .em(18, corpo=(-20, 26, 8), corpo__p=(7, -8, 13), sino__p=(0, 11, 33), sino=(56, 0, 12), badalo=(-34, 0, 0), coroa=(-20, -18, 0), braco_corda=(0, -14, -12), contrapeso=(26, 0, 10)) \
+            .em(22, corpo=(-21, 27, 8), corpo__p=(7, -8, 13), sino__p=(0, 11, 34), sino=(57, 0, 12), badalo=(-36, 0, 0), curva="seco") \
+            .em(25, corpo=(24, -16, -5), corpo__p=(-4, -13, -9), sino__p=(0, -2, 0), sino=(-20, 0, 0), badalo=(44, 0, 0), coroa=(24, 12, 0), braco_corda=(0, 10, 12), contrapeso=(-34, 0, -8), curva="bate") \
+            .em(30, corpo=(28, -20, -6), corpo__p=(-5, -15, -12), sino=(-34, 0, 0), badalo=(20, 0, 0), contrapeso=(-12, 0, -4)) \
+            .em(33, corpo=(25, -17, -5), sino=(-22, 0, 9), badalo=(-22, 0, 0), curva="mola").em(44, corpo=(17, -10, -3), corpo__p=(-3, -9, -7), sino__p=(0, 0, 0), sino=(-14, 0, 0), badalo=(0, 0, 0), coroa=(10, 6, 0), braco_corda=(0, 4, 4), contrapeso=(0, 0, 0))
+        # Volta (16, 10, 24): os dois joelhos cedem, ele puxa a corrente com o corpo inteiro e o sino o atinge por dentro.
+        novo("RETORNO", 50).em(0, corpo=(17, -10, -3), corpo__p=(-3, -9, -7), sino=(-14, 0, 0), sino__p=(0, 0, 0), badalo=(0, 0, 0), coroa=(10, 6, 0), braco_corda=(0, 4, 4), contrapeso=(0, 0, 0)) \
+            .em(9, corpo=(31, -14, -6), corpo__p=(-5, -19, -15), sino=(-24, 0, -8), badalo=(16, 0, 0), coroa=(22, 8, 0), braco_corda=(0, 10, 14), contrapeso=(-22, 0, -8)) \
+            .em(16, corpo=(33, -15, -6), corpo__p=(-5, -20, -16), sino=(-28, 0, -8), badalo=(20, 0, 0), curva="seco") \
+            .em(20, corpo=(-15, 9, 4), corpo__p=(3, -2, 11), sino=(38, 0, 6), badalo=(-46, 0, 0), coroa=(-22, -6, 0), braco_corda=(0, -8, -10), contrapeso=(30, 0, 12), curva="bate") \
+            .em(24, corpo=(-19, 10, 4), corpo__p=(3, -4, 14), sino=(30, 0, 4), sino__p=(0, 7, 14), badalo=(-10, 0, 0)) \
+            .em(28, sino=(-14, 0, -4), sino__p=(0, 2, -6), badalo=(26, 0, 0), curva="mole").em(36, corpo=(5, 0, 0), corpo__p=(0, -8, 3), sino=(9, 0, 2), sino__p=(0, 0, 2), badalo=(-12, 0, 0), coroa=(5, 0, 0), braco_corda=(0, 0, 3), contrapeso=(-8, 0, 0)) \
+            .em(50, corpo=(0, 0, 0), corpo__p=(0, 0, 0), sino=(0, 0, 0), sino__p=(0, 0, 0), badalo=(0, 0, 0), coroa=(0, 0, 0), braco_corda=(0, 0, 0), contrapeso=(0, 0, 0))
+        # Boca de bronze (26, 4, 24): o sino deita e aponta a boca. Três puxões, um por fenda; a mordida fecha para a frente e, na volta, mostra o avesso.
+        novo("BOCA", 54).em(0, corpo=(0, 0, 0), corpo__p=(0, 0, 0), sino=(0, 0, 0), sino__p=(0, 0, 0), badalo=(0, 0, 0), badalo__p=(0, 0, 0), coroa=(0, 0, 0)) \
+            .em(6, corpo=(-7, 0, 0), corpo__p=(0, -5, 5), sino=(-42, 0, 0), sino__p=(0, 12, 4), badalo=(10, 0, 0)).em(8, sino__p=(0, 14, 7), sino=(-60, 0, 5), badalo=(-9, 0, 0), curva="passa") \
+            .em(12, corpo=(-10, 0, 0), corpo__p=(0, -8, 8), sino=(-70, 0, 0), sino__p=(0, 16, 9)).em(14, sino=(-78, 0, -5), sino__p=(0, 16, 12), badalo=(8, 0, 0), curva="passa") \
+            .em(18, corpo=(-13, 0, 0), corpo__p=(0, -11, 11), sino=(-82, 0, 0), sino__p=(0, 17, 13)).em(20, sino=(-90, 0, 4), sino__p=(0, 17, 16), badalo__p=(0, 8, 0), coroa=(-12, 0, 0), curva="passa") \
+            .em(26, corpo=(-15, 0, 0), corpo__p=(0, -13, 13), sino=(-92, 0, 0), sino__p=(0, 17, 18), badalo__p=(0, 11, 0), coroa=(-15, 0, 0), curva="seco") \
+            .em(28, corpo=(20, 0, 0), corpo__p=(0, -16, -12), sino=(-84, 0, 0), sino__p=(0, 12, -34), badalo__p=(0, -7, 0), coroa=(20, 0, 0), curva="bate") \
+            .em(30, corpo=(23, 0, 0), sino=(-80, 0, 0), sino__p=(0, 11, -37)).em(37, corpo=(8, 0, 0), corpo__p=(0, -10, 0), sino=(-104, 0, 7), sino__p=(0, 20, -12), badalo__p=(0, -2, 0), badalo=(16, 0, 9), coroa=(2, 0, 0)) \
+            .em(46, corpo=(4, 0, 0), sino=(-96, 0, -5), sino__p=(0, 18, -8), badalo=(-10, 0, -6)).em(54, corpo=(0, 0, 0), corpo__p=(0, 0, 0), sino=(0, 0, 0), sino__p=(0, 0, 0), badalo=(0, 0, 0), badalo__p=(0, 0, 0), coroa=(0, 0, 0))
+        # Toque partido (24, 30, 22): ele ergue o sino pela corrente, solta no chão e o badalo responde rachado dezoito ticks depois.
+        novo("TOQUE_PARTIDO", 76).em(0, corpo=(0, 0, 0), corpo__p=(0, 0, 0), sino=(0, 0, 0), sino__p=(0, 0, 0), badalo=(0, 0, 0), coroa=(0, 0, 0), braco_corda=(0, 0, 0), contrapeso=(0, 0, 0)) \
+            .em(12, corpo=(-9, 0, 3), corpo__p=(0, 1, 3), sino__p=(0, 22, 0), sino=(5, 0, -9), badalo=(-10, 0, 12), coroa=(-10, 0, 0), braco_corda=(0, 0, -10), contrapeso=(0, 0, 10)) \
+            .em(21, corpo=(-12, 0, 4), corpo__p=(0, 1, 4), sino__p=(0, 28, 0), sino=(4, 0, -11), badalo=(-14, 0, 22), coroa=(-14, 0, 0), braco_corda=(0, 0, -13), contrapeso=(0, 0, 14), curva="seco") \
+            .em(25, corpo=(16, 0, -3), corpo__p=(0, -17, -4), sino__p=(0, -5, 0), sino=(0, 0, 0), badalo=(8, 0, -30), coroa=(18, 0, 0), braco_corda=(0, 0, 12), contrapeso=(0, 0, -16), curva="mola") \
+            .em(34, corpo=(9, 0, 3), corpo__p=(0, -11, 0), sino=(0, 0, 7), badalo=(0, 0, 26), contrapeso=(0, 0, 8)).em(39, sino=(0, 0, 9), badalo=(0, 0, 34), curva="seco") \
+            .em(42, corpo=(13, 0, -5), corpo__p=(0, -14, -2), sino=(0, 0, -13), sino__p=(0, -3, 0), badalo=(0, 0, -36), coroa=(12, 0, -6), curva="mola") \
+            .em(54, corpo=(7, 0, -1), sino=(0, 0, 4), badalo=(0, 0, 10)).em(76, corpo=(0, 0, 0), corpo__p=(0, 0, 0), sino=(0, 0, 0), sino__p=(0, 0, 0), badalo=(0, 0, 0), coroa=(0, 0, 0), braco_corda=(0, 0, 0), contrapeso=(0, 0, 0))
+
+    if chefe == "roda":
+        r = "roda_braco"
+        zero = dict(corpo=(0, 0, 0), corpo__p=(0, 0, 0), roda_braco=(0, 0, 0), gancho=(0, 0, 0), gancho_mao=(0, 0, 0), olho_d=(0, 0, 0), olho_e=(0, 0, 0), queixada_d=(0, 0, 0), queixada_e=(0, 0, 0))
+        # O eixo parte: a roda puxa o corpo para o lado, o eixo quebra e ele desaba para o outro.
+        novo("VIRADA", 20).em(0, **zero, roda_solta=(0, 0, 0)) \
+            .em(5, corpo=(0, -10, 13), corpo__p=(5, -5, 0), roda_braco=(18, 0, 34), roda_solta=(0, 0, -26), olho_d=(-20, 0, 0), olho_e=(-20, 0, 0), gancho=(0, 0, -16), curva="seco") \
+            .em(9, corpo=(-5, 9, -12), corpo__p=(-6, 3, 3), roda_braco=(-44, 0, -20), roda_solta=(0, 0, 40), gancho=(-34, 0, 26), gancho_mao=(0, 0, 30), queixada_d=(0, 0, 26), queixada_e=(0, 0, -26), curva="mola") \
+            .em(15, corpo=(4, -3, 4), corpo__p=(2, -4, 0), roda_braco=(8, 0, 9), roda_solta=(0, 0, -9)).em(20, **zero, roda_solta=(0, 0, 0))
+        # Segunda fase: sem o peso centrado, o corpo pende para o gancho e o eixo nu fica armado.
+        novo("PARTIDO", 40, volta=True, solto="todos").em(0, corpo=(2, 0, -4), roda_braco=(-12, 0, 6), gancho=(0, 8, -8), olho_d=(0, 0, 8), olho_e=(0, 0, 8)) \
+            .em(20, corpo=(3, 0, -6), roda_braco=(-17, 0, 10), gancho=(0, 12, -13), olho_d=(0, 0, 3), olho_e=(0, 0, 3)).em(40, corpo=(2, 0, -4), roda_braco=(-12, 0, 6), gancho=(0, 8, -8), olho_d=(0, 0, 8), olho_e=(0, 0, 8))
+        # Sulco (30, 10, 12): encosta a roda no chão, raspa duas vezes para trás como quem risca a pedra e a solta com o corpo todo.
+        novo("SULCO", 52, pes={"0_d": [(24, (0, 0, 0)), (32, (0, 0, -5)), (44, (0, 0, -5)), (52, (0, 0, 0))]}).em(0, **zero, roda_solta=(0, 0, 0)) \
+            .em(8, corpo=(9, 12, 9), corpo__p=(3, -6, -2), roda_braco=(50, 0, 14), roda_solta=(-60, 0, -8), gancho=(18, 0, -14), curva="mole") \
+            .em(13, corpo=(3, 20, 10), corpo__p=(4, -7, 7), roda_braco=(26, 0, 16), roda_solta=(110, 0, -8)).em(17, corpo=(8, 13, 9), corpo__p=(3, -7, 0), roda_braco=(44, 0, 15), roda_solta=(20, 0, -8)) \
+            .em(23, corpo=(-1, 19, 9), corpo__p=(4, -7, 7), roda_braco=(8, 0, 18), roda_solta=(250, 0, -8), gancho=(26, 0, -18), olho_d=(14, 0, 0), olho_e=(14, 0, 0)) \
+            .em(30, corpo=(-2, 21, 9), corpo__p=(4, -7, 8), roda_braco=(2, 0, 18), roda_solta=(560, 0, -8), curva="seco") \
+            .em(32, corpo=(10, -15, -7), corpo__p=(-4, -5, -8), roda_braco=(86, 0, -8), roda_solta=(700, 0, 0), gancho=(-32, 0, 20), gancho_mao=(0, 0, 24), queixada_d=(0, 0, 20), queixada_e=(0, 0, -20), curva="bate") \
+            .em(38, corpo=(11, -17, -7), corpo__p=(-4, -6, -9), roda_braco=(74, 0, -10)).em(52, corpo=(0, 0, 0), corpo__p=(0, 0, 0), roda_braco=(0, 0, 0), roda_solta=(720, 0, 0), gancho=(0, 0, 0), gancho_mao=(0, 0, 0), olho_d=(0, 0, 0), olho_e=(0, 0, 0), queixada_d=(0, 0, 0), queixada_e=(0, 0, 0))
+        # Eixo (22, 4, 20): sem a roda, o braço leve recolhe o eixo até o ombro e estoca reto, com o gancho firmando o outro lado.
+        novo("EIXO", 46, pes={"0_e": [(18, (0, 0, 0)), (23, (0, 0, -7)), (34, (0, 0, -7)), (46, (0, 0, 0))]}).em(0, **zero) \
+            .em(9, corpo=(-4, -16, -5), corpo__p=(-2, -2, 6), roda_braco=(58, 14, 0), gancho=(-24, 0, 16), olho_d=(10, 0, 0), olho_e=(10, 0, 0)) \
+            .em(16, corpo=(-7, -27, -7), corpo__p=(-4, -4, 12), roda_braco=(76, 24, 0), gancho=(-42, 0, 22), gancho_mao=(0, 0, 26)).em(22, corpo=(-8, -29, -7), corpo__p=(-4, -5, 13), roda_braco=(78, 26, 0), curva="seco") \
+            .em(24, corpo=(8, 24, 4), corpo__p=(4, -7, -17), roda_braco=(98, -20, 0), gancho=(34, 0, -8), gancho_mao=(0, 0, 0), queixada_d=(0, 0, 24), queixada_e=(0, 0, -24), curva="bate") \
+            .em(29, corpo=(9, 26, 5), corpo__p=(4, -8, -19), roda_braco=(96, -22, 0), curva="mole").em(37, corpo=(4, 11, 2), corpo__p=(2, -5, -7), roda_braco=(46, -8, 5)).em(46, **zero)
+        # Encaixe: a roda volta e entra torta. O tranco o gira meio de lado, a carga trava e as patas daquele lado cedem.
+        novo("ENCAIXE", 44).em(0, **zero, roda_solta=(0, 0, 0), curva="bate").em(3, corpo=(-10, 21, 19), corpo__p=(9, -8, 10), roda_braco=(-24, 0, 38), roda_solta=(20, 24, -44), gancho=(-40, 0, 34), olho_d=(26, 0, 0), olho_e=(26, 0, 0), curva="mola") \
+            .em(12, corpo=(6, 14, 14), corpo__p=(6, -12, 4), roda_braco=(10, 0, 26), roda_solta=(6, 30, -36), gancho=(12, 0, -10), olho_d=(18, 0, 10), olho_e=(18, 0, 10)) \
+            .em(18, corpo=(5, 10, 11), roda_braco=(2, 0, 32)).em(23, corpo=(8, 15, 15), roda_braco=(12, 0, 24)).em(28, corpo=(5, 10, 11), roda_braco=(0, 0, 33)).em(33, corpo=(8, 15, 14), roda_braco=(13, 0, 23), corpo__p=(6, -11, 4), curva="seco") \
+            .em(36, corpo=(-4, -5, -7), corpo__p=(-2, 1, 0), roda_braco=(-14, 0, -8), roda_solta=(0, 0, 0), gancho=(0, 0, 0)).em(44, **zero, roda_solta=(0, 0, 0))
+
+    if chefe == "dorso":
+        placas = {f"placa_{i}": (0, 0, 0) for i in range(7)}
+        zero = dict(corpo=(0, 0, 0), corpo__p=(0, 0, 0), cabeca=(0, 0, 0), cauda=(0, 0, 0), **placas)
+        def leque(a, k=0.0): return {f"placa_{i}": (a + k * i, 0, 0) for i in range(7)}
+        # A muda (20): encolhe, a couraça arrepia de trás para a frente e duas placas saltam, uma de cada lado.
+        novo("MUDA", 20).em(0, **zero, placa_2__p=(0, 0, 0), placa_4__p=(0, 0, 0)) \
+            .em(6, corpo=(9, 0, 0), corpo__p=(0, -3, 0), cabeca=(34, 0, 0), cauda=(-26, 0, 0), **leque(-6, -5), curva="seco") \
+            .em(9, corpo=(-13, 0, 7), corpo__p=(0, 3, 2), cabeca=(-38, 0, 0), cauda=(30, 0, 0), **{**leque(-46, 2), "placa_2": (-30, 0, 100), "placa_4": (-30, 0, -100)}, placa_2__p=(-16, 13, 0), placa_4__p=(16, 13, 0), curva="mola") \
+            .em(15, corpo=(4, 0, -4), corpo__p=(0, -1, 0), cabeca=(12, 0, 6), **leque(-20)).em(20, **zero, placa_2__p=(0, 0, 0), placa_4__p=(0, 0, 0))
+        # Segunda fase: mais baixo, a carne da muda exposta, placas que sobram respirando abertas.
+        novo("MUDADO", 28, volta=True, solto="todos").em(0, corpo=(3, 0, 0), cabeca=(5, 0, 0), **leque(-9, -1)).em(14, corpo=(4.5, 0, 0), cabeca=(9, 0, 0), **leque(-17, -1.5)).em(28, corpo=(3, 0, 0), cabeca=(5, 0, 0), **leque(-9, -1))
+        # Forquilha (30, 44, 12): raspa o chão com cada mão, abaixa a testa e corre deitado, sem enrolar; quem corre as patas é a andadura do jogo.
+        novo("FORQUILHA", 86, solto="todos").em(0, **zero, braco_d=(0, 0, 0), braco_e=(0, 0, 0)) \
+            .em(7, corpo=(5, 10, -5), cabeca=(10, -12, 0), braco_d=(-44, 0, 10), **leque(-12)).em(11, corpo=(8, -3, 3), braco_d=(40, 0, 4), cabeca=(18, 0, 0)) \
+            .em(16, corpo=(6, -10, 5), cabeca=(14, 12, 0), braco_d=(0, 0, 0), braco_e=(-44, 0, -10), **leque(-20)).em(20, corpo=(9, 3, -3), braco_e=(40, 0, -4), cabeca=(24, 0, 0)) \
+            .em(26, corpo=(-7, 0, 0), corpo__p=(0, -1, 5), cabeca=(38, 0, 0), braco_e=(0, 0, 0), cauda=(18, 0, 0), **leque(-4, -1)).em(30, corpo=(-8, 0, 0), corpo__p=(0, -1, 6), cabeca=(40, 0, 0), cauda=(20, 0, 0), curva="seco") \
+            .em(33, corpo=(9, 0, 0), corpo__p=(0, -1, -5), cabeca=(26, 0, 0), cauda=(-18, 0, 0), **leque(12, 1), curva="mole") \
+            .em(44, corpo=(7, 0, 5), cabeca=(24, 0, -6), cauda=(-14, 10, 0)).em(56, corpo=(8, 0, -5), cabeca=(24, 0, 6), cauda=(-14, -10, 0)).em(66, corpo=(7, 0, 4), cauda=(-14, 8, 0), cabeca=(25, 0, -4)) \
+            .em(74, corpo=(7, 0, 0), corpo__p=(0, -1, -4), cabeca=(26, 0, 0), cauda=(-14, 0, 0), **leque(10, 1), curva="bate").em(79, corpo=(-10, 0, 0), corpo__p=(0, 0, 4), cabeca=(-10, 0, 0), cauda=(16, 0, 0), **leque(-30)).em(86, **zero, braco_d=(0, 0, 0), braco_e=(0, 0, 0))
+        # Descarga (20, 6, 20): as placas que sobraram vibram em pé, cada vez mais juntas, e batem fechadas quando o arco sai.
+        d = novo("DESCARGA", 46).em(0, **zero).em(6, corpo=(-7, 0, 0), cabeca=(-20, 0, 0), cauda=(24, 0, 0), **leque(-40))
+        for k, t in enumerate(range(8, 19, 2)):
+            d.em(t, **{f"placa_{i}": (-52 + (6 if (i + k) % 2 else -6), 0, 5 if (i + k) % 2 else -5) for i in range(7)}, curva="reto")
+        d.em(20, corpo=(-11, 0, 0), corpo__p=(0, 1, 2), cabeca=(-32, 0, 0), cauda=(36, 0, 0), **leque(-58), curva="seco") \
+            .em(22, corpo=(9, 0, 0), corpo__p=(0, -3, 0), cabeca=(20, 0, 0), cauda=(-22, 0, 0), **leque(14), curva="mola").em(34, corpo=(3, 0, 0), corpo__p=(0, -1, 0), cabeca=(8, 0, 0), **leque(-6)).em(46, **zero)
+        # Testada (24, 4, 24): recua sobre as patas de trás, segura, e dá a cabeçada; depois a testa nua fica à mostra.
+        novo("TESTADA", 52, pes={"braco_d": [(0, (0, 0, 0)), (12, (0, 12, 0)), (22, (0, 13, 0)), (26, (0, 0, -4)), (52, (0, 0, 0))], "braco_e": [(0, (0, 0, 0)), (12, (0, 12, 0)), (22, (0, 13, 0)), (26, (0, 0, -4)), (52, (0, 0, 0))]}).em(0, **zero) \
+            .em(14, corpo=(-19, 0, 0), corpo__p=(0, 4, 6), cabeca=(-34, 0, 0), cauda=(28, 0, 0), **leque(-24, -2)).em(24, corpo=(-22, 0, 0), corpo__p=(0, 4, 8), cabeca=(-40, 0, 0), cauda=(32, 0, 0), **leque(-30, -2), curva="seco") \
+            .em(26, corpo=(13, 0, 0), corpo__p=(0, -2, -8), cabeca=(24, 0, 0), cauda=(-20, 0, 0), **leque(16), curva="bate").em(30, corpo=(14, 0, 0), corpo__p=(0, -3, -9), cabeca=(26, 0, 0)) \
+            .em(38, corpo=(8, 0, 5), corpo__p=(0, -3, -4), cabeca=(-16, 0, 14), **leque(-34), cauda=(4, 0, 0)).em(46, corpo=(7, 0, -4), cabeca=(-12, 0, -10), **leque(-26)).em(52, **zero)
+
+    if chefe == "devorador":
+        zero = dict(body=(0, 0, 0), body__p=(0, 0, 0), neck=(0, 0, 0), head=(0, 0, 0), jaw=(0, 0, 0), leg0=(0, 0, 0), leg3=(0, 0, 0), shin0=(0, 0, 0), shin3=(0, 0, 0))
+        # Segunda boca (24, 8, 24): encosta a mandíbula no chão, mastiga em seco duas vezes e a terra repete a mordida longe dele.
+        novo("BOCA_NO_CHAO", 56, solto="todos").em(0, **zero, hump=(0, 0, 0), abdomen=(0, 0, 0)) \
+            .em(7, body=(14, 0, 0), body__p=(0, -3, 0), neck=(40, 0, 0), head=(16, 0, 0), jaw=(34, 0, 0), leg0=(-20, 0, -14), leg3=(-20, 0, 14), shin0=(24, 0, 0), shin3=(24, 0, 0), abdomen=(-14, 0, 0)) \
+            .em(10, jaw=(6, 0, 0), neck=(44, 0, 0), curva="bate").em(15, body=(16, 0, 0), jaw=(46, 0, 0), neck=(38, 0, 0), hump=(-8, 0, 0)).em(18, jaw=(8, 0, 0), neck=(46, 0, 0), curva="bate") \
+            .em(22, body=(12, 0, 0), jaw=(66, 0, 0), neck=(34, 0, 0), head=(4, 0, 0), hump=(-12, 0, 0), curva="seco").em(24, body=(20, 0, 0), body__p=(0, -5, -2), jaw=(0, 0, 0), neck=(50, 0, 0), head=(20, 0, 0), hump=(8, 0, 0), curva="mola") \
+            .em(32, body=(16, 0, 0), neck=(42, 0, 0), jaw=(10, 0, 0)).em(44, body=(-6, 0, 0), body__p=(0, 1, 0), neck=(-16, 0, 0), head=(-8, 0, 0), jaw=(30, 0, 0), abdomen=(8, 0, 0)).em(56, **zero, hump=(0, 0, 0), abdomen=(0, 0, 0))
+        # Costura (34, 6, 24): crava os dois ganchos e abre o chão para os lados, como quem rasga pano; depois um só golpe pelo meio.
+        novo("COSTURA", 64, solto="todos").em(0, **zero) \
+            .em(6, body=(-16, 0, 0), body__p=(0, 3, 3), neck=(-18, 0, 0), leg0=(-100, 0, 22), leg3=(-100, 0, -22), shin0=(40, 0, 0), shin3=(40, 0, 0), jaw=(16, 0, 0), curva="seco") \
+            .em(9, body=(16, 0, 0), body__p=(0, -4, -3), neck=(24, 0, 0), leg0=(8, 0, 10), leg3=(8, 0, -10), shin0=(-18, 0, 0), shin3=(-18, 0, 0), jaw=(6, 0, 0), curva="mole") \
+            .em(14, body=(9, 0, 0), leg0=(-4, 0, -40), leg3=(-4, 0, 40), shin0=(-30, 0, 0), shin3=(-30, 0, 0), neck=(6, 0, 0), jaw=(38, 0, 0)) \
+            .em(24, body=(-10, -20, -10), body__p=(0, 0, 6), neck=(6, 18, 0), leg0=(10, 0, -16), shin0=(-14, 0, 0), leg3=(-96, 0, 26), shin3=(66, 0, 0), jaw=(20, 0, 0)) \
+            .em(34, body=(-13, -25, -12), body__p=(0, 0, 8), neck=(8, 23, 0), leg3=(-108, 0, 28), shin3=(74, 0, 0), curva="seco") \
+            .em(36, body=(16, 20, 6), body__p=(0, -5, -14), neck=(16, -14, 0), leg0=(18, 0, -10), leg3=(-46, 0, -24), shin3=(-32, 0, 0), jaw=(44, 0, 0), curva="bate") \
+            .em(42, body=(18, 23, 7), body__p=(0, -6, -15), leg3=(-40, 0, -26), shin3=(-34, 0, 0), jaw=(30, 0, 0)).em(52, body=(4, 8, 3), body__p=(0, 1, -4), neck=(-22, -4, 0), head=(-8, 0, 0), leg3=(-12, 0, -8), shin3=(-10, 0, 0)).em(64, **zero)
+    return l
+
+
+# ---------------------------------------------------------------- cena
+def cena(ossos):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    ob = {}
+    for nome, (pai, p, r) in ossos.items():
+        o = bpy.data.objects.new(nome, None)
+        o.empty_display_size = 2
+        bpy.context.scene.collection.objects.link(o)
+        o.rotation_mode = "XYZ"
+        o.parent = ob.get(pai)
+        o.location, o.rotation_euler = p, r
+        ob[nome] = o
+    return ob
+
+
+def chavear(ob, ossos, c):
+    for o in ob.values():
+        o.animation_data_clear()
+        o.location, o.rotation_euler = ossos[o.name][1], ossos[o.name][2]
+    marca = {}
+    for t, curva, poses in c.chaves:
+        for k, v in poses.items():
+            nome, pos = (k[:-3], True) if k.endswith("__p") else (k, False)
+            o, base = ob[nome], ossos[nome]
+            if pos:
+                o.location = (base[1][0] + v[0], base[1][1] - v[1], base[1][2] + v[2])
+            else:
+                o.rotation_euler = [b + radians(g) for b, g in zip(base[2], v)]
+            caminho = "location" if pos else "rotation_euler"
+            o.keyframe_insert(caminho, frame=t)
+            marca[nome, caminho, t] = CURVAS[curva]
+    for o in ob.values():
+        if not o.animation_data:
+            continue
+        for f in o.animation_data.action.fcurves:
+            for k in f.keyframe_points:
+                k.interpolation, k.easing = marca[o.name, f.data_path, round(k.co.x)]
+                k.handle_left_type = k.handle_right_type = "AUTO_CLAMPED"
+                k.back, k.amplitude, k.period = 1.2, 0.0, 6.0
+            f.update()
+
+
+def local(ossos, vals, nome):
+    pai, p, r = ossos[nome]
+    g, d = vals.get(nome, ((0, 0, 0), (0, 0, 0)))
+    m = Matrix.Translation((p[0] + d[0], p[1] - d[1], p[2] + d[2])) @ Euler([b + radians(x) for b, x in zip(r, g)], "XYZ").to_matrix().to_4x4()
+    return mundo(ossos, vals, pai) @ m if pai else m
+
+
+def mundo(ossos, vals, nome): return local(ossos, vals, nome)
+
+
+def alvo(tabela, t):
+    if not tabela:
+        return Vector((0, 0, 0))
+    ant = tabela[0]
+    if t <= ant[0]:
+        return Vector(ant[1])
+    for prox in tabela[1:]:
+        if t <= prox[0]:
+            u = (t - ant[0]) / (prox[0] - ant[0])
+            u = u * u * (3 - 2 * u)
+            return Vector(ant[1]).lerp(Vector(prox[1]), u)
+        ant = prox
+    return Vector(ant[1])
+
+
+def apoia(ossos, vals, juntas, pe, ponta, meta, x):
+    """Mínimos quadrados amortecidos: a ponta procura o chão sem que a perna dê saltos entre um quadro e outro."""
+    fim = pe or juntas[-1][0]
+
+    def pose(x):
+        g = {}
+        for (osso, eixo, _), v in zip(juntas, x):
+            g.setdefault(osso, [0, 0, 0])[eixo] = v
+        return {**vals, **{o: (tuple(v), vals.get(o, ((0,) * 3, (0,) * 3))[1]) for o, v in g.items()}}
+
+    def onde(x): return mundo(ossos, pose(x), fim) @ Vector(ponta)
+    n = len(x)
+    for _ in range(40):
+        e = meta - onde(x)
+        if e.length < 0.05:
+            break
+        base = onde(x)
+        J = [(onde([v + (1 if i == j else 0) for j, v in enumerate(x)]) - base) for i in range(n)]
+        A = Matrix([[J[i].dot(J[j]) + (0.012 if i == j else 0) for j in range(n)] for i in range(n)])
+        b = Vector([J[i].dot(e) for i in range(n)])
+        passo = A.inverted() @ b
+        x = [v + max(-12, min(12, s)) for v, s in zip(x, passo)]
+    final = pose(x)
+    if pe:  # a sola não gira
+        q = (mundo(ossos, final, ossos[pe][0]).to_3x3().inverted() @ mundo(ossos, {}, pe).to_3x3()).to_euler("XYZ")
+        final[pe] = (tuple(degrees(v) for v in q), (0, 0, 0))
+    return x, final
+
+
+def assa(ob, ossos, c, chefe):
+    chavear(ob, ossos, c)
+    quadros, pernas = [], {}
+    apoio = {} if c.solto == "todos" else {k: v for k, v in APOIO[chefe].items() if k not in c.solto}
+    for t in range(c.dura + 1):
+        bpy.context.scene.frame_set(t)
+        dg = bpy.context.evaluated_depsgraph_get()
+        vals = {}
+        for n, o in ob.items():
+            ev = o.evaluated_get(dg)
+            if not o.animation_data:
+                continue
+            vals[n] = (tuple(degrees(a - b) for a, b in zip(ev.rotation_euler, ossos[n][2])), (ev.location.x - ossos[n][1][0], ossos[n][1][1] - ev.location.y, ev.location.z - ossos[n][1][2]))
+        erro = 0
+        for nome, (juntas, pe, ponta) in apoio.items():
+            fim = pe or juntas[-1][0]
+            meta = mundo(ossos, {}, fim) @ Vector(ponta)
+            d = alvo(c.pes.get(nome), t)
+            meta = meta + Vector((d.x, -d.y, d.z))
+            pernas[nome], vals = apoia(ossos, vals, juntas, pe, ponta, meta, pernas.get(nome) or [g for _, _, g in juntas])
+            erro = max(erro, (mundo(ossos, vals, fim) @ Vector(ponta) - meta).length)
+        quadros.append((vals, erro))
+    print(f"  {c.nome:14} {c.dura} ticks, pé fora do lugar até {max(e for _, e in quadros):.2f} px")
+    return [v for v, _ in quadros]
+
+
+# ---------------------------------------------------------------- saída
+def enxuga(pontos, tol):
+    """Só as chaves que uma reta não explica."""
+    fica = [0]
+    def corta(a, b):
+        pior, onde = tol, None
+        for i in range(a + 1, b):
+            u = (i - a) / (b - a)
+            e = max(abs(p - (x + (y - x) * u)) for p, x, y in zip(pontos[i], pontos[a], pontos[b]))
+            if e > pior:
+                pior, onde = e, i
+        if onde is not None:
+            corta(a, onde)
+            fica.append(onde)
+            corta(onde, b)
+    corta(0, len(pontos) - 1)
+    return fica + [len(pontos) - 1]
+
+
+def num(v):
+    v = round(v, 2) + 0.0
+    return str(int(v)) if v == int(v) else f"{v:g}f"
+
+
+def java(chefe, prontos):
+    total, corpo = 0, []
+    for c, quadros in prontos:
+        ossos = sorted({o for q in quadros for o in q})
+        s = f'    public static final AnimationDefinition {c.nome} = AnimationDefinition.Builder.withLength({num(c.dura / 20)}){".looping()" if c.volta else ""}'
+        for o in ossos:
+            for k, alvo_, fn, tol in ((0, "ROTATION", "degreeVec", TOL_G), (1, "POSITION", "posVec", TOL_P)):
+                pts = [q.get(o, ((0,) * 3, (0,) * 3))[k] for q in quadros]
+                if max(abs(v) for p in pts for v in p) < tol / 2:
+                    continue
+                ks = enxuga(pts, tol)
+                total += len(ks)
+                s += f'\n            .addAnimation("{o}", canal(AnimationChannel.Targets.{alvo_}' + "".join(f", k({num(i / 20)}, KeyframeAnimations.{fn}({', '.join(num(v) for v in pts[i])}))" for i in ks) + "))"
+        corpo.append(s + "\n            .build();\n")
+    (SAIDA / f"{CLASSE[chefe]}.java").write_text(f'''package com.ohm.client.render.bb;
+
+import net.minecraft.client.animation.AnimationChannel;
+import net.minecraft.client.animation.AnimationDefinition;
+import net.minecraft.client.animation.Keyframe;
+import net.minecraft.client.animation.KeyframeAnimations;
+import org.joml.Vector3f;
+
+/** Gerado por tools/blender/chefes.py (Blender 4.5 LTS). Não edite: mude a pose na fonte e rode tools/blender/chefes.sh {chefe}. */
+public final class {CLASSE[chefe]} {{
+    private {CLASSE[chefe]}() {{}}
+
+    private static Keyframe k(float t, Vector3f v) {{ return new Keyframe(t, v, AnimationChannel.Interpolations.LINEAR); }}
+    private static AnimationChannel canal(AnimationChannel.Target alvo, Keyframe... ks) {{ return new AnimationChannel(alvo, ks); }}
+
+''' + "\n".join(corpo) + "}\n", encoding="utf-8")
+    print(f"{CLASSE[chefe]}: {len(prontos)} movimentos, {total} chaves")
+
+
+def main():
+    a = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
+    blend = None
+    if "--blend" in a:
+        i = a.index("--blend")
+        blend = pathlib.Path(a[i + 1])
+        a = a[:i] + a[i + 2:]
+    for chefe in a or CHEFES:
+        ossos = CHEFES[chefe]()
+        ob = cena(ossos)
+        prontos = []
+        for c in clipes(chefe):
+            prontos.append((c, assa(ob, ossos, c, chefe)))
+            if blend:
+                blend.mkdir(parents=True, exist_ok=True)
+                bpy.context.scene.frame_end = c.dura
+                bpy.ops.wm.save_as_mainfile(filepath=str(blend / f"{chefe}_{c.nome.lower()}.blend"))
+        java(chefe, prontos)
+
+
+main()

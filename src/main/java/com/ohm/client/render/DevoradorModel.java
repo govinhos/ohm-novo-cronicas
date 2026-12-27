@@ -12,6 +12,7 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.util.Mth;
 import com.ohm.client.render.art.Mat;
+import com.ohm.client.render.bb.DevoradorChefe;
 
 /**
  * Devorador de Ecos (doc 03/25): organismo alterado de seis membros, placas minerais nas
@@ -343,6 +344,27 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
         }
     }
 
+    private final org.joml.Vector3f chave = new org.joml.Vector3f();
+
+    /** Nos movimentos do Blender cada canela tem número; no modelo todas se chamam "shin". */
+    @Override
+    public java.util.Optional<ModelPart> getAnyDescendantWithName(String name) {
+        return name.startsWith("shin") && name.length() == 5 ? java.util.Optional.of(shins[name.charAt(4) - '0']) : super.getAnyDescendantWithName(name);
+    }
+
+    /** 0.10.26: os dois golpes da segunda boca, feitos no Blender. Cada trecho se estica até a duração em vigor, como nos colossos. */
+    private void boca(Devorador e, int st, int atk, float t) {
+        boolean mouth = atk == Devorador.MOUTH, p2 = e.phase2();
+        var clip = mouth ? DevoradorChefe.BOCA_NO_CHAO : DevoradorChefe.COSTURA;
+        float prep = mouth ? 24 : 34, hit = mouth ? 8 : 6;
+        float at = switch (st) {
+            case Devorador.WINDUP -> prep * Mth.clamp(t / Math.max(1, e.prepOf(atk, p2)), 0, 1);
+            case Devorador.ACTIVE -> prep + hit * Mth.clamp(t / Math.max(1, e.activeOf(atk, p2)), 0, 1);
+            default -> Math.min(clip.lengthInSeconds() * 20, prep + hit + t);
+        };
+        net.minecraft.client.animation.KeyframeAnimations.animate(this, clip, (long) (at * 50), 1, chave);
+    }
+
     /** Poses da luta: cada ataque tem um anúncio legível antes do golpe (doc 20/33). */
     private void fight(Devorador e, float limb, float limbAmt, float ageInTicks) {
         int st = e.state();
@@ -352,6 +374,7 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
         int atk = e.attack();
         float k;
         boolean p2 = e.phase2();
+        if ((atk == Devorador.MOUTH || atk == Devorador.SEAM) && (st == Devorador.WINDUP || st == Devorador.ACTIVE || st == Devorador.RECOVER)) boca(e, st, atk, t);
         switch (st) {
             case Devorador.WINDUP -> {
                 // 0.6.5 (doc 011 §2, pranchas gestos/devorador/luta): o aviso dura o mesmo que no servidor.

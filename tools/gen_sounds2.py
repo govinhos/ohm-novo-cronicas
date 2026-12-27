@@ -1225,6 +1225,50 @@ NOVAS = {
 NEW.update(NOVAS)
 
 
+# ---- 0.10.26 (045): as segundas fases. Bronze rachado, madeira e água, cobre que vibra, terra que morde.
+def bronze(d, f, k=0): return modos(d, ((f, 0.22, 0.22), (f * 1.19, 0.12, 0.17), (f * 2.02, 0.12, 0.12), (f * 2.74, 0.07, 0.08), (f * 4.1, 0.03, 0.04)), 0.003) * (1 - 0.06 * k)
+def rachado(d, f): return junta((bronze(d, f), 0), (bronze(d * 0.7, f * 1.035) * 0.8, 0.004), (graos(d * 0.5, 26, 900, 4200, d * 0.4, 1501) * 0.35, 0.01))
+def elos(d, n, id=1): return junta(*[(modos(0.09, ((1350 + 420 * ((i * 7 + id) % 5) / 5, 0.14, 0.02), (2700 + 300 * (i % 3), 0.07, 0.012)), 0.001) * 0.7, d * i / n) for i in range(n)], (graos(d, n, 500, 3200, d * 0.7, 1510 + id) * 0.4, 0))
+def madeira(k, id=1): return junta((crack(0.05, 260 + 60 * k, 4200) * 1.1, 0), (freixo(0.34, 128 + 14 * k) * 1.7, 0.004), (graos(0.36, 20, 240, 2600, 0.26, 1520 + id) * 0.7, 0.02))
+def respingo(d, id=1): return junta((sopro(700, 5200, d, 0.03, d * 0.7) * 0.7, 0), (graos(d, int(40 * d) + 8, 900, 5400, d * 0.7, 1530 + id) * 0.5, 0.02))
+def cobre(d, f): return modos(d, ((f, 0.16, 0.12), (f * 1.51, 0.12, 0.09), (f * 2.33, 0.07, 0.06), (f * 3.9, 0.04, 0.03)), 0.002)
+def faisca(d, id=1): return junta((graos(d, int(90 * d) + 10, 2200, 11000, d * 0.7, 1540 + id) * 1.0, 0), (crack(0.02, 2600, 12000) * 0.7, 0), (rosna(98, d, 0.0, 60) * 0.35, 0))
+def terra(d, id=1): return junta((graos(d, int(70 * d) + 10, 130, 1500, d * 0.6, 1550 + id) * 1.0, 0), (sopro(70, 420, d, d * 0.4, d * 0.4) * 0.7, 0))
+NOVAS = {
+    "chefe26_fissura": [(lambda k: lambda: junta((crack(0.05, 340 + 50 * k, 5200) * 1.2, 0), (thump(62, 0.26, 0.45, 0.3) * 1.2, 0.002), (graos(0.40, 22, 260, 2400, 0.3, 1500 + k) * 0.7, 0.03)))(k) for k in range(2)],
+    "badalo26_trava": lambda: G.reverb(junta((crack(0.03, 900, 8200) * 1.1, 0), (bronze(0.5, 392) * 1.0, 0.002), (elos(0.4, 6, 2) * 0.8, 0.10), (thump(84, 0.18, 0.45, 0.3) * 1.0, 0.34)), 0.24, 0.10),
+    "badalo26_solta": lambda: G.reverb(junta((elos(0.44, 16, 1) * 1.1, 0), (sobe(300, 90, 0.40, 0.05, 0.10) * 0.3, 0.02), (thump(34, 0.9, 0.42, 0.35) * 2.0, 0.45), (rachado(1.7, 98) * 1.3, 0.45), (graos(0.8, 50, 150, 2300, 0.55, 1502) * 0.8, 0.47), (thump(46, 0.4, 0.42, 0.3) * 1.0, 0.72)), 0.34, 0.16),
+    "badalo26_corrente": [(lambda k: lambda: junta((elos(0.62, 11, k + 3) * 0.9, 0), (sopro(120, 700, 0.6, 0.45, 0.10) * 0.5, 0), (freixo(0.3, 84 + 6 * k) * 0.6, 0.3)))(k) for k in range(2)],
+    "badalo26_pendulo": [(lambda k: lambda: G.reverb(junta((sopro(60, 900, 0.62, 0.22, 0.32) * 1.5, 0), (sobe(150, 66, 0.5, 0.16, 0.2) * 0.5, 0), (bronze(1.1, 82 + 5 * k) * 0.7, 0.10), (graos(0.5, 34, 200, 1800, 0.3, 1504 + k) * 0.5, 0.06)), 0.26, 0.12))(k) for k in range(2)],
+    "badalo26_chao": lambda: G.reverb(junta((crack(0.06, 260, 4600) * 1.1, 0), (thump(38, 0.7, 0.42, 0.35) * 1.8, 0), (rachado(1.2, 131) * 1.1, 0.002), (graos(0.6, 40, 180, 2400, 0.4, 1506) * 0.7, 0.03)), 0.30, 0.14),
+    "badalo26_fenda": lambda: junta((bronze(0.34, 523) * 1.1, 0), (crack(0.014, 1800, 9000) * 0.6, 0), (sopro(300, 1200, 0.16, 0.03, 0.1) * 0.3, 0.02)),
+    "badalo26_boca": lambda: G.reverb(junta((crack(0.04, 500, 7000) * 1.2, 0), (thump(56, 0.4, 0.45, 0.35) * 1.6, 0.001), (bronze(0.9, 174) * 1.2, 0.002), (volta(sopro(160, 1400, 0.22, 0.03, 0.16)) * 0.7, 0)), 0.24, 0.10),
+    "badalo26_rachado": lambda: G.reverb(junta((thump(44, 0.6, 0.42, 0.3) * 1.3, 0), (rachado(2.2, 110) * 1.6, 0), (sopro(70, 380, 1.1, 0.05, 0.9) * 0.6, 0.02)), 0.40, 0.20),
+    "badalo26_fim": lambda: G.reverb(junta((rachado(2.6, 73) * 1.4, 0), (elos(0.7, 9, 5) * 0.7, 0.4), (thump(34, 0.9, 0.42, 0.3) * 1.5, 0.9)), 0.42, 0.22),
+    "roda26_parte": lambda: G.reverb(junta((freixo(0.4, 98) * 1.2, 0), (madeira(0, 1) * 1.4, 0.40), (thump(42, 0.6, 0.42, 0.35) * 1.7, 0.42), (madeira(1, 2) * 0.8, 0.58), (respingo(0.7, 1) * 0.8, 0.46)), 0.26, 0.12),
+    "roda26_solta": lambda: junta(*[(graos(0.20, 16, 220, 2100, 0.12, 1560 + i) * (0.7 + 0.15 * i), 0.10 + 0.36 * i) for i in range(4)], (freixo(1.2, 92) * 0.8, 0.05), (sobe(58, 120, 1.3, 0.9, 0.2) * 0.35, 0.1)),
+    "roda26_sulco": lambda: G.reverb(junta((madeira(1, 3) * 1.1, 0), (thump(50, 0.46, 0.42, 0.35) * 1.5, 0), (graos(0.60, 60, 160, 2600, 0.3, 1565) * 1.0, 0.02), (respingo(0.5, 2) * 0.6, 0.05)), 0.20, 0.10),
+    "roda26_volta": lambda: junta((graos(0.75, 76, 160, 2400, 0.5, 1566) * 1.0, 0), (rosna(52, 0.75, 0.3, 19) * 0.6, 0), (freixo(0.5, 116) * 0.9, 0.05), (sopro(160, 1300, 0.7, 0.42, 0.2) * 0.6, 0)),
+    "roda26_vapor": lambda: junta((sopro(1800, 9500, 1.1, 0.05, 0.9) * 0.9, 0), (respingo(0.6, 3) * 0.8, 0), (freixo(0.4, 76) * 0.6, 0.3)),
+    "roda26_encaixe": lambda: G.reverb(junta((madeira(2, 4) * 1.5, 0), (thump(46, 0.6, 0.42, 0.35) * 1.8, 0.001), (freixo(0.8, 104) * 1.6, 0.05), (madeira(0, 5) * 0.7, 0.26)), 0.24, 0.12),
+    "roda26_recolhe": lambda: junta((madeira(1, 6) * 0.9, 0), (thump(66, 0.24, 0.45, 0.3) * 1.0, 0.002), (respingo(0.3, 4) * 0.4, 0.04)),
+    "roda26_eixo": lambda: junta((freixo(0.7, 138) * 1.1, 0), (graos(0.5, 18, 300, 1900, 0.3, 1567) * 0.5, 0.1), (sobe(70, 150, 0.9, 0.7, 0.12) * 0.35, 0.1)),
+    "roda26_estoca": lambda: junta((sopro(500, 5200, 0.16, 0.06, 0.08) * 1.1, 0), (crack(0.03, 500, 5600) * 1.0, 0.05), (thump(78, 0.22, 0.45, 0.35) * 1.4, 0.05), (freixo(0.34, 176) * 1.4, 0.055)),
+    "dorso26_muda": lambda: G.reverb(junta((graos(0.45, 34, 700, 5200, 0.36, 1570) * 0.8, 0), (cobre(1.0, 233) * 1.2, 0.44), (crack(0.05, 500, 7600) * 1.2, 0.44), (thump(60, 0.36, 0.42, 0.35) * 1.4, 0.45), (cobre(0.7, 311) * 0.9, 0.64), (cobre(0.7, 277) * 0.9, 0.70)), 0.24, 0.12),
+    "dorso26_vibra": [(lambda k: lambda: junta((cobre(0.26, 392 + 20 * k) * 0.9, 0), (faisca(0.14, k) * 0.35, 0.02), (rosna(104, 0.22, 0.0, 48) * 0.3, 0)))(k) for k in range(2)],
+    "dorso26_arco": lambda: G.reverb(junta((faisca(0.34, 3) * 1.2, 0), (crack(0.05, 900, 12000) * 1.3, 0), (thump(70, 0.30, 0.45, 0.3) * 1.3, 0.002), (cobre(0.8, 262) * 0.8, 0.01)), 0.22, 0.10),
+    "dorso26_ricochete": lambda: junta((cobre(0.8, 208) * 1.3, 0), (crack(0.04, 700, 7200) * 1.1, 0), (thump(68, 0.30, 0.45, 0.35) * 1.5, 0.001), (graos(0.34, 26, 240, 2600, 0.24, 1572) * 0.8, 0.04)),
+    "dorso26_esfria": lambda: junta((sopro(2000, 9800, 0.8, 0.03, 0.7) * 0.8, 0), (cobre(0.5, 185) * 0.7, 0), (respingo(0.4, 6) * 0.6, 0)),
+    "dorso26_tomba": lambda: junta((cobre(0.7, 220) * 1.1, 0), (thump(74, 0.24, 0.45, 0.35) * 1.2, 0.002), (cobre(0.4, 294) * 0.6, 0.22), (graos(0.3, 18, 260, 2200, 0.2, 1573) * 0.6, 0.2)),
+    "dorso26_testa": lambda: junta((crack(0.04, 420, 5600) * 1.1, 0), (thump(82, 0.24, 0.45, 0.35) * 1.5, 0.001), (cobre(0.4, 330) * 0.9, 0.003), (osso(188, 0.14) * 0.8, 0.004)),
+    "devora26_cascalho": lambda: junta((terra(1.15, 1) * 1.0, 0), (sobe(38, 66, 1.1, 0.8, 0.12) * 0.5, 0)),
+    "devora26_boca": lambda: G.reverb(junta((crack(0.06, 220, 4400) * 1.2, 0), (thump(42, 0.6, 0.42, 0.35) * 1.8, 0), (osso(150, 0.18) * 1.0, 0.003), (terra(0.6, 2) * 0.9, 0.04)), 0.24, 0.12),
+    "devora26_costura": lambda: junta((rasgo(0.42, 4) * 0.7, 0.05), (terra(0.55, 3) * 1.0, 0), (crack(0.05, 260, 3800) * 0.8, 0)),
+    "devora26_garra": lambda: junta((sopro(260, 2600, 0.24, 0.10, 0.12) * 1.1, 0), (crack(0.04, 700, 6800) * 1.0, 0.08), (thump(62, 0.34, 0.45, 0.35) * 1.5, 0.08), (osso(214, 0.12) * 0.8, 0.085), (terra(0.4, 4) * 0.7, 0.1)),
+}
+NEW.update(NOVAS)
+
+
 if __name__ == "__main__":
     path = G.OUT.parent / "sounds.json"
     js = json.loads(path.read_text(encoding="utf-8"))

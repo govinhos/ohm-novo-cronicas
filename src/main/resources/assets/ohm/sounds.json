@@ -3880,5 +3880,257 @@
    }
   ],
   "subtitle": "ohm.som.aparo25_bota"
+ },
+ "chefe26_fissura": {
+  "sounds": [
+   {
+    "name": "ohm:chefe26_fissura"
+   },
+   {
+    "name": "ohm:chefe26_fissura_2"
+   }
+  ],
+  "subtitle": "ohm.som.chefe26_fissura"
+ },
+ "badalo26_trava": {
+  "sounds": [
+   {
+    "name": "ohm:badalo26_trava"
+   }
+  ],
+  "subtitle": "ohm.som.badalo26_trava"
+ },
+ "badalo26_solta": {
+  "sounds": [
+   {
+    "name": "ohm:badalo26_solta"
+   }
+  ],
+  "subtitle": "ohm.som.badalo26_solta"
+ },
+ "badalo26_corrente": {
+  "sounds": [
+   {
+    "name": "ohm:badalo26_corrente"
+   },
+   {
+    "name": "ohm:badalo26_corrente_2"
+   }
+  ],
+  "subtitle": "ohm.som.badalo26_corrente"
+ },
+ "badalo26_pendulo": {
+  "sounds": [
+   {
+    "name": "ohm:badalo26_pendulo"
+   },
+   {
+    "name": "ohm:badalo26_pendulo_2"
+   }
+  ],
+  "subtitle": "ohm.som.badalo26_pendulo"
+ },
+ "badalo26_chao": {
+  "sounds": [
+   {
+    "name": "ohm:badalo26_chao"
+   }
+  ],
+  "subtitle": "ohm.som.badalo26_chao"
+ },
+ "badalo26_fenda": {
+  "sounds": [
+   {
+    "name": "ohm:badalo26_fenda"
+   }
+  ],
+  "subtitle": "ohm.som.badalo26_fenda"
+ },
+ "badalo26_boca": {
+  "sounds": [
+   {
+    "name": "ohm:badalo26_boca"
+   }
+  ],
+  "subtitle": "ohm.som.badalo26_boca"
+ },
+ "badalo26_rachado": {
+  "sounds": [
+   {
+    "name": "ohm:badalo26_rachado"
+   }
+  ],
+  "subtitle": "ohm.som.badalo26_rachado"
+ },
+ "badalo26_fim": {
+  "sounds": [
+   {
+    "name": "ohm:badalo26_fim"
+   }
+  ],
+  "subtitle": "ohm.som.badalo26_fim"
+ },
+ "roda26_parte": {
+  "sounds": [
+   {
+    "name": "ohm:roda26_parte"
+   }
+  ],
+  "subtitle": "ohm.som.roda26_parte"
+ },
+ "roda26_solta": {
+  "sounds": [
+   {
+    "name": "ohm:roda26_solta"
+   }
+  ],
+  "subtitle": "ohm.som.roda26_solta"
+ },
+ "roda26_sulco": {
+  "sounds": [
+   {
+    "name": "ohm:roda26_sulco"
+   }
+  ],
+  "subtitle": "ohm.som.roda26_sulco"
+ },
+ "roda26_volta": {
+  "sounds": [
+   {
+    "name": "ohm:roda26_volta"
+   }
+  ],
+  "subtitle": "ohm.som.roda26_volta"
+ },
+ "roda26_vapor": {
+  "sounds": [
+   {
+    "name": "ohm:roda26_vapor"
+   }
+  ],
+  "subtitle": "ohm.som.roda26_vapor"
+ },
+ "roda26_encaixe": {
+  "sounds": [
+   {
+    "name": "ohm:roda26_encaixe"
+   }
+  ],
+  "subtitle": "ohm.som.roda26_encaixe"
+ },
+ "roda26_recolhe": {
+  "sounds": [
+   {
+    "name": "ohm:roda26_recolhe"
+   }
+  ],
+  "subtitle": "ohm.som.roda26_recolhe"
+ },
+ "roda26_eixo": {
+  "sounds": [
+   {
+    "name": "ohm:roda26_eixo"
+   }
+  ],
+  "subtitle": "ohm.som.roda26_eixo"
+ },
+ "roda26_estoca": {
+  "sounds": [
+   {
+    "name": "ohm:roda26_estoca"
+   }
+  ],
+  "subtitle": "ohm.som.roda26_estoca"
+ },
+ "dorso26_muda": {
+  "sounds": [
+   {
+    "name": "ohm:dorso26_muda"
+   }
+  ],
+  "subtitle": "ohm.som.dorso26_muda"
+ },
+ "dorso26_vibra": {
+  "sounds": [
+   {
+    "name": "ohm:dorso26_vibra"
+   },
+   {
+    "name": "ohm:dorso26_vibra_2"
+   }
+  ],
+  "subtitle": "ohm.som.dorso26_vibra"
+ },
+ "dorso26_arco": {
+  "sounds": [
+   {
+    "name": "ohm:dorso26_arco"
+   }
+  ],
+  "subtitle": "ohm.som.dorso26_arco"
+ },
+ "dorso26_ricochete": {
+  "sounds": [
+   {
+    "name": "ohm:dorso26_ricochete"
+   }
+  ],
+  "subtitle": "ohm.som.dorso26_ricochete"
+ },
+ "dorso26_esfria": {
+  "sounds": [
+   {
+    "name": "ohm:dorso26_esfria"
+   }
+  ],
+  "subtitle": "ohm.som.dorso26_esfria"
+ },
+ "dorso26_tomba": {
+  "sounds": [
+   {
+    "name": "ohm:dorso26_tomba"
+   }
+  ],
+  "subtitle": "ohm.som.dorso26_tomba"
+ },
+ "dorso26_testa": {
+  "sounds": [
+   {
+    "name": "ohm:dorso26_testa"
+   }
+  ],
+  "subtitle": "ohm.som.dorso26_testa"
+ },
+ "devora26_cascalho": {
+  "sounds": [
+   {
+    "name": "ohm:devora26_cascalho"
+   }
+  ],
+  "subtitle": "ohm.som.devora26_cascalho"
+ },
+ "devora26_boca": {
+  "sounds": [
+   {
+    "name": "ohm:devora26_boca"
+   }
+  ],
+  "subtitle": "ohm.som.devora26_boca"
+ },
+ "devora26_costura": {
+  "sounds": [
+   {
+    "name": "ohm:devora26_costura"
+   }
+  ],
+  "subtitle": "ohm.som.devora26_costura"
+ },
+ "devora26_garra": {
+  "sounds": [
+   {
+    "name": "ohm:devora26_garra"
+   }
+  ],
+  "subtitle": "ohm.som.devora26_garra"
  }
 }

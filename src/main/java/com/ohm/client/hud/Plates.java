@@ -252,6 +252,11 @@ public final class Plates {
         float k = q.broken() ? 1 : Mth.clamp(q.posture() / q.maxPosture(), 0, 1);
         int half = Math.round(w * k / 2), mid = x + w / 2; // cresce do meio para as pontas: não se confunde com a vida
         g.fill(mid - half, y, mid + half, y + 1, fade(q.broken() ? 0xFF000000 | IVORY : POSTURE, a * (q.broken() ? 0.75f + 0.25f * Mth.sin(t * 0.7f) : 1)));
+        if (q.cracked() && !q.broken()) for (int i = -1; i <= 1; i++) { // 0.10.26: fissura aberta. A postura já cedeu e a queda vem no fim deste golpe
+            int c = mid + i * Math.max(4, w / 5), up = i == 0 ? 2 : 1;
+            g.fill(c, y - up, c + 1, y + 1, fade(0xFF000000 | IVORY, a));
+            g.fill(c + 1, y, c + 2, y + 1 + up, fade(0xFF000000 | IVORY, a));
+        }
     }
 
     /** O sinal da categoria: círculo, losango ou dois losangos. */

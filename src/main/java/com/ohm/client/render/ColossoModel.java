@@ -10,6 +10,8 @@ import net.minecraft.client.animation.KeyframeAnimations;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
@@ -22,7 +24,13 @@ public final class ColossoModel<T extends Colosso> extends HierarchicalModel<T> 
      * @param stride quanto a andadura acompanha o passo: duração do ciclo em ms ÷ (200 × blocos andados por ciclo)
      * @param blows  na ordem dos números da criatura
      */
-    public record Moves(AnimationDefinition breathe, AnimationDefinition walk, AnimationDefinition broken, AnimationDefinition opened, AnimationDefinition death, float stride, AnimationDefinition... blows) {}
+    public record Moves(AnimationDefinition breathe, AnimationDefinition walk, AnimationDefinition broken, AnimationDefinition opened, AnimationDefinition death, float stride, Second second, AnimationDefinition... blows) {}
+
+    /**
+     * 0.10.26 (045): o que só existe na segunda fase. {@code turn} é a transformação, {@code stance} a postura que fica por baixo de tudo dali em diante, e
+     * {@code docked} uma abertura ganha no meio dela (nulo: a de sempre).
+     */
+    public record Second(AnimationDefinition turn, AnimationDefinition stance, AnimationDefinition docked) {}
 
     private final ModelPart root;
     private final Moves m;
@@ -41,11 +49,45 @@ public final class ColossoModel<T extends Colosso> extends HierarchicalModel<T> 
         if (e.deathTime > 0) return;
         float pt = age - e.tickCount;
         switch (e) {
-            case com.ohm.entity.Dorso d -> { if (d.solid()) cede(e, pt); }
-            case com.ohm.entity.QuebraRodas r -> wheel(e, pt);
-            case Badalo b -> bell(e, pt);
+            case com.ohm.entity.Dorso d -> {
+                boolean shed = PecasSoltas.shed(d, pt);
+                part("placa_2").visible = part("placa_4").visible = !shed; // no chão, quem as desenha é PecasSoltas
+                if (d.solid()) cede(e, pt);
+            }
+            case com.ohm.entity.QuebraRodas r -> { part("roda_solta").visible = r.peril() == 0; wheel(e, pt); }
+            case Badalo b -> { bell(e, pt); hang(b, pt); }
             default -> { }
         }
+    }
+
+    private final java.util.Map<String, ModelPart> named = new java.util.HashMap<>();
+    ModelPart part(String name) { return named.computeIfAbsent(name, n -> getAnyDescendantWithName(n).orElseThrow()); }
+
+    /** O sino solto: não atravessa o chão quando o corpo desce, corre pela faixa do pêndulo e deixa anotado onde a corrente começa e termina. */
+    private void hang(Badalo b, float pt) {
+        ModelPart body = part("corpo"), sino = part("sino");
+        Vec3 pos = b.getPosition(pt);
+        if (!b.late()) { Chains.drop(b.getId()); return; }
+        boolean down = b.exposed();
+        if (down) sino.y += 26; // de joelhos a corrente frouxa se recolhe
+        float tall = 29 * Math.abs(Mth.cos(sino.xRot)) + 12 * Math.abs(Mth.sin(sino.xRot));
+        sino.y = Math.min(sino.y, -body.y - tall - 1);
+        double far = b.swing(pt) * 16 / b.size();
+        Quaternionf turn = new Quaternionf().rotationZYX(body.zRot, body.yRot, body.xRot);
+        if (far > 0) {
+            Vector3f way = new Quaternionf(turn).conjugate().transform(new Vector3f(0, 0, (float) -far));
+            sino.x += way.x;
+            sino.y += way.y;
+            sino.z += way.z;
+        }
+        Vector3f tip = turn.transform(new Vector3f(sino.x, sino.y, sino.z)).add(body.x, body.y, body.z), top = new Vector3f(body.x, body.y - 6, body.z);
+        Chains.hold(b.getId(), world(b, pos, pt, top), world(b, pos, pt, tip));
+    }
+
+    /** Ponto do modelo (filho de raiz) no mundo, pela mesma pilha do desenhista de seres vivos. */
+    private static Vec3 world(Colosso e, Vec3 pos, float pt, Vector3f p) {
+        double s = e.size() / 16.0, x = -p.x * s, y = (1.501 * 16 - 24 - p.y) * s, z = p.z * s, a = Math.toRadians(180 - Mth.rotLerp(pt, e.yBodyRotO, e.yBodyRot));
+        return pos.add(x * Math.cos(a) + z * Math.sin(a), y, -x * Math.sin(a) + z * Math.cos(a));
     }
 
     private ModelPart shell, brow, rear;
@@ -180,6 +222,9 @@ public final class ColossoModel<T extends Colosso> extends HierarchicalModel<T> 
         float pt = age - e.tickCount, t = e.stateAge(pt);
         int a = e.attack();
         if (e.deathTime > 0) { at(m.death, Mth.clamp((e.deathTime + pt - 1) / (Colosso.FALL - 6f), 0, 1) * m.death.lengthInSeconds()); return; }
+        Second two = m.second;
+        if (two != null && e.state() == Fera.TURNING) { at(m.breathe, age / 20f); at(two.turn, part(t, Fera.TURN) * two.turn.lengthInSeconds()); detail(e, age); return; }
+        if (two != null && e.late() && !e.exposed()) at(two.stance, age / 20f);
         if (a > 0 && a <= m.blows.length && (e.state() == Fera.PREP || e.state() == Fera.ACTIVE || e.state() == Fera.RECOVER)) {
             Blow.Beat drawn = Creatures.original(e.species().id()).beat(a, 0), now = e.beat(a);
             float prep = drawn.prep(), hit = prep + drawn.active();
@@ -194,7 +239,7 @@ public final class ColossoModel<T extends Colosso> extends HierarchicalModel<T> 
         }
         if (e.exposed()) {
             boolean own = e.state() == Fera.STUNNED && e.span() > 0;
-            held(own ? m.opened : m.broken, t, e.state() == Fera.BROKEN ? e.breakTicks() : own ? e.span() : Math.max(1, e.beat(a).recover()));
+            held(own && two != null && two.docked != null && e.late() && e.span() < 40 ? two.docked : own ? m.opened : m.broken, t, e.state() == Fera.BROKEN ? e.breakTicks() : own ? e.span() : Math.max(1, e.beat(a).recover()));
             at(m.breathe, age / 20f);
             detail(e, age);
             return;
@@ -210,17 +255,15 @@ public final class ColossoModel<T extends Colosso> extends HierarchicalModel<T> 
         at(d, (of <= len ? part(t, of) * len : Math.max(Math.min(t, len - back), len - (of - t))) / 20f);
     }
 
-    /** As travas do Badalo mostram quanto já foi fechado; ajoelhado, a da vez pulsa. */
+    /** As ferragens do Badalo: solta, ela pende aberta para sempre; ajoelhado, as que ainda podem ser escolhidas pulsam. */
     private void detail(T e, float age) {
         if (!(e instanceof Badalo b)) return;
-        int n = b.turnsDone();
         for (int k = 0; k < 2; k++) {
-            ModelPart p = getAnyDescendantWithName(k == 0 ? "trava_d" : "trava_e").orElse(null);
-            if (p == null) continue;
-            int done = Mth.clamp(n - k * Badalo.TURNS, 0, Badalo.TURNS);
-            p.xRot += done * Mth.HALF_PI / Badalo.TURNS;
-            boolean next = e.state() == Fera.BROKEN && done < Badalo.TURNS && (k == 0 || n >= Badalo.TURNS);
-            p.xScale = p.yScale = p.zScale = next ? 1.35f + 0.2f * Mth.sin(age * 0.4f) : 1;
+            int side = k == 0 ? Badalo.RIGHT : Badalo.LEFT;
+            ModelPart p = part(k == 0 ? "trava_d" : "trava_e");
+            boolean freed = b.freed(side);
+            if (freed) { p.xRot += 2.2f + 0.08f * Mth.sin(age * 0.21f + k); p.y += 2.5f; p.zRot += k == 0 ? 0.5f : -0.5f; }
+            p.xScale = p.yScale = p.zScale = b.lit(side) ? 1.35f + 0.2f * Mth.sin(age * 0.4f) : 1;
         }
     }
 

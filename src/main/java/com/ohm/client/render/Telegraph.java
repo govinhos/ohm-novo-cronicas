@@ -34,6 +34,8 @@ import java.util.List;
  *   <li><b>Vermelho:</b> V no dorso e faixa no chão até o fim real da investida. Tracejada enquanto mira; cheia, com
  *       setas correndo, quando a direção trava.</li>
  *   <li><b>Âmbar:</b> anel que avança e para nas pedras, ou fissuras em leque que respiram até a repetição.</li>
+ *   <li><b>0.10.26:</b> círculo vermelho com dentes no chão, linha âmbar entre dois pontos e segundo aro tracejado. O que o golpe deixou no mundo
+ *       ({@link Cue.Source#extra}) é desenhado junto, cada um no próprio relógio.</li>
  * </ul>
  */
 @EventBusSubscriber(modid = OhmMod.MOD_ID, value = Dist.CLIENT)
@@ -46,6 +48,8 @@ public final class Telegraph {
     private static final class Shot {
         LivingEntity who;
         Cue.Source source;
+        /** Perigo solto: o número dele em {@link Cue.Source#extra}. O golpe do corpo é zero. */
+        int loose;
         /** Faixa: {x, y, z} do eixo e a altura do chão nas duas bordas a cada meio bloco. */
         double free;
         double[] ringFree;
@@ -64,31 +68,42 @@ public final class Telegraph {
         List<Shot> now = new ArrayList<>();
         for (Entity e : mc.level.entitiesForRendering()) {
             if (!(e instanceof Cue.Source src) || !(e instanceof LivingEntity le) || e.distanceToSqr(mc.player) > RANGE * RANGE) continue;
-            Cue c = src.cue(1);
-            if (c == null) continue;
-            Shot s = new Shot();
-            s.who = le;
-            s.source = src;
-            switch (c.kind()) {
-                case BLUE -> {
-                    s.fanFree = new double[Cue.FAN_RAYS];
-                    for (int i = 0; i < Cue.FAN_RAYS; i++) s.fanFree[i] = Cue.fanRay(mc.level, e, c.origin(), Cue.fanAngle(c.yaw(), c.half(), i), c.reach());
-                }
-                case RED -> s.free = Cue.lane(mc.level, e, c.origin(), Cue.dir(c.yaw()), c.reach(), c.half(), src.heights());
-                case AMBER_RING -> {
-                    s.ringFree = new double[RING_STEPS + 1];
-                    for (int i = 0; i <= RING_STEPS; i++)
-                        s.ringFree[i] = i == RING_STEPS ? s.ringFree[0] : Cue.ring(mc.level, e, c.origin(), i * Mth.TWO_PI / RING_STEPS, c.reach(), e.getY());
-                }
-                case AMBER_FAN -> {
-                    s.fanFree = new double[Cue.FAN_RAYS];
-                    for (int i = 0; i < Cue.FAN_RAYS; i++) s.fanFree[i] = Cue.fanRay(mc.level, e, c.origin(), Cue.fanAngle(c.yaw(), c.half(), i), c.reach());
-                }
-                default -> { }
-            }
-            now.add(s);
+            Cue main = src.cue(1);
+            if (main != null) now.add(measure(mc.level, le, src, main, 0));
+            for (Cue x : src.extra(1)) now.add(measure(mc.level, le, src, x, x.id()));
         }
         shots = now;
+    }
+
+    private static Shot measure(Level lvl, LivingEntity e, Cue.Source src, Cue c, int loose) {
+        Shot s = new Shot();
+        s.who = e;
+        s.source = src;
+        s.loose = loose;
+        switch (c.kind()) {
+            case BLUE -> {
+                s.fanFree = new double[Cue.FAN_RAYS];
+                for (int i = 0; i < Cue.FAN_RAYS; i++) s.fanFree[i] = Cue.fanRay(lvl, e, c.origin(), Cue.fanAngle(c.yaw(), c.half(), i), c.reach());
+            }
+            case RED -> s.free = Cue.lane(lvl, e, c.origin(), Cue.dir(c.yaw()), c.reach(), c.half(), src.heights());
+            case AMBER_RING -> {
+                s.ringFree = new double[RING_STEPS + 1];
+                for (int i = 0; i <= RING_STEPS; i++)
+                    s.ringFree[i] = i == RING_STEPS ? s.ringFree[0] : Cue.ring(lvl, e, c.origin(), i * Mth.TWO_PI / RING_STEPS, c.reach(), e.getY());
+            }
+            case AMBER_FAN -> {
+                s.fanFree = new double[Cue.FAN_RAYS];
+                for (int i = 0; i < Cue.FAN_RAYS; i++) s.fanFree[i] = Cue.fanRay(lvl, e, c.origin(), Cue.fanAngle(c.yaw(), c.half(), i), c.reach());
+            }
+            case RED_SPOT, AMBER_LINE -> { }
+        }
+        return s;
+    }
+
+    private static Cue read(Shot s, float pt) {
+        if (s.loose == 0) return s.source.cue(pt);
+        for (Cue c : s.source.extra(pt)) if (c.id() == s.loose) return c;
+        return null;
     }
 
     @SubscribeEvent
@@ -96,7 +111,7 @@ public final class Telegraph {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
         Minecraft mc = Minecraft.getInstance();
         Entity locked = mc.level == null ? null : LockMark.target();
-        if (shots.isEmpty() && locked == null || mc.level == null) return;
+        if (shots.isEmpty() && locked == null && !Chains.any() || mc.level == null) return;
         float pt = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         Vec3 cam = event.getCamera().getPosition();
         PoseStack pose = event.getPoseStack();
@@ -105,15 +120,18 @@ public final class Telegraph {
         MultiBufferSource.BufferSource buf = mc.renderBuffers().bufferSource();
         RenderType type = RenderType.debugQuads();
         Pen pen = new Pen(buf.getBuffer(type), pose.last().pose(), cam);
+        Chains.draw(pen);
         for (Shot s : shots) {
             if (!s.who.isAlive() || s.who.isRemoved()) continue;
-            Cue c = s.source.cue(pt);
-            if (c == null || c.age() > c.until()) continue;
+            Cue c = read(s, pt);
+            if (c == null || c.age() < 0 || c.age() > c.until()) continue;
             switch (c.kind()) {
                 case BLUE -> { blue(pen, s, c, pt); reach(pen, mc.level, s, c); }
                 case RED -> red(pen, mc.level, s, c, pt);
                 case AMBER_RING -> ring(pen, mc.level, s, c);
                 case AMBER_FAN -> fan(pen, mc.level, s, c);
+                case RED_SPOT -> spot(pen, mc.level, c);
+                case AMBER_LINE -> line(pen, mc.level, c);
             }
         }
         if (locked != null) LockMark.draw(pen, locked, pt, mc.player.tickCount + pt);
@@ -149,6 +167,13 @@ public final class Telegraph {
                 prev = p;
                 pw = tw;
             }
+        }
+        int slits = s.source.slits();
+        if (slits > 0) for (int i = 0; i < 3; i++) { // de fora para dentro: conta até o aparo sem depender da cor
+            Vec3 m = at.add(r.scale((i - 1) * size * 0.62)).add(up.scale(size * 1.45));
+            boolean on = i < slits;
+            pen.tube(m.add(0, -size * 0.3, 0), m.add(0, size * 0.3, 0), w * 1.2, w * 1.2, DARK, 0.85f, -0.02);
+            pen.tube(m.add(0, -size * 0.26, 0), m.add(0, size * 0.26, 0), w * (on ? 0.8 : 0.3), w * (on ? 0.8 : 0.3), on ? BLUE_HOT : BLUE, on ? 1 : 0.5f, 0.03);
         }
         if (hit) { // o encontro: um traço vertical claro
             pen.tube(at.add(0, -size * 1.1, 0), at.add(0, size * 1.1, 0), w * 0.5, w * 0.5, BLUE_HOT, 0.95f, 0.05);
@@ -192,14 +217,14 @@ public final class Telegraph {
         Vec3 bf = Cue.dir(Mth.rotLerp(pt, s.who.yBodyRotO, s.who.yBodyRot)), br = new Vec3(-bf.z, 0, bf.x);
         double pulse = c.locked() ? 1.15 : 1 + 0.08 * Math.sin(c.age() * 0.7);
         Vec3 low = pos.add(0, back[0], 0).add(bf.scale(back[1] * 0.35));
-        for (int sg = -1; sg <= 1; sg += 2) {
+        if (s.loose == 0) for (int sg = -1; sg <= 1; sg += 2) { // o perigo solto não é o corpo: sem V nas costas
             Vec3 tip = low.add(br.scale(sg * back[1] * 0.55 * pulse)).add(bf.scale(-back[1] * 0.45)).add(0, back[1] * 0.75 * pulse, 0);
             pen.tube(low, tip, back[1] * 0.17, back[1] * 0.10, DARK, 0.8f * in, -0.02);
             pen.tube(low, tip, back[1] * 0.09, back[1] * 0.05, c.locked() ? RED : RED_DEEP, in, 0.02);
         }
         // Chão: da frente do corpo ao fim real da investida.
         Vec3 d = Cue.dir(c.yaw()), side = new Vec3(-d.z, 0, d.x);
-        double start = s.who.getBbWidth() * 0.4, end = Math.max(start + 0.6, s.free), half = c.half();
+        double start = s.loose == 0 ? s.who.getBbWidth() * 0.4 : 0, end = Math.max(start + 0.6, s.free), half = c.half();
         double step = 0.5;
         float flow = c.age() * 0.16f;
         double[] prev = null;
@@ -245,7 +270,9 @@ public final class Telegraph {
         boolean wave = c.age() >= c.contact();
         double in0 = c.inner(), front = in0 + (c.reach() - in0) * (wave ? Mth.clamp((c.age() - c.contact()) / Math.max(1, c.until() - c.contact()), 0, 1) : Mth.clamp(c.age() / c.contact(), 0, 1));
         boolean low = c.low();
+        boolean after = s.loose != 0 && !c.locked(); // o aro que vem depois
         for (int i = 0; i < RING_STEPS; i++) {
+            if (after && i % 3 == 2) continue;
             double a0 = i * Mth.TWO_PI / RING_STEPS, a1 = (i + 1) * Mth.TWO_PI / RING_STEPS;
             double f0 = s.ringFree[i], f1 = s.ringFree[i + 1];
             boolean open = Math.min(f0, f1) >= c.reach() - 0.05;
@@ -256,6 +283,55 @@ public final class Telegraph {
             double len = Math.min(f0, front) - in0;
             if (i % 4 == 0 && len > 0) crack(pen, lvl, o.add(Math.cos(a0) * in0, 0, Math.sin(a0) * in0), base, a0, len, 0.05 + (wave ? 0.05 : 0), AMBER, 0.8f * in, i, low);
         }
+    }
+
+    /** 0.10.26: mordida num lugar fixo. O cascalho corre para o centro e, no contato, os dentes fecham. */
+    private static void spot(Pen pen, Level lvl, Cue c) {
+        Vec3 o = c.origin();
+        double r = c.reach(), base = o.y;
+        float in = Mth.clamp(c.age() / 4f, 0, 1), u = Mth.clamp(c.age() / Math.max(1, c.contact()), 0, 1);
+        final int n = 28;
+        boolean bite = c.age() >= c.contact();
+        for (int i = 0; i < n; i++) {
+            double a0 = i * Mth.TWO_PI / n, a1 = (i + 1) * Mth.TWO_PI / n;
+            arc(pen, lvl, o, base, a0, a1, r, 0.085, RED, 0.95f * in, true, false);
+            Vec3 p = floor(lvl, o, base, a0, r), q = floor(lvl, o, base, a1, r), m = at(o, ground(lvl, o, base));
+            pen.quad(up(m, 0.025), up(p, 0.025), up(q, 0.025), up(m, 0.025), RED_DEEP, 0.12f + 0.26f * u);
+            if (!bite) arc(pen, lvl, o, base, a0, a1, r * (1 - u), 0.05, RED, 0.8f * in, false, false); // chega ao centro na mordida
+        }
+        double close = bite ? 1 : Mth.clamp((c.age() - c.contact() + 6) / 6, 0, 1), sink = bite ? Mth.clamp((c.age() - c.contact()) / Math.max(1, c.until() - c.contact()), 0, 1) : 0;
+        for (int i = 0; i < 9; i++) { // dentes de sílex: apontam para dentro antes de subir, então a borda perigosa se lê sem cor
+            double a = (i + 0.5) * Mth.TWO_PI / 9;
+            Vec3 out = new Vec3(Math.cos(a), 0, Math.sin(a)), side = new Vec3(-out.z, 0, out.x), root = floor(lvl, o, base, a, r);
+            Vec3 tip = root.add(out.scale(-r * (0.25 + 0.55 * close))).add(0, (0.12 + 1.15 * close) * (1 - sink), 0);
+            pen.tube(root, tip, 0.22, 0.03, DARK, 0.9f * in * (float) (1 - sink), -0.01);
+            pen.tube(root, tip, 0.14, 0.015, bite ? 0xF0E4D0 : RED, 0.95f * in * (float) (1 - sink), 0.02);
+        }
+    }
+
+    /** 0.10.26: linha acesa no chão. Corre do começo ao fim no preparo; no contato enche a largura que fere. */
+    private static void line(Pen pen, Level lvl, Cue c) {
+        Vec3 o = c.origin(), d = Cue.dir(c.yaw()), side = new Vec3(-d.z, 0, d.x);
+        float in = Mth.clamp(c.age() / 3f, 0, 1), u = Mth.clamp(c.age() / Math.max(1, c.contact()), 0, 1);
+        boolean hit = c.age() >= c.contact();
+        float fade = hit ? 1 - Mth.clamp((c.age() - c.contact()) / Math.max(1, c.until() - c.contact()), 0, 1) : 1;
+        double len = c.reach(), run = len * Math.min(1, u * 1.6);
+        Vec3 pl = null, pr = null;
+        for (double t = 0; t <= len + 1e-3; t += Math.min(0.8, Math.max(0.05, len / 24 * 2))) {
+            Vec3 l = o.add(d.scale(t)).add(side.scale(-c.half())), r = o.add(d.scale(t)).add(side.scale(c.half()));
+            l = at(l, ground(lvl, l, o.y));
+            r = at(r, ground(lvl, r, o.y));
+            if (pl != null) {
+                pen.strip(pl, l, side, 0.10, DARK, 0.55f * in * fade, 0.035);
+                pen.strip(pr, r, side, 0.10, DARK, 0.55f * in * fade, 0.035);
+                pen.strip(pl, l, side, 0.05, AMBER, 0.9f * in * fade, 0.05);
+                pen.strip(pr, r, side, 0.05, AMBER, 0.9f * in * fade, 0.05);
+                if (hit) pen.quad(up(pl, 0.03), up(pr, 0.03), up(r, 0.03), up(l, 0.03), AMBER_HOT, 0.55f * fade);
+            }
+            pl = l;
+            pr = r;
+        }
+        crack(pen, lvl, o, o.y, Math.toRadians(c.yaw() + 90), run, 0.08 + 0.08 * u, u > 0.8f || hit ? AMBER_HOT : AMBER, (0.55f + 0.45f * u) * in * fade, Math.abs(c.id()) % 17, false);
     }
 
     private static void arc(Pen pen, Level lvl, Vec3 o, double base, double a0, double a1, double r, double w, int col, float alpha, boolean dark, boolean low) {
