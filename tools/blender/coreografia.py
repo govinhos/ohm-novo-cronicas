@@ -171,7 +171,7 @@ def main():
     parser.add_argument("clipes", nargs="*")
     parser.add_argument("--blend", type=Path)
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])
-    import gestos_marreta, gestos_foice, gestos_espada, gestos_horizonte, gestos_lanca, gestos_punhos, gestos_poderes, gestos_aparo  # noqa: E401,F401  declaram os gestos em G.GOLPES
+    import gestos_marreta, gestos_foice, gestos_espada, gestos_horizonte, gestos_lanca, gestos_punhos, gestos_poderes, gestos_aparo, gestos_g  # noqa: E401,F401  declaram os gestos em G.GOLPES
     falta = set(args.clipes) - set(G.GOLPES)
     if falta: raise SystemExit("clipe desconhecido: " + ", ".join(sorted(falta)))
     trilhas, prontos = json.loads(G.TRILHAS.read_text(encoding="utf-8")), []
