@@ -3,7 +3,7 @@
 Orientação [056](../09-DECISOES-APROVADAS/056/README.md). Ramo `claude/project-thread-chyg2h`. Contém a 0.10.36 (poção e voz do Iven).
 
 - **Compilada:** sim, na primeira. SHA-256 `f18f86ddd9924482e8cf93350b7e0ac0791ba41e320ffb4fc019214201799c7e`.
-- **Instalada:** ainda não.
+- **Instalada:** sim, em 27/12/2026, com o Minecraft fechado e o SHA conferido. A 0.10.35 ficou em `versoes` como `ohm-0.10.35-claude.instalada.jar`.
 - **Observada em jogo:** não. As poses foram medidas no Blender (mão no cabo, pé no chão, lâmina fora do corpo); código, efeitos e sons, só por leitura.
 
 ## Novo
