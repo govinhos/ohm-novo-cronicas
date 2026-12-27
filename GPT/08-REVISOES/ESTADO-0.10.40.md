@@ -4,7 +4,7 @@ Orientação [059](../09-DECISOES-APROVADAS/059/README.md). Ramo `claude/project
 
 - **Implementada:** sim.
 - **Compilada:** sim, na 1ª. Código `621fff2`. SHA-256 `417355e71d133f88befe3ac8a2c2ed701ab38c14819f02ea45a2a3abbbe3013e`.
-- **Instalada:** ainda não.
+- **Instalada:** sim, em 27/12/2026, com o jogo fechado. A 0.10.39 está em `versoes/ohm-0.10.39-claude.instalada.jar`.
 - **Observada em jogo:** não. Só revisada por leitura.
 
 ## Mudou em relação às duas

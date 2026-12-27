@@ -4,7 +4,7 @@ Orientação [057](../09-DECISOES-APROVADAS/057/README.md). Ramo `claude/project
 
 - **Implementada:** tudo o que está abaixo.
 - **Compilada:** sim, na 2ª, autorizada pelo criador por cartão só para esta versão (a 1ª parou numa importação errada, corrigida). Código `47ffec9`. SHA-256 `8465550609d9581853a3ce3afe910d2b6f73b6d462ad95326a2dfe55381b8a0f`.
-- **Instalada:** não sozinha; chega ao PC dentro da 0.10.40, junto com a 0.10.39 (Ezran).
+- **Instalada:** não sozinha; está no PC dentro da 0.10.40, junto com a 0.10.39 (Ezran).
 - **Observada em jogo:** não. Só revisada por leitura.
 
 ## Novo
