@@ -4,7 +4,7 @@ Orientação [048](../09-DECISOES-APROVADAS/048/README.md). Ramo `claude/project
 
 - **Implementada:** tudo o que está abaixo.
 - **Compilada:** sim, na 1ª. SHA-256 `10abdbb51b62b687e4974aab3c373fe55922fde37b0da027a1b9fa4235741fd7`.
-- **Instalada:** pendente.
+- **Instalada:** sim, em 27/12/2026, em `mods`, SHA conferido. A 0.10.28 ficou em `versoes` como `ohm-0.10.28-claude.instalada.jar`.
 - **Observada em jogo:** não. Código revisado por leitura; modelo e movimentos conferidos só por conta de posições. Ninguém viu ainda o Quebra-Rodas novo na tela.
 
 ## Causa do que o criador sentiu
