@@ -18,6 +18,7 @@ bash tools/blender/passada.sh
 | `gestos_lanca.py` | 23 gestos da Lança de Patrulha, e o arremesso e a retomada do Farol |
 | `gestos_punhos.py` | 23 gestos dos Punhos do Fundidor |
 | `gestos_poderes.py` | 22 gestos de Orun, Aethr e Nhar; quem golpeia é a mão livre (`Poder`) |
+| `gestos_aparo.py` | desvio do aparo azul, à direita e à esquerda, para 14 armas, e três respostas |
 | `coreografia.py` | o motor: `cadeia` (quem chega antes e quem se atrasa), `bate` (contato), `rebote` (compressão e volta), `relogio` (tempo e torção) |
 | `rig.py` | esqueleto do Epic Fight e manequim para conferir a cena |
 

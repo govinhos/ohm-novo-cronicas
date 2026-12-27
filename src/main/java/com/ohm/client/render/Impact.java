@@ -204,6 +204,45 @@ public final class Impact {
         shownAt = 0;
     }
 
+    // ------------------------------------------------------------------ o choque do aparo (0.10.25)
+    /** Do meio de uma série, cheio, e o que fecha: o corpo trava, a lente recua uma vez e volta devagar. */
+    private static final Feel[] CLASH = {new Feel(42, 0.016f, Way.BACK, 110, 26, false), new Feel(72, 0.034f, Way.BACK, 170, 34, false), new Feel(100, 0.058f, Way.SINK, 230, 44, true)};
+
+    /** Quem joga aqui aparou no instante exato. O controle não espera: só o desenho para, e só o dele. */
+    static void clash(int weight, Vec3 point, Vec3 dir, int side) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || !SampleInput.on()) return;
+        EpicFightPose.Playing g = EpicFightPose.playing(mc.player);
+        Feel to = CLASH[Mth.clamp(weight, 0, 2)];
+        begin(mc, g != null && g.clip().contains("_novo_desvia") ? g.clip() : "", to, 1, true);
+        plate = 16;
+        spot = point;
+        Vec3 across = new Vec3(-dir.z, 0, dir.x);
+        run = across.scale(side).add(0, 0.45, 0).normalize();
+        seed++;
+        shown = to;
+        shownAt = 0;
+    }
+
+    /** O aparo: as duas forças param uma na outra. Duas cunhas escuras que se encostam, a linha clara entre elas e a sobra que escapa só pelas pontas. */
+    private static void lock(Telegraph.Pen pen, Vec3 o, Vec3 u, Vec3 v, Vec3 n, float k, boolean calm) {
+        RandomSource r = RandomSource.create(seed * 7919L);
+        double big = shown.heavy ? 1.45 : shown.stop < 60 ? 0.75 : 1.1, len = 0.85 * big, open = 0.03 + 0.10 * k;
+        float al = calm ? 0.45f : 0.92f - 0.3f * k;
+        Vec3 behind = o.subtract(n.scale(0.05)), front = o.add(n.scale(0.03));
+        for (int h = -1; h <= 1; h += 2) {
+            Vec3 in = behind.add(v.scale(h * open)), peak = behind.add(v.scale(h * (open + 0.38 * big * (1 - 0.35 * k)))).add(u.scale(h * 0.12 * big));
+            pen.quad(in.subtract(u.scale(len)), in.add(u.scale(len)), peak.add(u.scale(0.16 * big)), peak.subtract(u.scale(0.16 * big)), 0x141A24, al * 0.8f);
+        }
+        if (calm) return;
+        spindle(pen, front, u, v, len * (1 + 0.25 * k), 0.045 * big * (1 - 0.5 * k), 0xF4F8FF, al);
+        spindle(pen, front.add(n.scale(0.01)), v, u, 0.24 * big * (1 - k), 0.05 * big, 0xF4F8FF, al);
+        for (int i = 0; i < (shown.heavy ? 10 : 6); i++) {
+            double a = (i % 2 == 0 ? 0 : Math.PI) + (r.nextDouble() - 0.5) * 0.7, r0 = len * (0.55 + 0.35 * r.nextDouble()) + 0.3 * k;
+            shard(pen, front, u, v, a, r0, r0 + (0.18 + 0.4 * r.nextDouble()) * big, 0.022, i % 3 == 0 ? 0xFFE7C0 : 0x9CC2F2, al);
+        }
+    }
+
     /** Parada curta de quem não tem impacto próprio (as colossais fora do estilo novo). */
     static void brief() {
         Minecraft mc = Minecraft.getInstance();
@@ -306,7 +345,7 @@ public final class Impact {
         MultiBufferSource.BufferSource buf = Minecraft.getInstance().renderBuffers().bufferSource();
         Telegraph.Pen pen = new Telegraph.Pen(buf.getBuffer(RenderType.debugQuads()), pose.last().pose(), cam);
         boolean calm = Cinema.comfort() < 0.4f;
-        switch (plate) { case 1 -> crush(pen, o, u, v, n, k, calm); case 2 -> shut(pen, o, u, v, n, k, calm); case 3 -> split(pen, o, u, v, n, k, calm); case 4, 6, 7, 8 -> kindred(pen, o, u, v, n, k, calm); case 5 -> pierce(pen, o, u, v, n, k, calm); case 9 -> forge(pen, o, u, v, n, k, calm); case 10, 11, 12, 13, 14, 15 -> matter(pen, o, u, v, n, k, calm); default -> incise(pen, o, u, v, n, k, calm); }
+        switch (plate) { case 1 -> crush(pen, o, u, v, n, k, calm); case 2 -> shut(pen, o, u, v, n, k, calm); case 3 -> split(pen, o, u, v, n, k, calm); case 4, 6, 7, 8 -> kindred(pen, o, u, v, n, k, calm); case 5 -> pierce(pen, o, u, v, n, k, calm); case 9 -> forge(pen, o, u, v, n, k, calm); case 10, 11, 12, 13, 14, 15 -> matter(pen, o, u, v, n, k, calm); case 16 -> lock(pen, o, u, v, n, k, calm); default -> incise(pen, o, u, v, n, k, calm); }
         buf.endBatch(RenderType.debugQuads());
         pose.popPose();
     }

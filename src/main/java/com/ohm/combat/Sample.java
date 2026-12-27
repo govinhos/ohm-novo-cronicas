@@ -104,6 +104,8 @@ public final class Sample {
 
     /** Um pedido espera o corpo ficar livre por tanto tempo; a sequência recomeça depois de {@link #GAP}, contado do começo do último corte. */
     private static final int BUFFER = 10, CHASE = 30, AIRTIME = 60, GAP = 28, PARRY = 20, DODGE = 24, FINALE = 34;
+    /** Depois de um aparo, o ataque ainda apertado há tantos ticks pede a resposta pesada; ela sai com parte da carga já feita. */
+    private static final int HEAVY = 5, READY = 8;
     /** Carga: o mínimo antes de soltar, quando ela está cheia e quando sai sozinha. */
     public static final int LEAST = 4, FULL = 18, MOST = 26;
     /** Queda do Firmamento: do efeito ao chão, igual à demora do golpe na tabela de {@link Powers}. */
@@ -119,7 +121,7 @@ public final class Sample {
         int leapAt = -1000, hopAt = -1000;
         /** Até quando a sequência espera por quem acabou de usar uma habilidade (0.10.23). */
         int chain = -1000;
-        int wantAt = -1, strikeAt = -100, chargeAt = -1, dodged = -1, parryAt = -1000, fullAt = -1000;
+        int wantAt = -1, strikeAt = -100, chargeAt = -1, holdAt = -1, dodged = -1, parryAt = -1000, fullAt = -1000;
         float worth = 1, power;
         /** Onde estava no tick passado e quanto andou desde então, no chão. */
         net.minecraft.world.phys.Vec3 was;
@@ -161,6 +163,8 @@ public final class Sample {
 
     /** Aparo confirmado: o próximo ataque é a estocada. */
     static void parried(ServerPlayer sp) { if (owns(sp)) st(sp).parryAt = now(sp); }
+    /** Esta abertura já teve resposta. */
+    static void answered(ServerPlayer sp) { State s = states.get(sp.getUUID()); if (s != null) s.parryAt = -1000; }
 
     // ------------------------------------------------------------------ andamento
     @SubscribeEvent
@@ -170,7 +174,7 @@ public final class Sample {
         if (s == null) return;
         int n = now(sp);
         if (NharFour.primal(sp)) { Aerial.stop(sp); primal(sp, s, n); return; }
-        if (!owns(sp)) { if (Lab.sample(sp) && sp.isAlive()) run(sp, s, n); else drop(s, l -> true); s.wantAt = s.chargeAt = -1; s.down = s.struck = false; s.combo = 0; Aerial.stop(sp); return; }
+        if (!owns(sp)) { if (Lab.sample(sp) && sp.isAlive()) run(sp, s, n); else drop(s, l -> true); s.wantAt = s.chargeAt = -1; s.parryAt = -1000; s.down = s.struck = false; s.combo = 0; Aerial.stop(sp); return; }
         run(sp, s, n);
         Aerial.tick(sp);
         if (Arms.scripted(sp) || com.ohm.campaign.Talk.busy(sp)) { s.wantAt = s.chargeAt = -1; s.struck = false; return; }
@@ -198,13 +202,28 @@ public final class Sample {
                     sp.setDeltaMovement(sp.getDeltaMovement().x, 0.42, sp.getDeltaMovement().z);
                     sp.hurtMarked = true;
                 } else if (n - s.hopAt == 8) s.wantAt = -1; // teto baixo: não houve salto
-            } else if (free) { s.wantAt = -1; if (!Vigor.guarding(sp) || n - s.parryAt <= PARRY) { String step = pick(sp, s, n); if (step != null) strike(sp, s, n, step, 1); } }
+            } else if (free && s.down && !off && s.wantAt >= s.parryAt && s.wantAt - s.parryAt <= PARRY) { // 0.10.25: a resposta ao aparo espera um instante para saber se é toque ou peso
+                if (n - s.wantAt >= HEAVY) {
+                    s.wantAt = -1;
+                    if (hold(sp, s, n, READY)) Clash.decided(sp);
+                }
+            } else if (free) { s.wantAt = -1; if (!Vigor.guarding(sp) || n - s.parryAt <= PARRY + HEAVY) { String step = pick(sp, s, n); if (step != null) strike(sp, s, n, step, 1); } }
             if (s.wantAt < 0) s.rising = false;
         } else if (s.down && free && !sp.onGround() && n - s.strikeAt <= 40 && Aerial.holds(sp)) strike(sp, s, n, Aerial.fall(sp), 1); // mantido durante o golpe no ar: cai com a arma
         else if (s.struck && s.down && free && n - s.strikeAt <= GAP + 6 && sp.onGround() && !Vigor.guarding(sp)) { // o botão ficou apertado durante o corte: carrega o próximo
             s.struck = false;
-            if (EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/" + style(sp).clip + HOLD)) { s.chargeAt = n; s.bell = false; Manifest.sound(sp, "madeira_tensa", 0.4f, 1.3f); }
+            hold(sp, s, n, 0);
         }
+    }
+
+    /** Começa a carga. {@code ready}: ticks dela que já contam como feitos. */
+    private static boolean hold(ServerPlayer sp, State s, int n, int ready) {
+        if (!EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/" + style(sp).clip + HOLD)) return false;
+        s.holdAt = n;
+        s.chargeAt = n - ready;
+        s.bell = false;
+        Manifest.sound(sp, "madeira_tensa", 0.4f, 1.3f);
+        return true;
     }
 
     /** Forma Primordial: a arma fica quieta e o ataque é do corpo. Segurar o botão encadeia. */
@@ -220,7 +239,7 @@ public final class Sample {
 
     private static void charge(ServerPlayer sp, State s, int n) {
         int held = n - s.chargeAt;
-        if (held > 5 && !String.valueOf(EpicFightServer.animation(sp)).contains(HOLD)) { s.chargeAt = -1; return; } // um golpe inimigo ou uma técnica desfez
+        if (n - s.holdAt > 5 && !String.valueOf(EpicFightServer.animation(sp)).contains(HOLD)) { s.chargeAt = -1; return; } // um golpe inimigo ou uma técnica desfez
         if (held >= FULL && !s.bell) {
             s.bell = true;
             int rank = style(sp).rank;
@@ -249,7 +268,7 @@ public final class Sample {
         String after = Aerial.ground(sp);
         if (after != null) { s.combo = 1; return after.isEmpty() ? null : after; }
         if (n - s.fullAt <= FINALE && style(sp).finale()) { s.fullAt = -1000; s.combo = 0; return "arremate"; } // rara para cima: a carga cheia pede mais um
-        if (n - s.parryAt <= PARRY) { s.parryAt = -1000; s.combo = 1; return "aparo"; }
+        if (n - s.parryAt <= PARRY + HEAVY) { s.combo = 1; return "aparo"; }
         if (n - dodge <= DODGE && dodge != s.dodged) { s.dodged = dodge; s.combo = 1; return "esquiva"; } // uma por esquiva
         if (sp.isSprinting() && fresh) { s.combo = 1; return "corrida"; }
         s.combo = fresh ? 1 : s.combo % style(sp).steps + 1;
@@ -260,6 +279,7 @@ public final class Sample {
         if (!EpicFightServer.playAnimation(sp, bridge(s, n, step), "ohm:biped/combat/" + style(sp).clip + MARK + step)) return;
         s.strikeAt = n;
         s.chain = -1000;
+        if (step.equals("aparo")) Clash.decided(sp); // só depois que o golpe saiu mesmo
         if (style(sp).clip.equals("horizonte_partido") && !step.equals("final") && !step.equals("mergulho") && !step.equals("pouso")) Manifest.sound(sp, step.equals("5") || step.equals("ar4") ? "corte22_espera" : "corte22_linha", 0.7f, 1);
         if (!step.equals("final") && !step.equals("mergulho") && !step.equals("pouso")) switch (style(sp).clip) { // 0.10.24: a passagem própria da Lança e dos Punhos
             case "lanca_patrulha" -> Manifest.sound(sp, "haste24_ar", 0.55f, step.equals("carregado") ? 0.86f : 1);
@@ -269,7 +289,7 @@ public final class Sample {
         Aerial.began(sp, step);
         s.struck = !step.equals("carregado") && !step.equals("arremate") && !flies(step);
         if (step.equals("carregado") || step.equals("lanca")) s.combo = 1;
-        s.worth = switch (step) { case "4" -> style(sp).arm == Arms.COSTELA_COLOSSAL ? 0.8f : 1.25f; case "5" -> 1.35f; case "aparo" -> 1.4f; case "arremate" -> two(sp) ? 0.9f : 1.6f; case "corrida" -> 1.1f; case "ar" -> 0.75f; // 0.10.22: o Epic Fight já soma metade ao golpe de salto; a Espada Grande fere duas vezes no quarto
+        s.worth = switch (step) { case "4" -> style(sp).arm == Arms.COSTELA_COLOSSAL ? 0.8f : 1.25f; case "5" -> 1.35f; case "aparo" -> style(sp).clip.equals("punhos_fundidor") ? 0.95f : 1.4f; case "arremate" -> two(sp) ? 0.9f : 1.6f; case "corrida" -> 1.1f; case "ar" -> 0.75f; // 0.10.22: o Epic Fight já soma metade ao golpe de salto; a Espada Grande fere duas vezes no quarto
            
             case "ar1", "ar2", "ar3", "ar4", "ar5", "final", "mergulho", "pouso" -> aloft(sp, step); // no ar o Epic Fight já soma metade; a Foice fere duas vezes no alto
             default -> worth; };

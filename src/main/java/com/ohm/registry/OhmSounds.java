@@ -134,7 +134,9 @@ public final class OhmSounds {
                 // 0.10.23 (orientação 042): o enlace entre habilidade e arma
                 "enlace23_fogo", "enlace23_agua", "enlace23_terra", "enlace23_ar", "enlace23_aethr", "enlace23_nhar",
                 // 0.10.24 (orientação 043): a Lança de Patrulha, o arremesso dela e os Punhos do Fundidor
-                "haste24_ar", "toque24_haste", "toque24_haste_fim", "ar8_arma_haste", "ar8_desce_haste", "ar5_pouso_haste", "ar6_impacto_haste", "desfecho24_haste", "punho24_ar", "toque24_punho", "toque24_punho_fim", "ar8_arma_punho", "ar8_desce_punho", "ar5_pouso_punho", "ar6_impacto_punho", "desfecho24_punho", "lanca24_solta", "lanca24_crava", "lanca24_parede", "lanca24_volta", "lanca24_mao"}) EXTRA.put(m, reg(m));
+                "haste24_ar", "toque24_haste", "toque24_haste_fim", "ar8_arma_haste", "ar8_desce_haste", "ar5_pouso_haste", "ar6_impacto_haste", "desfecho24_haste", "punho24_ar", "toque24_punho", "toque24_punho_fim", "ar8_arma_punho", "ar8_desce_punho", "ar5_pouso_punho", "ar6_impacto_punho", "desfecho24_punho", "lanca24_solta", "lanca24_crava", "lanca24_parede", "lanca24_volta", "lanca24_mao",
+                // 0.10.25 (orientação 044): o choque do aparo azul
+                "aparo25_aco", "aparo25_haste", "aparo25_peso", "aparo25_punho", "aparo25_arcano", "aparo25_papel", "aparo25_arco", "aparo25_grave", "aparo25_bota"}) EXTRA.put(m, reg(m));
         // O gesto de cada técnica, de 4 até a última. O Encontro (orun_16) não tem voz: fala com a do que sai dele. Nomes soltos: consultar Powers aqui carregaria as armas cedo demais.
         Object[][] own = {{"aethr", 4, 23}, {"orun", 4, 27}, {"nhar", 4, 24}, {"avesso", 16, 25}};
         for (Object[] o : own) for (int k = (int) o[1]; k <= (int) o[2]; k++) { String m = "poder_" + o[0] + "_" + k; if (!m.equals("poder_orun_16")) EXTRA.put(m, reg(m)); }

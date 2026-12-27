@@ -179,3 +179,8 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 - Sintoma: uma carga valia em vários contatos ou era gasta pela flecha antiga. Regra: o que voa leva o número da carga, e a carga some antes de marcar qualquer batida. Diga se o efeito é do inimigo ou do chão.
 - Aviso, salto e Shunpo perguntam à mesma função se dá para entrar; três contas parecidas discordam.
 - Juntas em gigante: as patas desfazem o giro do corpo, e armando golpe a reação cai para menos da metade.
+
+## Regra 0.10.25: aparo com corpo
+- `Strikes` decide o aparo; `Clash.meet` só veste: recuo, som, gesto e uma resposta. Criatura nova: uma linha em `Clash.recoil`.
+- O recuo é limitado pelo alcance da resposta da arma. O do jogador anda no cliente dele, o da criatura no servidor.
+- Roteiro de ensino: tabela de golpe, preparo, descanso e peso (`Rastejante.DUEL`). Cada golpe conta uma vez (`settled`), mesmo com vários alvos.

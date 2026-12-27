@@ -228,11 +228,48 @@ public final class Spells {
         swings.remove(sp.getUUID());
         if (!charge(sp, s.arm, BASIC, BODY_BASIC)) { empty(sp); return; }
         com.ohm.yard.Report.cast(sp);
+        if (Clash.take(sp)) { reply(sp, s.arm); return; } // 0.10.25: na abertura de um aparo o mesmo golpe responde
         switch (s.arm.art()) {
             case PRISMA -> spark(sp, s);
             case ENTRELINHAS -> page(sp, s);
             case ABRIGO -> toll(sp, s);
             default -> { }
+        }
+    }
+
+    /** A troca trouxe o instrumento na abertura de um aparo: ele responde ao entrar, pelo preço de um golpe comum. */
+    static boolean answer(ServerPlayer sp, Arms.Profile arm) {
+        if (!charge(sp, arm, BASIC, BODY_BASIC)) { empty(sp); return false; }
+        EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/" + (arm.art() == Arms.Art.PRISMA ? "cajado_vidro" : arm.art() == Arms.Art.ENTRELINHAS ? "grimorio_margens" : "foco_lanterna") + "_novo_resposta");
+        return true;
+    }
+
+    /**
+     * Resposta ao aparo (0.10.25). Cajado e sino soltam uma onda curta que afasta quem está à frente; o grimório devolve a pancada a quem a deu, numa margem só.
+     * Vale mais do que o golpe comum em postura, não em alcance.
+     */
+    static void reply(ServerPlayer sp, Arms.Profile arm) {
+        ServerLevel lvl = sp.serverLevel();
+        Vec3 h = flat(dir(sp)).lengthSqr() < 1e-4 ? heading(sp) : flat(dir(sp)).normalize(), c = sp.position().add(0, 1.1, 0);
+        if (arm.art() == Arms.Art.ENTRELINHAS) {
+            LivingEntity e = near(sp, sp.position(), PAGE_REACH).stream().filter(x -> x.isAlive() && sp.hasLineOfSight(x) && flat(x.position().subtract(sp.position())).normalize().dot(h) > 0.5)
+                    .min(Comparator.comparingDouble(x -> x.distanceToSqr(sp))).orElse(null);
+            if (e == null) { sound(lvl, c, OhmSounds.spell("folha_solta"), 0.7f, 1); return; }
+            Vec3 on = touch(e, sp.getEyePosition(), e.getBoundingBox().getCenter());
+            SpellFx.send(lvl, on, SpellFx.CUT, SpellFx.next(), on, 1.25);
+            sound(lvl, on, OhmSounds.spell("folha_corte"), 1f, 0.82f);
+            wound(sp, e, PAGE * 1.7f, arm.posture() * 1.8f, h, 0.15);
+            Manifest.touch(sp, on, e);
+            return;
+        }
+        double reach = 3.4, half = 0.45;
+        WeaponFx.send(lvl, c, WeaponFx.CONE, arm, Arts.way(sp, arm.family()), c, h, reach, Math.acos(half));
+        sound(lvl, c, arm.art() == Arms.Art.PRISMA ? OhmSounds.spell("prisma_dissipa") : SoundEvents.BELL_BLOCK, 0.9f, arm.art() == Arms.Art.PRISMA ? 0.8f : 1.05f);
+        for (LivingEntity e : near(sp, sp.position(), reach + 1)) {
+            Vec3 to = flat(e.position().subtract(sp.position()));
+            double gap = to.length() - e.getBbWidth() / 2;
+            if (gap > reach || Math.abs(e.getY() - sp.getY()) > 2.5 || gap > 0.5 && to.normalize().dot(h) < half || !sp.hasLineOfSight(e)) continue;
+            wound(sp, e, SPARK * 1.35f, arm.posture() * 1.9f, h, 0.55);
         }
     }
 

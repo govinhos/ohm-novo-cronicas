@@ -3780,7 +3780,7 @@
  "ohm.diag.cena.37": "Resposta do corpo",
  "ohm.tecla.amostra": "Arena: trocar entre a versão atual e a amostra",
  "ohm.amostra.entrada": "Novo combate ligado. Todas as armas de corpo a corpo têm golpes novos. Aethr, Orun e Nhar usam uma habilidade por tecla, de 1 a 4, e a suprema na tecla 1 da página seguinte. {amostra} volta à versão atual.",
- "ohm.amostra.ligada": "Novo combate. O golpe procura o inimigo mais perto da mira, sem precisar de B nem Tab; olhe para outro e ele troca. Com a Marreta, a Foice ou a Espada Grande Colossal, com o Horizonte Partido, a Lança de Patrulha ou os Punhos do Fundidor, segure o ataque e solte segurando Frente para lançar o inimigo; depois pule e ataque para surgir diante dele. No chão, atacar continua no chão. No ar, cada ataque gasta Impulso; segure para finalizar antes e use a esquiva para trocar de lado. Habilidades nas teclas 1 a 4 e suprema na tecla 1 da página seguinte; elas só param enquanto você luta no ar. Colchetes âmbar na placa do inimigo: ele está prestes a romper o combo. Depois de uma habilidade, a sequência da arma continua de onde estava, e o primeiro golpe que acertar leva a matéria dela. Vale por três segundos com qualquer arma, também com o arco, o cajado e o grimório. Com uma lança, segure o ataque e solte segurando Trás para arremessá-la; ataque para chamá-la de volta.",
+ "ohm.amostra.ligada": "Novo combate. O golpe procura o inimigo mais perto da mira, sem precisar de B nem Tab; olhe para outro e ele troca. Com a Marreta, a Foice ou a Espada Grande Colossal, com o Horizonte Partido, a Lança de Patrulha ou os Punhos do Fundidor, segure o ataque e solte segurando Frente para lançar o inimigo; depois pule e ataque para surgir diante dele. No chão, atacar continua no chão. No ar, cada ataque gasta Impulso; segure para finalizar antes e use a esquiva para trocar de lado. Habilidades nas teclas 1 a 4 e suprema na tecla 1 da página seguinte; elas só param enquanto você luta no ar. Colchetes âmbar na placa do inimigo: ele está prestes a romper o combo. Depois de uma habilidade, a sequência da arma continua de onde estava, e o primeiro golpe que acertar leva a matéria dela. Vale por três segundos com qualquer arma, também com o arco, o cajado e o grimório. Com uma lança, segure o ataque e solte segurando Trás para arremessá-la; ataque para chamá-la de volta. Depois de um aparo azul, toque o ataque para responder rápido, segure para a resposta pesada, use {apoio} para o apoio ou a troca de arma para entrar com a outra: uma resposta por aparo.",
  "ohm.amostra.desligada": "Versão atual do combate.",
  "ohm.amostra.botao.sim": "Combate: novo estilo",
  "ohm.amostra.botao.nao": "Combate: versão atual",
@@ -4030,5 +4030,16 @@
  "ohm.som.lanca24_crava": "Lança empala o alvo",
  "ohm.som.lanca24_parede": "Lança crava na parede",
  "ohm.som.lanca24_volta": "Lança volta girando",
- "ohm.som.lanca24_mao": "Lança bate na mão"
+ "ohm.som.lanca24_mao": "Lança bate na mão",
+ "ohm.arena.criatura.duelo": "Duelo de aparos",
+ "ohm.arena.nota.duelo": "Um Sílex que segue um roteiro: dois azuis, pausa, dois rápidos e um pesado; depois, azul e vermelho. Cada azul pede um toque novo na guarda. O pesado aparado quebra a postura dele.",
+ "ohm.som.aparo25_aco": "Lâmina apara",
+ "ohm.som.aparo25_haste": "Haste apara",
+ "ohm.som.aparo25_peso": "Arma pesada apara",
+ "ohm.som.aparo25_punho": "Manoplas aparam",
+ "ohm.som.aparo25_arcano": "Superfície arcana apara",
+ "ohm.som.aparo25_papel": "Páginas aparam",
+ "ohm.som.aparo25_arco": "Arco desvia o golpe",
+ "ohm.som.aparo25_grave": "Choque pesado",
+ "ohm.som.aparo25_bota": "Botas riscam o chão"
 }

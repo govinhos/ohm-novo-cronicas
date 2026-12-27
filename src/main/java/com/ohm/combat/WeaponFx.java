@@ -67,7 +67,8 @@ public final class WeaponFx {
             SHUNPO = 41, // 0.10.16: deslocamento até o alvo no ar: quem, poder, origem xyz, destino xyz, alvo
             POWER = 42,  // 0.10.23: contato de um poder, só para quem o usou: quem, matéria (0 Aethr, 1 fogo, 2 água, 3 terra, 4 ar, 5 Nhar), peso (0 a 2), lugar xyz, frente xyz
             JAVELIN = 43, // 0.10.24: a lança arremessada: fase (combat/Javelin), quem, lugar xyz, direção ou velocidade xyz, queda por tick, alvo ou −1, ticks
-            LAST = JAVELIN;
+            CLASH = 44,  // 0.10.25: aparo azul perfeito: quem, inimigo, lugar xyz, do inimigo para quem defendeu xyz, recuo x e z, peso (0 do meio, 1 cheio, 2 forte), lado, quantos seguidos, matéria do inimigo
+            LAST = CLASH;
 
     private static final double RANGE = 48;
 

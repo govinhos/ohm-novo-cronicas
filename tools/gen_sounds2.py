@@ -1207,6 +1207,24 @@ NOVAS = {
 NEW.update(NOVAS)
 
 
+# 0.10.25 (orientação 044): o choque do aparo. Um estalo seco primeiro, a voz da arma que defendeu logo atrás e caudas curtas, para dois aparos seguidos não
+# virarem uma massa só. O grave e a bota são camadas à parte: só entram no peso certo
+def aparo_aco(k): return lambda: junta((crack(0.012, 2600 + 300 * k, 11000) * 1.1, 0), (modos(0.34, ((1480 + 90 * k, 0.20, 0.07), (2310 + 140 * k, 0.13, 0.055), (3720 + 170 * k, 0.07, 0.035)), 0.001), 0.002), (sopro(3200, 9000, 0.12, 0.004, 0.10) * 0.35, 0.012), (thump(170, 0.06, 0.5, 0.3) * 0.6, 0.001))
+def aparo_haste(k): return lambda: junta((crack(0.020, 1300 + 200 * k, 7200) * 1.0, 0), (freixo(0.30, 330 + 30 * k) * 1.8, 0.002), (thump(140, 0.08, 0.5, 0.3) * 0.7, 0.001), (modos(0.18, ((1220 + 60 * k, 0.09, 0.05), (1905 + 80 * k, 0.05, 0.03)), 0.001), 0.004))
+def aparo_peso(k): return lambda: junta((crack(0.034, 620 + 80 * k, 5600) * 1.2, 0), (thump(74 + 6 * k, 0.24, 0.45, 0.35) * 1.5, 0.001), (modos(0.48, ((418 + 24 * k, 0.22, 0.12), (689 + 30 * k, 0.14, 0.09), (1130 + 50 * k, 0.07, 0.05)), 0.002), 0.004))
+def aparo_punho(k): return lambda: junta((crack(0.022, 480 + 90 * k, 5200) * 1.1, 0), (thump(116 + 8 * k, 0.12, 0.5, 0.35) * 1.2, 0.001), (modos(0.24, ((612 + 40 * k, 0.17, 0.06), (980 + 50 * k, 0.10, 0.045)), 0.002), 0.003))
+def aparo_arcano(k): return lambda: junta((crack(0.010, 3400, 12000) * 0.7, 0), (modos(0.42, ((1047 + 60 * k, 0.17, 0.12), (1571 + 90 * k, 0.11, 0.09), (2637 + 120 * k, 0.05, 0.05)), 0.002), 0.002), (volta(sopro(900, 4200, 0.12, 0.02, 0.09)) * 0.5, 0.004), (thump(104, 0.14, 0.4, 0.2) * 0.7, 0.002))
+def aparo_papel(k): return lambda: junta((crack(0.026, 900 + 160 * k, 6200) * 0.9, 0), (graos(0.16, 16, 1400, 7600, 0.12, 1401 + k) * 0.8, 0.006), (sopro(1100, 5200, 0.16, 0.01, 0.13) * 0.5, 0.01), (thump(128, 0.10, 0.5, 0.3) * 0.8, 0.001))
+def aparo_arco(k): return lambda: junta((crack(0.016, 1100 + 180 * k, 6800) * 0.9, 0), (freixo(0.24, 262 + 26 * k) * 1.6, 0.002), (modos(0.30, ((196 + 12 * k, 0.16, 0.12), (394 + 20 * k, 0.07, 0.07)), 0.006), 0.012))
+NOVAS = {
+    "aparo25_aco": [aparo_aco(k) for k in range(4)], "aparo25_haste": [aparo_haste(k) for k in range(3)], "aparo25_peso": [aparo_peso(k) for k in range(3)],
+    "aparo25_punho": [aparo_punho(k) for k in range(3)], "aparo25_arcano": [aparo_arcano(k) for k in range(3)], "aparo25_papel": [aparo_papel(k) for k in range(3)], "aparo25_arco": [aparo_arco(k) for k in range(3)],
+    "aparo25_grave": [(lambda k: lambda: junta((thump(46 - 3 * k, 0.42, 0.42, 0.25) * 1.7, 0), (sopro(120, 520, 0.24, 0.02, 0.20) * 0.6, 0.01)))(k) for k in range(2)],
+    "aparo25_bota": [(lambda k: lambda: junta((sopro(340, 2200, 0.30, 0.06, 0.20) * 0.6, 0.05), (graos(0.30, 20, 300, 2600, 0.24, 1421 + k) * 0.7, 0.05)))(k) for k in range(3)],
+}
+NEW.update(NOVAS)
+
+
 if __name__ == "__main__":
     path = G.OUT.parent / "sounds.json"
     js = json.loads(path.read_text(encoding="utf-8"))

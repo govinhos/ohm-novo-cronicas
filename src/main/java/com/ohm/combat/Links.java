@@ -28,7 +28,7 @@ final class Links {
             Map.entry("decima_batida_colossal_novo_3", 25),
             Map.entry("decima_batida_colossal_novo_4", 27),
             Map.entry("decima_batida_colossal_novo_5", 27),
-            Map.entry("decima_batida_colossal_novo_aparo", 26),
+            Map.entry("decima_batida_colossal_novo_aparo", 25),
             Map.entry("decima_batida_colossal_novo_ar", 27),
             Map.entry("decima_batida_colossal_novo_ar1", 23),
             Map.entry("decima_batida_colossal_novo_ar2", 23),

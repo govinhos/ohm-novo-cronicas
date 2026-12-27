@@ -19,6 +19,7 @@ final class WeaponShapes {
     private WeaponShapes() {}
 
     static int life(WeaponMarks.Fx f) {
+        if (f.kind == WeaponFx.CLASH) return 8;
         if (f.kind >= WeaponFx.ART) return 0; // só existe no Photon; a malha já mostra a área pela forma de cada técnica
         if (f.kind > WeaponFx.FLY && f.kind != WeaponFx.REPLY) return PowerShapes.life(f);
         return switch (f.kind) {
@@ -48,6 +49,7 @@ final class WeaponShapes {
         switch (f.kind) {
             case WeaponFx.HIT -> { hit(pen, f, l, age); if (l.great()) mass(pen, f, l, age); }
             case WeaponFx.REPLY -> reply(pen, f, age);
+            case WeaponFx.CLASH -> Clashes.draw(pen, f, age);
             case WeaponFx.CUT -> cut(pen, f, l, age);
             case WeaponFx.SLAM -> slam(pen, f, l, age);
             case WeaponFx.ECHO -> echo(pen, f, l, age);

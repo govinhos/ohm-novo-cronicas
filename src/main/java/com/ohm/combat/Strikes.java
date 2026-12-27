@@ -132,7 +132,8 @@ public final class Strikes {
 
     /** Efeitos de cada resultado no lugar do contato (som e partículas; a recompensa é de quem chama). */
     public static void feedback(ServerPlayer p, Result r, LivingEntity attacker) {
-        if (azure(p, r, attacker)) { // 0.10.4: tudo o que é do aparo azul sai daqui, uma vez
+        boolean azure = azure(p, r, attacker);
+        if (azure) { // 0.10.4: tudo o que é do aparo azul sai daqui, uma vez
             Vigor.restore(p, PARRY_BACK);
             com.ohm.progress.Arts.azure(p);
             com.ohm.equip.Fittings.azure(p);
@@ -143,11 +144,13 @@ public final class Strikes {
         com.ohm.equip.Suits.defended(p, r, attacker); // 0.10.0: participação no encontro e resposta do traje e do encaixe
         Manifest.defended(p, r, attacker);
         if (r == Result.PARRIED) { Counter.parried(p); Sample.parried(p); }
+        boolean clash = azure && Clash.meet(p, attacker); // 0.10.25: corpo, recuo e som do choque, uma vez, pelo mesmo resultado
         if (r == Result.PARRIED || r == Result.PERFECT_DODGE) Support.open(p, attacker); // 0.8.0: a defesa certa abre o golpe de apoio
         ServerLevel sl = p.serverLevel();
         Vec3 at = p.getEyePosition().add(p.getLookAngle().scale(0.8));
         switch (r) {
             case PARRIED -> {
+                if (clash) return;
                 sl.playSound(null, p.blockPosition(), SoundEvents.ANVIL_PLACE, SoundSource.PLAYERS, 0.6f, 1.9f);
                 sl.playSound(null, p.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.2f, 1.4f);
                 sl.sendParticles(BLUE, at.x, at.y, at.z, 24, 0.35, 0.35, 0.35, 0.1);

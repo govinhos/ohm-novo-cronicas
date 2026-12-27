@@ -30,6 +30,7 @@ final class WeaponScenes {
             case WeaponFx.ART -> { ArtScenes.mark(m); yield false; }
             case WeaponFx.LAND -> land(m);
             case WeaponFx.SHUNPO -> ShunpoScene.play(m);
+            case WeaponFx.CLASH -> ClashScenes.mark(m);
             case WeaponFx.JAVELIN -> { JavelinScenes.mark(m); yield false; }
             case WeaponFx.CONE, WeaponFx.PRESS -> { push(m); yield false; }
             default -> false;

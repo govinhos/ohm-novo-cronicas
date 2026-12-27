@@ -66,6 +66,9 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
     private static final int CHARGE_LOCK = 8;
     private static final double CHARGE_SPEED = 0.62;
 
+    /** 0.10.25: preparo ditado pelo duelo de aparos, em ticks; zero usa o da espécie. Vai ao cliente porque o sinal e o corpo o leem. */
+    private static final EntityDataAccessor<Integer> PACE = SynchedEntityData.defineId(Rastejante.class, EntityDataSerializers.INT);
+
     private final int[] cooldown = new int[4];
     private int stateTime, sinceHit = 999, chargeTravel;
     private boolean riposteUsed, calm, hitThisAttack;
@@ -124,6 +127,57 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
         beginEmerge();
     }
     private boolean trial, passive;
+
+    // ------------------------------------------------------------------ duelo de aparos (0.10.25, orientação 044)
+    /**
+     * Cada golpe do roteiro: qual, preparo, descanso até o próximo e peso do choque (0 do meio, 1 cheio, 2 o que fecha). Primeiro dois azuis, pausa, dois
+     * rápidos e um pesado; depois azul seguido de vermelho. Cada azul pede um toque novo: nenhum preparo cabe na janela do anterior.
+     */
+    private static final int[][][] DUEL = {
+            {{BITE, 20, 7, 1}, {BITE, 16, 26, 1}, {BITE, 14, 4, 0}, {BITE, 12, 9, 0}, {BITE, 26, 40, 2}},
+            {{BITE, 18, 6, 1}, {CHARGE, 0, 46, 1}}};
+    private boolean duel, settled;
+    private int round, blow, rest = 20;
+
+    /** Sílex que ensina a trocar golpes: roteiro fixo, com o corpo, o sinal e a janela de sempre. */
+    public void asDuel() {
+        asTrial(1);
+        duel = true;
+    }
+
+    /** Peso do golpe em curso no duelo, ou −1 fora dele. */
+    public int dueling() { return duel && blow < DUEL[round].length ? DUEL[round][blow][3] : -1; }
+
+    private void duelNext() {
+        int[] b = DUEL[round][blow];
+        entityData.set(PACE, b[1]);
+        settled = false;
+        rest = b[2];
+        start(b[0]);
+    }
+
+    /** O golpe acabou. {@code answered}: aparado, ou evitado no vermelho; errar devolve ao começo do roteiro. */
+    private void duelled(boolean answered) {
+        if (settled) return; // um golpe conta uma vez, por mais gente que ele pegue
+        settled = true;
+        if (!answered) { blow = 0; rest = 34; return; }
+        if (++blow < DUEL[round].length) return;
+        blow = 0;
+        round = 1 - round;
+    }
+
+    /** Aparo dentro do duelo: os do meio pouco mexem na postura; o que fecha a quebra e abre o corpo inteiro. */
+    private void duelParried() {
+        boolean ends = dueling() == 2;
+        duelled(true);
+        if (ends) addPosture(maxPosture());
+        else {
+            entityData.set(POSTURE, Math.min(maxPosture() * 0.8f, posture() + 7));
+            sinceHit = 0;
+        }
+        if (state() != BROKEN) enter(RECOVER, BITE);
+    }
+
     private float regen = 0.3f;
 
     /** 0.9.1 (Arena do Criador): já de pé, não percebe ninguém e não responde. */
@@ -261,7 +315,7 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
-        b.define(STATE, IDLE).define(ATTACK, NONE).define(STATE_TICK, 0).define(POSTURE, 0f).define(PROLOGUE, false).define(SIGN, 0);
+        b.define(STATE, IDLE).define(ATTACK, NONE).define(STATE_TICK, 0).define(POSTURE, 0f).define(PROLOGUE, false).define(SIGN, 0).define(PACE, 0);
     }
 
     // ------------------------------------------------------------------ leitura (cliente/HUD)
@@ -326,9 +380,9 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
     public boolean exposed() { int s = state(); return s == STUNNED || s == BROKEN; }
     public boolean prologue() { return entityData.get(PROLOGUE); }
     private float dmg(int attack) { return species().damage(attack) * (crowd ? BAND_DAMAGE : 1); }
-    public int prepOf(int attack) { return species().beat(attack, 0).prep(); }
+    public int prepOf(int attack) { int own = entityData.get(PACE); return own > 0 ? own : species().beat(attack, 0).prep(); }
     public int activeOf(int attack) { return species().beat(attack, 0).active(); }
-    public int recoverOf(int attack) { return species().beat(attack, 0).recover() + (missed ? MISS_PAUSE : 0); }
+    public int recoverOf(int attack) { return duel && attack != NONE ? rest : species().beat(attack, 0).recover() + (missed ? MISS_PAUSE : 0); }
     /** Quanto ainda está sob a estrada (0 inteiro fora, 1 todo enterrado), para o renderizador. */
     public float buried(float pt) {
         if (isInvisible()) return 1;
@@ -563,6 +617,14 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
         getLookControl().setLookAt(prey, 30, 30);
         double d = distanceTo(prey);
         boolean sight = hasLineOfSight(prey);
+        if (duel) { // chega perto e segue o roteiro; no meio da série não persegue, dá o passo do próprio golpe
+            if (sight && (d < 3.2 || blow > 0 && d < 5.5)) duelNext();
+            else {
+                if (blow > 0) blow = 0;
+                if (tickCount % 5 == 0) getNavigation().moveTo(prey, d > 8 ? 1.25 : 1.0);
+            }
+            return;
+        }
         if ((young || trial) && style == 2) { // lição da investida: não morde, abre distância e risca o chão
             if (d < 3.8 && ++crowded < 50) {
                 Vec3 away = position().add(position().subtract(prey.position()).multiply(1, 0, 1).normalize().scale(5));
@@ -677,6 +739,7 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
                     if (level() instanceof ServerLevel sl) {
                         sl.sendParticles(ParticleTypes.CRIT, getX(), getY() + 1.2, getZ(), 20, 0.6, 0.4, 0.6, 0.2);
                     }
+                    if (duel) duelled(true);
                     enter(STUNNED, CHARGE);
                     return;
                 }
@@ -695,6 +758,7 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
                 enter(STUNNED, CHARGE);
                 return;
             }
+            if (duel && miss) duelled(a == CHARGE); // sair da frente do azul não é aparar: a série recomeça
             if (a == BITE && miss && prey instanceof ServerPlayer sp && distanceTo(sp) < 6) com.ohm.campaign.Tutorial.biteAvoided(sp, this);
             enter(RECOVER, a);
             missed = miss && prologue(); // errou: fica aberto um pouco mais (janela de contra-ataque)
@@ -719,12 +783,14 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
                     com.ohm.combat.Strikes.feedback(sp, r, this);
                     switch (r) {
                         case PARRIED -> {
+                            if (duel) { duelParried(); return true; }
                             if (young) com.ohm.campaign.Tutorial.demonstrated(sp, this, 1);
                             addPosture(young ? maxPosture() : 40); // no jovem o aparo parte a placa frontal de uma vez
                             if (state() != BROKEN) { enter(RECOVER, BITE); missed = true; }
                             return true;
                         }
                         case DODGED, PERFECT_DODGE -> {
+                            if (duel) duelled(attack() == CHARGE);
                             if (attack() == CHARGE) dodgedCharge = true;
                             else com.ohm.campaign.Tutorial.biteAvoided(sp, this);
                             continue;
@@ -733,6 +799,7 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
                         default -> { }
                     }
                     if (young) com.ohm.campaign.Tutorial.missed(sp, this, r);
+                    if (duel) duelled(false);
                     float mul = com.ohm.combat.Strikes.penalty(sp, r, blue(attack()));
                     // Vigor zerado: o próximo golpe demora, para não haver um segundo acerto inevitável.
                     if (blue(attack())) holdAttacks(50);
@@ -864,6 +931,7 @@ public class Rastejante extends PathfinderMob implements com.ohm.combat.Lesson.A
                 sl.sendParticles(ParticleTypes.ENCHANTED_HIT, getX(), getY() + 0.8, getZ(), 30, 0.8, 0.4, 0.8, 0.3);
             }
             enter(BROKEN, NONE);
+            blow = 0;
         } else {
             entityData.set(POSTURE, p);
         }

@@ -145,6 +145,7 @@ public final class Bow {
         Draw d = draws.get(sp.getUUID());
         if (what == 0) { if (d != null) d.loose = true; return; }
         if (what == 2) { if (d != null) relax(sp); return; }
+        if (d == null && wields(Arms.of(sp.getMainHandItem())) && sp.isAlive() && Clash.open(sp) && !Arms.scripted(sp) && answer(sp)) return; // 0.10.25: resposta ao aparo
         if (d != null || !wields(Arms.of(sp.getMainHandItem())) || !sp.isAlive() || !Field.allowed(sp) || com.ohm.campaign.Talk.busy(sp) || Arms.scripted(sp)) return;
         if (now(sp) < readyAt.getOrDefault(sp.getUUID(), 0) || Vigor.guarding(sp) || EpicFightServer.dodging(sp)) return;
         float v = EpicFightServer.stamina100(sp);
@@ -246,6 +247,19 @@ public final class Bow {
         if (firm) slowFor(sp, 14);
         body(sp, "solta", band(sp, d.band));
         launch(sp, k, mix(DAMAGE, k), posture, crack, false, d.knee);
+    }
+
+    /** Resposta ao aparo (0.10.25): o arco já está de lado, a corda corre meia medida e a flecha curta sai na abertura. Falso sem vigor: a abertura fica. */
+    static boolean answer(ServerPlayer sp) {
+        float v = EpicFightServer.stamina100(sp);
+        if (v >= 0 && v < LOW || Avesso.barred(sp)) return false;
+        Clash.decided(sp);
+        Vigor.spend(sp, LOW);
+        com.ohm.yard.Report.swing(sp);
+        readyAt.put(sp.getUUID(), now(sp) + 9);
+        body(sp, "solta", band(sp, 0));
+        launch(sp, 0.55, mix(DAMAGE, 0.75), mix(POSTURE, 1), false, false, null);
+        return true;
     }
 
     /** Recuperação paga com o corpo: passo curto por alguns ticks. */

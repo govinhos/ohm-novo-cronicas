@@ -212,7 +212,7 @@ public final class Vigor {
         int t = now(sp);
         float v = EpicFightServer.stamina100(sp);
         boolean g = EpicFightServer.guarding(sp);
-        if (g && !s.guarding) s.guardStart = t;
+        if (g && !s.guarding && !Clash.held(sp)) s.guardStart = t; // 0.10.25: a guarda que o gesto do aparo interrompeu volta com o mesmo toque
         s.guarding = g;
         boolean d = EpicFightServer.dodging(sp);
         if (d && !s.dodging) {

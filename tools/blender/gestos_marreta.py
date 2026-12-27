@@ -99,15 +99,16 @@ c.key(0.48, yaw=38, cyaw=42, lean=-2, z=0.68, az=66, el=8, r=0.50, baz=118, bel=
 c.step("lf", 0.06, 0.22, -0.24, 0.66, -16, 0.08).step("rf", 0.24, 0.38, 0.30, 0.10, 44, 0.05).rest(1.02)
 golpe(A, "novo_esquiva", c, [(0.17, 0.36, "R")], 0.54, "Dash", 0.06)
 
-# aparo: o cabo deitado empurra, ele entra no vão que abriu e a cabeça vem curta na costela
-c = novo(yaw=8, cyaw=6, az=6, el=6, r=0.44, baz=80, bel=30)
-c.key(0.07, py=0.18, yaw=4, cyaw=2, lean=22, clean=8, z=0.56, az=4, el=-4, r=0.56, baz=84, bel=8, off=-0.50)
-c.key(0.14, py=0.24, yaw=34, cyaw=36, lean=8, clean=2, tilt=6, z=0.54, az=56, el=-12, r=0.46, baz=120, bel=10, off=-0.20)
-c.key(0.23, py=0.52, yaw=6, cyaw=14, lean=16, tilt=0, z=0.52, az=28, el=-14, r=0.57, baz=44, bel=0, off=-0.34)
-c.bate(0.31, 6, py=0.72, yaw=-20, cyaw=-20, tilt=-8, az=-16, el=-8, r=0.56, baz=-52, bel=8)
-c.key(0.48, py=0.76, yaw=-32, cyaw=-34, lean=4, z=0.60, az=-36, el=2, r=0.50, baz=-96, bel=24, off=-0.42)
-c.step("lf", 0.0, 0.10, -0.22, 0.50, 0, 0.05).step("rf", 0.12, 0.28, 0.28, 1.0, 14, 0.10).rest(1.04)
-golpe(A, "novo_aparo", c, [(0.16, 0.33, "R")], 0.58, ligar=0.05)
+# aparo (0.10.25): o cabo que recebeu a pancada desce para o quadril, o pé entra e a cabeça sobe do chão até o alto numa linha só
+c = novo(yaw=20, cyaw=18, lean=4, az=46, el=0, r=0.44, baz=112, bel=-16, off=-0.44)
+c.key(0.08, py=0.06, yaw=38, cyaw=38, lean=22, clean=8, tilt=10, z=0.48, az=74, el=-38, r=0.48, baz=150, bel=-30, off=-0.12)
+c.key(0.16, py=0.30, yaw=26, cyaw=34, lean=24, tilt=6, z=0.47, az=58, el=-42, r=0.55, baz=112, bel=-30, off=-0.20)
+c.key(0.23, py=0.62, yaw=6, cyaw=10, lean=10, tilt=0, z=0.60, az=24, el=-20, r=0.59, baz=36, bel=-6, off=-0.34)
+c.bate(0.29, 6, py=0.76, yaw=-10, cyaw=-8, lean=-6, clean=-8, tilt=-6, z=0.72, az=2, el=22, r=0.57, baz=-10, bel=52, off=-0.44)
+c.key(0.37, py=0.80, yaw=-20, cyaw=-22, lean=-14, clean=-12, z=0.78, az=-14, el=50, r=0.50, baz=-40, bel=104, off=-0.50)
+c.key(0.54, z=0.75, el=54, bel=112)
+c.step("rf", 0.06, 0.20, 0.26, 0.98, 10, 0.10).step("lf", 0.24, 0.36, -0.24, 0.60, -20, 0.05).rest(1.10)
+golpe(A, "novo_aparo", c, [(0.18, 0.34, "R")], 0.56, ligar=0.05)
 
 # carga: o peso inteiro na perna de trás, a cabeça pendurada nas costas; ele respira por baixo dela
 TORRE = dict(yaw=36, cyaw=32, lean=-6, clean=-14, tilt=10, z=0.54, az=68, el=44, r=0.58, baz=-18, bel=138, off=-0.60)

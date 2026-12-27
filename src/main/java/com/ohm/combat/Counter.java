@@ -49,6 +49,9 @@ public final class Counter {
         return at != null && now >= at && now - at <= AFTER_PARRY && arm.family() == com.ohm.progress.Family.ESPADA && arm.art() != Arms.Art.CONTRAGOLPE && com.ohm.progress.Progress.has(sp, com.ohm.progress.Node.ESPADA_CONTRA);
     }
 
+    /** Esta abertura já teve resposta (0.10.25). */
+    static void answered(ServerPlayer sp) { parries.remove(sp.getUUID()); }
+
     static void parried(ServerPlayer sp) { parries.put(sp.getUUID(), sp.level().getGameTime()); }
 
     static boolean active(ServerPlayer sp) { return pending.containsKey(sp.getUUID()); }
@@ -86,6 +89,7 @@ public final class Counter {
         sp.level().playSound(null, sp.blockPosition(), OhmSounds.swing("espada_treino"), SoundSource.PLAYERS, 0.9f, 0.9f);
         Long parry = parries.remove(sp.getUUID());
         boolean answer = parry != null && start >= parry && start - parry <= AFTER_PARRY;
+        if (answer) Clash.decided(sp);
         for (LivingEntity e : sp.level().getEntitiesOfClass(LivingEntity.class, sp.getBoundingBox().inflate(REACH + 1), e -> e != sp && e.isAlive() && !(e instanceof Survivor))) {
             Vec3 to = e.position().subtract(sp.position()).multiply(1, 0, 1);
             double gap = to.length() - e.getBbWidth() / 2;

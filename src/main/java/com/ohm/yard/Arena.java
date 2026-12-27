@@ -64,14 +64,16 @@ public final class Arena {
         BONECO(3, null), SILEX(3, Creatures.SILEX), DEVORADOR(1, Creatures.DEVOURER_YARD), JAVALI(3, Creatures.BOAR), GARCA(3, Creatures.HERON),
         DORSO(2, Creatures.COPPER), RODA(1, Creatures.WHEEL), BADALO(1, Creatures.BELL), MULA(3, null), CABRA(3, null), CERVO(3, null), ALVO(3, null),
         /** 0.10.20: o Devorador com papel de miniboss, para testar a barra do topo e o lançamento só na abertura dele. */
-        DEVORADOR_MENOR(1, Creatures.DEVOURER_YARD);
+        DEVORADOR_MENOR(1, Creatures.DEVOURER_YARD),
+        /** 0.10.25: um Sílex que segue o roteiro do aparo azul: dois, pausa, dois rápidos, um pesado; depois azul e vermelho. */
+        DUELO(1, Creatures.SILEX);
         /** Quantos cabem na sala. */
         public final int max;
         private final String profile;
         Creature(int max, String profile) { this.max = max; this.profile = profile; }
         /** Perfil da espécie (0.9.2): golpes que se repetem, fases e acesso saem dele. Nulo no boneco e nos animais mansos, que não lutam. */
         public Species species() { return profile == null ? null : Creatures.of(profile); }
-        public int attacks() { return profile == null ? 0 : Math.min(7, species().blows().size()); } // o pedido leva até 7
+        public int attacks() { return profile == null || this == DUELO ? 0 : Math.min(7, species().blows().size()); } // o pedido leva até 7
         public int phases() { return profile == null ? 1 : species().phases(); }
         public String id() { return name().toLowerCase(Locale.ROOT); }
         public boolean devours() { return this == DEVORADOR || this == DEVORADOR_MENOR; }
@@ -178,6 +180,14 @@ public final class Arena {
                     if (r == null) return;
                     if (a.passive) r.asTarget();
                     else r.asTrial(hit == 3 ? 4 : hit);
+                    r.postureRegen(regen);
+                    lvl.addFreshEntity(r);
+                }
+                case DUELO -> {
+                    Rastejante r = Yard.foe(s, OhmEntities.RASTEJANTE.get().create(lvl), x, 0);
+                    if (r == null) return;
+                    if (a.passive) r.asTarget();
+                    else r.asDuel();
                     r.postureRegen(regen);
                     lvl.addFreshEntity(r);
                 }

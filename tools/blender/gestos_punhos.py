@@ -106,16 +106,17 @@ c.key(0.40, z=0.76, el=42)
 c.step("rf", 0.03, 0.16, 0.18, 1.00, 8, 0.10).step("lf", 0.15, 0.28, -0.18, 0.62, -20, 0.06).rest(0.72)
 soco("esquiva", c, [(0.12, 0.25, "R")], 0.36, ligar=0.05)
 
-# aparo: a esquerda varre o braço do outro para fora, prende, e a direita entra pela porta que ficou aberta
-c = novo(yaw=4, cyaw=4, az=22, el=8, r=0.38, laz=-6, lel=10, lr=0.46, lbaz=40, lbel=20)
-c.key(0.06, yaw=16, cyaw=14, lean=9, z=0.62, az=50, el=-10, r=0.35, baz=0, bel=16, laz=4, lel=12, lr=0.56, lbaz=50, lbel=10)
-c.bate(0.11, 2, py=0.14, yaw=20, cyaw=20, z=0.59, laz=-56, lel=10, lr=0.58, lbaz=-44)
-c.key(0.17, py=0.44, yaw=6, cyaw=-4, lean=18, z=0.56, az=30, el=-6, r=0.50, laz=-66, lel=-2, lr=0.48)
-c.bate(0.22, 5, py=0.72, yaw=-12, cyaw=-32, lean=23, clean=5, z=0.55, az=5, el=4, r=0.62, baz=-2, bel=2, laz=-76, lel=-10, lr=0.40)
-c.key(0.34, py=0.78, yaw=-15, cyaw=-36)
-c.key(0.48, yaw=-4, cyaw=-10, lean=12, clean=0, z=0.62, **ROSTO, **ROSTO_E)
-c.step("rf", 0.04, 0.20, 0.18, 1.06, 8, 0.12).step("lf", 0.18, 0.32, -0.18, 0.46, -22, 0.05).rest(0.76)
-soco("aparo", c, [(0.06, 0.14, "L"), (0.17, 0.29, "R")], 0.40, ligar=0.04)
+# aparo (0.10.25): do cruzado sai a esquerda curta, a direita no corpo e a esquerda de novo, agora com o quadril inteiro. Três batidas, um golpe só na conta
+c = novo(yaw=6, cyaw=6, lean=14, az=14, el=12, r=0.36, laz=-6, lel=14, lr=0.40, lbaz=30, lbel=30)
+c.bate(0.09, 2, py=0.20, yaw=18, cyaw=22, lean=18, z=0.60, az=26, el=8, r=0.35, baz=-10, bel=50, laz=-2, lel=6, lr=0.62, lbaz=0, lbel=2)
+c.key(0.14, py=0.34, yaw=4, cyaw=0, z=0.55, laz=-16, lel=12, lr=0.42, lbaz=14, lbel=50, az=30, el=-12, r=0.44, baz=0, bel=10)
+c.bate(0.19, 3, py=0.50, yaw=-14, cyaw=-26, lean=22, z=0.52, az=4, el=-16, r=0.61, baz=0, bel=0, laz=-24, lel=14, lr=0.36)
+c.key(0.25, py=0.62, yaw=-6, cyaw=-20, lean=18, z=0.54, az=22, el=4, r=0.42, laz=-60, lel=0, lr=0.46, lbaz=-30, lbel=10)
+c.bate(0.31, 6, py=0.82, yaw=26, cyaw=38, lean=20, clean=6, tilt=6, z=0.58, az=30, el=14, r=0.36, baz=-14, bel=60, laz=4, lel=8, lr=0.62, lbaz=30, lbel=4)
+c.key(0.39, py=0.86, yaw=30, cyaw=44, laz=22, lel=8, lr=0.56, lbaz=60)
+c.key(0.52, yaw=12, cyaw=16, lean=12, clean=0, tilt=0, z=0.62, **ROSTO, **ROSTO_E)
+c.step("rf", 0.05, 0.16, 0.18, 0.62, 10, 0.08).step("lf", 0.18, 0.30, -0.16, 1.02, -6, 0.09).step("rf", 0.32, 0.44, 0.20, 0.60, 26, 0.05).rest(0.80)
+soco("aparo", c, [(0.06, 0.12, "L"), (0.16, 0.22, "R"), (0.27, 0.35, "L")], 0.44, ligar=0.04)
 
 # carga: o braço inteiro some atrás do corpo; a outra mão se fecha sobre a manopla como quem segura um cadinho
 FORJA = dict(yaw=36, cyaw=34, lean=14, clean=8, z=0.48, az=82, el=-26, r=0.42, baz=0, bel=10, laz=-10, lel=4, lr=0.46, lbaz=30, lbel=30, relbow=0.6)

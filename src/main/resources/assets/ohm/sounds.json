@@ -3754,5 +3754,131 @@
    }
   ],
   "subtitle": "ohm.som.lanca24_mao"
+ },
+ "aparo25_aco": {
+  "sounds": [
+   {
+    "name": "ohm:aparo25_aco"
+   },
+   {
+    "name": "ohm:aparo25_aco_2"
+   },
+   {
+    "name": "ohm:aparo25_aco_3"
+   },
+   {
+    "name": "ohm:aparo25_aco_4"
+   }
+  ],
+  "subtitle": "ohm.som.aparo25_aco"
+ },
+ "aparo25_haste": {
+  "sounds": [
+   {
+    "name": "ohm:aparo25_haste"
+   },
+   {
+    "name": "ohm:aparo25_haste_2"
+   },
+   {
+    "name": "ohm:aparo25_haste_3"
+   }
+  ],
+  "subtitle": "ohm.som.aparo25_haste"
+ },
+ "aparo25_peso": {
+  "sounds": [
+   {
+    "name": "ohm:aparo25_peso"
+   },
+   {
+    "name": "ohm:aparo25_peso_2"
+   },
+   {
+    "name": "ohm:aparo25_peso_3"
+   }
+  ],
+  "subtitle": "ohm.som.aparo25_peso"
+ },
+ "aparo25_punho": {
+  "sounds": [
+   {
+    "name": "ohm:aparo25_punho"
+   },
+   {
+    "name": "ohm:aparo25_punho_2"
+   },
+   {
+    "name": "ohm:aparo25_punho_3"
+   }
+  ],
+  "subtitle": "ohm.som.aparo25_punho"
+ },
+ "aparo25_arcano": {
+  "sounds": [
+   {
+    "name": "ohm:aparo25_arcano"
+   },
+   {
+    "name": "ohm:aparo25_arcano_2"
+   },
+   {
+    "name": "ohm:aparo25_arcano_3"
+   }
+  ],
+  "subtitle": "ohm.som.aparo25_arcano"
+ },
+ "aparo25_papel": {
+  "sounds": [
+   {
+    "name": "ohm:aparo25_papel"
+   },
+   {
+    "name": "ohm:aparo25_papel_2"
+   },
+   {
+    "name": "ohm:aparo25_papel_3"
+   }
+  ],
+  "subtitle": "ohm.som.aparo25_papel"
+ },
+ "aparo25_arco": {
+  "sounds": [
+   {
+    "name": "ohm:aparo25_arco"
+   },
+   {
+    "name": "ohm:aparo25_arco_2"
+   },
+   {
+    "name": "ohm:aparo25_arco_3"
+   }
+  ],
+  "subtitle": "ohm.som.aparo25_arco"
+ },
+ "aparo25_grave": {
+  "sounds": [
+   {
+    "name": "ohm:aparo25_grave"
+   },
+   {
+    "name": "ohm:aparo25_grave_2"
+   }
+  ],
+  "subtitle": "ohm.som.aparo25_grave"
+ },
+ "aparo25_bota": {
+  "sounds": [
+   {
+    "name": "ohm:aparo25_bota"
+   },
+   {
+    "name": "ohm:aparo25_bota_2"
+   },
+   {
+    "name": "ohm:aparo25_bota_3"
+   }
+  ],
+  "subtitle": "ohm.som.aparo25_bota"
  }
 }
