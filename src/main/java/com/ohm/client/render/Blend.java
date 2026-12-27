@@ -20,7 +20,7 @@ final class Blend {
         float[] last, from;
         int key, stage;
         float at = -100, seen;
-        boolean flag;
+        boolean flag, known;
         float flagAt = -1000;
     }
 
@@ -63,9 +63,8 @@ final class Blend {
 
     /** Ticks desde que a condição passou a valer diante deste cliente; enorme se ela já valia quando a criatura apareceu. */
     float since(int id, boolean flag, float age) {
-        boolean fresh = !all.containsKey(id);
         Pose p = of(id, age);
-        if (fresh) p.flag = flag;
+        if (!p.known) { p.known = true; p.flag = flag; }
         if (flag && !p.flag) p.flagAt = age;
         p.flag = flag;
         return flag ? age - p.flagAt : 0;
