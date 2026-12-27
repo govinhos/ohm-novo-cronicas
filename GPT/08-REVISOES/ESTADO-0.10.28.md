@@ -3,8 +3,8 @@
 Orientação [047](../09-DECISOES-APROVADAS/047/README.md). Ramo `claude/project-thread-yn9cwu`, em cima da 0.10.27 (`f611fef`).
 
 - **Implementada:** fase 1 do Iven, só na Arena.
-- **Compilada:** não. O PC do criador estava fora do ar e o contêiner não tinha as bibliotecas do NeoForge.
-- **Instalada:** não.
+- **Compilada:** sim, na 1ª. Código `b8472d0`. SHA-256 `60f35e808a29a2c2e991fddb7108f39d7bc059c4d9feee2c262f191f82b5ca19`. Contém a 0.10.27 inteira.
+- **Instalada:** pendente. O PC do criador estava fora do ar.
 - **Observada em jogo:** não. O código teve só leitura da sintaxe e revisão por leitura. Os movimentos, só conta de posição de mãos, pés e lâmina.
 
 ## Novo
