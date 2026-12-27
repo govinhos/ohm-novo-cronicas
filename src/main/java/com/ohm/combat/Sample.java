@@ -147,6 +147,7 @@ public final class Sample {
 
     /** O ataque desceu (bit 1) ou subiu, com Frente (bit 2), Pular (bit 4) e Trás (bit 32) apertados ou não. Bit 8: só o pulo, sem ataque. Bit 64: só Frente e Trás mudaram, com o botão ainda apertado. Bit 16: esquiva no ar, para um dos oito lados. */
     public static void key(ServerPlayer sp, int what) {
+        if (SpellChain.key(sp, what)) return; // 0.10.35: cajado, grimório e lanterna
         if ((what & 16) != 0) { Aerial.dodge(sp, what & 7); return; }
         State s = st(sp);
         if ((what & 12) != 0) s.leapAt = now(sp);

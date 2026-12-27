@@ -205,7 +205,7 @@ public final class Spells {
         if (!has(sp, arm, BASIC, BODY_BASIC)) { empty(sp); return; }
         String name = String.valueOf(anim).toLowerCase(java.util.Locale.ROOT);
         for (var e : CONTACT.entrySet()) if (name.contains(e.getKey())) {
-            if (SpellChain.begin(sp, arm, e.getKey())) { swings.remove(sp.getUUID()); return; } // 0.10.33: no novo combate a sequência é própria
+            if (SpellChain.owns(sp)) { swings.remove(sp.getUUID()); return; } // 0.10.35: no novo combate o clique chega direto a SpellChain
             SpellChain.forget(sp, false);
             swings.put(sp.getUUID(), new Swing(anim, now(sp), arm, idx, e.getValue()));
             return;
@@ -213,7 +213,7 @@ public final class Spells {
     }
 
     /** Sem Energia: avisa e estala seco. Nada é gasto. */
-    private static void empty(ServerPlayer sp) {
+    static void empty(ServerPlayer sp) {
         lack(sp, Arms.of(sp.getMainHandItem()));
         sound(sp.serverLevel(), sp.position(), SoundEvents.AMETHYST_BLOCK_HIT, 0.6f, 0.6f);
     }
@@ -238,6 +238,9 @@ public final class Spells {
             default -> { }
         }
     }
+
+    /** Há com que pagar um golpe comum? */
+    static boolean pays(ServerPlayer sp, Arms.Profile arm) { return has(sp, arm, BASIC, BODY_BASIC); }
 
     /** O contato chegou: cobra o golpe comum. Falso se não há o que fazer: faltou Energia, ou o golpe virou resposta a um aparo. */
     static boolean pay(ServerPlayer sp, Arms.Profile arm) {

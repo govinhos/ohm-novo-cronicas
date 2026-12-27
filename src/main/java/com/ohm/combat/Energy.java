@@ -77,9 +77,10 @@ public final class Energy {
             return;
         }
         if (Spells.wields(Arms.of(sp.getMainHandItem()))) {
+            boolean brisk = com.ohm.yard.Lab.sample(sp); // 0.10.35: no novo combate a reserva volta depois de meio segundo, oito por segundo
             int quiet = sp.server.getTickCount() - cast.getOrDefault(sp.getUUID(), -QUIET);
-            if (e >= MAX || quiet >= 0 && quiet < QUIET || Spells.active(sp)) return;
-            sp.setData(OhmAttachments.ENERGY, Math.min(MAX, e + (sp.tickCount % 20 == 0 ? FLOW / 2 + 1 : FLOW / 2))); // 3 e 2: cinco por segundo
+            if (e >= MAX || quiet >= 0 && quiet < (brisk ? QUIET / 2 : QUIET) || Spells.active(sp)) return;
+            sp.setData(OhmAttachments.ENERGY, Math.min(MAX, e + (brisk ? 4 : sp.tickCount % 20 == 0 ? FLOW / 2 + 1 : FLOW / 2))); // 3 e 2: cinco por segundo
             Journey.sync(sp);
             return;
         }

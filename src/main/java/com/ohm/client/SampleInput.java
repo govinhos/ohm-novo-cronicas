@@ -35,6 +35,9 @@ public final class SampleInput {
         return mode() && (com.ohm.combat.Sample.style(mc.player) != null || AethrKeys.primal());
     }
 
+    /** 0.10.35: o mesmo para cajado, grimório e lanterna (combat/SpellChain): o clique vai direto ao servidor. */
+    public static boolean casts() { return mode() && com.ohm.combat.Spells.wields(com.ohm.combat.Arms.of(Minecraft.getInstance().player.getMainHandItem())); }
+
     /** O novo combate está ligado, com qualquer arma? */
     public static boolean mode() {
         return Minecraft.getInstance().player != null && ClientGuild.inLab() && ClientGuild.lab(Lab.SAMPLE) && ClientState.inCampaign() && com.ohm.compat.Compat.epicFight();
@@ -53,7 +56,7 @@ public final class SampleInput {
         }
         boolean free = mc.screen == null && !com.ohm.client.cinema.Cinema.active() && !InputGate.locked() && !mc.isPaused();
         if (swap && free && ClientGuild.inLab()) ClientGuild.ask("bancada", Lab.SAMPLE);
-        if (!on()) {
+        if (!on() && !casts()) {
             if (down) { down = false; send(0); }
             spent = false;
             return;
@@ -61,7 +64,7 @@ public final class SampleInput {
         KeyMapping hit = mc.options.keyAttack, ef = com.ohm.client.hud.Subtitles.efMapping("attack"), innate = com.ohm.client.hud.Subtitles.efMapping("innate"), dodge = com.ohm.client.hud.Subtitles.efMapping("dodge");
         boolean tap = drain(hit) | drain(ef), held = hit.isDown() || ef != null && ef.isDown();
         drain(innate); // no Epic Fight, segurar o mesmo botão chama a técnica dele
-        if (free && dodge != null && (!mc.player.onGround() || Airborne.active()) && !mc.player.isInWater() && !mc.player.isPassenger() && !AethrKeys.primal()) { // 0.10.15: no ar a esquiva é do servidor, e pede direção
+        if (free && on() && dodge != null && (!mc.player.onGround() || Airborne.active()) && !mc.player.isInWater() && !mc.player.isPassenger() && !AethrKeys.primal()) { // 0.10.15: no ar a esquiva é do servidor, e pede direção
             var o = mc.options;
             int f = (o.keyUp.isDown() ? 1 : 0) - (o.keyDown.isDown() ? 1 : 0), r = (o.keyRight.isDown() ? 1 : 0) - (o.keyLeft.isDown() ? 1 : 0);
             if (drain(dodge) && (f != 0 || r != 0)) { send(16 + (Math.round((float) Math.toDegrees(Math.atan2(r, f)) / 45f) & 7)); return; }
