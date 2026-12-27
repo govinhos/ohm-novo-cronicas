@@ -43,13 +43,16 @@ final class Bichos {
     static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(OhmEntities.DORSO.get(), c -> new Grande<>(c, DORSO, 1.9f, new ColossoModel.Moves(
                 DorsoMalha.RESPIRA, DorsoMalha.ANDA, DorsoMalha.QUEBRADA, DorsoMalha.VIRADO, DorsoMalha.MORTE, 4f, new ColossoModel.Second(DorsoChefe.MUDA, DorsoChefe.MUDADO, null),
-                DorsoMalha.SINO_DE_MINA, DorsoMalha.CINZEL, DorsoMalha.BOLA, DorsoMalha.RICOCHETE, DorsoChefe.FORQUILHA, DorsoChefe.DESCARGA, DorsoChefe.TESTADA)));
+                DorsoMalha.SINO_DE_MINA, DorsoMalha.CINZEL, DorsoMalha.BOLA, DorsoMalha.RICOCHETE, DorsoChefe.FORQUILHA, DorsoChefe.DESCARGA, DorsoChefe.TESTADA,
+                DorsoChefe.TOMBO, DorsoChefe.LASCAS, DorsoChefe.ESPINHOS, DorsoChefe.BROCA)));
         event.registerEntityRenderer(OhmEntities.RODA.get(), c -> new Grande<>(c, RODA, 4.4f, new ColossoModel.Moves(
                 RodaMalha.RESPIRA, RodaMalha.ANDA, RodaMalha.QUEBRADA, RodaMalha.EXPOSTO, RodaMalha.MORTE, 2.3f, new ColossoModel.Second(RodaChefe.VIRADA, RodaChefe.PARTIDO, RodaChefe.ENCAIXE),
-                RodaMalha.PINCA, RodaMalha.RODA_SOLTA, RodaMalha.VAZANTE, RodaMalha.REBOTE, RodaMalha.ARRANCADA, RodaMalha.CHEIA, RodaChefe.SULCO, RodaChefe.EIXO)));
+                RodaMalha.PINCA, RodaMalha.RODA_SOLTA, RodaMalha.VAZANTE, RodaMalha.REBOTE, RodaMalha.ARRANCADA, RodaMalha.CHEIA, RodaChefe.SULCO, RodaChefe.EIXO,
+                RodaChefe.BOTE, RodaChefe.CASCALHO, RodaChefe.RODA_VIVA, RodaChefe.CEIFA)));
         event.registerEntityRenderer(OhmEntities.BADALO.get(), c -> new Grande<>(c, BADALO, 4.6f, new ColossoModel.Moves(
                 BadaloMalha.RESPIRA, BadaloMalha.ANDA, BadaloMalha.QUEBRADA, BadaloMalha.QUEBRADA, BadaloMalha.MORTE, 1.1f, new ColossoModel.Second(BadaloChefe.VIRADA, BadaloChefe.SOLTO, null),
-                BadaloMalha.CONTRAPESO, BadaloMalha.CORDA_TENSA, BadaloMalha.DOBRE, BadaloChefe.PENDULO, BadaloMalha.BADALADA, BadaloChefe.BOCA, BadaloChefe.TOQUE_PARTIDO, BadaloChefe.RETORNO)));
+                BadaloMalha.CONTRAPESO, BadaloMalha.CORDA_TENSA, BadaloMalha.DOBRE, BadaloChefe.PENDULO, BadaloMalha.BADALADA, BadaloChefe.BOCA, BadaloChefe.TOQUE_PARTIDO, BadaloChefe.RETORNO,
+                BadaloChefe.PASSO, BadaloChefe.ESTILHACOS, BadaloChefe.SACUDIDA, BadaloChefe.REVOADA)));
         event.registerEntityRenderer(OhmEntities.MULA.get(), c -> new Calmo(c, MULA, MulaMalha.RESPIRA, MulaMalha.ANDA));
         event.registerEntityRenderer(OhmEntities.CABRA.get(), c -> new Calmo(c, CABRA, CabraMalha.RESPIRA, CabraMalha.ANDA));
         event.registerEntityRenderer(OhmEntities.CERVO.get(), c -> new Calmo(c, CERVO, CervoMalha.RESPIRA, CervoMalha.ANDA));

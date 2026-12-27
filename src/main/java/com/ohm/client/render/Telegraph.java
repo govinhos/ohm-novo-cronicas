@@ -36,11 +36,17 @@ import java.util.List;
  *   <li><b>Âmbar:</b> anel que avança e para nas pedras, ou fissuras em leque que respiram até a repetição.</li>
  *   <li><b>0.10.26:</b> círculo vermelho com dentes no chão, linha âmbar entre dois pontos e segundo aro tracejado. O que o golpe deixou no mundo
  *       ({@link Cue.Source#extra}) é desenhado junto, cada um no próprio relógio.</li>
+ *   <li><b>0.10.27, chefes ({@link Cue.Source#veiled}):</b> nada de contorno nem de enchimento durante o preparo. Nos últimos ticks, uma fissura curta, uma sombra ou um
+ *       brilho pequeno no aço, em cores apagadas. O dano, o alcance e o tempo são os mesmos.</li>
  * </ul>
  */
 @EventBusSubscriber(modid = OhmMod.MOD_ID, value = Dist.CLIENT)
 public final class Telegraph {
-    private static final int DARK = 0x080B12, BLUE = 0x7CC4FF, BLUE_HOT = 0xEAF7FF, RED = 0xFF4A3A, RED_DEEP = 0xB81A18, AMBER = 0xFFB04A, AMBER_HOT = 0xFFE9B8;
+    private static final int DARK = 0x080B12, BLUE = 0x8FB8D6, BLUE_HOT = 0xE2EDF4, RED = 0xC8574A, RED_DEEP = 0x8E2A24, AMBER = 0xC99A5A, AMBER_HOT = 0xF0DDB4;
+    /** 0.10.27: paleta dos chefes, tirada da pedra, do osso e do aço. */
+    private static final int BONE = 0xB9A58C, ASH = 0x8F8A84, EMBER = 0x9C4A3C, STEEL = 0x9FB4C4;
+    /** Ticks finais em que o chefe deixa ver onde o golpe cai. Antes disso só o corpo dele conta. */
+    private static final float HINT = 8, SHADOW = 14;
     private static final int RING_STEPS = 48;
     private static final double RANGE = 48;
 
@@ -125,6 +131,7 @@ public final class Telegraph {
             if (!s.who.isAlive() || s.who.isRemoved()) continue;
             Cue c = read(s, pt);
             if (c == null || c.age() < 0 || c.age() > c.until()) continue;
+            if (s.source.veiled()) { veiled(pen, mc.level, s, c, pt); continue; }
             switch (c.kind()) {
                 case BLUE -> { blue(pen, s, c, pt); reach(pen, mc.level, s, c); }
                 case RED -> red(pen, mc.level, s, c, pt);
@@ -137,6 +144,81 @@ public final class Telegraph {
         if (locked != null) LockMark.draw(pen, locked, pt, mc.player.tickCount + pt);
         buf.endBatch(type);
         pose.popPose();
+    }
+
+    // ------------------------------------------------------------------ chefes
+    private static void veiled(Pen pen, Level lvl, Shot s, Cue c, float pt) {
+        float left = c.contact() - c.age(), hint = Mth.clamp(1 - left / HINT, 0, 1); // 0 antes da hora, 1 no contato
+        float gone = left > 0 ? 0 : Mth.clamp(-left / Math.max(1, c.until() - c.contact()), 0, 1);
+        double base = s.who.getY();
+        int seed = Math.abs(c.id()) % 19;
+        switch (c.kind()) {
+            case BLUE -> {
+                if (left > HINT + 1 || left < -2) return;
+                double[] jaw = s.source.jaw();
+                Vec3 f = Cue.dir(Mth.rotLerp(pt, s.who.yBodyRotO, s.who.yBodyRot)), r = new Vec3(-f.z, 0, f.x), at = s.who.getPosition(pt).add(f.scale(jaw[1])).add(0, jaw[0], 0);
+                double z = jaw[2] * (0.16 + 0.34 * hint);
+                float a = 0.25f + 0.65f * hint;
+                pen.tube(at.add(r.scale(-z * 1.6)), at, 0.004, z * 0.11, STEEL, a, 0.05);
+                pen.tube(at, at.add(r.scale(z * 1.6)), z * 0.11, 0.004, STEEL, a, 0.05);
+                pen.tube(at.add(0, -z * 0.7, 0), at, 0.004, z * 0.08, STEEL, a, 0.05);
+                pen.tube(at, at.add(0, z * 0.7, 0), z * 0.08, 0.004, STEEL, a, 0.05);
+            }
+            case RED -> {
+                if (hint <= 0) return;
+                double a = Math.toRadians(c.yaw() + 90), start = s.loose == 0 ? s.who.getBbWidth() * 0.4 : 0;
+                Vec3 side = new Vec3(-Math.sin(a), 0, Math.cos(a));
+                double len = Math.max(0, s.free - start) * (0.3 + 0.7 * hint);
+                for (int sg = -1; sg <= 1; sg += 2)
+                    crack(pen, lvl, c.origin().add(Math.cos(a) * start, 0, Math.sin(a) * start).add(side.scale(sg * c.half() * 0.8)), c.origin().y, a, len, 0.035, EMBER, 0.6f * hint * (1 - 0.6f * gone), seed + sg, false);
+            }
+            case AMBER_RING -> {
+                if (s.ringFree == null || hint <= 0) return;
+                double in = c.inner(), front = in + (c.reach() - in) * gone;
+                if (left > 0) for (int i = 0; i < RING_STEPS; i += 6) {
+                    double a = i * Mth.TWO_PI / RING_STEPS;
+                    crack(pen, lvl, c.origin().add(Math.cos(a) * in, 0, Math.sin(a) * in), base, a, Math.min(s.ringFree[i] - in, 2.2 * hint), 0.04, ASH, 0.55f * hint, i + seed, c.low());
+                } else for (int i = 0; i < RING_STEPS; i++) { // a frente da onda é o golpe: ela se vê, em poeira
+                    if (Math.min(s.ringFree[i], s.ringFree[i + 1]) < front) continue;
+                    double a0 = i * Mth.TWO_PI / RING_STEPS, a1 = (i + 1) * Mth.TWO_PI / RING_STEPS;
+                    arc(pen, lvl, c.origin(), base, a0, a1, front, 0.20, BONE, 0.62f * (1 - 0.5f * gone), true, c.low());
+                    arc(pen, lvl, c.origin(), base, a0, a1, front - 0.5, 0.10, ASH, 0.35f * (1 - gone), false, c.low());
+                }
+            }
+            case AMBER_FAN -> {
+                if (s.fanFree == null || hint <= 0) return;
+                double in = c.inner();
+                boolean again = c.until() - c.contact() > 24; // a fissura fica até a repetição
+                float a = left > 0 ? 0.5f * hint : again ? 0.28f + 0.42f * gone * (0.7f + 0.3f * Mth.sin(c.age() * 0.9f)) : 0.5f * (1 - gone);
+                for (int i = 0; i < Cue.FAN_RAYS; i++)
+                    crack(pen, lvl, c.origin().add(Math.cos(Cue.fanAngle(c.yaw(), c.half(), i)) * in, 0, Math.sin(Cue.fanAngle(c.yaw(), c.half(), i)) * in), base, Cue.fanAngle(c.yaw(), c.half(), i),
+                            Math.max(0, s.fanFree[i] - in) * (left > 0 ? 0.35 * hint : 1), 0.045, left > 0 || !again ? ASH : EMBER, a, i * 7 + seed, false);
+            }
+            case RED_SPOT -> {
+                float near = Mth.clamp(1 - left / SHADOW, 0, 1);
+                if (near <= 0) return;
+                shadow(pen, lvl, c, near, 1 - gone);
+                if (c.low() && left < 6) teeth(pen, lvl, c, near, BONE);
+            }
+            case AMBER_LINE -> {
+                if (hint > 0) crack(pen, lvl, c.origin(), c.origin().y, Math.toRadians(c.yaw() + 90), c.reach() * (left > 0 ? hint : 1), left > 0 ? 0.04 : 0.14, left > 0 ? ASH : BONE, (left > 0 ? 0.5f * hint : 0.9f) * (1 - gone), seed, false);
+            }
+        }
+    }
+
+    /** Algo cobre a luz ali: a sombra fecha à medida que cai. Só a borda fina diz até onde pega. */
+    private static void shadow(Pen pen, Level lvl, Cue c, float near, float fade) {
+        Vec3 o = c.origin(), m = at(o, ground(lvl, o, o.y));
+        final int n = 24;
+        double r = c.reach();
+        for (int i = 0; i < n; i++) {
+            double a0 = i * Mth.TWO_PI / n, a1 = (i + 1) * Mth.TWO_PI / n;
+            for (int k = 0; k < 3; k++) { // mais escura no meio
+                double q = r * (1 - 0.3 * k) * (0.55 + 0.45 * near);
+                pen.quad(up(m, 0.024 + 0.004 * k), up(floor(lvl, o, o.y, a0, q), 0.024 + 0.004 * k), up(floor(lvl, o, o.y, a1, q), 0.024 + 0.004 * k), up(m, 0.024 + 0.004 * k), DARK, 0.15f * near * fade);
+            }
+            if (i % 2 == 0) arc(pen, lvl, o, o.y, a0, a1, r, 0.035, ASH, 0.55f * near * fade, false, false);
+        }
     }
 
     // ------------------------------------------------------------------ azul
@@ -299,13 +381,20 @@ public final class Telegraph {
             pen.quad(up(m, 0.025), up(p, 0.025), up(q, 0.025), up(m, 0.025), RED_DEEP, 0.12f + 0.26f * u);
             if (!bite) arc(pen, lvl, o, base, a0, a1, r * (1 - u), 0.05, RED, 0.8f * in, false, false); // chega ao centro na mordida
         }
+        teeth(pen, lvl, c, in, RED);
+    }
+
+    private static void teeth(Pen pen, Level lvl, Cue c, float in, int col) {
+        Vec3 o = c.origin();
+        double r = c.reach(), base = o.y;
+        boolean bite = c.age() >= c.contact();
         double close = bite ? 1 : Mth.clamp((c.age() - c.contact() + 6) / 6, 0, 1), sink = bite ? Mth.clamp((c.age() - c.contact()) / Math.max(1, c.until() - c.contact()), 0, 1) : 0;
         for (int i = 0; i < 9; i++) { // dentes de sílex: apontam para dentro antes de subir, então a borda perigosa se lê sem cor
             double a = (i + 0.5) * Mth.TWO_PI / 9;
             Vec3 out = new Vec3(Math.cos(a), 0, Math.sin(a)), side = new Vec3(-out.z, 0, out.x), root = floor(lvl, o, base, a, r);
             Vec3 tip = root.add(out.scale(-r * (0.25 + 0.55 * close))).add(0, (0.12 + 1.15 * close) * (1 - sink), 0);
             pen.tube(root, tip, 0.22, 0.03, DARK, 0.9f * in * (float) (1 - sink), -0.01);
-            pen.tube(root, tip, 0.14, 0.015, bite ? 0xF0E4D0 : RED, 0.95f * in * (float) (1 - sink), 0.02);
+            pen.tube(root, tip, 0.14, 0.015, bite ? 0xE4D8C4 : col, 0.95f * in * (float) (1 - sink), 0.02);
         }
     }
 

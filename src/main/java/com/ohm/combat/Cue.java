@@ -39,6 +39,9 @@ public record Cue(int id, Kind kind, float age, float contact, boolean locked, f
 
     /** Quem anuncia golpes. Nulo quando não há nada a mostrar. */
     public interface Source {
+        /** 0.10.27: chefe. O sinal no chão só aparece nos últimos ticks, discreto; quem avisa é o corpo. */
+        default boolean veiled() { return false; }
+
         Cue cue(float partial);
         /** Altura do sinal azul (mandíbula ou garra), avanço em relação ao centro e raio dos arcos. */
         double[] jaw();

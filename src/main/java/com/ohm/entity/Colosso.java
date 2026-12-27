@@ -408,6 +408,8 @@ public abstract class Colosso extends Fera {
     }
     protected List<Cue> adrift(float pt) { return List.of(); }
 
+    @Override public boolean veiled() { return firm(); }
+
     /** Vértice do leque: a frente do tronco. */
     private Vec3 mouth() { return position().add(Cue.dir(getYRot()).scale(getBbWidth() * 0.3)); }
 
