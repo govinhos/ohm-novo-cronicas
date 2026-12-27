@@ -72,7 +72,7 @@ public final class Bow {
     private static void body(ServerPlayer sp, String clip, int band) { EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/arco_mata_" + clip + "_" + band); }
 
     private static final class Draw {
-        final int start;
+        int start;
         /** Faixa do corpo e o tick da última troca. */
         int band, turned;
         final ResourceKey<Level> dim;
@@ -98,6 +98,8 @@ public final class Bow {
         final int bond;
         /** Peso Suspenso: a massa viaja com ela e cai onde ela parar. */
         boolean mass;
+        /** Tiro rente da corrida ({@link Quiver}): prende o passo de quem recebe. */
+        boolean snare;
         int id, turnAt = -1;
         boolean bent;
         Vec3 at, speed, to;
@@ -129,7 +131,7 @@ public final class Bow {
         landing = true;
         try { return Technique.art(sp, e, damage); } finally { landing = false; }
     }
-    private static boolean cracked(ServerPlayer sp) { return crackUntil.getOrDefault(sp.getUUID(), -1) >= now(sp); }
+    static boolean cracked(ServerPlayer sp) { return crackUntil.getOrDefault(sp.getUUID(), -1) >= now(sp); }
     private static double mix(double[] v, double k) { return v[0] + (v[1] - v[0]) * k; }
 
     /** Tensão de agora, limitada pelo vigor que há para pagá-la. */
@@ -147,10 +149,12 @@ public final class Bow {
         if (what == 2) { if (d != null) relax(sp); return; }
         if (d == null && wields(Arms.of(sp.getMainHandItem())) && sp.isAlive() && Clash.open(sp) && !Arms.scripted(sp) && answer(sp)) return; // 0.10.25: resposta ao aparo
         if (d != null || !wields(Arms.of(sp.getMainHandItem())) || !sp.isAlive() || !Field.allowed(sp) || com.ohm.campaign.Talk.busy(sp) || Arms.scripted(sp)) return;
+        if (Quiver.key(sp)) return; // 0.10.37: leque na esquiva, tiro rente na corrida, rajada no salto
         if (now(sp) < readyAt.getOrDefault(sp.getUUID(), 0) || Vigor.guarding(sp) || EpicFightServer.dodging(sp)) return;
         float v = EpicFightServer.stamina100(sp);
         if (v >= 0 && v < (cracked(sp) ? Arms.ARCO.costs().art() : LOW)) { Journey.say(sp, 1, "", "ohm.dica.sem_vigor"); return; }
         d = new Draw(sp);
+        d.start -= Quiver.head(sp);
         draws.put(sp.getUUID(), d);
         slow(sp, d.way == 1 ? -0.05 : -0.2);
         body(sp, "tensao", d.band);
@@ -177,7 +181,9 @@ public final class Bow {
     // ------------------------------------------------------------------ tensão
     @SubscribeEvent
     public static void tick(PlayerTickEvent.Post event) {
-        if (draws.isEmpty() && crackUntil.isEmpty() || !(event.getEntity() instanceof ServerPlayer sp)) return;
+        if (!(event.getEntity() instanceof ServerPlayer sp)) return;
+        Quiver.tick(sp);
+        if (draws.isEmpty() && crackUntil.isEmpty()) return;
         Draw d = draws.get(sp.getUUID());
         boolean crack = cracked(sp), held = wields(Arms.of(sp.getMainHandItem()));
         if (!crack || !held && !Support.active(sp)) crackUntil.remove(sp.getUUID());
@@ -198,6 +204,13 @@ public final class Bow {
         }
         if (t % 2 == 0) draw(sp, k, crack, d.way);
         if (d.knee != null && t % 3 == 0) preview(sp, d);
+        if (d.loose && t <= QUICK + 1 && !crack && d.knee == null && Quiver.limb(sp)) { // alguém colado e um toque rápido: a madeira bate
+            draws.remove(sp.getUUID());
+            slow(sp, 0);
+            clean(sp);
+            readyAt.put(sp.getUUID(), now(sp) + 9);
+            return;
+        }
         if (d.loose && t >= QUICK) fire(sp, d, k, crack);
     }
 
@@ -243,7 +256,9 @@ public final class Bow {
         }
         boolean firm = d.way == 2 && k >= 1 && sp.onGround() && d.still >= 3; // Prego de freixo: tensão plena e pés firmes
         double posture = mix(POSTURE, k) * (d.way == 2 && !firm ? 1 : Numbers.SHOT_POSTURE[d.way]);
-        readyAt.put(sp.getUUID(), now(sp) + (int) Math.round(7 + 5 * k) + (firm ? Numbers.NAIL_REST : 0));
+        boolean timed = !firm && k >= 1 && Quiver.timed(sp, now(sp) - d.start - FULL); // a corda acabou de encher
+        if (timed) posture *= 1.35;
+        readyAt.put(sp.getUUID(), now(sp) + (timed ? 6 : (int) Math.round(7 + 5 * k)) + (firm ? Numbers.NAIL_REST : 0));
         if (firm) slowFor(sp, 14);
         body(sp, "solta", band(sp, d.band));
         launch(sp, k, mix(DAMAGE, k), posture, crack, false, d.knee);
@@ -309,9 +324,14 @@ public final class Bow {
         return a.scale(Math.cos(max)).add(side.scale(Math.sin(max)));
     }
 
-    private static void launch(ServerPlayer sp, double k, double damage, double posture, boolean crack, boolean aid, Vec3 knee) {
+    /** Flecha dos momentos de {@link Quiver}: sai para {@code d}, sem tensão nem Fenda. */
+    static void loose(ServerPlayer sp, Vec3 d, double k, double damage, double posture, boolean snare) { launch(sp, d, k, damage, posture, false, false, null).snare = snare; }
+
+    private static void launch(ServerPlayer sp, double k, double damage, double posture, boolean crack, boolean aid, Vec3 knee) { launch(sp, Spells.dir(sp), k, damage, posture, crack, aid, knee); }
+
+    private static Arrow launch(ServerPlayer sp, Vec3 d, double k, double damage, double posture, boolean crack, boolean aid, Vec3 knee) {
         boolean heavy = !aid && Aethr.fall(sp), axis = !aid && Aethr.axis(sp);
-        Vec3 d = Spells.dir(sp), from = nock(sp, knee != null && axis ? knee : d);
+        Vec3 from = nock(sp, knee != null && axis ? knee : d);
         double speed = mix(SPEED, k) * (heavy ? 0.6 : 1), g = heavy ? HEAVY : GRAVITY;
         Vec3 to = sight(sp, d, heavy ? 14 : SIGHT);
         Arrow a = new Arrow(sp, k, damage, posture * (heavy ? 1.5 : 1), g, crack, aid, axis);
@@ -328,6 +348,7 @@ public final class Bow {
         WeaponFx.send(lvl, from, WeaponFx.SHOT, Arms.ARCO, a.way, from, a.speed.normalize(), k, crack ? 1 : 0);
         fly(a);
         sound(lvl, from, OhmSounds.swing(Arms.ARCO.preset()), 0.9f, (float) (1.25 - 0.3 * k));
+        return a;
     }
 
     private static void fly(Arrow a) { WeaponFx.mark(a.level, a.at, WeaponFx.FLY, Arms.ARCO, a.way, a.id, a.at, a.speed, a.gravity, LIFE - (a.level.getServer().getTickCount() - a.born), a.tension, a.crack ? 1 : 0, 1); }
@@ -461,6 +482,7 @@ public final class Bow {
             if (a.crack) p.interrupt();
             p.addPosture(bar);
         } else if (a.crack && e instanceof Devorador d) d.breakPosture(24); // exposto: a abertura dura um pouco mais
+        if (in && a.snare && !Spells.heavy(e)) e.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 36, 2, false, false));
         if (in && opened && a.crack && a.fine) { // Pena de retorno: só na abertura, uma vez por Fenda
             Vigor.restore(sp, 2);
             WeaponFx.node(sp, on);
@@ -514,10 +536,11 @@ public final class Bow {
         UUID id = event.getEntity().getUUID();
         readyAt.remove(id);
         crackAt.remove(id);
+        Quiver.forget(id);
     }
 
     @SubscribeEvent
-    public static void stopped(ServerStoppedEvent event) { draws.clear(); arrows.clear(); readyAt.clear(); crackAt.clear(); crackUntil.clear(); }
+    public static void stopped(ServerStoppedEvent event) { draws.clear(); arrows.clear(); readyAt.clear(); crackAt.clear(); crackUntil.clear(); Quiver.clear(); }
 
     private static void sound(ServerLevel lvl, Vec3 at, SoundEvent s, float volume, float pitch) { lvl.playSound(null, at.x, at.y, at.z, s, SoundSource.PLAYERS, volume, pitch); }
 }

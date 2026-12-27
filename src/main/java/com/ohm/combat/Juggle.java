@@ -50,7 +50,11 @@ public final class Juggle {
             FISTS = new Kit("punhos_fundidor", 2, 0.8, 12, new int[] {4, 4, 5, 5}, new float[] {0.11f, 0.11f, 0.15f, 0.14f}, new int[] {60, -80, 75, -45}, new double[] {0, 0.35, 0.05, -0.35}, "punho", 1.0f, 0.40, 10); // colado nele
     /** 0.10.33: costura. Cada corte anda um quinto de volta, sempre para o mesmo lado; o quinto fecha o círculo. */
     private static final Kit FANGS = new Kit("dentes_vau", 2, 0.95, 12, new int[] {4, 4, 5, 4, 4}, new float[] {0.09f, 0.09f, 0.12f, 0.09f, 0.12f}, new int[] {72, 72, 72, 72, 72}, new double[] {0, -0.3, 0.1, 0.4, 0}, "dente", 1.2f, 0.18, 7);
-    private static final List<Kit> KITS = List.of(HAMMER, SCYTHE, SLAB, HORIZON, LANCE, FISTS, FANGS);
+    /** 0.10.37. A Espada de Viagem caminha em volta do alvo, sempre em passos parecidos; a Vigília fica parada e responde com três golpes de peso; o Farol cerca dos dois lados, fura no cruzamento e fecha a volta. */
+    private static final Kit ROAD = new Kit("espada_viagem", 2, 1.2, 13, new int[] {4, 4, 5, 6}, new float[] {0.10f, 0.10f, 0.11f, 0.17f}, new int[] {50, 50, 80, -60}, new double[] {0.05, 0.25, 0, 0.45}, "via", 1.1f, 0.24, 8),
+            CANDLE = new Kit("fio_vigilia", 3, 1.4, 15, new int[] {5, 5, 7}, new float[] {0.13f, 0.13f, 0.22f}, new int[] {20, -25, 15}, new double[] {0.25, 0, 0.55}, "vela", 0.95f, 0.32, 10),
+            BEACON = new Kit("farol_submerso", 2, 1.85, 15, new int[] {5, 5, 5, 6}, new float[] {0.12f, 0.12f, 0.12f, 0.14f}, new int[] {60, -95, 40, 75}, new double[] {0.3, -0.3, 0.1, 0}, "farol", 0.95f, 0.26, 9);
+    private static final List<Kit> KITS = List.of(HAMMER, SCYTHE, SLAB, HORIZON, LANCE, FISTS, FANGS, ROAD, CANDLE, BEACON);
 
     /** Impulso de cada alvo e o vigor que o Shunpo pede de quem entra. */
     public static final int IMPULSE = 10;

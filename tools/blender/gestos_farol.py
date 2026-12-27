@@ -96,7 +96,7 @@ c.key(0.13, py=0.52, yaw=22, cyaw=4, lean=28, z=0.47, az=40, el=-30, r=0.52, bel
 c.bate(0.19, 3, py=0.98, yaw=4, cyaw=-12, lean=24, z=0.51, az=6, el=-8, r=0.59, bel=12, off=0.08)
 c.key(0.28, py=1.06, el=-6)
 c.key(0.42, yaw=24, cyaw=8, lean=12, z=0.60, az=46, el=-20, r=0.48, baz=18, bel=6, off=0.34)
-c.step("lf", 0.02, 0.17, -0.14, 1.50, 0, 0.08).step("rf", 0.12, 0.27, 0.20, 0.52, 52, 0.06).rest(0.80)
+c.step("lf", 0.02, 0.17, -0.14, 1.50, 0, 0.08).step("rf", 0.05, 0.22, 0.20, 0.52, 52, 0.06).rest(0.80)
 golpe(A, "novo_esquiva", c, [(0.12, 0.26, "R")], 0.38, ligar=0.05, estocada=True)
 
 # aparo: o pé da haste empurra a arma do outro para fora, e a lanterna, que estava atrás, dá a volta e entra pelo lado aberto
@@ -106,7 +106,7 @@ c.key(0.13, py=0.34, yaw=20, cyaw=16, lean=16, z=0.58, az=50, el=-8, r=0.55, baz
 c.bate(0.19, 5, py=0.60, yaw=0, cyaw=-6, lean=18, z=0.56, az=16, el=-8, r=0.59, baz=-4, bel=-2, off=0.14)
 c.key(0.28, py=0.66, yaw=-12, cyaw=-22, az=-10, r=0.54, baz=-50, off=0.20)
 c.key(0.42, **ESQUERDA)
-c.step("lf", 0.03, 0.17, -0.14, 1.08, 0, 0.09).step("rf", 0.18, 0.32, 0.20, 0.50, 50, 0.05).rest(0.82)
+c.step("lf", 0.03, 0.17, -0.14, 1.08, 0, 0.09).step("rf", 0.11, 0.27, 0.20, 0.50, 50, 0.05).rest(0.82)
 golpe(A, "novo_aparo", c, [(0.11, 0.25, "R")], 0.40, ligar=0.04)
 
 # carga: a lanterna alta atrás do ombro, a haste em diagonal; ela balança, e o corpo a segura
@@ -126,7 +126,7 @@ c.key(0.21, py=1.44, yaw=8, cyaw=4, lean=22, z=0.49, az=32, el=-8, r=0.60, baz=1
 c.bate(0.28, 7, py=1.86, yaw=-10, cyaw=-16, lean=18, z=0.51, az=0, el=-7, r=0.59, baz=-36, bel=0, off=0.12)
 c.key(0.40, py=1.98, yaw=-20, cyaw=-34, lean=12, z=0.55, az=-24, el=-6, r=0.53, baz=-78, bel=4, off=0.22)
 c.key(0.62, z=0.56)
-c.step("lf", 0.02, 0.19, -0.14, 2.00, 0, 0.13).step("rf", 0.14, 0.36, 0.24, 1.34, 46, 0.11).rest(1.06)
+c.step("lf", 0.02, 0.19, -0.14, 2.00, 0, 0.13).step("rf", 0.04, 0.27, 0.24, 1.34, 46, 0.11).rest(1.06)
 golpe(A, "novo_carregado", c, [(0.12, 0.35, "R")], 0.62, ligar=0.05)
 
 # arremate: gira mais uma vez com o embalo que sobrou e, no meio da volta, a haste vira estocada
@@ -138,7 +138,7 @@ c.key(0.36, py=0.40, spin=-360, look=1, z=0.53, **{k: v for k, v in RECUO.items(
 c.bate(0.45, 8, py=1.22, z=0.47, **dict(LONGE, lean=35, clean=8))
 c.key(0.58, py=1.40, z=0.47, el=-7)
 c.key(0.80, py=1.42)
-c.step("lf", 0.08, 0.22, -0.14, 0.60, 0, 0.09).step("rf", 0.20, 0.34, 0.22, -0.10, 56, 0.09).step("lf", 0.35, 0.46, -0.13, 1.98, 0, 0.10).rest(1.28)
+c.step("lf", 0.08, 0.22, -0.14, 0.60, 0, 0.09).step("rf", 0.20, 0.34, 0.22, -0.10, 56, 0.09).step("lf", 0.35, 0.46, -0.13, 1.98, 0, 0.10).step("rf", 0.40, 0.58, 0.20, 0.76, 56, 0.06).rest(1.28)
 golpe(A, "novo_arremate", c, [(0.12, 0.27, "R"), (0.39, 0.54, "R")], 0.82, ligar=0.05)
 
 # ================================================================ do chão ao ar e de volta
