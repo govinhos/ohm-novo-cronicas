@@ -56,7 +56,8 @@ public final class Sample {
             style(Arms.FAROL, "farol_submerso", false), style(Arms.PUNHOS, "punhos_fundidor", false), style(Arms.BATIDA_COLOSSAL, "decima_batida_colossal", false),
             style(Arms.COSTELA_COLOSSAL, "costela_acude_colossal", false), style(Arms.LUA_COLOSSAL, "lua_cobre_colossal", false),
             style(Arms.PRACTICE, "espada_viagem", true), style(Arms.ADAGAS, "dentes_vau", false), style(Arms.LAMINA, "horizonte_partido", true),
-            style(Arms.MANOPLAS, "punhos_fundidor", false), style(Arms.MALHO, "decima_batida_colossal", false), style(Arms.FOICE_ALTA, "lua_cobre_colossal", false));
+            style(Arms.MANOPLAS, "punhos_fundidor", false), style(Arms.MALHO, "decima_batida_colossal", false), style(Arms.FOICE_ALTA, "lua_cobre_colossal", false),
+            style(Arms.SABRE, "sabre_veu", true)); // 0.10.38
 
     /** O estilo do que está nas mãos, ou null. O par precisa das duas: com outra coisa na esquerda, valem os golpes de sempre. */
     public static Style style(net.minecraft.world.entity.player.Player p) {
@@ -288,14 +289,17 @@ public final class Sample {
             case "dentes_vau" -> Manifest.sound(sp, "dente33_ar", 0.5f, step.equals("carregado") || step.equals("4") ? 0.9f : 1);
             case "espada_viagem" -> Manifest.sound(sp, "via37_ar", 0.5f, step.equals("carregado") || step.equals("4") ? 0.88f : 1);
             case "fio_vigilia" -> Manifest.sound(sp, "vela37_ar", 0.6f, step.equals("carregado") || step.equals("arremate") ? 0.86f : 1);
+            case "sabre_veu" -> Manifest.sound(sp, "veu38_ar", 0.55f, step.equals("carregado") || step.equals("4") ? 0.88f : 1);
             case "farol_submerso" -> Manifest.sound(sp, "farol37_ar", 0.55f, step.equals("carregado") || step.equals("4") ? 0.86f : 1);
             case "punhos_fundidor" -> Manifest.sound(sp, "punho24_ar", 0.6f, step.equals("carregado") || step.equals("arremate") ? 0.84f : 1);
             default -> { }
         }
+        if (style(sp).arm == Arms.SABRE) Veil.struck(sp, step);
         Aerial.began(sp, step);
         s.struck = !step.equals("carregado") && !step.equals("arremate") && !flies(step);
         if (step.equals("carregado") || step.equals("lanca")) s.combo = 1;
-        s.worth = switch (step) { case "4" -> style(sp).arm == Arms.COSTELA_COLOSSAL ? 0.8f : 1.25f; case "5" -> 1.35f; case "aparo" -> style(sp).clip.equals("punhos_fundidor") ? 0.95f : 1.4f; case "arremate" -> two(sp) ? 0.9f : 1.6f; case "corrida" -> 1.1f; case "ar" -> 0.75f; // 0.10.22: o Epic Fight já soma metade ao golpe de salto; a Espada Grande fere duas vezes no quarto
+        s.worth = switch (step) { case "4" -> style(sp).arm == Arms.COSTELA_COLOSSAL ? 0.8f : 1.25f; case "5" -> style(sp).arm == Arms.SABRE ? 0.55f : 1.35f; // o Sabre fere três vezes no quinto
+            case "aparo" -> style(sp).clip.equals("punhos_fundidor") ? 0.95f : 1.4f; case "arremate" -> two(sp) ? 0.9f : 1.6f; case "corrida" -> 1.1f; case "ar" -> 0.75f; // 0.10.22: o Epic Fight já soma metade ao golpe de salto; a Espada Grande fere duas vezes no quarto
            
             case "ar1", "ar2", "ar3", "ar4", "ar5", "final", "mergulho", "pouso" -> aloft(sp, step); // no ar o Epic Fight já soma metade; a Foice fere duas vezes no alto
             default -> worth; };
@@ -321,6 +325,7 @@ public final class Sample {
             case "dentes_vau" -> { return switch (step) { case "ar1", "ar2", "ar3", "ar4" -> 0.5f; case "ar5" -> 0.75f; case "final" -> 0.8f; default -> 1; }; }
             case "espada_viagem" -> { return switch (step) { case "ar1", "ar2" -> 0.6f; case "ar3" -> 0.65f; case "ar4" -> 0.85f; case "final" -> 0.8f; default -> 1; }; }
             case "fio_vigilia" -> { return switch (step) { case "ar1", "ar2" -> 0.8f; case "ar3" -> 1.1f; case "final" -> 0.8f; default -> 1; }; }
+            case "sabre_veu" -> { return switch (step) { case "ar1", "ar3" -> 0.6f; case "ar2" -> 0.7f; case "ar4" -> 0.85f; case "final" -> 0.8f; default -> 1; }; }
             case "farol_submerso" -> { return switch (step) { case "ar1", "ar2" -> 0.6f; case "ar3" -> 0.65f; case "ar4" -> 0.85f; case "final" -> 0.8f; default -> 1; }; }
             case "punhos_fundidor" -> { return switch (step) { case "ar1" -> 0.55f; case "ar2" -> 0.6f; case "ar3" -> 0.7f; case "ar4" -> 0.85f; case "final" -> 0.8f; default -> 1; }; }
             default -> { }
@@ -352,7 +357,7 @@ public final class Sample {
         if (at.isEmpty()) return null;
         if (at.equals("pouso")) return ""; // o chão já fala por este golpe
         String end = switch (at) { case "5", "arremate", "carregado", "final" -> "_fim"; case "4" -> s.clip.startsWith("lua") || s.clip.startsWith("punhos") ? "_fim" : ""; default -> ""; };
-        return switch (s.clip) { case "decima_batida_colossal" -> "toque8_peso" + end; case "lua_cobre_colossal" -> "toque8_foice" + end; case "costela_acude_colossal" -> "toque21_folha" + (at.equals("4") ? "_fim" : end); case "horizonte_partido" -> "toque22_corte" + end; case "lanca_patrulha" -> "toque24_haste" + end; case "farol_submerso" -> "toque37_farol" + end; case "espada_viagem" -> "toque37_via" + end; case "fio_vigilia" -> "toque37_vela" + (at.equals("ar3") ? "_fim" : end); case "punhos_fundidor" -> "toque24_punho" + end; case "dentes_vau" -> "toque33_dente" + (at.equals("4") || at.equals("ar5") ? "_fim" : end); default -> "toque5_lamina"; };
+        return switch (s.clip) { case "decima_batida_colossal" -> "toque8_peso" + end; case "lua_cobre_colossal" -> "toque8_foice" + end; case "costela_acude_colossal" -> "toque21_folha" + (at.equals("4") ? "_fim" : end); case "horizonte_partido" -> "toque22_corte" + end; case "lanca_patrulha" -> "toque24_haste" + end; case "farol_submerso" -> "toque37_farol" + end; case "sabre_veu" -> "toque38_veu" + end; case "espada_viagem" -> "toque37_via" + end; case "fio_vigilia" -> "toque37_vela" + (at.equals("ar3") ? "_fim" : end); case "punhos_fundidor" -> "toque24_punho" + end; case "dentes_vau" -> "toque33_dente" + (at.equals("4") || at.equals("ar5") ? "_fim" : end); default -> "toque5_lamina"; };
     }
 
     /** O arremate épico fere duas vezes: cada corte vale menos. */

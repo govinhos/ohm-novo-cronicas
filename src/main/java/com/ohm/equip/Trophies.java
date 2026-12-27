@@ -2,11 +2,13 @@ package com.ohm.equip;
 
 import com.ohm.creature.Creatures;
 import com.ohm.net.Payloads;
+import com.ohm.registry.OhmArmor;
 import com.ohm.registry.OhmItems;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.HashMap;
@@ -24,6 +26,8 @@ public final class Trophies {
         OF.put(Creatures.BELL, OhmItems.DECIMA_COLOSSAL);
         OF.put(Creatures.WHEEL, OhmItems.COSTELA_COLOSSAL);
         OF.put(Creatures.COPPER_CHIEF, OhmItems.LUA_COLOSSAL);
+        OF.put(Creatures.IVEN, OhmItems.SABRE_VEU);
+        OF.put(Creatures.DEVOURER_YARD, OhmArmor.SUITS.stream().filter(s -> s.id().equals("casca_ecos")).findFirst().orElseThrow().pieces().get(1)); // o peito; as outras vêm juntas
     }
 
     private Trophies() {}
@@ -49,6 +53,9 @@ public final class Trophies {
     /** Luta inteira vencida. Falso se não há peça ou se ela já foi entregue a este personagem. */
     public static boolean won(ServerPlayer sp, String species) {
         Item item = of(species);
-        return item != null && Spoils.trophy(sp, item);
+        if (item == null || !Spoils.trophy(sp, item)) return false;
+        OhmArmor.Suit suit = Suits.of(new ItemStack(item)); // armadura vem inteira, com um aviso só
+        if (suit != null) for (var p : suit.pieces()) if (p.get() != item) Relics.give(sp, new ItemStack(p.get()), true);
+        return true;
     }
 }

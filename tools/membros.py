@@ -55,6 +55,11 @@ for f,s in src.items():
             pk=f.split('/')[-2]
             of=[k for k in src if k.endswith('/'+c+'.java')][0].split('/')[-2]
             if v and pk!=of and not any('public' in q for q in v):print('PACOTE',w,c+'.'+mm)
+# 0.10.38: importação de uma classe do projeto que não existe naquele pacote
+ONDE={p.split('java/',1)[-1][:-5].replace('/','.') for p in src}
+for p in src:
+    for imp in re.findall(r'^import (com\.ohm\.[\w.]+);',src[p],flags=re.M):
+        if imp not in ONDE and imp.rsplit('.',1)[0] not in ONDE:print('IMPORTA',p.split('/')[-1],imp)
 # 0.10.36: método privado com o nome de um herdado que a classe de baixo não pode estreitar
 C={}
 for p in src:

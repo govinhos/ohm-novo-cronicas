@@ -79,6 +79,12 @@ public final class Technique {
     /** O corpo passa ao segundo tempo ({@link Encore}): o que faltava deste gesto era só a volta. */
     static void rest(ServerPlayer sp) { pending.remove(sp.getUUID()); }
 
+    /** Um golpe que sai depois do corpo: fere como {@link #art}, sem abrir o segundo tempo do G. */
+    static boolean echo(ServerPlayer sp, LivingEntity e, float dmg) {
+        striking = sp.getUUID();
+        try { return e.hurt(sp.damageSources().playerAttack(sp), dmg); } finally { striking = null; }
+    }
+
     /** Dano de um gesto dirigido (técnica, estocada, apoio): sai uma vez e não passa pela conta do corte comum. */
     static boolean art(ServerPlayer sp, LivingEntity e, float dmg) {
         striking = sp.getUUID();

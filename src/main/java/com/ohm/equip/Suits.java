@@ -53,11 +53,11 @@ public final class Suits {
     /** Guarda comum: nenhum desconto somado passa daqui. */
     public static final float GUARD_FLOOR = 17;
     /** Sem golpe nem bloqueio por este tempo, a próxima guarda é a "primeira". */
-    private static final int RESTED = 80, WET = 60, CHANNEL = 60, CHANNEL_WAIT = 200, TRAIL = 40;
+    private static final int RESTED = 80, WET = 60, CHANNEL = 60, CHANNEL_WAIT = 200, TRAIL = 40, ECHO = 40;
     private static final ResourceLocation PACE = OhmMod.id("traje_passo"), LUNGS = OhmMod.id("traje_folego");
 
     private static final class State {
-        int acted = -1000, heavyUntil = -1, wetUntil = -1, stepUntil = -1, stepReady = -1, trailUntil = -1;
+        int acted = -1000, heavyUntil = -1, wetUntil = -1, stepUntil = -1, stepReady = -1, trailUntil = -1, echoAt = -1000;
         LivingEntity trail;
     }
     private static final Map<UUID, State> states = new HashMap<>();
@@ -82,7 +82,7 @@ public final class Suits {
         float k = switch (u.id()) {
             case "cais", "arquivo" -> 0.6f;
             case "cacador_sulco" -> 0.7f;
-            case "mergulhador_farol" -> 1.2f;
+            case "mergulhador_farol", "casca_ecos" -> 1.2f;
             case "sineiro_bellmoor" -> 1.3f;
             case "guarda" -> 1.5f;
             case "haldrik" -> 1.8f;
@@ -179,6 +179,10 @@ public final class Suits {
         State s = st(sp);
         if (r == Strikes.Result.BLOCKED || r == Strikes.Result.PARRIED) s.acted = now(sp);
         if (r == Strikes.Result.PARRIED) {
+            if (perk(sp, "casca_ecos") && now(sp) - s.echoAt >= ECHO) { // a pancada defendida volta como fôlego
+                s.echoAt = now(sp);
+                Vigor.restore(sp, 5);
+            }
             if (perk(sp, "sineiro_bellmoor")) { // a mesma janela de apoio, dita também por um sino curto
                 sp.connection.send(new ClientboundSoundPacket(Holder.direct(SoundEvents.BELL_BLOCK), SoundSource.PLAYERS, sp.getX(), sp.getY(), sp.getZ(), 0.7f, 1.7f, 0));
                 if (foe != null) sp.serverLevel().sendParticles(sp, ParticleTypes.ENCHANT, false, foe.getX(), foe.getY() + foe.getBbHeight() + 0.4, foe.getZ(), 18, 0.4, 0.2, 0.4, 0.3);

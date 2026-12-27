@@ -38,7 +38,7 @@ public final class OhmArmor {
         return switch (id) {
             case "cais", "arquivo", "cacador_sulco" -> guard(1, 2, 2, 1);
             case "sineiro_bellmoor" -> guard(1, 4, 2, 1);
-            case "mergulhador_farol" -> guard(1, 3, 3, 1);
+            case "mergulhador_farol", "casca_ecos" -> guard(1, 3, 3, 1);
             case "guarda" -> guard(2, 4, 2, 1);
             case "haldrik" -> guard(2, 4, 3, 1);
             default -> guard(1, 3, 2, 1);
@@ -55,7 +55,8 @@ public final class OhmArmor {
             suit("haldrik", SoundEvents.ARMOR_EQUIP_NETHERITE), suit("arquivo", SoundEvents.ARMOR_EQUIP_LEATHER), suit("vigilia", SoundEvents.ARMOR_EQUIP_CHAIN),
             // 0.9.9: estudos aprovados pelo criador em 23/12/2026
             suit("cacador_sulco", SoundEvents.ARMOR_EQUIP_LEATHER), suit("sineiro_bellmoor", SoundEvents.ARMOR_EQUIP_GOLD),
-            suit("mergulhador_farol", SoundEvents.ARMOR_EQUIP_IRON), suit("errante_constelacao", SoundEvents.ARMOR_EQUIP_ELYTRA));
+            suit("mergulhador_farol", SoundEvents.ARMOR_EQUIP_IRON), suit("errante_constelacao", SoundEvents.ARMOR_EQUIP_ELYTRA),
+            suit("casca_ecos", SoundEvents.ARMOR_EQUIP_TURTLE)); // 0.10.38: o Devorador de Ecos deixa (equip/Trophies)
 
     private OhmArmor() {}
 

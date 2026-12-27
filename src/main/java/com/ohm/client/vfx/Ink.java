@@ -33,7 +33,7 @@ final class Ink {
         boolean stab = c.style().equals("HASTE") || c.style().equals("VIDRO") ? !step.equals("4") : step.equals("aparo") && !c.style().equals("HORIZONTE");
         boolean own = com.ohm.client.render.Impact.tail(c.clip(), step) > 0;
         if (own) {
-            if (c.clip().startsWith("espada_viagem")) road(s, p, c, life, step, big); else if (c.clip().startsWith("fio_vigilia")) candle(s, p, c, life, step, big); else if (c.clip().startsWith("farol_submerso")) beacon(s, p, c, life, step, big);
+            if (c.clip().startsWith("espada_viagem")) road(s, p, c, life, step, big); else if (c.clip().startsWith("fio_vigilia")) candle(s, p, c, life, step, big); else if (c.clip().startsWith("farol_submerso")) beacon(s, p, c, life, step, big); else if (c.clip().startsWith("sabre_veu")) shroud(s, p, c, life, step, big);
             else if (c.style().equals("PEDRA")) maul(s, p, c, life, step, big); else if (c.style().equals("LAJE")) slab(s, p, c, life, step, big); else if (c.style().equals("HORIZONTE")) horizon(s, p, c, life, step, big); else if (c.style().equals("HASTE")) pierce(s, p, c, life, step, big, stab); else if (c.style().equals("REBITE")) forge(s, p, c, life, step, big); else if (c.style().equals("PAR")) stitch(s, p, c, life, step, big); else reap(s, p, c, life, step, big);
             if (big) s.light(c.style().equals("PEDRA") ? 0xE39A5E : c.edge(), 4, 5, 3);
             return; // rastro de um a três ticks: raridade aqui é forma, não outra faixa por cima
@@ -263,6 +263,26 @@ final class Ink {
             case "arremate" -> { if (!c.left()) Grand.sector(s, chest, d, 0, 2.4, 1.4, -1.4, pale, c.edge(), 7); Grand.beam(s, chest.add(d.scale(0.9)), d, 4.0, 0.9, dark, c.edge(), 9, 6); }
             default -> Grand.sector(s, step.equals("baixo") || step.equals("1") ? new Vec3(0, 0.55, 0) : chest, d, step.equals("ar1") ? -0.5 : 0, 2.4, 1.15, -1.15, pale, c.edge(), step.equals("ar1") ? 13 : 7);
         }
+    }
+
+    /**
+     * Sabre do Véu (0.10.38): a lâmina é um fio claro e estreito; o que tem corpo é o pano escuro, que chega atrasado e cobre o lugar de onde ela saiu. A
+     * estocada é um feixe curto. Quem fecha deixa um fio parado no ar pelo prazo de {@code combat/Veil}, que o servidor fecha.
+     */
+    private static void shroud(Stage s, Blades.Path p, Vfx.Cut c, float life, String step, boolean big) {
+        int n = 34, dark = 0x201C38;
+        boolean stab = in(step, "2", "corrida", "aparo", "ar2", "ar") || step.equals("5") && c.track() == 2 || step.equals("arremate") && c.track() == 1;
+        s.sheet("fio_quente", Mode.GLOW, c.edge(), life, 0.45f, n, 1, 1, 0, p.vein(1.0, 0.10, 1.15, 0, 0));
+        s.sheet("cerda", Mode.VOID, dark, life, 0.45f, n, 3, 1, 0, p.brush(0.70, 1.02, 1.15, 0.08, 0.05, 0));
+        if (!stab) s.sheet("cerda_larga", Mode.VOID, dark, life + 3, 0.5f, n, 5, 2, 0.6f, p.brush(big ? 0.20 : 0.34, 0.80, 1.15, -0.22, 0.7, 0.6)); // o pano vem depois
+        if (p.low && in(step, "3", "baixo", "pouso", "lanca")) s.sheet("coroa", Mode.BODY, Soil.dust(p.origin), life + 3, 0.45f, n, 2, 2, 0, p.skirt(0.4, 1.0, 0.2));
+        if (in(step, "final", "mergulho", "pouso")) return;
+        Vec3 d = bearing(c, step.equals("ar") ? -0.5 : 0.0001), chest = new Vec3(0, 1.15, 0);
+        if (d == null) return;
+        boolean ends = stab && in(step, "5", "arremate") || step.equals("carregado");
+        if (stab) Grand.beam(s, chest.add(d.scale(0.9)), d, ends ? 3.0 : 2.0, ends ? 0.42 : 0.26, dark, c.edge(), ends ? 8 : 5, 1.5f);
+        else if (in(step, "carregado", "4", "ar4")) Grand.fan(s, chest, d, step.equals("4") ? 1.6 : 0.4, 2.2, 1.2, dark, c.edge(), 7, 1);
+        if (ends) s.sheet("fio_quente", Mode.BODY, c.core(), 16, 0.7f, 18, 1, 1, 3, Geo.blade(chest.subtract(d.scale(0.6)), d, Geo.UP, 3.6, 0.05, 2)); // o fio à espera
     }
 
     /** O golpe em curso de quem bateu: só o nome do golpe. */

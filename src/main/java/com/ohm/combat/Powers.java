@@ -214,6 +214,7 @@ public final class Powers {
     /** Arma de origem: a de treino e a colossal seguem o gesto dela. A espada de treino é uma arma à parte. */
     public static String root(Arms.Profile arm) {
         if (arm == Arms.PRACTICE) return arm.id();
+        if (arm == Arms.SABRE) return Arms.HORIZONTE.id(); // mesma família: os poderes saem pela mesma curva
         return arm.guide();
     }
 

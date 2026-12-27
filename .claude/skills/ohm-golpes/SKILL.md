@@ -135,7 +135,12 @@ Molde único de Aethr, Orun e Nhar no novo combate: 1 a 4 e a suprema em Página
 
 ## Regra 0.10.37: forma grande e momento
 - Escolha a forma em `client/vfx/Grand` (leque, setor, feixe, linha de pé, círculo, esfera) antes de escrever outra; uma por golpe, no lugar de uma faixa que já existia.
-- Arma nova no combo aéreo: uma linha em `Juggle.KITS`, um caso em `Sample.aloft`, `strike` e `touch`, uma em `Coda.ARMS`, o rastro em `Ink` e a duração em `Impact.tail`. `Coda.ARMS` está cheio (`Map.of` aceita dez pares): a próxima pede `Map.ofEntries`.
+- Arma nova no combo aéreo: uma linha em `Juggle.KITS`, um caso em `Sample.aloft`, `strike` e `touch`, uma em `Coda.ARMS`, o rastro em `Ink` e a duração em `Impact.tail`.
 - Verbos usados: também emendar (Espada), esperar (Vigília), varrer (Farol).
 - Arma longa erguida entra na cabeça se `bel` passa de cerca de 104 com o punho alto: meça antes de assar.
 - Momento do Arco: uma linha em `combat/Quiver`. Gesto sobre a tensão precisa ser composto do tronco para cima, com o arquivo de máscara em `skill/data`; de corpo inteiro ele fica por baixo.
+
+## Regra 0.10.38: arma que divide a técnica com outra
+- Mesma `Arms.Art`: dê um caso em `Profile.guide`, em `Powers.root` (poderes) e em `Encore.clip` (segundo tempo do G); sem eles a arma lê o guia ou procura clipes que não existem.
+- Golpe com mais de um contato: reduza `Sample.worth`, que vale por contato. Efeito que fecha depois do corpo: `Sample.later` duas vezes (contato e prazo) e `Technique.echo`, que fere sem abrir o segundo tempo.
+- Peça de chefe: uma linha em `equip/Trophies.OF`.

@@ -4,7 +4,7 @@ Orientação [055](../09-DECISOES-APROVADAS/055/README.md). Ramo `claude/project
 
 - **Implementada:** tudo o que está abaixo.
 - **Compilada:** sim, na 2ª, autorizada pelo criador por cartão só para esta versão. SHA-256 `f57b563eaee0c260b449a788eed10723c46469bddaaa313b9de5e645751dcdb4`.
-- **Instalada:** ainda não.
+- **Instalada:** sim, dentro da 0.10.37.
 - **Observada em jogo:** não. Só revisada por leitura.
 
 ## Novo

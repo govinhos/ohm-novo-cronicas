@@ -16,9 +16,11 @@ COR = {
  "cacador_sulco": dict(zip("12345og", ("#7A5E44", "#5A4330", "#3B2B1F", "#5E6B3B", "#3F4A28", "#E3D3AC", "#D9862B"))),
  "sineiro_bellmoor": dict(zip("12345og", ("#D9A857", "#B9853F", "#96682E", "#7A3450", "#5A2438", "#E8C47A", "#4F9281"))),
  "mergulhador_farol": dict(zip("12345og", ("#D0794A", "#B8663B", "#97502D", "#2E6676", "#22505E", "#DDB568", "#F09A32"))),
+ "casca_ecos": dict(zip("12345og", ("#5A5A66", "#3C3C58", "#26264A", "#2B2730", "#1A1826", "#A9A98C", "#8E9CE6"))),
  "errante_constelacao": dict(zip("12345og", ("#39406E", "#1E2347", "#151836", "#5D4BA0", "#4A3A86", "#DAD7C9", "#8E6CF0"))),
 }
 CABECA = {
+ "casca_ecos": ["  o    kk    o", " kok  k11k  kok", " k2kkkk11kkkk2k", "  k21112211122k", "  k11k1111k112k", " k1gg112211gg2k", " k2ooko33okoo3k", "  k2offffffo3k", "  k2ffffffff3k", "  k2ffffffff3k", "  k3ofoffofo3k", "  k33oooooo33k", "   k22222233k", "    kkkkkkkk"],
  "cacador_sulco": ["   k        k", "  k1k kkkk k1k", "  k22k3333k22k", "   k11111122k", "  k1gg1111gg2k", "  o11122221112o", " ko2k1BBBB2k2ok", " koo2kkkkkk2ook", "  ko2ffffff2ok", "  k23ffffff32k", "  k23ffffff32k", "  k23ffffff32k", "   kk      kk"],
  "sineiro_bellmoor": ["      kook", "      koook", "     kkkkkk", "    k111122k", "    k112223k", "   kooooooook", "   k11111223k", "   k11g11223k", "  k112kookg23k", "  k12ffoof2g3k", "  k12ffffff23k", " k111ffffff223k", " k333kkkkkk333k", "  kkk      kkk"],
  "mergulhador_farol": ["     kooook", "      koook", "    kkkkkkkk", "   k11111122k", "  k1111111223k", "  k1oooooooo2k", " kookffffffkook", " kgokffffffkogk", " kgokffffffkogk", " kookffffffkook", "  k2oooooooo3k", "  k1112222233k", "  k3333333333k", "   kkkkkkkkkk"],
@@ -39,7 +41,7 @@ BOTA = ["", "", "", "  kkkkk  kkkkk", "  kooook kooook", "  kbbBk  kbbBk", "  kb
 GREVA = ["", "", "  kkkkk  kkkkk", "  k112k  k112k", "  k122k  k122k", "  k223k  k223k", "  k112k  k112k", "  k122k  k122k", "  k123k  k123k", " k1122k k1122k", "kooo23kkooo23k", "k33333kk33333k", "kkkkkkkkkkkkkk"]
 troca = lambda f, de, para: [l.translate(str.maketrans(de, para)) for l in f]
 FORMA = {"estrada": (TUNICA, CALCA, BOTA), "cais": (TUNICA, CALCA, BOTA), "guarda": (PLACA, troca(SAIA, "124", "445"), GREVA), "haldrik": (PLACA, troca(CALCA, "45", "23"), GREVA), "arquivo": (MANTO, SAIA, BOTA), "vigilia": (MANTO, SAIA, BOTA),
-         "cacador_sulco": (TUNICA, CALCA, BOTA), "sineiro_bellmoor": (PLACA, SAIA, GREVA), "mergulhador_farol": (PLACA, CALCA, GREVA), "errante_constelacao": (MANTO, SAIA, GREVA)}
+         "cacador_sulco": (TUNICA, CALCA, BOTA), "sineiro_bellmoor": (PLACA, SAIA, GREVA), "mergulhador_farol": (PLACA, CALCA, GREVA), "errante_constelacao": (MANTO, SAIA, GREVA), "casca_ecos": (PLACA, CALCA, GREVA)}
 def ids(s): return ("capuz_estrada", "gibao_estrada", "calca_estrada", "botas_estrada") if s == "estrada" else (f"cabeca_{s}", f"peito_{s}", f"pernas_{s}", f"botas_{s}")
 
 todos = []

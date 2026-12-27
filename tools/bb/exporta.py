@@ -28,7 +28,7 @@ ARMAS = {
     "arco_mata_t1": ("arco_mata", ("repouso", "t2", "flecha_t2"), {}),
     "arco_mata_t2": ("arco_mata", ("repouso", "t1", "flecha_t1"), {}),
     **{a: (a, (), {}) for a in ("decima_batida_colossal", "costela_acude_colossal", "lua_cobre_colossal")},
-    **{a: (a, (), {}) for a in ("decima_batida", "horizonte_partido", "fio_vigilia", "costela_acude", "lua_cobre")},
+    **{a: (a, (), {}) for a in ("decima_batida", "horizonte_partido", "fio_vigilia", "costela_acude", "lua_cobre", "sabre_veu")},
 }
 LUVA = {"rotation": [-90, -90, 0], "translation": [0, -2, 2.26], "scale": [0.9, 0.55, 0.9]} # veste a mão: dedos para baixo, dorso para fora
 # Par (0.9.9): cada mão leva um grupo do projeto, centrado; no menu e no chão aparecem os dois.
@@ -43,7 +43,7 @@ CRIATURAS = {"garca_foice": "GarcaMalha", "javali_sulco": "JavaliMalha",
 PECAS = ("capuz", "gibao", "calca", "bota")
 ARMADURAS = {"couro_estrada": ("CouroMalha", PECAS), "cais": ("CaisMalha", PECAS), "guarda": ("GuardaMalha", PECAS), "haldrik": ("HaldrikMalha", PECAS),
              "arquivo": ("ArquivoMalha", PECAS), "vigilia": ("VigiliaMalha", PECAS), "cacador_sulco": ("CacadorMalha", PECAS), "sineiro_bellmoor": ("SineiroMalha", PECAS),
-             "mergulhador_farol": ("MergulhadorMalha", PECAS), "errante_constelacao": ("ErranteMalha", PECAS)}
+             "mergulhador_farol": ("MergulhadorMalha", PECAS), "errante_constelacao": ("ErranteMalha", PECAS), "casca_ecos": ("CascaMalha", PECAS)}
 HUMANOIDE = {"head": (0, 0, 0), "hat": (0, 0, 0), "body": (0, 0, 0), "right_arm": (-5, 2, 0), "left_arm": (5, 2, 0), "right_leg": (-1.9, 12, 0), "left_leg": (1.9, 12, 0)}
 
 class Projeto:

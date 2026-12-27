@@ -44,13 +44,16 @@ public final class Relics {
     private static ListTag held(ServerPlayer sp) { return sp.getData(OhmAttachments.RELICS).getList(HELD, Tag.TAG_COMPOUND); }
 
     /** Entrega uma peça de história: bolsa ou, cheia, a guarda. Depois disto ela é do jogador, uma vez só. */
-    public static void give(ServerPlayer sp, ItemStack s) {
+    public static void give(ServerPlayer sp, ItemStack s) { give(sp, s, false); }
+
+    /** @param quiet guarda sem falar: outra peça da mesma entrega já avisou */
+    static void give(ServerPlayer sp, ItemStack s, boolean quiet) {
         ItemStack one = s.copy();
         if (!Yard.in(sp) && sp.getInventory().add(one)) { Bestiary.material(sp, s); return; }
         ListTag l = held(sp);
         l.add(one.save(sp.registryAccess()));
         sp.getData(OhmAttachments.RELICS).put(HELD, l);
-        Journey.say(sp, 1, "", "ohm.reliquia.guardada");
+        if (!quiet) Journey.say(sp, 1, "", "ohm.reliquia.guardada");
     }
 
     /** A peça original está com o jogador (na bolsa ou na guarda)? */

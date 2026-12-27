@@ -33,6 +33,7 @@ record WeaponLook(Kind kind, int core, int edge, int dust, double root, double t
             case "decima_batida" -> new WeaponLook(Kind.PEDRA, 0xB89A78, 0xE8CFA4, 0x6E5C4C, 1.05, 1.9, 8, false);
             case "farol_submerso" -> new WeaponLook(Kind.VIDRO, 0xE9F0DC, 0xFFFFFF, 0xCDB98A, 1.1, 2.1, 7, false);
             case "horizonte_partido" -> new WeaponLook(Kind.HORIZONTE, 0xC496F0, IVORY, 0x7A56B8, 0.75, 1.7, 9, false);
+            case "sabre_veu" -> new WeaponLook(Kind.FIO, 0xAEB9D6, IVORY, 0x4A4670, 0.6, 1.65, 6, false);
             case "fio_vigilia" -> new WeaponLook(Kind.VIGIA, 0xFFE7B0, 0xFFF8E4, 0xC9A45E, 0.55, 1.6, 6, false);
             case "costela_acude" -> new WeaponLook(Kind.LAJE, 0xD9CDB0, 0xF2EAD6, 0x8D8168, 0.75, 2.0, 8, false);
             case "lua_cobre" -> new WeaponLook(Kind.COBRE, 0xC98560, 0xF4C8A0, 0x7F4A34, 1.1, 1.75, 8, false);

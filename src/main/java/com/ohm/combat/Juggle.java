@@ -54,7 +54,9 @@ public final class Juggle {
     private static final Kit ROAD = new Kit("espada_viagem", 2, 1.2, 13, new int[] {4, 4, 5, 6}, new float[] {0.10f, 0.10f, 0.11f, 0.17f}, new int[] {50, 50, 80, -60}, new double[] {0.05, 0.25, 0, 0.45}, "via", 1.1f, 0.24, 8),
             CANDLE = new Kit("fio_vigilia", 3, 1.4, 15, new int[] {5, 5, 7}, new float[] {0.13f, 0.13f, 0.22f}, new int[] {20, -25, 15}, new double[] {0.25, 0, 0.55}, "vela", 0.95f, 0.32, 10),
             BEACON = new Kit("farol_submerso", 2, 1.85, 15, new int[] {5, 5, 5, 6}, new float[] {0.12f, 0.12f, 0.12f, 0.14f}, new int[] {60, -95, 40, 75}, new double[] {0.3, -0.3, 0.1, 0}, "farol", 0.95f, 0.26, 9);
-    private static final List<Kit> KITS = List.of(HAMMER, SCYTHE, SLAB, HORIZON, LANCE, FISTS, FANGS, ROAD, CANDLE, BEACON);
+    /** 0.10.38: o Sabre abre de frente, fura de perfil, some por baixo e volta do outro lado. */
+    private static final Kit SHROUD = new Kit("sabre_veu", 2, 1.3, 13, new int[] {5, 5, 5, 7}, new float[] {0.14f, 0.17f, 0.14f, 0.22f}, new int[] {-70, 30, 160, -90}, new double[] {0.2, 0.05, -0.4, 0.25}, "veu", 1.15f, 0.24, 8);
+    private static final List<Kit> KITS = List.of(HAMMER, SCYTHE, SLAB, HORIZON, LANCE, FISTS, FANGS, ROAD, CANDLE, BEACON, SHROUD);
 
     /** Impulso de cada alvo e o vigor que o Shunpo pede de quem entra. */
     public static final int IMPULSE = 10;

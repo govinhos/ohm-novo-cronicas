@@ -4,6 +4,7 @@ import com.ohm.OhmMod;
 import com.ohm.client.render.bb.ArquivoMalha;
 import com.ohm.client.render.bb.CacadorMalha;
 import com.ohm.client.render.bb.CaisMalha;
+import com.ohm.client.render.bb.CascaMalha;
 import com.ohm.client.render.bb.CouroMalha;
 import com.ohm.client.render.bb.ErranteMalha;
 import com.ohm.client.render.bb.GuardaMalha;
@@ -40,7 +41,7 @@ public final class ArmorModels {
     private static final Map<String, Function<String, LayerDefinition>> MESH = Map.ofEntries(mesh("couro_estrada", CouroMalha::create), mesh("cais", CaisMalha::create),
             mesh("guarda", GuardaMalha::create), mesh("haldrik", HaldrikMalha::create), mesh("arquivo", ArquivoMalha::create), mesh("vigilia", VigiliaMalha::create),
             mesh("cacador_sulco", CacadorMalha::create), mesh("sineiro_bellmoor", SineiroMalha::create), mesh("mergulhador_farol", MergulhadorMalha::create),
-            mesh("errante_constelacao", ErranteMalha::create));
+            mesh("errante_constelacao", ErranteMalha::create), mesh("casca_ecos", CascaMalha::create));
 
     private ArmorModels() {}
 
