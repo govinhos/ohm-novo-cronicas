@@ -34,7 +34,7 @@ import java.util.Map;
 @EventBusSubscriber(modid = OhmMod.MOD_ID)
 public final class Creatures {
     public static final String SILEX = "silex", SILEX_PROLOGUE = "silex_prologo", DEVOURER = "devorador", DEVOURER_YARD = "devorador_treino", BOAR = "javali", HERON = "garca",
-            COPPER = "dorso", COPPER_CHIEF = "dorso_chefe", WHEEL = "roda", BELL = "badalo", IVEN = "iven";
+            COPPER = "dorso", COPPER_CHIEF = "dorso_chefe", WHEEL = "roda", BELL = "badalo", IVEN = "iven", EZRAN = "ezran", ELEMENTAL = "elemental";
 
     /** O Bestiário grava a posição de cada recompensa: só acrescente no fim. Quanto e quando sai é com {@code equip/Spoils}. */
     private static final List<Species.Reward> FLINT = List.of(new Species.Reward("ohm:flint_plate", 1, 1, 1f),
@@ -42,7 +42,7 @@ public final class Creatures {
 
     private static final Map<String, Species> ORIGINAL = originals();
     /** Espécies que aceitam arquivo. */
-    private static final java.util.Set<String> OPEN = java.util.Set.of(SILEX, DEVOURER_YARD, HERON, COPPER, WHEEL, BELL, IVEN);
+    private static final java.util.Set<String> OPEN = java.util.Set.of(SILEX, DEVOURER_YARD, HERON, COPPER, WHEEL, BELL, IVEN, EZRAN);
     private static volatile Map<String, Species> live = ORIGINAL;
 
     private Creatures() {}
@@ -159,6 +159,30 @@ public final class Creatures {
                 // 0.10.32, segunda fase. A gaiola usa os tempos do giro e o fôlego os da travessia: são os mesmos movimentos.
                 Blow.of("gaiola", Blow.Sign.COMMON, 6, 8, 230, 18, 3, 18),
                 Blow.of("folego", Blow.Sign.RED, 24, 11, 0, 16, 20, 22))));
+        // Ezran, o Manto de Orun (0.10.39). Três golpes por elemento, na ordem fogo, gelo, terra, raio; o empurrão que responde a quem insiste; as quatro junções; elementais
+        // e a conjunção. Movimentos do Blender desenhados com estes ticks.
+        put(m, new Species(EZRAN, EZRAN, 680, 330, 0.3, 34, List.of(0.5f), Species.Access.SEEN, List.of(), List.of(
+                Blow.of("lingua", Blow.Sign.FAN, 8, 11, 90, 24, 12, 20),
+                Blow.of("brasas", Blow.Sign.SPOT, 1.9, 9, 160, 22, 30, 16),
+                Blow.of("punho_brasa", Blow.Sign.BLUE, 2.6, 11, 60, 20, 4, 20),
+                Blow.of("espinhal", Blow.Sign.RED, 16, 12, 110, 26, 8, 20),
+                Blow.of("lancas", Blow.Sign.COMMON, 20, 7, 130, 20, 26, 16),
+                Blow.of("geada", Blow.Sign.FAN, 9, 11, 120, 26, 5, 22),
+                Blow.of("monolito", Blow.Sign.SPOT, 3.4, 14, 170, 26, 30, 22),
+                Blow.of("sismo", Blow.Sign.RING, 16, 11, 190, 32, 14, 24),
+                Blow.of("punho_pedra", Blow.Sign.BLUE, 2.8, 14, 80, 28, 4, 26),
+                Blow.of("raios", Blow.Sign.SPOT, 1.7, 9, 150, 18, 40, 16),
+                Blow.of("passo_vento", Blow.Sign.RED, 13, 11, 110, 20, 11, 14),
+                Blow.of("palma", Blow.Sign.BLUE, 2.4, 11, 60, 16, 4, 18),
+                Blow.of("repulsa", Blow.Sign.RING, 5.2, 10, 90, 10, 5, 16),
+                Blow.of("vapor", Blow.Sign.BLUE, 2.6, 13, 130, 30, 4, 22),
+                Blow.of("magma", Blow.Sign.RED, 16, 14, 150, 28, 8, 22),
+                Blow.of("nevasca", Blow.Sign.SPOT, 2, 10, 230, 26, 56, 30),
+                Blow.of("rochedos", Blow.Sign.COMMON, 22, 12, 200, 28, 44, 34),
+                Blow.of("elementais", Blow.Sign.COMMON, 6, 0, 420, 26, 6, 20),
+                Blow.of("conjuncao", Blow.Sign.SPOT, 17, 16, 0, 40, 170, 20))));
+        // O que ele chama: fora do bestiário e do painel, porque não existe sem ele.
+        put(m, new Species(ELEMENTAL, EZRAN, 34, 30, 0.27, 40, List.of(), Species.Access.SEEN, List.of(), List.of(Blow.of("bote", Blow.Sign.COMMON, 2.2, 5, 40, 16, 4, 20))));
         return Map.copyOf(m);
     }
 

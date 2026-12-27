@@ -49,6 +49,8 @@ public final class EntityRenderers {
         event.registerEntityRenderer(OhmEntities.BRUMA.get(), BrumaRenderer::new);
         event.registerEntityRenderer(OhmEntities.BONECO.get(), BonecoRenderer::new);
         event.registerEntityRenderer(OhmEntities.BILHETE.get(), BilheteRenderer::new);
+        event.registerEntityRenderer(OhmEntities.ORBE.get(), Materias.Atirado::new);
+        event.registerEntityRenderer(OhmEntities.ELEMENTAL.get(), Materias.Vivo::new);
         event.registerEntityRenderer(OhmEntities.JAVALI.get(), JavaliRenderer::new);
         event.registerEntityRenderer(OhmEntities.GARCA.get(), GarcaRenderer::new);
         Bichos.renderers(event);

@@ -235,6 +235,9 @@ public final class BossStage {
     private record Tint(Vec3 low, Vec3 high) {}
     private static final Tint COPPER = new Tint(new Vec3(0.10, 0.28, 0.22), new Vec3(0.02, 0.07, 0.06)), WATER = new Tint(new Vec3(0.06, 0.20, 0.30), new Vec3(0.01, 0.045, 0.08)),
             FORGE = new Tint(new Vec3(0.34, 0.17, 0.07), new Vec3(0.07, 0.035, 0.02)), VEIL = new Tint(new Vec3(0.21, 0.23, 0.30), new Vec3(0.03, 0.035, 0.06)), FLESH = new Tint(new Vec3(0.30, 0.06, 0.09), new Vec3(0.06, 0.01, 0.025));
+    /** 0.10.39: um céu por manto de Ezran, na ordem deles. */
+    private static final Tint[] ROBES = {dusk(0.36, 0.17, 0.05), dusk(0.10, 0.24, 0.36), dusk(0.26, 0.20, 0.10), dusk(0.21, 0.14, 0.38), dusk(0.30, 0.31, 0.32), dusk(0.38, 0.13, 0.04), dusk(0.22, 0.26, 0.42), dusk(0.27, 0.19, 0.30), dusk(0.26, 0.24, 0.30)};
+    private static Tint dusk(double r, double g, double b) { return new Tint(new Vec3(r, g, b), new Vec3(r * 0.2, g * 0.2, b * 0.2)); }
     private static Tint tint = COPPER;
     private static float dark, late, darkWas;
 
@@ -253,6 +256,7 @@ public final class BossStage {
                     case com.ohm.entity.Dorso q -> FORGE;
                     case com.ohm.entity.Iven q -> VEIL;
                     case com.ohm.entity.Devorador q -> FLESH;
+                    case com.ohm.entity.Ezran q -> ROBES[q.robe()]; // o horizonte veste a mesma cor dele
                     default -> COPPER;
                 };
             } else if (e instanceof com.ohm.entity.Iven i && i.isAlive() && i.late()) d = 1;

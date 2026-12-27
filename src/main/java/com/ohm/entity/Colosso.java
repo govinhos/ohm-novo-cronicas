@@ -116,7 +116,7 @@ public abstract class Colosso extends Fera implements Palco {
     final Cacada hunt = new Cacada();
     /** Quem entrou nesta luta: foi visto, feriu ou foi escolhido. Quem só assiste de perto não conta. */
     private final Set<UUID> joined = new HashSet<>();
-    private int hailOf, hailLeft;
+    private int hailLeft;
     /** O lugar da queda já parou de seguir a pessoa. */
     private boolean aimed;
     private int perilAge, perilSeq, perilStart;
@@ -905,7 +905,7 @@ public abstract class Colosso extends Fera implements Palco {
         Way w = way(attack);
         if (w.speed > 0) launch(species().reach(attack), w.half);
         if (w.leaps()) jump(attack);
-        if (w.hail > 0) { hailOf = attack; hailLeft = w.hail; }
+        if (w.hail > 0) hailLeft = w.hail;
     }
 
     // ------------------------------------------------------------------ salto e saraivada (0.10.27)
@@ -939,13 +939,13 @@ public abstract class Colosso extends Fera implements Palco {
         double r = species().reach(a);
         voice(thud(), 3.2f, 0.75f);
         scene(BossScene.FALL, at, Cue.dir(getYRot()), r);
-        crush(a, at, r, w.push);
+        crush(a, at, r, w.push, false);
     }
 
     /** Tudo o que está num círculo do chão, uma vez. */
-    private void crush(int a, Vec3 at, double r, double push) {
+    private void crush(int a, Vec3 at, double r, double push, boolean above) {
         for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, AABB.ofSize(at, r * 2 + 2, 5, r * 2 + 2), this::foe))
-            if (Math.hypot(e.getX() - at.x, e.getZ() - at.z) <= r + e.getBbWidth() / 2 && Math.abs(e.getY() - at.y) < 2) area(e, a, push, hailOf == a && way(a).hail > 0 ? null : at, 0.5f);
+            if (Math.hypot(e.getX() - at.x, e.getZ() - at.z) <= r + e.getBbWidth() / 2 && Math.abs(e.getY() - at.y) < 2) area(e, a, push, above ? null : at, 0.5f);
     }
 
     /** Uma marca a cada trecho do golpe: ora onde a pessoa está, ora pouco à frente, ora ao lado. Parar não serve; quem continua correndo sai de todas. */
@@ -961,16 +961,28 @@ public abstract class Colosso extends Fera implements Palco {
             case 1 -> p.position();
             default -> p.position().add(random.nextDouble() * 7 - 3.5, 0, random.nextDouble() * 7 - 3.5);
         };
-        hail.mark(new Vec3(at.x, getY(), at.z), species().reach(a), Saraiva.FUSE);
+        mark(a, at, species().reach(a), Saraiva.FUSE);
         voice("chefe27_lanca", 1.8f, 0.9f + random.nextFloat() * 0.25f);
     }
+
+    /** Marca uma pancada solta no chão em {@code at}; ela cai sozinha depois de {@code fuse} ticks, com o dano do golpe {@code a}. */
+    protected void mark(int a, Vec3 at, double r, int fuse) {
+        at = new Vec3(at.x, floor(), at.z);
+        hail.mark(at, r, fuse, a);
+        marked(a, at, r, fuse);
+    }
+    /** 0.10.39: altura do chão sob ele. Quem voa responde outra coisa que a própria altura. */
+    protected double floor() { return getY(); }
+    /** Uma pancada foi marcada, e a que caiu: a espécie põe aqui o que vem do alto e o que fica no lugar. */
+    protected void marked(int a, Vec3 at, double r, int fuse) {}
+    protected void dropped(int a, Vec3 at, double r) { scene(BossScene.FALL, at, Cue.dir(getYRot()), r); }
 
     private void hailing() {
         if (Lesson.holds(this)) hail.clear();
         else for (Saraiva.Drop d : hail.tick()) {
             level().playSound(null, d.at().x, d.at().y, d.at().z, OhmSounds.extra(thud()), SoundSource.HOSTILE, 2f, 1.1f + random.nextFloat() * 0.2f);
-            scene(BossScene.FALL, d.at(), Cue.dir(getYRot()), d.r());
-            crush(hailOf, d.at(), d.r(), way(hailOf).push);
+            dropped(d.blow(), d.at(), d.r());
+            crush(d.blow(), d.at(), d.r(), way(d.blow()).push, true);
         }
         net.minecraft.nbt.CompoundTag t = hail.news();
         if (t != null) entityData.set(HAIL, t);

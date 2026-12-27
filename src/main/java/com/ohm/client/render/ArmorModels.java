@@ -40,7 +40,7 @@ public final class ArmorModels {
     private static final Map<String, Function<String, LayerDefinition>> MESH = Map.ofEntries(mesh("couro_estrada", CouroMalha::create), mesh("cais", CaisMalha::create),
             mesh("guarda", GuardaMalha::create), mesh("haldrik", HaldrikMalha::create), mesh("arquivo", ArquivoMalha::create), mesh("vigilia", VigiliaMalha::create),
             mesh("cacador_sulco", CacadorMalha::create), mesh("sineiro_bellmoor", SineiroMalha::create), mesh("mergulhador_farol", MergulhadorMalha::create),
-            mesh("errante_constelacao", ErranteMalha::create));
+            mesh("errante_constelacao", ErranteMalha::create), mesh("manto_ezran", com.ohm.client.render.bb.MantoMalha::create));
 
     private ArmorModels() {}
 

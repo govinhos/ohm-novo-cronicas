@@ -38,9 +38,9 @@ import java.util.Set;
 public final class Bestiary {
     public static final String BLOWS = "golpes", OPENED = "aberta", MET = "encontros", BEATEN = "vencida", TRAINED = "treinos", LOOT = "materiais";
     /** Ordem das páginas. */
-    public static final List<String> PAGES = List.of(Creatures.SILEX, Creatures.DEVOURER, Creatures.BOAR, Creatures.HERON, Creatures.COPPER, Creatures.WHEEL, Creatures.BELL, Creatures.IVEN);
+    public static final List<String> PAGES = List.of(Creatures.SILEX, Creatures.DEVOURER, Creatures.BOAR, Creatures.HERON, Creatures.COPPER, Creatures.WHEEL, Creatures.BELL, Creatures.IVEN, Creatures.EZRAN);
     /** Espécies que por enquanto só existem no Pátio: treinar com elas é a única observação possível. */
-    private static final Set<String> YARD_ONLY = Set.of(Creatures.BOAR, Creatures.HERON, Creatures.COPPER, Creatures.WHEEL, Creatures.BELL, Creatures.IVEN);
+    private static final Set<String> YARD_ONLY = Set.of(Creatures.BOAR, Creatures.HERON, Creatures.COPPER, Creatures.WHEEL, Creatures.BELL, Creatures.IVEN, Creatures.EZRAN);
     private static final double SIGHT = 20;
     private static final String SEEN = "ohm_vista_por";
 

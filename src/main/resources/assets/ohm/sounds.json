@@ -5268,5 +5268,200 @@
    }
   ],
   "subtitle": "ohm.som.arco37_exata"
+ },
+ "ezran39_longe": {
+  "sounds": [
+   {
+    "name": "ohm:ezran39_longe"
+   }
+  ],
+  "subtitle": "ohm.som.ezran39_longe"
+ },
+ "ezran39_fenda": {
+  "sounds": [
+   {
+    "name": "ohm:ezran39_fenda"
+   }
+  ],
+  "subtitle": "ohm.som.ezran39_fenda"
+ },
+ "ezran39_queda": {
+  "sounds": [
+   {
+    "name": "ohm:ezran39_queda"
+   }
+  ],
+  "subtitle": "ohm.som.ezran39_queda"
+ },
+ "ezran39_nome": {
+  "sounds": [
+   {
+    "name": "ohm:ezran39_nome"
+   }
+  ],
+  "subtitle": "ohm.som.ezran39_nome"
+ },
+ "ezran_fogo_arma": {
+  "sounds": [
+   {
+    "name": "ohm:ezran_fogo_arma"
+   }
+  ],
+  "subtitle": "ohm.som.ezran_fogo_arma"
+ },
+ "ezran_fogo": {
+  "sounds": [
+   {
+    "name": "ohm:ezran_fogo"
+   },
+   {
+    "name": "ohm:ezran_fogo_2"
+   },
+   {
+    "name": "ohm:ezran_fogo_3"
+   }
+  ],
+  "subtitle": "ohm.som.ezran_fogo"
+ },
+ "ezran_gelo_arma": {
+  "sounds": [
+   {
+    "name": "ohm:ezran_gelo_arma"
+   }
+  ],
+  "subtitle": "ohm.som.ezran_gelo_arma"
+ },
+ "ezran_gelo": {
+  "sounds": [
+   {
+    "name": "ohm:ezran_gelo"
+   },
+   {
+    "name": "ohm:ezran_gelo_2"
+   },
+   {
+    "name": "ohm:ezran_gelo_3"
+   }
+  ],
+  "subtitle": "ohm.som.ezran_gelo"
+ },
+ "ezran_terra_arma": {
+  "sounds": [
+   {
+    "name": "ohm:ezran_terra_arma"
+   }
+  ],
+  "subtitle": "ohm.som.ezran_terra_arma"
+ },
+ "ezran_terra": {
+  "sounds": [
+   {
+    "name": "ohm:ezran_terra"
+   },
+   {
+    "name": "ohm:ezran_terra_2"
+   },
+   {
+    "name": "ohm:ezran_terra_3"
+   }
+  ],
+  "subtitle": "ohm.som.ezran_terra"
+ },
+ "ezran_raio_arma": {
+  "sounds": [
+   {
+    "name": "ohm:ezran_raio_arma"
+   }
+  ],
+  "subtitle": "ohm.som.ezran_raio_arma"
+ },
+ "ezran_raio": {
+  "sounds": [
+   {
+    "name": "ohm:ezran_raio"
+   },
+   {
+    "name": "ohm:ezran_raio_2"
+   },
+   {
+    "name": "ohm:ezran_raio_3"
+   }
+  ],
+  "subtitle": "ohm.som.ezran_raio"
+ },
+ "ezran_vapor": {
+  "sounds": [
+   {
+    "name": "ohm:ezran_vapor"
+   }
+  ],
+  "subtitle": "ohm.som.ezran_vapor"
+ },
+ "ezran_manto": {
+  "sounds": [
+   {
+    "name": "ohm:ezran_manto"
+   }
+  ],
+  "subtitle": "ohm.som.ezran_manto"
+ },
+ "ezran_voo": {
+  "sounds": [
+   {
+    "name": "ohm:ezran_voo"
+   }
+  ],
+  "subtitle": "ohm.som.ezran_voo"
+ },
+ "ezran_passo": {
+  "sounds": [
+   {
+    "name": "ohm:ezran_passo"
+   }
+  ],
+  "subtitle": "ohm.som.ezran_passo"
+ },
+ "ezran_pancada": {
+  "sounds": [
+   {
+    "name": "ohm:ezran_pancada"
+   }
+  ],
+  "subtitle": "ohm.som.ezran_pancada"
+ },
+ "ezran_invoca": {
+  "sounds": [
+   {
+    "name": "ohm:ezran_invoca"
+   }
+  ],
+  "subtitle": "ohm.som.ezran_invoca"
+ },
+ "ezran_uniao": {
+  "sounds": [
+   {
+    "name": "ohm:ezran_uniao"
+   }
+  ],
+  "subtitle": "ohm.som.ezran_uniao"
+ },
+ "ezran_volta": {
+  "sounds": [
+   {
+    "name": "ohm:ezran_volta"
+   }
+  ],
+  "subtitle": "ohm.som.ezran_volta"
+ },
+ "ezran_ferido": {
+  "sounds": [
+   {
+    "name": "ohm:ezran_ferido"
+   },
+   {
+    "name": "ohm:ezran_ferido_2"
+   }
+  ],
+  "subtitle": "ohm.som.ezran_ferido"
  }
 }

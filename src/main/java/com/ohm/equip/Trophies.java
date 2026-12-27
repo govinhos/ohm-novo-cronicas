@@ -24,6 +24,7 @@ public final class Trophies {
         OF.put(Creatures.BELL, OhmItems.DECIMA_COLOSSAL);
         OF.put(Creatures.WHEEL, OhmItems.COSTELA_COLOSSAL);
         OF.put(Creatures.COPPER_CHIEF, OhmItems.LUA_COLOSSAL);
+        OF.put(Creatures.EZRAN, com.ohm.registry.OhmArmor.SUITS.stream().filter(s -> s.id().equals("manto_ezran")).findFirst().orElseThrow().pieces().get(1)); // o conjunto inteiro vem junto
     }
 
     private Trophies() {}
@@ -49,6 +50,11 @@ public final class Trophies {
     /** Luta inteira vencida. Falso se não há peça ou se ela já foi entregue a este personagem. */
     public static boolean won(ServerPlayer sp, String species) {
         Item item = of(species);
-        return item != null && Spoils.trophy(sp, item);
+        if (item == null) return false;
+        boolean fresh = Spoils.trophy(sp, item);
+        // 0.10.39: quando a peça é de armadura, as outras três do conjunto vêm com ela.
+        var suit = Suits.of(new net.minecraft.world.item.ItemStack(item));
+        if (suit != null) for (var p : suit.pieces()) if (p.get() != item) Spoils.trophy(sp, p.get());
+        return fresh;
     }
 }

@@ -80,7 +80,7 @@ public final class Suits {
         OhmArmor.Suit u = of(s);
         if (u == null) return 0;
         float k = switch (u.id()) {
-            case "cais", "arquivo" -> 0.6f;
+            case "cais", "arquivo", "manto_ezran" -> 0.6f;
             case "cacador_sulco" -> 0.7f;
             case "mergulhador_farol" -> 1.2f;
             case "sineiro_bellmoor" -> 1.3f;
@@ -156,7 +156,7 @@ public final class Suits {
     }
 
     /** Intervalo da recuperação de Energia fora de combate (múltiplo de 10). */
-    public static int energyEvery(ServerPlayer sp) { return perk(sp, "arquivo") ? 30 : Energy.REGEN_EVERY; }
+    public static int energyEvery(ServerPlayer sp) { return perk(sp, "arquivo") || perk(sp, "manto_ezran") ? 30 : Energy.REGEN_EVERY; }
 
     // ------------------------------------------------------------------ avisos do combate
     /** Um golpe comum começou. */
@@ -195,6 +195,7 @@ public final class Suits {
     public static void tick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer sp) || sp.tickCount % 4 != 2) return;
         State s = st(sp);
+        if (sp.isOnFire() && perk(sp, "manto_ezran")) sp.clearFire(); // 0.10.39: o fogo reconhece o manto
         if (s.trail != null) {
             if (now(sp) > s.trailUntil || !s.trail.isAlive() || s.trail.level() != sp.level()) s.trail = null;
             else sp.serverLevel().sendParticles(sp, ParticleTypes.LARGE_SMOKE, false, s.trail.getX(), s.trail.getY() + 0.2, s.trail.getZ(), 3, 0.2, 0.05, 0.2, 0.005);

@@ -70,7 +70,9 @@ public final class Arena {
         /** 0.10.26: o Dorso de Cobre com papel de chefe e a muda. O exemplar comum é o DORSO. */
         DORSO_CHEFE(1, Creatures.COPPER_CHIEF),
         /** 0.10.28: Iven, o Duelista do Véu; segunda fase na 0.10.32. */
-        IVEN(1, Creatures.IVEN);
+        IVEN(1, Creatures.IVEN),
+        /** 0.10.39: Ezran, o Manto de Orun. */
+        EZRAN(1, Creatures.EZRAN);
         /** Quantos cabem na sala. */
         public final int max;
         private final String profile;
@@ -82,7 +84,7 @@ public final class Arena {
         public String id() { return name().toLowerCase(Locale.ROOT); }
         public boolean devours() { return this == DEVORADOR || this == DEVORADOR_MENOR; }
         /** Sala com o que a luta dela pede; nula para quem luta em qualquer uma. */
-        public Terrain home() { return this == RODA ? Terrain.ACUDE : this == BADALO ? Terrain.CAMPANARIO : this == IVEN ? Terrain.PONTE : this == DORSO_CHEFE ? Terrain.MINA : this == DEVORADOR ? Terrain.CLAREIRA : null; }
+        public Terrain home() { return this == RODA ? Terrain.ACUDE : this == BADALO ? Terrain.CAMPANARIO : this == IVEN ? Terrain.PONTE : this == DORSO_CHEFE ? Terrain.MINA : this == DEVORADOR ? Terrain.CLAREIRA : this == EZRAN ? Terrain.SANTUARIO : null; }
     }
 
     /** Prevista na orientação 021, ainda sem corpo: o painel mostra o nome e diz que está em preparo. */
@@ -91,7 +93,9 @@ public final class Arena {
     public enum Terrain {
         PATIO(18, 18, 16), PISO(16, 16, 16), GALERIA(20, 16, 9), ACUDE(24, 20, 14), CAMPANARIO(24, 24, 20), FONTES(18, 18, 16), MOINHO(18, 18, 16), PONTE(12, 9, 14),
         /** 0.10.34: a mina do Dorso de Cobre chefe e a clareira do Devorador. Montagem e atos em {@link SalaViva}. */
-        MINA(20, 18, 16), CLAREIRA(20, 20, 16); // 0.10.16: altura para o combate no ar; a Galeria fica baixa para testar o teto
+        MINA(20, 18, 16), CLAREIRA(20, 20, 16),
+        /** 0.10.39: o santuário de Ezran, com uma coluna por elemento. O que se quebra nele é de {@link Santuario}. */
+        SANTUARIO(20, 20, 18); // 0.10.16: altura para o combate no ar; a Galeria fica baixa para testar o teto
         /** Meias medidas do piso e altura livre. */
         public final int hx, hz, tall;
         Terrain(int hx, int hz, int tall) { this.hx = hx; this.hz = hz; this.tall = tall; }
@@ -214,8 +218,8 @@ public final class Arena {
                     g.postureRegen(regen);
                     lvl.addFreshEntity(g);
                 }
-                case DORSO, DORSO_CHEFE, RODA, BADALO, IVEN -> {
-                    EntityType<? extends Colosso> t = a.creature == Creature.DORSO || a.creature == Creature.DORSO_CHEFE ? OhmEntities.DORSO.get() : a.creature == Creature.RODA ? OhmEntities.RODA.get() : a.creature == Creature.IVEN ? OhmEntities.IVEN.get() : OhmEntities.BADALO.get();
+                case DORSO, DORSO_CHEFE, RODA, BADALO, IVEN, EZRAN -> {
+                    EntityType<? extends Colosso> t = a.creature == Creature.DORSO || a.creature == Creature.DORSO_CHEFE ? OhmEntities.DORSO.get() : a.creature == Creature.RODA ? OhmEntities.RODA.get() : a.creature == Creature.IVEN ? OhmEntities.IVEN.get() : a.creature == Creature.EZRAN ? OhmEntities.EZRAN.get() : OhmEntities.BADALO.get();
                     Colosso k = Yard.<Colosso>foe(s, t.create(lvl), a.creature == Creature.RODA || a.creature == Creature.BADALO || a.creature == Creature.DORSO_CHEFE && a.terrain == Terrain.MINA ? 12 : x, z);
                     if (k == null) return;
                     if (a.creature == Creature.DORSO_CHEFE && k instanceof com.ohm.entity.Dorso d) d.asChief();
@@ -357,6 +361,7 @@ public final class Arena {
         if (s.setup().terrain() == Terrain.PONTE && !s.foes.isEmpty() && s.foes.get(0) instanceof com.ohm.entity.Iven i && i.late()
                 && (i.state() != com.ohm.entity.Fera.TURNING || i.stateAge(0) >= 58)) PonteParada.stop(lvl, c, ++s.bridge);
         if (s.live != null && !s.foes.isEmpty() && s.foes.get(0) instanceof com.ohm.entity.Palco k) s.live.tick(lvl, c, s.foes.get(0), k);
+        if (s.ruin != null) s.ruin.tick();
         if (s.setup().terrain() != Terrain.CAMPANARIO || s.foes.isEmpty() || !(s.foes.get(0) instanceof Badalo b)) return;
         if (s.crankBack > 0) { s.crankBack--; return; }
         // Ficar junto da manivela a gira: não pede tecla, então funciona com qualquer arma na mão.
@@ -380,6 +385,12 @@ public final class Arena {
     public static boolean shatter(ServerLevel lvl, LivingEntity by, Vec3 at, double r) {
         Yard.Session s = Yard.hosting(by);
         return s != null && s.live != null && s.live.shatter(lvl, s.centre(), at, r);
+    }
+
+    /** 0.10.39: a sala que se quebra em volta deste chefe, ou nulo se ele luta em outra. */
+    public static Santuario sanctum(LivingEntity by) {
+        Yard.Session s = Yard.hosting(by);
+        return s == null ? null : s.ruin;
     }
 
     private static Vec3 crank(Vec3 c) { return c.add(0, 1, -(Terrain.CAMPANARIO.hz - 1.0)); }
@@ -426,6 +437,7 @@ public final class Arena {
         if (t == Terrain.MOINHO) mill(cx, cz, g);
         if (t == Terrain.PONTE) bridge(cx, cz, g);
         if (t == Terrain.MINA || t == Terrain.CLAREIRA) SalaViva.of(t).build(lvl, c);
+        if (t == Terrain.SANTUARIO) new Santuario(lvl, c, SalaViva.of(t)).build();
         door(cx - hx, cz, g);
         set(cx, g - 1, cz, READY);
         w = null;
@@ -435,7 +447,7 @@ public final class Arena {
     static Block wall(Terrain t, int dx, int dz, int k) {
         return k == 1 || k == t.tall ? Blocks.POLISHED_DEEPSLATE : t == Terrain.PONTE ? street(dx, dz, k) : (dx + dz) % 6 == 0 ? Blocks.DARK_OAK_LOG
                 : t == Terrain.MOINHO ? Blocks.SPRUCE_PLANKS : t == Terrain.GALERIA ? Blocks.TUFF_BRICKS : t == Terrain.PISO ? Blocks.STRIPPED_SPRUCE_LOG : t == Terrain.ACUDE ? Blocks.MOSSY_STONE_BRICKS : t == Terrain.CAMPANARIO ? Blocks.STONE_BRICKS
-                : t == Terrain.MINA ? k % 4 == 0 ? Blocks.TUFF : Blocks.STONE : t == Terrain.CLAREIRA ? Blocks.MOSSY_STONE_BRICKS : Blocks.BLUE_TERRACOTTA;
+                : t == Terrain.SANTUARIO ? k % 5 == 0 ? Blocks.CALCITE : Blocks.DEEPSLATE_BRICKS : t == Terrain.MINA ? k % 4 == 0 ? Blocks.TUFF : Blocks.STONE : t == Terrain.CLAREIRA ? Blocks.MOSSY_STONE_BRICKS : Blocks.BLUE_TERRACOTTA;
     }
 
     static Block floor(Terrain t, int dx, int dz) {
@@ -455,6 +467,7 @@ public final class Arena {
             case PONTE -> dx == 0 ? Blocks.CRACKED_STONE_BRICKS : Math.abs(dx) % 6 == 0 ? Blocks.CUT_COPPER : worn ? Blocks.CRACKED_STONE_BRICKS : (dx * 5 + dz * 11 & 7) == 0 ? Blocks.ANDESITE : Blocks.STONE_BRICKS;
             case MINA -> Math.abs(r - 6) < 0.5 || Math.abs(r - 16) < 0.5 ? Blocks.WAXED_EXPOSED_CUT_COPPER : worn ? Blocks.COPPER_ORE : (dx + dz * 3 & 7) == 0 ? Blocks.COBBLESTONE : Blocks.STONE;
             case CLAREIRA -> Math.abs(r - 9) < 0.5 ? Blocks.MOSSY_COBBLESTONE : worn ? Blocks.ROOTED_DIRT : (dx * 5 + dz * 11 & 7) < 2 ? Blocks.PODZOL : Blocks.MOSS_BLOCK;
+            case SANTUARIO -> Math.abs(r - 6) < 0.5 || Math.abs(r - 16) < 0.5 ? Blocks.CALCITE : dx == 0 || dz == 0 ? Blocks.POLISHED_DEEPSLATE : worn ? Blocks.CRACKED_DEEPSLATE_BRICKS : Blocks.DEEPSLATE_BRICKS;
             case GALERIA -> worn ? Blocks.CRACKED_STONE_BRICKS : (dx + dz & 7) == 0 ? Blocks.COBBLESTONE : Blocks.STONE_BRICKS;
         };
     }

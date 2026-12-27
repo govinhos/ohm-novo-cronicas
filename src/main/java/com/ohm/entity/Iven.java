@@ -35,7 +35,7 @@ import java.util.List;
  * pose e acabam de jeitos diferentes, emendados sem voltar à guarda; a corrida na mureta; o pano deixado de pé, com as marcas apontadas para onde ele foi; a guarda
  * que devolve; e as respostas a quem atira, insiste ou bebe. Toda resposta nasce de algo que se vê no mundo, nunca da tecla de alguém.
  */
-public class Iven extends Colosso {
+public class Iven extends Colosso implements Arremesso.Alvo {
     public static final int SLASH = 1, BACKHAND = 2, LATE_CUT = 3, SPIN = 4, TOLL_RUN = 5, BRAKE = 6, TURN_CUT = 7, PLUNGE = 8, GLANCE = 9, SWEEP = 10,
             VEIL_SIDE = 11, VEIL_ABOVE = 12, NOTES = 13, WARD = 14, REBUFF = 15, CROSSING = 16, THRUST = 17, CAGE = 18, BREATH = 19;
     /** Parte da vida em que ele tenta as cinco travessias, uma vez só. */
@@ -64,8 +64,8 @@ public class Iven extends Colosso {
             new Way(1.5, 9, 0, 2, 0.3, 2), new Way(0, 40, 0.9, 6, 0.6, 0).rush(1.35)};
 
     /** 0.10.36: quando ele pode falar de novo, a última fala de cada assunto e o que só se diz uma vez por luta. */
-    private int hush, aloof;
-    private final java.util.Map<String, Integer> told = new java.util.HashMap<>();
+    private int aloof;
+    private final Fala fala = new Fala(this, "iven");
     private final java.util.Set<String> once = new java.util.HashSet<>();
     private boolean fell;
     private int turnSide = 1, held, cuts, cutAt = -999, clangAt = -999;
@@ -254,7 +254,7 @@ public class Iven extends Colosso {
 
     private void string(Vec3 mid, Vec3 along, double half, double tilt, int wait, boolean last) {
         voice("iven_aco", 0.9f, 1.5f);
-        if (late() && !last && !five && tickCount >= hush && once.add("fio")) must("fio", 1);
+        if (late() && !last && !five && fala.quiet() && once.add("fio")) must("fio", 1);
         later.lay(mid.subtract(along.scale(half)).add(0, -tilt, 0), mid.add(along.scale(half)).add(0, tilt, 0), wait, last);
     }
 
@@ -356,7 +356,9 @@ public class Iven extends Colosso {
     }
 
     /** A quinta voltou para ele. */
-    void stung() {
+    @Override public float hurls(Arremesso what) { return species().damage(NOTES); }
+    @Override
+    public void stung() {
         voice("iven_tinido", 2, 0.8f);
         addPosture(50);
         if (isAlive() && !exposed() && state() != TURNING) open(DAZED);
@@ -426,29 +428,15 @@ public class Iven extends Colosso {
     @Override
     protected void turning(int t) {
         if (t == 6) voice("iven_crava", 1.8f, 0.8f);
-        if (t == 14) { speak("ohm.fala.iven.divida"); hush = tickCount + 100; }
+        if (t == 14) { speak("ohm.fala.iven.divida"); fala.hold(100); }
         if (t == 46) { voice("iven_pano", 2.4f, 0.7f); scene(BossScene.VEIL, position(), Cue.dir(getYRot()), 1.4); }
         if (t == 58) { voice("iven_tinido", 2.6f, 0.8f); scene(BossScene.WORLD, position(), Cue.dir(getYRot()), 1); }
     }
     // ------------------------------------------------------------------ falas da luta (0.10.36, orientação 055)
-    /** Silêncio depois de uma fala, em ticks, e o mínimo entre uma e outra quando a deixa não pode se perder. */
-    private static final int HUSH = 150, BREATHER = 50;
-
-    /** Uma fala sobre o que acabou de acontecer, se ele não falou há pouco. Nunca a mesma duas vezes seguidas no assunto. */
-    private void say(String about, int n, float chance) {
-        if (only != 0 || !isAlive() || tickCount < hush || random.nextFloat() > chance) return;
-        utter(about, n);
-    }
-
+    /** Uma fala sobre o que acabou de acontecer, se ele não falou há pouco. */
+    private void say(String about, int n, float chance) { if (only == 0) fala.say(about, n, chance); }
     /** Fala que marca um momento: só espera a anterior acabar. */
-    private void must(String about, int n) { if (only == 0 && isAlive() && tickCount >= hush - HUSH + BREATHER) utter(about, n); }
-
-    private void utter(String about, int n) {
-        int was = told.getOrDefault(about, -1), k = was < 0 || n < 2 ? random.nextInt(n) : (was + 1 + random.nextInt(n - 1)) % n;
-        told.put(about, k);
-        hush = tickCount + HUSH;
-        speak("ohm.fala.iven." + about + "." + (k + 1));
-    }
+    private void must(String about, int n) { if (only == 0) fala.must(about, n); }
 
     /** O que ele nota sem que um golpe conte: a guarda partida, a distância e a própria vida. */
     private void heed() {
@@ -456,7 +444,7 @@ public class Iven extends Colosso {
         if (down && !fell) say("quebra", 3, 0.8f);
         fell = down;
         if (state() == IDLE) { once.clear(); aloof = 0; return; }
-        if (getHealth() < getMaxHealth() * 0.3f && late() && !down && state() != TURNING && !five && tickCount >= hush && once.add("baixo")) must("baixo", 2);
+        if (getHealth() < getMaxHealth() * 0.3f && late() && !down && state() != TURNING && !five && fala.quiet() && once.add("baixo")) must("baixo", 2);
         aloof = state() == STALK && prey != null && distanceTo(prey) > 13 ? aloof + 1 : Math.max(0, aloof - 2);
         if (aloof > 70) { aloof = 0; say("longe", 3, 0.8f); }
     }
@@ -464,12 +452,12 @@ public class Iven extends Colosso {
     @Override protected void answered(int attack) { super.answered(attack); say("aparo", 4, 0.35f); }
     @Override public void finish(ServerPlayer p) {
         super.finish(p);
-        hush = 0;
+        fala.hold(0);
         say("fim", 2, 1);
         aloof = 0;
     }
 
-    private void speak(String key) { for (ServerPlayer p : fighters()) com.ohm.campaign.Journey.say(p, 3, "ohm.npc.iven", key); }
+    private void speak(String key) { fala.speak(key); }
 
     @Override public void die(DamageSource source) {
         if (!level().isClientSide) { later.clear(); speak("ohm.fala.iven.paga"); tell("ohm.luta.iven.rende"); }

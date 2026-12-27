@@ -1,0 +1,618 @@
+package com.ohm.entity;
+
+import com.ohm.combat.Cue;
+import com.ohm.combat.Lesson;
+import com.ohm.creature.Creatures;
+import com.ohm.creature.Species;
+import com.ohm.registry.OhmEntities;
+import com.ohm.registry.OhmSounds;
+import com.ohm.yard.Arena;
+import com.ohm.yard.Santuario;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Ezran, o Manto de Orun (0.10.39). A cor do manto diz de que matéria vêm os próximos golpes: cada elemento tem um de longe, um que toma o chão e um azul de perto.
+ * Na primeira fase ele percorre fogo, gelo, terra e raio, sempre nessa ordem. Na segunda veste dois de uma vez: usa os golpes dos dois e o que nasce da junção.
+ * Escolha, defesa e passo rápido são do {@link Colosso}; o que fica quebrado na sala é de {@link Santuario}.
+ */
+public class Ezran extends Colosso implements Arremesso.Alvo {
+    public static final int TONGUE = 1, EMBERS = 2, EMBER_FIST = 3, SPIKES = 4, LANCES = 5, FROST = 6, MONOLITH = 7, QUAKE = 8, STONE_FIST = 9, BOLTS = 10,
+            WIND_STEP = 11, PALM = 12, REPULSE = 13, STEAM = 14, MAGMA = 15, BLIZZARD = 16, BOULDERS = 17, SUMMON = 18, UNION = 19;
+    /** Mantos: os quatro elementos, as quatro junções e todos de uma vez. */
+    public static final int FIRE = 0, ICE = 1, EARTH = 2, STORM = 3, ROBES = 9, ALL = 8;
+    /** O par de cada junção, a partir do manto 4: vapor, magma, nevasca e rochedo. */
+    private static final int[][] PAIR = {{FIRE, ICE}, {EARTH, FIRE}, {ICE, STORM}, {STORM, EARTH}};
+    /** De que manto é cada golpe. Os que servem a todos ficam com {@link #ALL}. */
+    private static final int[] HOME = {ALL, FIRE, FIRE, FIRE, ICE, ICE, ICE, EARTH, EARTH, EARTH, STORM, STORM, STORM, ALL, 4, 5, 6, 7, ALL, ALL};
+    static final String[] MATTER = {"fogo", "gelo", "terra", "raio"};
+    private static final String[] ROBE_NAMES = {"fogo", "gelo", "terra", "raio", "vapor", "magma", "nevasca", "rochedo", "todos"};
+    /** Troca de manto, em ticks: o gesto inteiro e o instante em que a cor vira. */
+    public static final int CHANGE = 28;
+    private static final int TINT = 14;
+    /** Golpes com o mesmo manto antes de trocar. */
+    private static final int SPELL = 4;
+    /** Aberturas, em ticks: aparo final, pouso da nevasca, projétil devolvido, fim da conjunção. */
+    private static final int PARRIED = 46, WINDED = 60, STUNG = 70, SPENT = 100;
+    /** Altura do voo e ticks até chegar lá. */
+    private static final double SKY = 4.2;
+    private static final int RISE = 26;
+    /** Parte da vida em que a conjunção sai pela primeira vez, e o descanso até outra. */
+    private static final float VERGE = 0.34f;
+    private static final int UNION_REST = 760;
+    /** Cada volta da conjunção, e quando ela bate dentro da volta. */
+    public static final int ROUND = 54, STRIKE = 46, ROUNDS = 3;
+    /** Some e volta: ticks do preparo do vapor. */
+    public static final int FADE = 8, BACK = 13;
+    private static final byte SHIFTING = 111;
+
+    private static final Way[] WAYS = {null,
+            new Way(0, 8.5, 62, 6, 0.6, 1).swept(1), new Way(4, 22, 0, 2, 0.4, 1).hail(6), new Way(0, 6.5, 60, 2, 0.8, 1),
+            new Way(3, 16, 1.4, 10, 0.6, 1), new Way(5, 22, 0, 2, 0.3, 1), new Way(0, 9, 45, 8, 0.5, 1),
+            new Way(3, 22, 0, 2, 0.8, 1).hail(3), new Way(0, 15, 0, 4, 0.6, 1).flood(), new Way(0, 7, 60, 2, 1.1, 1),
+            new Way(3, 22, 0, 2, 0.3, 1).hail(8), new Way(4, 13, 1.1, 8, 0.6, 1).rush(1.2), new Way(0, 6.5, 60, 2, 0.9, 1),
+            new Way(0, 5, 0, 2, 1.4, 0), new Way(3, 18, 60, 2, 0.7, 2), new Way(3, 16, 1.3, 12, 0.6, 2),
+            new Way(0, 24, 0, 2, 0.4, 2).hail(12), new Way(0, 24, 0, 2, 0.9, 2), new Way(0, 24, 0, 2, 0, 2), new Way(0, 40, 0, 2, 0.8, 0)};
+
+    private static final EntityDataAccessor<Integer> ROBE = SynchedEntityData.defineId(Ezran.class, EntityDataSerializers.INT);
+    /** Chão da luta, para quem está no ar e para os sinais da conjunção. */
+    private static final EntityDataAccessor<org.joml.Vector3f> BASE = SynchedEntityData.defineId(Ezran.class, EntityDataSerializers.VECTOR3);
+    private final Fala fala = new Fala(this, "ezran");
+    private final List<Elemental> called = new ArrayList<>();
+    private int spent, shift, next, before = -1, unionRest, aloof;
+    private boolean fell;
+    private Vec3 perch;
+    /** Cliente: manto anterior, quando ele mudou e quando o gesto começou. */
+    private int wasRobe, robeAt = -999, shiftAt = -999, seen;
+
+    public Ezran(EntityType<? extends Ezran> type, Level level) { super(type, level); }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return PathfinderMob.createMobAttributes().add(Attributes.MAX_HEALTH, 680).add(Attributes.MOVEMENT_SPEED, 0.3)
+                .add(Attributes.ATTACK_DAMAGE, 9).add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.FOLLOW_RANGE, 44).add(Attributes.STEP_HEIGHT, 1.1);
+    }
+
+    // ------------------------------------------------------------------ o que ele é
+    @Override public Species species() { return Creatures.of(Creatures.EZRAN); }
+    @Override protected Way way(int a) { return WAYS[a]; }
+    @Override protected double ease() { return 1; }
+    private static final Debut DEBUT = new Debut(26, false, "ezran39", "ezran", "chega", "fica");
+    @Override protected Debut debut() { return DEBUT; }
+    @Override protected String utterance() { return "ezran_manto"; }
+    @Override public float[] entry(float age) { return entry(age, UNION, REPULSE); }
+    @Override protected void called() { voice("ezran_uniao", 2.6f, 1); scene(BossScene.UNION, position(), Vec3.ZERO, 0.5); }
+    @Override protected int verdict() { return PALM; }
+    @Override protected double grip() { return 1.5; }
+    @Override protected int counter() { return REPULSE; }
+    private static final Gait DRIFT = new Gait(4.2, 5, 7, 0.36f, 0.55f, -0.3);
+    @Override protected Gait gait() { return DRIFT; }
+    @Override protected int fury() { return 4; }
+    @Override protected int reward(int a) { return species().blow(a).sign() == com.ohm.creature.Blow.Sign.BLUE ? late() ? PARRIED + 8 : PARRIED : 0; }
+    @Override public boolean posed() { return true; }
+    @Override public boolean brief() { return true; }
+    @Override public double[] figure() { return new double[] {1.8, 3.5}; }
+    @Override public double[] jaw() { return new double[] {2.1, 0.7, 0.5}; }
+    @Override public double[] back() { return new double[] {3, 0.8}; }
+    @Override public boolean isPushable() { return false; }
+    @Override protected void pushEntities() { }
+    @Override protected String thud() { return "ezran_pancada"; }
+    @Override protected String hop() { return "ezran_voo"; }
+    @Override protected String swift() { return "ezran_passo"; }
+    @Override protected ParticleOptions debris() { return new BlockParticleOption(ParticleTypes.BLOCK, stuff(robe()).defaultBlockState()); }
+    @Override protected SoundEvent warning(int a) { return OhmSounds.extra(a == SUMMON ? "ezran_invoca" : a == UNION ? "ezran_uniao" : a == REPULSE ? "ezran_manto" : "ezran_" + MATTER[root(a)] + "_arma"); }
+    @Override protected SoundEvent impact(int a) { return OhmSounds.extra(a == SUMMON || a == UNION ? "ezran_invoca" : a == STEAM ? "ezran_vapor" : "ezran_" + MATTER[root(a)]); }
+
+    public static net.minecraft.world.level.block.Block stuff(int robe) {
+        return switch (robe) { case FIRE, 5 -> Blocks.MAGMA_BLOCK; case ICE, 6 -> Blocks.PACKED_ICE; case EARTH, 7 -> Blocks.MUD_BRICKS; case 4 -> Blocks.SNOW_BLOCK; default -> Blocks.AMETHYST_BLOCK; };
+    }
+    /** Elemento de um golpe; numa junção, o primeiro do par. */
+    private int root(int a) { int h = HOME[a]; return h < 4 ? h : h < ALL ? PAIR[h - 4][0] : robe() < 4 ? robe() : STORM; }
+
+    public int robe() { return entityData.get(ROBE); }
+    /** O manto {@code robe} traz este elemento? */
+    public static boolean holds(int robe, int element) { return robe == element || robe == ALL || robe > 3 && robe < ALL && (PAIR[robe - 4][0] == element || PAIR[robe - 4][1] == element); }
+    public static String robeName(int r) { return ROBE_NAMES[r]; }
+    /** Cliente: o manto que está saindo, e quanto o novo já tomou o corpo, de 0 a 1. */
+    public int wasRobe() { return wasRobe; }
+    public float dyed(float pt) { return Mth.clamp((tickCount - robeAt + pt) / 12, 0, 1); }
+    /** Cliente: ticks desde o começo do gesto de trocar o manto, ou negativo fora dele. */
+    public float changing(float pt) { float t = tickCount - shiftAt + pt; return t < CHANGE && state() == STALK ? t : -1; }
+    /** Virou vapor: nada do corpo é desenhado. */
+    public boolean gone(float pt) { float t = stateAge(pt); return state() == PREP && attack() == STEAM && t >= FADE && t < BACK; }
+    /** Está sustentado no ar por um golpe. */
+    public boolean aloft() { return flies(attack()) && (state() == PREP || state() == ACTIVE); }
+    private static boolean flies(int a) { return a == BLIZZARD || a == BOULDERS || a == UNION; }
+
+    // ------------------------------------------------------------------ manto
+    private void dress(int robe) {
+        if (robe() == robe) return;
+        entityData.set(ROBE, robe);
+        scene(BossScene.ROBE, position(), Vec3.ZERO, Math.max(1, robe + 1));
+        voice("ezran_manto", 2.2f, 0.8f + robe * 0.05f);
+    }
+
+    /** Começa a trocar de manto: ele para, abre os braços e a cor sobe da barra. Quem luta vê antes o que vem. */
+    private void change() {
+        spent = 0;
+        next = robe() >= ALL || late() ? pair() : (robe() + 1) % 4;
+        shift = CHANGE;
+        level().broadcastEntityEvent(this, SHIFTING);
+        voice("ezran_" + (next < 4 ? MATTER[next] : MATTER[PAIR[next - 4][1]]) + "_arma", 2f, 0.7f);
+        if (next < 4) fala.say(MATTER[next], 2, 0.55f);
+        else fala.say("une", 3, 0.5f);
+    }
+
+    /** Uma junção sorteada, nunca a de agora nem a anterior. */
+    private int pair() {
+        int now = robe(), k;
+        do k = 4 + random.nextInt(4); while (k == now || k == before);
+        before = now;
+        return k;
+    }
+
+    @Override protected boolean waits() { return shift > 0; }
+
+    /** A cor do manto decide: só sai o que é dela. */
+    @Override
+    protected boolean able(int a) {
+        if (only != 0) return true;
+        if (shift > 0 && a != UNION) return false;
+        if (a == SUMMON) return called.isEmpty() && late();
+        int r = robe(), h = HOME[a];
+        if (h == ALL) return true;
+        return r == h || h < 4 && holds(r, h);
+    }
+
+    @Override
+    protected void stalk() {
+        if (only == 0 && late() && !pending() && shift == 0 && unionRest == 0 && getHealth() < getMaxHealth() * VERGE && prey != null) {
+            unionRest = UNION_REST;
+            tell("ohm.luta.ezran.uniao");
+            fala.must("uniao", 1);
+            start(UNION);
+            return;
+        }
+        if (only == 0 && spent >= SPELL && shift == 0 && !pending()) change();
+        super.stalk();
+        // Feiticeiro mantém distância: chega até onde os golpes alcançam e fica de frente, pairando.
+        if (state() == STALK && prey != null && only == 0 && !hunt.dashing() && distanceTo(prey) < 6) { getNavigation().stop(); face(prey.position()); }
+    }
+
+    @Override
+    protected void start(int attack) {
+        super.start(attack);
+        if (state() != PREP || attack() != attack) return;
+        if (only != 0 && HOME[attack] != ALL) dress(HOME[attack]);
+        if (attack != REPULSE) spent++;
+        perch = null;
+        if (attack == UNION) {
+            dress(ALL);
+            Santuario s = room();
+            perch = s == null ? position() : s.middle();
+        }
+        if (flies(attack)) {
+            Vec3 at = perch == null ? position() : perch;
+            entityData.set(BASE, new Vec3(at.x, ground(), at.z).toVector3f());
+        }
+        if (attack == SUMMON) say("invoca", 1, 0.8f);
+    }
+
+    private Santuario room() { return Arena.sanctum(this); }
+
+    // ------------------------------------------------------------------ voo
+    /** Altura do piso em que se luta: a da sala, ou a de onde ele saiu do chão. */
+    private double ground() { Santuario s = room(); return s != null ? s.middle().y : isNoGravity() ? floor() : getY(); }
+    @Override protected double floor() { Santuario s = room(); return s != null ? s.middle().y : isNoGravity() ? entityData.get(BASE).y() : getY(); }
+
+    /** Sobe até {@link #SKY} e, na conjunção, vai junto até o meio da sala. */
+    private void soar(int left) {
+        setNoGravity(true);
+        if (stateTime == 1) { voice("ezran_voo", 2.6f, 0.8f); scene(BossScene.WINGS, position(), Vec3.ZERO, 1); }
+        double up = entityData.get(BASE).y() + SKY - getY(), n = Math.max(1, RISE - stateTime);
+        Vec3 go = new Vec3(0, Mth.clamp(up / n, -0.4, 0.45), 0);
+        if (perch != null) { Vec3 to = perch.subtract(position()).multiply(1, 0, 1).scale(1 / n); go = go.add(to.length() > 1.2 ? to.normalize().scale(1.2) : to); }
+        setDeltaMovement(go);
+    }
+
+    private void hover() { setDeltaMovement(0, (entityData.get(BASE).y() + SKY + 0.25 * Mth.sin(stateTime * 0.09f) - getY()) * 0.2, 0); }
+
+    // ------------------------------------------------------------------ preparo
+    @Override
+    protected void windup(int a, int left) {
+        super.windup(a, left);
+        if (state() != PREP || attack() != a || Lesson.holds(this)) return;
+        if (flies(a)) soar(left);
+        if (a != STEAM || prey == null) return;
+        if (stateTime == FADE) { voice("ezran_vapor", 2.4f, 0.8f); scene(BossScene.STEAM_CLOAK, position(), Vec3.ZERO, 1); }
+        if (stateTime == BACK) {
+            Vec3 to = behind();
+            if (to != null) teleportTo(to.x, to.y, to.z);
+            face(prey.position());
+            voice("ezran_vapor", 1.8f, 1.3f);
+            scene(BossScene.STEAM_CLOAK, position(), Vec3.ZERO, 0.7);
+        }
+    }
+
+    /** Onde o vapor se junta: atrás da pessoa; se não couber, de um lado dela. */
+    private Vec3 behind() {
+        Vec3 look = Cue.dir(prey.getYRot());
+        for (int deg : new int[] {180, 140, -140, 90, -90}) {
+            Vec3 at = prey.position().add(look.yRot((float) Math.toRadians(deg)).scale(3.4));
+            for (int up = 0; up < 2; up++) {
+                Vec3 p = new Vec3(at.x, prey.getY() + up, at.z);
+                BlockPos under = BlockPos.containing(p.x, p.y - 0.6, p.z);
+                if (level().noCollision(this, getDimensions(getPose()).makeBoundingBox(p)) && !level().getBlockState(under).isAir() && !level().getBlockState(under).is(Blocks.BARRIER)) return p;
+            }
+        }
+        return null;
+    }
+
+    // ------------------------------------------------------------------ contato
+    @Override
+    protected void release(int a) {
+        super.release(a);
+        Vec3 f = Cue.dir(getYRot());
+        double r = species().reach(a);
+        Santuario s = room();
+        switch (a) {
+            case TONGUE -> scene(BossScene.TONGUE, position(), f, r);
+            case EMBER_FIST -> scene(BossScene.EMBER_FIST, position().add(0, 1.3, 0), f, r);
+            case FROST -> {
+                scene(BossScene.FROST, position(), f, r);
+                if (s != null) s.coat(at(), f, r, r * 0.5, Blocks.SNOW_BLOCK, 170);
+            }
+            case QUAKE -> { scene(BossScene.QUAKE, at(), f, r); if (s != null) s.crater(at(), 2.4, EARTH); }
+            case STONE_FIST -> { scene(BossScene.STONE_FIST, position(), f, r); if (s != null) s.crater(at().add(f.scale(2.4)), 1.8, EARTH); }
+            case WIND_STEP -> scene(BossScene.WIND_STEP, position(), f, r);
+            case PALM, STEAM -> scene(BossScene.PALM, position().add(0, 1.4, 0), new Vec3(f.x, a == STEAM ? 4 : STORM, f.z), r);
+            case REPULSE -> scene(BossScene.REPULSE, position(), new Vec3(0, robe(), 0), r);
+            case SUMMON -> summon();
+            default -> { }
+        }
+    }
+
+    /** O pé dele, na altura do piso. */
+    private Vec3 at() { return new Vec3(getX(), floor(), getZ()); }
+
+    @Override
+    protected void contact(int a) {
+        if (flies(a)) hover();
+        switch (a) {
+            case LANCES -> lances();
+            case BOULDERS -> boulders();
+            case UNION -> union();
+            case SPIKES, MAGMA -> burstLanes(a);
+            case SUMMON -> { }
+            default -> super.contact(a);
+        }
+        if (state() != ACTIVE || attack() != a || stateTime < beat(a).active()) return;
+        if (a == BLIZZARD) open(WINDED); // a nevasca o esvazia: ele desce e ajoelha
+        if (a == QUAKE && room() != null) room().crumble(); // o sismo derruba os monólitos que serviram de abrigo
+    }
+
+    /** Faixas que irrompem do chão: uma de gelo, ou três de magma em leque. O que sobra delas fica na sala por um tempo. */
+    private void burstLanes(int a) {
+        if (stateTime != 1 || !(level() instanceof ServerLevel sl)) return;
+        for (int i = 0; i < (a == MAGMA ? 3 : 1); i++) {
+            Vec3 d = Cue.dir(laneYaw(a, i));
+            double far = laneLong(d, a);
+            sweep(a, position(), d, 0, far, way(a).half(), way(a).push(), met);
+            scene(a == MAGMA ? BossScene.MAGMA : BossScene.SPIKES, at(), d, far);
+            Santuario s = room();
+            if (s == null) continue;
+            if (a == MAGMA) s.coat(at(), d, far, way(a).half() * 0.7, Blocks.MAGMA_BLOCK, 110);
+            else s.spikes(at(), d, far, 90);
+            if (far < species().reach(a) - 0.5) s.bite(at().add(d.scale(far)), 2.4);
+        }
+    }
+    private float laneYaw(int a, int i) { return getYRot() + (a == MAGMA ? new int[] {0, 30, -30}[i] : 0); }
+    private double laneLong(Vec3 d, int a) { return Cue.lane(level(), this, position(), d, species().reach(a), way(a).half(), heights()); }
+
+    /** Duas lanças comuns e, depois de uma espera, a azul: aparada, ela volta. */
+    private void lances() {
+        if (prey == null || !(level() instanceof ServerLevel sl)) return;
+        if (stateTime < 24) face(prey.position());
+        if (stateTime == 2 || stateTime == 9) hurl(sl, stateTime == 2 ? 0.7 : -0.7, 1.05, false, false);
+        if (stateTime == 16) playSound(OhmSounds.CRAWLER_CLICK.get(), 1.8f, 1.5f);
+        if (stateTime == 24) hurl(sl, 0, 1.2, true, false);
+    }
+
+    /** Três rochedos: o do meio atrasa, o último é azul. */
+    private void boulders() {
+        if (prey == null || !(level() instanceof ServerLevel sl)) return;
+        face(prey.position());
+        if (stateTime == 4) hurl(sl, 1.2, 0.72, false, true);
+        if (stateTime == 18) hurl(sl, -1.2, 0.72, false, true);
+        if (stateTime == 28) playSound(OhmSounds.CRAWLER_CLICK.get(), 1.8f, 1.5f);
+        if (stateTime == 36) hurl(sl, 0, 0.85, true, true);
+    }
+
+    private void hurl(ServerLevel sl, double side, double speed, boolean blue, boolean rock) {
+        Vec3 f = Cue.dir(getYRot()), from = position().add(0, rock ? 1.4 : 2.1, 0).add(f.scale(1.2)).add(new Vec3(-f.z, 0, f.x).scale(side));
+        Vec3 aim = (rock ? hunt.ahead(prey, 8) : prey.position()).add(0, prey.getBbHeight() * (rock ? 0.35 : 0.6), 0);
+        sl.addFreshEntity(new Orbe(sl, this, from, aim.subtract(from).normalize().scale(speed), blue, rock));
+        voice(rock ? "ezran_terra_arma" : "ezran_gelo_arma", 1.8f, blue ? 1.3f : 1);
+    }
+
+    @Override public float hurls(Arremesso what) { return species().damage(what instanceof Orbe o && o.rock() ? BOULDERS : LANCES); }
+
+    /** Um projétil dele quebrou: a lança em lascas, o rochedo abrindo o chão. */
+    void shattered(Orbe o, LivingEntity who) {
+        Vec3 at = o.position();
+        if (!o.rock()) { scene(BossScene.SPIKES, at, o.way(), 0.6); return; }
+        Vec3 on = new Vec3(at.x, floor(), at.z);
+        scene(BossScene.BOULDER, who == null ? on : at, o.way(), 2.2);
+        Santuario s = room();
+        if (s == null) return;
+        s.crater(on, 2.2, EARTH);
+        s.wound(on, 2.5);
+        s.bite(at, 1.8);
+    }
+
+    /** O azul voltou para ele. */
+    @Override
+    public void stung() {
+        voice("ezran_volta", 2.4f, 1);
+        addPosture(60);
+        say("volta", 2, 0.8f);
+        if (isAlive() && !exposed() && state() != TURNING && state() != FINISHING) open(STUNG);
+    }
+
+    private void summon() {
+        if (!(level() instanceof ServerLevel sl)) return;
+        called.removeIf(e -> !e.isAlive());
+        int r = robe();
+        int[] two = r >= 4 && r < ALL ? PAIR[r - 4] : new int[] {random.nextInt(4), random.nextInt(4)};
+        Vec3 f = Cue.dir(getYRot()), side = new Vec3(-f.z, 0, f.x);
+        for (int i = 0; i < 2; i++) {
+            Vec3 p = at().add(f.scale(1.5)).add(side.scale(i == 0 ? 3 : -3)).add(0, 0.6, 0);
+            if (!level().noCollision(OhmEntities.ELEMENTAL.get().getDimensions().makeBoundingBox(p))) p = position().add(0, 0.6, 0);
+            Elemental e = OhmEntities.ELEMENTAL.get().create(sl);
+            if (e == null) return;
+            e.of(this, two[i]);
+            e.moveTo(p.x, p.y, p.z, getYRot(), 0);
+            sl.addFreshEntity(e);
+            called.add(e);
+            scene(BossScene.SUMMON, p, new Vec3(0, two[i], 0), 1);
+        }
+    }
+
+    /** Um elemental foi desfeito por alguém: o que o prendia a ele se parte. */
+    void mourn(Elemental e) {
+        called.remove(e);
+        addPosture(60);
+    }
+
+    // ------------------------------------------------------------------ conjunção
+    /** Volta da conjunção, a partir de 0, no tick {@code t} do contato; depois da última devolve {@link #ROUNDS}. */
+    private static int round(float t) { return Mth.clamp((int) ((t - 1) / ROUND), 0, ROUNDS); }
+    /** Quadrante de cada elemento em volta do meio da sala, na ordem dos elementos. */
+    private static float quarter(int i) { return 45 + 90 * i; }
+    private static int quarter(double dx, double dz) { return dz > 0 ? dx < 0 ? 0 : 3 : dx < 0 ? 1 : 2; }
+    private Vec3 heart() { return new Vec3(entityData.get(BASE)); }
+
+    /** Três voltas: o manto toma a cor de um elemento e só o quadrante da coluna dele fica inteiro. */
+    private void union() {
+        int t = (stateTime - 1) % ROUND + 1, r = round(stateTime);
+        if (r >= ROUNDS) { if (stateTime >= beat(UNION).active()) { fala.say("cede", 1, 1); open(SPENT); } return; }
+        if (t == 1) {
+            int k;
+            do k = random.nextInt(4); while (k == robe());
+            dress(k);
+            scene(BossScene.SAFE, heart(), Cue.dir(quarter(k)).add(0, k, 0), species().reach(UNION));
+            Santuario s = room();
+            if (s != null) scene(BossScene.PILLAR, s.pillar(k), new Vec3(0, k, 0), 7);
+            voice("ezran_" + MATTER[k] + "_arma", 3f, 0.6f);
+            teach(5, "ohm.luta.ezran.quadrante");
+        }
+        if (t == STRIKE - 12) voice("ezran_uniao", 2.6f, 1.2f);
+        if (t != STRIKE) return;
+        met.clear();
+        Vec3 c = heart();
+        for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, net.minecraft.world.phys.AABB.ofSize(c, 60, 16, 60), this::foe)) {
+            double dx = e.getX() - c.x, dz = e.getZ() - c.z;
+            if (Math.hypot(dx, dz) <= species().reach(UNION) + 0.3 && quarter(dx, dz) != robe()) area(e, UNION, way(UNION).push(), c, 0.3f);
+        }
+        voice("ezran_pancada", 4f, 0.6f);
+        Santuario s = room();
+        for (int q = 0; q < 4; q++) if (q != robe()) {
+            Vec3 d = Cue.dir(quarter(q));
+            scene(BossScene.UNION, c, d.add(0, q, 0), species().reach(UNION));
+            if (s == null) continue;
+            s.crater(c.add(d.scale(5 + random.nextInt(8))).add(random.nextInt(5) - 2, 0, random.nextInt(5) - 2), 2.6, q);
+            s.wound(s.pillar(q), 1);
+        }
+    }
+
+    @Override
+    protected List<Cue> adrift(float pt) {
+        int a = attack(), s = state();
+        if (a == MAGMA && (s == PREP || s == ACTIVE)) {
+            float prep = beat(a).prep(), age = stateAge(pt) + (s == ACTIVE ? prep : 0);
+            List<Cue> l = new ArrayList<>(2);
+            for (int i = 1; i < 3; i++) l.add(new Cue(mine(i), Cue.Kind.RED, age, prep, age >= prep - lock(a), laneYaw(a, i), getPosition(pt), species().reach(a), way(a).half(), prep + beat(a).active()));
+            return l;
+        }
+        if (a != UNION || s != ACTIVE) return List.of();
+        float age = stateAge(pt);
+        int r = round(age), k = robe();
+        if (r >= ROUNDS || k >= 4) return List.of();
+        List<Cue> l = new ArrayList<>(3);
+        float t = age - r * ROUND;
+        for (int q = 0; q < 4; q++) if (q != k && t <= STRIKE + 4) l.add(new Cue(mine(4 + r * 4 + q), Cue.Kind.AMBER_FAN, t, STRIKE, true, quarter(q), heart(), species().reach(UNION), 45, STRIKE + 4));
+        return l;
+    }
+    /** Número de um sinal solto dele: não repete o das pancadas marcadas ({@link Saraiva}). */
+    private int mine(int i) { return -(getId() * 2 * 4096 + ((cueId() & 127) << 5 | i)) - 1; }
+
+    // ------------------------------------------------------------------ pancadas marcadas
+    @Override
+    protected void marked(int a, Vec3 at, double r, int fuse) {
+        int what = a == MONOLITH ? 1 : a == BOLTS ? 2 : a == BLIZZARD ? 3 : 0;
+        scene(BossScene.EMBER, at, new Vec3(0, what, 0), r); // o que vem do alto, já caindo, no tempo do pavio
+    }
+
+    @Override
+    protected void dropped(int a, Vec3 at, double r) {
+        Santuario s = room();
+        Vec3 f = Cue.dir(getYRot());
+        switch (a) {
+            case MONOLITH -> {
+                scene(BossScene.MONOLITH, at, f, r);
+                if (s != null) { s.crater(at, r * 0.75, EARTH); s.wound(at, r); s.monolith(at, 260); }
+            }
+            case BOLTS -> { scene(BossScene.BOLT, at, f, r); if (s != null && random.nextInt(3) == 0) s.crater(at, 1.1, STORM); }
+            case BLIZZARD -> { scene(BossScene.BLIZZARD, at, f, r); if (s != null) s.coat(at, r * 0.9, Blocks.SNOW_BLOCK, 140); }
+            case EMBERS -> { scene(BossScene.BOULDER, at, new Vec3(0, -1, 0), r); if (s != null) { s.crater(at, r * 0.7, FIRE); s.wound(at, r); } }
+            default -> super.dropped(a, at, r);
+        }
+        voice(a == BOLTS ? "ezran_raio" : a == BLIZZARD ? "ezran_gelo" : a == EMBERS ? "ezran_fogo" : "ezran_terra", 1.5f, 0.9f + random.nextFloat() * 0.25f);
+    }
+
+    /** Parede no caminho do passo do vento: ela racha e ele perde o chão. */
+    @Override
+    protected void crash(int a) {
+        Santuario s = room();
+        if (s != null) { Vec3 p = position().add(Cue.dir(getYRot()).scale(1)); s.bite(p, 2.4); s.wound(p, 1.5); }
+        voice("ezran_terra", 2.2f, 0.7f);
+        open(PARRIED);
+    }
+
+    // ------------------------------------------------------------------ segunda fase
+    @Override public int turnTicks() { return firm() ? 78 : super.turnTicks(); }
+    @Override
+    protected void turned() {
+        shift = spent = 0;
+        unionRest = 200;
+        dress(ALL);
+    }
+    @Override
+    protected void turning(int t) {
+        if (t == 4) { fala.hold(0); fala.speak("ohm.fala.ezran.inteiro"); fala.hold(120); }
+        if (t == 10) scene(BossScene.WINGS, position(), Vec3.ZERO, 1.4);
+        if (t == SHIFT + 4) { voice("ezran_uniao", 3.4f, 0.8f); scene(BossScene.UNION, position(), Vec3.ZERO, 1); }
+        if (t == 48 && room() != null) { room().ruin(); voice("ezran_pancada", 4f, 0.7f); }
+    }
+    @Override
+    protected void risen() {
+        super.risen();
+        unionRest = 200;
+        spent = 0;
+        next = pair();
+        dress(next);
+        tell("ohm.luta.ezran.mescla");
+    }
+
+    // ------------------------------------------------------------------ o relógio dele
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        if (Lesson.holds(this)) return;
+        if (isNoGravity() && !aloft()) setNoGravity(false);
+        if (unionRest > 0) unionRest--;
+        if (shift > 0) {
+            if (state() != STALK) { if (exposed()) { shift = 0; dress(next); } }
+            else {
+                setDeltaMovement(0, getDeltaMovement().y, 0);
+                if (prey != null) face(prey.position());
+                if (--shift == CHANGE - TINT) { dress(next); if (next < 4) teach(next, "ohm.luta.ezran." + MATTER[next]); else teach(4, "ohm.luta.ezran.junta"); }
+            }
+        }
+        called.removeIf(e -> !e.isAlive());
+        heed();
+    }
+
+    private void heed() {
+        boolean down = state() == BROKEN;
+        if (down && !fell) say("quebra", 2, 0.9f);
+        fell = down;
+        if (state() == IDLE) { aloof = 0; if (robe() != FIRE && !late() && only == 0) { dress(FIRE); spent = 0; } return; }
+        aloof = state() == STALK && prey != null && distanceTo(prey) > 14 ? aloof + 1 : Math.max(0, aloof - 2);
+        if (aloof > 80) { aloof = 0; say("longe", 2, 0.8f); }
+    }
+
+    private void say(String about, int n, float chance) { if (only == 0) fala.say(about, n, chance); }
+
+    @Override
+    protected boolean strike(LivingEntity e, int a, double push) {
+        float was = e.getHealth();
+        boolean end = super.strike(e, a, push);
+        if (e.getHealth() < was && e.isAlive()) {
+            if (HOME[a] == FIRE || a == MAGMA) e.igniteForSeconds(2);
+            say("acerta", 3, 0.25f);
+        }
+        return end;
+    }
+
+    @Override protected void answered(int attack) { super.answered(attack); say("aparo", 3, 0.4f); }
+    @Override public void finish(ServerPlayer p) {
+        super.finish(p);
+        fala.hold(0);
+        say("fim", 2, 1);
+    }
+
+    /** Nada do que ele chamou o fere, e nada dele fere o que chamou. */
+    @Override protected boolean foe(LivingEntity e) { return !(e instanceof Elemental) && super.foe(e); }
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (source.getEntity() instanceof Elemental || source.getEntity() == this) return false;
+        if (gone(0)) return false;
+        return super.hurt(source, amount);
+    }
+
+    @Override
+    protected void ceased() {
+        super.ceased();
+        shift = 0;
+        setNoGravity(false);
+        for (Elemental e : called) e.fade();
+        called.clear();
+    }
+
+    @Override public void die(DamageSource source) {
+        if (!level().isClientSide && !dead) { fala.hold(0); fala.speak("ohm.fala.ezran.paga"); tell("ohm.luta.ezran.desfaz"); }
+        super.die(source);
+    }
+
+    // ------------------------------------------------------------------ rede
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder b) {
+        super.defineSynchedData(b);
+        b.define(ROBE, FIRE).define(BASE, new org.joml.Vector3f());
+    }
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (!ROBE.equals(key) || !level().isClientSide || robe() == seen) return;
+        wasRobe = seen;
+        seen = robe();
+        robeAt = tickCount;
+    }
+    @Override public void handleEntityEvent(byte id) { if (id == SHIFTING) shiftAt = tickCount; else super.handleEntityEvent(id); }
+
+    @Override protected SoundEvent getHurtSound(DamageSource s) { return OhmSounds.extra("ezran_ferido"); }
+    @Override protected SoundEvent getDeathSound() { return OhmSounds.extra("ezran_vapor"); }
+    @Override protected void playStepSound(BlockPos pos, BlockState st) { } // ele paira
+}

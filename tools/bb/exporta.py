@@ -43,7 +43,7 @@ CRIATURAS = {"garca_foice": "GarcaMalha", "javali_sulco": "JavaliMalha",
 PECAS = ("capuz", "gibao", "calca", "bota")
 ARMADURAS = {"couro_estrada": ("CouroMalha", PECAS), "cais": ("CaisMalha", PECAS), "guarda": ("GuardaMalha", PECAS), "haldrik": ("HaldrikMalha", PECAS),
              "arquivo": ("ArquivoMalha", PECAS), "vigilia": ("VigiliaMalha", PECAS), "cacador_sulco": ("CacadorMalha", PECAS), "sineiro_bellmoor": ("SineiroMalha", PECAS),
-             "mergulhador_farol": ("MergulhadorMalha", PECAS), "errante_constelacao": ("ErranteMalha", PECAS)}
+             "mergulhador_farol": ("MergulhadorMalha", PECAS), "errante_constelacao": ("ErranteMalha", PECAS), "manto_ezran": ("MantoMalha", PECAS)}
 HUMANOIDE = {"head": (0, 0, 0), "hat": (0, 0, 0), "body": (0, 0, 0), "right_arm": (-5, 2, 0), "left_arm": (5, 2, 0), "right_leg": (-1.9, 12, 0), "left_leg": (1.9, 12, 0)}
 
 class Projeto:

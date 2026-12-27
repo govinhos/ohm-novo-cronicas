@@ -17,7 +17,8 @@ final class Saraiva {
     /** Ticks entre a marca e a pancada: dá para sair andando de quem está atento, nunca de quem está parado atirando. */
     static final int FUSE = 26;
 
-    record Drop(int id, Vec3 at, double r, int born, int due) {}
+    /** @param blow golpe que a marcou: só o servidor usa */
+    record Drop(int id, Vec3 at, double r, int born, int due, int blow) {}
 
     private final List<Drop> live = new ArrayList<>();
     private int clock, seq;
@@ -25,8 +26,9 @@ final class Saraiva {
     /** Cliente: tick da criatura em que o relógio do servidor era zero. */
     private int zero;
 
-    void mark(Vec3 at, double r, int fuse) {
-        live.add(new Drop(seq = seq + 1 & 4095, at, r, clock, clock + fuse));
+    void mark(Vec3 at, double r, int fuse) { mark(at, r, fuse, 0); }
+    void mark(Vec3 at, double r, int fuse, int blow) {
+        live.add(new Drop(seq = seq + 1 & 4095, at, r, clock, clock + fuse, blow));
         fresh = true;
     }
 
@@ -70,7 +72,7 @@ final class Saraiva {
         zero = now - t.getInt("t");
         for (Tag g : t.getList("l", Tag.TAG_COMPOUND)) {
             CompoundTag q = (CompoundTag) g;
-            live.add(new Drop(q.getInt("i"), new Vec3(q.getDouble("x"), q.getDouble("y"), q.getDouble("z")), q.getFloat("r"), q.getInt("b"), q.getInt("d")));
+            live.add(new Drop(q.getInt("i"), new Vec3(q.getDouble("x"), q.getDouble("y"), q.getDouble("z")), q.getFloat("r"), q.getInt("b"), q.getInt("d"), 0));
         }
     }
 

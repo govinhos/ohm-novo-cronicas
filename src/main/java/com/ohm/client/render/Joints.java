@@ -49,7 +49,7 @@ public final class Joints {
     private Joints() {}
 
     /** O modelo desta criatura tem juntas que respondem? Nela a inclinação do corpo inteiro ({@link Flinch}) é só um resto. */
-    static boolean jointed(LivingEntity e) { return e instanceof com.ohm.entity.Garca || e instanceof com.ohm.entity.Javali || e instanceof com.ohm.entity.Rastejante || e instanceof com.ohm.entity.Dorso || e instanceof com.ohm.entity.QuebraRodas || e instanceof com.ohm.entity.Badalo || e instanceof com.ohm.entity.Iven || e instanceof com.ohm.entity.Devorador; }
+    static boolean jointed(LivingEntity e) { return e instanceof com.ohm.entity.Garca || e instanceof com.ohm.entity.Javali || e instanceof com.ohm.entity.Rastejante || e instanceof com.ohm.entity.Dorso || e instanceof com.ohm.entity.QuebraRodas || e instanceof com.ohm.entity.Badalo || e instanceof com.ohm.entity.Iven || e instanceof com.ohm.entity.Ezran || e instanceof com.ohm.entity.Devorador; }
 
     /** Dano confirmado. @param manner 0 corte, 1 peso, 2 estocada; +4 lança, +8 queda @param high onde pegou: −1 nos pés, 1 na cabeça (0.10.20) */
     static void hit(int id, Vec3 way, float hard, int mass, int manner, float high) {
