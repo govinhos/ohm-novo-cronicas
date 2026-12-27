@@ -67,7 +67,7 @@ public final class ColossoModel<T extends Colosso> extends HierarchicalModel<T> 
             }
             case com.ohm.entity.QuebraRodas r -> { part("roda_solta").visible = r.peril() == 0; wheel(e, pt); }
             case Badalo b -> { bell(e, pt); hang(b, pt); }
-            case com.ohm.entity.Iven i -> { part("veu_raiz").visible = i.peril() == 0; flutter(age); body(e, pt); }
+            case com.ohm.entity.Iven i -> { part("veu_raiz").visible = i.peril() == 0 && i.later().quinta() == null; flutter(age); body(e, pt); }
             default -> { }
         }
     }
@@ -276,7 +276,7 @@ public final class ColossoModel<T extends Colosso> extends HierarchicalModel<T> 
             detail(e, age);
             return;
         }
-        if (two != null && e.late() && !e.exposed()) at(two.stance, age / 20f);
+        if (two != null && two.stance != null && e.late() && !e.exposed()) at(two.stance, age / 20f);
         if (a > 0 && a <= m.blows.length && (e.state() == Fera.PREP || e.state() == Fera.ACTIVE || e.state() == Fera.RECOVER)) {
             Blow.Beat drawn = Creatures.original(e.species().id()).beat(a, 0), now = e.beat(a);
             float prep = drawn.prep(), hit = prep + drawn.active();
@@ -310,6 +310,7 @@ public final class ColossoModel<T extends Colosso> extends HierarchicalModel<T> 
 
     /** 0.10.31: a transformação e, depois dela, a bravata com o gesto da resposta curta; no fim o corpo já está na postura nova. */
     private void turn(T e, Second two, float t) {
+        if (two.turn == null) { kneel(e, t); return; }
         int own = Colosso.SHIFT, all = e.turnTicks();
         if (all <= own || t < own) { at(two.turn, part(t, Math.min(own, all)) * two.turn.lengthInSeconds()); return; }
         at(two.stance, (e.tickCount + t - (int) t) / 20f);
@@ -318,9 +319,26 @@ public final class ColossoModel<T extends Colosso> extends HierarchicalModel<T> 
         if (a > 0 && a <= m.blows.length) stroke(e, a, k < 0.35f ? 0 : k < 0.5f ? 1 : 2, k < 0.35f ? k / 0.35f : k < 0.5f ? (k - 0.35f) / 0.15f : (k - 0.5f) / 0.5f);
     }
 
+    /** 0.10.32: Iven baixa o joelho com o movimento da rendição, fica, volta pelo mesmo caminho e responde com o sabre. */
+    private void kneel(T e, float t) {
+        float all = e.turnTicks(), own = all - 26, k = t / own, down = Mth.clamp(k < 0.3f ? k / 0.3f : k < 0.72f ? 1 : (1 - k) / 0.28f, 0, 1);
+        if (t < own) { at(m.death, down * down * (3 - 2 * down) * m.death.lengthInSeconds() * 0.75f); return; }
+        k = part(t - own, 26);
+        stroke(e, com.ohm.entity.Iven.REBUFF, k < 0.45f ? 0 : k < 0.58f ? 1 : 2, k < 0.45f ? k / 0.45f : k < 0.58f ? (k - 0.45f) / 0.13f : (k - 0.58f) / 0.42f);
+    }
+
+    /** A pose da Quinta, no mesmo corpo: chamada depois de o Iven ser desenhado, antes do próximo {@link #pose}. */
+    void ghost(int a, int stage, float k) {
+        root.getAllParts().forEach(ModelPart::resetPose);
+        beat(Creatures.IVEN, a, stage, Mth.clamp(k, 0, 1));
+        part("veu_raiz").visible = false;
+        part("contratempo").visible = true;
+    }
+
     /** Um trecho de um golpe fora da luta: 0 preparo, 1 contato, 2 volta. */
-    private void stroke(T e, int a, int stage, float k) {
-        Blow.Beat b = Creatures.original(e.species().id()).beat(a, 0);
+    private void stroke(T e, int a, int stage, float k) { beat(e.species().id(), a, stage, k); }
+    private void beat(String id, int a, int stage, float k) {
+        Blow.Beat b = Creatures.original(id).beat(a, 0);
         at(m.blows[a - 1], (stage == 0 ? b.prep() * k : stage == 1 ? b.prep() + b.active() * k : b.prep() + b.active() + b.recover() * k) / 20f);
     }
 

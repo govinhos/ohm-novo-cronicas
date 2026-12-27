@@ -32,7 +32,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * 0.10.32 (orientação 051): o segundo tempo do G. Depois do contato da técnica abre-se uma janela curta; apertar o G de novo faz o que só aquela arma faz
+ * 0.10.33 (orientação 052): o segundo tempo do G. Depois do contato da técnica abre-se uma janela curta; apertar o G de novo faz o que só aquela arma faz
  * com o que a técnica deixou: a corda que ficou no ar, o caminho do mergulho, a luz guardada, o selo ainda aberto. Não espera a recarga e custa cerca de
  * metade da técnica. Um aro se fecha em volta do corpo e estala: apertar logo depois do estalo é no compasso ({@link #GRACE}), sai mais forte e pela metade do preço.
  *

@@ -503,7 +503,7 @@ public final class AtlasScreen extends Folio {
         if (e.kind() != Kind.APOIO && a.costs().cool() > 0) y = para(g, Component.translatable("ohm.guia.armas.espera", secs(a.costs().cool()).replace(" s", "")), dx, y, dw, MUTED);
         if (e.kind() == Kind.APOIO) y = para(g, Component.translatable("ohm.atlas.alcance", String.format("%.1f", a.aid().reach())), dx, y, dw, MUTED);
         y += 4;
-        if (e.kind() != Kind.APOIO && e.kind() != Kind.FORMA && com.ohm.combat.Encore.times(a) != null) { // 0.10.32: o segundo tempo do G
+        if (e.kind() != Kind.APOIO && e.kind() != Kind.FORMA && com.ohm.combat.Encore.times(a) != null) { // 0.10.33: o segundo tempo do G
             String v = com.ohm.combat.Encore.key(a);
             y = para(g, Component.translatable("ohm.guia.armas.virada", key, Component.translatable(v)), dx, y, dw, JADE) + 1;
             y = para(g, Subtitles.keyed(v + ".texto"), dx, y, dw, INK) + 4;

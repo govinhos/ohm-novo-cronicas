@@ -124,6 +124,8 @@ public final class Yard {
         /** 0.10.31: a sala do Badalo muda durante a luta, e a entrada inteira só passa uma vez. */
         final Campanario belfry = new Campanario();
         boolean entered;
+        /** Ticks desde que a ponte parou (0.10.32); −1 se ainda está inteira. */
+        int bridge = -1;
         /** Convidado (0.10.16): de quem é a sala. A luta, os inimigos e o relógio são do anfitrião; a bolsa e a volta são de cada um. */
         UUID host;
         final java.util.ArrayDeque<String> contacts = new java.util.ArrayDeque<>();
@@ -406,6 +408,8 @@ public final class Yard {
         lamp(sp.serverLevel(), c, s.flameStage);
         Arena.gate(sp.serverLevel(), c, s.spec.mode == Mode.ARENA && s.setup().creature() == Arena.Creature.JAVALI);
         Arena.shut(sp.serverLevel(), c, s.setup().terrain());
+        PonteParada.reset(sp.serverLevel(), c, s.setup().terrain());
+        s.bridge = -1;
         s.belfry.reset(sp.serverLevel(), c, s.setup().terrain());
         Journey.sync(sp);
         com.ohm.progress.Progress.sync(sp);

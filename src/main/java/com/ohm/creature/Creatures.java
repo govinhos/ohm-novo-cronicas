@@ -137,8 +137,8 @@ public final class Creatures {
                 Blow.of("estilhacos", Blow.Sign.SPOT, 2.2, 12, 180, 22, 42, 16),
                 Blow.of("sacudida", Blow.Sign.RING, 7.5, 14, 120, 11, 7, 14),
                 Blow.of("revoada", Blow.Sign.FAN, 11, 16, 170, 26, 14, 24))));
-        // Iven, o Duelista do Véu (0.10.28), fase 1. Quem está com espera 0 só sai emendado ou em resposta. Movimentos do Blender desenhados com estes ticks.
-        put(m, new Species(IVEN, IVEN, 620, 320, 0.36, 34, List.of(), Species.Access.SEEN, List.of(), List.of(
+        // Iven, o Duelista do Véu (0.10.28; segunda fase na 0.10.32). Quem está com espera 0 só sai emendado ou em resposta. Movimentos do Blender desenhados com estes ticks.
+        put(m, new Species(IVEN, IVEN, 620, 320, 0.36, 34, List.of(0.5f), Species.Access.SEEN, List.of(), List.of(
                 Blow.of("rubrica", Blow.Sign.BLUE, 2.4, 9, 46, 12, 3, 8),
                 Blow.of("reves", Blow.Sign.BLUE, 2.5, 9, 0, 9, 3, 14),
                 Blow.of("terceira", Blow.Sign.BLUE, 2.6, 13, 0, 22, 3, 18),
@@ -155,7 +155,10 @@ public final class Creatures {
                 Blow.of("guarda", Blow.Sign.COMMON, 3, 0, 220, 9, 36, 14),
                 Blow.of("rebate", Blow.Sign.BLUE, 2.5, 10, 80, 9, 3, 16),
                 Blow.of("travessia", Blow.Sign.RED, 24, 13, 110, 16, 20, 22),
-                Blow.of("estocada", Blow.Sign.RED, 8, 11, 90, 11, 7, 18))));
+                Blow.of("estocada", Blow.Sign.RED, 8, 11, 90, 11, 7, 18),
+                // 0.10.32, segunda fase. A gaiola usa os tempos do giro e o fôlego os da travessia: são os mesmos movimentos.
+                Blow.of("gaiola", Blow.Sign.COMMON, 6, 8, 230, 18, 3, 18),
+                Blow.of("folego", Blow.Sign.RED, 24, 11, 0, 16, 20, 22))));
         return Map.copyOf(m);
     }
 

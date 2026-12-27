@@ -1340,7 +1340,7 @@ NOVAS = {
 }
 NEW.update(NOVAS)
 
-# 0.10.32: o segundo tempo do G. Cada um começa no gesto e bate no contato dele (combat/Encore, KITS): o tempo de cada camada é tick / 20.
+# 0.10.33: o segundo tempo do G. Cada um começa no gesto e bate no contato dele (combat/Encore, KITS): o tempo de cada camada é tick / 20.
 NOVAS = {
     "g32_tempo": lambda: junta((tique(1760) * 0.9, 0), (tique(2640) * 0.4, 0.012)),
     "g32_compasso": lambda: junta((modos(0.6, ((880, 0.16, 0.20), (1320, 0.10, 0.16), (2640, 0.03, 0.08)), 0.002) * 1.0, 0), (thump(96, 0.16, 0.45, 0.3) * 0.8, 0)),

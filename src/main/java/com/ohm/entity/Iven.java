@@ -28,16 +28,20 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.List;
+
 /**
- * Iven, o Duelista do Véu (0.10.28), fase 1. Corpo de gente num {@link Colosso}: escolha, defesa e passo rápido são de lá. O que é dele: golpes que começam na mesma
+ * Iven, o Duelista do Véu (0.10.28; segunda fase na 0.10.32). Corpo de gente num {@link Colosso}: escolha, defesa e passo rápido são de lá. O que é dele: golpes que começam na mesma
  * pose e acabam de jeitos diferentes, emendados sem voltar à guarda; a corrida na mureta; o pano deixado de pé, com as marcas apontadas para onde ele foi; a guarda
  * que devolve; e as respostas a quem atira, insiste ou bebe. Toda resposta nasce de algo que se vê no mundo, nunca da tecla de alguém.
  */
 public class Iven extends Colosso {
     public static final int SLASH = 1, BACKHAND = 2, LATE_CUT = 3, SPIN = 4, TOLL_RUN = 5, BRAKE = 6, TURN_CUT = 7, PLUNGE = 8, GLANCE = 9, SWEEP = 10,
-            VEIL_SIDE = 11, VEIL_ABOVE = 12, NOTES = 13, WARD = 14, REBUFF = 15, CROSSING = 16, THRUST = 17;
-    /** Fração da vida em que ele se rende enquanto a segunda fase não existe. */
-    private static final float YIELD = 0.5f;
+            VEIL_SIDE = 11, VEIL_ABOVE = 12, NOTES = 13, WARD = 14, REBUFF = 15, CROSSING = 16, THRUST = 17, CAGE = 18, BREATH = 19;
+    /** Parte da vida em que ele tenta as cinco travessias, uma vez só. */
+    private static final float LAST = 0.18f;
+    /** Travessias a mais depois da primeira, na segunda fase, e quantas são as do fôlego. */
+    private static final int RUNS = 2, FIVE = 5;
     /** Aberturas, em ticks: aparo final, batida na pedra, guarda vencida pelas costas, sabre preso no vazio e em alguém. */
     private static final int PARRIED = 46, DAZED = 42, FLANKED = 46, STUCK = 74, STUCK_HIT = 60;
     /** Golpes de frente que a guarda recebe antes de devolver. */
@@ -56,12 +60,20 @@ public class Iven extends Colosso {
             new Way(3.5, 14, 0, 2, 0.7, 1).leap(2.2), new Way(3.5, 14, 0, 2, 0.5, 1).leap(2.2), new Way(0, 6, 115, 4, 0.6, 0).swept(1),
             new Way(2, 9, 60, 2, 0.6, 1), new Way(2, 10, 0, 3, 0.8, 1).leap(4.2),
             new Way(4.5, 18, 0, 4, 0.3, 1), new Way(0, 5, 0, 4, 0, 1), new Way(0, 4, 70, 2, 1.2, 0),
-            new Way(11, 30, 0.9, 7, 0.8, 1).rush(1.25), new Way(0, 9.5, 0.7, 5, 0.7, 0).rush(1.2)};
+            new Way(11, 30, 0.9, 7, 0.8, 1).rush(1.25), new Way(0, 9.5, 0.7, 5, 0.7, 0).rush(1.2),
+            new Way(1.5, 9, 0, 2, 0.3, 2), new Way(0, 40, 0.9, 6, 0.6, 0).rush(1.35)};
 
     private int turnSide = 1, held, cuts, cutAt = -999, clangAt = -999;
     private boolean bit;
     private double bearing, radius;
     private Vec3 ledge, along = Vec3.ZERO;
+    private static final net.minecraft.network.syncher.EntityDataAccessor<net.minecraft.nbt.CompoundTag> LATER = net.minecraft.network.syncher.SynchedEntityData.defineId(Iven.class, net.minecraft.network.syncher.EntityDataSerializers.COMPOUND_TAG);
+    /** Fios e véu da segunda fase. */
+    private final Contratempo later = new Contratempo(this);
+    /** Cortes da última sequência, para a Quinta repetir; travessias que faltam; espera até o véu poder sair de novo. */
+    private final java.util.List<Integer> played = new java.util.ArrayList<>();
+    private int runs, quintaRest;
+    private boolean gasped, five;
     /** Cliente: tick em que a lâmina bateu fora de um golpe. */
     private int flickAt = -999;
 
@@ -79,7 +91,7 @@ public class Iven extends Colosso {
     private static final Gait DUEL = new Gait(3.4, 5, 6, 0.34f, 0.5f, 0.25);
     @Override protected Gait gait() { return DUEL; }
     @Override protected int fury() { return PATIENCE; }
-    @Override protected int reward(int a) { return a == BACKHAND || a == LATE_CUT || a == SPIN || a == TURN_CUT || a == VEIL_SIDE || a == REBUFF ? PARRIED : 0; }
+    @Override protected int reward(int a) { return a == BACKHAND || a == LATE_CUT || a == SPIN || a == TURN_CUT || a == VEIL_SIDE || a == REBUFF ? late() ? PARRIED + 8 : PARRIED : 0; }
     @Override protected float riposte(int a) { return a == SLASH ? 28 : 40; }
     @Override public boolean posed() { return true; }
     @Override public boolean brief() { return true; }
@@ -100,11 +112,37 @@ public class Iven extends Colosso {
     protected void stalk() {
         // O gole que ele vê: a pessoa parada com o frasco na boca.
         if (only == 0 && !waits() && !pending() && prey != null && ready(THRUST) && distanceTo(prey) < SIP && Rest.drinking(prey) && hasLineOfSight(prey)) { start(THRUST); return; }
+        if (only == 0 && late() && !gasped && !waits() && !pending() && !later.any() && prey != null && getHealth() < getMaxHealth() * LAST) { // cinco num fôlego
+            gasped = five = true;
+            runs = FIVE;
+            tell("ohm.luta.iven.folego");
+            start(BREATH);
+            return;
+        }
         super.stalk();
+    }
+
+    /** Ele espera de guarda enquanto um fio se fecha ou o véu ataca: nunca duas respostas ao mesmo tempo. */
+    @Override protected boolean waits() { return later.closing() || later.out() || five && later.any(); }
+    @Override protected boolean able(int a) { return a == BREATH || !waits(); }
+
+    /** Na segunda fase a travessia vem três vezes; a última termina com ele aberto. */
+    @Override
+    protected int follow(int a) {
+        if (only != 0 || !late()) return NONE;
+        if (a == CROSSING && runs == 0) { runs = RUNS; return BREATH; }
+        return a == BREATH && runs > 0 ? BREATH : NONE;
+    }
+
+    @Override
+    public com.ohm.creature.Blow.Beat beat(int a) {
+        com.ohm.creature.Blow.Beat b = super.beat(a);
+        return a == BREATH ? new com.ohm.creature.Blow.Beat(Math.max(12, b.prep() - 3), b.active(), 12) : b;
     }
 
     @Override
     protected void start(int attack) {
+        if (attack == BREATH && runs > 0) runs--;
         super.start(attack);
         if (state() != PREP || attack() != attack) return;
         held = 0;
@@ -131,9 +169,14 @@ public class Iven extends Colosso {
         float r = random.nextFloat();
         return switch (a) {
             case SLASH -> BACKHAND;
-            case BACKHAND -> r < 0.34f ? NONE : r < 0.67f ? LATE_CUT : SPIN;
+            case BACKHAND -> r < (late() ? 0.12f : 0.24f) ? NONE : r < 0.6f ? LATE_CUT : SPIN;
             case BRAKE -> TURN_CUT;
             case GLANCE -> SWEEP;
+            // 0.10.32: na segunda fase a sequência volta ao começo ou se alonga um golpe
+            case TURN_CUT -> late() && r < 0.5f ? LATE_CUT : NONE;
+            case SPIN -> late() && r < 0.4f ? BACKHAND : NONE;
+            case VEIL_SIDE -> late() && r < 0.5f ? BACKHAND : NONE;
+            case CAGE -> r < 0.5f ? SLASH : NONE;
             case WARD -> THRUST;
             default -> NONE;
         };
@@ -141,7 +184,7 @@ public class Iven extends Colosso {
 
     /** Emenda direto do contato. Cada elo tem o próprio aviso, e o que estiver pendente vem antes dele ({@link Colosso#start}). */
     private boolean flow(int a) {
-        int n = next(a);
+        int n = played.size() > 5 ? NONE : next(a);
         if (n == NONE || prey == null || !prey.isAlive() || distanceTo(prey) > way(n).far() + 1.5) return false;
         start(n);
         return true;
@@ -157,6 +200,7 @@ public class Iven extends Colosso {
             case SPIN -> round(Math.max(5, prep * 8 / 18), 0, Math.PI * turnSide, 2.4);
             case VEIL_SIDE -> round(Math.max(6, prep * 11 / 24), 2, Math.toRadians(105) * turnSide, 3);
             case PLUNGE, GLANCE -> climb(prep);
+            case CAGE -> cage(prep);
             default -> { }
         }
     }
@@ -169,6 +213,35 @@ public class Iven extends Colosso {
         if (go.length() > 1.3) go = go.normalize().scale(1.3);
         setDeltaMovement(go.x, getDeltaMovement().y, go.z);
         trace();
+    }
+
+    /** A gaiola: uma volta inteira correndo, com cinco fios cruzados onde a pessoa está. Fecham na ordem em que foram postos. */
+    private void cage(int prep) {
+        round(prep - 2, 0, Math.PI * 2 * turnSide, 3.4);
+        int each = Math.max(2, (prep - 2) / 5), n = stateTime / each;
+        if (stateTime % each != 0 || n < 1 || n > 5) return;
+        double g = bearing + Math.PI * 2 * turnSide * n / 5;
+        Vec3 out = new Vec3(Math.cos(g), 0, Math.sin(g)), along = new Vec3(-out.z, 0, out.x);
+        Vec3 mid = prey.position().add(out.scale(0.4)).add(0, 0.7 + 0.18 * n, 0);
+        string(mid, along, 3.1, 0.25 * (n % 2 == 0 ? 1 : -1), 10, false);
+    }
+
+    private void string(Vec3 mid, Vec3 along, double half, double tilt, int wait, boolean last) {
+        voice("iven_aco", 0.9f, 1.5f);
+        later.lay(mid.subtract(along.scale(half)).add(0, -tilt, 0), mid.add(along.scale(half)).add(0, tilt, 0), wait, last);
+    }
+
+    /** O que um corte da segunda fase deixa no ar, onde a pessoa estava. */
+    private void trail(int a) {
+        if (!late() || prey == null || only != 0) return;
+        Vec3 f = Cue.dir(getYRot());
+        if (a == BREATH || a == CROSSING) { string(position().add(f.scale(6)).add(0, 1.1, 0), f, 6, 0, five ? 0 : 12, five && runs == 0); return; }
+        boolean cut = a == SLASH || a == BACKHAND || a == LATE_CUT || a == SPIN || a == TURN_CUT || a == VEIL_SIDE || a == REBUFF;
+        if (!cut) return;
+        played.add(a == TURN_CUT || a == VEIL_SIDE || a == REBUFF ? SLASH : a);
+        if (random.nextFloat() > 0.6f) return;
+        Vec3 at = distanceTo(prey) < 4 ? prey.position() : position().add(f.scale(1.8));
+        string(at.add(0, 1.1, 0), new Vec3(-f.z, 0, f.x), 2.4, a == BACKHAND ? -0.45 : 0.45, 4 + random.nextInt(16), false);
     }
 
     /** Sobe na mureta de um pulo, corre nela e agacha na ponta. Sem mureta por perto ele arma o salto de onde está. */
@@ -198,6 +271,7 @@ public class Iven extends Colosso {
     @Override
     protected void release(int a) {
         super.release(a);
+        trail(a);
         double tilt = switch (a) { case SLASH -> 0.7; case BACKHAND -> -0.5; case LATE_CUT -> 1.5; case SPIN, VEIL_SIDE -> 0.1; case TURN_CUT -> -1; case REBUFF -> 0.4; default -> 9; };
         if (tilt < 9) scene(BossScene.CUT, position().add(0, 1.15, 0), Cue.dir(getYRot()).add(0, tilt, 0), species().reach(a));
     }
@@ -206,6 +280,7 @@ public class Iven extends Colosso {
     protected void contact(int a) {
         if (a == NOTES) deal();
         else if (a == WARD) ward();
+        else if (a == CAGE) { if (stateTime == 1) voice("iven_tinido", 1.6f, 1.2f); }
         else super.contact(a);
         if (state() != ACTIVE || attack() != a || stateTime < beat(a).active()) return;
         if (a == PLUNGE) {
@@ -214,7 +289,12 @@ public class Iven extends Colosso {
         } else flow(a);
     }
 
-    @Override protected void spent(int a) { if (a != BRAKE || !flow(a)) super.spent(a); }
+    @Override
+    protected void spent(int a) {
+        if (a == BRAKE && flow(a)) return;
+        if (a == BREATH && runs == 0 && !five) { open(DAZED); return; } // a terceira travessia o deixa sem fôlego
+        super.spent(a);
+    }
 
     /** Pedra no caminho: a investida para nela e ele fica tonto. */
     @Override
@@ -303,11 +383,79 @@ public class Iven extends Colosso {
     /** Ticks desde que a lâmina aparou algo, ou negativo se já passou. */
     public float flick(float pt) { float t = tickCount - flickAt + pt; return t < 8 ? t : -1; }
 
-    /** Só a fase 1 existe: na metade da vida ele se rende, no lugar da virada. Cai pela conta comum de derrota, com o movimento de rendição. */
+    // ------------------------------------------------------------------ segunda fase (0.10.32, orientação 051)
+    /** Ele baixa o joelho como quem se rende, e se levanta. */
+    @Override public int turnTicks() { return firm() ? 78 : super.turnTicks(); }
     @Override
-    public void setHealth(float h) {
-        if (!level().isClientSide && h > 0 && getHealth() > 0 && h <= getMaxHealth() * YIELD) { tell("ohm.luta.iven.rende"); h = 0; }
-        super.setHealth(h);
+    protected void turned() {
+        runs = 0;
+        played.clear();
+        later.clear();
+        still();
+    }
+    @Override
+    protected void turning(int t) {
+        if (t == 6) voice("iven_crava", 1.8f, 0.8f);
+        if (t == 14) speak("ohm.fala.iven.divida");
+        if (t == 46) { voice("iven_pano", 2.4f, 0.7f); scene(BossScene.VEIL, position(), Cue.dir(getYRot()), 1.4); }
+        if (t == 58) { voice("iven_tinido", 2.6f, 0.8f); scene(BossScene.WORLD, position(), Cue.dir(getYRot()), 1); }
+    }
+    private void speak(String key) { for (ServerPlayer p : fighters()) com.ohm.campaign.Journey.say(p, 3, "ohm.npc.iven", key); }
+
+    @Override public void die(DamageSource source) {
+        if (!level().isClientSide) { later.clear(); speak("ohm.fala.iven.paga"); tell("ohm.luta.iven.rende"); }
+        super.die(source);
+    }
+
+    public Contratempo later() { return later; }
+    boolean prey(LivingEntity e) { return foe(e); }
+    /** Um fio se fechou em alguém. Verdadeiro se foi aparado. */
+    boolean thread(LivingEntity e, boolean last) { return area(e, last ? CROSSING : SLASH, 0.25, null, 0.7f) == com.ohm.combat.Strikes.Result.PARRIED; }
+    /** O corte da Quinta. */
+    boolean fifth(LivingEntity e, Vec3 from) { return area(e, SLASH, 0.3, from, 0.7f) == com.ohm.combat.Strikes.Result.PARRIED; }
+    /** O quinto fio do fôlego foi respondido: a postura dele se parte. */
+    void answered() {
+        tell("ohm.luta.iven.quinto");
+        addPosture(maxPosture());
+    }
+
+    @Override
+    protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder b) {
+        super.defineSynchedData(b);
+        b.define(LATER, new net.minecraft.nbt.CompoundTag());
+    }
+
+    @Override
+    public void onSyncedDataUpdated(net.minecraft.network.syncher.EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (LATER.equals(key) && level().isClientSide) later.read(entityData.get(LATER), tickCount);
+    }
+
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        if (!(level() instanceof ServerLevel sl) || com.ohm.combat.Lesson.holds(this)) return;
+        if (quintaRest > 0) quintaRest--;
+        if (exposed() || state() == IDLE) { later.clear(); runs = 0; five = false; played.clear(); } // de guarda aberta, nada do que ele deixou se fecha
+        else {
+            int s = state();
+            boolean calm = runs == 0 && s != ACTIVE && s != TURNING && (s != PREP || beat(attack()).prep() - stateTime > Contratempo.CLOSE + 8);
+            later.tick(sl, calm);
+            if (five && runs == 0 && s != PREP && s != ACTIVE && !later.any()) five = false;
+        }
+        net.minecraft.nbt.CompoundTag t = later.news();
+        if (t != null) entityData.set(LATER, t);
+    }
+
+    /** A sequência acabou: às vezes o véu a repete do outro lado. Em grupo, contra outra pessoa. */
+    private void echo() {
+        List<Integer> moves = List.copyOf(played.size() > 3 ? played.subList(0, 3) : played);
+        played.clear();
+        if (!late() || only != 0 || five || quintaRest > 0 || moves.isEmpty() || prey == null || peril() != 0 || random.nextFloat() > 0.6f) return;
+        ServerPlayer on = prey;
+        for (ServerPlayer p : fighters()) if (p != prey) on = p;
+        quintaRest = 170;
+        later.call(on, moves);
     }
 
     // ------------------------------------------------------------------ véu e passo
@@ -319,6 +467,7 @@ public class Iven extends Colosso {
     /** Depois de um golpe ele não fica: recua ou sai de lado, se couber. */
     @Override
     protected void rested(int a) {
+        echo();
         super.rested(a);
         if (state() != STALK || prey == null || only != 0 || distanceTo(prey) > 4 || random.nextFloat() > 0.45f) return;
         Vec3 off = position().subtract(prey.position()).multiply(1, 0, 1).normalize();

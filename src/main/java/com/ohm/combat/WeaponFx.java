@@ -69,7 +69,7 @@ public final class WeaponFx {
             JAVELIN = 43, // 0.10.24: a lança arremessada: fase (combat/Javelin), quem, lugar xyz, direção ou velocidade xyz, queda por tick, alvo ou −1, ticks
             CLASH = 44,  // 0.10.25: aparo azul perfeito: quem, inimigo, lugar xyz, do inimigo para quem defendeu xyz, recuo x e z, peso (0 do meio, 1 cheio, 2 forte), lado, quantos seguidos, matéria do inimigo
             BOSS = 45,   // 0.10.26: cena de chefe: qual (client/vfx/BossScenes), lugar xyz, direção xyz, tamanho
-            ENCORE = 46, // 0.10.32: o segundo tempo do G (combat/Encore): quem, lugar xyz, frente xyz, fase, ticks, alcance, ato, outro lugar xyz
+            ENCORE = 46, // 0.10.33: o segundo tempo do G (combat/Encore): quem, lugar xyz, frente xyz, fase, ticks, alcance, ato, outro lugar xyz
             LAST = ENCORE;
 
     private static final double RANGE = 48;

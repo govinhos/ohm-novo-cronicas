@@ -183,6 +183,7 @@ public final class BossStage {
         if (mc.level != null && mc.player != null && ClientGuild.inYard()) {
             if (mc.isPaused()) return;
             for (Entity e : mc.level.entitiesForRendering()) if (e instanceof Badalo b && b.landed()) { d = 1; if (b.late()) v = 1; }
+            else if (e instanceof com.ohm.entity.Iven i && i.isAlive() && i.late()) d = 1;
         }
         dark += Mth.clamp(d - dark, -0.05f, 0.06f);
         green += Mth.clamp(v - green, -0.05f, 0.04f);

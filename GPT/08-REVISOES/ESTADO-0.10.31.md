@@ -4,7 +4,7 @@ Orientação [050](../09-DECISOES-APROVADAS/050/README.md). Ramo `claude/project
 
 - **Implementada:** tudo o que está abaixo.
 - **Compilada:** sim, na 1ª. SHA-256 `3fdb900fc0954e9ccedc3882352781090dfceff04c644963b0ce46a10b98731d`.
-- **Instalada:** ainda não.
+- **Instalada:** sim, em 27/12/2026, em `mods`, SHA conferido. A 0.10.30.1 ficou em `versoes` como `ohm-0.10.30.1-claude.instalada.jar`.
 - **Observada em jogo:** não. Só revisada por leitura.
 
 ## Por que estava fácil

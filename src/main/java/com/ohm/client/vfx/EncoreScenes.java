@@ -9,7 +9,7 @@ import net.minecraft.world.phys.Vec3;
 import static com.ohm.client.vfx.Blades.dark;
 
 /**
- * O segundo tempo do G (0.10.32, combat/Encore). Quatro fases: 0 o aro que se fecha no corpo de quem pode apertar de novo, 1 o preparo que anda com o corpo,
+ * O segundo tempo do G (0.10.33, combat/Encore). Quatro fases: 0 o aro que se fecha no corpo de quem pode apertar de novo, 1 o preparo que anda com o corpo,
  * 2 o contato e 3 o que chega depois dele (a corda que responde, o corte que se abre, a represa que arrebenta). Cada arma tem uma forma só dela, com um corpo
  * escuro ou de matéria e uma borda clara; a borda é o alcance. No compasso ({@link #beat}) a forma ganha uma segunda borda, não mais brilho.
  */
