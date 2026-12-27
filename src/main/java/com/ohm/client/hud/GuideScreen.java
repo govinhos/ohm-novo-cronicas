@@ -151,6 +151,7 @@ public final class GuideScreen extends Folio {
             y = move(g, Component.translatable("ohm.arma.segurar", key, Component.translatable(arm.power())), k + ".poder", y, VIOLET);
             y = note(g, Component.translatable("ohm.guia.armas.custo.energia", com.ohm.combat.Energy.CHANNEL), y);
         }
+        if (I18n.exists("ohm.arma.sequencia." + arm.id())) y = move(g, Component.translatable("ohm.guia.armas.sequencia"), "ohm.arma.sequencia." + arm.id(), y, GOLD) + 6; // 0.10.33: só no novo combate da Arena
         if (com.ohm.combat.Encore.times(arm) != null) { // 0.10.33: o segundo tempo do G
             String v = com.ohm.combat.Encore.key(arm);
             y = move(g, Component.translatable("ohm.guia.armas.virada", key, Component.translatable(v)), v + ".texto", y, GOLD);

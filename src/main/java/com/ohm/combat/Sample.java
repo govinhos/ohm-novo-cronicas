@@ -284,6 +284,7 @@ public final class Sample {
         if (style(sp).clip.equals("horizonte_partido") && !step.equals("final") && !step.equals("mergulho") && !step.equals("pouso")) Manifest.sound(sp, step.equals("5") || step.equals("ar4") ? "corte22_espera" : "corte22_linha", 0.7f, 1);
         if (!step.equals("final") && !step.equals("mergulho") && !step.equals("pouso")) switch (style(sp).clip) { // 0.10.24: a passagem própria da Lança e dos Punhos
             case "lanca_patrulha" -> Manifest.sound(sp, "haste24_ar", 0.55f, step.equals("carregado") ? 0.86f : 1);
+            case "dentes_vau" -> Manifest.sound(sp, "dente33_ar", 0.5f, step.equals("carregado") || step.equals("4") ? 0.9f : 1);
             case "punhos_fundidor" -> Manifest.sound(sp, "punho24_ar", 0.6f, step.equals("carregado") || step.equals("arremate") ? 0.84f : 1);
             default -> { }
         }
@@ -313,6 +314,7 @@ public final class Sample {
         if (edge) return switch (step) { case "ar1", "ar2" -> 0.6f; case "ar3" -> 0.65f; case "ar4" -> 0.85f; case "final" -> 0.8f; default -> 1; };
         switch (style(sp).clip) { // 0.10.24: três estocadas firmes; quatro socos que crescem
             case "lanca_patrulha" -> { return switch (step) { case "ar1", "ar2" -> 0.85f; case "ar3" -> 1; case "final" -> 0.8f; default -> 1; }; }
+            case "dentes_vau" -> { return switch (step) { case "ar1", "ar2", "ar3", "ar4" -> 0.5f; case "ar5" -> 0.75f; case "final" -> 0.8f; default -> 1; }; }
             case "punhos_fundidor" -> { return switch (step) { case "ar1" -> 0.55f; case "ar2" -> 0.6f; case "ar3" -> 0.7f; case "ar4" -> 0.85f; case "final" -> 0.8f; default -> 1; }; }
             default -> { }
         }
@@ -343,7 +345,7 @@ public final class Sample {
         if (at.isEmpty()) return null;
         if (at.equals("pouso")) return ""; // o chão já fala por este golpe
         String end = switch (at) { case "5", "arremate", "carregado", "final" -> "_fim"; case "4" -> s.clip.startsWith("lua") || s.clip.startsWith("punhos") ? "_fim" : ""; default -> ""; };
-        return switch (s.clip) { case "decima_batida_colossal" -> "toque8_peso" + end; case "lua_cobre_colossal" -> "toque8_foice" + end; case "costela_acude_colossal" -> "toque21_folha" + (at.equals("4") ? "_fim" : end); case "horizonte_partido" -> "toque22_corte" + end; case "lanca_patrulha" -> "toque24_haste" + end; case "farol_submerso" -> "toque5_haste"; case "punhos_fundidor" -> "toque24_punho" + end; default -> "toque5_lamina"; };
+        return switch (s.clip) { case "decima_batida_colossal" -> "toque8_peso" + end; case "lua_cobre_colossal" -> "toque8_foice" + end; case "costela_acude_colossal" -> "toque21_folha" + (at.equals("4") ? "_fim" : end); case "horizonte_partido" -> "toque22_corte" + end; case "lanca_patrulha" -> "toque24_haste" + end; case "farol_submerso" -> "toque5_haste"; case "punhos_fundidor" -> "toque24_punho" + end; case "dentes_vau" -> "toque33_dente" + (at.equals("4") || at.equals("ar5") ? "_fim" : end); default -> "toque5_lamina"; };
     }
 
     /** O arremate épico fere duas vezes: cada corte vale menos. */

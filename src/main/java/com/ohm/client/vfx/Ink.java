@@ -33,7 +33,7 @@ final class Ink {
         boolean stab = c.style().equals("HASTE") || c.style().equals("VIDRO") ? !step.equals("4") : step.equals("aparo") && !c.style().equals("HORIZONTE");
         boolean own = com.ohm.client.render.Impact.tail(c.clip(), step) > 0;
         if (own) {
-            if (c.style().equals("PEDRA")) maul(s, p, c, life, step, big); else if (c.style().equals("LAJE")) slab(s, p, c, life, step, big); else if (c.style().equals("HORIZONTE")) horizon(s, p, c, life, step, big); else if (c.style().equals("HASTE")) pierce(s, p, c, life, step, big, stab); else if (c.style().equals("REBITE")) forge(s, p, c, life, step, big); else reap(s, p, c, life, step, big);
+            if (c.style().equals("PEDRA")) maul(s, p, c, life, step, big); else if (c.style().equals("LAJE")) slab(s, p, c, life, step, big); else if (c.style().equals("HORIZONTE")) horizon(s, p, c, life, step, big); else if (c.style().equals("HASTE")) pierce(s, p, c, life, step, big, stab); else if (c.style().equals("REBITE")) forge(s, p, c, life, step, big); else if (c.style().equals("PAR")) stitch(s, p, c, life, step, big); else reap(s, p, c, life, step, big);
             if (big) s.light(c.style().equals("PEDRA") ? 0xE39A5E : c.edge(), 4, 5, 3);
             return; // rastro de um a três ticks: raridade aqui é forma, não outra faixa por cima
         }
@@ -175,6 +175,32 @@ final class Ink {
         if (s.has(1)) s.sheet("onda", Mode.WARP, 0xFFFFFF, 6, 0.35f, 22, 2, 2, 1, Geo.gate(hand.add(go.scale(0.2)), go, 0.15, big ? 1.05 : 0.55, 0.32, 4));
         s.jet(Stage.sparks(0xFFE2B8, ember, big ? 11 : 4).from(hand).cone(go, big ? 34 : 22, 0.06));
         if (p.low && big) s.sheet("coroa", Mode.BODY, Soil.dust(p.origin), 11, 0.45f, 34, 3, 4, 1, Geo.ring(0.05, 0.3, step.equals("arremate") || step.equals("pouso") ? 1.7 : 1.1, 0.4, 5, 0.35)); // o pé que firma
+    }
+
+    /**
+     * Dentes do Vau (0.10.33): linha e agulha. Cada lâmina deixa um fio só, estreito, cada mão na sua cor; atrás dele ficam pontos soltos atravessados no
+     * caminho, como uma costura que fecha. Água só espirra onde ela passa rente ao chão. A tesoura do golpe que fecha puxa os dois fios num ponto.
+     */
+    private static void stitch(Stage s, Blades.Path p, Vfx.Cut c, float life, String step, boolean big) {
+        int n = 26, own = c.left() ? 0xB9A8E6 : c.edge();
+        s.sheet("cerda", Mode.VOID, 0x1D2422, life, 0.45f, n, 3, 1, 0, p.brush(big ? 0.62 : 0.76, 1.02, 1.0, 0.05, 0, 0));
+        s.sheet("fio_quente", Mode.GLOW, own, life, 0.4f, n, 1, 1, 0, p.vein(1.0, big ? 0.10 : 0.07, 1.0, 0, 0));
+        if (p.low) {
+            s.sheet("coroa", Mode.BODY, 0xBFD6D8, life + 3, 0.4f, n, 2, 2, 0, p.skirt(0.28, 0.9, 0.2));
+            if (big) s.sheet("coroa", Mode.BODY, Soil.dust(p.origin), life + 4, 0.4f, n, 2, 2, 0, p.skirt(0.45, 1.1, 0.4));
+        }
+        if (c.left() && !big || in(step, "final", "mergulho")) return; // um ponto por corte, não por mão
+        Vec3 d = bearing(c, switch (step) { case "lanca", "ar2" -> 1.4; case "pouso" -> -0.6; case "baixo" -> -0.2; default -> 0; });
+        if (d == null) return;
+        Vec3 side = Geo.side(d), at = new Vec3(0, step.equals("baixo") || step.equals("corrida") ? 0.6 : 1.15, 0).add(d.scale(1.35));
+        double tilt = switch (step) { case "1", "ar1" -> 0.25; case "2", "corrida", "baixo" -> 0; case "lanca", "ar2", "esquiva" -> 1.6; default -> -0.25; };
+        Vec3 run = side.add(0, tilt, 0).normalize(), across = run.cross(d).normalize();
+        int all = big ? 5 : 3;
+        for (int i = 0; i < all; i++) { // os pontos: curtos, inclinados, um depois do outro
+            double k = i - (all - 1) / 2.0;
+            Vec3 lean = across.add(run.scale(i % 2 == 0 ? 0.5 : -0.5)).normalize();
+            s.sheet("fio_quente", i % 2 == 0 ? Mode.GLOW : Mode.BODY, i % 2 == 0 ? c.edge() : 0xB9A8E6, 7, 0.4f, 10, 1, 1, 1 + 0.6f * i, Geo.blade(at.add(run.scale(0.34 * k)).subtract(lean.scale(0.15)), lean, run, big ? 0.36 : 0.26, 0.05, 1));
+        }
     }
 
     /** Para onde este golpe vai: a frente do corpo, inclinada {@code up} para cima ou para baixo. */

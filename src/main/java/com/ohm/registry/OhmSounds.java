@@ -145,6 +145,7 @@ public final class OhmSounds {
                 // 0.10.30 (orientação 049): onda aparada, passo rápido dos colossos, segundo tempo de Orun e a saída dos poderes
                 "aparo30_onda", "onda30_chega", "passo30_bronze", "passo30_cobre", "passo30_casca", "orun30_elo", "orun30_irrompe", "orun30_rebenta", "orun30_placas", "orun30_estoca", "orun30_quatro", "manifesta30_solta",
                 // 0.10.33 (orientação 052): o segundo tempo do G; cajado, grimório e lanterna seguem com os sons deles
+                "dente33_ar", "toque33_dente", "toque33_dente_fim", "ar8_arma_dente", "ar8_desce_dente", "ar5_pouso_dente", "ar6_impacto_dente", "desfecho33_dente",
                 "g32_tempo", "g32_compasso", "g32_corda", "g32_roda", "g32_corrente", "g32_arranca", "g32_lente", "g32_margem", "g32_vela", "g32_represa", "g32_colheita", "g32_rasgo",
                 // 0.10.31 (orientação 050): entrada do Último Badalo e a sala que muda
                 "badalo31_longe", "badalo31_fenda", "badalo31_queda", "badalo31_mundo", "badalo31_nome", "badalo31_fala", "badalo31_pilar"}) EXTRA.put(m, reg(m));

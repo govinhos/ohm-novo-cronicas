@@ -48,7 +48,9 @@ public final class Juggle {
             HORIZON = new Kit("horizonte_partido", 2, 1.35, 13, new int[] {5, 5, 5, 7}, new float[] {0.14f, 0.14f, 0.14f, 0.22f}, new int[] {105, -105, 110, -50}, new double[] {0.15, -0.3, 0.3, 0.1}, "corte", 1.2f, 0.24, 8), // 0.10.22: cada corte troca de lado
             LANCE = new Kit("lanca_patrulha", 3, 1.9, 14, new int[] {5, 5, 7}, new float[] {0.13f, 0.14f, 0.22f}, new int[] {40, -60, 45}, new double[] {0.1, -0.8, 0.8}, "haste", 1.15f, 0.20, 8), // 0.10.24: longe do alvo; a segunda sobe por baixo, a terceira crava de cima
             FISTS = new Kit("punhos_fundidor", 2, 0.8, 12, new int[] {4, 4, 5, 5}, new float[] {0.11f, 0.11f, 0.15f, 0.14f}, new int[] {60, -80, 75, -45}, new double[] {0, 0.35, 0.05, -0.35}, "punho", 1.0f, 0.40, 10); // colado nele
-    private static final List<Kit> KITS = List.of(HAMMER, SCYTHE, SLAB, HORIZON, LANCE, FISTS);
+    /** 0.10.33: costura. Cada corte anda um quinto de volta, sempre para o mesmo lado; o quinto fecha o círculo. */
+    private static final Kit FANGS = new Kit("dentes_vau", 2, 0.95, 12, new int[] {4, 4, 5, 4, 4}, new float[] {0.09f, 0.09f, 0.12f, 0.09f, 0.12f}, new int[] {72, 72, 72, 72, 72}, new double[] {0, -0.3, 0.1, 0.4, 0}, "dente", 1.2f, 0.18, 7);
+    private static final List<Kit> KITS = List.of(HAMMER, SCYTHE, SLAB, HORIZON, LANCE, FISTS, FANGS);
 
     /** Impulso de cada alvo e o vigor que o Shunpo pede de quem entra. */
     public static final int IMPULSE = 10;

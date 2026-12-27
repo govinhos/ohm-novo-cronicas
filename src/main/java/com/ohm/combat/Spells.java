@@ -189,7 +189,7 @@ public final class Spells {
     private static Vec3 heading(ServerPlayer sp) { return Vec3.directionFromRotation(0, sp.getYRot()); }
     static Vec3 right(Vec3 d) { Vec3 r = new Vec3(-d.z, 0, d.x); return r.lengthSqr() < 1e-6 ? new Vec3(1, 0, 0) : r.normalize(); }
     /** De onde a luz sai: a ponta do instrumento, à frente e à direita dos olhos. */
-    private static Vec3 tip(ServerPlayer sp, Vec3 d) { return sp.getEyePosition().add(d.scale(0.9)).add(right(d).scale(0.3)).add(0, -0.2, 0); }
+    static Vec3 tip(ServerPlayer sp, Vec3 d) { return sp.getEyePosition().add(d.scale(0.9)).add(right(d).scale(0.3)).add(0, -0.2, 0); }
 
     // ------------------------------------------------------------------ ataque básico
     private record Swing(Object anim, int start, Arms.Profile arm, int idx, float contact) {}
@@ -205,6 +205,8 @@ public final class Spells {
         if (!has(sp, arm, BASIC, BODY_BASIC)) { empty(sp); return; }
         String name = String.valueOf(anim).toLowerCase(java.util.Locale.ROOT);
         for (var e : CONTACT.entrySet()) if (name.contains(e.getKey())) {
+            if (SpellChain.begin(sp, arm, e.getKey())) { swings.remove(sp.getUUID()); return; } // 0.10.33: no novo combate a sequência é própria
+            SpellChain.forget(sp, false);
             swings.put(sp.getUUID(), new Swing(anim, now(sp), arm, idx, e.getValue()));
             return;
         }
@@ -235,6 +237,15 @@ public final class Spells {
             case ABRIGO -> toll(sp, s);
             default -> { }
         }
+    }
+
+    /** O contato chegou: cobra o golpe comum. Falso se não há o que fazer: faltou Energia, ou o golpe virou resposta a um aparo. */
+    static boolean pay(ServerPlayer sp, Arms.Profile arm) {
+        if (!charge(sp, arm, BASIC, BODY_BASIC)) { empty(sp); return false; }
+        com.ohm.yard.Report.cast(sp);
+        if (!Clash.take(sp)) return true;
+        reply(sp, arm);
+        return false;
     }
 
     /** A troca trouxe o instrumento na abertura de um aparo: ele responde ao entrar, pelo preço de um golpe comum. */
@@ -409,6 +420,7 @@ public final class Spells {
         if (now(sp) < readyAt.getOrDefault(sp.getUUID(), 0)) return;
         if (!has(sp, arm, cost(sp.getMainHandItem()), arm.art() == Arms.Art.ABRIGO ? 0 : bodyCost(sp, arm))) { empty(sp); return; } // recusado antes do gesto: nada é gasto
         swings.remove(sp.getUUID());
+        SpellChain.forget(sp, false);
         c = new Cast(sp, arm);
         casts.put(sp.getUUID(), c);
         if (arm.art() == Arms.Art.ABRIGO) { conjure(sp, c); return; }
@@ -553,7 +565,7 @@ public final class Spells {
     /** Onde a linha toca o corpo, para o desenho do contato. */
     static Vec3 touch(LivingEntity e, Vec3 a, Vec3 b) { return e.getBoundingBox().inflate(0.1).clip(a, b).orElse(e.getBoundingBox().getCenter()); }
 
-    private static void glass(ServerLevel lvl, LivingEntity e, Vec3 on, double size) { SpellFx.send(lvl, on, SpellFx.SHARD, SpellFx.next(), on, Math.min(1.8, size * (0.8 + 0.25 * e.getBbWidth()))); }
+    static void glass(ServerLevel lvl, LivingEntity e, Vec3 on, double size) { SpellFx.send(lvl, on, SpellFx.SHARD, SpellFx.next(), on, Math.min(1.8, size * (0.8 + 0.25 * e.getBbWidth()))); }
 
     // ------------------------------------------------------------------ Entrelinhas
     /** O chão sob a mira, a até oito blocos; null se ali não há chão. */
@@ -766,7 +778,7 @@ public final class Spells {
     }
 
     // ------------------------------------------------------------------ o que fica no mundo
-    private static abstract class Mark {
+    static abstract class Mark {
         final UUID owner;
         final ServerLevel level;
         final int born, life;
@@ -785,6 +797,7 @@ public final class Spells {
     }
 
     private static final List<Mark> marks = new ArrayList<>();
+    static void add(Mark m) { marks.add(m); }
     /** Criaturas com o passo preso ou atrasado, e até quando. Fica fora dos donos: quem saiu do jogo não deixa ninguém parado. */
     private static final Map<LivingEntity, Integer> bound = new HashMap<>();
 
@@ -835,6 +848,7 @@ public final class Spells {
     public static void tick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer sp)) return;
         if (!swings.isEmpty()) swingTick(sp);
+        SpellChain.tick(sp);
         if (!casts.isEmpty()) castTick(sp);
         if (sp.tickCount % 20 == 3) introduce(sp);
     }
@@ -851,6 +865,7 @@ public final class Spells {
     public static void cancel(ServerPlayer sp) {
         drop(sp);
         swings.remove(sp.getUUID());
+        SpellChain.forget(sp, true);
         wards.remove(sp.getUUID());
         sweep(m -> m.owner.equals(sp.getUUID()));
     }

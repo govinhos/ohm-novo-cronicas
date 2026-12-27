@@ -1358,6 +1358,22 @@ NOVAS = {
 NEW.update(NOVAS)
 
 
+# 0.10.33: Dentes do Vau. Duas lâminas curtas: um fio de ar por mão, aço fino e pouca água. Nada grave, a não ser na queda. O desfecho passa uma lâmina na
+# outra de 0,46 a 0,74 s e as recolhe a 1,16 s
+def dente_ar(k): return lambda: junta((sopro(2200 + 240 * k, 9600, 0.09, 0.05, 0.03) * 0.8, 0.02), (sopro(2600 + 240 * k, 10200, 0.08, 0.04, 0.03) * 0.6, 0.09), (respingo(0.14, 60 + k) * 0.18, 0.08))
+def dente_toque(k): return lambda: junta((crack(0.012, 3000 + 280 * k, 11000) * 0.9, 0), (sopro(1300, 5200, 0.045, 0.002, 0.035) * 0.8, 0.001), (thump(170 + 14 * k, 0.05, 0.5, 0.2) * 0.4, 0.001), (fio(0.16, 2650 + 190 * k) * 0.35, 0.008))
+NOVAS = {
+    "dente33_ar": [dente_ar(k) for k in range(4)], "toque33_dente": [dente_toque(k) for k in range(5)],
+    "toque33_dente_fim": lambda: junta((crack(0.018, 2400, 10500) * 1.1, 0), (thump(120, 0.09, 0.5, 0.25) * 0.8, 0.001), (sopro(900, 5600, 0.08, 0.002, 0.06) * 0.9, 0.002), (crack(0.012, 3800, 11500) * 0.8, 0.05), (fio(0.42, 1980) * 0.7, 0.052), (respingo(0.24, 66) * 0.35, 0.05)),
+    "ar8_arma_dente": lambda: junta((sopro(2000, 9200, 0.10, 0.06, 0.03) * 0.6, 0), (fio(0.12, 2900) * 0.2, 0.05)),
+    "ar8_desce_dente": lambda: junta((sopro(1700, 9400, 0.52, 0.42, 0.08) * 0.8, 0), (sobe(1500, 760, 0.48, 0.28, 0.10) * 0.08, 0.03), (sopro(260, 1100, 0.5, 0.38, 0.09) * 0.25, 0)),
+    "ar5_pouso_dente": lambda: G.reverb(junta((crack(0.030, 1600, 9000) * 0.9, 0), (thump(84, 0.22, 0.45, 0.3) * 0.9, 0.001), (sopro(900, 5200, 0.30, 0.04, 0.22) * 0.5, 0.03), (respingo(0.36, 67) * 0.5, 0.04)), 0.22, 0.09),
+    "ar6_impacto_dente": lambda: G.reverb(junta((crack(0.045, 1300, 9400) * 1.1, 0), (thump(58, 0.5, 0.42, 0.3) * 1.3, 0), (fio(0.6, 1480) * 0.8, 0.010), (fio(0.5, 1980) * 0.5, 0.045), (graos(0.5, 30, 260, 3000, 0.36, 1733) * 0.6, 0.04)), 0.28, 0.12),
+    "desfecho33_dente": lambda: junta((sopro(3200, 9800, 0.30, 0.20, 0.08) * 0.35, 0.46), (fio(0.7, 2240) * 0.6, 0.70), (sopro(1500, 6200, 0.14, 0.08, 0.05) * 0.4, 1.04), (crack(0.010, 1800, 6500) * 0.5, 1.15), (modos(0.10, ((880, 0.12, 0.02), (1320, 0.06, 0.015)), 0.001), 1.16)),
+}
+NEW.update(NOVAS)
+
+
 if __name__ == "__main__":
     path = G.OUT.parent / "sounds.json"
     js = json.loads(path.read_text(encoding="utf-8"))

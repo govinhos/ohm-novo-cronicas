@@ -9,7 +9,7 @@ acrescenta: rara ganha o arremate depois da carga cheia; épica ganha também um
 """
 import golpes as G
 from corpo import CADEIA, Clip
-from golpes import DEN, VIG, gesto, golpe
+from golpes import VIG, gesto, golpe
 
 BASE = dict(G.GOLPES)
 G.GOLPES.clear()
@@ -50,62 +50,7 @@ def carga(arma, base, pose, passo=-0.52, **meio):
 
 # A Lança da Patrulha saiu daqui na 0.10.24: tools/blender/gestos_lanca.py
 
-# ================================================================ Dentes do Vau (incomum)
-A = "dentes_vau"
-refaz(A, "1", "2", "3", "corrida", "ar")
-
-# 4: salta girando com as duas abertas e fecha a tesoura na queda
-c = novo(DEN, cyaw=-10, az=6, el=-18)
-c.dual = True
-c.key(0.10, py=0.05, lean=18, z=0.52, yaw=8, cyaw=20, az=56, el=-10, r=0.46, baz=96, bel=0, laz=-50, lel=-12, lr=0.46, lbaz=-60, lbel=2)
-c.key(0.22, py=0.40, spin=-120, look=0.3, z=0.84, lean=4, az=62, el=4, r=0.56, baz=78, bel=6, laz=-62, lel=4, lr=0.56, lbaz=-78, lbel=6)
-c.key(0.33, py=0.80, spin=-270, look=0.4, z=0.86)
-c.key(0.42, py=1.10, spin=-360, look=1, z=0.62, lean=18, clean=8, cyaw=0, az=44, el=10, r=0.56, baz=36, bel=30, laz=-44, lel=10, lr=0.56, lbaz=-36, lbel=30)
-c.key(0.49, py=1.24, z=0.50, lean=26, clean=12, az=6, el=-24, r=0.52, baz=-26, bel=-16, laz=-6, lel=-30, lr=0.48, lbaz=26, lbel=-16)
-c.key(0.64, py=1.26, az=2, el=-28, baz=-34, laz=-2, lel=-34, lbaz=34)
-c.step("rf", 0.12, 0.42, 0.20, 1.42, 15, 0.40).step("lf", 0.14, 0.45, -0.20, 0.92, -20, 0.36).rest(1.00)
-golpe(A, "novo_4", c, [(0.18, 0.32, "R"), (0.38, 0.50, "L")], 0.62, ligar=0.06)
-c.windows = [(0.18, 0.32, "RL"), (0.38, 0.50, "RL")]
-
-# esquiva: rasteira cruzada, as duas lâminas quase no chão
-c = novo(DEN, lean=26, z=0.50)
-c.dual = True
-c.key(0.07, py=0.14, lean=30, clean=12, z=0.46, az=62, el=-26, r=0.48, baz=130, bel=-4, laz=-62, lel=-26, lr=0.48, lbaz=-130, lbel=-4)
-c.key(0.15, py=0.70, lean=30, z=0.45, az=38, el=-22, r=0.56, baz=60, bel=0, laz=-38, lel=-22, lr=0.56, lbaz=-60, lbel=0)
-c.key(0.22, py=1.12, lean=24, z=0.48, az=0, el=-20, r=0.52, baz=-30, bel=4, laz=0, lel=-26, lr=0.48, lbaz=30, lbel=0)
-c.key(0.34, py=1.18, az=-10, baz=-54, laz=10, lbaz=54)
-c.step("rf", 0.02, 0.18, 0.20, 1.40, 15, 0.08).step("lf", 0.18, 0.32, -0.18, 0.90, -20, 0.05).rest(0.70)
-golpe(A, "novo_esquiva", c, [(0.11, 0.24, "R")], 0.34, ligar=0.05)
-c.windows = [(0.11, 0.24, "RL")]
-
-# aparo: direita e esquerda, duas pontadas no mesmo passo
-c = novo(DEN, yaw=10, cyaw=14, az=30, el=-6, baz=-20, bel=60)
-c.dual = True
-c.key(0.07, yaw=16, cyaw=22, az=60, el=-14, r=0.40, baz=6, bel=4, laz=-20, lel=-16, lr=0.50, lbaz=0, lbel=20)
-c.key(0.15, py=0.46, yaw=-6, cyaw=-14, lean=20, z=0.58, az=10, el=-6, r=0.57, baz=0, bel=2, laz=-56, lel=-16, lr=0.40, lbaz=-4, lbel=4)
-c.key(0.22, py=0.64, az=14, el=-8, r=0.54)
-c.key(0.29, py=0.90, yaw=12, cyaw=18, lean=24, z=0.55, az=52, el=-18, r=0.44, baz=10, bel=10, laz=-8, lel=-6, lr=0.57, lbaz=0, lbel=2)
-c.key(0.42, py=0.94, laz=-10, lr=0.56)
-c.step("rf", 0.03, 0.17, 0.18, 0.92, 12, 0.10).step("lf", 0.17, 0.30, -0.18, 1.40, -8, 0.10).step("rf", 0.32, 0.42, 0.18, 1.02, 25, 0.04).rest(0.76)
-golpe(A, "novo_aparo", c, [(0.10, 0.19, "R"), (0.24, 0.33, "L")], 0.42, ligar=0.04, estocada=True)
-
-ASAS = dict(yaw=0, cyaw=0, lean=24, clean=14, z=0.50, az=78, el=-30, r=0.50, baz=158, bel=6, laz=-78, lel=-30, lr=0.50, lbaz=-158, lbel=6)
-c = carga(A, DEN, ASAS, lean=16, z=0.60, az=62, el=-28, baz=90, bel=20, laz=-62, lel=-28, lbaz=-90, lbel=20)
-c.dual = True
-gesto(A, c, [], 1.55, 0.08, nome="novo_carga")
-
-# carregado: some para a frente, gira no meio do caminho e sai do outro lado com as duas abertas
-c = novo(DEN, **ASAS)
-c.dual = True
-c.key(0.06, py=0.14, lean=30, z=0.47)
-c.key(0.15, py=0.95, lean=26, z=0.50, az=52, el=-10, r=0.57, baz=70, bel=2, laz=-52, lel=-10, lr=0.57, lbaz=-70, lbel=2)
-c.key(0.24, py=1.75, spin=-160, look=0.3, lean=12, z=0.60, az=56, el=-4, baz=72, laz=-56, lel=-4, lbaz=-72)
-c.key(0.33, py=2.30, spin=-345, look=1, lean=16, z=0.56, az=40, el=-10, baz=30, laz=-40, lel=-10, lbaz=-30)
-c.key(0.42, py=2.44, spin=-360, lean=20, z=0.52, az=4, el=-18, r=0.50, baz=-50, bel=2, laz=-4, lel=-24, lr=0.46, lbaz=50, lbel=0)
-c.key(0.58, py=2.46, az=0, baz=-56, laz=0, lbaz=56)
-c.step("lf", 0.02, 0.17, -0.18, 1.50, 0, 0.10).step("rf", 0.05, 0.29, 0.18, 2.50, 10, 0.12).step("lf", 0.24, 0.40, -0.20, 2.10, -20, 0.08).rest(0.98)
-golpe(A, "novo_carregado", c, [(0.11, 0.24, "R"), (0.26, 0.40, "L")], 0.60, ligar=0.05)
-c.windows = [(0.11, 0.24, "RL"), (0.26, 0.40, "RL")]
+# Os Dentes do Vau saíram daqui na 0.10.33: tools/blender/gestos_dentes.py
 
 # ================================================================ Fio da Vigília (rara: ganha o arremate)
 A = "fio_vigilia"

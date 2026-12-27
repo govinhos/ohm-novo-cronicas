@@ -4618,5 +4618,90 @@
    }
   ],
   "subtitle": "ohm.som.g32_rasgo"
+ },
+ "dente33_ar": {
+  "sounds": [
+   {
+    "name": "ohm:dente33_ar"
+   },
+   {
+    "name": "ohm:dente33_ar_2"
+   },
+   {
+    "name": "ohm:dente33_ar_3"
+   },
+   {
+    "name": "ohm:dente33_ar_4"
+   }
+  ],
+  "subtitle": "ohm.som.dente33_ar"
+ },
+ "toque33_dente": {
+  "sounds": [
+   {
+    "name": "ohm:toque33_dente"
+   },
+   {
+    "name": "ohm:toque33_dente_2"
+   },
+   {
+    "name": "ohm:toque33_dente_3"
+   },
+   {
+    "name": "ohm:toque33_dente_4"
+   },
+   {
+    "name": "ohm:toque33_dente_5"
+   }
+  ],
+  "subtitle": "ohm.som.toque33_dente"
+ },
+ "toque33_dente_fim": {
+  "sounds": [
+   {
+    "name": "ohm:toque33_dente_fim"
+   }
+  ],
+  "subtitle": "ohm.som.toque33_dente_fim"
+ },
+ "ar8_arma_dente": {
+  "sounds": [
+   {
+    "name": "ohm:ar8_arma_dente"
+   }
+  ],
+  "subtitle": "ohm.som.ar8_arma_dente"
+ },
+ "ar8_desce_dente": {
+  "sounds": [
+   {
+    "name": "ohm:ar8_desce_dente"
+   }
+  ],
+  "subtitle": "ohm.som.ar8_desce_dente"
+ },
+ "ar5_pouso_dente": {
+  "sounds": [
+   {
+    "name": "ohm:ar5_pouso_dente"
+   }
+  ],
+  "subtitle": "ohm.som.ar5_pouso_dente"
+ },
+ "ar6_impacto_dente": {
+  "sounds": [
+   {
+    "name": "ohm:ar6_impacto_dente"
+   }
+  ],
+  "subtitle": "ohm.som.ar6_impacto_dente"
+ },
+ "desfecho33_dente": {
+  "sounds": [
+   {
+    "name": "ohm:desfecho33_dente"
+   }
+  ],
+  "subtitle": "ohm.som.desfecho33_dente"
  }
 }

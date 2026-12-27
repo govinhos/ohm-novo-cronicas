@@ -119,3 +119,10 @@ Molde único de Aethr, Orun e Nhar no novo combate: 1 a 4 e a suprema em Página
 
 ## Regra 0.10.27: quadros de impacto
 - Permitidos no aparo (`client/render/ImpactFrames`): duas ou três imagens fixas por contraste, sem clarão, uma série cheia a cada 420 ms, menos com `Cinema.comfort()` baixo. Não os leve ao golpe comum.
+
+## Regra 0.10.33: segundo tempo do G e sequência de catalisador
+- O segundo toque do G vive em `combat/Encore`: uma linha em `KITS`, um ato, uma cena em `EncoreScenes` e o clipe `_nova_g2`, que nasce na pose em que a técnica acaba. Precisa mudar a decisão (voltar, puxar, girar, trocar de lado), nunca só somar dano.
+- Mensagem nova em `WeaponFx` pede também o tamanho em `WeaponMarks.SIZE`; sem ele o desenho some calado.
+- Catalisador: quatro golpes em `combat/SpellChain`; o tick de `BEATS` é (0,06 + contato) x 20. Efeito que nasce dentro de outro (ricochete, folha que volta) sai por `after`.
+- Verbos usados: também furar (Lança), socar por dentro (Punhos) e costurar (Dentes). A próxima arma precisa de outro.
+- `wait`, `notify` e `clone` não servem de nome em `record`: o Java recusa.

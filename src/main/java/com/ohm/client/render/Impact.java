@@ -46,7 +46,6 @@ public final class Impact {
     private record Kin(int plate, Feel light, Feel firm, Feel close) {}
     private static final java.util.Map<String, Kin> FAMILIES = java.util.Map.of(
             "espada_viagem", new Kin(4, new Feel(30, 0.012f, Way.SIDE, 95, 22, false), new Feel(36, 0.018f, Way.SLANT, 110, 26, false), new Feel(46, 0.030f, Way.SLANT, 135, 32, true)),
-            "dentes_vau", new Kin(6, new Feel(16, 0.007f, Way.SIDE, 65, 17, false), new Feel(21, 0.011f, Way.SIDE, 75, 20, false), new Feel(32, 0.022f, Way.SLANT, 100, 26, true)),
             "fio_vigilia", new Kin(7, new Feel(34, 0.016f, Way.SLANT, 115, 26, false), new Feel(42, 0.024f, Way.SLANT, 130, 30, false), new Feel(54, 0.040f, Way.SINK, 160, 38, true)),
             "farol_submerso", new Kin(8, new Feel(38, 0.022f, Way.BACK, 125, 28, false), new Feel(46, 0.030f, Way.BACK, 145, 32, false), new Feel(58, 0.046f, Way.SINK, 175, 40, true)));
     private static Kin kin(String clip) { int i = Math.max(clip.indexOf(Sample.MARK), clip.indexOf("_nova_")); return i < 0 ? null : FAMILIES.get(clip.substring(0, i)); }
@@ -61,7 +60,7 @@ public final class Impact {
     private static String clip = "";
     private static int beat = Integer.MIN_VALUE, blow = Integer.MIN_VALUE;
     private static boolean own, holding;
-    /** Quadro de impacto da arma: 0 Foice, 1 Marreta, 2 Espada Grande, 3 Horizonte Partido, 5 Lança, 9 Punhos; 4, 6, 7 e 8, {@link #FAMILIES}; de 10 em diante, as matérias de {@link #power}. */
+    /** Quadro de impacto da arma: 0 Foice, 1 Marreta, 2 Espada Grande, 3 Horizonte Partido, 5 Lança, 6 Dentes, 9 Punhos; 4, 7 e 8, {@link #FAMILIES}; de 10 em diante, as matérias de {@link #power}. */
     private static int plate;
     private static long at, shownAt, lensAt;
     private static float held = -1, lag;
@@ -112,6 +111,11 @@ public final class Impact {
             case "3", "ar3", "baixo", "corrida", "aparo" -> new Feel(40, 0.030f, Way.SIDE, 90, 24, false);
             default -> new Feel(27, 0.016f, Way.SIDE, 65, 18, false);
         };
+        if (clip.startsWith("dentes_vau")) return switch (step) { // 0.10.33: quase não para, porque ela já está saindo; só a tesoura e a queda seguram
+            case "4", "carregado", "final", "ar5", "pouso", "mergulho" -> new Feel(34, 0.024f, Way.SLANT, 105, 26, true);
+            case "3", "lanca", "aparo", "corrida", "esquiva", "ar3", "baixo" -> new Feel(21, 0.012f, Way.SIDE, 78, 20, false);
+            default -> new Feel(15, 0.007f, Way.SIDE, 62, 16, false);
+        };
         Kin k = kin(clip);
         if (k != null) return switch (step) {
             case "4", "5", "arremate", "carregado", "queda" -> k.close;
@@ -129,6 +133,7 @@ public final class Impact {
         if (clip.startsWith("costela")) return f.heavy ? 2.8f : 2.2f;
         if (clip.startsWith("lanca")) return f.heavy ? 2.2f : 1.6f;
         if (clip.startsWith("punhos")) return f.heavy ? 2.0f : 1.4f;
+        if (clip.startsWith("dentes")) return f.heavy ? 2.0f : 1.3f;
         return clip.startsWith("decima") ? f.heavy ? f.stop >= 90 ? 3.4f : 3.0f : 2.5f : f.heavy ? 2.6f : f.push > 0.02f ? 1.9f : 1.6f;
     }
 
@@ -148,7 +153,7 @@ public final class Impact {
         blow = (int) f.v[9];
         if (late > 0.10f) return to != PASS; // a confirmação chegou com o corpo já em outra pose: parar agora seria um tropeço
         begin(mc, g.clip(), weigh(to, f), late > 0.03f ? 0.5f : 1, true);
-        plate = g.clip().startsWith("decima") ? 1 : g.clip().startsWith("costela") ? 2 : g.clip().startsWith("horizonte") ? 3 : g.clip().startsWith("lanca") ? 5 : g.clip().startsWith("punhos") ? 9 : kin(g.clip()) != null ? kin(g.clip()).plate : 0;
+        plate = g.clip().startsWith("decima") ? 1 : g.clip().startsWith("costela") ? 2 : g.clip().startsWith("horizonte") ? 3 : g.clip().startsWith("lanca") ? 5 : g.clip().startsWith("punhos") ? 9 : g.clip().startsWith("dentes") ? 6 : kin(g.clip()) != null ? kin(g.clip()).plate : 0;
         spot = f.at(0);
         Vec3 d = f.at(3);
         run = WeaponMarks.run(mc.player.getId());
