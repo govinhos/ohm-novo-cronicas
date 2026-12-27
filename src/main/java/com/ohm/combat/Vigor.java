@@ -54,7 +54,7 @@ public final class Vigor {
 
     private static final class State {
         Object anim;
-        int unpaidLog = -100, combo, lastAttackEnd = -100, guardStart = -100, dodgeStart = -100, pivoted = -100, vulnerableUntil = -100;
+        int unpaidLog = -100, combo, lastAttackEnd = -100, guardStart = -100, touchAt = -100, dodgeStart = -100, pivoted = -100, vulnerableUntil = -100;
         boolean guarding, dodging, unpaid;
         /** Gesto dirigido em curso: a animação que o veste já apareceu; o golpe atual é um corte do próprio jogador. */
         boolean dressed, own;
@@ -193,6 +193,9 @@ public final class Vigor {
         return s.guarding ? now(sp) - s.guardStart : Integer.MAX_VALUE;
     }
 
+    /** A tecla de guarda desceu de verdade no cliente (0.10.27). Não ergue nada: só diz que a próxima guarda é um toque novo. */
+    public static void touch(ServerPlayer sp) { st(sp).touchAt = now(sp); }
+
     /** Ticks desde o início da esquiva em curso, ou −1 se não está esquivando. */
     public static int sinceDodge(ServerPlayer sp) {
         int air = Aerial.dodging(sp); // 0.10.15: a esquiva no ar vale pelos mesmos quadros
@@ -212,7 +215,7 @@ public final class Vigor {
         int t = now(sp);
         float v = EpicFightServer.stamina100(sp);
         boolean g = EpicFightServer.guarding(sp);
-        if (g && !s.guarding && !Clash.held(sp)) s.guardStart = t; // 0.10.25: a guarda que o gesto do aparo interrompeu volta com o mesmo toque
+        if (g && !s.guarding && !Clash.held(sp, s.touchAt)) s.guardStart = t; // 0.10.25: a guarda que o gesto do aparo interrompeu volta com o mesmo toque
         s.guarding = g;
         boolean d = EpicFightServer.dodging(sp);
         if (d && !s.dodging) {

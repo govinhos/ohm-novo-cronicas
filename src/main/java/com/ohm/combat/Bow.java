@@ -253,6 +253,8 @@ public final class Bow {
     static boolean answer(ServerPlayer sp) {
         float v = EpicFightServer.stamina100(sp);
         if (v >= 0 && v < LOW || Avesso.barred(sp)) return false;
+        // 0.10.27: a abertura dispensa a tensão, não as outras regras do disparo
+        if (!sp.isAlive() || !Field.allowed(sp) || com.ohm.campaign.Talk.busy(sp) || Arms.scripted(sp) || Support.active(sp) || active(sp) || EpicFightServer.dodging(sp) || Juggle.in(sp) || now(sp) < readyAt.getOrDefault(sp.getUUID(), 0)) return false;
         Clash.decided(sp);
         Vigor.spend(sp, LOW);
         com.ohm.yard.Report.swing(sp);

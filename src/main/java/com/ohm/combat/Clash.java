@@ -43,11 +43,13 @@ import java.util.UUID;
 public final class Clash {
     /** Tempo em que outro aparo ainda é da mesma troca de golpes: o recuo e a pausa dos do meio são menores. */
     private static final int CHAIN = 34;
-    /** Quanto dura a abertura para a resposta de quem não tem golpes próprios (arco, cajado, grimório, sino) e para a troca de arma. */
-    public static final int OPEN = 20;
+    /** Quanto dura a abertura para a resposta de quem não tem golpes próprios (arco, cajado, grimório, sino) e para a troca de arma. 0.10.27: é a mesma janela do golpe próprio, do Contragolpe e do apoio (F). */
+    public static final int OPEN = 24;
     /** Quanto do recuo cai em cada tick: o corpo parte rápido e freia. */
-    public static final double[] EASE = {0.34, 0.26, 0.18, 0.13, 0.09};
-    private static final double MIDDLE = 0.55;
+    public static final double[] EASE = {0.30, 0.22, 0.16, 0.12, 0.09, 0.065, 0.045};
+    private static final double MIDDLE = 0.42;
+    /** 0.10.27: o recuo abre mais do que a arma alcança; a resposta cobre a diferença com uma entrada de no máximo isto. */
+    private static final double LUNGE = 2.8;
 
     private static final class State { int at = -1000, count, side = -1, enterAt = -1, replyAt = -1, foe; boolean open; }
     private record Shove(LivingEntity foe, Vec3 way, int from) {}
@@ -59,17 +61,16 @@ public final class Clash {
 
     private static int now(ServerPlayer sp) { return sp.server.getTickCount(); }
 
-    /** Recuo pleno em blocos: jogador e criatura. O colosso não anda; quem cede é a perna, o pescoço e as placas dele, no desenho. */
+    /** Recuo pleno em blocos: jogador e criatura. 0.10.27: maior dos dois lados, e o chefe também arrasta os pés. */
     private static double[] recoil(LivingEntity e) {
-        if (e instanceof Devorador) return new double[] {1.20, 0};
         Rank r = Rank.of(e);
-        if (r == Rank.BOSS) return new double[] {1.20, 0};
-        if (r == Rank.MINIBOSS) return new double[] {0.90, e instanceof Rank.Bearer b && b.yields() ? 0.40 : 0};
-        if (e instanceof Garca) return new double[] {0.25, 1.20};
-        if (e instanceof Javali) return new double[] {0.50, 1.00};
-        if (e instanceof Dorso) return new double[] {0.65, 0.70};
-        if (e instanceof Rastejante) return new double[] {0.15, 1.50};
-        return new double[] {0.30, 1.00};
+        if (r == Rank.BOSS || e instanceof Devorador) return new double[] {2.70, 0.90};
+        if (r == Rank.MINIBOSS) return new double[] {2.20, 1.20};
+        if (e instanceof Garca) return new double[] {1.10, 2.30};
+        if (e instanceof Javali) return new double[] {1.50, 1.90};
+        if (e instanceof Dorso) return new double[] {1.70, 1.30};
+        if (e instanceof Rastejante) return new double[] {0.90, 2.50};
+        return new double[] {1.20, 1.90};
     }
 
     /** Até onde a resposta desta arma chega, contado da pele do inimigo: o recuo nunca abre mais do que isto. */
@@ -107,14 +108,15 @@ public final class Clash {
         int weight = told >= 0 ? told : s.count > 1 ? 0 : big ? 2 : 1;
         double part = weight == 0 ? MIDDLE : 1;
         double mine = far[0] * part * (arm.great() ? 0.8 : arm.family() == Family.MANOPLA ? 0.6 : 1), theirs = far[1] * part;
-        double gap = Math.max(0, p.position().subtract(foe.position()).horizontalDistance() - foe.getBbWidth() / 2), room = Math.max(0, answer(arm) - gap);
+        double gap = Math.max(0, p.position().subtract(foe.position()).horizontalDistance() - foe.getBbWidth() / 2), room = Math.max(0, answer(arm) + LUNGE - gap);
         if (mine + theirs > room) { double k = room / (mine + theirs); mine *= k; theirs *= k; }
         Vec3 back = way;
         if (arm.family() == Family.ADAGA) { // sai pela diagonal, para o flanco
             Vec3 across = new Vec3(-way.z, 0, way.x).scale(s.side);
             back = way.scale(0.72).add(across.scale(0.69)).normalize();
-            mine = Math.min(0.9, Math.max(mine, Math.min(0.55, room + 0.3)));
+            mine = Math.min(2.0, Math.max(mine, Math.min(0.55, room + 0.3)));
         }
+        mine = clear(p, back, mine); // o servidor decide onde o recuo acaba; o cliente só o anda
         if (theirs > 0.04 && foe.onGround()) { shoves.removeIf(v -> v.foe == foe); shoves.add(new Shove(foe, way.scale(-theirs), n)); }
 
         String clip = clip(arm);
@@ -137,7 +139,37 @@ public final class Clash {
         lvl.playSound(null, foe.x, foe.y, foe.z, OhmSounds.extra("aparo25_bota"), SoundSource.PLAYERS, weight == 0 ? 0.35f : 0.6f, vary);
     }
 
+    /** Até onde o corpo pode ir nesta direção sem parede, sem perder o chão: o caminho é conferido aqui, a cada quarto de bloco. */
+    private static double clear(LivingEntity e, Vec3 way, double far) {
+        double at = 0;
+        while (at < far) {
+            double next = Math.min(far, at + 0.25);
+            var box = e.getBoundingBox().move(way.x * next, 0, way.z * next).deflate(0.02);
+            if (!e.level().noCollision(e, box.move(0, 0.55, 0)) || e.level().noCollision(e, box.move(0, -1.1, 0))) return at;
+            at = next;
+        }
+        return far;
+    }
+
     // ------------------------------------------------------------------ a resposta
+    /** Quem abriu esta abertura, se ainda está de pé. */
+    static LivingEntity foe(ServerPlayer sp) {
+        State s = states.get(sp.getUUID());
+        return s != null && now(sp) - s.at <= OPEN + 12 && sp.level().getEntity(s.foe) instanceof LivingEntity e && e.isAlive() ? e : null;
+    }
+
+    /** A resposta entra: cobre o recuo até a arma alcançar quem foi aparado. */
+    static void lunge(ServerPlayer sp, Arms.Profile arm) {
+        LivingEntity e = foe(sp);
+        if (e == null || arm == null || !sp.onGround()) return;
+        Vec3 to = e.position().subtract(sp.position()).multiply(1, 0, 1);
+        double gap = to.length() - e.getBbWidth() / 2, want = Math.min(LUNGE, gap - answer(arm) * 0.6);
+        if (want < 0.3 || Math.abs(e.getY() - sp.getY()) > 2) return;
+        Vec3 way = to.normalize();
+        want = clear(sp, way, want);
+        if (want > 0.1) net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp, new com.ohm.net.Payloads.Cine("entra:" + (float) (way.x * want) + ":" + (float) (way.z * want)));
+    }
+
     /** Há uma abertura deste aparo ainda sem resposta? */
     static boolean open(ServerPlayer sp) { State s = states.get(sp.getUUID()); return s != null && s.open && now(sp) - s.at <= OPEN && Lab.sample(sp); }
 
@@ -168,8 +200,11 @@ public final class Clash {
         if (s != null) s.enterAt = now(sp) + 2;
     }
 
-    /** O gesto do aparo derruba a guarda por um instante; se a tecla seguiu apertada, ela volta sozinha e não é um toque novo. */
-    static boolean held(ServerPlayer sp) { State s = states.get(sp.getUUID()); return s != null && now(sp) - s.at <= 6; }
+    /**
+     * O gesto do aparo derruba a guarda por um instante; se a tecla seguiu apertada, ela volta sozinha e não é um toque novo.
+     * 0.10.27: quem soltou e apertou de novo é ouvido ({@code pressed}: tick do último toque de verdade, dito pelo cliente).
+     */
+    static boolean held(ServerPlayer sp, int pressed) { State s = states.get(sp.getUUID()); return s != null && now(sp) - s.at <= 6 && pressed <= s.at; }
 
     // ------------------------------------------------------------------ andamento
     @SubscribeEvent

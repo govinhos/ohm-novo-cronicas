@@ -252,7 +252,8 @@ public final class Spells {
         ServerLevel lvl = sp.serverLevel();
         Vec3 h = flat(dir(sp)).lengthSqr() < 1e-4 ? heading(sp) : flat(dir(sp)).normalize(), c = sp.position().add(0, 1.1, 0);
         if (arm.art() == Arms.Art.ENTRELINHAS) {
-            LivingEntity e = near(sp, sp.position(), PAGE_REACH).stream().filter(x -> x.isAlive() && sp.hasLineOfSight(x) && flat(x.position().subtract(sp.position())).normalize().dot(h) > 0.5)
+            LivingEntity own = Clash.foe(sp); // 0.10.27: a pancada volta para quem a deu, mesmo com outro inimigo mais perto
+            LivingEntity e = own != null && own.distanceTo(sp) - own.getBbWidth() / 2 <= PAGE_REACH + 3 && sp.hasLineOfSight(own) ? own : near(sp, sp.position(), PAGE_REACH).stream().filter(x -> x.isAlive() && sp.hasLineOfSight(x) && flat(x.position().subtract(sp.position())).normalize().dot(h) > 0.5)
                     .min(Comparator.comparingDouble(x -> x.distanceToSqr(sp))).orElse(null);
             if (e == null) { sound(lvl, c, OhmSounds.spell("folha_solta"), 0.7f, 1); return; }
             Vec3 on = touch(e, sp.getEyePosition(), e.getBoundingBox().getCenter());
@@ -262,7 +263,8 @@ public final class Spells {
             Manifest.touch(sp, on, e);
             return;
         }
-        double reach = 3.4, half = 0.45;
+        LivingEntity own = Clash.foe(sp);
+        double reach = own == null ? 3.4 : net.minecraft.util.Mth.clamp(flat(own.position().subtract(sp.position())).length() - own.getBbWidth() / 2 + 0.4, 3.4, 6.5), half = 0.45; // o recuo maior não deixa a onda curta
         WeaponFx.send(lvl, c, WeaponFx.CONE, arm, Arts.way(sp, arm.family()), c, h, reach, Math.acos(half));
         sound(lvl, c, arm.art() == Arms.Art.PRISMA ? OhmSounds.spell("prisma_dissipa") : SoundEvents.BELL_BLOCK, 0.9f, arm.art() == Arms.Art.PRISMA ? 0.8f : 1.05f);
         for (LivingEntity e : near(sp, sp.position(), reach + 1)) {

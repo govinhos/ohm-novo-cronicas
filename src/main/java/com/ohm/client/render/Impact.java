@@ -206,7 +206,7 @@ public final class Impact {
 
     // ------------------------------------------------------------------ o choque do aparo (0.10.25)
     /** Do meio de uma série, cheio, e o que fecha: o corpo trava, a lente recua uma vez e volta devagar. */
-    private static final Feel[] CLASH = {new Feel(42, 0.016f, Way.BACK, 110, 26, false), new Feel(72, 0.034f, Way.BACK, 170, 34, false), new Feel(100, 0.058f, Way.SINK, 230, 44, true)};
+    private static final Feel[] CLASH = {new Feel(60, 0.030f, Way.BACK, 130, 34, false), new Feel(115, 0.075f, Way.BACK, 240, 60, false), new Feel(170, 0.130f, Way.SINK, 340, 84, true)};
 
     /** Quem joga aqui aparou no instante exato. O controle não espera: só o desenho para, e só o dele. */
     static void clash(int weight, Vec3 point, Vec3 dir, int side) {

@@ -44,15 +44,23 @@ public final class Clashes {
         }
         if (foe != null) { // a pata, o pescoço e as placas recebem de volta o que vinham trazendo, também em quem não sai do lugar
             Vec3 back = way.scale(-1).add(new Vec3(-way.z, 0, way.x).scale(0.45 * side)).normalize();
-            float hard = weight == 0 ? 0.55f : weight == 2 ? 1.15f : 0.9f;
+            float hard = weight == 0 ? 0.8f : weight == 2 ? 2.4f : 1.5f;
             int mass = com.ohm.creature.Rank.of(foe).mass();
             Flinch.hit(foe.getId(), back, hard, mass);
-            Joints.hit(foe.getId(), back, hard, mass, 1, 0.6f);
+            for (int i = 0; i <= weight; i++) Joints.hit(foe.getId(), back, hard, mass, i == 1 ? 0 : 1, 0.6f); // o corpo inteiro cede, não só a ponta que bateu
         }
         if (mc.player == null || mc.player.getId() != (int) v[0]) return;
         slide = new Vec3(v[8], 0, v[9]);
         step = 0;
         Impact.clash(weight, new Vec3(v[2], v[3], v[4]), way, side);
+        ImpactFrames.start(weight, new Vec3(v[2], v[3], v[4]));
+    }
+
+    /** A resposta entra: mesma marcha do recuo, ao contrário. O tamanho já foi conferido pelo servidor. */
+    public static void enter(float x, float z) {
+        if (!Float.isFinite(x) || !Float.isFinite(z) || x * x + z * z > 16) return;
+        slide = new Vec3(x, 0, z);
+        step = 0;
     }
 
     @SubscribeEvent

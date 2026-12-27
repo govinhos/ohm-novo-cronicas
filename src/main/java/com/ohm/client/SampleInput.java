@@ -25,7 +25,7 @@ import org.lwjgl.glfw.GLFW;
 @EventBusSubscriber(modid = OhmMod.MOD_ID, value = Dist.CLIENT)
 public final class SampleInput {
     public static final KeyMapping COMPARE = new KeyMapping("ohm.tecla.amostra", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, "ohm.tecla.categoria");
-    private static boolean down, spent, jumped;
+    private static boolean down, spent, jumped, shield;
     /** Frente (2) e Trás (32) como o servidor os conhece. */
     private static int told;
 
@@ -46,7 +46,13 @@ public final class SampleInput {
     public static void tick(ClientTickEvent.Pre event) {
         Minecraft mc = Minecraft.getInstance();
         boolean swap = drain(COMPARE);
-        if (mc.player == null) { down = spent = false; return; }
+        if (mc.player == null) { down = spent = shield = false; return; }
+        if (mode()) { // 0.10.27: com qualquer arma, o toque de guarda de verdade é dito ao servidor
+            KeyMapping g = com.ohm.client.hud.Subtitles.efMapping("guard");
+            boolean up = g != null ? g.isDown() : mc.options.keyUse.isDown();
+            if (up && !shield) PacketDistributor.sendToServer(new Payloads.Action("guarda", 1));
+            shield = up;
+        }
         boolean free = mc.screen == null && !com.ohm.client.cinema.Cinema.active() && !InputGate.locked() && !mc.isPaused();
         if (swap && free && ClientGuild.inLab()) ClientGuild.ask("bancada", Lab.SAMPLE);
         if (!on()) {
@@ -94,5 +100,5 @@ public final class SampleInput {
     private static int way() { var o = Minecraft.getInstance().options; return (o.keyUp.isDown() ? 2 : 0) | (o.keyDown.isDown() ? 32 : 0); }
 
     @SubscribeEvent
-    public static void left(ClientPlayerNetworkEvent.LoggingOut event) { down = spent = false; }
+    public static void left(ClientPlayerNetworkEvent.LoggingOut event) { down = spent = shield = false; }
 }

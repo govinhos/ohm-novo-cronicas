@@ -103,7 +103,7 @@ public final class Sample {
     }
 
     /** Um pedido espera o corpo ficar livre por tanto tempo; a sequência recomeça depois de {@link #GAP}, contado do começo do último corte. */
-    private static final int BUFFER = 10, CHASE = 30, AIRTIME = 60, GAP = 28, PARRY = 20, DODGE = 24, FINALE = 34;
+    private static final int BUFFER = 10, CHASE = 30, AIRTIME = 60, GAP = 28, PARRY = Clash.OPEN, DODGE = 24, FINALE = 34;
     /** Depois de um aparo, o ataque ainda apertado há tantos ticks pede a resposta pesada; ela sai com parte da carga já feita. */
     private static final int HEAVY = 5, READY = 8;
     /** Carga: o mínimo antes de soltar, quando ela está cheia e quando sai sozinha. */
@@ -121,7 +121,7 @@ public final class Sample {
         int leapAt = -1000, hopAt = -1000;
         /** Até quando a sequência espera por quem acabou de usar uma habilidade (0.10.23). */
         int chain = -1000;
-        int wantAt = -1, strikeAt = -100, chargeAt = -1, holdAt = -1, dodged = -1, parryAt = -1000, fullAt = -1000;
+        int wantAt = -1, askedAt = -1000, strikeAt = -100, chargeAt = -1, holdAt = -1, dodged = -1, parryAt = -1000, fullAt = -1000;
         float worth = 1, power;
         /** Onde estava no tick passado e quanto andou desde então, no chão. */
         net.minecraft.world.phys.Vec3 was;
@@ -207,7 +207,7 @@ public final class Sample {
                     s.wantAt = -1;
                     if (hold(sp, s, n, READY)) Clash.decided(sp);
                 }
-            } else if (free) { s.wantAt = -1; if (!Vigor.guarding(sp) || n - s.parryAt <= PARRY + HEAVY) { String step = pick(sp, s, n); if (step != null) strike(sp, s, n, step, 1); } }
+            } else if (free) { s.askedAt = s.wantAt; s.wantAt = -1; if (!Vigor.guarding(sp) || n - s.parryAt <= PARRY + HEAVY) { String step = pick(sp, s, n); if (step != null) strike(sp, s, n, step, 1); } }
             if (s.wantAt < 0) s.rising = false;
         } else if (s.down && free && !sp.onGround() && n - s.strikeAt <= 40 && Aerial.holds(sp)) strike(sp, s, n, Aerial.fall(sp), 1); // mantido durante o golpe no ar: cai com a arma
         else if (s.struck && s.down && free && n - s.strikeAt <= GAP + 6 && sp.onGround() && !Vigor.guarding(sp)) { // o botão ficou apertado durante o corte: carrega o próximo
@@ -268,7 +268,7 @@ public final class Sample {
         String after = Aerial.ground(sp);
         if (after != null) { s.combo = 1; return after.isEmpty() ? null : after; }
         if (n - s.fullAt <= FINALE && style(sp).finale()) { s.fullAt = -1000; s.combo = 0; return "arremate"; } // rara para cima: a carga cheia pede mais um
-        if (n - s.parryAt <= PARRY + HEAVY) { s.combo = 1; return "aparo"; }
+        if (s.askedAt - s.parryAt <= PARRY) { s.combo = 1; return "aparo"; } // conta do toque, não do instante em que o corpo ficou livre
         if (n - dodge <= DODGE && dodge != s.dodged) { s.dodged = dodge; s.combo = 1; return "esquiva"; } // uma por esquiva
         if (sp.isSprinting() && fresh) { s.combo = 1; return "corrida"; }
         s.combo = fresh ? 1 : s.combo % style(sp).steps + 1;
@@ -279,7 +279,7 @@ public final class Sample {
         if (!EpicFightServer.playAnimation(sp, bridge(s, n, step), "ohm:biped/combat/" + style(sp).clip + MARK + step)) return;
         s.strikeAt = n;
         s.chain = -1000;
-        if (step.equals("aparo")) Clash.decided(sp); // só depois que o golpe saiu mesmo
+        if (step.equals("aparo")) { Clash.lunge(sp, Arms.of(sp.getMainHandItem())); Clash.decided(sp); } // só depois que o golpe saiu mesmo
         if (style(sp).clip.equals("horizonte_partido") && !step.equals("final") && !step.equals("mergulho") && !step.equals("pouso")) Manifest.sound(sp, step.equals("5") || step.equals("ar4") ? "corte22_espera" : "corte22_linha", 0.7f, 1);
         if (!step.equals("final") && !step.equals("mergulho") && !step.equals("pouso")) switch (style(sp).clip) { // 0.10.24: a passagem própria da Lança e dos Punhos
             case "lanca_patrulha" -> Manifest.sound(sp, "haste24_ar", 0.55f, step.equals("carregado") ? 0.86f : 1);

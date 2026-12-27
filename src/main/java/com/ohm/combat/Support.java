@@ -108,6 +108,7 @@ public final class Support {
         if (v >= 0 && v < arm.costs().aid()) { Journey.say(sp, 1, "", "ohm.dica.apoio.vigor"); return; } // a abertura continua valendo
         if (Spells.wields(arm) && !Spells.charge(sp, arm, Spells.AID, Spells.BODY_AID)) { Spells.lack(sp, arm); return; } // 0.10.3: apoio mágico gasta só Energia
         openUntil.remove(sp.getUUID());
+        Clash.lunge(sp, arm);
         Clash.decided(sp);
         if (arm.costs().aid() > 0) Vigor.spend(sp, arm.costs().aid());
         moves.put(sp.getUUID(), new Move(sp.server.getTickCount(), arm, Loadout.lend(sp, slot)));

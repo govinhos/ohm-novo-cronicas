@@ -296,6 +296,11 @@ public final class Cinema {
                     com.ohm.combat.Lesson.Topic.valueOf(name.substring(6).toUpperCase(java.util.Locale.ROOT))));
             return;
         }
+        if (name.startsWith("entra:")) { // 0.10.27: a resposta ao aparo cobre o recuo
+            String[] p = name.split(":");
+            com.ohm.client.render.Clashes.enter(Float.parseFloat(p[1]), Float.parseFloat(p[2]));
+            return;
+        }
         if (name.startsWith("espera:")) { // 0.8.0: tempo até a próxima estocada
             com.ohm.client.QuickSwap.waiting(Integer.parseInt(name.substring(7)));
             return;

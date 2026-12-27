@@ -32,7 +32,7 @@ public final class Counter {
     public static final float DAMAGE = 5, OPENED = 1.6f;
     private static final double REACH = 2.4;
     /** Ticks depois de um aparo em que o G ainda é resposta a ele. */
-    private static final int AFTER_PARRY = 30;
+    private static final int AFTER_PARRY = Clash.OPEN;
     private static final Map<UUID, Long> parries = new HashMap<>();
 
     private static final Map<UUID, Long> pending = new HashMap<>(), lastUse = new HashMap<>();
@@ -66,6 +66,8 @@ public final class Counter {
         Vigor.spend(sp, c.art());
         lastUse.put(sp.getUUID(), now);
         pending.put(sp.getUUID(), now);
+        Long parry = parries.get(sp.getUUID());
+        if (parry != null && now - parry <= AFTER_PARRY) Clash.lunge(sp, Arms.of(sp.getMainHandItem()));
         WeaponFx.swing(sp, Arms.of(sp.getMainHandItem()), 1, 0);
         net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp, new com.ohm.net.Payloads.Cine("espera:" + c.cool()));
         EpicFightServer.playAnimation(sp, 0.0f, "ohm:biped/skill/" + (Arms.of(sp.getMainHandItem()) == Arms.PRACTICE ? Sample.technique(sp, "espada_treino_g") : "espada_treino_g"), "SWORD_AUTO3", "SWEEPING_EDGE", "SWORD_DASH");

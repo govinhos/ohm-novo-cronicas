@@ -87,7 +87,7 @@ public final class Strikes {
         }
         if (dodge >= 0 && dodge <= IFRAMES) return dodge <= perfectDodge ? Result.PERFECT_DODGE : Result.DODGED;
         boolean ef = com.ohm.compat.Compat.epicFight();
-        boolean guard = (ef ? Vigor.guarding(p) : p.isBlocking()) && facing(p, attacker) && !Vigor.vulnerable(p);
+        boolean guard = (ef ? Vigor.guarding(p) : p.isBlocking()) && facing(p, attacker) && !Vigor.vulnerable(p) && !Javelin.open(p); // 0.10.27: a lança que voou não apara nada
         if (!guard) return Result.HIT;
         // Sem o Epic Fight o toque é o do escudo (que o jogo só considera erguido 5 ticks depois do clique).
         int press = ef ? Vigor.sinceGuardPress(p) : p.getTicksUsingItem() - 5;
