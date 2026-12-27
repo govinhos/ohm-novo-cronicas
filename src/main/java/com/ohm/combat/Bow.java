@@ -466,6 +466,7 @@ public final class Bow {
             WeaponFx.node(sp, on);
             sound(sp.serverLevel(), sp.position(), OhmSounds.extra("arco_tensao"), 0.4f, 1.9f);
         }
+        if (in && a.crack && e.isAlive() && Arms.ARCO.is(sp.getMainHandItem())) Encore.open(sp, Arms.ARCO, on, 1, e.getId());
         if (in && !a.aid) { Aethr.landed(sp, on, a.axis && a.bent, a.mass); Manifest.touch(sp, on, e); Bond.hit(sp, e, a.bond); }
         if (in && a.aid) {
             com.ohm.campaign.Guild.supported(sp);

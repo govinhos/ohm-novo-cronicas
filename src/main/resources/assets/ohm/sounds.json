@@ -4522,5 +4522,101 @@
    }
   ],
   "subtitle": "ohm.som.badalo31_pilar"
+ },
+ "g32_tempo": {
+  "sounds": [
+   {
+    "name": "ohm:g32_tempo"
+   }
+  ],
+  "subtitle": "ohm.som.g32_tempo"
+ },
+ "g32_compasso": {
+  "sounds": [
+   {
+    "name": "ohm:g32_compasso"
+   }
+  ],
+  "subtitle": "ohm.som.g32_compasso"
+ },
+ "g32_corda": {
+  "sounds": [
+   {
+    "name": "ohm:g32_corda"
+   }
+  ],
+  "subtitle": "ohm.som.g32_corda"
+ },
+ "g32_roda": {
+  "sounds": [
+   {
+    "name": "ohm:g32_roda"
+   }
+  ],
+  "subtitle": "ohm.som.g32_roda"
+ },
+ "g32_corrente": {
+  "sounds": [
+   {
+    "name": "ohm:g32_corrente"
+   }
+  ],
+  "subtitle": "ohm.som.g32_corrente"
+ },
+ "g32_arranca": {
+  "sounds": [
+   {
+    "name": "ohm:g32_arranca"
+   }
+  ],
+  "subtitle": "ohm.som.g32_arranca"
+ },
+ "g32_lente": {
+  "sounds": [
+   {
+    "name": "ohm:g32_lente"
+   }
+  ],
+  "subtitle": "ohm.som.g32_lente"
+ },
+ "g32_margem": {
+  "sounds": [
+   {
+    "name": "ohm:g32_margem"
+   }
+  ],
+  "subtitle": "ohm.som.g32_margem"
+ },
+ "g32_vela": {
+  "sounds": [
+   {
+    "name": "ohm:g32_vela"
+   }
+  ],
+  "subtitle": "ohm.som.g32_vela"
+ },
+ "g32_represa": {
+  "sounds": [
+   {
+    "name": "ohm:g32_represa"
+   }
+  ],
+  "subtitle": "ohm.som.g32_represa"
+ },
+ "g32_colheita": {
+  "sounds": [
+   {
+    "name": "ohm:g32_colheita"
+   }
+  ],
+  "subtitle": "ohm.som.g32_colheita"
+ },
+ "g32_rasgo": {
+  "sounds": [
+   {
+    "name": "ohm:g32_rasgo"
+   }
+  ],
+  "subtitle": "ohm.som.g32_rasgo"
  }
 }

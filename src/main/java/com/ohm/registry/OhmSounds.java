@@ -144,6 +144,8 @@ public final class OhmSounds {
                 "iven_corte", "iven_aco", "iven_tinido", "iven_pano", "iven_passo", "iven_crava", "iven_bilhete",
                 // 0.10.30 (orientação 049): onda aparada, passo rápido dos colossos, segundo tempo de Orun e a saída dos poderes
                 "aparo30_onda", "onda30_chega", "passo30_bronze", "passo30_cobre", "passo30_casca", "orun30_elo", "orun30_irrompe", "orun30_rebenta", "orun30_placas", "orun30_estoca", "orun30_quatro", "manifesta30_solta",
+                // 0.10.32 (orientação 051): o segundo tempo do G; cajado, grimório e lanterna seguem com os sons deles
+                "g32_tempo", "g32_compasso", "g32_corda", "g32_roda", "g32_corrente", "g32_arranca", "g32_lente", "g32_margem", "g32_vela", "g32_represa", "g32_colheita", "g32_rasgo",
                 // 0.10.31 (orientação 050): entrada do Último Badalo e a sala que muda
                 "badalo31_longe", "badalo31_fenda", "badalo31_queda", "badalo31_mundo", "badalo31_nome", "badalo31_fala", "badalo31_pilar"}) EXTRA.put(m, reg(m));
         // O gesto de cada técnica, de 4 até a última. O Encontro (orun_16) não tem voz: fala com a do que sai dele. Nomes soltos: consultar Powers aqui carregaria as armas cedo demais.

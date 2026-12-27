@@ -76,12 +76,16 @@ public final class Technique {
     }
 
     static boolean active(ServerPlayer sp) { return pending.containsKey(sp.getUUID()); }
+    /** O corpo passa ao segundo tempo ({@link Encore}): o que faltava deste gesto era só a volta. */
+    static void rest(ServerPlayer sp) { pending.remove(sp.getUUID()); }
 
     /** Dano de um gesto dirigido (técnica, estocada, apoio): sai uma vez e não passa pela conta do corte comum. */
     static boolean art(ServerPlayer sp, LivingEntity e, float dmg) {
         striking = sp.getUUID();
         try {
-            return e.hurt(sp.damageSources().playerAttack(sp), dmg);
+            boolean in = e.hurt(sp.damageSources().playerAttack(sp), dmg);
+            if (in) Encore.struck(sp, e);
+            return in;
         } finally {
             striking = null;
         }
@@ -130,6 +134,7 @@ public final class Technique {
         if (Arms.scripted(sp) || Spells.active(sp) || Bow.active(sp) || Support.active(sp) || com.ohm.campaign.Talk.busy(sp)) return false;
         float v = com.ohm.compat.EpicFightServer.stamina100(sp);
         int energy = Energy.get(sp), had = charges(sp);
+        Encore.forget(sp);
         Fresh.techniques(sp); // a recarga é a da página
         if (v >= 0) com.ohm.compat.EpicFightServer.setStamina100(sp, 100, -1);
         sp.setData(OhmAttachments.ENERGY, Energy.MAX);
@@ -149,6 +154,7 @@ public final class Technique {
     public static void use(ServerPlayer sp, boolean channel, int side) {
         Arms.Profile arm = Arms.of(sp.getMainHandItem());
         if (arm == null || !sp.isAlive()) return;
+        if (Encore.take(sp, arm)) return;
         if (Spells.wields(arm)) { Spells.key(sp, true); Spells.key(sp, false); return; } // o cliente manda "magia" (descer e subir); aqui, um toque
         if (!channel && Counter.answers(sp, arm)) { Counter.use(sp, Arms.PRACTICE.costs()); return; } // maestria: logo depois do aparo, o toque é o pomo
         switch (arm.art()) {

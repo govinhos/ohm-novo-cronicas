@@ -388,6 +388,12 @@ public final class Spells {
     private static final Map<UUID, Integer> readyAt = new HashMap<>();
 
     static boolean active(ServerPlayer sp) { return casts.containsKey(sp.getUUID()); }
+    /** O corpo passa ao segundo tempo ({@link Encore}): o feitiço já saiu, o resto do gesto não. */
+    static void rest(ServerPlayer sp) { if (casts.remove(sp.getUUID()) != null) slow(sp, false); }
+    static boolean sealed(ServerPlayer sp) { return has(sp, "selo"); }
+    static boolean sheltering(ServerPlayer sp) { return has(sp, "abrigo"); }
+    static void unshelter(ServerPlayer sp) { clear(sp, "abrigo"); }
+    private static boolean has(ServerPlayer sp, String kind) { for (Mark m : marks) if (m.owner.equals(sp.getUUID()) && m.kind().equals(kind)) return true; return false; }
 
     /** A tecla da técnica desceu ou subiu, com um catalisador na mão. */
     public static void key(ServerPlayer sp, boolean down) {
@@ -398,6 +404,7 @@ public final class Spells {
             return;
         }
         Arms.Profile arm = Arms.of(sp.getMainHandItem());
+        if (wields(arm) && Encore.take(sp, arm)) return;
         if (!wields(arm) || !sp.isAlive() || !Field.allowed(sp) || com.ohm.campaign.Talk.busy(sp) || Arms.scripted(sp)) return;
         if (now(sp) < readyAt.getOrDefault(sp.getUUID(), 0)) return;
         if (!has(sp, arm, cost(sp.getMainHandItem()), arm.art() == Arms.Art.ABRIGO ? 0 : bodyCost(sp, arm))) { empty(sp); return; } // recusado antes do gesto: nada é gasto
@@ -531,6 +538,7 @@ public final class Spells {
         if (struck.isEmpty()) { SpellFx.send(lvl, last, SpellFx.FADE, SpellFx.next(), last, 0); sound(lvl, last, OhmSounds.spell("prisma_dissipa"), 0.8f, 1f); }
         LivingEntity e = struck.isEmpty() || !(lvl.getEntity(struck.iterator().next()) instanceof LivingEntity l) ? null : l;
         Manifest.touch(sp, e == null ? last : e.getBoundingBox().getCenter(), e);
+        Encore.open(sp, Arms.of(sp.getMainHandItem()), last, 6, -1);
     }
 
     private static void ray(ServerPlayer sp, Vec3 a, Vec3 b, Vec3 d, Set<Integer> struck) {
@@ -568,6 +576,7 @@ public final class Spells {
         Vec3 way = heading(sp);
         SpellFx.send(sp.serverLevel(), at, SpellFx.END, SpellFx.preview(sp));
         SpellFx.send(sp.serverLevel(), at, SpellFx.SEAL, id, at, wide, arm, life);
+        Encore.open(sp, Arms.of(sp.getMainHandItem()), at, wide, -1);
         marks.add(new Mark(sp, life + SEAL_SHUT + 1) {
             /** Tick em que as folhas começaram a se erguer (−1: ninguém pisou ainda). */
             int up = -1;
@@ -657,6 +666,7 @@ public final class Spells {
                 return true;
             }
         });
+        Encore.open(sp, Arms.of(held), at, wide, -1);
     }
 
     /**

@@ -503,6 +503,11 @@ public final class AtlasScreen extends Folio {
         if (e.kind() != Kind.APOIO && a.costs().cool() > 0) y = para(g, Component.translatable("ohm.guia.armas.espera", secs(a.costs().cool()).replace(" s", "")), dx, y, dw, MUTED);
         if (e.kind() == Kind.APOIO) y = para(g, Component.translatable("ohm.atlas.alcance", String.format("%.1f", a.aid().reach())), dx, y, dw, MUTED);
         y += 4;
+        if (e.kind() != Kind.APOIO && e.kind() != Kind.FORMA && com.ohm.combat.Encore.times(a) != null) { // 0.10.32: o segundo tempo do G
+            String v = com.ohm.combat.Encore.key(a);
+            y = para(g, Component.translatable("ohm.guia.armas.virada", key, Component.translatable(v)), dx, y, dw, JADE) + 1;
+            y = para(g, Subtitles.keyed(v + ".texto"), dx, y, dw, INK) + 4;
+        }
         if (brief()) return y;
         if (e.kind() != Kind.APOIO && I18n.exists(t + ".limite")) y = part(g, "ohm.poder.falha", Subtitles.keyed(t + ".limite"), y, CORAL);
         Node.Tree tree = Node.Tree.of(a.family()); // as maestrias que mudam esta técnica

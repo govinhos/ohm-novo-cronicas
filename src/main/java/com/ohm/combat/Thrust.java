@@ -43,6 +43,7 @@ public final class Thrust {
     static boolean fresh(ServerPlayer sp) { return lastUse.remove(sp.getUUID()) != null; }
 
     static boolean active(ServerPlayer sp) { return pending.containsKey(sp.getUUID()); }
+    static void rest(ServerPlayer sp) { pending.remove(sp.getUUID()); }
 
     static void use(ServerPlayer sp, Arms.Costs c) {
         long now = sp.level().getGameTime();

@@ -93,6 +93,7 @@ public final class Sample {
         if (!arts(sp)) return;
         Arms.Profile arm = Arms.of(sp.getMainHandItem());
         WeaponFx.send(sp.serverLevel(), sp.position(), WeaponFx.ART, arm, com.ohm.progress.Arts.way(sp, arm.family()), sp.getId(), sp.position(), dir, phase, ticks, reach, power ? 1 : 0);
+        if (phase > 0) Encore.open(sp, arm, phase, ticks, reach, dir);
     }
 
     /** O som da técnica nova, chamado a cada tick do preparo: cada arquivo tem o golpe um pouco depois do começo, e por isso sai antes do contato. */

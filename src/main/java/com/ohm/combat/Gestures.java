@@ -204,8 +204,15 @@ public final class Gestures {
         if (shows(arm) && !Arms.scripted(sp)) EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/" + (Arms.of(sp.getMainHandItem()) == arm ? Sample.technique(sp, clip(arm)) : clip(arm)));
     }
 
+    /** Lado do mergulho em curso (1 direita, −1 esquerda). */
+    static int flank(ServerPlayer sp) { Run r = runs.get(sp.getUUID()); return r == null ? 1 : r.side; }
+
+    /** O corpo passa ao segundo tempo ({@link Encore}): o gesto acaba e a guarda se apaga, mas o eco e a faixa no chão continuam. */
+    static void rest(ServerPlayer sp) { if (runs.remove(sp.getUUID()) != null) WeaponFx.end(sp.serverLevel(), sp.position(), GUARD_MARK - sp.getId()); }
+
     /** Encerra o gesto e apaga o que ele deixou (fim do exercício, troca pela Arena, saída da sala). */
     public static void cancel(ServerPlayer sp) {
+        Encore.cancel(sp);
         runs.remove(sp.getUUID());
         waiting.removeIf(l -> l.owner.equals(sp.getUUID()));
         WeaponFx.end(sp.serverLevel(), sp.position(), GUARD_MARK - sp.getId());

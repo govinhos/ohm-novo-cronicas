@@ -49,7 +49,7 @@ public final class Impact {
             "dentes_vau", new Kin(6, new Feel(16, 0.007f, Way.SIDE, 65, 17, false), new Feel(21, 0.011f, Way.SIDE, 75, 20, false), new Feel(32, 0.022f, Way.SLANT, 100, 26, true)),
             "fio_vigilia", new Kin(7, new Feel(34, 0.016f, Way.SLANT, 115, 26, false), new Feel(42, 0.024f, Way.SLANT, 130, 30, false), new Feel(54, 0.040f, Way.SINK, 160, 38, true)),
             "farol_submerso", new Kin(8, new Feel(38, 0.022f, Way.BACK, 125, 28, false), new Feel(46, 0.030f, Way.BACK, 145, 32, false), new Feel(58, 0.046f, Way.SINK, 175, 40, true)));
-    private static Kin kin(String clip) { int i = clip.indexOf(Sample.MARK); return i < 0 ? null : FAMILIES.get(clip.substring(0, i)); }
+    private static Kin kin(String clip) { int i = Math.max(clip.indexOf(Sample.MARK), clip.indexOf("_nova_")); return i < 0 ? null : FAMILIES.get(clip.substring(0, i)); }
 
     /** Subida da lente e o tempo que o desenho leva para alcançar o jogo depois de solto. */
     private static final float RISE = 22, CATCH = 95;
@@ -72,6 +72,10 @@ public final class Impact {
 
     // ------------------------------------------------------------------ números de cada golpe
     private static Feel feel(String clip, String step) {
+        if (clip.contains("_nova_")) { // 0.10.32: a técnica pesa como um golpe firme; o segundo tempo, como o que fecha. As duas primeiras marteladas dos Punhos são leves
+            boolean fists = clip.startsWith("punhos");
+            step = switch (step) { case "g" -> "3"; case "g2", "g3" -> fists ? "1" : "4"; case "g4" -> "arremate"; default -> step; };
+        }
         if (clip.startsWith("decima_batida_colossal")) return switch (step) {
             case "5", "arremate", "carregado", "pouso" -> new Feel(90, 0.075f, Way.SINK, 200, 44, true);
             case "4", "final", "mergulho" -> new Feel(75, 0.058f, Way.SINK, 190, 40, true);

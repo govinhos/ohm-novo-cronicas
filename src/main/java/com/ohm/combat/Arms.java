@@ -266,7 +266,7 @@ public final class Arms {
      * não cobra vigor de corte comum nem fere por conta própria; o dano sai uma vez, de quem dirige o gesto.
      */
     public static boolean scripted(ServerPlayer sp) {
-        return Technique.active(sp) || Thrust.active(sp) || Counter.active(sp) || Gestures.active(sp) || Spells.active(sp) || Support.active(sp) || Bow.active(sp) || Javelin.active(sp);
+        return Encore.active(sp) || Technique.active(sp) || Thrust.active(sp) || Counter.active(sp) || Gestures.active(sp) || Spells.active(sp) || Support.active(sp) || Bow.active(sp) || Javelin.active(sp);
     }
 
     /** Arma sem arquivo do Epic Fight vira soco sem avisar (aconteceu na 0.6.5). Aqui o log diz qual e por quê. */

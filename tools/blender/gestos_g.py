@@ -1,4 +1,4 @@
-"""Segundo tempo do G (0.10.32, orientação 050): o que cada arma faz quando o G é apertado de novo. Cada gesto nasce na pose em que a técnica acabou.
+"""Segundo tempo do G (0.10.32, orientação 051): o que cada arma faz quando o G é apertado de novo. Cada gesto nasce na pose em que a técnica acabou.
 
 O efeito é de combat/Encore, no tick (ligação + contato) x 20 da tabela KITS de lá. Mudou o tempo de um `bate` daqui, mude o tick de lá. O deslocamento (px e
 py) é do jogo: Contracorrente e Trocar de Margem levam o jogador. Lido por coreografia.py.
