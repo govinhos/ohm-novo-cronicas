@@ -4,7 +4,7 @@ Orientação [052](../09-DECISOES-APROVADAS/052/README.md). Ramo `claude/project
 
 - **Implementada:** tudo o que está abaixo.
 - **Compilada:** sim. A primeira tentativa parou num nome reservado do Java; o criador autorizou compilar até passar, só nesta entrega. SHA-256 `26eca86964a62ed7aafa149b90fde970d411cb12addc791ad7af3d0a896444ba`.
-- **Instalada:** ainda não.
+- **Instalada:** sim, em 27/12/2026, em `mods`, SHA conferido. A 0.10.32 ficou em `versoes` como `ohm-0.10.32-claude.instalada.jar`.
 - **Observada em jogo:** não. Só revisada por leitura; os gestos, também por conta (mãos, pés e lâmina).
 
 ## Novo: segundo tempo do G (14 armas)
