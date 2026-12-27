@@ -213,3 +213,7 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 ## Regra 0.10.30: aparo e passo rápido
 - Substitui "a guarda não segura área" da 0.8.0: área continua sem guarda, mas se apara. Use `Strikes.swell` uma vez por pulso e por pessoa, `Strikes.feedback(..., from)` e o sinal `AMBER_SPOT` de quem vai receber. Só o vermelho não se apara.
 - Sintoma: chefe largo nunca usava o passo rápido. Causa: a distância livre exigida somava a folga duas vezes e passava do que era medido. Regra: medida e exigência saem da mesma conta (`Cacada.dash`).
+
+## Lição 0.10.31: o número que o jogo usa
+- Sintoma: chefe fácil demais mesmo depois de reforçado. Causa: um arquivo antigo em `data/ohm/criaturas` vencia o código sem aviso. Regra: antes de ajustar vida, dano ou tempo, procure o id nessa pasta; cada criatura tem uma fonte só.
+- Virada de chefe: `Colosso.turnTicks` e `stage("virada:...")`; entrada: `Fera.ENTERING`. Nas duas ninguém fere, a postura não enche e o controle volta antes do primeiro golpe.

@@ -44,8 +44,8 @@ public final class CityLight {
         return new Vec3(Mth.lerp(day, r, dr), Mth.lerp(day, g, dg), Mth.lerp(day, b, db));
     }
 
-    public static Vec3 horizon(float r, float g, float b) { return mix(r, g, b, Mth.lerp(warm, 0.66f, 0.93f), Mth.lerp(warm, 0.74f, 0.62f), Mth.lerp(warm, 0.82f, 0.44f)); }
-    public static Vec3 zenith(float r, float g, float b) { return mix(r, g, b, Mth.lerp(warm, 0.30f, 0.33f), Mth.lerp(warm, 0.46f, 0.38f), Mth.lerp(warm, 0.70f, 0.56f)); }
+    public static Vec3 horizon(float r, float g, float b) { return com.ohm.client.cinema.BossStage.sky(mix(r, g, b, Mth.lerp(warm, 0.66f, 0.93f), Mth.lerp(warm, 0.74f, 0.62f), Mth.lerp(warm, 0.82f, 0.44f)), true); }
+    public static Vec3 zenith(float r, float g, float b) { return com.ohm.client.cinema.BossStage.sky(mix(r, g, b, Mth.lerp(warm, 0.30f, 0.33f), Mth.lerp(warm, 0.46f, 0.38f), Mth.lerp(warm, 0.70f, 0.56f)), false); }
 
     /** Soma luz do céu proporcional à claridade do lugar (0 a 15): dentro de casa quem manda continua sendo a lanterna. */
     public static void lightmap(int sky, Vector3f c) {

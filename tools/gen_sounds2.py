@@ -1328,6 +1328,19 @@ NOVAS = {
 NEW.update(NOVAS)
 
 
+# 0.10.31: a entrada do Último Badalo e a sala que muda. Longe, um toque abafado; perto, pedra, corrente e um bronze que não cabe na sala.
+NOVAS = {
+    "badalo31_longe": lambda: G.reverb(junta((modos(2.6, ((92, 0.30, 1.1), (147, 0.16, 0.8), (221, 0.09, 0.5)), 0.02), 0), (sopro(40, 260, 2.2, 0.5, 1.5) * 0.5, 0)), 0.6, 0.45),
+    "badalo31_fenda": lambda: G.reverb(junta((crack(0.09, 160, 3800) * 1.2, 0), (terra(1.3, 61) * 1.2, 0.03), (graos(1.5, 90, 150, 2600, 1.2, 1801) * 0.8, 0.08), (sobe(38, 74, 1.4, 0.7, 0.6) * 0.9, 0), (sopro(900, 7800, 1.3, 0.35, 0.9) * 0.5, 0.05)), 0.35, 0.22),
+    "badalo31_queda": lambda: G.reverb(junta((estouro(34, 1.1) * 1.6, 0), (thump(27, 1.3, 0.42, 0.25) * 1.5, 0.01), (terra(1.5, 63) * 1.2, 0.02), (rachado(2.2, 96) * 0.8, 0.02), (elos(0.9, 14, 65) * 0.6, 0.12), (graos(1.4, 80, 180, 3400, 1.1, 1803) * 0.7, 0.1)), 0.4, 0.25),
+    "badalo31_mundo": lambda: G.reverb(junta((sobe(30, 96, 1.7, 0.9, 0.7) * 1.0, 0), (sopro(60, 1300, 1.8, 0.5, 1.2) * 1.2, 0), (graos(1.8, 120, 220, 4200, 1.6, 1805) * 0.8, 0.05)), 0.35, 0.2),
+    "badalo31_nome": lambda: G.reverb(junta((bronze(3.0, 73) * 1.2, 0), (bronze(2.6, 110) * 0.6, 0.02), (thump(41, 0.8, 0.42, 0.3) * 1.3, 0)), 0.55, 0.4),
+    "badalo31_fala": [(lambda k: lambda: G.reverb(junta(*[(modos(0.5, ((f, 0.22, 0.20), (f * 1.52, 0.10, 0.14), (f * 2.7, 0.04, 0.07)), 0.03), 0.23 * i) for i, f in enumerate(((78, 70, 82, 62, 66), (74, 84, 68, 72, 58))[k])], (sopro(70, 420, 1.3, 0.2, 0.8) * 0.8, 0)), 0.4, 0.25))(k) for k in range(2)],
+    "badalo31_pilar": lambda: junta((terra(1.1, 67) * 1.2, 0), (graos(1.2, 70, 140, 1900, 1.1, 1807) * 0.8, 0.02), (thump(49, 0.4, 0.42, 0.3) * 1.0, 0.0), (sobe(44, 58, 1.0, 0.3, 0.4) * 0.6, 0)),
+}
+NEW.update(NOVAS)
+
+
 if __name__ == "__main__":
     path = G.OUT.parent / "sounds.json"
     js = json.loads(path.read_text(encoding="utf-8"))

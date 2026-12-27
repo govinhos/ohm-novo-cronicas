@@ -121,6 +121,9 @@ public final class Yard {
         /** Salas dos chefes: volta de cada comporta, giro da manivela e espera até ela servir de novo. */
         final int[] sluiceBack = {-1, -1};
         int crank, crankBack;
+        /** 0.10.31: a sala do Badalo muda durante a luta, e a entrada inteira só passa uma vez. */
+        final Campanario belfry = new Campanario();
+        boolean entered;
         /** Convidado (0.10.16): de quem é a sala. A luta, os inimigos e o relógio são do anfitrião; a bolsa e a volta são de cada um. */
         UUID host;
         final java.util.ArrayDeque<String> contacts = new java.util.ArrayDeque<>();
@@ -403,6 +406,7 @@ public final class Yard {
         lamp(sp.serverLevel(), c, s.flameStage);
         Arena.gate(sp.serverLevel(), c, s.spec.mode == Mode.ARENA && s.setup().creature() == Arena.Creature.JAVALI);
         Arena.shut(sp.serverLevel(), c, s.setup().terrain());
+        s.belfry.reset(sp.serverLevel(), c, s.setup().terrain());
         Journey.sync(sp);
         com.ohm.progress.Progress.sync(sp);
         hud(sp, s);

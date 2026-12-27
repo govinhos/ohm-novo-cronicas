@@ -1,6 +1,8 @@
 # OHM — Direção narrativa e artística
 
-**Prioridade atual · [049 — OHM 0.10.30 · Aparo universal, mobilidade e inteligência dos chefes](09-DECISOES-APROVADAS/049/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.30.md)
+**Prioridade atual · [050 — OHM 0.10.31 · Chefes mais vivos, virada de fase e entrada do Último Badalo](09-DECISOES-APROVADAS/050/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.31.md)
+
+**[049 — OHM 0.10.30 · Aparo universal, mobilidade e inteligência dos chefes](09-DECISOES-APROVADAS/049/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.30.md)
 
 **[048 — OHM 0.10.29 · Chefes legíveis e Quebra-Rodas refeito](09-DECISOES-APROVADAS/048/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.29.md)
 

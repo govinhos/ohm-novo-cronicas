@@ -41,6 +41,7 @@ public final class Voices {
 
     private static String voiceOf(String speaker) {
         return switch (speaker) {
+            case "ohm.npc.badalo" -> null; // 0.10.31: a voz dele é o bronze, e sai do corpo (badalo31_fala)
             case "ohm.npc.hale" -> "hale";
             case "ohm.npc.tess" -> "tess";
             case "ohm.npc.tessa" -> "tessa";

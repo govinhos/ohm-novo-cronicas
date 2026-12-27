@@ -219,6 +219,11 @@ public final class Arena {
                     if (a.creature == Creature.DORSO_CHEFE && k instanceof com.ohm.entity.Dorso d) d.asChief();
                     k.asTrial(hit, a.passive, a.phase);
                     k.postureRegen(regen);
+                    if (k instanceof Badalo b && a.terrain == Terrain.CAMPANARIO && a.count == 1 && hit == 0 && !a.passive) {
+                        if (a.phase > 1) b.staged();
+                        else b.arrive(s.entered);
+                        s.entered = true;
+                    }
                     lvl.addFreshEntity(k);
                 }
                 case MULA, CABRA, CERVO -> {
@@ -334,6 +339,7 @@ public final class Arena {
             if (s.clock >= s.sluiceBack[k]) { s.sluiceBack[k] = -1; sluice(lvl, c, k, true); }
         }
         if (s.setup().terrain() != Terrain.CAMPANARIO || s.foes.isEmpty() || !(s.foes.get(0) instanceof Badalo b)) return;
+        s.belfry.tick(lvl, c, b);
         if (s.crankBack > 0) { s.crankBack--; return; }
         // Ficar junto da manivela a gira: não pede tecla, então funciona com qualquer arma na mão.
         Vec3 at = crank(c);
@@ -344,6 +350,12 @@ public final class Arena {
         s.crank = 0;
         s.crankBack = CRANK_BACK;
         b.haul();
+    }
+
+    /** Quem abriu a sala pulou a entrada do chefe. */
+    public static void skip(ServerPlayer sp) {
+        Yard.Session s = Yard.session(sp);
+        if (s != null && s.host == null && !s.foes.isEmpty() && s.foes.get(0) instanceof Badalo b) b.skipEntrance();
     }
 
     private static Vec3 crank(Vec3 c) { return c.add(0, 1, -(Terrain.CAMPANARIO.hz - 1.0)); }
@@ -396,7 +408,7 @@ public final class Arena {
         OhmMod.LOGGER.info("[OHM] sala {} montada em {} {}", t.id(), cx, cz);
     }
 
-    private static Block floor(Terrain t, int dx, int dz) {
+    static Block floor(Terrain t, int dx, int dz) {
         double r = Math.hypot(dx, dz);
         boolean worn = (dx * 7 + dz * 3 & 15) == 0;
         return switch (t) {

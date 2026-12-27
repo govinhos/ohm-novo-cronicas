@@ -74,7 +74,7 @@ public abstract class Colosso extends Fera {
 
     /** Quem já foi resolvido neste contato. */
     protected final Set<UUID> met = new HashSet<>();
-    private int last, row, signs, pause, skirt, side = 1, foot = 1, taught;
+    private int last, before, row, signs, pause, skirt, side = 1, foot = 1, taught;
     private double trod;
     private Vec3 was = Vec3.ZERO;
     /** 0.10.26: virada pendente (já cruzou o limiar), já feita, e o dano que passou do limiar à espera dela. */
@@ -110,7 +110,8 @@ public abstract class Colosso extends Fera {
     /** Onde o salto cai, e as pancadas marcadas. */
     private static final EntityDataAccessor<org.joml.Vector3f> LAND = SynchedEntityData.defineId(Colosso.class, EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<net.minecraft.nbt.CompoundTag> HAIL = SynchedEntityData.defineId(Colosso.class, EntityDataSerializers.COMPOUND_TAG);
-    private static final int[] TEMPI = {0, 0, 3, 6}; // 0.10.29: só para mais; o corpo nunca corre para enganar
+    private static final int[] TEMPI = {0, 0, 4, 8}, LATE_TEMPI = {-3, 0, 0, 5, 10}, LINKED = {-4, -2, 0};
+    // 0.10.31: golpe emendado vem mais curto, e na segunda fase alguns esperam mais. Nenhum desce abaixo do tempo de fugir correndo ({@link #escape})
     private final Saraiva hail = new Saraiva();
     final Cacada hunt = new Cacada();
     /** Quem entrou nesta luta: foi visto, feriu ou foi escolhido. Quem só assiste de perto não conta. */
@@ -132,7 +133,7 @@ public abstract class Colosso extends Fera {
      * 0.10.29: quantas vezes o preparo desta espécie é mais lento do que o movimento desenhado. Colosso arma devagar e segura a pose; quem luta com lâmina
      * na mão devolve 1 e fica com os tempos da ficha.
      */
-    protected double ease() { return firm() ? late() ? 1.22 : 1.4 : 1; } // 0.10.30: a segunda fase arma mais depressa; o tempo de fugir correndo (lock) continua inteiro
+    protected double ease() { return firm() ? late() ? 1.06 : 1.22 : 1; } // 0.10.31 (era 1,4 e 1,22): a segunda fase arma mais depressa; o tempo de fugir correndo (lock) continua inteiro
     /** O modelo chega cedo à pose armada e a segura até o golpe sair. Falso em golpe que conta o tempo no próprio gesto. */
     public boolean poised(int attack) { return ease() > 1; }
 
@@ -223,6 +224,50 @@ public abstract class Colosso extends Fera {
         due = true;
     }
 
+    /** 0.10.31: enquanto entra em cena ou se transforma ninguém o fere; a pausa é dos dois lados. */
+    @Override
+    public boolean isInvulnerableTo(net.minecraft.world.damagesource.DamageSource source) {
+        return firm() && (state() == TURNING || state() == ENTERING) && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) || super.isInvulnerableTo(source);
+    }
+
+    // ------------------------------------------------------------------ a virada como cena (0.10.31)
+    /** O movimento da transformação cabe em {@link #SHIFT} ticks; o que sobra é a bravata: a resposta curta da espécie, sem ferir. */
+    public static final int SHIFT = 28;
+    @Override public int turnTicks() { return firm() ? 56 : TURN; }
+    public int flaunt() { return counter(); }
+    @Override
+    protected void turning(int t) {
+        if (!firm() || t != SHIFT + 4) return;
+        playSound(warning(flaunt() == NONE ? 1 : flaunt()), 3.4f, 0.7f);
+        playSound(OhmSounds.QUAKE.get(), 2f, 0.8f);
+        scene(BossScene.SECOND_MOUTH, position(), Cue.dir(getYRot()), 1.6);
+    }
+
+    /** Leva quem está na luta a uma cena do cliente ({@code client/cinema/BossStage}). */
+    protected void stage(String cue) {
+        for (Player p : level().players()) if (p instanceof ServerPlayer sp && distanceTo(sp) < species().territory() + 10)
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp, new com.ohm.net.Payloads.Cine(cue));
+    }
+
+    /** Vida que restava quando a virada começou, em parte da vida cheia: é a barra inteira da segunda fase. */
+    private static final EntityDataAccessor<Float> TURNED_AT = SynchedEntityData.defineId(Colosso.class, EntityDataSerializers.FLOAT);
+    /** Tem barra por fase: a primeira se esvazia no limiar e a segunda enche de novo. A vida total é a mesma. */
+    public boolean split() { return firm() && !species().turns().isEmpty(); }
+    /** Parte cheia da barra de agora. */
+    public float bar(float pt) {
+        float k = getMaxHealth() <= 0 ? 0 : Mth.clamp(getHealth() / getMaxHealth(), 0, 1);
+        if (!split()) return k;
+        float edge = species().turns().get(0);
+        if (!late()) return Mth.clamp((k - edge) / (1 - edge), 0, 1);
+        float full = Mth.clamp(k / Math.max(0.01f, entityData.get(TURNED_AT)), 0, 1);
+        return state() == TURNING ? full * Mth.clamp((stateAge(pt) - 18) / (turnTicks() - 26f), 0, 1) : full;
+    }
+
+    /** Blocos acima do chão em que o corpo é desenhado durante a entrada; negativo se ele ainda não chegou. */
+    public double drop(float pt) { return 0; }
+    /** Movimento da entrada: {golpe, 0 preparo, 1 contato ou 2 volta, parte de 0 a 1}, ou nulo para só respirar. */
+    public float[] entry(float age) { return null; }
+
     @Override
     public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
         forced = source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY); // comando e vazio continuam encerrando o encontro
@@ -264,8 +309,12 @@ public abstract class Colosso extends Fera {
             setDeltaMovement(Vec3.ZERO);
             turnOf = attack();
             super.enter(TURNING, NONE);
+            entityData.set(TURNED_AT, Mth.clamp(getHealth() / getMaxHealth(), 0.01f, 1));
             entityData.set(LATE, true);
+            hail.clear();
+            hailLeft = 0;
             turned();
+            stage("virada:" + getId() + ":" + turnTicks());
             return true;
         }
         if (ended && cracked()) {
@@ -402,7 +451,7 @@ public abstract class Colosso extends Fera {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
-        b.define(TEMPO, 0).define(DASH, 0).define(LAND, new org.joml.Vector3f()).define(HAIL, new net.minecraft.nbt.CompoundTag()).define(SPAN, 0).define(LATE, false).define(CROWD, 0).define(PERIL, 0).define(PERIL_A, new org.joml.Vector3f()).define(PERIL_B, new org.joml.Vector3f());
+        b.define(TEMPO, 0).define(DASH, 0).define(LAND, new org.joml.Vector3f()).define(HAIL, new net.minecraft.nbt.CompoundTag()).define(SPAN, 0).define(LATE, false).define(TURNED_AT, 1f).define(CROWD, 0).define(PERIL, 0).define(PERIL_A, new org.joml.Vector3f()).define(PERIL_B, new org.joml.Vector3f());
     }
 
     /** Abertura própria da espécie, com pose própria no modelo. */
@@ -489,9 +538,10 @@ public abstract class Colosso extends Fera {
         else if (hasLineOfSight(prey)) {
             List<Integer> fit = new ArrayList<>();
             for (int a = 1; a <= species().blows().size(); a++) if (fits(a, d) && !(a == last && row >= 2 && only == 0)) fit.add(a);
+            if (firm() && only == 0) for (int old : new int[] {last, before}) if (fit.size() > 2) fit.remove((Integer) old); // o que acabou de sair não volta já
             if (!fit.isEmpty()) {
                 beginning();
-                start(fit.contains(favourite()) && random.nextFloat() < 0.4f ? favourite() : fit.get(random.nextInt(fit.size())));
+                start(fit.contains(favourite()) && random.nextFloat() < (firm() ? 0.22f : 0.4f) ? favourite() : fit.get(random.nextInt(fit.size())));
                 return;
             }
         }
@@ -507,7 +557,7 @@ public abstract class Colosso extends Fera {
         }
         double stop = getBbWidth() / 2 + 1;
         if (d <= stop) getNavigation().stop();
-        else if (heavy()) walk(prey.position(), firm() ? d > 12 ? 1.45 : 1.1 : d > 12 ? 1.25 : 1.0);
+        else if (heavy()) walk(prey.position(), firm() ? d > 12 ? 1.6 : 1.25 : d > 12 ? 1.25 : 1.0);
         else if (tickCount % 5 == 0) getNavigation().moveTo(prey, d > 9 ? 1.3 : 1.0);
     }
 
@@ -539,7 +589,7 @@ public abstract class Colosso extends Fera {
                 return true;
             }
         }
-        if (tickCount % 14 != 0 || random.nextFloat() > (late() ? g.late : g.early)) return false;
+        if (tickCount % 10 != 0 || random.nextFloat() > (late() ? g.late : g.early)) return false;
         // Longe, corta o caminho de quem foge: mira onde a pessoa vai estar e chega em diagonal. Perto, muda de lado.
         boolean away = d > getBbWidth() / 2 + 6;
         Vec3 cut = hunt.ahead(prey, 16).subtract(position()).multiply(1, 0, 1);
@@ -620,9 +670,10 @@ public abstract class Colosso extends Fera {
     protected void start(int attack) {
         if (state() == ACTIVE && pending()) { enter(RECOVER, attack()); return; } // cada golpe tem o próprio aviso; a pendência vem antes do próximo
         entityData.set(SPAN, 0);
-        entityData.set(TEMPO, firm() && only == 0 ? TEMPI[random.nextInt(TEMPI.length)] : 0);
+        entityData.set(TEMPO, firm() && only == 0 ? tempo() : 0);
         aimed = false;
         super.start(attack);
+        if (firm() && only == 0) cooldown[attack] = Math.round(species().blow(attack).cool() * (late() ? 0.45f : 0.65f)) + beat(attack).prep();
         met.clear();
         playSound(warning(attack), 1.8f, 0.8f);
     }
@@ -632,8 +683,33 @@ public abstract class Colosso extends Fera {
         Blow.Beat b = super.beat(a);
         int t = a != NONE && a == attack() && (state() == PREP || state() == ACTIVE) ? entityData.get(TEMPO) : 0;
         double k = a == NONE ? 1 : ease();
-        int prep = k <= 1 ? b.prep() : Math.max(Math.min((int) Math.round(b.prep() * k), b.prep() + 14), escape(a) + 5);
-        return prep + t == b.prep() ? b : new Blow.Beat(prep + t, b.active(), b.recover());
+        int prep = k <= 1 ? Math.max(8, b.prep() + t) : Math.max(Math.min((int) Math.round(b.prep() * k), b.prep() + 14) + t, escape(a) + 5);
+        int rest = k <= 1 ? b.recover() : Math.max(8, Math.round(b.recover() * (late() ? 0.6f : 0.8f)));
+        return prep == b.prep() && rest == b.recover() ? b : new Blow.Beat(prep, b.active(), rest);
+    }
+
+    private int tempo() {
+        int[] of = links > 0 ? LINKED : late() ? LATE_TEMPI : TEMPI;
+        return of[random.nextInt(of.length)];
+    }
+
+    /** O golpe que pode emendar neste: às vezes o par da espécie, às vezes qualquer outro que caiba, de sinal diferente se houver. */
+    private int link(int attack) {
+        int own = combo(attack);
+        if (own != NONE && suits(own) && random.nextFloat() < 0.45f) return own;
+        List<Integer> l = new ArrayList<>(), other = new ArrayList<>();
+        for (int a = 1; a <= species().blows().size(); a++) {
+            if (a == attack || a == before || a == counter() || species().blow(a).cool() == 0 || !suits(a)) continue;
+            l.add(a);
+            if (sign(a) != sign(attack)) other.add(a);
+        }
+        if (!other.isEmpty()) l = other;
+        return l.isEmpty() ? NONE : l.get(random.nextInt(l.size()));
+    }
+
+    private boolean suits(int a) {
+        int f = way(a).phase;
+        return f != 0 && (f != 2 || late()) && (f != 3 || !late()) && able(a) && chained(a);
     }
 
     /** Quem luta com o grupo todo para o encontro inteiro na lição. */
@@ -897,12 +973,14 @@ public abstract class Colosso extends Fera {
     protected void rested(int attack) {
         if (attack == NONE) return;
         row = attack == last ? row + 1 : 1;
+        if (attack != last) before = last;
         last = attack;
         int next = follow(attack);
-        // Encadeia cada vez mais conforme a vida cai: no máximo um golpe a mais no começo, dois perto do fim. A sequência sempre termina em respiro.
-        if (next == NONE && only == 0 && firm() && late() && !pending() && links < (heat() > 0.5f ? 2 : 1) && random.nextFloat() < 0.3f + 0.45f * heat()) {
-            int c = combo(attack);
-            if (c != NONE && way(c).phase != 3 && prey != null && able(c) && chained(c)) { next = c; links++; }
+        // Encadeia cada vez mais conforme a vida cai: até dois golpes a mais no começo da segunda fase, três perto do fim. A sequência sempre termina em respiro.
+        // 0.10.31: a primeira fase também emenda um golpe, e o seguinte costuma pedir outra resposta.
+        if (next == NONE && only == 0 && firm() && !pending() && prey != null && links < (!late() ? 1 : heat() > 0.5f ? 3 : 2) && random.nextFloat() < (late() ? 0.55f + 0.3f * heat() : 0.35f)) {
+            next = link(attack);
+            if (next != NONE) links++;
         }
         if ((only == 0 || only == attack) && next != NONE && prey != null && able(next) && chained(next)) { // 0.10.27: o treino de um golpe traz o que vem emendado nele
             start(next);
@@ -911,11 +989,11 @@ public abstract class Colosso extends Fera {
         boolean strung = links > 0;
         links = 0;
         refocus();
-        if (strung) { signs = 0; pause = 28; return; }
+        if (strung) { signs = 0; pause = late() ? 16 : 20; return; }
         signs = sign(attack) == Blow.Sign.COMMON ? 0 : signs + 1;
         if (signs < 2) return;
         signs = 0;
-        pause = firm() ? late() ? 10 : 20 : REST;
+        pause = firm() ? late() ? 4 : 11 : REST;
     }
 
     /** Um golpe emendado não espera o próprio intervalo. O anel vem de qualquer distância, para a cadência não falhar. */

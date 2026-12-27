@@ -278,11 +278,12 @@ public final class OhmClient {
          */
         @SubscribeEvent
         public static void haze(net.neoforged.neoforge.client.event.ViewportEvent.RenderFog event) {
-            if (!ClientState.inCampaign() || Cinema.active() || event.getMode() != net.minecraft.client.renderer.FogRenderer.FogMode.FOG_TERRAIN
+            float stage = com.ohm.client.cinema.BossStage.haze();
+            if (!ClientState.inCampaign() || Cinema.active() && stage <= 0 || event.getMode() != net.minecraft.client.renderer.FogRenderer.FogMode.FOG_TERRAIN
                     || event.getType() != net.minecraft.world.level.material.FogType.NONE) return;
             float far = Math.min(event.getFarPlaneDistance() * 0.96f, 230f);
-            event.setNearPlaneDistance(far * 0.45f);
-            event.setFarPlaneDistance(far);
+            event.setNearPlaneDistance(net.minecraft.util.Mth.lerp(stage, far * 0.45f, Math.min(26, far * 0.45f)));
+            event.setFarPlaneDistance(net.minecraft.util.Mth.lerp(stage, far, Math.min(78, far)));
             event.setCanceled(true); // é assim que o evento aplica os valores
         }
 

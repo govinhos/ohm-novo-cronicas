@@ -82,16 +82,23 @@ final class Bichos {
         @Override public ResourceLocation getTextureLocation(T e) { return skin; }
         @Override
         public void render(T e, float yaw, float pt, PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buf, int light) {
+            double up = e.drop(pt); // 0.10.31: na entrada ele chega de cima
+            if (up < 0) return;
+            pose.pushPose();
+            pose.translate(0, up, 0);
             super.render(e, yaw, pt, pose, buf, light);
+            pose.popPose();
             PecasSoltas.draw(e, model, skin, pt, pose, buf);
         }
         /** Na segunda fase parte dele anda longe do corpo: sai da tela só quando os dois saem, então ele fica sempre. */
         @Override
         public boolean shouldRender(T e, net.minecraft.client.renderer.culling.Frustum view, double x, double y, double z) {
+            if (e.state() == com.ohm.entity.Fera.ENTERING) return e.drop(1) >= 0;
             return super.shouldRender(e, view, x, y, z) || (e.late() || e.peril() != 0) && e.shouldRender(x, y, z);
         }
         @Override protected void scale(T e, PoseStack pose, float pt) { pose.scale(e.size(), e.size(), e.size()); }
         @Override protected float getFlipDegrees(T e) { return 0; }
+        @Override protected float getShadowRadius(T e) { double up = e.drop(1); return up < 0 ? 0 : super.getShadowRadius(e) * (float) Math.max(0, 1 - up / 34); }
         @Override protected boolean shouldShowName(T e) { return false; }
     }
 

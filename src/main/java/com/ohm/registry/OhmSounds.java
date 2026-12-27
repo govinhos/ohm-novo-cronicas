@@ -143,7 +143,9 @@ public final class OhmSounds {
                 "chefe27_queda", "chefe27_salto", "chefe27_passo", "chefe27_lanca", "badalo27_voz", "roda27_voz", "dorso27_voz", "devora27_voz", "devora27_engasgo", "devora27_cuspe", "devora27_cauda", "devora27_coro", "devora27_cava",
                 "iven_corte", "iven_aco", "iven_tinido", "iven_pano", "iven_passo", "iven_crava", "iven_bilhete",
                 // 0.10.30 (orientação 049): onda aparada, passo rápido dos colossos, segundo tempo de Orun e a saída dos poderes
-                "aparo30_onda", "onda30_chega", "passo30_bronze", "passo30_cobre", "passo30_casca", "orun30_elo", "orun30_irrompe", "orun30_rebenta", "orun30_placas", "orun30_estoca", "orun30_quatro", "manifesta30_solta"}) EXTRA.put(m, reg(m));
+                "aparo30_onda", "onda30_chega", "passo30_bronze", "passo30_cobre", "passo30_casca", "orun30_elo", "orun30_irrompe", "orun30_rebenta", "orun30_placas", "orun30_estoca", "orun30_quatro", "manifesta30_solta",
+                // 0.10.31 (orientação 050): entrada do Último Badalo e a sala que muda
+                "badalo31_longe", "badalo31_fenda", "badalo31_queda", "badalo31_mundo", "badalo31_nome", "badalo31_fala", "badalo31_pilar"}) EXTRA.put(m, reg(m));
         // O gesto de cada técnica, de 4 até a última. O Encontro (orun_16) não tem voz: fala com a do que sai dele. Nomes soltos: consultar Powers aqui carregaria as armas cedo demais.
         Object[][] own = {{"aethr", 4, 23}, {"orun", 4, 27}, {"nhar", 4, 24}, {"avesso", 16, 25}};
         for (Object[] o : own) for (int k = (int) o[1]; k <= (int) o[2]; k++) { String m = "poder_" + o[0] + "_" + k; if (!m.equals("poder_orun_16")) EXTRA.put(m, reg(m)); }

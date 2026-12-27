@@ -97,7 +97,14 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
     /** 0.10.26 (045): do aviso ao último contato ele termina o golpe. De miniboss, só os golpes com sinal. */
     @Override public boolean committed() { int s = state(); return (s == WINDUP || s == ACTIVE) && (rank() == com.ohm.creature.Rank.BOSS || attack() != CLAW) || turning(); }
     /** Transformação da segunda boca: {@link #SHIFT} ticks, a única virada que segura a vida. */
-    private boolean turning() { return p2Age >= 0 && p2Age < SHIFT; }
+    private boolean turning() { return rage > 0 || p2Age >= 0 && p2Age < shiftTicks(); }
+    /** 0.10.31: na Arena e no Pátio a virada dura o rugido inteiro, e o Desespero ganha o mesmo rugido. O encontro do prólogo continua como era. */
+    private int shiftTicks() { return wild() ? 40 : SHIFT; }
+    public boolean wild() { return entityData.get(MEMORY); }
+    private int rage;
+    private void show(ServerLevel sl, int ticks) {
+        for (ServerPlayer q : fighters(sl)) net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(q, new com.ohm.net.Payloads.Cine("virada:" + getId() + ":" + ticks));
+    }
     /** Quem monta o encontro diz o papel; sem isso, ele é o chefe do prólogo. */
     public void asMiniboss() { entityData.set(LESSER, true); }
 
@@ -339,7 +346,7 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
         if (!poised(atk)) return 0;
         int need = switch (atk) { case CHARGE -> CHARGE_LOCK + 5; case ECHO -> ECHO_LOCK + 5; case LEAP -> LEAP_LOCK + 5; case LASH -> 19; default -> 0; };
         boolean taught = repeat == NONE && attacksDone > 4;
-        return Math.max(taught ? (int) Math.round(own * 1.3) : own, need) - own + (taught ? TEMPI[random.nextInt(TEMPI.length)] : 0);
+        return Math.max(taught ? (int) Math.round(own * (!wild() ? 1.3 : stage() == 0 ? 1.15 : 1)) : own, need) - own + (taught ? TEMPI[random.nextInt(TEMPI.length)] : 0);
     }
 
     /** O modelo chega cedo à pose armada e a segura até o golpe sair. */
@@ -578,6 +585,19 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
             sound(OhmSounds.DEVOURER_ROAR.get(), 3.0f, 1.25f);
             sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DEEPSLATE.defaultBlockState()), getX(), getY() + 3, getZ(), 60, 1.2, 0.8, 1.2, 0.2);
             dbg("desespero", NONE, distanceTo(p));
+            if (wild()) {
+                rage = 40;
+                hail.clear();
+                if (st == RECOVER) setState(CHASE, NONE);
+                com.ohm.combat.WeaponFx.boss(sl, BossScene.SECOND_MOUTH, position(), com.ohm.combat.Cue.dir(getYRot()), 2.4);
+                show(sl, 40);
+            }
+        }
+        if (rage > 0) {
+            rage--;
+            cooldown = Math.max(cooldown, 8);
+            getNavigation().stop();
+            return;
         }
         if (stage() == 2 && tickCount % 6 == 0) {
             // Carapaça rachada: lascas caem e o brilho do órgão escapa pelas fendas.
@@ -596,20 +616,21 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
             if (st == RECOVER) setState(CHASE, NONE);
             com.ohm.combat.WeaponFx.boss(sl, BossScene.SECOND_MOUTH, position(), com.ohm.combat.Cue.dir(getYRot()), 2.4);
             sound(OhmSounds.extra("devora26_boca"), 3.4f, 0.8f);
+            if (wild()) { hail.clear(); show(sl, 40); }
             p2Age = 0; // 0.6.5: os discos abrem primeiro (0,5 s); o rugido vem depois, em dois tempos
         }
         if (p2Age >= 0 && p2Age < 40) {
             p2Age++;
             if (p2Age == 10) sound(OhmSounds.DEVOURER_ROAR.get(), 4.0f, 0.85f);
             if (p2Age == 26) sound(OhmSounds.DEVOURER_ROAR.get(), 3.2f, 0.62f); // segundo rugido, grave
-            if (p2Age == SHIFT && !turned) { // o que passou do limiar entra agora, no começo da segunda fase
+            if (p2Age == shiftTicks() && !turned) { // o que passou do limiar entra agora, no começo da segunda fase
                 turned = true;
                 due = false;
                 if (excess > 0) super.setHealth(Math.max(1, getHealth() - excess));
                 excess = 0;
                 cooldown = Math.max(cooldown, 14);
             }
-            if (p2Age <= SHIFT) { getNavigation().stop(); return; }
+            if (p2Age <= shiftTicks()) { getNavigation().stop(); return; }
         }
         regenerate(sl);
         switch (st) {
@@ -749,14 +770,14 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
                     clawStuck = false;
                     setState(CHASE, NONE);
                     refocus(sl, p);
-                    cooldown = Math.max(mercy, attacksDone < 4 ? 22 : stage() == 2 ? 4 : phase2 ? 7 : 13);
+                    cooldown = Math.max(mercy, attacksDone < 4 ? 22 : wild() ? stage() == 2 ? 2 : phase2 ? 4 : 8 : stage() == 2 ? 4 : phase2 ? 7 : 13);
                     int least = mercy;
                     mercy = 0;
                     if (chained) {
                         // Fim da sequência: abertura justa para contra-atacar o órgão.
                         chained = false;
                         entityData.set(EXPOSED, Math.max(entityData.get(EXPOSED), stage() == 2 ? 48 : 40));
-                        cooldown = Math.max(cooldown, 34);
+                        cooldown = Math.max(cooldown, wild() ? 24 : 34);
                         if (phase2 && distanceTo(p) < 7) retreat = 18; // recua para abrir espaço da investida
                     }
                     if (anchor != null && pace != 1) cooldown = pace == 0 ? cooldown + 24 : Math.max(least, cooldown / 2);
@@ -1039,7 +1060,7 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
             begin(sl, atk);
             return true;
         }
-        if (tickCount % 14 != 0 || retreat > 0 || random.nextFloat() > (phase2 ? 0.42f : 0.26f)) return false;
+        if (tickCount % (wild() ? 10 : 14) != 0 || retreat > 0 || random.nextFloat() > (phase2 ? 0.42f : 0.26f)) return false;
         Vec3 cut = hunt.ahead(p, 14).subtract(position()).multiply(1, 0, 1);
         cut = cut.lengthSqr() < 0.1 ? to : cut.normalize();
         for (int k = 1; k >= -1; k -= 2) if (hunt.dash(this, d > 9 ? cut.add(side.scale(0.4 * k)) : to.scale(0.2).add(side.scale(k)), d > 9 ? 6.6 : 5, 7, heights())) { swish(sl); return true; }
@@ -1565,6 +1586,7 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
         dragShown = echoShown = false; // nova tentativa: a fase 2 volta a apresentar arraste e eco
         p2Moves = 0;
         p2Age = -1;
+        rage = 0;
         lastAtk = NONE;
         cooldown = 32;
         shortCharge = false;
@@ -1607,6 +1629,7 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
     public boolean hurt(DamageSource source, float amount) {
         if (level().isClientSide) return false;
         if (state() == INTRO || state() == WAIT || isInvulnerableTo(source)) return false;
+        if (wild() && turning() && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         if (com.ohm.combat.Manifest.caught(this, source, amount)) return false; // 0.10.8: o golpe parou no ar
         // Garganta: área frontal generosa sob o pescoço (atacante dentro de ~80° da frente dele).
         boolean frontal = true;
