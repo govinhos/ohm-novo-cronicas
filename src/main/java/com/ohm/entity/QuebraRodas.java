@@ -37,7 +37,7 @@ import java.util.UUID;
  * encaixa torta e o prende. Sem isso ele a recolhe e mostra o flanco por pouco tempo. Roda no mundo, nenhum outro golpe começa.</p>
  */
 public class QuebraRodas extends Colosso {
-    public static final int CLAW = 1, WHEEL = 2, EBB = 3, REBOUND = 4, RAM = 5, FLOOD = 6, GROOVE = 7, AXLE = 8;
+    public static final int CLAW = 1, WHEEL = 2, EBB = 3, REBOUND = 4, RAM = 5, FLOOD = 6, GROOVE = 7, AXLE = 8, POUNCE = 9, GRAVEL = 10, WHIP = 11, SCYTHE = 12;
     private static final float S = 2f;
     /** Abertura em ticks: comporta e pedra. */
     private static final int DRENCHED = 124, DAZED = 48, DOCKED = 28, FLANK = 16;
@@ -48,7 +48,8 @@ public class QuebraRodas extends Colosso {
     /** Percurso da roda solta, em ticks do contato: chega ao fim, espera girando e volta. */
     private static final int OUT = 10, TURN = 14, BACK = 25;
     private static final Way[] WAYS = {null, new Way(0, 5.2, 50, 2, 0.8, 1), new Way(5, 15, 1.4, 9, 1.3, 3), new Way(0, 10, 50, 8, 1.1, 1), new Way(0, 6.2, 55, 2, 0.8, 0),
-            new Way(0, 22, 2.3, 10, 1.7, 1).rush(0.72), new Way(0, 18, 0, 6, 0.9, 2).flood(), new Way(3, 15, 1.5, 10, 1.4, 2), new Way(0, 9, 46, 2, 0.9, 0)};
+            new Way(0, 22, 2.3, 10, 1.7, 1).rush(0.72), new Way(0, 18, 0, 6, 0.9, 2).flood(), new Way(3, 15, 1.5, 10, 1.4, 2), new Way(0, 9, 46, 2, 0.9, 0),
+            new Way(5, 21, 0, 4, 1.4, 1).leap(2.6), new Way(6, 40, 0, 5, 0.8, 1).hail(6), new Way(0, 6, 0, 3, 1.4, 0), new Way(0, 8.5, 140, 6, 1.5, 2).swept(-1)};
     private double free;
     private final Set<UUID> rolled = new HashSet<>();
     private boolean aligned;
@@ -56,23 +57,24 @@ public class QuebraRodas extends Colosso {
     public QuebraRodas(EntityType<? extends QuebraRodas> type, Level level) { super(type, level); }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return PathfinderMob.createMobAttributes().add(Attributes.MAX_HEALTH, 168).add(Attributes.MOVEMENT_SPEED, 0.27)
+        return PathfinderMob.createMobAttributes().add(Attributes.MAX_HEALTH, 400).add(Attributes.MOVEMENT_SPEED, 0.34)
                 .add(Attributes.ATTACK_DAMAGE, 9).add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.FOLLOW_RANGE, 40).add(Attributes.STEP_HEIGHT, 1.1);
     }
 
     @Override public Species species() { return Creatures.of(Creatures.WHEEL); }
     @Override protected Way way(int a) { return WAYS[a]; }
-    @Override protected int follow(int a) { return a == CLAW && late() ? REBOUND : a == GROOVE ? AXLE : NONE; }
+    @Override protected int follow(int a) { return a == CLAW && late() ? REBOUND : a == GROOVE ? AXLE : a == POUNCE ? CLAW : NONE; }
+    @Override protected int counter() { return WHIP; }
     @Override protected int favourite() { return late() ? GROOVE : RAM; }
     @Override protected int reward(int a) { return a == AXLE && peril() != 0 ? DOCKED + 8 : 0; }
-    @Override protected float turnRate() { return 6; }
+    @Override protected float turnRate() { return 9; }
     @Override public float size() { return S; }
     @Override public double[] figure() { return new double[] {5.4 * S, 4.8 * S}; }
     @Override public double[] jaw() { return new double[] {1.7 * S, 2.3 * S, 1.0}; }
     @Override public double[] back() { return new double[] {2.4 * S, 1.7 * S}; }
     @Override protected ParticleOptions debris() { return ParticleTypes.SPLASH; }
-    @Override protected SoundEvent warning(int a) { return a == RAM ? SoundEvents.RAVAGER_ROAR : a == GROOVE ? OhmSounds.extra("roda26_solta") : a == AXLE ? OhmSounds.extra("roda26_eixo") : a == WHEEL || a == EBB || a == FLOOD ? OhmSounds.AXLE_CREAK.get() : OhmSounds.CRAWLER_CRACK.get(); }
-    @Override protected SoundEvent impact(int a) { return a == GROOVE ? OhmSounds.extra("roda26_sulco") : a == AXLE ? OhmSounds.extra("roda26_estoca") : a == WHEEL ? OhmSounds.WOOD_IMPACT.get() : a == EBB || a == FLOOD ? SoundEvents.PLAYER_SPLASH_HIGH_SPEED : OhmSounds.CLAW_WHOOSH.get(); }
+    @Override protected SoundEvent warning(int a) { return a == POUNCE || a == GRAVEL ? OhmSounds.extra("roda27_voz") : a == RAM ? SoundEvents.RAVAGER_ROAR : a == GROOVE ? OhmSounds.extra("roda26_solta") : a == AXLE ? OhmSounds.extra("roda26_eixo") : a == WHEEL || a == EBB || a == FLOOD ? OhmSounds.AXLE_CREAK.get() : OhmSounds.CRAWLER_CRACK.get(); }
+    @Override protected SoundEvent impact(int a) { return a == SCYTHE ? OhmSounds.WOOD_IMPACT.get() : a == GROOVE ? OhmSounds.extra("roda26_sulco") : a == AXLE ? OhmSounds.extra("roda26_estoca") : a == WHEEL ? OhmSounds.WOOD_IMPACT.get() : a == EBB || a == FLOOD ? SoundEvents.PLAYER_SPLASH_HIGH_SPEED : OhmSounds.CLAW_WHOOSH.get(); }
 
     @Override
     protected float taken(double front) {
@@ -120,7 +122,8 @@ public class QuebraRodas extends Colosso {
             for (int s = -1; s <= 1; s += 2) if (Cue.lane(sl, this, position().add(side.scale(s * 3.4)), d, 7, 1.5) >= 6) return true;
             return false;
         }
-        if (a != AXLE || only != 0) return true;
+        if (a == SCYTHE || a == WHEEL) return peril() == 0;
+        if (a != AXLE || only == AXLE) return true;
         if (peril() == 0) return false;
         Vec3 d = perilB().subtract(perilA()).normalize(), to = prey.position().subtract(perilA());
         return Math.abs(to.x * -d.z + to.z * d.x) > way(GROOVE).half() + 1.2;
@@ -151,6 +154,7 @@ public class QuebraRodas extends Colosso {
             boolean soaked = false;
             for (double t = 1; t <= len && !soaked; t += 2) soaked = wet(sl, a.add(d.scale(t)), 2);
             if (soaked) {
+                sweep(GROOVE, a, d, was - 0.8, now + 0.8, way(GROOVE).half(), way(GROOVE).push(), rolled); // o último trecho da ida também pega, molhada ou não
                 peril(WET, a, b);
                 voice("roda26_vapor", 2.6f, 1);
                 scene(BossScene.STEAM, b, d.reverse(), len);
@@ -176,7 +180,7 @@ public class QuebraRodas extends Colosso {
 
     /** A volta fica desenhada desde que a roda para: o caminho é o mesmo da ida. */
     @Override
-    public List<Cue> extra(float pt) {
+    protected List<Cue> adrift(float pt) {
         int k = peril();
         if (k == 0) return List.of();
         float age = perilAge(pt) - (k == DRY ? GO : 0);

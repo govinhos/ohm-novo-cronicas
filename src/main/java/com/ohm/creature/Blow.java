@@ -15,7 +15,9 @@ import java.util.List;
  */
 public record Blow(String id, Sign sign, double reach, float damage, int cool, List<Beat> beats) {
     /** A cor responde "o que eu faço"; {@link #COMMON} não tem sinal e aceita guarda. */
-    public enum Sign { COMMON, BLUE, RED, RING, FAN;
+    public enum Sign { COMMON, BLUE, RED, RING, FAN,
+        /** 0.10.27: círculos no chão, de um salto ou de uma saraivada. A guarda não segura. */
+        SPOT;
         public String id() { return name().toLowerCase(java.util.Locale.ROOT); }
     }
 

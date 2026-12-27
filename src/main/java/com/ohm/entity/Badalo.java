@@ -37,7 +37,7 @@ import java.util.List;
  * atravessa a nave e volta; a boca de bronze pede um aparo e mostra o interior; o toque partido manda dois aros.</p>
  */
 public class Badalo extends Colosso {
-    public static final int WEIGHT = 1, ROPE = 2, TOLL = 3, PENDULUM = 4, DROP = 5, MOUTH = 6, BROKEN_TOLL = 7, RETURN = 8;
+    public static final int WEIGHT = 1, ROPE = 2, TOLL = 3, PENDULUM = 4, DROP = 5, MOUTH = 6, BROKEN_TOLL = 7, RETURN = 8, LEAP = 9, SHRAPNEL = 10, SHAKE = 11, WHIRL = 12;
     /** Ferragens: a esquerda segura o segundo aro, a direita a volta do pêndulo. */
     public static final int LEFT = 1, RIGHT = 2;
     private static final int KNEEL = 48, INSIDE = 32, FAR_INSIDE = 20;
@@ -45,7 +45,8 @@ public class Badalo extends Colosso {
     private static final int CROSS = 8, WAVE = 12, SECOND = 18;
     private static final float S = 2.2f;
     private static final Way[] WAYS = {null, new Way(3.5, 12, 75, 9, 1.5, 3).hollow(4.2).swept(1), new Way(0, 6, 60, 2, 0.8, 1), new Way(0, 15, 0, 6, 1.0, 3).hollow(5.2),
-            new Way(0, 15, 1.7, 10, 1.7, 2), new Way(0, 4.4, 0, 6, 1.2, 3), new Way(0, 6.5, 60, 2, 0.9, 2), new Way(0, 15, 0, 6, 1.0, 2).hollow(4.6), new Way(0, 40, 1.7, 99, 1.7, 0)};
+            new Way(0, 15, 1.7, 10, 1.7, 2), new Way(0, 4.4, 0, 6, 1.2, 3), new Way(0, 6.5, 60, 2, 0.9, 2), new Way(0, 15, 0, 6, 1.0, 2).hollow(4.6), new Way(0, 40, 1.7, 99, 1.7, 0),
+            new Way(5, 22, 0, 5, 1.6, 1).leap(3.4), new Way(6, 40, 0, 5, 0.9, 1).hail(7), new Way(0, 7, 0, 3, 1.5, 0), new Way(0, 11, 150, 6, 1.6, 2).hollow(3.6).swept(1)};
     private static final EntityDataAccessor<Integer> LOCKS = SynchedEntityData.defineId(Badalo.class, EntityDataSerializers.INT);
     private int tolls;
     private boolean spentLock;
@@ -54,13 +55,16 @@ public class Badalo extends Colosso {
     public Badalo(EntityType<? extends Badalo> type, Level level) { super(type, level); }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return PathfinderMob.createMobAttributes().add(Attributes.MAX_HEALTH, 220).add(Attributes.MOVEMENT_SPEED, 0.26)
+        return PathfinderMob.createMobAttributes().add(Attributes.MAX_HEALTH, 460).add(Attributes.MOVEMENT_SPEED, 0.32)
                 .add(Attributes.ATTACK_DAMAGE, 9).add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.FOLLOW_RANGE, 40).add(Attributes.STEP_HEIGHT, 1.6);
     }
 
     @Override public Species species() { return Creatures.of(Creatures.BELL); }
     @Override protected Way way(int a) { return WAYS[a]; }
-    @Override protected float turnRate() { return late() ? 6.5f : 5; }
+    @Override protected float turnRate() { return late() ? 10 : 7.5f; }
+    @Override protected int counter() { return SHAKE; }
+    /** A volta não existe sozinha: quem a escolhe no treino recebe o pêndulo inteiro. */
+    @Override public void asTrial(int only, boolean passive) { super.asTrial(only == RETURN ? PENDULUM : only, passive); }
     @Override public float size() { return S; }
     @Override protected float riposte(int a) { return 62; }
     @Override protected int reward(int a) { return a == MOUTH ? INSIDE : 0; }
@@ -71,6 +75,7 @@ public class Badalo extends Colosso {
     @Override
     protected int follow(int a) {
         if (a == TOLL && !late()) { tolls++; return DROP; }
+        if (a == LEAP) return late() ? MOUTH : ROPE; // cai em cima e já puxa a corda
         return a == PENDULUM && !freed(RIGHT) ? RETURN : NONE;
     }
 
@@ -178,6 +183,10 @@ public class Badalo extends Colosso {
     /** Quantos blocos à frente dele o sino está agora, para o desenho: a mesma conta do dano em {@link #swing(ServerLevel, int)}. */
     public double swing(float pt) {
         int a = attack(), st = state();
+        if (a == WHIRL) { // no giro a corrente estica para fora, e volta quando ele para
+            double k = st == PREP ? Math.max(0, stateAge(pt) / beat(a).prep() * 2 - 1) * 0.6 : st == ACTIVE ? 1 : st == RECOVER ? Math.max(0, 1 - stateAge(pt) / 12) : 0;
+            return k * (species().reach(WHIRL) - 2.4);
+        }
         if (a != PENDULUM && a != RETURN || st != PREP && st != ACTIVE && st != RECOVER) return 0;
         float t = stateAge(pt);
         double k = a == PENDULUM ? st == PREP ? 0 : st == ACTIVE ? Math.min(1, t / CROSS) : freed(RIGHT) ? Math.max(0, 1 - t / beat(a).recover()) : 1
@@ -226,12 +235,11 @@ public class Badalo extends Colosso {
 
     /** O sino cruza a faixa rente ao chão, e só fere onde ele está. */
     private void swing(ServerLevel sl, int a) {
-        double r = species().reach(a);
-        if (stateTime == 1 && a == PENDULUM) free = laneFree(sl, a);
+        double r = free; // a mesma conta do desenho: perto da parede o sino anda menos no mesmo tempo
         if (stateTime > CROSS) return;
         double lo = r * (stateTime - 1) / CROSS, hi = r * stateTime / CROSS;
         if (a == RETURN) { double k = lo; lo = r - hi; hi = r - k; }
-        lane(sl, a, Math.min(free, lo) - 1, Math.min(free, hi) + 1);
+        lane(sl, a, lo - 1, hi + 1);
         if (stateTime == CROSS && a == PENDULUM) {
             Vec3 at = position().add(Cue.dir(getYRot()).scale(free));
             voice("badalo26_chao", 2.8f, 1);
@@ -243,6 +251,8 @@ public class Badalo extends Colosso {
     protected void release(int attack) {
         super.release(attack);
         Vec3 f = Cue.dir(getYRot());
+        if (attack == PENDULUM && level() instanceof ServerLevel sl) free = laneFree(sl, attack);
+        if (attack == SHAKE || attack == WHIRL) scene(BossScene.TOLL, position(), f, attack == WHIRL ? 1.1 : 0.6);
         if (attack == PENDULUM || attack == RETURN) scene(BossScene.PENDULUM, position().add(f.scale(attack == RETURN ? free : 0)), attack == RETURN ? f.reverse() : f, free > 0 ? free : species().reach(attack));
         else if (attack == BROKEN_TOLL || attack == TOLL) scene(BossScene.TOLL, position(), f, 1);
         else if (attack == MOUTH) scene(BossScene.MOUTH, position().add(f.scale(getBbWidth() / 2 + 1)).add(0, 2, 0), f, 1.4);
@@ -250,7 +260,7 @@ public class Badalo extends Colosso {
 
     /** O segundo aro nasce com o primeiro: tracejado, dezoito ticks atrás. */
     @Override
-    public List<Cue> extra(float pt) {
+    protected List<Cue> adrift(float pt) {
         if (attack() != BROKEN_TOLL || freed(LEFT) || state() != PREP && state() != ACTIVE) return List.of();
         Blow.Beat b = beat(BROKEN_TOLL);
         float age = stateAge(pt) + (state() == ACTIVE ? b.prep() : 0), contact = b.prep() + SECOND;
@@ -272,8 +282,8 @@ public class Badalo extends Colosso {
     @Override public double[] jaw() { return attack() == MOUTH ? new double[] {1.25 * S, 1.75 * S, 1.5} : new double[] {1.3 * S, 2.0 * S, 1.1}; }
     @Override public double[] back() { return new double[] {5.0 * S, 1.5 * S}; }
     @Override protected ParticleOptions debris() { return ParticleTypes.ELECTRIC_SPARK; }
-    @Override protected SoundEvent warning(int a) { return switch (a) { case PENDULUM, RETURN -> OhmSounds.extra("badalo26_corrente"); case MOUTH, TOLL, DROP, BROKEN_TOLL -> SoundEvents.BELL_RESONATE; default -> SoundEvents.CHAIN_PLACE; }; }
-    @Override protected SoundEvent impact(int a) { return switch (a) { case PENDULUM, RETURN -> OhmSounds.extra("badalo26_pendulo"); case MOUTH -> OhmSounds.extra("badalo26_boca"); case BROKEN_TOLL -> OhmSounds.extra("badalo26_rachado"); case TOLL, DROP -> SoundEvents.BELL_BLOCK; case ROPE -> OhmSounds.CLAW_WHOOSH.get(); default -> OhmSounds.PILLAR_HIT.get(); }; }
+    @Override protected SoundEvent warning(int a) { return switch (a) { case PENDULUM, RETURN, WHIRL -> OhmSounds.extra("badalo26_corrente"); case LEAP, SHRAPNEL -> OhmSounds.extra("badalo27_voz"); case MOUTH, TOLL, DROP, BROKEN_TOLL -> SoundEvents.BELL_RESONATE; default -> SoundEvents.CHAIN_PLACE; }; }
+    @Override protected SoundEvent impact(int a) { return switch (a) { case PENDULUM, RETURN, WHIRL -> OhmSounds.extra("badalo26_pendulo"); case SHAKE -> SoundEvents.BELL_BLOCK; case MOUTH -> OhmSounds.extra("badalo26_boca"); case BROKEN_TOLL -> OhmSounds.extra("badalo26_rachado"); case TOLL, DROP -> SoundEvents.BELL_BLOCK; case ROPE -> OhmSounds.CLAW_WHOOSH.get(); default -> OhmSounds.PILLAR_HIT.get(); }; }
 
     @Override protected SoundEvent getHurtSound(DamageSource s) { return SoundEvents.COPPER_HIT; }
     @Override protected SoundEvent getDeathSound() { return OhmSounds.extra("badalo26_fim"); }

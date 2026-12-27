@@ -45,7 +45,7 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
     private static final int AGE = 1023, HELD = 1 << 10;
 
     /** Espera de cada golpe, pelo número dele. */
-    protected final int[] cooldown = new int[12];
+    protected final int[] cooldown = new int[20];
     protected int stateTime, only;
     protected boolean landed, passive;
     protected ServerPlayer prey;
@@ -84,6 +84,9 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
     protected void risen() { enter(STALK, NONE); }
     /** Quanto o dano muda pelo lado de onde vem e pela abertura. @param front 1 de frente, −1 pelas costas */
     protected float taken(double front) { return exposed() ? 1.6f : 1; }
+
+    /** Dano que de fato entra, depois do lado e da abertura. */
+    protected float bear(DamageSource source, float amount) { return amount; }
 
     /** @param only 0 luta normal, ou o número do golpe que se repete; @param passive não reage */
     public void asTrial(int only, boolean passive) {
@@ -318,7 +321,7 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
             if (e.hurt(damageSources().mobAttack(this), damage)) shove(e, push);
             return false;
         }
-        Strikes.Result r = Strikes.resolve(sp, this, blue, sign == Blow.Sign.RED, blue ? 4 + com.ohm.combat.Lunge.late(stateTime) : 4, 5);
+        Strikes.Result r = Strikes.resolve(sp, this, blue, sign == Blow.Sign.RED || sign == Blow.Sign.SPOT, blue ? 4 + com.ohm.combat.Lunge.late(stateTime) : 4, 5);
         Strikes.feedback(sp, r, this);
         if (r == Strikes.Result.PARRIED) {
             addPosture(riposte(a));
@@ -328,7 +331,7 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
         }
         if (r == Strikes.Result.DODGED || r == Strikes.Result.PERFECT_DODGE || r == Strikes.Result.BLOCKED) return false;
         // Quem errou a defesa não leva um segundo golpe inevitável.
-        if (blue) for (int i = 1; i < cooldown.length; i++) cooldown[i] = Math.max(cooldown[i], 45);
+        if (blue) for (int i = 1; i < cooldown.length; i++) cooldown[i] = Math.max(cooldown[i], firm() ? 24 : 45);
         if (sp.hurt(Strikes.piercing(this), damage * Strikes.penalty(sp, r, blue))) shove(sp, push);
         return false;
     }
@@ -358,7 +361,7 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
             if (!passive && prey == null && !committed()) { prey = sp; if (state() == IDLE) enter(STALK, NONE); }
         }
         sinceHit = 0;
-        boolean ok = super.hurt(source, amount * mult);
+        boolean ok = super.hurt(source, bear(source, amount * mult));
         if (ok && isAlive()) addPosture(posture);
         return ok;
     }

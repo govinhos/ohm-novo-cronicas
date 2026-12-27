@@ -282,6 +282,6 @@ public final class GuideScreen extends Folio {
 
     /** A cor repete o que a palavra já diz. */
     private static int color(Blow.Sign s) {
-        return switch (s) { case BLUE -> 0xFF7FB4FF; case RED -> 0xFFFF7A6B; case RING, FAN -> 0xFFF0B45A; case COMMON -> MUTED; };
+        return switch (s) { case BLUE -> 0xFF7FB4FF; case RED, SPOT -> 0xFFFF7A6B; case RING, FAN -> 0xFFF0B45A; case COMMON -> MUTED; };
     }
 }

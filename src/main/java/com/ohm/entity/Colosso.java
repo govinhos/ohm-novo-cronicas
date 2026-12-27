@@ -53,13 +53,20 @@ public abstract class Colosso extends Fera {
      * @param speed blocos por tick quando o golpe é o corpo inteiro correndo pela faixa (0: parado)
      * @param low   onda rente ao chão: um bloco acima é seguro
      * @param sweep leque varrido durante o contato: 1 da esquerda para a direita dela, −1 ao contrário, 0 de uma vez
+     * @param lift  0.10.27: altura do salto até onde a pessoa vai estar; 0 é por baixo da terra, −1 não salta
+     * @param hail  0.10.27: quantas pancadas marcadas o golpe espalha
      */
-    protected record Way(double near, double far, double half, int lock, double push, int phase, double inner, double speed, boolean low, int sweep) {
-        Way(double near, double far, double half, int lock, double push, int phase) { this(near, far, half, lock, push, phase, 0, 0, false, 0); }
-        Way hollow(double r) { return new Way(near, far, half, lock, push, phase, r, speed, low, sweep); }
-        Way rush(double v) { return new Way(near, far, half, lock, push, phase, inner, v, low, sweep); }
-        Way flood() { return new Way(near, far, half, lock, push, phase, inner, speed, true, sweep); }
-        Way swept(int side) { return new Way(near, far, half, lock, push, phase, inner, speed, low, side); }
+    protected record Way(double near, double far, double half, int lock, double push, int phase, double inner, double speed, boolean low, int sweep, double lift, int hail) {
+        Way(double near, double far, double half, int lock, double push, int phase) { this(near, far, half, lock, push, phase, 0, 0, false, 0, -1, 0); }
+        Way hollow(double r) { return new Way(near, far, half, lock, push, phase, r, speed, low, sweep, lift, hail); }
+        Way rush(double v) { return new Way(near, far, half, lock, push, phase, inner, v, low, sweep, lift, hail); }
+        Way flood() { return new Way(near, far, half, lock, push, phase, inner, speed, true, sweep, lift, hail); }
+        Way swept(int side) { return new Way(near, far, half, lock, push, phase, inner, speed, low, side, lift, hail); }
+        Way leap(double h) { return new Way(near, far, half, lock, push, phase, inner, speed, low, sweep, h, hail); }
+        Way hail(int n) { return new Way(near, far, half, lock, push, phase, inner, speed, low, sweep, lift, n); }
+        boolean leaps() { return lift >= 0; }
+        /** Serve contra quem luta de longe. */
+        boolean chases() { return leaps() || hail > 0 || speed > 0; }
     }
 
     /** Duração da abertura própria da espécie (comporta, tontura); 0 quando a parada vem de um aparo. */
@@ -67,11 +74,12 @@ public abstract class Colosso extends Fera {
 
     /** Quem já foi resolvido neste contato. */
     protected final Set<UUID> met = new HashSet<>();
+    private int chaining;
     private int last, row, signs, pause, skirt, side = 1, foot = 1, taught;
     private double trod;
     private Vec3 was = Vec3.ZERO;
     /** 0.10.26: virada pendente (já cruzou o limiar), já feita, e o dano que passou do limiar à espera dela. */
-    private boolean due, turned, parried, forced, scaled;
+    private boolean due, turned, parried, forced;
     private float excess;
     /** Abertura que a virada interrompeu e ainda é do jogador: ticks e o estado dela. */
     private int owed, owedAs;
@@ -82,6 +90,17 @@ public abstract class Colosso extends Fera {
     /** Perigo solto da espécie: {número, tipo, parado, idade} e dois lugares. Não é entidade: some com a criatura. */
     private static final EntityDataAccessor<Integer> PERIL = SynchedEntityData.defineId(Colosso.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<org.joml.Vector3f> PERIL_A = SynchedEntityData.defineId(Colosso.class, EntityDataSerializers.VECTOR3), PERIL_B = SynchedEntityData.defineId(Colosso.class, EntityDataSerializers.VECTOR3);
+    /** 0.10.27: quanto este preparo foge do tempo da espécie, igual nos dois lados: o corpo se estica junto e ninguém decora o contato. */
+    private static final EntityDataAccessor<Integer> TEMPO = SynchedEntityData.defineId(Colosso.class, EntityDataSerializers.INT);
+    /** Onde o salto cai, e as pancadas marcadas. */
+    private static final EntityDataAccessor<org.joml.Vector3f> LAND = SynchedEntityData.defineId(Colosso.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<net.minecraft.nbt.CompoundTag> HAIL = SynchedEntityData.defineId(Colosso.class, EntityDataSerializers.COMPOUND_TAG);
+    private static final int[] TEMPI = {-5, -3, 0, 0, 4, 8, 12};
+    private final Saraiva hail = new Saraiva();
+    private final Cacada hunt = new Cacada();
+    /** Quem entrou nesta luta: foi visto, feriu ou foi escolhido. Quem só assiste de perto não conta. */
+    private final Set<UUID> joined = new HashSet<>();
+    private int hailOf, hailLeft, feint;
     private int perilAge, perilSeq, perilStart;
     private boolean perilHeld;
 
@@ -99,6 +118,10 @@ public abstract class Colosso extends Fera {
     protected int follow(int attack) { return NONE; }
     /** Golpe que mostra a estratégia da luta: quando cabe, é escolhido na maioria das vezes. */
     protected int favourite() { return NONE; }
+    /** Resposta curta a quem bate sem parar: encerra a insistência e nunca é escolhida por conta própria. */
+    protected int counter() { return NONE; }
+    /** Som de uma pancada marcada. */
+    protected String thud() { return "chefe27_queda"; }
     /** Graus por tick. Corpo que vira devagar também não desvia de caminho como um animal: anda reto até o alvo. */
     protected float turnRate() { return 180; }
     private boolean heavy() { return turnRate() < 180; }
@@ -151,6 +174,9 @@ public abstract class Colosso extends Fera {
         finally {
             forced = false;
             if (!level().isClientSide && isAlive() && due && !turned && !committed()) settle(NONE);
+            // Quem insiste durante a volta de um golpe leva a resposta; a abertura ganha com aparo ou quebra continua inteira dele.
+            if (!level().isClientSide && isAlive() && firm() && only == 0 && state() == RECOVER && attack() != NONE && stateTime > 6 && prey != null && hunt.pressed() && counter() != NONE
+                    && ready(counter()) && !pending() && !waits() && distanceTo(prey) < species().reach(counter()) + 1) retort();
         }
     }
 
@@ -201,8 +227,8 @@ public abstract class Colosso extends Fera {
         if (ending && state != BROKEN && settle(state)) return;
         if (ending && parried) { parried = false; if (state == RECOVER) { state = STUNNED; entityData.set(SPAN, reward(attack)); } }
         if (state == PREP) parried = false;
-        if (!scaled && state == STALK && firm()) gather();
-        if (state == IDLE) scaled = false;
+        if (state == STALK && prey != null) join(prey);
+        if (state == IDLE) { joined.clear(); hail.clear(); }
         super.enter(state, attack);
     }
 
@@ -224,13 +250,14 @@ public abstract class Colosso extends Fera {
             super.enter(STUNNED, turnOf);
         } else super.enter(STALK, NONE);
         owed = 0;
-        pause = 14;
+        pause = 8;
     }
 
-    /** Quantos lutam é decidido uma vez, no começo; a vida cresce na mesma proporção, sem curar ninguém no meio. */
+    private void join(ServerPlayer p) { if (firm() && joined.add(p.getUUID())) gather(); }
+
+    /** A vida cresce com quem entra na luta, na mesma proporção que já tinha: ninguém é curado nem ferido no meio, e quem sai não a encolhe. */
     private void gather() {
-        scaled = true;
-        int more = Math.max(0, fighters().size() - 1);
+        int more = Math.max(0, joined.size() - 1);
         entityData.set(CROWD, more);
         var hp = getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
         double full = species().health() * (1 + 0.6 * more);
@@ -242,7 +269,7 @@ public abstract class Colosso extends Fera {
 
     protected List<ServerPlayer> fighters() {
         List<ServerPlayer> l = new ArrayList<>();
-        if (level() instanceof ServerLevel sl) for (ServerPlayer p : sl.players()) if (p.isAlive() && !p.isSpectator() && !p.isCreative() && distanceTo(p) < species().territory() + 6) l.add(p);
+        if (level() instanceof ServerLevel sl) for (ServerPlayer p : sl.players()) if (p.isAlive() && !p.isSpectator() && !p.isCreative() && (!firm() || joined.contains(p.getUUID())) && distanceTo(p) < species().territory() + 6) l.add(p);
         return l;
     }
 
@@ -283,6 +310,7 @@ public abstract class Colosso extends Fera {
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
         if (PERIL.equals(key) && level().isClientSide) perilStart = tickCount - (entityData.get(PERIL) & 2047);
+        if (HAIL.equals(key) && level().isClientSide) hail.read(entityData.get(HAIL), tickCount);
     }
 
     /** O perigo para junto com a lição e retoma do mesmo ponto. */
@@ -318,7 +346,7 @@ public abstract class Colosso extends Fera {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
-        b.define(SPAN, 0).define(LATE, false).define(CROWD, 0).define(PERIL, 0).define(PERIL_A, new org.joml.Vector3f()).define(PERIL_B, new org.joml.Vector3f());
+        b.define(TEMPO, 0).define(LAND, new org.joml.Vector3f()).define(HAIL, new net.minecraft.nbt.CompoundTag()).define(SPAN, 0).define(LATE, false).define(CROWD, 0).define(PERIL, 0).define(PERIL_A, new org.joml.Vector3f()).define(PERIL_B, new org.joml.Vector3f());
     }
 
     /** Abertura própria da espécie, com pose própria no modelo. */
@@ -355,15 +383,30 @@ public abstract class Colosso extends Fera {
         Way w = way(a);
         boolean locked = age >= prep - w.lock;
         double reach = species().reach(a);
+        // O salto só se anuncia no ar, onde ele vai cair; por baixo da terra, só quando ela começa a ceder.
+        if (w.leaps()) return s != ACTIVE || w.lift == 0 && b.active() - stateAge(pt) > EMERGE ? null
+                : new Cue(cueId(), Cue.Kind.RED_SPOT, w.lift == 0 ? stateAge(pt) - b.active() + EMERGE : stateAge(pt), w.lift == 0 ? EMERGE : b.active(), true, getYRot(), landing(), reach, 0, b.active() + 4);
+        if (w.hail > 0) return null; // cada pancada tem o próprio sinal, em extra
         if (w.speed > 0) return chargeCue(pt, reach, w.half, w.lock, w.speed);
         return switch (sign(a)) {
-            case COMMON -> null;
+            case COMMON, SPOT -> null;
             case BLUE -> blueCue(pt, w.half, ADVANCE);
             case RED -> new Cue(cueId(), Cue.Kind.RED, age, prep, locked, getYRot(), getPosition(pt), reach, w.half, prep + b.active());
             case RING -> new Cue(cueId(), Cue.Kind.AMBER_RING, age, prep, true, getYRot(), position().add(0, SOURCE, 0), reach, 0, prep + b.active(), w.inner, w.low);
             case FAN -> new Cue(cueId(), Cue.Kind.AMBER_FAN, age, prep, locked, getYRot(), mouth(), reach, w.half, prep + b.active(), w.inner, false);
         };
     }
+
+    /** O que corre fora do corpo: as pancadas marcadas e o que a espécie somar em {@link #adrift}. */
+    @Override
+    public final List<Cue> extra(float pt) {
+        List<Cue> own = adrift(pt);
+        if (!hail.any()) return own;
+        List<Cue> l = new ArrayList<>(own);
+        hail.cues(l, getId() * 2 + 1, tickCount + pt);
+        return l;
+    }
+    protected List<Cue> adrift(float pt) { return List.of(); }
 
     /** Vértice do leque: a frente do tronco. */
     private Vec3 mouth() { return position().add(Cue.dir(getYRot()).scale(getBbWidth() * 0.3)); }
@@ -377,13 +420,14 @@ public abstract class Colosso extends Fera {
         double d = distanceTo(prey);
         if (heavy() && skirt == 0 && d > 1.5) face(prey.position());
         if (waits()) { getNavigation().stop(); return; }
+        if (firm() && only == 0 && hunting(d)) return;
         if (pause > 0) pause--;
         else if (hasLineOfSight(prey)) {
             List<Integer> fit = new ArrayList<>();
             for (int a = 1; a <= species().blows().size(); a++) if (fits(a, d) && !(a == last && row >= 2 && only == 0)) fit.add(a);
             if (!fit.isEmpty()) {
                 beginning();
-                start(fit.contains(favourite()) && random.nextFloat() < 0.65f ? favourite() : fit.get(random.nextInt(fit.size())));
+                start(fit.contains(favourite()) && random.nextFloat() < 0.4f ? favourite() : fit.get(random.nextInt(fit.size())));
                 return;
             }
         }
@@ -399,8 +443,43 @@ public abstract class Colosso extends Fera {
         }
         double stop = getBbWidth() / 2 + 1;
         if (d <= stop) getNavigation().stop();
-        else if (heavy()) walk(prey.position(), d > 12 ? 1.25 : 1.0);
+        else if (heavy()) walk(prey.position(), firm() ? d > 12 ? 1.6 : 1.25 : d > 12 ? 1.25 : 1.0);
         else if (tickCount % 5 == 0) getNavigation().moveTo(prey, d > 9 ? 1.3 : 1.0);
+    }
+
+    /** Resposta a quem fica longe, a quem não para de bater e a quem atira. Verdadeiro se o tick já tem dono. */
+    private boolean hunting(double d) {
+        if (hunt.dashing()) { face(prey.position()); hunt.step(this); return true; }
+        if (hunt.pressed() && counter() != NONE && d < species().reach(counter()) + 1 && ready(counter()) && !pending()) { retort(); return true; }
+        Vec3 aside = hunt.incoming(this);
+        if (aside != null && hunt.dash(this, aside, stride(), 6, heights())) { swish(); return true; }
+        if (hunt.hunted() && hasLineOfSight(prey)) {
+            List<Integer> l = new ArrayList<>();
+            for (int a = 1; a <= species().blows().size(); a++) if (way(a).chases() && fits(a, d)) l.add(a);
+            if (!l.isEmpty()) {
+                hunt.answered();
+                beginning();
+                start(l.get(random.nextInt(l.size())));
+                return true;
+            }
+        }
+        if (tickCount % 16 != 0 || random.nextFloat() > (late() ? 0.5f : 0.34f)) return false;
+        Vec3 to = prey.position().subtract(position()).multiply(1, 0, 1).normalize(), side = new Vec3(-to.z, 0, to.x).scale(random.nextBoolean() ? 1 : -1);
+        if (hunt.dash(this, d > 8 ? to : to.scale(0.25).add(side), d > 8 ? stride() * 1.4 : stride(), 7, heights())) { swish(); return true; }
+        return false;
+    }
+
+    /** Comprimento do passo rápido, em blocos. */
+    private double stride() { return 3 + getBbWidth() * 0.45; }
+    private void swish() {
+        voice("chefe27_passo", 1.8f, 1.15f - getBbWidth() * 0.06f);
+        if (level() instanceof ServerLevel sl) splash(sl, position(), getBbWidth() * 0.4, 18);
+    }
+
+    private void retort() {
+        hunt.answered();
+        if (state() != STALK) enter(STALK, NONE);
+        if (state() == STALK && prey != null) start(counter());
     }
 
     /** Um golpe novo foi escolhido (não emendado). */
@@ -436,9 +515,35 @@ public abstract class Colosso extends Fera {
     protected void start(int attack) {
         if (state() == ACTIVE && pending()) { enter(RECOVER, attack()); return; } // cada golpe tem o próprio aviso; a pendência vem antes do próximo
         entityData.set(SPAN, 0);
+        entityData.set(TEMPO, firm() && only == 0 ? tempo(attack) : 0);
         super.start(attack);
         met.clear();
+        // Finta, só na segunda fase: arma um golpe e troca por outro antes de a direção travar.
+        feint = firm() && late() && only == 0 && chaining == NONE && attack != counter() && random.nextFloat() < 0.2f ? Math.max(6, beat(attack).prep() / 2) : 0;
         playSound(warning(attack), 1.8f, 0.8f);
+    }
+
+    /** O preparo nunca fica mais curto do que a trava e o tempo de ler o corpo pedem. */
+    private int tempo(int a) { return Math.max(Math.min(0, Math.max(9, way(a).lock + 3) - super.beat(a).prep()), TEMPI[random.nextInt(TEMPI.length)]); }
+
+    @Override
+    public Blow.Beat beat(int a) {
+        Blow.Beat b = super.beat(a);
+        int t = a != NONE && a == attack() && (state() == PREP || state() == ACTIVE) ? entityData.get(TEMPO) : 0;
+        return t == 0 ? b : new Blow.Beat(b.prep() + t, b.active(), b.recover());
+    }
+
+    /** Troca o golpe armado. Falso se nada mais cabe daqui. */
+    private boolean swap(int from) {
+        if (prey == null || Lesson.holds(this)) return false;
+        double d = distanceTo(prey);
+        List<Integer> l = new ArrayList<>();
+        for (int a = 1; a <= species().blows().size(); a++) if (a != from && fits(a, d)) l.add(a);
+        if (l.isEmpty()) return false;
+        cooldown[from] = Math.min(cooldown[from], 40); // não saiu: volta logo
+        start(l.get(random.nextInt(l.size())));
+        feint = 0;
+        return true;
     }
 
     /** Quem luta com o grupo todo para o encontro inteiro na lição. */
@@ -447,6 +552,7 @@ public abstract class Colosso extends Fera {
     @Override
     protected void windup(int attack, int left) {
         Way w = way(attack);
+        if (feint > 0 && stateTime == feint && left > w.lock && swap(attack)) return;
         Blow.Sign s = sign(attack);
         boolean blue = s == Blow.Sign.BLUE;
         if (blue ? !Lunge.step(this, prey, left, ADVANCE, getBbWidth() / 2 + 1.2) && prey != null : prey != null && left > w.lock) face(prey.position());
@@ -457,7 +563,7 @@ public abstract class Colosso extends Fera {
             if (s == Blow.Sign.RED || s == Blow.Sign.FAN) playSound(OhmSounds.CRAWLER_WARN.get(), 1.4f, 0.7f);
         }
         if (s == Blow.Sign.BLUE && (left == 7 || left == 3)) playSound(OhmSounds.CRAWLER_CLICK.get(), 1.8f, left == 7 ? 1.1f : 1.5f); // o clique duplo dos golpes azuis
-        if (s == Blow.Sign.COMMON || prey == null || stateTime < 2 || left <= 4 || distanceTo(prey) > species().reach(attack) + getBbWidth() / 2 + 3 || !hasLineOfSight(prey)) return;
+        if (s == Blow.Sign.COMMON || s == Blow.Sign.SPOT || prey == null || stateTime < 2 || left <= 4 || distanceTo(prey) > species().reach(attack) + getBbWidth() / 2 + 3 || !hasLineOfSight(prey)) return;
         Lesson.begin(prey, this, s == Blow.Sign.BLUE ? Lesson.Topic.AZUL : s == Blow.Sign.RED ? Lesson.Topic.VERMELHO : Lesson.Topic.AMBAR);
     }
 
@@ -467,18 +573,117 @@ public abstract class Colosso extends Fera {
         playSound(impact(attack), 2.4f, 0.8f);
         Way w = way(attack);
         if (w.speed > 0) launch(species().reach(attack), w.half);
+        if (w.leaps()) jump(attack);
+        if (w.hail > 0) { hailOf = attack; hailLeft = w.hail; }
+    }
+
+    // ------------------------------------------------------------------ salto e saraivada (0.10.27)
+    /** Quando ele vem por baixo, a terra cede estes ticks antes. */
+    private static final int EMERGE = 13;
+    protected Vec3 landing() { return new Vec3(entityData.get(LAND)); }
+
+    /** Mira onde a pessoa vai estar, até onde o corpo cabe. */
+    private void aimLeap(int a, double ticks) {
+        Vec3 to = prey == null ? Cue.dir(getYRot()).scale(6) : hunt.ahead(prey, ticks).subtract(position()).multiply(1, 0, 1);
+        double d = Math.min(to.length(), way(a).far + 3);
+        if (d < 0.5) { entityData.set(LAND, position().toVector3f()); return; }
+        Vec3 dir = to.normalize();
+        double free = Cue.lane(level(), this, position(), dir, d + getBbWidth() / 2, getBbWidth() / 2 - 0.2, heights()) - getBbWidth() / 2;
+        aim(dir);
+        entityData.set(LAND, position().add(dir.scale(Math.max(0, Math.min(d, free)))).toVector3f());
+    }
+
+    private void jump(int a) {
+        aimLeap(a, beat(a).active() * 0.6);
+        voice("chefe27_salto", 2.6f, 1.2f - getBbWidth() * 0.07f);
+        if (level() instanceof ServerLevel sl) splash(sl, position(), getBbWidth() * 0.5, 30);
+    }
+
+    private static double arc(double h, double u) { return 4 * h * u * (1 - u); }
+
+    private void flight(ServerLevel sl, int a) {
+        Way w = way(a);
+        int n = beat(a).active();
+        if (w.lift == 0) { // por baixo ele ainda corrige o rumo, até a terra ceder
+            if (n - stateTime > EMERGE && stateTime % 3 == 0) aimLeap(a, EMERGE);
+            splash(sl, position(), 0.8, 10);
+            if (stateTime % 5 == 0) playSound(OhmSounds.QUAKE.get(), 1.4f, 1.2f);
+        }
+        Vec3 to = landing().subtract(position());
+        int left = Math.max(1, n - stateTime + 1);
+        double dy = w.lift == 0 ? getDeltaMovement().y : arc(w.lift, stateTime / (double) n) - arc(w.lift, (stateTime - 1) / (double) n);
+        setDeltaMovement(to.x / left, dy, to.z / left);
+        if (stateTime < n) return;
+        Vec3 at = landing();
+        double r = species().reach(a);
+        voice(thud(), 3.2f, 0.75f);
+        scene(BossScene.FALL, at, Cue.dir(getYRot()), r);
+        crush(a, at, r, w.push);
+        setDeltaMovement(to.x, Math.min(-0.4, dy), to.z); // o último passo ainda anda
+    }
+
+    /** Tudo o que está num círculo do chão, uma vez. */
+    private void crush(int a, Vec3 at, double r, double push) {
+        for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, AABB.ofSize(at, r * 2 + 2, 5, r * 2 + 2), this::foe))
+            if (Math.hypot(e.getX() - at.x, e.getZ() - at.z) <= r + e.getBbWidth() / 2 && Math.abs(e.getY() - at.y) < 2) strike(e, a, push);
+    }
+
+    /** Uma marca a cada trecho do golpe: ora onde a pessoa vai estar, ora onde ela está, ora ao lado, então nem correr reto nem parar basta. */
+    private void scatter(int a) {
+        int n = way(a).hail, gap = Math.max(1, beat(a).active() / n);
+        if (hailLeft <= 0 || stateTime % gap != 1 % gap) return;
+        int k = n - hailLeft--;
+        List<ServerPlayer> l = fighters();
+        ServerPlayer p = l.size() > 1 ? l.get(k % l.size()) : prey;
+        if (p == null) return;
+        Vec3 at = switch (k % 3) {
+            case 0 -> hunt.ahead(p, Saraiva.FUSE);
+            case 1 -> p.position();
+            default -> hunt.ahead(p, Saraiva.FUSE * 0.5).add(random.nextDouble() * 5 - 2.5, 0, random.nextDouble() * 5 - 2.5);
+        };
+        hail.mark(new Vec3(at.x, getY(), at.z), species().reach(a), Saraiva.FUSE);
+        voice("chefe27_lanca", 1.8f, 0.9f + random.nextFloat() * 0.25f);
+    }
+
+    private void hailing() {
+        if (Lesson.holds(this)) hail.clear();
+        else for (Saraiva.Drop d : hail.tick()) {
+            level().playSound(null, d.at().x, d.at().y, d.at().z, OhmSounds.extra(thud()), SoundSource.HOSTILE, 2f, 1.1f + random.nextFloat() * 0.2f);
+            scene(BossScene.FALL, d.at(), Cue.dir(getYRot()), d.r());
+            crush(hailOf, d.at(), d.r(), way(hailOf).push);
+        }
+        net.minecraft.nbt.CompoundTag t = hail.news();
+        if (t != null) entityData.set(HAIL, t);
+    }
+
+    @Override public boolean causeFallDamage(float distance, float multiplier, net.minecraft.world.damagesource.DamageSource source) { return false; }
+
+    /** De longe o golpe chega fraco no corpo fechado, e nenhum golpe sozinho decide a luta: a abertura é que decide. */
+    @Override
+    protected float bear(net.minecraft.world.damagesource.DamageSource source, float amount) {
+        if (!firm() || forced) return amount;
+        if (source.getEntity() instanceof ServerPlayer p) {
+            double d = distanceTo(p) - getBbWidth() / 2;
+            if (!p.isCreative()) join(p);
+            hunt.struck(d);
+            if (d > Cacada.AFAR && !exposed()) amount *= 0.6f;
+        }
+        return Math.min(amount, getMaxHealth() * (exposed() ? 0.16f : 0.09f));
     }
 
     // ------------------------------------------------------------------ contato
     @Override
     protected void contact(int attack) {
         if (!(level() instanceof ServerLevel sl)) return;
+        if (way(attack).leaps()) { flight(sl, attack); return; }
+        if (way(attack).hail > 0) { scatter(attack); return; }
         if (way(attack).speed > 0) { rush(sl, attack); return; }
         switch (sign(attack)) {
             case COMMON, BLUE -> { if (!landed) hit(attack, way(attack).half, way(attack).push, SOURCE); }
             case RED -> { if (stateTime == 1) lane(sl, attack, 0, laneFree(sl, attack)); }
             case FAN -> { if (stateTime == 1 || way(attack).sweep != 0) fan(sl, attack); }
             case RING -> wave(sl, attack, stateTime, beat(attack).active());
+            case SPOT -> { }
         }
     }
 
@@ -605,12 +810,16 @@ public abstract class Colosso extends Fera {
         row = attack == last ? row + 1 : 1;
         last = attack;
         int next = follow(attack);
-        if (only == 0 && next != NONE && prey != null && able(next) && chained(next)) { start(next); return; }
+        if ((only == 0 || only == attack) && next != NONE && prey != null && able(next) && chained(next)) { // 0.10.27: o treino de um golpe traz o que vem emendado nele
+            chaining = next;
+            try { start(next); } finally { chaining = NONE; }
+            return;
+        }
         refocus();
         signs = sign(attack) == Blow.Sign.COMMON ? 0 : signs + 1;
         if (signs < 2) return;
         signs = 0;
-        pause = REST;
+        pause = firm() ? late() ? 5 : 10 : REST;
     }
 
     /** Um golpe emendado não espera o próprio intervalo. O anel vem de qualquer distância, para a cadência não falhar. */
@@ -629,7 +838,7 @@ public abstract class Colosso extends Fera {
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
-        if (level() instanceof ServerLevel s) prowling(s);
+        if (level() instanceof ServerLevel s) { prowling(s); hailing(); hunt.follow(this, prey); }
         if (!heavy() || !(level() instanceof ServerLevel sl) || !onGround()) return;
         trod += Math.min(1, position().subtract(was).horizontalDistance());
         was = position();

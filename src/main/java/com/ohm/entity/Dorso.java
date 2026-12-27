@@ -39,16 +39,17 @@ import java.util.List;
  * a Forquilha e mostra a testa. Água numa placa, ou ele mesmo contra ela, a apaga por um ciclo.</p>
  */
 public class Dorso extends Colosso {
-    public static final int BELL = 1, CHISEL = 2, ROLL = 3, BOUNCE = 4, FORK = 5, ARC = 6, BROW = 7;
+    public static final int BELL = 1, CHISEL = 2, ROLL = 3, BOUNCE = 4, FORK = 5, ARC = 6, BROW = 7, VAULT = 8, SLIVERS = 9, BRISTLE = 10, DRILL = 11;
     private static final float S = 1.35f;
     private static final int CRASHES = 3, DIZZY = 84, MOLT_DIZZY = 60, OPEN_BROW = 26, BRAKE = 5, COLD = 240;
-    /** Placas no mundo: as duas vivas, a primeira apagada, a segunda apagada. */
-    private static final int LIVE = 1, COLD_A = 2, COLD_B = 3;
+    /** Placas no mundo: as duas vivas, a primeira apagada, a segunda apagada, as duas apagadas. */
+    private static final int LIVE = 1, COLD_A = 2, COLD_B = 3, COLD_BOTH = 4;
     private static final double PACE = 0.85, LEG = 12;
     private static final Way[] WAYS = {null, new Way(0, 9, 0, 6, 0.9, 1), new Way(0, 5.6, 35, 8, 0.7, 1),
             new Way(4, 17, 1.3, 9, 1.2, 1).rush(0.8), new Way(0, 40, 1.3, 7, 1.2, 0).rush(0.8)};
     private static final Way[] MOLT = {null, new Way(0, 9, 0, 6, 0.9, 3), new Way(0, 5.6, 35, 8, 0.7, 1), new Way(4, 17, 1.3, 9, 1.2, 1).rush(0.8), new Way(0, 40, 1.3, 7, 1.2, 0).rush(0.8),
-            new Way(0, 18, 1.4, 10, 1.4, 2), new Way(0, 18, 0.9, 20, 0.8, 2), new Way(0, 10, 55, 2, 0.9, 0)};
+            new Way(0, 18, 1.4, 10, 1.4, 2), new Way(0, 18, 0.9, 20, 0.8, 2), new Way(0, 10, 55, 2, 0.9, 0),
+            new Way(4, 20, 0, 4, 1.3, 1).leap(3.2), new Way(5, 40, 0, 5, 0.7, 1).hail(8), new Way(0, 5, 0, 3, 1.4, 0), new Way(3, 24, 0, 4, 1.2, 2).leap(0)};
     private static final EntityDataAccessor<Boolean> CHIEF = SynchedEntityData.defineId(Dorso.class, EntityDataSerializers.BOOLEAN);
     /** Forquilha: onde ele vira e onde termina. */
     private static final EntityDataAccessor<Vector3f> TURN_AT = SynchedEntityData.defineId(Dorso.class, EntityDataSerializers.VECTOR3), END_AT = SynchedEntityData.defineId(Dorso.class, EntityDataSerializers.VECTOR3);
@@ -75,7 +76,8 @@ public class Dorso extends Colosso {
     /** Elite pesada: sobe como qualquer elite, só que mais devagar e menos alto. */
     @Override public com.ohm.creature.Rank rank() { return chief() ? com.ohm.creature.Rank.BOSS : com.ohm.creature.Rank.HEAVY; }
     @Override protected Way way(int a) { return (chief() ? MOLT : WAYS)[a]; }
-    @Override protected int follow(int a) { return a == FORK ? BROW : NONE; }
+    @Override protected int follow(int a) { return a == FORK ? BROW : a == VAULT ? CHISEL : NONE; }
+    @Override protected int counter() { return chief() ? BRISTLE : NONE; }
     @Override protected int reward(int a) { return a == BROW ? OPEN_BROW : 0; }
     @Override public double[] figure() { return new double[] {4 * S, 1.6 * S}; }
     @Override public float size() { return S; }
@@ -84,12 +86,15 @@ public class Dorso extends Colosso {
     @Override public double[] back() { return new double[] {1.6 * S, 1.2 * S}; }
 
     @Override public boolean solid() { return !curled(); }
-    private boolean curled() { return (attack() == ROLL || attack() == BOUNCE) && (state() == ACTIVE || state() == PREP && (attack() == BOUNCE || stateTime > 16)); }
+    /** Por baixo da terra: só o monte de pedra que anda se vê. */
+    private boolean buried() { return attack() == DRILL && (state() == ACTIVE || state() == PREP && stateTime > 12); }
+    private boolean curled() { return attack() == VAULT && state() == ACTIVE || (attack() == ROLL || attack() == BOUNCE) && (state() == ACTIVE || state() == PREP && (attack() == BOUNCE || stateTime > 16)); }
 
     @Override
     protected float taken(double front) {
         if (exposed()) return span() > 0 ? 2f : 1.6f;
         if (state() == RECOVER && attack() == BROW && Math.abs(front) < 0.75) return 1.5f; // quem esquivou da cabeçada tem o lado dele
+        if (buried()) return 0.1f;
         if (curled()) {
             playSound(SoundEvents.SHIELD_BLOCK, 1.4f, 0.6f);
             teach(0, "ohm.luta.dorso.bola");
@@ -121,8 +126,8 @@ public class Dorso extends Colosso {
         } else start(BOUNCE);
     }
     @Override protected ParticleOptions debris() { return new BlockParticleOption(ParticleTypes.BLOCK, Blocks.OXIDIZED_COPPER.defaultBlockState()); }
-    @Override protected SoundEvent warning(int a) { return a == BELL ? OhmSounds.CRAWLER_RUMBLE.get() : a == ARC ? OhmSounds.extra("dorso26_vibra") : a == BROW ? OhmSounds.CRAWLER_CRACK.get() : a >= ROLL ? SoundEvents.COPPER_PLACE : OhmSounds.CRAWLER_SCRATCH.get(); }
-    @Override protected SoundEvent impact(int a) { return a == BELL ? OhmSounds.GROUND_SLAM.get() : a == ARC ? OhmSounds.extra("dorso26_arco") : a == BROW ? OhmSounds.extra("dorso26_testa") : a >= ROLL ? SoundEvents.RAVAGER_ATTACK : OhmSounds.CLAW_WHOOSH.get(); }
+    @Override protected SoundEvent warning(int a) { return a == VAULT || a == SLIVERS || a == DRILL ? OhmSounds.extra("dorso27_voz") : a == BELL ? OhmSounds.CRAWLER_RUMBLE.get() : a == ARC ? OhmSounds.extra("dorso26_vibra") : a == BROW ? OhmSounds.CRAWLER_CRACK.get() : a >= ROLL ? SoundEvents.COPPER_PLACE : OhmSounds.CRAWLER_SCRATCH.get(); }
+    @Override protected SoundEvent impact(int a) { return a == SLIVERS || a == BRISTLE ? OhmSounds.extra("dorso26_tomba") : a == BELL ? OhmSounds.GROUND_SLAM.get() : a == ARC ? OhmSounds.extra("dorso26_arco") : a == BROW ? OhmSounds.extra("dorso26_testa") : a >= ROLL ? SoundEvents.RAVAGER_ATTACK : OhmSounds.CLAW_WHOOSH.get(); }
 
     // ------------------------------------------------------------------ a muda
     @Override
@@ -135,6 +140,7 @@ public class Dorso extends Colosso {
             at[i] = position().add(d.scale(Mth.clamp(Cue.lane(sl, this, position(), d, 8, 0.8) - 2.2, 2.5, 5.5)));
             scene(BossScene.PLATE, at[i], d, 1.2);
         }
+        cold[0] = cold[1] = 0;
         peril(LIVE, at[0], at[1]);
         voice("dorso26_muda", 3f, 1);
         scene(BossScene.SHED, position(), f, S);
@@ -144,9 +150,13 @@ public class Dorso extends Colosso {
     /** Placa no mundo: 0 e 1. Apagada, ela não vira ninguém nem conduz. */
     public Vec3 plate(int i) { return i == 0 ? perilA() : perilB(); }
     public boolean live(int i) { int k = peril(); return k == LIVE || k == (i == 0 ? COLD_B : COLD_A); }
+    /** Quanto falta para cada placa voltar a acender: uma não espera pela outra. */
+    private final int[] cold = new int[2];
+    private void plates() { peril(cold[0] > 0 ? cold[1] > 0 ? COLD_BOTH : COLD_A : cold[1] > 0 ? COLD_B : LIVE, perilA(), perilB()); }
 
     private void chill(int i, boolean water) {
-        peril(i == 0 ? COLD_A : COLD_B, perilA(), perilB());
+        cold[i] = COLD;
+        plates();
         voice(water ? "dorso26_esfria" : "dorso26_tomba", 2.2f, 1);
         scene(BossScene.CHILL, plate(i), Cue.dir(getYRot()), water ? 1 : 0.6);
         teach(3, "ohm.luta.dorso.placa");
@@ -154,12 +164,11 @@ public class Dorso extends Colosso {
 
     @Override
     protected void prowl(ServerLevel sl, int kind, int age) {
-        if (kind != LIVE) {
-            if (age >= COLD && !winding()) { peril(LIVE, perilA(), perilB()); voice("dorso26_vibra", 1.6f, 0.8f); }
-            return;
-        }
-        if (age % 5 == 0) for (int i = 0; i < 2; i++) if (wet(sl, plate(i), 2.5)) { chill(i, true); return; }
-        if (state() == ACTIVE && curled()) for (int i = 0; i < 2; i++) if (plate(i).subtract(position()).horizontalDistance() < getBbWidth() / 2 + 0.9) { chill(i, false); setDeltaMovement(Vec3.ZERO); crash(attack()); return; }
+        boolean warm = false;
+        for (int i = 0; i < 2; i++) if (cold[i] > 0 && (cold[i] > 1 || !winding()) && --cold[i] == 0) warm = true;
+        if (warm) { plates(); voice("dorso26_vibra", 1.6f, 0.8f); }
+        if (tickCount % 5 == 0) for (int i = 0; i < 2; i++) if (live(i) && wet(sl, plate(i), 2.5)) chill(i, true);
+        if (state() == ACTIVE && (attack() == ROLL || attack() == BOUNCE)) for (int i = 0; i < 2; i++) if (live(i) && plate(i).subtract(position()).horizontalDistance() < getBbWidth() / 2 + 0.9) { chill(i, false); setDeltaMovement(Vec3.ZERO); crash(attack()); return; }
     }
 
     @Override protected boolean able(int a) { return a == FORK ? pivot() != null : a != ARC || peril() == LIVE; }
@@ -251,7 +260,7 @@ public class Dorso extends Colosso {
 
     /** A segunda perna do V aparece junto da primeira. */
     @Override
-    public List<Cue> extra(float pt) {
+    protected List<Cue> adrift(float pt) {
         if (attack() != FORK || !winding() || second()) return List.of();
         float prep = beat(FORK).prep(), age = stateAge(pt) + (state() == ACTIVE ? prep : 0);
         Vec3 d = endAt().subtract(turnAt());

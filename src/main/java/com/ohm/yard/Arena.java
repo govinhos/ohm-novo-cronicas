@@ -75,7 +75,7 @@ public final class Arena {
         Creature(int max, String profile) { this.max = max; this.profile = profile; }
         /** Perfil da espécie (0.9.2): golpes que se repetem, fases e acesso saem dele. Nulo no boneco e nos animais mansos, que não lutam. */
         public Species species() { return profile == null ? null : Creatures.of(profile); }
-        public int attacks() { return profile == null || this == DUELO ? 0 : Math.min(7, species().blows().size()); } // o pedido leva até 7
+        public int attacks() { return profile == null || this == DUELO ? 0 : Math.min(31, species().blows().size()); }
         public int phases() { return profile == null ? 1 : species().phases(); }
         public String id() { return name().toLowerCase(Locale.ROOT); }
         public boolean devours() { return this == DEVORADOR || this == DEVORADOR_MENOR; }
