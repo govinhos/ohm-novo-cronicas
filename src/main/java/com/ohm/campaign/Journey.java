@@ -152,7 +152,7 @@ public final class Journey {
             case "drink" -> Rest.drink(sp);
             case "tutorial" -> Tutorial.replay(sp);
             case "licao_ok" -> com.ohm.combat.Lesson.confirm(sp);
-            case "arma" -> com.ohm.equip.Loadout.assign(sp, arg);
+            case "arma" -> com.ohm.equip.Loadout.equip(sp, arg);
             case "troca" -> com.ohm.equip.Loadout.requestSwap(sp);
             case "apoio" -> com.ohm.combat.Support.use(sp);
             case "manha_fim" -> Guild.morningDone(sp);

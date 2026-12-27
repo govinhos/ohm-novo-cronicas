@@ -221,7 +221,7 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
         if (role > 0) {
             g.pose().pushPose();
             g.pose().translate(0, 0, 250); // acima do ícone do item
-            g.drawString(font, role == 1 ? "I" : "II", slot.x + 1, slot.y, GOLD, true);
+            g.drawString(font, role == 1 ? "A" : "B", slot.x + 1, slot.y, role == Loadout.space(player).id ? GOLD : MUTED, true);
             g.pose().popPose();
         }
     }
@@ -232,46 +232,139 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
         return s.index >= 9 && s.index <= 44 && Loadout.weapon(s.getItem());
     }
 
-    /** Canto do espaço de cada papel, na coluna da direita do retrato (também na tela estreita). */
+    private static final int SOCK = 28;
+
+    /** Canto do espaço A ou B, na coluna da direita do retrato (também na tela estreita). */
     private int[] socket(int role) {
-        return new int[] {leftPos + midX() + MID - 24, topPos + 40 + (role - 1) * 32};
+        return new int[] {leftPos + midX() + MID - 36, topPos + 38 + (role - 1) * 36};
     }
 
     private int socketAt(double x, double y) {
         if (wide() || compact && tab != T_EQUIP) return 0;
         for (int r = 1; r <= 2; r++) {
             int[] s = socket(r);
-            if (x >= s[0] - 1 && x < s[0] + 17 && y >= s[1] - 1 && y < s[1] + 17) return r;
+            if (x >= s[0] && x < s[0] + SOCK && y >= s[1] && y < s[1] + SOCK) return r;
         }
         return 0;
     }
 
+    private static Loadout.Role role(int r) { return r == 1 ? Loadout.Role.PRINCIPAL : Loadout.Role.SECUNDARIA; }
+
+    /** A arma do espaço, como o servidor a vê: a marcada ou, sem marca, a que vale pela ordem do cinto. */
     private ItemStack chosen(int role) {
-        for (ItemStack s : player.getInventory().items) if (Loadout.roleOf(s) == role) return s;
-        return ItemStack.EMPTY;
+        int at = Loadout.slotOf(player.getInventory(), role(role));
+        return at < 0 ? ItemStack.EMPTY : player.getInventory().items.get(at);
     }
 
+    /** 0.10.41: os dois espaços fixos. Moldura dourada e lâmina acesa: em uso. Moldura de latão e a tecla do apoio: reserva. */
     private void sockets(GuiGraphics g, int mouseX, int mouseY) {
-        int over = socketAt(mouseX, mouseY);
+        int over = socketAt(mouseX, mouseY), used = Loadout.space(player).id;
         for (int r = 1; r <= 2; r++) {
             int[] s = socket(r);
             ItemStack st = chosen(r);
+            boolean on = r == used && !st.isEmpty();
             RenderSystem.enableBlend();
-            g.blit(SLOT, s[0] - 1, s[1] - 1, 18, 18, 0f, 0f, 80, 80, 80, 80);
-            if (st.isEmpty()) g.drawCenteredString(font, r == 1 ? "I" : "II", s[0] + 8, s[1] + 4, DIM);
-            else g.renderItem(st, s[0], s[1]);
-            if (arming == r || over == r) g.renderOutline(s[0] - 2, s[1] - 2, 20, 20, arming == r ? GOLD : MUTED);
+            if (on) {
+                g.setColor(0.95f, 0.78f, 0.4f, 0.55f);
+                g.blit(GLOW, s[0] - 10, s[1] - 10, SOCK + 20, SOCK + 20, 0f, 0f, 136, 160, 136, 160);
+                g.setColor(1, 1, 1, 1);
+            }
+            g.fill(s[0], s[1], s[0] + SOCK, s[1] + SOCK, 0xE80C141E);
+            g.renderOutline(s[0], s[1], SOCK, SOCK, arming == r ? INK : on ? GOLD : over == r ? MUTED : 0xFF5A4A2C);
+            if (on) g.renderOutline(s[0] - 1, s[1] - 1, SOCK + 2, SOCK + 2, 0x80D9B25F);
+            if (!st.isEmpty()) icon(g, st, s[0] + 3, s[1] + 3, 1.375f);
+            String letter = r == 1 ? "A" : "B";
+            g.pose().pushPose();
+            g.pose().translate(0, 0, 250);
+            if (st.isEmpty()) g.drawCenteredString(font, letter, s[0] + SOCK / 2, s[1] + 10, DIM);
+            else {
+                g.fill(s[0] - 3, s[1] - 3, s[0] + 6, s[1] + 7, on ? GOLD : 0xFF2A2F3A);
+                g.drawString(font, letter, s[0] - 1, s[1] - 2, on ? 0xFF14181F : MUTED, false);
+                if (!on) { // a reserva: a tecla que a chama
+                    String f = com.ohm.client.QuickSwap.SUPPORT.getTranslatedKeyMessage().getString();
+                    int w = font.width(f) + 4;
+                    g.fill(s[0] + SOCK - w + 2, s[1] + SOCK - 8, s[0] + SOCK + 2, s[1] + SOCK + 2, 0xFF2A2F3A);
+                    g.drawString(font, f, s[0] + SOCK - w + 4, s[1] + SOCK - 7, GOLD, false);
+                }
+            }
+            g.pose().popPose();
         }
         if (arming > 0 || over > 0) {
             int r = arming > 0 ? arming : over;
             boolean any = false;
             for (int i = 9; i <= 44 && !any; i++) any = choosable(menu.slots.get(i));
-            Component c = Component.translatable(!any ? "ohm.ficha.arma.nenhuma" : arming > 0 ? "ohm.ficha.arma.escolha"
+            tip = Component.translatable(!any ? "ohm.ficha.arma.nenhuma" : arming > 0 ? "ohm.ficha.arma.escolha"
                     : chosen(r).isEmpty() ? "ohm.ficha.arma.vazia" : "ohm.ficha.arma.trocar", Component.translatable("ohm.hud.troca." + (r == 1 ? "principal" : "secundaria")));
-            tip = c;
             tipX = mouseX;
             tipY = mouseY;
         }
+    }
+
+    private static void icon(GuiGraphics g, ItemStack st, float x, float y, float scale) {
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0);
+        g.pose().scale(scale, scale, 1);
+        g.renderItem(st, 0, 0);
+        g.pose().popPose();
+    }
+
+    /** Uma barra da carta de arma: figura, medida, topo da escala e casas decimais. NaN quando a arma não usa aquilo. */
+    private record Bar(String key, Item figure, double value, double top) {}
+
+    private static List<Bar> bars(ItemStack st) {
+        var p = com.ohm.combat.Arms.of(st);
+        double nan = Double.NaN;
+        var hand = net.minecraft.world.entity.EquipmentSlot.MAINHAND;
+        if (p == null) return List.of(new Bar("dano", net.minecraft.world.item.Items.IRON_SWORD, 1 + sum(st, hand, Attributes.ATTACK_DAMAGE), 10), new Bar("ritmo", net.minecraft.world.item.Items.FEATHER, 4 + sum(st, hand, Attributes.ATTACK_SPEED), 2.6));
+        boolean magic = com.ohm.combat.Spells.wields(p), body = !magic && p.family() != com.ohm.progress.Family.ARCO;
+        return List.of(new Bar("dano", net.minecraft.world.item.Items.IRON_SWORD, body ? p.stats().damage() : nan, 10),
+                new Bar("ritmo", net.minecraft.world.item.Items.FEATHER, body ? 4 + p.stats().speed() : nan, 2.6),
+                new Bar("alcance", net.minecraft.world.item.Items.SPYGLASS, body ? 3 + p.stats().reach() : nan, 4.4),
+                new Bar("postura", net.minecraft.world.item.Items.ANVIL, p.posture(), 22),
+                new Bar("energia", net.minecraft.world.item.Items.AMETHYST_SHARD, magic ? com.ohm.combat.Spells.cost(st) : nan, 40));
+    }
+
+    /**
+     * Carta de arma: figura grande, nome, estado e uma barra por medida. Com {@code against}, o trecho ganho aparece em jade e o
+     * perdido em coral, com a diferença ao lado; o nome de cada medida só aparece sob o cursor.
+     * @return onde a próxima coisa pode começar
+     */
+    private int card(GuiGraphics g, ItemStack st, ItemStack against, int x, int y, int w) {
+        int r = st == chosen(1) ? 1 : st == chosen(2) ? 2 : 0;
+        boolean on = r > 0 && r == Loadout.space(player).id;
+        g.fill(x - 2, y - 2, x + 22, y + 22, 0xC00C141E);
+        g.renderOutline(x - 2, y - 2, 24, 24, on ? GOLD : 0xFF3A4252);
+        icon(g, st, x, y, 1.25f);
+        List<FormattedCharSequence> name = font.split(st.getHoverName(), w - 28);
+        for (int i = 0; i < Math.min(2, name.size()); i++) g.drawString(font, name.get(i), x + 27, y - 1 + i * 9, INK, false);
+        if (r > 0 && name.size() < 2) g.drawString(font, Component.literal(r == 1 ? "A \u00B7 " : "B \u00B7 ").append(Component.translatable(on ? "ohm.ficha.arma.uso" : "ohm.ficha.arma.reserva")), x + 27, y + 10, on ? GOLD : DIM, false);
+        y += 27;
+        List<Bar> own = bars(st), other = against.isEmpty() || against == st ? List.of() : bars(against);
+        for (Bar b : own) {
+            if (Double.isNaN(b.value)) continue;
+            double was = other.stream().filter(o -> o.key.equals(b.key)).mapToDouble(o -> o.value).findFirst().orElse(Double.NaN);
+            boolean compare = !Double.isNaN(was) && Math.abs(was - b.value) > 0.04, better = b.key.equals("energia") ? b.value < was : b.value > was;
+            String v = compare ? String.format("%+.1f", b.value - was) : String.format("%.1f", b.value);
+            int bx = x + 13, bw = w - 13 - 34, now = (int) Math.round(bw * Math.min(1, b.value / b.top)), old = compare ? (int) Math.round(bw * Math.min(1, was / b.top)) : now;
+            icon(g, new ItemStack(b.figure), x, y - 1, 0.6f);
+            g.fill(bx, y + 2, bx + bw, y + 6, 0xFF1D222C);
+            g.fill(bx, y + 2, bx + Math.min(now, old), y + 6, 0xFFC8A766);
+            if (compare) g.fill(bx + Math.min(now, old), y + 2, bx + Math.max(now, old), y + 6, better ? JADE_UP : CORAL_DN);
+            g.drawString(font, v, x + w - font.width(v), y, compare ? better ? JADE_UP : CORAL_DN : MUTED, false);
+            if (mx >= x && mx < x + w && my >= y - 1 && my < y + 10) {
+                tip = Component.translatable("ohm.ficha.barra." + b.key).append(String.format(" %.1f", b.value));
+                tipX = (int) mx;
+                tipY = (int) my;
+            }
+            y += 11;
+        }
+        return y + 5;
+    }
+
+    /** Com quem a arma sob o cursor é comparada: a do espaço que está sendo escolhido ou a que está em uso. */
+    private ItemStack rival(ItemStack st) {
+        ItemStack r = chosen(arming > 0 ? arming : Loadout.space(player).id);
+        return r == st ? ItemStack.EMPTY : r;
     }
 
     @Override
@@ -576,8 +669,19 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
     private void equipFocus(GuiGraphics g, int x, int top, int bottom) {
         ItemStack st = hoveredSlot != null ? hoveredSlot.getItem() : ItemStack.EMPTY;
         int w = PANEL - 18;
-        if (st.isEmpty()) {
-            para(g, Component.translatable("ohm.ficha.equipamentos.desc"), x, top, w, DIM);
+        if (st.isEmpty() || Loadout.weapon(st)) {
+            g.enableScissor(x - 4, top - 4, x + w + 2, bottom);
+            int y = top + 2;
+            if (!st.isEmpty()) {
+                y = card(g, st, rival(st), x, y, w);
+                if (!rival(st).isEmpty()) y = para(g, Component.translatable("ohm.ficha.comparar", rival(st).getHoverName()), x, y, w, DIM) + 3;
+                if (com.ohm.combat.Arms.of(st) != null) para(g, com.ohm.client.hud.Subtitles.keyed("ohm.golpes.tecla"), x, y, w, GOLD);
+            } else { // sem nada sob o cursor: o par inteiro, a arma em uso primeiro
+                int used = Loadout.space(player).id;
+                for (int r : new int[] {used, 3 - used}) if (!chosen(r).isEmpty()) y = card(g, chosen(r), ItemStack.EMPTY, x, y, w) + 3;
+                if (y == top + 2) para(g, Component.translatable("ohm.ficha.arma.nenhuma"), x, top, w, DIM);
+            }
+            g.disableScissor();
             return;
         }
         g.enableScissor(x - 2, top, x + w + 2, bottom);
@@ -590,7 +694,6 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
             if (!t.isEmpty() && !t.endsWith(":")) { main = lines.get(i); break; }
         }
         if (main != null) y = para(g, main, x, y, w, MUTED) + 3;
-        if (com.ohm.combat.Arms.of(st) != null) y = para(g, com.ohm.client.hud.Subtitles.keyed("ohm.golpes.tecla"), x, y, w, GOLD) + 3;
         var es = player.getEquipmentSlotForItem(st);
         ItemStack worn = player.getItemBySlot(es);
         if (!worn.isEmpty() && worn != st) {
@@ -676,9 +779,9 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
             para(g, Component.translatable("ohm.ficha.detalhes.vazio"), x, y, RIGHT - 12, DIM);
             return;
         }
+        if (Loadout.weapon(st)) { card(g, st, rival(st), x + 2, y, RIGHT - 16); return; }
         List<Component> lines = st.getTooltipLines(Item.TooltipContext.of(player.level()), player, TooltipFlag.NORMAL);
         int maxY = topPos + imageHeight - 10;
-        if (com.ohm.combat.Arms.of(st) != null) y = para(g, com.ohm.client.hud.Subtitles.keyed("ohm.golpes.tecla"), x, y, RIGHT - 12, GOLD) + 2;
         for (int i = 0; i < lines.size() && y < maxY; i++) {
             y = para(g, lines.get(i), x, y, RIGHT - 12, i == 0 ? INK : MUTED) + (i == 0 ? 3 : 0);
         }
@@ -742,8 +845,12 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         int sock = menu.getCarried().isEmpty() ? socketAt(mouseX, mouseY) : 0;
+        if (sock == 0 && Loadout.weapon(menu.getCarried()) && socketAt(mouseX, mouseY) > 0) { // soltou uma arma sobre o espaço: a que estava nele vem para o cursor
+            net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.ohm.net.Payloads.Action("arma", socketAt(mouseX, mouseY) << 8 | Loadout.CARRIED));
+            return true;
+        }
         if (sock > 0) {
-            if (button == 1) { // botão direito: esvazia o papel (a arma fica onde está)
+            if (button == 1) { // botão direito: a arma do espaço desce para a mochila
                 net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.ohm.net.Payloads.Action("arma", sock << 8));
                 arming = 0;
             } else arming = arming == sock ? 0 : sock;

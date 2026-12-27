@@ -279,6 +279,8 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
     }
 
     protected double gone() { return gone; }
+    /** O mesmo, contando o tick que {@link #charge} ainda vai somar. */
+    protected double walked() { return gone + position().subtract(from).multiply(1, 0, 1).length(); }
 
     /** Um tick de corrida em linha reta: segue, bateu em alguma coisa ou chegou ao fim. */
     protected Run charge(double reach, double speed) {
@@ -293,7 +295,8 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
             return Run.END;
         }
         Vec3 d = Cue.dir(getYRot());
-        setDeltaMovement(d.x * speed, getDeltaMovement().y, d.z * speed);
+        double v = Math.min(speed, Math.max(0.05, reach - gone)); // 0.10.41: o último tick anda só o que falta, então a corrida acaba onde a faixa acaba
+        setDeltaMovement(d.x * v, getDeltaMovement().y, d.z * v);
         return Run.ON;
     }
 

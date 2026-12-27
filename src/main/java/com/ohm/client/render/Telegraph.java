@@ -90,7 +90,7 @@ public final class Telegraph {
         switch (c.kind()) {
             case BLUE -> {
                 s.fanFree = new double[Cue.FAN_RAYS];
-                for (int i = 0; i < Cue.FAN_RAYS; i++) s.fanFree[i] = Cue.fanRay(lvl, e, c.origin(), Cue.fanAngle(c.yaw(), c.half(), i), c.reach());
+                for (int i = 0; i < Cue.FAN_RAYS; i++) s.fanFree[i] = c.low() ? c.reach() : Cue.fanRay(lvl, e, c.origin(), Cue.fanAngle(c.yaw(), c.half(), i), c.reach());
             }
             case RED -> s.free = Cue.lane(lvl, e, c.origin(), Cue.dir(c.yaw()), c.reach(), c.half(), src.heights());
             case AMBER_RING -> {
@@ -100,7 +100,7 @@ public final class Telegraph {
             }
             case AMBER_FAN -> {
                 s.fanFree = new double[Cue.FAN_RAYS];
-                for (int i = 0; i < Cue.FAN_RAYS; i++) s.fanFree[i] = Cue.fanRay(lvl, e, c.origin(), Cue.fanAngle(c.yaw(), c.half(), i), c.reach());
+                for (int i = 0; i < Cue.FAN_RAYS; i++) s.fanFree[i] = c.low() ? c.reach() : Cue.fanRay(lvl, e, c.origin(), Cue.fanAngle(c.yaw(), c.half(), i), c.reach());
             }
             case RED_SPOT, AMBER_SPOT, AMBER_LINE -> { }
         }
@@ -173,7 +173,7 @@ public final class Telegraph {
             if (t > -1.5f && t < left) { left = t; soon = c; by = s.who; }
         }
         if (soon == null) return;
-        boolean flee = soon.kind().fled(), now = !flee && left <= com.ohm.combat.Strikes.PARRY;
+        boolean flee = soon.kind().fled(), now = !flee && left <= com.ohm.client.ParryClient.window() && com.ohm.client.ParryClient.faces(soon.kind() == Cue.Kind.BLUE ? by.position() : soon.origin()); // só acende quando um toque agora aparia de verdade
         float in = Mth.clamp((CREST - left) / 4, 0, 1), u = Mth.clamp(left / CREST, 0, 1);
         double r = 0.85 + (flee ? 0.35 : 1.15 * u), to = Math.atan2(by.getZ() - at.z, by.getX() - at.x);
         int col = flee ? RED : now ? BLUE_HOT : BLUE;

@@ -25,6 +25,8 @@ import net.minecraft.world.phys.Vec3;
 public record Cue(int id, Kind kind, float age, float contact, boolean locked, float yaw, Vec3 origin, double reach, double half, float until, double inner, boolean low) {
     /** Altura acima do pé do atacante em que a onda rente ao chão já não pega. */
     public static final double DRY = 0.9;
+    /** 0.10.41: folga de um leque de borda exata. Num {@link Kind#AMBER_FAN}, {@code low} quer dizer isso: vai até o fim, sem pedra que abrigue nem grau de sobra. */
+    public static final double EXACT = 0.3;
 
     public Cue(int id, Kind kind, float age, float contact, boolean locked, float yaw, Vec3 origin, double reach, double half, float until) {
         this(id, kind, age, contact, locked, yaw, origin, reach, half, until, 0, false);
@@ -53,7 +55,7 @@ public record Cue(int id, Kind kind, float age, float contact, boolean locked, f
         double off = Math.toRadians(net.minecraft.util.Mth.wrapDegrees(Math.toDegrees(Math.atan2(p.z - origin.z, p.x - origin.x)) - 90 - yaw));
         boolean hits = switch (kind) {
             case AMBER_RING -> d >= inner - 0.3 && d <= Math.min(reach, free) + 0.4 && (!low || p.y <= floor + DRY);
-            case AMBER_FAN -> d >= inner - 0.3 && d <= Math.min(reach, free) + 0.4 && Math.abs(Math.toDegrees(off)) <= half + 3;
+            case AMBER_FAN -> low ? d <= reach + EXACT && Math.abs(Math.toDegrees(off)) <= half : d >= inner - 0.3 && d <= Math.min(reach, free) + 0.4 && Math.abs(Math.toDegrees(off)) <= half + 3;
             case RED_SPOT, AMBER_SPOT -> d <= reach + 0.4;
             case BLUE -> d <= Math.max(reach, 3) + 0.6;
             case RED, AMBER_LINE -> Math.cos(off) * d > -0.5 && Math.cos(off) * d <= Math.min(reach, free) + 0.5 && Math.abs(Math.sin(off) * d) <= half + 0.5;

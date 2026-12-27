@@ -321,8 +321,14 @@ public final class Cinema {
             com.ohm.client.QuickSwap.renewing(Integer.parseInt(name.substring(7)));
             return;
         }
+        if (name.startsWith("aparo:")) { // 0.10.41: a janela do próximo toque de guarda
+            String[] p = name.split(":");
+            com.ohm.client.ParryClient.told(Integer.parseInt(p[1]), Integer.parseInt(p[2]), Integer.parseInt(p[3]));
+            return;
+        }
         if (name.startsWith("apoio:")) { // 0.8.0: abertura do golpe de apoio (ticks), ou 0 quando já foi usada
-            com.ohm.client.QuickSwap.opening(Integer.parseInt(name.substring(6)));
+            String[] p = name.split(":");
+            com.ohm.client.QuickSwap.opening(Integer.parseInt(p[1]), p.length > 2 && p[2].equals("1") ? com.ohm.combat.Backup.Way.DODGE : com.ohm.combat.Backup.Way.PARRY);
             return;
         }
         if (name.startsWith("replica:")) { // 0.9.0: o próximo corte sai mais barato (Réplica)

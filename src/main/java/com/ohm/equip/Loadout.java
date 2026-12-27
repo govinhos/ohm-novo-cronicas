@@ -28,6 +28,10 @@ import java.util.UUID;
  * item (componente {@code ohm:papel}), por isso acompanha a arma se ela mudar de lugar, é salva com o inventário e o
  * mesmo exemplar nunca ocupa os dois papéis. O servidor confere tudo; a ficha só pede.
  *
+ * <p>0.10.41 (orientação 060): os dois papéis são os dois espaços fixos de combate, A (principal) e B (secundária). O par
+ * não depende mais da ordem do cinto nem do que está na mão: com uma poção, uma ferramenta ou uma terceira arma na mão, os
+ * espaços continuam os mesmos e o último usado fica lembrado ({@link #space}). Os valores salvos não mudaram.</p>
+ *
  * <p>Os papéis seguintes (acessórios, consumível, mochila) entram como novos valores de {@link Role}: nenhum deles
  * cria espaço próprio no jogador, porque Curios e Backpacked já guardam os itens deles.</p>
  */
@@ -98,10 +102,27 @@ public final class Loadout {
         return -1;
     }
 
-    /** Lugar da outra arma do par quando uma das duas está na mão; −1 sem par. */
+    private static final String SPACE = "ohm:espaco";
+
+    /** O espaço em uso: o da arma na mão ou, com outra coisa na mão, o último que esteve nela. Vale nos dois lados. */
+    public static Role space(net.minecraft.world.entity.player.Player p) {
+        Inventory inv = p.getInventory();
+        for (Role r : Role.values()) if (slotOf(inv, r) == inv.selected) return r;
+        return p.getPersistentData().getInt(SPACE) == Role.SECUNDARIA.id ? Role.SECUNDARIA : Role.PRINCIPAL;
+    }
+
+    public static Role other(Role r) { return r == Role.PRINCIPAL ? Role.SECUNDARIA : Role.PRINCIPAL; }
+
+    /** Lugar da arma do espaço que não está em uso; −1 se ele está vazio. */
     public static int reserveSlot(Inventory inv) {
-        int first = slotOf(inv, Role.PRINCIPAL), second = slotOf(inv, Role.SECUNDARIA);
-        return inv.selected == first ? second : inv.selected == second ? first : -1;
+        int at = slotOf(inv, other(space(inv.player)));
+        return at == inv.selected ? -1 : at;
+    }
+
+    /** Inimigo atento a até 16 blocos: roda e números do cinto passam a obedecer aos dois espaços. A mesma conta nos dois lados. */
+    public static boolean threatened(net.minecraft.world.entity.player.Player p) {
+        return !p.level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(16), e -> e.isAlive()
+                && (e instanceof com.ohm.entity.Devorador || e instanceof com.ohm.combat.Poised q && q.state() != com.ohm.entity.Rastejante.FLEE)).isEmpty();
     }
 
     /** Arma trazida à mão por um instante (golpe de apoio): de onde saiu e o que deu lugar a ela. */
@@ -142,7 +163,103 @@ public final class Loadout {
         sp.inventoryMenu.broadcastChanges();
     }
 
-    /** Tecla C: pede a troca principal ↔ secundária. Um pedido por vez. */
+    /** Valor de espaço que quer dizer "a arma que está no cursor". */
+    public static final int CARRIED = 0xFF;
+
+    /**
+     * 0.10.41: pedido da ficha. Põe a arma no espaço escolhido; a que estava nele fica no lugar de onde a nova saiu, e por isso
+     * nada é criado, perdido ou largado. Se a arma já é do outro espaço, os dois trocam entre si. Lugar 0 esvazia o espaço.
+     */
+    public static void equip(ServerPlayer sp, int packed) {
+        int id = packed >> 8, slot = packed & 0xFF;
+        if (id != Role.PRINCIPAL.id && id != Role.SECUNDARIA.id || !sp.isAlive() || sp.isSpectator() || sp.containerMenu != sp.inventoryMenu || com.ohm.combat.Arms.scripted(sp)) return;
+        Role role = id == Role.PRINCIPAL.id ? Role.PRINCIPAL : Role.SECUNDARIA;
+        Inventory inv = sp.getInventory();
+        int old = slotOf(inv, role);
+        if (slot == 0) {
+            if (old < 0) return;
+            int free = old > 8 ? old : pocket(inv);
+            if (free < 0) { com.ohm.campaign.Journey.say(sp, 1, "", "ohm.dica.sem_espaco"); return; }
+            ItemStack s = inv.items.get(old);
+            inv.items.set(old, ItemStack.EMPTY);
+            inv.items.set(free, s);
+            unmark(inv, role);
+        } else if (slot == CARRIED) {
+            ItemStack s = sp.inventoryMenu.getCarried();
+            int to = old >= 0 ? old : belt(inv);
+            if (!weapon(s) || to < 0) return;
+            ItemStack back = inv.items.get(to);
+            unmark(inv, role);
+            if (!back.isEmpty()) back.remove(ROLE.get());
+            s.set(ROLE.get(), role.id);
+            inv.items.set(to, s);
+            sp.inventoryMenu.setCarried(back);
+        } else {
+            if (slot < 9 || slot > 44) return;
+            int from = slot > 35 ? slot - 36 : slot, twin = slotOf(inv, other(role));
+            ItemStack s = inv.items.get(from);
+            if (!weapon(s) || from == old) { if (from == old && old >= 0) { unmark(inv, role); s.set(ROLE.get(), role.id); } sp.inventoryMenu.broadcastChanges(); return; }
+            ItemStack was = old < 0 ? ItemStack.EMPTY : inv.items.get(old);
+            unmark(inv, role);
+            if (from == twin) unmark(inv, other(role));
+            s.set(ROLE.get(), role.id);
+            if (from == twin) { if (!was.isEmpty()) was.set(ROLE.get(), other(role).id); }
+            else {
+                int to = old >= 0 ? old : from > 8 ? belt(inv) : from;
+                if (to >= 0 && to != from) { inv.items.set(from, inv.items.get(to)); inv.items.set(to, s); }
+            }
+        }
+        sp.inventoryMenu.broadcastChanges();
+    }
+
+    private static void unmark(Inventory inv, Role role) { for (ItemStack s : inv.items) if (roleOf(s) == role.id) s.remove(ROLE.get()); }
+    private static int belt(Inventory inv) { for (int i = 0; i < 9; i++) if (inv.items.get(i).isEmpty()) return i; return -1; }
+    private static int pocket(Inventory inv) { for (int i = 9; i < inv.items.size(); i++) if (inv.items.get(i).isEmpty()) return i; return -1; }
+
+    /**
+     * Mantém o par inteiro: marca repetida cai, espaço vazio recebe a próxima arma da campanha que estiver no cinto (era o que já
+     * valia sem escolha) e a terceira em diante desce para a mochila, se houver lugar. Arma comum do jogo, ferramenta e
+     * consumível ficam onde estão. Com algo no cursor, recipiente aberto ou gesto em curso, espera.
+     */
+    private static void settle(ServerPlayer sp) {
+        if (!sp.isAlive() || sp.containerMenu != sp.inventoryMenu || !sp.inventoryMenu.getCarried().isEmpty() || !com.ohm.combat.Field.allowed(sp) || com.ohm.combat.Arms.scripted(sp)) return;
+        Inventory inv = sp.getInventory();
+        boolean changed = false;
+        for (Role r : Role.values()) {
+            int keep = roleOf(inv.getSelected()) == r.id ? inv.selected : -1;
+            for (int i = 0; i < inv.items.size(); i++) {
+                ItemStack s = inv.items.get(i);
+                if (roleOf(s) != r.id) continue;
+                if (weapon(s) && (keep < 0 || keep == i)) keep = i;
+                else { s.remove(ROLE.get()); changed = true; }
+            }
+            for (int i = 0; i < 9 && keep < 0; i++) {
+                ItemStack s = inv.items.get(i);
+                if (roleOf(s) == 0 && com.ohm.combat.Arms.of(s) != null) { s.set(ROLE.get(), r.id); keep = i; changed = true; }
+            }
+        }
+        for (int i = 0; i < 9; i++) {
+            ItemStack s = inv.items.get(i);
+            if (i == inv.selected || roleOf(s) != 0 || com.ohm.combat.Arms.of(s) == null) continue;
+            int to = pocket(inv);
+            if (to < 0) break;
+            inv.items.set(to, s);
+            inv.items.set(i, ItemStack.EMPTY);
+            changed = true;
+        }
+        if (changed) sp.inventoryMenu.broadcastChanges();
+    }
+
+    /** Lembra o espaço em uso (nos dois lados) e confere o par duas vezes por segundo. */
+    @SubscribeEvent
+    public static void pair(PlayerTickEvent.Post event) {
+        var p = event.getEntity();
+        int r = roleOf(p.getMainHandItem());
+        if (r == Role.PRINCIPAL.id || r == Role.SECUNDARIA.id) { if (p.getPersistentData().getInt(SPACE) != r && !(p instanceof ServerPlayer s && com.ohm.combat.Support.active(s))) p.getPersistentData().putInt(SPACE, r); }
+        if (p instanceof ServerPlayer sp && sp.tickCount % 10 == 3) settle(sp);
+    }
+
+    /** Tecla C ou roda do mouse em combate: pede a troca A ↔ B. Um pedido por vez. */
     public static void requestSwap(ServerPlayer sp) {
         if (!sp.isAlive() || sp.isSpectator() || com.ohm.campaign.Talk.busy(sp) || com.ohm.combat.Manifest.barred(sp)) return;
         if (slotOf(sp.getInventory(), Role.PRINCIPAL) < 0 && weapon(sp.getOffhandItem())) { recover(sp); return; }
@@ -199,10 +316,11 @@ public final class Loadout {
 
     private static int restLeft(ServerPlayer sp) { return Math.max(0, renewed.getOrDefault(sp.getUUID(), 0) - sp.server.getTickCount()); }
 
-    /** Lugar que C traria à mão agora, ou −1. */
-    private static int target(Inventory inv) {
-        int first = slotOf(inv, Role.PRINCIPAL), second = slotOf(inv, Role.SECUNDARIA);
-        return inv.selected == first && second >= 0 ? second : first >= 0 ? first : second;
+    /** Lugar que C traria à mão agora, ou −1: do par na mão, o outro; de qualquer outra coisa, o último espaço usado. */
+    public static int target(Inventory inv) {
+        Role in = space(inv.player);
+        int here = slotOf(inv, in), there = slotOf(inv, other(in));
+        return here < 0 || here == inv.selected && there >= 0 ? there : here;
     }
 
     /** 0.10.4 (doc 026): na espera, C não troca entre duas armas. Voltar de uma poção ou da mão vazia para a arma continua livre, sem vigor. */

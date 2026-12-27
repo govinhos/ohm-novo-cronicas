@@ -446,7 +446,7 @@ public final class OhmHud {
 
     /**
      * 0.9.1: a oportunidade do apoio, acima da reserva e longe do inimigo. Ícone aceso, anel que se fecha com o tempo,
-     * tecla de verdade e a palavra. Sem vigor o anel fica cinza e a janela continua.
+     * tecla de verdade, o nome curto do que a arma fará depois desta defesa e os segundos (0.10.41). Sem vigor o anel fica cinza e a janela continua.
      */
     private static void support(GuiGraphics g, Font font, ItemStack spare, int cx, int cy, float open, float a, float time) {
         float st = com.ohm.compat.EpicFightBridge.stamina();
@@ -459,11 +459,13 @@ public final class OhmHud {
         com.ohm.client.ui.Ink.ring(g, cx, cy, 13, 15.5f, 1, (int) (a * 0x90) << 24 | 0x2A2218);
         com.ohm.client.ui.Ink.ring(g, cx, cy, 13, 15.5f, open, al | gold);
         if (a > 0.5f) item(g, spare, cx - 8, cy - 8, 1f);
-        String f = com.ohm.client.QuickSwap.SUPPORT.getTranslatedKeyMessage().getString(), n = Component.translatable("ohm.hud.apoio").getString();
-        int kw = keyCapW(font, f), x = cx - (kw + 4 + font.width(n)) / 2;
+        String f = com.ohm.client.QuickSwap.SUPPORT.getTranslatedKeyMessage().getString(), n = Component.translatable(com.ohm.combat.Backup.key(com.ohm.combat.Arms.of(spare), com.ohm.client.QuickSwap.openWay())).getString();
+        int kw = keyCapW(font, f), x = Math.min(cx - (kw + 4 + font.width(n)) / 2, g.guiWidth() - 6 - kw - 4 - font.width(n)); // o nome da ação nunca sai da tela
         if (a > 0.5f) {
             keyCap(g, font, f, x, cy - 31);
             g.drawString(font, n, x + kw + 4, cy - 29, al | (tired ? 0xB4B8BE : 0xF5ECD8), true);
+            String left = open > 0 ? String.format(java.util.Locale.ROOT, "%.1f", com.ohm.client.QuickSwap.openLeft(open)) : "";
+            g.drawString(font, left, cx - font.width(left) / 2, cy + 18, al | gold, true);
         }
     }
 
@@ -536,7 +538,7 @@ public final class OhmHud {
             String c = com.ohm.client.QuickSwap.SWAP.getTranslatedKeyMessage().getString();
             keyCap(g, font, c, rx + rs / 2 - keyCapW(font, c) / 2, ty + ts + 4);
             float glow = other == null ? 0 : com.ohm.client.QuickSwap.glow(pt);
-            if (glow > 0.03f) support(g, font, spare, rx + rs / 2, ry - 34, open, glow, time);
+            if (glow > 0.03f) support(g, font, spare, rx + rs / 2, ry - 44, open, glow, time);
             left = rx - 6;
         }
         if (com.ohm.client.AethrKeys.on()) left = manifest(g, font, left, ty + ts - 18, ty + ts + 4, time, pt);

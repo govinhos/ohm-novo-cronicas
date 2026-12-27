@@ -19,8 +19,8 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * Troca rápida. Toque = principal ↔ secundária, as duas escolhidas na ficha (0.7.2, {@link Loadout}; sem escolha vale
- * a ordem do cinto); Shift + toque = primeiro consumível do cinto. Poção (V) e técnica (G) continuam independentes.
+ * Troca rápida. Toque = espaço A ↔ espaço B, escolhidos na ficha ({@link Loadout}); em combate a roda do mouse faz o mesmo.
+ * Shift + toque = primeiro consumível do cinto. Poção (V) e técnica (G) continuam independentes.
  */
 @EventBusSubscriber(modid = OhmMod.MOD_ID, value = Dist.CLIENT)
 public final class QuickSwap {
@@ -29,6 +29,9 @@ public final class QuickSwap {
     public static final KeyMapping SUPPORT = new KeyMapping("ohm.tecla.apoio", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F, "ohm.tecla.categoria");
     private static float openFrom, openTicks, closedAt = -100;
     private static final float FADE = 8;
+    private static com.ohm.combat.Backup.Way openWay = com.ohm.combat.Backup.Way.PARRY;
+    /** A defesa que abriu a janela: diz qual dos dois golpes da reserva o F fará. */
+    public static com.ohm.combat.Backup.Way openWay() { return openWay; }
 
     /** Brilho do indicador: 1 enquanto a abertura dura e 0,4 s de saída suave depois dela. */
     public static float glow(float pt) {
@@ -40,8 +43,9 @@ public final class QuickSwap {
     }
 
     /** O servidor abriu (ticks) ou encerrou (0) a janela do apoio. */
-    public static void opening(int ticks) {
+    public static void opening(int ticks, com.ohm.combat.Backup.Way way) {
         Minecraft mc = Minecraft.getInstance();
+        if (ticks > 0) openWay = way; // ao fechar, o nome continua o mesmo enquanto apaga
         if (ticks == 0 && opening(0f) > 0) closedAt = mc.player.tickCount; // usado ou cancelado: apaga em vez de sumir
         openTicks = mc.player == null ? 0 : ticks;
         if (mc.player == null || ticks == 0) return;
@@ -52,6 +56,7 @@ public final class QuickSwap {
     /** Sair do mundo esquece as janelas: a contagem do jogador recomeça e uma abertura antiga reapareceria. */
     @SubscribeEvent
     public static void left(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {
+        ParryClient.forget();
         openTicks = waitTicks = renewTicks = rivetTicks = 0;
         deniedAt = jumpAt = -100;
         closedAt = -100;
@@ -114,6 +119,9 @@ public final class QuickSwap {
         return age < 0 || age >= waitTicks ? 0 : 1 - age / waitTicks;
     }
 
+    /** Segundos que faltam, a partir da parte que {@link #opening(float)} devolve. */
+    public static float openLeft(float part) { return part * openTicks / 20f; }
+
     /** Quanto resta da abertura (1 → 0); 0 = fechada. */
     public static float opening(float pt) {
         Minecraft mc = Minecraft.getInstance();
@@ -140,9 +148,54 @@ public final class QuickSwap {
         return -1;
     }
 
+    // ------------------------------------------------------------------ roda e números (0.10.41, orientação 060)
+    private static int heldAt = -1, rolledAt = -100;
+
+    private static boolean live(Minecraft mc) { return mc.player != null && mc.screen == null && !mc.player.isSpectator() && !Cinema.active() && !InputGate.locked() && ClientState.inCampaign(); }
+
+    /** Em combate a roda é a mesma troca do C, com a mesma espera: nunca passa por ferramenta, poção ou terceira arma. */
+    @SubscribeEvent
+    public static void roll(net.neoforged.neoforge.client.event.InputEvent.MouseScrollingEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!live(mc) || event.getScrollDeltaY() == 0 || !Loadout.threatened(mc.player)) return;
+        Inventory inv = mc.player.getInventory();
+        int to = Loadout.target(inv);
+        if (to < 0 || to == inv.selected) return; // sem par: a roda continua sendo a do jogo
+        event.setCanceled(true);
+        if (Math.abs(mc.player.tickCount - rolledAt) < 6) return; // uma volta da roda manda vários passos
+        rolledAt = mc.player.tickCount;
+        net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.ohm.net.Payloads.Action("troca", 0));
+    }
+
+    @SubscribeEvent
+    public static void before(ClientTickEvent.Pre event) {
+        Minecraft mc = Minecraft.getInstance();
+        heldAt = mc.player == null ? -1 : mc.player.getInventory().selected;
+    }
+
+    /**
+     * Número do cinto em combate. Só as teclas mudam o lugar escolhido dentro do tique (o servidor muda entre eles), e o jogo só o
+     * manda no tique seguinte: dá para desfazer aqui. A arma do outro espaço vira a troca comum; terceira arma é recusada.
+     */
+    private static void numbers(Minecraft mc) {
+        if (heldAt < 0 || !live(mc)) return;
+        Inventory inv = mc.player.getInventory();
+        int to = inv.selected;
+        if (to == heldAt || com.ohm.combat.Arms.of(inv.items.get(to)) == null || !Loadout.threatened(mc.player)) return;
+        int first = Loadout.slotOf(inv, Loadout.Role.PRINCIPAL), second = Loadout.slotOf(inv, Loadout.Role.SECUNDARIA);
+        if (first < 0 || second < 0) return;
+        inv.selected = heldAt;
+        boolean pair = heldAt == first || heldAt == second;
+        if (to != first && to != second) answered(true, Math.round(renewLeft(0) * 20));
+        else if (pair) net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.ohm.net.Payloads.Action("troca", 0));
+        else if (to != Loadout.target(inv) && renewLeft(0) > 0) answered(true, Math.round(renewLeft(0) * 20)); // poção no meio não encurta a espera
+        else inv.selected = to;
+    }
+
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
+        numbers(mc);
         boolean support = false;
         while (SUPPORT.consumeClick()) support = true;
         if (support && Airborne.barred()) { Airborne.refused(); support = false; }
@@ -159,9 +212,7 @@ public final class QuickSwap {
             show(Role.CONSUMIVEL, mc.player.tickCount);
             return;
         }
-        int first = Loadout.slotOf(inv, Loadout.Role.PRINCIPAL), second = Loadout.slotOf(inv, Loadout.Role.SECUNDARIA);
-        boolean toSecond = second >= 0 && (inv.selected == first || first < 0);
-        int to = toSecond ? second : first;
+        int to = Loadout.target(inv);
         if (to < 0 && Loadout.weapon(mc.player.getOffhandItem())) { // 0.8.0: a única arma está na outra mão: o servidor a traz de volta
             net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.ohm.net.Payloads.Action("troca", 0));
             return;

@@ -96,9 +96,37 @@ public class Iven extends Colosso implements Arremesso.Alvo {
     private static final Debut DEBUT = new Debut(26, false, "iven34", "iven", "chega", "fica");
     @Override protected Debut debut() { return DEBUT; }
     @Override protected String utterance() { return "iven_pano"; }
-    @Override public float[] entry(float age) { return entry(age, PLUNGE, WARD); }
+    @Override public Entrance entrance() { return Entrance.WALK; }
+    /** Tick em que ele chega ao lugar da luta. */
+    private static final int THERE = 88;
+    /** 0.10.41: não cai nem rompe nada. Sai andando da névoa, sem pressa, para diante da pessoa e saúda com a lâmina. */
+    @Override
+    protected Vec3 route(float t) {
+        if (t < RIFT) return null;
+        return new Vec3(0, 0, -Mth.clamp(room(2), 3, 11) * (1 - Math.min(1, (t - RIFT) / (THERE - RIFT))));
+    }
+    /** Blocos já andados na entrada, para as pernas, e quanto anda por tick. */
+    public float strolled(float pt) { Vec3 r = route(stateAge(pt)); return r == null ? 0 : (float) (Mth.clamp(room(2), 3, 11) + r.z); }
+    public float stroll(float pt) { float t = stateAge(pt); return t < RIFT || t >= THERE ? 0 : (float) Mth.clamp(room(2), 3, 11) / (THERE - RIFT); }
+    @Override
+    protected void coming(ServerLevel sl, int t) {
+        Vec3 r = route(t);
+        if (r == null) return;
+        Vec3 at = position().add(world(r));
+        sl.sendParticles(net.minecraft.core.particles.ParticleTypes.CLOUD, at.x, getY() + 0.3, at.z, t < THERE ? 5 : 2, 1.2, 0.25, 1.2, 0.01);
+        if (t < THERE - 14) sl.sendParticles(net.minecraft.core.particles.ParticleTypes.CLOUD, at.x, getY() + 1.4, at.z, 5, 1.1, 0.8, 1.1, 0.01);
+        if (t < THERE && (t - RIFT) % 11 == 0) sl.playSound(null, at.x, at.y, at.z, net.minecraft.sounds.SoundEvents.DEEPSLATE_TILES_STEP, getSoundSource(), 1.6f, 0.8f);
+    }
+    @Override
+    protected void touches() {
+        voice("iven_pano", 3f, 0.8f);
+        voice("iven_tinido", 2.2f, 0.7f);
+        scene(BossScene.VEIL, position(), Cue.dir(getYRot()), 1);
+    }
+    @Override public float[] entry(float age) { return age < SLAM + 24 ? null : entry(age, PLUNGE, WARD); }
     @Override protected void called() { voice("iven_tinido", 2.6f, 1); }
     @Override protected int verdict() { return THRUST; }
+    @Override public String fate() { return "trespassado"; }
     @Override protected double grip() { return 1.5; }
     @Override protected void ceased() {
         super.ceased();

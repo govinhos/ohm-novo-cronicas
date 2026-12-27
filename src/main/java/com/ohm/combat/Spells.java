@@ -714,8 +714,8 @@ public final class Spells {
 
     // ------------------------------------------------------------------ F, com o instrumento na reserva
     /** O contato do golpe de apoio com um catalisador. Não gasta Energia nem solta o G. Chamado por {@link Support}. */
-    static void support(ServerPlayer sp, Arms.Profile arm) {
-        switch (arm.art()) {
+    static void support(ServerPlayer sp, Arms.Profile arm, Backup.Way way, LivingEntity own) {
+        if (!Backup.cast(sp, arm, way, own)) switch (arm.art()) {
             case PRISMA -> cutOff(sp, arm);
             case ENTRELINHAS -> margin(sp);
             default -> ward(sp);
@@ -804,7 +804,7 @@ public final class Spells {
     /** Criaturas com o passo preso ou atrasado, e até quando. Fica fora dos donos: quem saiu do jogo não deixa ninguém parado. */
     private static final Map<LivingEntity, Integer> bound = new HashMap<>();
 
-    private static void clear(ServerPlayer sp, String kind) { sweep(m -> m.owner.equals(sp.getUUID()) && m.kind().equals(kind)); }
+    static void clear(ServerPlayer sp, String kind) { sweep(m -> m.owner.equals(sp.getUUID()) && m.kind().equals(kind)); }
 
     private static void sweep(java.util.function.Predicate<Mark> which) {
         for (Mark m : new ArrayList<>(marks)) if (which.test(m)) { marks.remove(m); m.gone(); }
@@ -906,7 +906,7 @@ public final class Spells {
         return sp.level().getEntitiesOfClass(LivingEntity.class, new AABB(c, c).inflate(r, 3, r), e -> foe(sp, e));
     }
 
-    private static List<LivingEntity> inside(ServerPlayer sp, Vec3 at, double r) {
+    static List<LivingEntity> inside(ServerPlayer sp, Vec3 at, double r) {
         List<LivingEntity> l = new ArrayList<>(near(sp, at, r + 1.5));
         l.removeIf(e -> flat(e.position().subtract(at)).length() > r + e.getBbWidth() / 2 || Math.abs(e.getY() - at.y) > 1.6);
         return l;

@@ -42,7 +42,7 @@ public final class Trophies {
     /** O corpo acabou de encontrar o chão: a peça aparece sobre ele para quem lutou. */
     public static void rise(ServerPlayer sp, String species, LivingEntity foe) {
         Item item = of(species);
-        if (item == null) return;
+        if (item == null || Spoils.received(sp, item)) return; // 0.10.41: quem já tem a peça não a vê subir de novo
         CompoundTag t = new CompoundTag();
         t.putString("item", Spoils.id(item));
         t.putDouble("x", foe.getX());

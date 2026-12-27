@@ -57,7 +57,8 @@ public final class InputGate {
      */
     public static boolean lockedForMode() {
         Minecraft mc = Minecraft.getInstance();
-        return Cinema.scene() != Cinema.Scene.NONE || Subtitles.inConversation()
+        // 0.10.41: no golpe final o corpo do jogador atua; fora do modo do Epic Fight nenhuma animação dele aparece e o boneco ficava em pé, parado
+        return Cinema.scene() != Cinema.Scene.NONE && !com.ohm.client.cinema.BossStage.felling() || Subtitles.inConversation()
                 || mc.screen instanceof com.ohm.client.hud.ChoiceScreen || grace > 0;
     }
 

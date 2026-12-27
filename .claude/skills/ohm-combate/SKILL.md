@@ -223,3 +223,10 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 - Projétil que volta com aparo: subclasse de `Arremesso`, e o chefe implementa `Arremesso.Alvo`. Fala no meio da luta: `Fala`. Peça deixada: uma linha em `Trophies.OF`.
 - Sala que se quebra: `Santuario`. Só blocos da sala, com limite, prazo para o que é passageiro, nunca um bloco dentro de um corpo, e `reset()` refaz tudo.
 - O que marca um lugar seguro (coluna, cor) nunca pode ser destruído por inteiro.
+
+## Lição 0.10.41
+- Armas em combate: só espaço A e espaço B, e só `equip/Loadout` decide qual é a reserva. Não procure a reserva em outro lugar.
+- F: `combat/Backup` é a tabela arma × defesa. Arma nova precisa de uma linha para aparo e outra para esquiva.
+- Indicador na tela lê a mesma conta do servidor (janela, penalidade, área). Duas contas parecidas sempre se separam.
+- Investida: distância inteira e `entity/Passo`, nunca velocidade fixa por tick. Espera de um desvio só começa se o corpo saiu do lugar.
+- Elemento no corpo do chefe: `client/render/Sinais`, forma além da cor.

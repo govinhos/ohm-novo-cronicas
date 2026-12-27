@@ -35,7 +35,7 @@ public final class Vigor {
     }
 
     /** Aberto por {@code ticks}: a guarda não protege, sem perder vigor (erro da Luz de Guarda). */
-    static void expose(ServerPlayer sp, int ticks) { st(sp).vulnerableUntil = Math.max(st(sp).vulnerableUntil, now(sp) + ticks); }
+    static void expose(ServerPlayer sp, int ticks) { st(sp).vulnerableUntil = Math.max(st(sp).vulnerableUntil, now(sp) + ticks); tell(sp); }
 
     /** O terceiro golpe da sequência está em curso ou acabou agora. */
     static boolean finished(ServerPlayer sp) {
@@ -150,6 +150,7 @@ public final class Vigor {
         State s = st(sp);
         s.last = 0;
         s.vulnerableUntil = now(sp) + BREAK_TICKS;
+        tell(sp);
     }
 
     /** Até quando, contado do começo da esquiva, o próximo ataque sai como pivô (031). */
@@ -186,10 +187,17 @@ public final class Vigor {
         int t = now(sp);
         s.spam = t - s.touchAt <= SPAM ? Math.min(3, s.spam + 1) : 0;
         s.touchAt = t;
+        tell(sp);
+    }
+
+    /** 0.10.41: diz ao dono a janela que o próximo toque terá ({@code client/ParryClient}). */
+    static void tell(ServerPlayer sp) {
+        State s = st(sp);
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp, new com.ohm.net.Payloads.Cine("aparo:" + s.spam + ":" + Math.max(Support.shut(sp), Math.max(0, s.vulnerableUntil - now(sp))) + ":" + Math.min(100, now(sp) - s.touchAt)));
     }
 
     /** Dois toques mais perto do que isto, sem aparo no meio, são tentativa: cada um encurta a janela do seguinte. */
-    private static final int SPAM = 14;
+    public static final int SPAM = 14;
 
     /**
      * Ticks desde o último toque de guarda. 0.10.30: o que vale é a tecla, dita pelo cliente; a guarda do Epic Fight pode demorar a subir, já ter descido ou
@@ -200,9 +208,9 @@ public final class Vigor {
         return s.touchAt > -100 ? now(sp) - s.touchAt : s.guarding ? now(sp) - s.guardStart : Integer.MAX_VALUE;
     }
     /** Quanto a insistência já tirou da janela. */
-    static int spam(ServerPlayer sp) { return 2 * st(sp).spam; }
+    static int spam(ServerPlayer sp) { return st(sp).spam; }
     /** Aparou: o próximo toque é um toque limpo. */
-    static void parried(ServerPlayer sp) { State s = st(sp); s.spam = 0; s.vulnerableUntil = -100; }
+    static void parried(ServerPlayer sp) { State s = st(sp); s.spam = -1; s.vulnerableUntil = -100; tell(sp); } // −1: o toque seguinte, mesmo logo em cima, conta 0
 
     /** Ticks desde o início da esquiva em curso, ou −1 se não está esquivando. */
     public static int sinceDodge(ServerPlayer sp) {

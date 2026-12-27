@@ -105,3 +105,7 @@ Em client/render procure DevoradorModel, RastejanteModel ou art/CarriageModel. L
 ## Lição 0.10.36: peça na mão durante um gesto de um braço só
 - Gesto que não usa a arma: máscara `left_arms_body` (braço esquerdo, peito e cabeça). A mão direita continua do jeito de cada arma, sem pose própria por família.
 - O objeto fica preso ao antebraço (`Hand_L`), não à `Tool_L`, que é da arma de par. O rumo dele por momento sai de `tools/anim/pocao.py --medir`.
+
+## Lição 0.10.41: queda do jogador em golpe final
+- `tools/anim/finais.py` gera um clipe por jeito de morrer, com contato em 2,1 s, e mantém corpo e lâmina acima do chão. Chefe novo escolhe um em `Palco.fate`.
+- O gerador regrava `item_skins/sabre_veu.json`: desfaça esse arquivo depois de rodar.

@@ -105,6 +105,7 @@ final class Bichos {
                     float g = e.fallen() > 0 ? Math.max(0, 0.6f - (e.fallen() + pt) / 90f) : (busy ? 0.95f : e.exposed() ? 0.3f : 0.6f) + 0.12f * net.minecraft.util.Mth.sin((e.tickCount + pt) * (busy ? 0.5f : 0.13f)) + (1 - k) * 0.4f;
                     int c = (int) (net.minecraft.util.Mth.clamp(g, 0, 1) * 255);
                     if (c > 3) getParentModel().renderToBuffer(pose, buf.getBuffer(net.minecraft.client.renderer.RenderType.eyes(glow[robe.applyAsInt(e)])), 0xF000F0, over, 0xFF000000 | c << 16 | c << 8 | c);
+                    if (e instanceof com.ohm.entity.Ezran z) Sinais.draw(z, getParentModel(), k, pt, pose, buf, light); // 0.10.41: o elemento também muda o corpo
                 }
             });
             return this;
@@ -112,10 +113,12 @@ final class Bichos {
         @Override public ResourceLocation getTextureLocation(T e) { return robe == null ? skin : robes[robe.applyAsInt(e)]; }
         @Override
         public void render(T e, float yaw, float pt, PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buf, int light) {
-            double up = e.drop(pt); // 0.10.31: na entrada ele chega de cima, ou sobe do chão
-            if (up == com.ohm.entity.Palco.GONE) return;
+            net.minecraft.world.phys.Vec3 way = e.path(pt); // 0.10.31: na entrada ele chega de cima ou de baixo; 0.10.41: também de lado e andando
+            if (way == null) return;
             pose.pushPose();
-            pose.translate(0, up, 0);
+            pose.translate(way.x, way.y, way.z);
+            float turn = e.swerve(pt);
+            if (turn != 0) pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-turn));
             int fall = e.deathTime;
             if (e.firm()) { e.hidden = fall; e.deathTime = 0; } // o jogo pinta de vermelho quem tem deathTime: numa cena longa, não
             try { super.render(e, yaw, pt, pose, buf, light); }
@@ -127,12 +130,12 @@ final class Bichos {
         /** Na segunda fase parte dele anda longe do corpo: sai da tela só quando os dois saem, então ele fica sempre. */
         @Override
         public boolean shouldRender(T e, net.minecraft.client.renderer.culling.Frustum view, double x, double y, double z) {
-            if (e.state() == com.ohm.entity.Fera.ENTERING) return e.drop(1) != com.ohm.entity.Palco.GONE;
+            if (e.state() == com.ohm.entity.Fera.ENTERING) return e.path(1) != null;
             return super.shouldRender(e, view, x, y, z) || (e.late() || e.peril() != 0) && e.shouldRender(x, y, z);
         }
         @Override protected void scale(T e, PoseStack pose, float pt) { pose.scale(e.size(), e.size(), e.size()); }
         @Override protected float getFlipDegrees(T e) { return 0; }
-        @Override protected float getShadowRadius(T e) { double up = e.drop(1); return up < 0 ? 0 : super.getShadowRadius(e) * (float) Math.max(0, 1 - up / 34); }
+        @Override protected float getShadowRadius(T e) { double up = e.drop(1); return up < 0 || e.entering() && e.entrance() != com.ohm.entity.Palco.Entrance.FALL ? 0 : super.getShadowRadius(e) * (float) Math.max(0, 1 - up / 34); }
         @Override protected boolean shouldShowName(T e) { return false; }
     }
 

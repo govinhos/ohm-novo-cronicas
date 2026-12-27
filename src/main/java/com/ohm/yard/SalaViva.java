@@ -132,7 +132,7 @@ final class SalaViva {
     // ------------------------------------------------------------------ durante a luta
     void tick(ServerLevel lvl, Vec3 c, LivingEntity e, Palco b) {
         float age = b.entryAge(0);
-        if (b.entering() && !b.landed() && age >= b.marks().rift()) tear(lvl, c, e.position(), Math.min(1, (age - b.marks().rift()) / 16), b.rises());
+        if (b.entering() && !b.landed() && age >= b.marks().rift()) tear(lvl, c, e.position(), Math.min(1, (age - b.marks().rift()) / 16), b.entrance());
         int want = Math.min(b.act(), plan.tones.length - 1);
         if (want > stage && front < 0) {
             stage = want;
@@ -160,8 +160,10 @@ final class SalaViva {
     }
 
     /** Onde ele vai aparecer: uma fenda no teto, em folha, ou o chão que escurece e incha sob quem sobe. */
-    private void tear(ServerLevel lvl, Vec3 c, Vec3 at, double k, boolean below) {
+    private void tear(ServerLevel lvl, Vec3 c, Vec3 at, double k, Palco.Entrance how) {
         put(lvl, mark(c), MARK.defaultBlockState());
+        boolean below = how == Palco.Entrance.WAKE || how == Palco.Entrance.CLAW;
+        if (!below && how != Palco.Entrance.FALL) return; // quem chega andando, rolando ou se juntando no ar não abre nada: o teto cai com o anel
         for (int dx = -t.hx; dx <= t.hx; dx++) for (int dz = -t.hz; dz <= t.hz; dz++) {
             double x = (c.x + dx - at.x) / 5.5, z = (c.z + dz - at.z) / (below ? 5.5 : 9), jag = 0.16 * (hash(dx, dz) % 5) / 4;
             if (Math.sqrt(x * x + z * z) + jag > k) continue;

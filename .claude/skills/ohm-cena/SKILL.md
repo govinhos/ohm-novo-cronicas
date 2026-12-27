@@ -35,6 +35,10 @@ Em Cinema e WorldFx procure o trecho da cena e seu gatilho em Journey. Abra apen
 - `ANVIL_PLACE` agudo é o som do aparo. Ambiente, forja e interface não usam som que já ensina uma resposta de combate.
 
 ## Regra 0.10.34: chefe em cena
-- Chefe novo implementa `entity/Palco` (marcas da entrada, queda e golpe final) e ganha uma linha em `yard/SalaViva.PLANS` e a sala em `Arena.Creature.home()`. Câmera, barras, título e céu saem de `BossStage`, na escala de `figure()`: não escreva outro plano por chefe.
+- Chefe novo implementa `entity/Palco` (marcas da entrada, queda e golpe final) e ganha uma linha em `yard/SalaViva.PLANS` e a sala em `Arena.Creature.home()`. Câmera, barras, título e céu saem de `BossStage`, na escala de `figure()`. A câmera da entrada muda com `Palco.Entrance` (0.10.41); o resto é comum.
 - Queda longa: o jogo tinge de vermelho todo corpo com `deathTime` acima de zero. O desenho o esconde (`hidden`) e o modelo lê `fallen()`.
 - O golpe que mataria nunca age dentro do evento de morte: cancele a morte, guarde o chefe e comece a cena no tick seguinte.
+
+## Lição 0.10.41: corpo do jogador e entradas
+- Sintoma: jogador parado durante a finalização. Causa: `InputGate.lockedForMode` desligava o modo do Epic Fight na cena. Cena que precisa do corpo do jogador entra na exceção.
+- Entrada nova: um valor em `Palco.Entrance`, `route(t)` no chefe, `BossStage.coming` para a câmera e `SalaViva.tear` só se ela abre teto ou piso. Entrada calma (andar, juntar-se) não treme a câmera. Duas entradas não repetem o mesmo caminho.
