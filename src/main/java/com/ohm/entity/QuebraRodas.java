@@ -42,7 +42,7 @@ public class QuebraRodas extends Colosso {
     /** Abertura em ticks: comporta e pedra. */
     private static final int DRENCHED = 124, DAZED = 48, DOCKED = 28, FLANK = 16;
     /** A roda no sulco: ida, espera na ponta, volta seca e volta molhada, em ticks. */
-    private static final int GO = 10, WAIT = 24, HOME = 14, SLOW = 24;
+    private static final int GO = 10, WAIT = 34, HOME = 14, SLOW = 24;
     /** Perigo solto: roda no sulco, e roda molhada (o relógio recomeça na ponta). */
     private static final int DRY = 1, WET = 2;
     /** Percurso da roda solta, em ticks do contato: chega ao fim, espera girando e volta. */

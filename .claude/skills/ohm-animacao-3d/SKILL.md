@@ -88,3 +88,9 @@ Em client/render procure DevoradorModel, RastejanteModel ou art/CarriageModel. L
 ## Regra 0.10.28: chefe humanoide no Blender
 - Em `chefes.py`, declare a criatura em `ARMADO`: a mão segue o cabo e a lâmina tem direção e fio próprios, com trava no chão. `crava` libera a ponta quando ela deve entrar na pedra. Leia a medida de lâmina dentro do corpo antes de aceitar.
 - Se o movimento já traz o corpo inteiro, devolva `posed()` verdadeiro: o modelo troca respiração por andar em vez de somar os dois.
+
+## Regra 0.10.29: monstro novo de corpo inteiro
+- Comece por `tools/bb/corpo.py` (osso com giro, `liga` entre dois pontos, lado espelhado, camada acesa) e por `cria01029.py` ou `cria01027.py` como exemplo. O osso que dobra fica sem giro; quem é inclinado é o pedaço parado preso nele. Assim a conta dos pés não muda.
+- Corpo que torce mais de 15 graus leva os pés junto em passo curto (`segue`, em `chefes.py`). Preso no lugar, o pé fica até 20 px longe do chão.
+- Pendurados (antena, cauda, palpos, dedos) saem de `segue`, a partir das chaves do corpo: não os anime um a um.
+- Meça também o que entra no chão com o corpo abaixado: presas, cauda e ponta da pinça, não só os pés.

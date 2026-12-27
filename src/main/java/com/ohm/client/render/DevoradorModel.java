@@ -98,7 +98,7 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
         boolean p2 = e.phase2();
         float end = BLOWS[atk - 1].lengthInSeconds() * 20;
         at(BLOWS[atk - 1], switch (st) {
-            case Devorador.WINDUP -> prep * share(t, e.prepOf(atk, p2));
+            case Devorador.WINDUP -> prep * (e.poised(atk) ? poise(share(t, e.prepOf(atk, p2))) : share(t, e.prepOf(atk, p2)));
             case Devorador.ACTIVE -> prep + drawn.active() * share(t, e.activeOf(atk, p2));
             default -> hit + (end - hit) * share(t, e.species().beat(atk, p2 ? 1 : 0).recover());
         });
@@ -167,6 +167,14 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
         }
     }
 
+    /**
+     * 0.10.29: a postura conta o golpe. O corpo chega a quase toda a pose armada em pouco mais da metade do preparo e a segura, apertando devagar, até soltar.
+     */
+    static float poise(float x) {
+        if (x >= 0.55f) return 0.93f + 0.07f * (x - 0.55f) / 0.45f;
+        float u = x / 0.55f;
+        return 0.93f * u * (1.5f - 0.5f * u);
+    }
     private static float share(float t, float of) { return Mth.clamp(t / Math.max(1, of), 0, 1); }
     /** @param tick no tempo do desenho */
     private void at(AnimationDefinition d, float tick) { KeyframeAnimations.animate(this, d, (long) (Mth.clamp(tick, 0, d.lengthInSeconds() * 20) * 50), 1, cache); }

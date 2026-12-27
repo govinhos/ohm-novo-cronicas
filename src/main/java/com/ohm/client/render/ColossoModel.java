@@ -201,8 +201,8 @@ public final class ColossoModel<T extends Colosso> extends HierarchicalModel<T> 
         for (int i = 0; i < 6; i++) {
             float s = i < 3 ? 1 : -1, bent = Mth.clamp(in * 0.45f + Math.max(0, s * tilt), 0, 0.6f);
             legs[i].xRot -= lean * 0.9f;
-            legs[i].zRot += -tilt * 0.8f + s * bent * 0.7f; // o joelho sobe e a canela fecha: o pé não acompanha o corpo que desce
-            shins[i].zRot -= s * bent * 0.8f;
+            legs[i].zRot += -tilt * 0.8f + s * bent * 0.55f; // o joelho sobe e a canela fecha: o pé não acompanha o corpo que desce
+            shins[i].zRot -= s * bent * 0.35f; // 0.10.29: canela comprida, dobra menos para o mesmo pé
         }
     }
 
@@ -262,7 +262,7 @@ public final class ColossoModel<T extends Colosso> extends HierarchicalModel<T> 
             Blow.Beat drawn = Creatures.original(e.species().id()).beat(a, 0), now = e.beat(a);
             float prep = drawn.prep(), hit = prep + drawn.active();
             at(m.blows[a - 1], switch (e.state()) {
-                case Fera.PREP -> prep * part(t, now.prep());
+                case Fera.PREP -> prep * (e.poised(a) ? DevoradorModel.poise(part(t, now.prep())) : part(t, now.prep()));
                 case Fera.ACTIVE -> prep + drawn.active() * part(t, now.active());
                 default -> hit + drawn.recover() * part(t, now.recover());
             } / 20f);

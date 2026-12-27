@@ -1,0 +1,2 @@
+# 0.10.29: chefes que se leem pela postura e golpes de que se foge correndo. Executado por gen_lang.py, depois de textos_01028.py.
+L["ohm.guia.ataques.falha"] = L["ohm.guia.ataques.falha"].split(" Chefe não marca o chão")[0] + " Chefe quase não marca o chão: a postura dele conta o golpe. Ele arma, segura a pose e só então solta. Uma marca pequena aos pés dele diz a forma e o rumo; quando ela escurece, a direção não muda mais, e dali correr já basta para sair."

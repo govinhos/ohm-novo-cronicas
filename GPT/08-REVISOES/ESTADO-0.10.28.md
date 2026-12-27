@@ -4,7 +4,8 @@ Orientação [047](../09-DECISOES-APROVADAS/047/README.md). Ramo `claude/project
 
 - **Implementada:** fase 1 do Iven, só na Arena.
 - **Compilada:** sim, na 1ª. Código `b8472d0`. SHA-256 `60f35e808a29a2c2e991fddb7108f39d7bc059c4d9feee2c262f191f82b5ca19`. Contém a 0.10.27 inteira.
-- **Instalada:** pendente. O PC do criador estava fora do ar.
+- **Instalada:** sim, em 27/12/2026, em `mods`, SHA conferido. A 0.10.27 que estava lá, recompilada no PC a partir do mesmo código (`c6ed8f60…9ebf`), ficou em `versoes` como `ohm-0.10.27-claude.instalada.jar`.
+- **Aviso:** antes de ver o Iven, o criador achou os chefes da 0.10.27 difíceis de ler e os golpes que seguem o jogador impossíveis de evitar. O Iven usa a mesma base e ainda não foi ajustado.
 - **Observada em jogo:** não. O código teve só leitura da sintaxe e revisão por leitura. Os movimentos, só conta de posição de mãos, pés e lâmina.
 
 ## Novo

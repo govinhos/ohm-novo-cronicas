@@ -194,10 +194,17 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 - Sintoma: habilidade quebrava a postura rápido demais. Causa: somava a dela e a da arma. Regra: um acerto, uma postura.
 
 ## Regra 0.10.27: chefe difícil e que surpreende
-- `Cue.Source.veiled()`: corpo e som avisam; o chão só mostra algo nos últimos 8 ticks (sombra, 14). Comuns, tutorial e lições mantêm o desenho inteiro.
+- `Cue.Source.veiled()`: corpo e som avisam; o chão mostra pouco. Comuns, tutorial e lições mantêm o desenho inteiro.
 - Todo chefe tem quatro papéis: alcançar quem está longe (`Way.leap`), punir quem fica parado atirando (`Way.hail`, `Saraiva`), responder a quem não para de bater (`counter`) e passo rápido (`Cacada.dash`). Assim nenhuma arma ou poder escapa.
-- Preparo variável (`TEMPO`, igual nos dois lados) e finta antes da trava de direção. Nunca encurte abaixo do tempo de ler o corpo.
 - Abertura ganha (aparo, quebra, golpe errado) é inteira do jogador: ali não há resposta nem esquiva.
+
+## Regra 0.10.29: difícil não é impossível de ler
+- Sintoma: o criador não fugia nem correndo nem rolando, e não sabia o que vinha. Causa: salto e lascas miravam onde a pessoa **ia estar** e fixavam o lugar com 13 a 17 ticks para sair de até 5 blocos; investida travava com 10; finta e preparo encurtado apagavam o pouco que se lia.
+- Todo golpe que segue para de seguir com tempo de **sair correndo, sem rolar**: `Fuga.ticks(blocos)` (7 ticks de reação, 0,24 bloco por tick). Vale para `Colosso.lock`, `Salto.EMERGE`, `Saraiva.FUSE` e as travas do Devorador. Aumentou o raio ou a largura? A conta refaz o preparo sozinha; não escreva a trava à mão.
+- Mira no lugar em que a pessoa está, nunca na previsão. Uma lasca em três pode cair pouco à frente.
+- Colosso arma devagar (`ease`), chega à pose em pouco mais da metade do preparo e a segura (`poised`). Sem finta e sem preparo mais curto que a ficha. Homem com lâmina devolve `ease` 1.
+- Marca miúda aos pés (`Telegraph.mark`): forma e rumo, sem alcance. Escurece quando a direção trava.
+- A dificuldade vem de vida, dano, variedade, perigo que fica no mundo e erro punido.
 
 ## Regra 0.10.28: chefe do tamanho de gente
 - Estenda `Colosso` mesmo assim: escolha, salto, passo rápido e defesa servem. Para emendar sem voltar à guarda, chame `start` no último tick do contato (`Iven.flow`); cada elo mantém preparo, clique e aparo próprios. Elo só emendado tem `phase` 0.

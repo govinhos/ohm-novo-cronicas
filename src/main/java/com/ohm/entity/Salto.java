@@ -6,8 +6,8 @@ import net.minecraft.world.phys.Vec3;
 
 /** O corpo de um chefe que salta ou cava até um ponto (0.10.27): onde ele cabe, e o passo de cada tick. Dano, sinal e som são de quem salta. */
 final class Salto {
-    /** Quando ele vem por baixo, a terra cede estes ticks antes. */
-    static final int EMERGE = 13;
+    /** Quando ele vem por baixo, a terra cede estes ticks antes, e o lugar não muda mais: dá para sair correndo ({@link Fuga}). */
+    static final int EMERGE = 26;
 
     private Salto() {}
 

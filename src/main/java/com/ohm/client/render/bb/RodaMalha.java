@@ -20,909 +20,344 @@ public final class RodaMalha {
         PartDefinition raiz = malha.getRoot();
         PartDefinition p1 = raiz.addOrReplaceChild("raiz", CubeListBuilder.create(), PartPose.offset(0, 24, 0));
         PartDefinition p2 = p1.addOrReplaceChild("corpo", CubeListBuilder.create()
-                .texOffs(0, 0).addBox(-18, -5, -13, 36, 9, 27, new CubeDeformation(0, 0, 0))
-                .texOffs(0, 64).addBox(-14.5f, -9.5f, -10.5f, 29, 5, 22, new CubeDeformation(0, -0.1f, 0))
-                .texOffs(0, 230).addBox(-9, -12, -7, 18, 3, 15, new CubeDeformation(0, 0, 0))
-                .texOffs(0, 36).addBox(-14, 3.2f, -11, 28, 5, 23, new CubeDeformation(0, -0.2f, 0))
-                .texOffs(34, 335).addBox(-11, -2.6f, -15.4f, 22, 9, 3, new CubeDeformation(0, 0, 0))
-                .texOffs(0, 372).addBox(-7, 5.7f, -14, 14, 4, 5, new CubeDeformation(0, -0.3f, 0))
-                .texOffs(0, 91).addBox(-19.5f, -4.3f, -10, 39, 3, 21, new CubeDeformation(-0.1f, -0.3f, 0))
-                .texOffs(90, 381).addBox(14.5f, -3, -13.8f, 3, 5, 1, new CubeDeformation(-0.2f, 0, -0.1f))
-                .texOffs(38, 372).addBox(10.9f, -3, -13.8f, 3, 8, 1, new CubeDeformation(-0.2f, 0, -0.1f))
-                .texOffs(98, 381).addBox(6.1f, -3.3f, -13.8f, 3, 5, 1, new CubeDeformation(-0.2f, -0.3f, -0.1f))
-                .texOffs(20, 381).addBox(-9.9f, -3.3f, -13.8f, 3, 7, 1, new CubeDeformation(-0.2f, -0.3f, -0.1f))
-                .texOffs(106, 360).addBox(-14.5f, -3.2f, -13.8f, 3, 9, 1, new CubeDeformation(-0.2f, -0.2f, -0.1f))
-                .texOffs(106, 381).addBox(-17.9f, -3, -13.8f, 3, 5, 1, new CubeDeformation(-0.2f, 0, -0.1f)), PartPose.offset(0, -22, 0));
-        p2.addOrReplaceChild("corpo_r0", CubeListBuilder.create().texOffs(58, 372).addBox(-2.5f, -2.375f, -2.5f, 5, 3, 5, new CubeDeformation(0, -0.125f, 0)), PartPose.offsetAndRotation(11, -8.6f, -6, 0, 0, 0.1047f));
-        p2.addOrReplaceChild("corpo_r1", CubeListBuilder.create().texOffs(58, 360).addBox(-3, -3.01f, -3, 6, 4, 6, new CubeDeformation(-0.2f, -0.49f, -0.2f)), PartPose.offsetAndRotation(-5, -11, -5, 0, -0.2967f, 0.0524f));
-        p2.addOrReplaceChild("corpo_r2", CubeListBuilder.create().texOffs(82, 360).addBox(-3, -3.1f, -3, 6, 4, 6, new CubeDeformation(0, -0.4f, 0)), PartPose.offsetAndRotation(4, -11.4f, 2, 0, -0.5934f, 0));
-        p2.addOrReplaceChild("corpo_r3", CubeListBuilder.create().texOffs(78, 372).addBox(-2.5f, -2.375f, -2.5f, 5, 3, 5, new CubeDeformation(0, -0.125f, 0)), PartPose.offsetAndRotation(-9.5f, -8.8f, 4, 0, -0.0175f, -0.0524f));
-        p2.addOrReplaceChild("corpo_r4", CubeListBuilder.create().texOffs(98, 372).addBox(-2.5f, -2.24f, -2.5f, 5, 3, 5, new CubeDeformation(-0.3f, -0.26f, -0.3f)), PartPose.offsetAndRotation(13, -8.6f, 5, 0, -0.3142f, 0.1047f));
-        p2.addOrReplaceChild("corpo_r5", CubeListBuilder.create().texOffs(28, 381).addBox(-2, -2.15f, -2, 4, 3, 4, new CubeDeformation(0, -0.35f, 0)), PartPose.offsetAndRotation(-1, -11.2f, 6, 0, -0.6109f, 0.0524f));
-        p2.addOrReplaceChild("corpo_r6", CubeListBuilder.create().texOffs(0, 381).addBox(-2.5f, -2.24f, -2.5f, 5, 3, 5, new CubeDeformation(-0.3f, -0.26f, -0.3f)), PartPose.offsetAndRotation(-12.6f, -4.6f, -8.4f, 0, -0.0349f, 0));
-        PartDefinition p3 = p2.addOrReplaceChild("olho_d", CubeListBuilder.create()
-                .texOffs(114, 381).addBox(-2.4f, -6.7f, -3.6f, 3, 3, 3, new CubeDeformation(-0.2f, -0.3f, -0.3f)), PartPose.offset(-5, -2, -14));
-        p3.addOrReplaceChild("olho_d_r0", CubeListBuilder.create().texOffs(44, 381).addBox(-1, -4.6f, -1, 2, 5, 2, new CubeDeformation(-0.3f, 0, -0.3f)), PartPose.offsetAndRotation(0, 0, -0.5f, 0.2443f, 0, -0.1745f));
-        PartDefinition p4 = p2.addOrReplaceChild("olho_e", CubeListBuilder.create()
-                .texOffs(0, 389).addBox(-0.6f, -6.7f, -3.6f, 3, 3, 3, new CubeDeformation(-0.2f, -0.3f, -0.3f)), PartPose.offset(5, -2, -14));
-        p4.addOrReplaceChild("olho_e_r0", CubeListBuilder.create().texOffs(52, 381).addBox(-1, -4.6f, -1, 2, 5, 2, new CubeDeformation(-0.3f, 0, -0.3f)), PartPose.offsetAndRotation(0, 0, -0.5f, 0.2443f, 0, 0.1745f));
-        p2.addOrReplaceChild("queixada_d", CubeListBuilder.create()
-                .texOffs(12, 389).addBox(-1.6f, -1, -2.7f, 4, 3, 3, new CubeDeformation(0, 0, -0.3f))
-                .texOffs(40, 389).addBox(0.8f, 1.1f, -3.2f, 2, 3, 2, new CubeDeformation(-0.2f, -0.3f, -0.2f)), PartPose.offset(-3, 6.6f, -14.6f));
-        p2.addOrReplaceChild("queixada_e", CubeListBuilder.create()
-                .texOffs(26, 389).addBox(-2.4f, -1, -2.7f, 4, 3, 3, new CubeDeformation(0, 0, -0.3f))
-                .texOffs(48, 389).addBox(-2.8f, 1.1f, -3.2f, 2, 3, 2, new CubeDeformation(-0.2f, -0.3f, -0.2f)), PartPose.offset(3, 6.6f, -14.6f));
-        PartDefinition p7 = p2.addOrReplaceChild("perna_0_d", CubeListBuilder.create(), PartPose.offset(-17, 0, -8));
-        p7.addOrReplaceChild("perna_0_d_r0", CubeListBuilder.create().texOffs(0, 265).addBox(-15, -3.4f, -3.5f, 17, 7, 7, new CubeDeformation(-0.4f, -0.4f, -0.4f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 0.3665f));
-        PartDefinition p8 = p7.addOrReplaceChild("canela_0_d", CubeListBuilder.create(), PartPose.offset(-13.4f, -5, 0));
-        p8.addOrReplaceChild("canela_0_d_r0", CubeListBuilder.create().texOffs(90, 248).addBox(-3.9f, -2.6f, -4, 7, 6, 8, new CubeDeformation(-0.3f, 0, -0.3f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 0.1745f));
-        p8.addOrReplaceChild("canela_0_d_r1", CubeListBuilder.create().texOffs(60, 163).addBox(-2.8f, 1.8f, -3, 5, 17, 6, new CubeDeformation(0, -0.2f, -0.4f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 0.1745f));
-        p8.addOrReplaceChild("canela_0_d_r2", CubeListBuilder.create().texOffs(48, 321).addBox(-1.6f, 17.75f, -2, 3, 9, 4, new CubeDeformation(0, -0.25f, -0.3f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 0.1745f));
-        p8.addOrReplaceChild("canela_0_d_r3", CubeListBuilder.create().texOffs(84, 335).addBox(-3.5f, 3.3f, -1.6f, 1, 9, 3, new CubeDeformation(-0.1f, -0.3f, 0)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 0.1745f));
-        PartDefinition p9 = p2.addOrReplaceChild("perna_0_e", CubeListBuilder.create(), PartPose.offset(17, 0, -8));
-        p9.addOrReplaceChild("perna_0_e_r0", CubeListBuilder.create().texOffs(78, 265).addBox(-2, -3.4f, -3.5f, 17, 7, 7, new CubeDeformation(-0.4f, -0.4f, -0.4f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, -0.3665f));
-        PartDefinition p10 = p9.addOrReplaceChild("canela_0_e", CubeListBuilder.create(), PartPose.offset(13.4f, -5, 0));
-        p10.addOrReplaceChild("canela_0_e_r0", CubeListBuilder.create().texOffs(48, 265).addBox(-3.1f, -2.6f, -4, 7, 6, 8, new CubeDeformation(-0.3f, 0, -0.3f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, -0.1745f));
-        p10.addOrReplaceChild("canela_0_e_r1", CubeListBuilder.create().texOffs(82, 163).addBox(-2.2f, 1.8f, -3, 5, 17, 6, new CubeDeformation(0, -0.2f, -0.4f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, -0.1745f));
-        p10.addOrReplaceChild("canela_0_e_r2", CubeListBuilder.create().texOffs(62, 321).addBox(-1.4f, 17.75f, -2, 3, 9, 4, new CubeDeformation(0, -0.25f, -0.3f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, -0.1745f));
-        p10.addOrReplaceChild("canela_0_e_r3", CubeListBuilder.create().texOffs(92, 335).addBox(2.5f, 3.3f, -1.6f, 1, 9, 3, new CubeDeformation(-0.1f, -0.3f, 0)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, -0.1745f));
-        PartDefinition p11 = p2.addOrReplaceChild("perna_1_d", CubeListBuilder.create(), PartPose.offset(-17, 0, 1.4f));
-        p11.addOrReplaceChild("perna_1_d_r0", CubeListBuilder.create().texOffs(30, 279).addBox(-15, -3.4f, -3.5f, 17, 7, 7, new CubeDeformation(-0.4f, -0.4f, -0.4f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 0.3665f));
-        PartDefinition p12 = p11.addOrReplaceChild("canela_1_d", CubeListBuilder.create(), PartPose.offset(-13.4f, -5, 0));
-        p12.addOrReplaceChild("canela_1_d_r0", CubeListBuilder.create().texOffs(0, 279).addBox(-3.9f, -2.6f, -4, 7, 6, 8, new CubeDeformation(-0.3f, 0, -0.3f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 0.1745f));
-        p12.addOrReplaceChild("canela_1_d_r1", CubeListBuilder.create().texOffs(104, 163).addBox(-2.8f, 1.8f, -3, 5, 17, 6, new CubeDeformation(0, -0.2f, -0.4f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 0.1745f));
-        p12.addOrReplaceChild("canela_1_d_r2", CubeListBuilder.create().texOffs(76, 321).addBox(-1.6f, 17.75f, -2, 3, 9, 4, new CubeDeformation(0, -0.25f, -0.3f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 0.1745f));
-        p12.addOrReplaceChild("canela_1_d_r3", CubeListBuilder.create().texOffs(100, 335).addBox(-3.5f, 3.3f, -1.6f, 1, 9, 3, new CubeDeformation(-0.1f, -0.3f, 0)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 0.1745f));
-        PartDefinition p13 = p2.addOrReplaceChild("perna_1_e", CubeListBuilder.create(), PartPose.offset(17, 0, 1.4f));
-        p13.addOrReplaceChild("perna_1_e_r0", CubeListBuilder.create().texOffs(0, 293).addBox(-2, -3.4f, -3.5f, 17, 7, 7, new CubeDeformation(-0.4f, -0.4f, -0.4f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, -0.3665f));
-        PartDefinition p14 = p13.addOrReplaceChild("canela_1_e", CubeListBuilder.create(), PartPose.offset(13.4f, -5, 0));
-        p14.addOrReplaceChild("canela_1_e_r0", CubeListBuilder.create().texOffs(78, 279).addBox(-3.1f, -2.6f, -4, 7, 6, 8, new CubeDeformation(-0.3f, 0, -0.3f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, -0.1745f));
-        p14.addOrReplaceChild("canela_1_e_r1", CubeListBuilder.create().texOffs(0, 187).addBox(-2.2f, 1.8f, -3, 5, 17, 6, new CubeDeformation(0, -0.2f, -0.4f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, -0.1745f));
-        p14.addOrReplaceChild("canela_1_e_r2", CubeListBuilder.create().texOffs(90, 321).addBox(-1.4f, 17.75f, -2, 3, 9, 4, new CubeDeformation(0, -0.25f, -0.3f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, -0.1745f));
-        p14.addOrReplaceChild("canela_1_e_r3", CubeListBuilder.create().texOffs(108, 335).addBox(2.5f, 3.3f, -1.6f, 1, 9, 3, new CubeDeformation(-0.1f, -0.3f, 0)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, -0.1745f));
-        PartDefinition p15 = p2.addOrReplaceChild("perna_2_d", CubeListBuilder.create(), PartPose.offset(-17, 0, 10.8f));
-        p15.addOrReplaceChild("perna_2_d_r0", CubeListBuilder.create().texOffs(78, 293).addBox(-15, -3.4f, -3.5f, 17, 7, 7, new CubeDeformation(-0.4f, -0.4f, -0.4f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 0.3665f));
-        PartDefinition p16 = p15.addOrReplaceChild("canela_2_d", CubeListBuilder.create(), PartPose.offset(-13.4f, -5, 0));
-        p16.addOrReplaceChild("canela_2_d_r0", CubeListBuilder.create().texOffs(48, 293).addBox(-3.9f, -2.6f, -4, 7, 6, 8, new CubeDeformation(-0.3f, 0, -0.3f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 0.1745f));
-        p16.addOrReplaceChild("canela_2_d_r1", CubeListBuilder.create().texOffs(22, 187).addBox(-2.8f, 1.8f, -3, 5, 17, 6, new CubeDeformation(0, -0.2f, -0.4f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 0.1745f));
-        p16.addOrReplaceChild("canela_2_d_r2", CubeListBuilder.create().texOffs(104, 321).addBox(-1.6f, 17.75f, -2, 3, 9, 4, new CubeDeformation(0, -0.25f, -0.3f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 0.1745f));
-        p16.addOrReplaceChild("canela_2_d_r3", CubeListBuilder.create().texOffs(116, 335).addBox(-3.5f, 3.3f, -1.6f, 1, 9, 3, new CubeDeformation(-0.1f, -0.3f, 0)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 0.1745f));
-        PartDefinition p17 = p2.addOrReplaceChild("perna_2_e", CubeListBuilder.create(), PartPose.offset(17, 0, 10.8f));
-        p17.addOrReplaceChild("perna_2_e_r0", CubeListBuilder.create().texOffs(30, 307).addBox(-2, -3.4f, -3.5f, 17, 7, 7, new CubeDeformation(-0.4f, -0.4f, -0.4f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, -0.3665f));
-        PartDefinition p18 = p17.addOrReplaceChild("canela_2_e", CubeListBuilder.create(), PartPose.offset(13.4f, -5, 0));
-        p18.addOrReplaceChild("canela_2_e_r0", CubeListBuilder.create().texOffs(0, 307).addBox(-3.1f, -2.6f, -4, 7, 6, 8, new CubeDeformation(-0.3f, 0, -0.3f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, -0.1745f));
-        p18.addOrReplaceChild("canela_2_e_r1", CubeListBuilder.create().texOffs(44, 187).addBox(-2.2f, 1.8f, -3, 5, 17, 6, new CubeDeformation(0, -0.2f, -0.4f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, -0.1745f));
-        p18.addOrReplaceChild("canela_2_e_r2", CubeListBuilder.create().texOffs(0, 335).addBox(-1.4f, 17.75f, -2, 3, 9, 4, new CubeDeformation(0, -0.25f, -0.3f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, -0.1745f));
-        p18.addOrReplaceChild("canela_2_e_r3", CubeListBuilder.create().texOffs(0, 348).addBox(2.5f, 3.3f, -1.6f, 1, 9, 3, new CubeDeformation(-0.1f, -0.3f, 0)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, -0.1745f));
-        PartDefinition p19 = p2.addOrReplaceChild("gancho", CubeListBuilder.create()
-                .texOffs(0, 321).addBox(-3.3f, -2.8f, -5.6f, 7, 7, 7, new CubeDeformation(-0.3f, -0.2f, 0)), PartPose.offset(-17, -3, -9));
-        p19.addOrReplaceChild("gancho_r0", CubeListBuilder.create().texOffs(66, 230).addBox(-2.5f, -6.5f, -2.5f, 5, 13, 5, new CubeDeformation(0, -0.0969f, 0)), PartPose.offsetAndRotation(-6, -4, -3, 0, 0, -0.8961f));
-        PartDefinition p20 = p19.addOrReplaceChild("gancho_mao", CubeListBuilder.create()
-                .texOffs(78, 307).addBox(-3.5f, -4, -3.5f, 7, 7, 7, new CubeDeformation(-0.1f, 0, -0.1f)), PartPose.offset(-11, -9, -3));
-        p20.addOrReplaceChild("gancho_mao_r0", CubeListBuilder.create().texOffs(14, 335).addBox(-2.5f, -4, -2.5f, 5, 8, 5, new CubeDeformation(-0.2f, -0.4645f, -0.2f)), PartPose.offsetAndRotation(-1.5f, -5.5f, 0, 0, 0, -0.1419f));
-        p20.addOrReplaceChild("gancho_mao_r1", CubeListBuilder.create().texOffs(8, 348).addBox(-2, -4, -2, 4, 8, 4, new CubeDeformation(0, -0.3944f, 0)), PartPose.offsetAndRotation(0, -11, 0, 0, 0, 0.588f));
-        p20.addOrReplaceChild("gancho_mao_r2", CubeListBuilder.create().texOffs(42, 360).addBox(-2, -3.5f, -2, 4, 7, 4, new CubeDeformation(-0.4f, -0.1474f, -0.4f)), PartPose.offsetAndRotation(4.4f, -14.4f, 0, 0, 0, 1.268f));
-        p20.addOrReplaceChild("gancho_mao_r3", CubeListBuilder.create().texOffs(46, 372).addBox(-1.5f, -3, -1.5f, 3, 6, 3, new CubeDeformation(-0.4f, -0.1399f, -0.4f)), PartPose.offsetAndRotation(9.3f, -13.7f, 0, 0, 0, 2.2073f));
-        PartDefinition p21 = p2.addOrReplaceChild("roda_braco", CubeListBuilder.create()
-                .texOffs(32, 210).addBox(-4, -4.6f, -7.3f, 9, 9, 10, new CubeDeformation(-0.4f, 0, -0.3f)), PartPose.offset(17, -3, -9));
-        p21.addOrReplaceChild("roda_braco_r0", CubeListBuilder.create().texOffs(66, 187).addBox(-4, -7, -4, 8, 14, 8, new CubeDeformation(-0.3f, -0.4808f, -0.3f)), PartPose.offsetAndRotation(6.5f, -4.5f, -3, 0, 0, 1.0041f));
-        p21.addOrReplaceChild("roda_braco_r1", CubeListBuilder.create().texOffs(0, 210).addBox(-4, -6, -4, 8, 12, 8, new CubeDeformation(0, -0.4098f, 0)), PartPose.offsetAndRotation(13, -11.5f, -3, 0, 0, 0.1798f));
-        p21.addOrReplaceChild("roda_braco_r2", CubeListBuilder.create().texOffs(70, 210).addBox(-2, -7.5f, -2, 4, 15, 4, new CubeDeformation(-0.4f, -0.4822f, -0.4f)), PartPose.offsetAndRotation(13.5f, -23, -3, 0, 0, -0.0714f));
-        PartDefinition p22 = p21.addOrReplaceChild("roda_solta", CubeListBuilder.create(), PartPose.offset(13, -31, -3));
-        PartDefinition p23 = p22.addOrReplaceChild("roda", CubeListBuilder.create()
-                .texOffs(86, 230).addBox(-3, -3, -5.5f, 6, 6, 11, new CubeDeformation(0, 0, -0.1f)), PartPose.offset(0, 0, 0));
-        p23.addOrReplaceChild("roda_r0", CubeListBuilder.create().texOffs(56, 389).addBox(-4.5f, -16, -4.8f, 9, 3, 2, new CubeDeformation(-0.2f, 0, -0.2f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, -1.7453f));
-        p23.addOrReplaceChild("roda_r1", CubeListBuilder.create().texOffs(78, 389).addBox(-4.5f, -16, 2.8f, 9, 3, 2, new CubeDeformation(-0.2f, 0, -0.2f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, -1.7453f));
-        p23.addOrReplaceChild("roda_r2", CubeListBuilder.create().texOffs(0, 115).addBox(-1, -21, -6.5f, 2, 11, 13, new CubeDeformation(-0.3f, -0.4f, -0.1f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, -1.7453f));
-        p23.addOrReplaceChild("roda_r3", CubeListBuilder.create().texOffs(58, 248).addBox(-1, -13.7f, -3.9f, 2, 13, 2, new CubeDeformation(0, -0.3f, -0.3f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, -1.7453f));
-        p23.addOrReplaceChild("roda_r4", CubeListBuilder.create().texOffs(100, 389).addBox(-3, -16.4f, -5.3f, 6, 4, 1, new CubeDeformation(-0.4f, 0, -0.2f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, -1.7453f));
-        p23.addOrReplaceChild("roda_r5", CubeListBuilder.create().texOffs(24, 348).addBox(-3.65f, -17.4f, -5.3f, 3, 2, 10, new CubeDeformation(-0.25f, -0.4f, -0.3f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, -1.7453f));
-        p23.addOrReplaceChild("roda_r6", CubeListBuilder.create().texOffs(0, 395).addBox(-4.5f, -16, -4.8f, 9, 3, 2, new CubeDeformation(-0.2f, 0, -0.2f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, -2.2689f));
-        p23.addOrReplaceChild("roda_r7", CubeListBuilder.create().texOffs(22, 395).addBox(-4.5f, -16, 2.8f, 9, 3, 2, new CubeDeformation(-0.2f, 0, -0.2f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, -2.2689f));
-        p23.addOrReplaceChild("roda_r8", CubeListBuilder.create().texOffs(30, 115).addBox(-1, -21, -6.5f, 2, 11, 13, new CubeDeformation(-0.3f, -0.4f, -0.1f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, -2.2689f));
-        p23.addOrReplaceChild("roda_r9", CubeListBuilder.create().texOffs(44, 395).addBox(-4.5f, -16, -4.8f, 9, 3, 2, new CubeDeformation(-0.2f, 0, -0.2f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, -2.7925f));
-        p23.addOrReplaceChild("roda_r10", CubeListBuilder.create().texOffs(66, 395).addBox(-4.5f, -16, 2.8f, 9, 3, 2, new CubeDeformation(-0.2f, 0, -0.2f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, -2.7925f));
-        p23.addOrReplaceChild("roda_r11", CubeListBuilder.create().texOffs(60, 115).addBox(-1, -21, -6.5f, 2, 11, 13, new CubeDeformation(-0.3f, -0.4f, -0.1f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, -2.7925f));
-        p23.addOrReplaceChild("roda_r12", CubeListBuilder.create().texOffs(50, 348).addBox(-3.65f, -17.4f, -5.3f, 3, 2, 10, new CubeDeformation(-0.25f, -0.4f, -0.3f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, -2.7925f));
-        p23.addOrReplaceChild("roda_r13", CubeListBuilder.create().texOffs(88, 395).addBox(-4.5f, -16, -4.8f, 9, 3, 2, new CubeDeformation(-0.2f, 0, -0.2f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 2.9671f));
-        p23.addOrReplaceChild("roda_r14", CubeListBuilder.create().texOffs(0, 400).addBox(-4.5f, -16, 2.8f, 9, 3, 2, new CubeDeformation(-0.2f, 0, -0.2f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 2.9671f));
-        p23.addOrReplaceChild("roda_r15", CubeListBuilder.create().texOffs(90, 115).addBox(-1, -21, -6.5f, 2, 11, 13, new CubeDeformation(-0.3f, -0.4f, -0.1f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 2.9671f));
-        p23.addOrReplaceChild("roda_r16", CubeListBuilder.create().texOffs(66, 248).addBox(-1, -13.7f, -3.9f, 2, 13, 2, new CubeDeformation(0, -0.3f, -0.3f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 2.9671f));
-        p23.addOrReplaceChild("roda_r17", CubeListBuilder.create().texOffs(22, 400).addBox(-3, -16.4f, -5.3f, 6, 4, 1, new CubeDeformation(-0.4f, 0, -0.2f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 2.9671f));
-        p23.addOrReplaceChild("roda_r18", CubeListBuilder.create().texOffs(36, 400).addBox(-4.5f, -16, -4.8f, 9, 3, 2, new CubeDeformation(-0.2f, 0, -0.2f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 2.4435f));
-        p23.addOrReplaceChild("roda_r19", CubeListBuilder.create().texOffs(58, 400).addBox(-4.5f, -16, 2.8f, 9, 3, 2, new CubeDeformation(-0.2f, 0, -0.2f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 2.4435f));
-        p23.addOrReplaceChild("roda_r20", CubeListBuilder.create().texOffs(0, 139).addBox(-1, -21, -6.5f, 2, 11, 13, new CubeDeformation(-0.3f, -0.4f, -0.1f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 2.4435f));
-        p23.addOrReplaceChild("roda_r21", CubeListBuilder.create().texOffs(76, 348).addBox(-3.65f, -17.4f, -5.3f, 3, 2, 10, new CubeDeformation(-0.25f, -0.4f, -0.3f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 2.4435f));
-        p23.addOrReplaceChild("roda_r22", CubeListBuilder.create().texOffs(80, 400).addBox(-4.5f, -16, -4.8f, 9, 3, 2, new CubeDeformation(-0.2f, 0, -0.2f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 1.9199f));
-        p23.addOrReplaceChild("roda_r23", CubeListBuilder.create().texOffs(102, 400).addBox(-4.5f, -16, 2.8f, 9, 3, 2, new CubeDeformation(-0.2f, 0, -0.2f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 1.9199f));
-        p23.addOrReplaceChild("roda_r24", CubeListBuilder.create().texOffs(30, 139).addBox(-1, -21, -6.5f, 2, 11, 13, new CubeDeformation(-0.3f, -0.4f, -0.1f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 1.9199f));
-        p23.addOrReplaceChild("roda_r25", CubeListBuilder.create().texOffs(0, 405).addBox(-4.5f, -16, -4.8f, 9, 3, 2, new CubeDeformation(-0.2f, 0, -0.2f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 1.3963f));
-        p23.addOrReplaceChild("roda_r26", CubeListBuilder.create().texOffs(22, 405).addBox(-4.5f, -16, 2.8f, 9, 3, 2, new CubeDeformation(-0.2f, 0, -0.2f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 1.3963f));
-        p23.addOrReplaceChild("roda_r27", CubeListBuilder.create().texOffs(60, 139).addBox(-1, -21, -6.5f, 2, 11, 13, new CubeDeformation(-0.3f, -0.4f, -0.1f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 1.3963f));
-        p23.addOrReplaceChild("roda_r28", CubeListBuilder.create().texOffs(74, 248).addBox(-1, -13.7f, -3.9f, 2, 13, 2, new CubeDeformation(0, -0.3f, -0.3f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 1.3963f));
-        p23.addOrReplaceChild("roda_r29", CubeListBuilder.create().texOffs(44, 405).addBox(-3, -16.4f, -5.3f, 6, 4, 1, new CubeDeformation(-0.4f, 0, -0.2f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 1.3963f));
-        p23.addOrReplaceChild("roda_r30", CubeListBuilder.create().texOffs(102, 348).addBox(-3.65f, -17.4f, -5.3f, 3, 2, 10, new CubeDeformation(-0.25f, -0.4f, -0.3f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 1.3963f));
-        p23.addOrReplaceChild("roda_r31", CubeListBuilder.create().texOffs(58, 405).addBox(-4.5f, -16, -4.8f, 9, 3, 2, new CubeDeformation(-0.2f, 0, -0.2f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 0.8727f));
-        p23.addOrReplaceChild("roda_r32", CubeListBuilder.create().texOffs(80, 405).addBox(-4.5f, -16, 2.8f, 9, 3, 2, new CubeDeformation(-0.2f, 0, -0.2f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 0.8727f));
-        p23.addOrReplaceChild("roda_r33", CubeListBuilder.create().texOffs(90, 139).addBox(-1, -21, -6.5f, 2, 11, 13, new CubeDeformation(-0.3f, -0.4f, -0.1f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 0.8727f));
-        p23.addOrReplaceChild("roda_r34", CubeListBuilder.create().texOffs(102, 405).addBox(-4.5f, -16, -4.8f, 9, 3, 2, new CubeDeformation(-0.2f, 0, -0.2f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 0.3491f));
-        p23.addOrReplaceChild("roda_r35", CubeListBuilder.create().texOffs(0, 410).addBox(-4.5f, -16, 2.8f, 9, 3, 2, new CubeDeformation(-0.2f, 0, -0.2f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 0.3491f));
-        p23.addOrReplaceChild("roda_r36", CubeListBuilder.create().texOffs(0, 163).addBox(-1, -21, -6.5f, 2, 11, 13, new CubeDeformation(-0.3f, -0.4f, -0.1f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 0.3491f));
-        p23.addOrReplaceChild("roda_r37", CubeListBuilder.create().texOffs(0, 360).addBox(-3.65f, -17.4f, -5.3f, 3, 2, 10, new CubeDeformation(-0.25f, -0.4f, -0.3f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 0.3491f));
-        p23.addOrReplaceChild("roda_r38", CubeListBuilder.create().texOffs(22, 410).addBox(-4.5f, -16, -4.8f, 9, 3, 2, new CubeDeformation(-0.2f, 0, -0.2f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, -0.1745f));
-        p23.addOrReplaceChild("roda_r39", CubeListBuilder.create().texOffs(44, 410).addBox(-4.5f, -16, 2.8f, 9, 3, 2, new CubeDeformation(-0.2f, 0, -0.2f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, -0.1745f));
-        p23.addOrReplaceChild("roda_r40", CubeListBuilder.create().texOffs(30, 163).addBox(-1, -21, -6.5f, 2, 11, 13, new CubeDeformation(-0.3f, -0.4f, -0.1f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, -0.1745f));
-        p23.addOrReplaceChild("roda_r41", CubeListBuilder.create().texOffs(82, 248).addBox(-1, -13.7f, -3.9f, 2, 13, 2, new CubeDeformation(0, -0.3f, -0.3f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, -0.1745f));
-        p23.addOrReplaceChild("roda_r42", CubeListBuilder.create().texOffs(66, 410).addBox(-3, -16.4f, -5.3f, 6, 4, 1, new CubeDeformation(-0.4f, 0, -0.2f)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, -0.1745f));
-        p23.addOrReplaceChild("roda_r43", CubeListBuilder.create().texOffs(0, 248).addBox(-1.5f, -1.5f, -7, 3, 3, 14, new CubeDeformation(-0.1f, -0.1f, 0)), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 0.7854f));
-        PartDefinition p24 = p21.addOrReplaceChild("roda_mandibula", CubeListBuilder.create(), PartPose.offset(7, -16, -3));
-        p24.addOrReplaceChild("roda_mandibula_r0", CubeListBuilder.create().texOffs(34, 248).addBox(-3, -5, -3, 6, 10, 6, new CubeDeformation(0, -0.4294f, 0)), PartPose.offsetAndRotation(-0.5f, -0.8f, 0, 0, 0, -1.3949f));
-        p24.addOrReplaceChild("roda_mandibula_r1", CubeListBuilder.create().texOffs(28, 321).addBox(-2.5f, -4.5f, -2.5f, 5, 9, 5, new CubeDeformation(0, -0.1988f, 0)), PartPose.offsetAndRotation(-7.5f, -3.5f, 0, 0, 0, -0.9505f));
-        p24.addOrReplaceChild("roda_mandibula_r2", CubeListBuilder.create().texOffs(26, 360).addBox(-2, -4, -2, 4, 8, 4, new CubeDeformation(-0.2f, -0.2879f, -0.2f)), PartPose.offsetAndRotation(-11.9f, -8.7f, 0, 0, 0, -0.4758f));
-        p24.addOrReplaceChild("roda_mandibula_r3", CubeListBuilder.create().texOffs(60, 381).addBox(-1, -2.6f, -1.5f, 2, 4, 3, new CubeDeformation(-0.1f, -0.4f, -0.3f)), PartPose.offsetAndRotation(-2, -4.4f, 0, 0, 0, 0.4189f));
-        p24.addOrReplaceChild("roda_mandibula_r4", CubeListBuilder.create().texOffs(70, 381).addBox(-1, -2.6f, -1.5f, 2, 4, 3, new CubeDeformation(-0.1f, -0.4f, -0.3f)), PartPose.offsetAndRotation(-5.6f, -6, 0, 0, 0, 0.4189f));
-        p24.addOrReplaceChild("roda_mandibula_r5", CubeListBuilder.create().texOffs(80, 381).addBox(-1, -2.6f, -1.5f, 2, 4, 3, new CubeDeformation(-0.1f, -0.4f, -0.3f)), PartPose.offsetAndRotation(-8.8f, -8.8f, 0, 0, 0, 0.4189f));
-        return LayerDefinition.create(malha, 128, 512);
+                .texOffs(0, 0).addBox(-17, -11, -11, 34, 10, 27)
+                .texOffs(122, 0).addBox(-13, -16, -8, 26, 6, 21)
+                .texOffs(216, 0).addBox(-8, -18, -4, 16, 3, 14)
+                .texOffs(276, 0).addBox(-12, -2, -9, 24, 7, 23)
+                .texOffs(370, 0).addBox(-20, -9, -8, 40, 4, 21)
+                .texOffs(126, 37).addBox(-9, -7, -16, 18, 12, 6), PartPose.offset(0, -26, 0));
+        PartDefinition p3 = p2.addOrReplaceChild("testa", CubeListBuilder.create()
+                .texOffs(0, 37).addBox(-11, -2, -10, 22, 5, 11), PartPose.offsetAndRotation(0, -11, -10, 0.2793f, 0, 0));
+        p3.addOrReplaceChild("testa_0", CubeListBuilder.create()
+                .texOffs(66, 37).addBox(-1.5f, -5, -1.5f, 3, 6, 3), PartPose.offsetAndRotation(9, 1, -9, 1.2915f, 0, -0.2513f));
+        p3.addOrReplaceChild("testa_1", CubeListBuilder.create()
+                .texOffs(78, 37).addBox(-1.5f, -8, -1.5f, 3, 9, 3), PartPose.offsetAndRotation(4.5f, 1, -9, 1.2915f, 0, -0.1257f));
+        p3.addOrReplaceChild("testa_2", CubeListBuilder.create()
+                .texOffs(90, 37).addBox(-1.5f, -5, -1.5f, 3, 6, 3), PartPose.offsetAndRotation(0, 1, -9, 1.2915f, 0, 0));
+        p3.addOrReplaceChild("testa_3", CubeListBuilder.create()
+                .texOffs(102, 37).addBox(-1.5f, -8, -1.5f, 3, 9, 3), PartPose.offsetAndRotation(-4.5f, 1, -9, 1.2915f, 0, 0.1257f));
+        p3.addOrReplaceChild("testa_4", CubeListBuilder.create()
+                .texOffs(114, 37).addBox(-1.5f, -5, -1.5f, 3, 6, 3), PartPose.offsetAndRotation(-9, 1, -9, 1.2915f, 0, 0.2513f));
+        p2.addOrReplaceChild("recife_0", CubeListBuilder.create()
+                .texOffs(174, 37).addBox(-3, -14, -3, 6, 15, 6), PartPose.offsetAndRotation(0, -16, 0, -0.5236f, 0, 0));
+        p2.addOrReplaceChild("recife_1", CubeListBuilder.create()
+                .texOffs(198, 37).addBox(-2.5f, -11, -2.5f, 5, 12, 5), PartPose.offsetAndRotation(7, -14, 5, -0.7679f, 0, 0.3491f));
+        p2.addOrReplaceChild("recife_2", CubeListBuilder.create()
+                .texOffs(218, 37).addBox(-2.5f, -12, -2.5f, 5, 13, 5), PartPose.offsetAndRotation(-7, -14, 5, -0.6981f, 0, -0.384f));
+        p2.addOrReplaceChild("recife_3", CubeListBuilder.create()
+                .texOffs(238, 37).addBox(-2, -8, -2, 4, 9, 4), PartPose.offsetAndRotation(11, -12, -3, -0.3142f, 0, 0.6283f));
+        p2.addOrReplaceChild("recife_4", CubeListBuilder.create()
+                .texOffs(254, 37).addBox(-2, -7, -2, 4, 8, 4), PartPose.offsetAndRotation(-11, -12, -3, -0.384f, 0, -0.6632f));
+        p2.addOrReplaceChild("recife_5", CubeListBuilder.create()
+                .texOffs(270, 37).addBox(-2.5f, -10, -2.5f, 5, 11, 5), PartPose.offsetAndRotation(0, -14, 9, -1.0821f, 0, -0.0698f));
+        p2.addOrReplaceChild("recife_6", CubeListBuilder.create()
+                .texOffs(290, 37).addBox(-1.5f, -6, -1.5f, 3, 7, 3), PartPose.offsetAndRotation(4, -15, -5, -0.1396f, 0, 0.2443f));
+        p2.addOrReplaceChild("recife_7", CubeListBuilder.create()
+                .texOffs(302, 37).addBox(-1.5f, -5, -1.5f, 3, 6, 3), PartPose.offsetAndRotation(-5, -15, -6, -0.0698f, 0, -0.2793f));
+        p2.addOrReplaceChild("craca_0", CubeListBuilder.create()
+                .texOffs(314, 37).addBox(-2, -3, -2, 4, 4, 4), PartPose.offsetAndRotation(13, -10, -6, -0.1047f, 0, 0.2723f));
+        p2.addOrReplaceChild("craca_1", CubeListBuilder.create()
+                .texOffs(330, 37).addBox(-1.5f, -2, -1.5f, 3, 3, 3), PartPose.offsetAndRotation(9, -15, 2, 0, 0, 0.1885f));
+        p2.addOrReplaceChild("craca_2", CubeListBuilder.create()
+                .texOffs(342, 37).addBox(-2, -3, -2, 4, 4, 4), PartPose.offsetAndRotation(-4, -17, 3, 0.1047f, 0, -0.0838f));
+        p2.addOrReplaceChild("craca_3", CubeListBuilder.create()
+                .texOffs(358, 37).addBox(-1.5f, -2, -1.5f, 3, 3, 3), PartPose.offsetAndRotation(-12, -15, 7, -0.1047f, 0, -0.2513f));
+        p2.addOrReplaceChild("craca_4", CubeListBuilder.create()
+                .texOffs(370, 37).addBox(-2, -3, -2, 4, 4, 4), PartPose.offsetAndRotation(-15, -10, 2, 0, 0, -0.3142f));
+        p2.addOrReplaceChild("craca_5", CubeListBuilder.create()
+                .texOffs(386, 37).addBox(-1.5f, -2, -1.5f, 3, 3, 3), PartPose.offsetAndRotation(16, -10, 6, 0.1047f, 0, 0.3351f));
+        p2.addOrReplaceChild("craca_6", CubeListBuilder.create()
+                .texOffs(398, 37).addBox(-1.5f, -2, -1.5f, 3, 3, 3), PartPose.offsetAndRotation(-9, -15, -5, -0.1047f, 0, -0.1885f));
+        p2.addOrReplaceChild("craca_7", CubeListBuilder.create()
+                .texOffs(410, 37).addBox(-1.5f, -2, -1.5f, 3, 3, 3), PartPose.offsetAndRotation(5, -17, 7, 0, 0, 0.1047f));
+        p2.addOrReplaceChild("aba_0_d", CubeListBuilder.create()
+                .texOffs(422, 37).addBox(-1.5f, -8, -1.5f, 3, 9, 3), PartPose.offsetAndRotation(-18, -7, -6, 0.4189f, 0, -1.3614f));
+        p2.addOrReplaceChild("aba_1_d", CubeListBuilder.create()
+                .texOffs(434, 37).addBox(-1.5f, -10, -1.5f, 3, 11, 3), PartPose.offsetAndRotation(-18, -7, 1, 0.0524f, 0, -1.3614f));
+        p2.addOrReplaceChild("aba_2_d", CubeListBuilder.create()
+                .texOffs(446, 37).addBox(-1.5f, -8, -1.5f, 3, 9, 3), PartPose.offsetAndRotation(-18, -7, 8, -0.3142f, 0, -1.3614f));
+        p2.addOrReplaceChild("aba_3_d", CubeListBuilder.create()
+                .texOffs(458, 37).addBox(-1.5f, -6, -1.5f, 3, 7, 3), PartPose.offsetAndRotation(-18, -7, 13, -0.576f, 0, -1.3614f));
+        p2.addOrReplaceChild("alga_0_d", CubeListBuilder.create()
+                .texOffs(470, 37).addBox(0, 0, -1.5f, 1, 9, 3), PartPose.offsetAndRotation(-19, -5, -5, 0, 0, -0.1047f));
+        p2.addOrReplaceChild("alga_1_d", CubeListBuilder.create()
+                .texOffs(478, 37).addBox(0, 0, -1.5f, 1, 12, 3), PartPose.offsetAndRotation(-19, -5, 4, 0, 0, -0.1047f));
+        p2.addOrReplaceChild("alga_2_d", CubeListBuilder.create()
+                .texOffs(486, 37).addBox(0, 0, -1.5f, 1, 8, 3), PartPose.offsetAndRotation(-18, -5, 11, 0, 0, -0.1047f));
+        p2.addOrReplaceChild("alga_3_d", CubeListBuilder.create()
+                .texOffs(494, 37).addBox(0, 0, -1.5f, 1, 11, 3), PartPose.offsetAndRotation(-12, -5, 14, 0, 0, -0.1047f));
+        p2.addOrReplaceChild("aba_0_e", CubeListBuilder.create()
+                .texOffs(0, 58).addBox(-1.5f, -8, -1.5f, 3, 9, 3), PartPose.offsetAndRotation(18, -7, -6, 0.4189f, 0, 1.3614f));
+        p2.addOrReplaceChild("aba_1_e", CubeListBuilder.create()
+                .texOffs(12, 58).addBox(-1.5f, -10, -1.5f, 3, 11, 3), PartPose.offsetAndRotation(18, -7, 1, 0.0524f, 0, 1.3614f));
+        p2.addOrReplaceChild("aba_2_e", CubeListBuilder.create()
+                .texOffs(24, 58).addBox(-1.5f, -8, -1.5f, 3, 9, 3), PartPose.offsetAndRotation(18, -7, 8, -0.3142f, 0, 1.3614f));
+        p2.addOrReplaceChild("aba_3_e", CubeListBuilder.create()
+                .texOffs(36, 58).addBox(-1.5f, -6, -1.5f, 3, 7, 3), PartPose.offsetAndRotation(18, -7, 13, -0.576f, 0, 1.3614f));
+        p2.addOrReplaceChild("alga_0_e", CubeListBuilder.create()
+                .texOffs(48, 58).addBox(0, 0, -1.5f, 1, 9, 3), PartPose.offsetAndRotation(19, -5, -5, 0, 0, 0.1047f));
+        p2.addOrReplaceChild("alga_1_e", CubeListBuilder.create()
+                .texOffs(56, 58).addBox(0, 0, -1.5f, 1, 12, 3), PartPose.offsetAndRotation(19, -5, 4, 0, 0, 0.1047f));
+        p2.addOrReplaceChild("alga_2_e", CubeListBuilder.create()
+                .texOffs(64, 58).addBox(0, 0, -1.5f, 1, 8, 3), PartPose.offsetAndRotation(18, -5, 11, 0, 0, 0.1047f));
+        p2.addOrReplaceChild("alga_3_e", CubeListBuilder.create()
+                .texOffs(72, 58).addBox(0, 0, -1.5f, 1, 11, 3), PartPose.offsetAndRotation(12, -5, 14, 0, 0, 0.1047f));
+        PartDefinition p41 = p2.addOrReplaceChild("olho_d", CubeListBuilder.create()
+                .texOffs(88, 58).addBox(-6, -14, -9, 4, 4, 4)
+                .texOffs(104, 58).addBox(-6.5f, -14.4f, -8.5f, 5, 1, 5), PartPose.offset(-6, -11, -12));
+        p41.addOrReplaceChild("haste_d", CubeListBuilder.create()
+                .texOffs(80, 58).addBox(-1, -1, -1, 2, 14, 2), PartPose.offsetAndRotation(0, 0, 0, -0.4737f, 0, 2.7929f));
+        PartDefinition p43 = p2.addOrReplaceChild("queixada_d", CubeListBuilder.create(), PartPose.offset(-7, -5, -15));
+        p43.addOrReplaceChild("queixada_a_d", CubeListBuilder.create()
+                .texOffs(124, 58).addBox(-2.5f, -1, -2.5f, 5, 11, 5), PartPose.offsetAndRotation(0, 0, 0, -0.4969f, 0, 0.2187f));
+        p43.addOrReplaceChild("queixada_b_d", CubeListBuilder.create()
+                .texOffs(144, 58).addBox(-1.5f, -1, -1.5f, 3, 11, 3), PartPose.offsetAndRotation(-2, 9, -5, -0.1974f, 0, -0.6435f));
+        p43.addOrReplaceChild("presa_0_d", CubeListBuilder.create()
+                .texOffs(156, 58).addBox(-0.5f, -3, -1, 1, 4, 2), PartPose.offsetAndRotation(0, 7, -5, 0, 0, 1.3265f));
+        p43.addOrReplaceChild("presa_1_d", CubeListBuilder.create()
+                .texOffs(162, 58).addBox(-0.5f, -3, -1, 1, 4, 2), PartPose.offsetAndRotation(1, 11, -5, 0, 0, 1.3265f));
+        PartDefinition p48 = p2.addOrReplaceChild("palpo_d", CubeListBuilder.create(), PartPose.offset(-3, 3, -14));
+        p48.addOrReplaceChild("palpo_a_d", CubeListBuilder.create()
+                .texOffs(168, 58).addBox(-1, -1, -1, 2, 11, 2), PartPose.offsetAndRotation(0, 0, 0, -0.9018f, 0, 0.3217f));
+        p48.addOrReplaceChild("palpo_b_d", CubeListBuilder.create()
+                .texOffs(176, 58).addBox(-1, -1, -1, 2, 10, 2), PartPose.offsetAndRotation(-2, 6, -8, 0.2299f, 0, -0.3588f));
+        PartDefinition p51 = p2.addOrReplaceChild("antena_d", CubeListBuilder.create(), PartPose.offset(-3, -12, -16));
+        p51.addOrReplaceChild("antena_a_d", CubeListBuilder.create()
+                .texOffs(184, 58).addBox(-1, -1, -1, 2, 24, 2), PartPose.offsetAndRotation(0, 0, 0, -0.8522f, 0, 2.7986f));
+        PartDefinition p53 = p51.addOrReplaceChild("antena2_d", CubeListBuilder.create(), PartPose.offset(-5, -14, -17));
+        p53.addOrReplaceChild("antena_b_d", CubeListBuilder.create()
+                .texOffs(192, 58).addBox(-0.5f, -1, -0.5f, 1, 25, 1), PartPose.offsetAndRotation(0, 0, 0, -1.0502f, 0, 0.8442f));
+        PartDefinition p55 = p2.addOrReplaceChild("olho_e", CubeListBuilder.create()
+                .texOffs(196, 58).addBox(2, -14, -9, 4, 4, 4)
+                .texOffs(212, 58).addBox(1.5f, -14.4f, -8.5f, 5, 1, 5), PartPose.offset(6, -11, -12));
+        p55.addOrReplaceChild("haste_e", CubeListBuilder.create()
+                .texOffs(80, 58).mirror().addBox(-1, -1, -1, 2, 14, 2).mirror(false), PartPose.offsetAndRotation(0, 0, 0, -0.4737f, 0, -2.7929f));
+        PartDefinition p57 = p2.addOrReplaceChild("queixada_e", CubeListBuilder.create(), PartPose.offset(7, -5, -15));
+        p57.addOrReplaceChild("queixada_a_e", CubeListBuilder.create()
+                .texOffs(124, 58).mirror().addBox(-2.5f, -1, -2.5f, 5, 11, 5).mirror(false), PartPose.offsetAndRotation(0, 0, 0, -0.4969f, 0, -0.2187f));
+        p57.addOrReplaceChild("queixada_b_e", CubeListBuilder.create()
+                .texOffs(144, 58).mirror().addBox(-1.5f, -1, -1.5f, 3, 11, 3).mirror(false), PartPose.offsetAndRotation(2, 9, -5, -0.1974f, 0, 0.6435f));
+        p57.addOrReplaceChild("presa_0_e", CubeListBuilder.create()
+                .texOffs(232, 58).addBox(-0.5f, -3, -1, 1, 4, 2), PartPose.offsetAndRotation(0, 7, -5, 0, 0, -1.3265f));
+        p57.addOrReplaceChild("presa_1_e", CubeListBuilder.create()
+                .texOffs(238, 58).addBox(-0.5f, -3, -1, 1, 4, 2), PartPose.offsetAndRotation(-1, 11, -5, 0, 0, -1.3265f));
+        PartDefinition p62 = p2.addOrReplaceChild("palpo_e", CubeListBuilder.create(), PartPose.offset(3, 3, -14));
+        p62.addOrReplaceChild("palpo_a_e", CubeListBuilder.create()
+                .texOffs(168, 58).mirror().addBox(-1, -1, -1, 2, 11, 2).mirror(false), PartPose.offsetAndRotation(0, 0, 0, -0.9018f, 0, -0.3217f));
+        p62.addOrReplaceChild("palpo_b_e", CubeListBuilder.create()
+                .texOffs(176, 58).mirror().addBox(-1, -1, -1, 2, 10, 2).mirror(false), PartPose.offsetAndRotation(2, 6, -8, 0.2299f, 0, 0.3588f));
+        PartDefinition p65 = p2.addOrReplaceChild("antena_e", CubeListBuilder.create(), PartPose.offset(3, -12, -16));
+        p65.addOrReplaceChild("antena_a_e", CubeListBuilder.create()
+                .texOffs(184, 58).mirror().addBox(-1, -1, -1, 2, 24, 2).mirror(false), PartPose.offsetAndRotation(0, 0, 0, -0.8522f, 0, -2.7986f));
+        PartDefinition p67 = p65.addOrReplaceChild("antena2_e", CubeListBuilder.create(), PartPose.offset(5, -14, -17));
+        p67.addOrReplaceChild("antena_b_e", CubeListBuilder.create()
+                .texOffs(192, 58).mirror().addBox(-0.5f, -1, -0.5f, 1, 25, 1).mirror(false), PartPose.offsetAndRotation(0, 0, 0, -1.0502f, 0, -0.8442f));
+        PartDefinition p69 = p2.addOrReplaceChild("perna_0_d", CubeListBuilder.create(), PartPose.offset(-14, -2, -3));
+        p69.addOrReplaceChild("coxa_0_d", CubeListBuilder.create()
+                .texOffs(244, 58).addBox(-3, -1, -3.5f, 6, 18, 7), PartPose.offsetAndRotation(0, 0, 0, -0.181f, 0, 2.2265f));
+        PartDefinition p71 = p69.addOrReplaceChild("canela_0_d", CubeListBuilder.create(), PartPose.offset(-13, -10, -3));
+        p71.addOrReplaceChild("tibia_0_d", CubeListBuilder.create()
+                .texOffs(270, 58).addBox(-2.5f, -1, -3, 5, 24, 6)
+                .texOffs(292, 58).addBox(-4, -3, -4, 8, 6, 8), PartPose.offsetAndRotation(0, 0, 0, -0.2222f, 0, 0.3217f));
+        p71.addOrReplaceChild("pata_0_d", CubeListBuilder.create()
+                .texOffs(324, 58).addBox(-1.5f, -1, -2, 3, 19, 4), PartPose.offsetAndRotation(-7, 21, -5, -0.1702f, 0, 0.2311f));
+        p71.addOrReplaceChild("espora_0_d", CubeListBuilder.create()
+                .texOffs(338, 58).addBox(-1.5f, -7, -1.5f, 3, 8, 3), PartPose.offsetAndRotation(0, -1, 0, 0, 0, -0.4189f));
+        PartDefinition p75 = p2.addOrReplaceChild("perna_0_e", CubeListBuilder.create(), PartPose.offset(14, -2, -3));
+        p75.addOrReplaceChild("coxa_0_e", CubeListBuilder.create()
+                .texOffs(244, 58).mirror().addBox(-3, -1, -3.5f, 6, 18, 7).mirror(false), PartPose.offsetAndRotation(0, 0, 0, -0.181f, 0, -2.2265f));
+        PartDefinition p77 = p75.addOrReplaceChild("canela_0_e", CubeListBuilder.create(), PartPose.offset(13, -10, -3));
+        p77.addOrReplaceChild("tibia_0_e", CubeListBuilder.create()
+                .texOffs(270, 58).mirror().addBox(-2.5f, -1, -3, 5, 24, 6).mirror(false)
+                .texOffs(292, 58).mirror().addBox(-4, -3, -4, 8, 6, 8).mirror(false), PartPose.offsetAndRotation(0, 0, 0, -0.2222f, 0, -0.3217f));
+        p77.addOrReplaceChild("pata_0_e", CubeListBuilder.create()
+                .texOffs(324, 58).mirror().addBox(-1.5f, -1, -2, 3, 19, 4).mirror(false), PartPose.offsetAndRotation(7, 21, -5, -0.1702f, 0, -0.2311f));
+        p77.addOrReplaceChild("espora_0_e", CubeListBuilder.create()
+                .texOffs(350, 58).addBox(-1.5f, -7, -1.5f, 3, 8, 3), PartPose.offsetAndRotation(0, -1, 0, 0, 0, 0.4189f));
+        PartDefinition p81 = p2.addOrReplaceChild("perna_1_d", CubeListBuilder.create(), PartPose.offset(-15, -2, 6));
+        p81.addOrReplaceChild("coxa_1_d", CubeListBuilder.create()
+                .texOffs(362, 58).addBox(-3, -1, -3.5f, 6, 23, 7), PartPose.offsetAndRotation(0, 0, 0, 0.0899f, 0, 2.5161f));
+        PartDefinition p83 = p81.addOrReplaceChild("canela_1_d", CubeListBuilder.create(), PartPose.offset(-13, -18, 2));
+        p83.addOrReplaceChild("tibia_1_d", CubeListBuilder.create()
+                .texOffs(388, 58).addBox(-2.5f, -1, -3, 5, 28, 6)
+                .texOffs(410, 58).addBox(-4, -3, -4, 8, 6, 8), PartPose.offsetAndRotation(0, 0, 0, 0.0368f, 0, 0.2985f));
+        p83.addOrReplaceChild("pata_1_d", CubeListBuilder.create()
+                .texOffs(442, 58).addBox(-1.5f, -1, -2, 3, 21, 4), PartPose.offsetAndRotation(-8, 26, 1, 0, 0, 0.1974f));
+        p83.addOrReplaceChild("espora_1_d", CubeListBuilder.create()
+                .texOffs(456, 58).addBox(-1.5f, -7, -1.5f, 3, 8, 3), PartPose.offsetAndRotation(0, -1, 0, 0, 0, -0.4189f));
+        p81.addOrReplaceChild("franja_1_d", CubeListBuilder.create()
+                .texOffs(468, 58).addBox(-0.5f, 0, -2, 1, 10, 4), PartPose.offset(-9, -12, 2));
+        PartDefinition p88 = p2.addOrReplaceChild("perna_1_e", CubeListBuilder.create(), PartPose.offset(15, -2, 6));
+        p88.addOrReplaceChild("coxa_1_e", CubeListBuilder.create()
+                .texOffs(362, 58).mirror().addBox(-3, -1, -3.5f, 6, 23, 7).mirror(false), PartPose.offsetAndRotation(0, 0, 0, 0.0899f, 0, -2.5161f));
+        PartDefinition p90 = p88.addOrReplaceChild("canela_1_e", CubeListBuilder.create(), PartPose.offset(13, -18, 2));
+        p90.addOrReplaceChild("tibia_1_e", CubeListBuilder.create()
+                .texOffs(388, 58).mirror().addBox(-2.5f, -1, -3, 5, 28, 6).mirror(false)
+                .texOffs(410, 58).mirror().addBox(-4, -3, -4, 8, 6, 8).mirror(false), PartPose.offsetAndRotation(0, 0, 0, 0.0368f, 0, -0.2985f));
+        p90.addOrReplaceChild("pata_1_e", CubeListBuilder.create()
+                .texOffs(442, 58).mirror().addBox(-1.5f, -1, -2, 3, 21, 4).mirror(false), PartPose.offsetAndRotation(8, 26, 1, 0, 0, -0.1974f));
+        p90.addOrReplaceChild("espora_1_e", CubeListBuilder.create()
+                .texOffs(478, 58).addBox(-1.5f, -7, -1.5f, 3, 8, 3), PartPose.offsetAndRotation(0, -1, 0, 0, 0, 0.4189f));
+        p88.addOrReplaceChild("franja_1_e", CubeListBuilder.create()
+                .texOffs(490, 58).addBox(-0.5f, 0, -2, 1, 10, 4), PartPose.offset(9, -12, 2));
+        PartDefinition p95 = p2.addOrReplaceChild("perna_2_d", CubeListBuilder.create(), PartPose.offset(-13, -2, 14));
+        p95.addOrReplaceChild("coxa_2_d", CubeListBuilder.create()
+                .texOffs(0, 92).addBox(-3, -1, -3.5f, 6, 25, 7), PartPose.offsetAndRotation(0, 0, 0, 0.388f, 0, 2.4527f));
+        PartDefinition p97 = p95.addOrReplaceChild("canela_2_d", CubeListBuilder.create(), PartPose.offset(-14, -17, 9));
+        p97.addOrReplaceChild("tibia_2_d", CubeListBuilder.create()
+                .texOffs(26, 92).addBox(-2.5f, -1, -3, 5, 27, 6)
+                .texOffs(48, 92).addBox(-4, -3, -4, 8, 6, 8), PartPose.offsetAndRotation(0, 0, 0, 0.2293f, 0, 0.2356f));
+        p97.addOrReplaceChild("pata_2_d", CubeListBuilder.create()
+                .texOffs(80, 92).addBox(-1.5f, -1, -2, 3, 22, 4), PartPose.offsetAndRotation(-6, 25, 6, 0.1461f, 0, 0.1974f));
+        p97.addOrReplaceChild("espora_2_d", CubeListBuilder.create()
+                .texOffs(94, 92).addBox(-1.5f, -7, -1.5f, 3, 8, 3), PartPose.offsetAndRotation(0, -1, 0, 0, 0, -0.4189f));
+        p95.addOrReplaceChild("franja_2_d", CubeListBuilder.create()
+                .texOffs(106, 92).addBox(-0.5f, 0, -2, 1, 10, 4), PartPose.offset(-10, -11, 9));
+        PartDefinition p102 = p2.addOrReplaceChild("perna_2_e", CubeListBuilder.create(), PartPose.offset(13, -2, 14));
+        p102.addOrReplaceChild("coxa_2_e", CubeListBuilder.create()
+                .texOffs(0, 92).mirror().addBox(-3, -1, -3.5f, 6, 25, 7).mirror(false), PartPose.offsetAndRotation(0, 0, 0, 0.388f, 0, -2.4527f));
+        PartDefinition p104 = p102.addOrReplaceChild("canela_2_e", CubeListBuilder.create(), PartPose.offset(14, -17, 9));
+        p104.addOrReplaceChild("tibia_2_e", CubeListBuilder.create()
+                .texOffs(26, 92).mirror().addBox(-2.5f, -1, -3, 5, 27, 6).mirror(false)
+                .texOffs(48, 92).mirror().addBox(-4, -3, -4, 8, 6, 8).mirror(false), PartPose.offsetAndRotation(0, 0, 0, 0.2293f, 0, -0.2356f));
+        p104.addOrReplaceChild("pata_2_e", CubeListBuilder.create()
+                .texOffs(80, 92).mirror().addBox(-1.5f, -1, -2, 3, 22, 4).mirror(false), PartPose.offsetAndRotation(6, 25, 6, 0.1461f, 0, -0.1974f));
+        p104.addOrReplaceChild("espora_2_e", CubeListBuilder.create()
+                .texOffs(116, 92).addBox(-1.5f, -7, -1.5f, 3, 8, 3), PartPose.offsetAndRotation(0, -1, 0, 0, 0, 0.4189f));
+        p102.addOrReplaceChild("franja_2_e", CubeListBuilder.create()
+                .texOffs(128, 92).addBox(-0.5f, 0, -2, 1, 10, 4), PartPose.offset(10, -11, 9));
+        PartDefinition p109 = p2.addOrReplaceChild("gancho", CubeListBuilder.create()
+                .texOffs(138, 92).addBox(-5, -5, -6, 9, 9, 9), PartPose.offset(-16, -5, -9));
+        p109.addOrReplaceChild("gancho_braco", CubeListBuilder.create()
+                .texOffs(174, 92).addBox(-3.5f, -1, -3.5f, 7, 19, 7), PartPose.offsetAndRotation(0, 0, 0, -0.2827f, 0, 2.1911f));
+        PartDefinition p111 = p109.addOrReplaceChild("gancho_mao", CubeListBuilder.create()
+                .texOffs(202, 92).addBox(-7, -8, -5, 12, 11, 10), PartPose.offset(-14, -10, -5));
+        p111.addOrReplaceChild("anzol_0", CubeListBuilder.create()
+                .texOffs(246, 92).addBox(-4, -1, -4, 8, 12, 8), PartPose.offsetAndRotation(-3, -6, 0, 0, 0, 2.8753f));
+        p111.addOrReplaceChild("anzol_1", CubeListBuilder.create()
+                .texOffs(278, 92).addBox(-3, -1, -3.5f, 6, 12, 7), PartPose.offsetAndRotation(-6, -16, 0, 0, 0, -2.5536f));
+        p111.addOrReplaceChild("anzol_2", CubeListBuilder.create()
+                .texOffs(304, 92).addBox(-2.5f, -1, -3, 5, 11, 6), PartPose.offsetAndRotation(0, -25, 0, 0, 0, -1.7682f));
+        p111.addOrReplaceChild("anzol_3", CubeListBuilder.create()
+                .texOffs(326, 92).addBox(-1.5f, -1, -2, 3, 12, 4), PartPose.offsetAndRotation(9, -27, 0, 0, 0, -0.8519f));
+        p111.addOrReplaceChild("serra_0", CubeListBuilder.create()
+                .texOffs(340, 92).addBox(-1, -3, -1, 2, 4, 2), PartPose.offsetAndRotation(-2, -11, 0, 0, 0, 1.3963f));
+        p111.addOrReplaceChild("serra_1", CubeListBuilder.create()
+                .texOffs(348, 92).addBox(-1, -3, -1, 2, 4, 2), PartPose.offsetAndRotation(-1, -16, 0, 0, 0, 1.6755f));
+        p111.addOrReplaceChild("serra_2", CubeListBuilder.create()
+                .texOffs(356, 92).addBox(-1, -3, -1, 2, 4, 2), PartPose.offsetAndRotation(3, -20, 0, 0, 0, 2.234f));
+        p111.addOrReplaceChild("serra_3", CubeListBuilder.create()
+                .texOffs(364, 92).addBox(-1, -3, -1, 2, 4, 2), PartPose.offsetAndRotation(8, -22, 0, 0, 0, 2.7925f));
+        p111.addOrReplaceChild("espora_mao", CubeListBuilder.create()
+                .texOffs(372, 92).addBox(-1.5f, -7, -1.5f, 3, 8, 3), PartPose.offsetAndRotation(-7, -5, 0, 0, 0, -1.117f));
+        PartDefinition p121 = p111.addOrReplaceChild("gancho_dedo", CubeListBuilder.create(), PartPose.offset(3, -5, 0));
+        p121.addOrReplaceChild("dedo_a", CubeListBuilder.create()
+                .texOffs(384, 92).addBox(-2.5f, -1, -3, 5, 10, 6), PartPose.offsetAndRotation(0, 0, 0, 0, 0, -2.1295f));
+        p121.addOrReplaceChild("dedo_b", CubeListBuilder.create()
+                .texOffs(406, 92).addBox(-1.5f, -1, -2, 3, 10, 4), PartPose.offsetAndRotation(8, -5, 0, 0, 0, -2.6779f));
+        PartDefinition p124 = p2.addOrReplaceChild("roda_braco", CubeListBuilder.create()
+                .texOffs(420, 92).addBox(-5, -6, -7, 11, 11, 11), PartPose.offset(16, -5, -9));
+        p124.addOrReplaceChild("roda_umero", CubeListBuilder.create()
+                .texOffs(464, 92).addBox(-4, -1, -4, 8, 16, 8), PartPose.offsetAndRotation(0, 0, 0, -0.1991f, 0, -1.9138f));
+        p124.addOrReplaceChild("roda_cotovelo", CubeListBuilder.create()
+                .texOffs(0, 125).addBox(-3.5f, -1, -3.5f, 7, 13, 7), PartPose.offsetAndRotation(14, -4, -3, 0, 0, -3.0585f));
+        p124.addOrReplaceChild("roda_haste", CubeListBuilder.create()
+                .texOffs(28, 125).addBox(-2, -1, -2, 4, 15, 4), PartPose.offsetAndRotation(15, -15, -3, 0, 0, 2.9997f));
+        p124.addOrReplaceChild("roda_espora", CubeListBuilder.create()
+                .texOffs(44, 125).addBox(-2, -7, -2, 4, 8, 4), PartPose.offsetAndRotation(18, -6, -3, 0, 0, 1.2217f));
+        PartDefinition p129 = p124.addOrReplaceChild("roda_solta", CubeListBuilder.create(), PartPose.offset(13, -29, -3));
+        PartDefinition p130 = p129.addOrReplaceChild("roda", CubeListBuilder.create()
+                .texOffs(0, 169).addBox(-3, -3, -6, 6, 6, 12)
+                .texOffs(36, 169).addBox(-1.5f, -1.5f, -9, 3, 3, 18), PartPose.offset(0, 0, 0));
+        p130.addOrReplaceChild("aro_0", CubeListBuilder.create()
+                .texOffs(60, 125).addBox(-4.5f, -16, -5, 9, 3, 2)
+                .texOffs(82, 125).addBox(-4.5f, -16, 3, 9, 3, 2)
+                .texOffs(104, 125).addBox(-1, -21, -6, 2, 10, 12)
+                .texOffs(132, 125).addBox(-1, -14, -4, 2, 12, 2)
+                .texOffs(140, 125).addBox(-3, -17, -6, 6, 5, 1), PartPose.offsetAndRotation(0, 0, 0, 0, 0, -1.7453f));
+        p130.addOrReplaceChild("aro_1", CubeListBuilder.create()
+                .texOffs(154, 125).addBox(-4.5f, -16, -5, 9, 3, 2, new CubeDeformation(0.02f))
+                .texOffs(176, 125).addBox(-4.5f, -16, 3, 9, 3, 2, new CubeDeformation(0.02f))
+                .texOffs(198, 125).addBox(-1, -21, -6, 2, 10, 12)
+                .texOffs(226, 125).addBox(-4, -19, -3, 3, 3, 3), PartPose.offsetAndRotation(0, 0, 0, 0, 0, -2.2689f));
+        p130.addOrReplaceChild("aro_2", CubeListBuilder.create()
+                .texOffs(238, 125).addBox(-4.5f, -16, -5, 9, 3, 2)
+                .texOffs(260, 125).addBox(-4.5f, -16, 3, 9, 3, 2)
+                .texOffs(282, 125).addBox(-1, -21, -6, 2, 10, 12)
+                .texOffs(310, 125).addBox(0, -14, 4.5f, 3, 8, 1)
+                .texOffs(318, 125).addBox(0, -17.5f, -7, 2, 2, 14), PartPose.offsetAndRotation(0, 0, 0, 0, 0, -2.7925f));
+        p130.addOrReplaceChild("aro_3", CubeListBuilder.create()
+                .texOffs(350, 125).addBox(-4.5f, -16, -5, 9, 3, 2, new CubeDeformation(0.02f))
+                .texOffs(372, 125).addBox(-4.5f, -16, 3, 9, 3, 2, new CubeDeformation(0.02f))
+                .texOffs(394, 125).addBox(-1, -21, -6, 2, 10, 12)
+                .texOffs(422, 125).addBox(-1, -14, -4, 2, 12, 2)
+                .texOffs(430, 125).addBox(-3, -17, -6, 6, 5, 1), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 2.9671f));
+        p130.addOrReplaceChild("aro_4", CubeListBuilder.create()
+                .texOffs(444, 125).addBox(-4.5f, -16, -5, 9, 3, 2)
+                .texOffs(466, 125).addBox(-4.5f, -16, 3, 9, 3, 2)
+                .texOffs(0, 147).addBox(-1, -19, -6, 2, 10, 12), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 2.4435f));
+        p130.addOrReplaceChild("aro_5", CubeListBuilder.create()
+                .texOffs(28, 147).addBox(-4.5f, -16, -5, 9, 3, 2, new CubeDeformation(0.02f))
+                .texOffs(50, 147).addBox(-4.5f, -16, 3, 9, 3, 2, new CubeDeformation(0.02f))
+                .texOffs(72, 147).addBox(-1, -21, -6, 2, 10, 12)
+                .texOffs(100, 147).addBox(-4, -19, -3, 3, 3, 3)
+                .texOffs(112, 147).addBox(0, -14, 4.5f, 3, 8, 1), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 1.9199f));
+        p130.addOrReplaceChild("aro_6", CubeListBuilder.create()
+                .texOffs(120, 147).addBox(-4.5f, -16, -5, 9, 3, 2)
+                .texOffs(142, 147).addBox(-4.5f, -16, 3, 9, 3, 2)
+                .texOffs(164, 147).addBox(-1, -21, -6, 2, 10, 12)
+                .texOffs(192, 147).addBox(-1, -14, -4, 2, 12, 2)
+                .texOffs(200, 147).addBox(-3, -17, -6, 6, 5, 1)
+                .texOffs(214, 147).addBox(0, -17.5f, -7, 2, 2, 14), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 1.3963f));
+        p130.addOrReplaceChild("aro_7", CubeListBuilder.create()
+                .texOffs(246, 147).addBox(-4.5f, -16, -5, 9, 3, 2, new CubeDeformation(0.02f))
+                .texOffs(268, 147).addBox(-4.5f, -16, 3, 9, 3, 2, new CubeDeformation(0.02f))
+                .texOffs(290, 147).addBox(-1, -19, -6, 2, 8, 12), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 0.8727f));
+        p130.addOrReplaceChild("aro_8", CubeListBuilder.create()
+                .texOffs(318, 147).addBox(-4.5f, -16, -5, 9, 3, 2)
+                .texOffs(340, 147).addBox(-4.5f, -16, 3, 9, 3, 2)
+                .texOffs(362, 147).addBox(-1, -21, -6, 2, 10, 12)
+                .texOffs(390, 147).addBox(0, -14, 4.5f, 3, 8, 1), PartPose.offsetAndRotation(0, 0, 0, 0, 0, 0.3491f));
+        p130.addOrReplaceChild("aro_9", CubeListBuilder.create()
+                .texOffs(398, 147).addBox(-4.5f, -16, -5, 9, 3, 2, new CubeDeformation(0.02f))
+                .texOffs(420, 147).addBox(-4.5f, -16, 3, 9, 3, 2, new CubeDeformation(0.02f))
+                .texOffs(442, 147).addBox(-1, -21, -6, 2, 10, 12)
+                .texOffs(470, 147).addBox(-1, -14, -4, 2, 12, 2)
+                .texOffs(478, 147).addBox(-3, -17, -6, 6, 5, 1)
+                .texOffs(492, 147).addBox(-4, -19, -3, 3, 3, 3), PartPose.offsetAndRotation(0, 0, 0, 0, 0, -0.1745f));
+        PartDefinition p141 = p124.addOrReplaceChild("roda_mandibula", CubeListBuilder.create(), PartPose.offset(8, -14, -3));
+        p141.addOrReplaceChild("moenda_0", CubeListBuilder.create()
+                .texOffs(78, 169).addBox(-3, -1, -3, 6, 11, 6), PartPose.offsetAndRotation(5, 2, 0, 0, 0, 1.7682f));
+        p141.addOrReplaceChild("moenda_1", CubeListBuilder.create()
+                .texOffs(102, 169).addBox(-2.5f, -1, -2.5f, 5, 11, 5), PartPose.offsetAndRotation(-4, 0, 0, 0, 0, 2.2143f));
+        p141.addOrReplaceChild("moenda_2", CubeListBuilder.create()
+                .texOffs(122, 169).addBox(-1.5f, -1, -1.5f, 3, 10, 3), PartPose.offsetAndRotation(-11, -5, 0, 0, 0, 2.6779f));
+        p141.addOrReplaceChild("mo_0", CubeListBuilder.create()
+                .texOffs(134, 169).addBox(-1, -3, -1.5f, 2, 4, 3), PartPose.offsetAndRotation(0, -1, 0, 0, 0, 0.3491f));
+        p141.addOrReplaceChild("mo_1", CubeListBuilder.create()
+                .texOffs(144, 169).addBox(-1, -3, -1.5f, 2, 4, 3), PartPose.offsetAndRotation(-4, -2, 0, 0, 0, 0.3491f));
+        p141.addOrReplaceChild("mo_2", CubeListBuilder.create()
+                .texOffs(154, 169).addBox(-1, -3, -1.5f, 2, 4, 3), PartPose.offsetAndRotation(-8, -5, 0, 0, 0, 0.3491f));
+        PartDefinition p148 = p2.addOrReplaceChild("cauda1", CubeListBuilder.create()
+                .texOffs(164, 169).addBox(-9, -2, -1, 18, 9, 11), PartPose.offsetAndRotation(0, -6, 14, -0.2793f, 0, 0));
+        PartDefinition p149 = p148.addOrReplaceChild("cauda2", CubeListBuilder.create()
+                .texOffs(222, 169).addBox(-7, -2, -1, 14, 7, 10), PartPose.offsetAndRotation(0, 1, 9, -0.4189f, 0, 0));
+        PartDefinition p150 = p149.addOrReplaceChild("cauda3", CubeListBuilder.create()
+                .texOffs(270, 169).addBox(-5, -1, -1, 10, 5, 7), PartPose.offsetAndRotation(0, 1, 8, -0.3491f, 0, 0));
+        p150.addOrReplaceChild("leque_0", CubeListBuilder.create()
+                .texOffs(304, 169).addBox(-2, -1, -1, 4, 2, 10), PartPose.offset(0, 2, 5));
+        p150.addOrReplaceChild("leque_1", CubeListBuilder.create()
+                .texOffs(332, 169).addBox(-2, -1.05f, -1, 4, 2, 10), PartPose.offsetAndRotation(3, 2, 5, 0, -0.4189f, 0));
+        p150.addOrReplaceChild("leque_2", CubeListBuilder.create()
+                .texOffs(360, 169).addBox(-2, -1.1f, -1, 4, 2, 10), PartPose.offsetAndRotation(-3, 2, 5, 0, 0.4189f, 0));
+        p150.addOrReplaceChild("crista_2", CubeListBuilder.create()
+                .texOffs(412, 169).addBox(-1.5f, -5, -1.5f, 3, 6, 3), PartPose.offsetAndRotation(0, -1, 2, -0.8029f, 0, 0));
+        p149.addOrReplaceChild("crista_1", CubeListBuilder.create()
+                .texOffs(400, 169).addBox(-1.5f, -6, -1.5f, 3, 7, 3), PartPose.offsetAndRotation(0, -1, 3, -0.8029f, 0, 0));
+        p148.addOrReplaceChild("crista_0", CubeListBuilder.create()
+                .texOffs(388, 169).addBox(-1.5f, -7, -1.5f, 3, 8, 3), PartPose.offsetAndRotation(0, -1, 3, -0.8029f, 0, 0));
+        return LayerDefinition.create(malha, 512, 256);
     }
 
-    public static final AnimationDefinition RESPIRA = AnimationDefinition.Builder.withLength(4).looping()
-            .addAnimation("corpo", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    new Keyframe(0, KeyframeAnimations.posVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2, KeyframeAnimations.posVec(0, -0.8f, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4, KeyframeAnimations.posVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("roda", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2, KeyframeAnimations.degreeVec(0, 0, 5), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("roda_mandibula", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2, KeyframeAnimations.degreeVec(0, 0, -6), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("gancho_mao", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2, KeyframeAnimations.degreeVec(0, 0, 7), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("olho_d", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.4f, KeyframeAnimations.degreeVec(0, 14, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.8f, KeyframeAnimations.degreeVec(0, -8, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("olho_e", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.4f, KeyframeAnimations.degreeVec(0, 8, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.8f, KeyframeAnimations.degreeVec(0, -14, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM))).build();
 
-    public static final AnimationDefinition ANDA = AnimationDefinition.Builder.withLength(1.4f).looping()
-            .addAnimation("perna_0_d", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, -22, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.35f, KeyframeAnimations.degreeVec(0, 0, 15), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.7f, KeyframeAnimations.degreeVec(0, 22, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.05f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.4f, KeyframeAnimations.degreeVec(0, -22, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_0_e", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 22, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.35f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.7f, KeyframeAnimations.degreeVec(0, -22, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.05f, KeyframeAnimations.degreeVec(0, 0, -15), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.4f, KeyframeAnimations.degreeVec(0, 22, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_1_d", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 22, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.35f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.7f, KeyframeAnimations.degreeVec(0, -22, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.05f, KeyframeAnimations.degreeVec(0, 0, 15), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.4f, KeyframeAnimations.degreeVec(0, 22, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_1_e", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, -22, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.35f, KeyframeAnimations.degreeVec(0, 0, -15), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.7f, KeyframeAnimations.degreeVec(0, 22, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.05f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.4f, KeyframeAnimations.degreeVec(0, -22, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_2_d", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, -22, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.35f, KeyframeAnimations.degreeVec(0, 0, 15), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.7f, KeyframeAnimations.degreeVec(0, 22, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.05f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.4f, KeyframeAnimations.degreeVec(0, -22, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_2_e", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 22, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.35f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.7f, KeyframeAnimations.degreeVec(0, -22, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.05f, KeyframeAnimations.degreeVec(0, 0, -15), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.4f, KeyframeAnimations.degreeVec(0, 22, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("corpo", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 3, 3), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.7f, KeyframeAnimations.degreeVec(0, -3, -3), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.4f, KeyframeAnimations.degreeVec(0, 3, 3), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("corpo", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    new Keyframe(0, KeyframeAnimations.posVec(0, -1.2f, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.35f, KeyframeAnimations.posVec(0, 1, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.7f, KeyframeAnimations.posVec(0, -1.2f, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.05f, KeyframeAnimations.posVec(0, 1, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.4f, KeyframeAnimations.posVec(0, -1.2f, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("roda_braco", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(3, 0, -4), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.7f, KeyframeAnimations.degreeVec(-2, 0, 3), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.4f, KeyframeAnimations.degreeVec(3, 0, -4), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("roda", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, -8), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.7f, KeyframeAnimations.degreeVec(0, 0, 12), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.4f, KeyframeAnimations.degreeVec(0, 0, -8), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("gancho_mao", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 8), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.7f, KeyframeAnimations.degreeVec(0, 0, -8), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.4f, KeyframeAnimations.degreeVec(0, 0, 8), AnimationChannel.Interpolations.CATMULLROM))).build();
-
-    public static final AnimationDefinition PINCA = AnimationDefinition.Builder.withLength(2.2f)
-            .addAnimation("corpo", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.35f, KeyframeAnimations.degreeVec(0, 10, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.75f, KeyframeAnimations.degreeVec(-5, 20, 4), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.1f, KeyframeAnimations.degreeVec(-5, 21, 4), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.2f, KeyframeAnimations.degreeVec(9, -26, -2), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.6f, KeyframeAnimations.degreeVec(6, -18, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("corpo", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    new Keyframe(0, KeyframeAnimations.posVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.2f, KeyframeAnimations.posVec(0, -2, -5), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2f, KeyframeAnimations.posVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("gancho", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.35f, KeyframeAnimations.degreeVec(-10, 0, -10), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.75f, KeyframeAnimations.degreeVec(-38, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.1f, KeyframeAnimations.degreeVec(-40, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.2f, KeyframeAnimations.degreeVec(98, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.4f, KeyframeAnimations.degreeVec(88, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.6f, KeyframeAnimations.degreeVec(84, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("gancho_mao", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.35f, KeyframeAnimations.degreeVec(0, 0, 24), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.75f, KeyframeAnimations.degreeVec(-30, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.1f, KeyframeAnimations.degreeVec(-32, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.2f, KeyframeAnimations.degreeVec(26, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.6f, KeyframeAnimations.degreeVec(18, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("queixada_d", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.75f, KeyframeAnimations.degreeVec(0, 0, -20), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.2f, KeyframeAnimations.degreeVec(0, 0, 6), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("queixada_e", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.75f, KeyframeAnimations.degreeVec(0, 0, 20), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.2f, KeyframeAnimations.degreeVec(0, 0, -6), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("roda_braco", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.2f, KeyframeAnimations.degreeVec(-14, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.4f, KeyframeAnimations.degreeVec(6, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM))).build();
-
-    public static final AnimationDefinition REBOTE = AnimationDefinition.Builder.withLength(2.95f)
-            .addAnimation("corpo", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.4f, KeyframeAnimations.degreeVec(-4, 16, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.65f, KeyframeAnimations.degreeVec(4, 2, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1, KeyframeAnimations.degreeVec(-6, 24, 6), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.55f, KeyframeAnimations.degreeVec(-6, 26, 6), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.65f, KeyframeAnimations.degreeVec(7, -32, -3), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.15f, KeyframeAnimations.degreeVec(5, -24, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.95f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("corpo", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    new Keyframe(0, KeyframeAnimations.posVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.65f, KeyframeAnimations.posVec(0, -2, -6), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.95f, KeyframeAnimations.posVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("gancho", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.4f, KeyframeAnimations.degreeVec(-30, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.65f, KeyframeAnimations.degreeVec(34, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1, KeyframeAnimations.degreeVec(-20, 0, -46), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.55f, KeyframeAnimations.degreeVec(-24, 0, -50), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.65f, KeyframeAnimations.degreeVec(94, 0, 14), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.15f, KeyframeAnimations.degreeVec(80, 0, 8), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.95f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("gancho_mao", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.4f, KeyframeAnimations.degreeVec(-20, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.65f, KeyframeAnimations.degreeVec(6, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1, KeyframeAnimations.degreeVec(0, 0, -36), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.55f, KeyframeAnimations.degreeVec(0, 0, -40), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.65f, KeyframeAnimations.degreeVec(32, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.15f, KeyframeAnimations.degreeVec(20, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.95f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("queixada_d", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1, KeyframeAnimations.degreeVec(0, 0, -24), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.65f, KeyframeAnimations.degreeVec(0, 0, 6), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.95f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("queixada_e", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1, KeyframeAnimations.degreeVec(0, 0, 24), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.65f, KeyframeAnimations.degreeVec(0, 0, -6), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.95f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM))).build();
-
-    public static final AnimationDefinition RODA_SOLTA = AnimationDefinition.Builder.withLength(4.05f)
-            .addAnimation("corpo", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.4f, KeyframeAnimations.degreeVec(-4, -14, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.9f, KeyframeAnimations.degreeVec(-8, 10, 5), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.4f, KeyframeAnimations.degreeVec(-12, -10, 5), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.7f, KeyframeAnimations.degreeVec(-12, -10, 5), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.8f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.95f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.2f, KeyframeAnimations.degreeVec(-8, 0, 7), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.5f, KeyframeAnimations.degreeVec(3, 0, -2), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.05f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("roda_braco", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.4f, KeyframeAnimations.degreeVec(-16, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.9f, KeyframeAnimations.degreeVec(-34, 0, -8), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.4f, KeyframeAnimations.degreeVec(-56, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.7f, KeyframeAnimations.degreeVec(-58, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.8f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.95f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.2f, KeyframeAnimations.degreeVec(-20, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.5f, KeyframeAnimations.degreeVec(6, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.05f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("roda", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.4f, KeyframeAnimations.degreeVec(0, 0, -60), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.9f, KeyframeAnimations.degreeVec(0, 0, 60), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.4f, KeyframeAnimations.degreeVec(0, 0, 280), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.7f, KeyframeAnimations.degreeVec(0, 0, 360), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.75f, KeyframeAnimations.degreeVec(0, 0, 390), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.9f, KeyframeAnimations.degreeVec(0, 0, 486), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.05f, KeyframeAnimations.degreeVec(0, 0, 580), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2f, KeyframeAnimations.degreeVec(0, 0, 675), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.3f, KeyframeAnimations.degreeVec(0, 0, 780), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.4f, KeyframeAnimations.degreeVec(0, 0, 860), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.55f, KeyframeAnimations.degreeVec(0, 0, 780), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.7f, KeyframeAnimations.degreeVec(0, 0, 690), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.85f, KeyframeAnimations.degreeVec(0, 0, 610), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.95f, KeyframeAnimations.degreeVec(0, 0, 570), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.2f, KeyframeAnimations.degreeVec(0, 0, 60), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.05f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("gancho", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.4f, KeyframeAnimations.degreeVec(-20, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.8f, KeyframeAnimations.degreeVec(40, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.3f, KeyframeAnimations.degreeVec(-34, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.85f, KeyframeAnimations.degreeVec(-40, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.05f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("roda_solta", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.75f, KeyframeAnimations.degreeVec(0, 90, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.9f, KeyframeAnimations.degreeVec(0, 90, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.05f, KeyframeAnimations.degreeVec(0, 90, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2f, KeyframeAnimations.degreeVec(0, 90, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.3f, KeyframeAnimations.degreeVec(0, 90, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.4f, KeyframeAnimations.degreeVec(0, 90, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.55f, KeyframeAnimations.degreeVec(0, 90, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.7f, KeyframeAnimations.degreeVec(0, 90, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.85f, KeyframeAnimations.degreeVec(0, 90, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.95f, KeyframeAnimations.degreeVec(0, 90, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.2f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.05f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("roda_solta", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    new Keyframe(0, KeyframeAnimations.posVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.75f, KeyframeAnimations.posVec(-30, -35.4f, 0.8f), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.9f, KeyframeAnimations.posVec(-30, -35.4f, -32.8f), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.05f, KeyframeAnimations.posVec(-30, -35.4f, -66.4f), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2f, KeyframeAnimations.posVec(-30, -35.4f, -100), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.3f, KeyframeAnimations.posVec(-30, -35.4f, -100), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.4f, KeyframeAnimations.posVec(-30, -35.4f, -100), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.55f, KeyframeAnimations.posVec(-30, -35.4f, -69.6f), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.7f, KeyframeAnimations.posVec(-30, -35.4f, -39.2f), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.85f, KeyframeAnimations.posVec(-30, -35.4f, -8), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.95f, KeyframeAnimations.posVec(-30, -35.4f, 7.2f), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.2f, KeyframeAnimations.posVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.05f, KeyframeAnimations.posVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_0_d", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.8f, KeyframeAnimations.degreeVec(0, 10, -6), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.05f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_0_e", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.8f, KeyframeAnimations.degreeVec(0, -10, 6), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.05f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_1_d", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.8f, KeyframeAnimations.degreeVec(0, 0, -6), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.05f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_1_e", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.8f, KeyframeAnimations.degreeVec(0, 0, 6), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.05f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_2_d", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.8f, KeyframeAnimations.degreeVec(0, -10, -6), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.05f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_2_e", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.8f, KeyframeAnimations.degreeVec(0, 10, 6), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.05f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("gancho_mao", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.3f, KeyframeAnimations.degreeVec(-20, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.85f, KeyframeAnimations.degreeVec(-26, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.05f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM))).build();
-
-    public static final AnimationDefinition VAZANTE = AnimationDefinition.Builder.withLength(2.65f)
-            .addAnimation("corpo", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.5f, KeyframeAnimations.degreeVec(0, -18, 2), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1, KeyframeAnimations.degreeVec(-3, -38, 6), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.3f, KeyframeAnimations.degreeVec(-3, -40, 6), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.55f, KeyframeAnimations.degreeVec(5, 42, -6), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.9f, KeyframeAnimations.degreeVec(4, 34, -4), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.65f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("corpo", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    new Keyframe(0, KeyframeAnimations.posVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1, KeyframeAnimations.posVec(0, 2, 2), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.3f, KeyframeAnimations.posVec(0, 2, 2), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.55f, KeyframeAnimations.posVec(0, -4, -3), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.9f, KeyframeAnimations.posVec(0, -3, -2), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.65f, KeyframeAnimations.posVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("roda_braco", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.5f, KeyframeAnimations.degreeVec(20, -6, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1, KeyframeAnimations.degreeVec(34, -16, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.3f, KeyframeAnimations.degreeVec(36, -16, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.55f, KeyframeAnimations.degreeVec(84, 12, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.9f, KeyframeAnimations.degreeVec(78, 8, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.65f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("roda", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.5f, KeyframeAnimations.degreeVec(0, 0, -40), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1, KeyframeAnimations.degreeVec(0, 0, -120), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.3f, KeyframeAnimations.degreeVec(0, 0, -130), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.55f, KeyframeAnimations.degreeVec(0, 0, 260), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.9f, KeyframeAnimations.degreeVec(0, 0, 330), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.65f, KeyframeAnimations.degreeVec(0, 0, 360), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("roda_mandibula", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1, KeyframeAnimations.degreeVec(0, 0, -18), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.55f, KeyframeAnimations.degreeVec(0, 0, 10), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.65f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("gancho", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1, KeyframeAnimations.degreeVec(10, 0, -20), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.55f, KeyframeAnimations.degreeVec(-16, 0, 16), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.65f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_0_d", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.55f, KeyframeAnimations.degreeVec(0, -8, -5), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.65f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_0_e", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.55f, KeyframeAnimations.degreeVec(0, 8, 5), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.65f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_1_d", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.55f, KeyframeAnimations.degreeVec(0, 0, -5), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.65f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_1_e", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.55f, KeyframeAnimations.degreeVec(0, 0, 5), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.65f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_2_d", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.55f, KeyframeAnimations.degreeVec(0, 8, -5), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.65f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_2_e", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.55f, KeyframeAnimations.degreeVec(0, -8, 5), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.65f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM))).build();
-
-    public static final AnimationDefinition ARRANCADA = AnimationDefinition.Builder.withLength(4.8f)
-            .addAnimation("corpo", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.4f, KeyframeAnimations.degreeVec(0, 34, 4), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.7f, KeyframeAnimations.degreeVec(0, 66, 10), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.45f, KeyframeAnimations.degreeVec(0, 72, 12), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.8f, KeyframeAnimations.degreeVec(0, 72, 12), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.95f, KeyframeAnimations.degreeVec(0, 72, -10), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.4f, KeyframeAnimations.degreeVec(0, 70, -6), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.9f, KeyframeAnimations.degreeVec(0, 72, -10), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.5f, KeyframeAnimations.degreeVec(0, 70, -8), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.8f, KeyframeAnimations.degreeVec(0, 58, 10), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.8f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("corpo", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    new Keyframe(0, KeyframeAnimations.posVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.7f, KeyframeAnimations.posVec(0, 2, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.95f, KeyframeAnimations.posVec(0, -5, 3), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.2f, KeyframeAnimations.posVec(0, 1, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.45f, KeyframeAnimations.posVec(0, -7, 5), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.8f, KeyframeAnimations.posVec(0, -7, 5), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.95f, KeyframeAnimations.posVec(0, 1, -4), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.4f, KeyframeAnimations.posVec(0, 2.5f, -4), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.9f, KeyframeAnimations.posVec(0, 1, -4), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.5f, KeyframeAnimations.posVec(0, 1, -4), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.8f, KeyframeAnimations.posVec(0, -4, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.8f, KeyframeAnimations.posVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("roda_braco", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.4f, KeyframeAnimations.degreeVec(0, 0, -10), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.45f, KeyframeAnimations.degreeVec(0, 0, -26), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.8f, KeyframeAnimations.degreeVec(0, 0, -26), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.95f, KeyframeAnimations.degreeVec(0, 0, -12), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.5f, KeyframeAnimations.degreeVec(0, 0, -14), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.8f, KeyframeAnimations.degreeVec(0, 0, 10), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.8f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_0_d", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.7f, KeyframeAnimations.degreeVec(0, 16, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.95f, KeyframeAnimations.degreeVec(0, -16, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.2f, KeyframeAnimations.degreeVec(0, 16, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.45f, KeyframeAnimations.degreeVec(0, 0, -8), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.8f, KeyframeAnimations.degreeVec(0, 0, -8), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.95f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.8f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_0_e", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.7f, KeyframeAnimations.degreeVec(0, -16, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.95f, KeyframeAnimations.degreeVec(0, 16, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.2f, KeyframeAnimations.degreeVec(0, -16, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.45f, KeyframeAnimations.degreeVec(0, 0, 8), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.8f, KeyframeAnimations.degreeVec(0, 0, 8), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.95f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.8f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_1_d", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.7f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.95f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.2f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.45f, KeyframeAnimations.degreeVec(0, 0, -8), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.8f, KeyframeAnimations.degreeVec(0, 0, -8), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.95f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.8f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_1_e", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.7f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.95f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.2f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.45f, KeyframeAnimations.degreeVec(0, 0, 8), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.8f, KeyframeAnimations.degreeVec(0, 0, 8), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.95f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.8f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_2_d", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.7f, KeyframeAnimations.degreeVec(0, -16, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.95f, KeyframeAnimations.degreeVec(0, 16, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.2f, KeyframeAnimations.degreeVec(0, -16, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.45f, KeyframeAnimations.degreeVec(0, 0, -8), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.8f, KeyframeAnimations.degreeVec(0, 0, -8), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.95f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.8f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_2_e", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.7f, KeyframeAnimations.degreeVec(0, 16, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.95f, KeyframeAnimations.degreeVec(0, -16, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.2f, KeyframeAnimations.degreeVec(0, 16, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.45f, KeyframeAnimations.degreeVec(0, 0, 8), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.8f, KeyframeAnimations.degreeVec(0, 0, 8), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.95f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.8f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("roda", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.45f, KeyframeAnimations.degreeVec(0, 0, 40), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.8f, KeyframeAnimations.degreeVec(0, 0, 60), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.5f, KeyframeAnimations.degreeVec(0, 0, 600), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.8f, KeyframeAnimations.degreeVec(0, 0, 720), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("gancho", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.45f, KeyframeAnimations.degreeVec(0, 0, 24), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.95f, KeyframeAnimations.degreeVec(0, 0, -20), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.8f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("queixada_d", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.45f, KeyframeAnimations.degreeVec(0, 0, -26), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.8f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("queixada_e", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.45f, KeyframeAnimations.degreeVec(0, 0, 26), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.8f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM))).build();
-
-    public static final AnimationDefinition CHEIA = AnimationDefinition.Builder.withLength(4.3f)
-            .addAnimation("corpo", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.6f, KeyframeAnimations.degreeVec(-8, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.3f, KeyframeAnimations.degreeVec(-14, 5, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.8f, KeyframeAnimations.degreeVec(-17, -5, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2f, KeyframeAnimations.degreeVec(-18, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.35f, KeyframeAnimations.degreeVec(8, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.1f, KeyframeAnimations.degreeVec(7, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.3f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("corpo", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    new Keyframe(0, KeyframeAnimations.posVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.6f, KeyframeAnimations.posVec(0, 2, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.3f, KeyframeAnimations.posVec(0, 5, 2), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.8f, KeyframeAnimations.posVec(0, 7, 3), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2f, KeyframeAnimations.posVec(0, 8, 3), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.35f, KeyframeAnimations.posVec(0, -9, -3), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.6f, KeyframeAnimations.posVec(0, -6, -3), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.1f, KeyframeAnimations.posVec(0, -8, -3), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.3f, KeyframeAnimations.posVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("roda_braco", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.6f, KeyframeAnimations.degreeVec(-18, 0, -8), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.3f, KeyframeAnimations.degreeVec(-30, 0, -14), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2f, KeyframeAnimations.degreeVec(-34, 0, -14), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.35f, KeyframeAnimations.degreeVec(72, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.6f, KeyframeAnimations.degreeVec(66, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.1f, KeyframeAnimations.degreeVec(70, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.3f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("roda", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.6f, KeyframeAnimations.degreeVec(0, 0, 120), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.3f, KeyframeAnimations.degreeVec(0, 0, 480), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.8f, KeyframeAnimations.degreeVec(0, 0, 900), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2f, KeyframeAnimations.degreeVec(0, 0, 1260), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.35f, KeyframeAnimations.degreeVec(0, 0, 1440), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.3f, KeyframeAnimations.degreeVec(0, 0, 1440), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("gancho", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.6f, KeyframeAnimations.degreeVec(-24, 0, -10), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.3f, KeyframeAnimations.degreeVec(-46, 0, -24), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2f, KeyframeAnimations.degreeVec(-50, 0, -26), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.35f, KeyframeAnimations.degreeVec(90, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.1f, KeyframeAnimations.degreeVec(84, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.3f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("gancho_mao", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.3f, KeyframeAnimations.degreeVec(0, 0, -20), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.35f, KeyframeAnimations.degreeVec(20, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.3f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_0_d", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.3f, KeyframeAnimations.degreeVec(0, 0, -14), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2f, KeyframeAnimations.degreeVec(0, 0, -16), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.35f, KeyframeAnimations.degreeVec(0, 0, 14), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.1f, KeyframeAnimations.degreeVec(0, 0, 10), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.3f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_0_e", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.3f, KeyframeAnimations.degreeVec(0, 0, 14), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2f, KeyframeAnimations.degreeVec(0, 0, 16), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.35f, KeyframeAnimations.degreeVec(0, 0, -14), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.1f, KeyframeAnimations.degreeVec(0, 0, -10), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.3f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_1_d", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.3f, KeyframeAnimations.degreeVec(0, 0, -14), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2f, KeyframeAnimations.degreeVec(0, 0, -16), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.35f, KeyframeAnimations.degreeVec(0, 0, 14), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.1f, KeyframeAnimations.degreeVec(0, 0, 10), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.3f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_1_e", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.3f, KeyframeAnimations.degreeVec(0, 0, 14), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2f, KeyframeAnimations.degreeVec(0, 0, 16), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.35f, KeyframeAnimations.degreeVec(0, 0, -14), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.1f, KeyframeAnimations.degreeVec(0, 0, -10), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.3f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_2_d", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.3f, KeyframeAnimations.degreeVec(0, 0, -14), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2f, KeyframeAnimations.degreeVec(0, 0, -16), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.35f, KeyframeAnimations.degreeVec(0, 0, 14), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.1f, KeyframeAnimations.degreeVec(0, 0, 10), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.3f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_2_e", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.3f, KeyframeAnimations.degreeVec(0, 0, 14), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2f, KeyframeAnimations.degreeVec(0, 0, 16), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.35f, KeyframeAnimations.degreeVec(0, 0, -14), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.1f, KeyframeAnimations.degreeVec(0, 0, -10), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.3f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM))).build();
-
-    public static final AnimationDefinition EXPOSTO = AnimationDefinition.Builder.withLength(2.2f)
-            .addAnimation("corpo", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 70, -8), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.15f, KeyframeAnimations.degreeVec(0, 52, -26), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.45f, KeyframeAnimations.degreeVec(0, 14, 30), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.65f, KeyframeAnimations.degreeVec(0, 14, 25), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.85f, KeyframeAnimations.degreeVec(0, 14, 29), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.15f, KeyframeAnimations.degreeVec(0, 18, 27), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.45f, KeyframeAnimations.degreeVec(0, 12, 30), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.8f, KeyframeAnimations.degreeVec(0, 14, 28), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2, KeyframeAnimations.degreeVec(0, 4, -6), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("corpo", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    new Keyframe(0, KeyframeAnimations.posVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.15f, KeyframeAnimations.posVec(0, 9, 5), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.45f, KeyframeAnimations.posVec(0, 11, 2), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.8f, KeyframeAnimations.posVec(0, 11, 2), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2, KeyframeAnimations.posVec(0, 2, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2f, KeyframeAnimations.posVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("roda_braco", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, -14), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.15f, KeyframeAnimations.degreeVec(0, 0, -40), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.45f, KeyframeAnimations.degreeVec(0, 0, 62), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.65f, KeyframeAnimations.degreeVec(0, 0, 55), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.85f, KeyframeAnimations.degreeVec(0, 0, 60), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.8f, KeyframeAnimations.degreeVec(0, 0, 60), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_0_d", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.15f, KeyframeAnimations.degreeVec(0, 0, 26), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.45f, KeyframeAnimations.degreeVec(0, 0, -22), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.85f, KeyframeAnimations.degreeVec(0, 10, -14), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.15f, KeyframeAnimations.degreeVec(0, -10, -26), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.45f, KeyframeAnimations.degreeVec(0, 10, -14), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.8f, KeyframeAnimations.degreeVec(0, 0, -18), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_0_e", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.15f, KeyframeAnimations.degreeVec(0, 0, -26), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.45f, KeyframeAnimations.degreeVec(0, 0, 22), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.85f, KeyframeAnimations.degreeVec(0, -10, 14), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.15f, KeyframeAnimations.degreeVec(0, 10, 26), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.45f, KeyframeAnimations.degreeVec(0, -10, 14), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.8f, KeyframeAnimations.degreeVec(0, 0, 18), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_1_d", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.15f, KeyframeAnimations.degreeVec(0, 0, 26), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.45f, KeyframeAnimations.degreeVec(0, 0, -22), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.85f, KeyframeAnimations.degreeVec(0, 0, -14), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.15f, KeyframeAnimations.degreeVec(0, 0, -26), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.45f, KeyframeAnimations.degreeVec(0, 0, -14), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.8f, KeyframeAnimations.degreeVec(0, 0, -18), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_1_e", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.15f, KeyframeAnimations.degreeVec(0, 0, -26), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.45f, KeyframeAnimations.degreeVec(0, 0, 22), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.85f, KeyframeAnimations.degreeVec(0, 0, 14), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.15f, KeyframeAnimations.degreeVec(0, 0, 26), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.45f, KeyframeAnimations.degreeVec(0, 0, 14), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.8f, KeyframeAnimations.degreeVec(0, 0, 18), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_2_d", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.15f, KeyframeAnimations.degreeVec(0, 0, 26), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.45f, KeyframeAnimations.degreeVec(0, 0, -22), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.85f, KeyframeAnimations.degreeVec(0, -10, -14), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.15f, KeyframeAnimations.degreeVec(0, 10, -26), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.45f, KeyframeAnimations.degreeVec(0, -10, -14), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.8f, KeyframeAnimations.degreeVec(0, 0, -18), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_2_e", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.15f, KeyframeAnimations.degreeVec(0, 0, -26), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.45f, KeyframeAnimations.degreeVec(0, 0, 22), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.85f, KeyframeAnimations.degreeVec(0, 10, 14), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.15f, KeyframeAnimations.degreeVec(0, -10, 26), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.45f, KeyframeAnimations.degreeVec(0, 10, 14), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.8f, KeyframeAnimations.degreeVec(0, 0, 18), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("roda", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.45f, KeyframeAnimations.degreeVec(0, 0, 40), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.65f, KeyframeAnimations.degreeVec(0, 0, 20), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.85f, KeyframeAnimations.degreeVec(0, 0, 30), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.8f, KeyframeAnimations.degreeVec(0, 0, 30), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("roda_mandibula", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.45f, KeyframeAnimations.degreeVec(0, 0, -46), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.8f, KeyframeAnimations.degreeVec(0, 0, -40), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("gancho", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.45f, KeyframeAnimations.degreeVec(34, 0, -40), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.15f, KeyframeAnimations.degreeVec(20, 0, -30), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.45f, KeyframeAnimations.degreeVec(36, 0, -42), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.8f, KeyframeAnimations.degreeVec(30, 0, -36), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("gancho_mao", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.45f, KeyframeAnimations.degreeVec(0, 0, 40), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("queixada_d", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.45f, KeyframeAnimations.degreeVec(0, 0, -34), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.8f, KeyframeAnimations.degreeVec(0, 0, -26), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("queixada_e", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.45f, KeyframeAnimations.degreeVec(0, 0, 34), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.8f, KeyframeAnimations.degreeVec(0, 0, 26), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM))).build();
-
-    public static final AnimationDefinition QUEBRADA = AnimationDefinition.Builder.withLength(1.7f)
-            .addAnimation("corpo", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.25f, KeyframeAnimations.degreeVec(8, 0, 9), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.3f, KeyframeAnimations.degreeVec(7, 0, 8), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.7f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("corpo", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    new Keyframe(0, KeyframeAnimations.posVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.25f, KeyframeAnimations.posVec(0, -9, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.3f, KeyframeAnimations.posVec(0, -9, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.7f, KeyframeAnimations.posVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("roda_braco", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.3f, KeyframeAnimations.degreeVec(34, 0, 16), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.3f, KeyframeAnimations.degreeVec(32, 0, 16), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.7f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("gancho", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.3f, KeyframeAnimations.degreeVec(40, 0, -20), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.3f, KeyframeAnimations.degreeVec(38, 0, -20), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.7f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_0_d", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.25f, KeyframeAnimations.degreeVec(0, 0, -20), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.3f, KeyframeAnimations.degreeVec(0, 0, -20), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.7f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_0_e", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.25f, KeyframeAnimations.degreeVec(0, 0, 20), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.3f, KeyframeAnimations.degreeVec(0, 0, 20), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.7f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_1_d", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.25f, KeyframeAnimations.degreeVec(0, 0, -20), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.3f, KeyframeAnimations.degreeVec(0, 0, -20), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.7f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_1_e", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.25f, KeyframeAnimations.degreeVec(0, 0, 20), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.3f, KeyframeAnimations.degreeVec(0, 0, 20), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.7f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_2_d", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.25f, KeyframeAnimations.degreeVec(0, 0, -20), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.3f, KeyframeAnimations.degreeVec(0, 0, -20), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.7f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_2_e", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.25f, KeyframeAnimations.degreeVec(0, 0, 20), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.3f, KeyframeAnimations.degreeVec(0, 0, 20), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.7f, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM))).build();
-
-    public static final AnimationDefinition MORTE = AnimationDefinition.Builder.withLength(0.9f)
-            .addAnimation("corpo", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.5f, KeyframeAnimations.degreeVec(8, 0, 12), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.9f, KeyframeAnimations.degreeVec(4, 0, 10), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("corpo", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    new Keyframe(0, KeyframeAnimations.posVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.5f, KeyframeAnimations.posVec(0, -13, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.9f, KeyframeAnimations.posVec(0, -13, 0), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("roda_braco", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.7f, KeyframeAnimations.degreeVec(60, 0, 30), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.9f, KeyframeAnimations.degreeVec(62, 0, 30), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("gancho", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.6f, KeyframeAnimations.degreeVec(70, 0, -30), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.9f, KeyframeAnimations.degreeVec(70, 0, -30), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_0_d", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.5f, KeyframeAnimations.degreeVec(0, 0, -32), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.9f, KeyframeAnimations.degreeVec(0, 0, -32), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_0_e", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.5f, KeyframeAnimations.degreeVec(0, 0, 32), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.9f, KeyframeAnimations.degreeVec(0, 0, 32), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_1_d", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.5f, KeyframeAnimations.degreeVec(0, 0, -32), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.9f, KeyframeAnimations.degreeVec(0, 0, -32), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_1_e", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.5f, KeyframeAnimations.degreeVec(0, 0, 32), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.9f, KeyframeAnimations.degreeVec(0, 0, 32), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_2_d", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.5f, KeyframeAnimations.degreeVec(0, 0, -32), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.9f, KeyframeAnimations.degreeVec(0, 0, -32), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("perna_2_e", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0, KeyframeAnimations.degreeVec(0, 0, 0), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.5f, KeyframeAnimations.degreeVec(0, 0, 32), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.9f, KeyframeAnimations.degreeVec(0, 0, 32), AnimationChannel.Interpolations.CATMULLROM))).build();
 }

@@ -74,6 +74,7 @@ public class Iven extends Colosso {
 
     @Override public Species species() { return Creatures.of(Creatures.IVEN); }
     @Override protected Way way(int a) { return WAYS[a]; }
+    @Override protected double ease() { return 1; } // homem com sabre, não colosso: os tempos são os da ficha
     @Override protected int counter() { return REBUFF; }
     @Override protected int fury() { return PATIENCE; }
     @Override protected int reward(int a) { return a == BACKHAND || a == LATE_CUT || a == SPIN || a == TURN_CUT || a == VEIL_SIDE || a == REBUFF ? PARRIED : 0; }

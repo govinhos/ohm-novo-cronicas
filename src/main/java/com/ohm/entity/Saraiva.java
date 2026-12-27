@@ -15,7 +15,7 @@ import java.util.List;
  */
 final class Saraiva {
     /** Ticks entre a marca e a pancada: dá para sair andando de quem está atento, nunca de quem está parado atirando. */
-    static final int FUSE = 17;
+    static final int FUSE = 26;
 
     record Drop(int id, Vec3 at, double r, int born, int due) {}
 

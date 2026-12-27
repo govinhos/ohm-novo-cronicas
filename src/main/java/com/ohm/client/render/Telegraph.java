@@ -36,7 +36,8 @@ import java.util.List;
  *   <li><b>Âmbar:</b> anel que avança e para nas pedras, ou fissuras em leque que respiram até a repetição.</li>
  *   <li><b>0.10.26:</b> círculo vermelho com dentes no chão, linha âmbar entre dois pontos e segundo aro tracejado. O que o golpe deixou no mundo
  *       ({@link Cue.Source#extra}) é desenhado junto, cada um no próprio relógio.</li>
- *   <li><b>0.10.27, chefes ({@link Cue.Source#veiled}):</b> nada de contorno nem de enchimento durante o preparo. Nos últimos ticks, uma fissura curta, uma sombra ou um
+ *   <li><b>0.10.27, chefes ({@link Cue.Source#veiled}):</b> nada de contorno nem de enchimento durante o preparo. Desde a 0.10.29 há uma marca
+ *       miúda aos pés do chefe, que diz a forma e o rumo do golpe e escurece quando a direção trava. Nos últimos ticks, uma fissura curta, uma sombra ou um
  *       brilho pequeno no aço, em cores apagadas. O dano, o alcance e o tempo são os mesmos.</li>
  * </ul>
  */
@@ -46,7 +47,7 @@ public final class Telegraph {
     /** 0.10.27: paleta dos chefes, tirada da pedra, do osso e do aço. */
     private static final int BONE = 0xB9A58C, ASH = 0x8F8A84, EMBER = 0x9C4A3C, STEEL = 0x9FB4C4;
     /** Ticks finais em que o chefe deixa ver onde o golpe cai. Antes disso só o corpo dele conta. */
-    private static final float HINT = 8, SHADOW = 14;
+    private static final float HINT = 8;
     private static final int RING_STEPS = 48;
     private static final double RANGE = 48;
 
@@ -152,13 +153,15 @@ public final class Telegraph {
         float gone = left > 0 ? 0 : Mth.clamp(-left / Math.max(1, c.until() - c.contact()), 0, 1);
         double base = s.who.getY();
         int seed = Math.abs(c.id()) % 19;
+        if (s.loose == 0 && left > 0) mark(pen, lvl, s, c, base, Mth.clamp((c.age() / Math.max(1, c.contact()) - 0.3f) / 0.12f, 0, 1));
         switch (c.kind()) {
             case BLUE -> {
-                if (left > HINT + 1 || left < -2) return;
+                float early = Mth.clamp((c.age() / Math.max(1, c.contact()) - 0.3f) / 0.12f, 0, 1);
+                if (early <= 0 || left < -2) return;
                 double[] jaw = s.source.jaw();
                 Vec3 f = Cue.dir(Mth.rotLerp(pt, s.who.yBodyRotO, s.who.yBodyRot)), r = new Vec3(-f.z, 0, f.x), at = s.who.getPosition(pt).add(f.scale(jaw[1])).add(0, jaw[0], 0);
                 double z = jaw[2] * (0.16 + 0.34 * hint);
-                float a = 0.25f + 0.65f * hint;
+                float a = (0.28f + 0.62f * hint) * early; // cedo, só um fio no aço; perto da hora, abre
                 pen.tube(at.add(r.scale(-z * 1.6)), at, 0.004, z * 0.11, STEEL, a, 0.05);
                 pen.tube(at, at.add(r.scale(z * 1.6)), z * 0.11, 0.004, STEEL, a, 0.05);
                 pen.tube(at.add(0, -z * 0.7, 0), at, 0.004, z * 0.08, STEEL, a, 0.05);
@@ -195,14 +198,41 @@ public final class Telegraph {
                             Math.max(0, s.fanFree[i] - in) * (left > 0 ? 0.35 * hint : 1), 0.045, left > 0 || !again ? ASH : EMBER, a, i * 7 + seed, false);
             }
             case RED_SPOT -> {
-                float near = Mth.clamp(1 - left / SHADOW, 0, 1);
-                if (near <= 0) return;
+                float near = 0.35f + 0.65f * Mth.clamp(c.age() / Math.max(1, c.contact()), 0, 1); // a sombra aparece assim que o lugar para de seguir
                 shadow(pen, lvl, c, near, 1 - gone);
                 if (c.low() && left < 6) teeth(pen, lvl, c, near, BONE);
             }
             case AMBER_LINE -> {
                 if (hint > 0) crack(pen, lvl, c.origin(), c.origin().y, Math.toRadians(c.yaw() + 90), c.reach() * (left > 0 ? hint : 1), left > 0 ? 0.04 : 0.14, left > 0 ? ASH : BONE, (left > 0 ? 0.5f * hint : 0.9f) * (1 - gone), seed, false);
             }
+        }
+    }
+
+    /**
+     * A marca miúda do preparo (0.10.29), rente ao chão e colada ao chefe: seta para investida ou estocada, arco curto para leque, quatro traços em roda para onda. Não
+     * mostra alcance: diz o que vem e para onde, e muda de cinza para brasa quando a direção já não muda.
+     */
+    private static void mark(Pen pen, Level lvl, Shot s, Cue c, double base, float in) {
+        if (in <= 0) return;
+        double a = Math.toRadians(c.yaw() + 90), r = s.who.getBbWidth() * 0.5 + 0.9;
+        Vec3 o = at(s.who.position(), base);
+        int col = c.locked() ? EMBER : BONE;
+        float al = (c.locked() ? 0.75f : 0.5f) * in;
+        switch (c.kind()) {
+            case RED -> {
+                Vec3 tip = floor(lvl, o, base, a, r + 0.55);
+                for (int g = -1; g <= 1; g += 2) {
+                    Vec3 b = floor(lvl, o, base, a + g * 0.45 / r, r), d = b.subtract(tip).multiply(1, 0, 1).normalize(), out = new Vec3(-d.z, 0, d.x);
+                    pen.strip(tip, b, out, 0.10, DARK, al * 0.6f, 0.04);
+                    pen.strip(tip, b, out, 0.055, col, al, 0.055);
+                }
+            }
+            case AMBER_FAN -> {
+                double w = Math.min(Math.toRadians(c.half()), 1.4) * 0.6;
+                for (int i = -3; i < 3; i++) arc(pen, lvl, o, base, a + w * i / 3, a + w * (i + 1) / 3, r, 0.055, col, al, true, false);
+            }
+            case AMBER_RING -> { for (int i = 0; i < 4; i++) arc(pen, lvl, o, base, a + i * Mth.HALF_PI - 0.16, a + i * Mth.HALF_PI + 0.16, r, 0.055, BONE, al, true, false); }
+            default -> { }
         }
     }
 

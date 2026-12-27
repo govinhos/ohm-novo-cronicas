@@ -255,7 +255,7 @@ public class Dorso extends Colosso {
             return new Cue(cueId(), Cue.Kind.AMBER_LINE, age, prep, true, yaw(d), perilA(), d.horizontalDistance(), way(ARC).half(), prep + beat(ARC).active());
         }
         Vec3 at = getPosition(pt), to = (second() ? endAt() : turnAt()).subtract(at);
-        return new Cue(cueId(), Cue.Kind.RED, age, prep, age >= prep - way(FORK).lock(), yaw(to), at, Math.max(0.5, to.horizontalDistance()), way(FORK).half(), prep + beat(FORK).active());
+        return new Cue(cueId(), Cue.Kind.RED, age, prep, age >= prep - lock(FORK), yaw(to), at, Math.max(0.5, to.horizontalDistance()), way(FORK).half(), prep + beat(FORK).active());
     }
 
     /** A segunda perna do V aparece junto da primeira. */
@@ -264,13 +264,13 @@ public class Dorso extends Colosso {
         if (attack() != FORK || !winding() || second()) return List.of();
         float prep = beat(FORK).prep(), age = stateAge(pt) + (state() == ACTIVE ? prep : 0);
         Vec3 d = endAt().subtract(turnAt());
-        return List.of(new Cue(-cueId(), Cue.Kind.RED, age, prep, age >= prep - way(FORK).lock(), yaw(d), turnAt(), d.horizontalDistance(), way(FORK).half(), prep + beat(FORK).active()));
+        return List.of(new Cue(-cueId(), Cue.Kind.RED, age, prep, age >= prep - lock(FORK), yaw(d), turnAt(), d.horizontalDistance(), way(FORK).half(), prep + beat(FORK).active()));
     }
 
     /** Uma placa por vez, da cauda à cabeça: o ouvido acompanha o que o corpo mostra. */
     @Override
     protected void windup(int attack, int left) {
-        if (attack == FORK && left > way(FORK).lock()) bend(turnAt());
+        if (attack == FORK && left > lock(FORK)) bend(turnAt());
         super.windup(attack, left);
         if (attack == ARC && state() == PREP && left % 6 == 2) voice("dorso26_vibra", 1.8f, 1.5f - left * 0.03f);
         if (attack == BELL && state() == PREP && stateTime % 3 == 0 && stateTime <= 24) playSound(SoundEvents.COPPER_HIT, 1.2f, 0.6f + stateTime * 0.03f);

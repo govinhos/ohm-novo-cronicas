@@ -968,7 +968,7 @@
  "ohm.guia.ataques": "Azul, vermelho e âmbar",
  "ohm.guia.ataques.faz": "A cor e o desenho do aviso dizem a resposta.",
  "ohm.guia.ataques.usar": "Azul, arcos que se fecham: toque {guarda} quando se encontrarem. Vermelho, rasgo em V: saia da linha com {esquiva} ou andando. Âmbar, marca no chão: saia dela ou fique atrás da pedra que a corta.",
- "ohm.guia.ataques.falha": "Segurar a guarda desde antes não é aparo. A guarda não segura vermelho nem âmbar. Chefe não marca o chão como as criaturas comuns: olhe o corpo e ouça. O que resta de aviso só aparece no último instante.",
+ "ohm.guia.ataques.falha": "Segurar a guarda desde antes não é aparo. A guarda não segura vermelho nem âmbar. Chefe quase não marca o chão: a postura dele conta o golpe. Ele arma, segura a pose e só então solta. Uma marca pequena aos pés dele diz a forma e o rumo; quando ela escurece, a direção não muda mais, e dali correr já basta para sair.",
  "ohm.guia.ataques.praticar": "O pátio repete um golpe só, quantas vezes você quiser.",
  "ohm.guia.equipamentos": "Equipamentos",
  "ohm.guia.equipamentos.faz": "Você leva uma arma principal e uma reserva.",

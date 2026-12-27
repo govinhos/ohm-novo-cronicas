@@ -5,6 +5,7 @@ peito que se abre como uma segunda boca.
 uso: python3 tools/bb/cria01027.py --refazer && python3 tools/bb/exporta.py && python3 tools/bb/cria01027.py --brilho
 """
 import math, sys
+from corpo import Corpo, acende, par
 from modelo import Projeto, rgb, tom
 
 BASALTO, BASALTO2, TERRA = rgb("#252535"), rgb("#48465A"), rgb("#4A3B33")
@@ -56,69 +57,11 @@ def fenda(face, i, j, w, h, r):
 
 
 P = Projeto("devorador_ecos", "modded_entity", (256, 256), 1027)
-P.osso("raiz", (0, 0, 0))
-P.osso("corpo", (0, 28, 6), "raiz")
-MAT = {}
-
-
-# ---------------------------------------------------------------- giros de repouso
-def mul(a, b): return [[sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
-
-
-def gira(rx, ry, rz):
-    x, y, z = map(math.radians, (rx, ry, rz))
-    X = [[1, 0, 0], [0, math.cos(x), -math.sin(x)], [0, math.sin(x), math.cos(x)]]
-    Y = [[math.cos(y), 0, math.sin(y)], [0, 1, 0], [-math.sin(y), 0, math.cos(y)]]
-    Z = [[math.cos(z), -math.sin(z), 0], [math.sin(z), math.cos(z), 0], [0, 0, 1]]
-    return mul(Z, mul(Y, X))
-
-
-GIRO, PIVO, PAI = {"raiz": (0, 0, 0), "corpo": (0, 0, 0)}, {"raiz": (0, 0, 0), "corpo": (0, 28, 6)}, {"raiz": None, "corpo": "raiz"}
-
-
-def novo(nome, pivo, pai, giro=(0, 0, 0)):
-    P.osso(nome, pivo, pai, giro)
-    GIRO[nome], PIVO[nome], PAI[nome] = giro, pivo, pai
-    return nome
-
-
-def jogo(p): return [-p[0], -p[1], p[2]]
-
-
-def mundo(nome):
-    """(matriz, posição) no espaço do jogo (y para baixo, x espelhado), sem a altura do chão."""
-    g = gira(*GIRO[nome])
-    if PAI[nome] is None: return g, jogo(PIVO[nome])
-    m, o = mundo(PAI[nome])
-    d = [a - b for a, b in zip(jogo(PIVO[nome]), jogo(PIVO[PAI[nome]]))]
-    return mul(m, g), [o[i] + sum(m[i][k] * d[k] for k in range(3)) for i in range(3)]
-
-
-def aponta(pai, pivo, alvo):
-    """Giro que leva um osso pendurado (−y) do pivô até o ponto alvo, dado no mundo do Blockbench já com os pais girados. Devolve o giro e o comprimento."""
-    m, o = mundo(pai)
-    d = [a - b for a, b in zip(jogo(pivo), jogo(PIVO[pai]))]
-    aqui = [o[i] + sum(m[i][k] * d[k] for k in range(3)) for i in range(3)]
-    v = [a - b for a, b in zip(jogo(alvo), aqui)]
-    v = [sum(m[k][i] * v[k] for k in range(3)) for i in range(3)]
-    n = math.sqrt(sum(c * c for c in v))
-    return (round(math.degrees(math.asin(v[2] / n)), 2), 0, round(math.degrees(math.atan2(-v[0], v[1])), 2)), n
-
-
-def par(l): return 1 if l == "d" else -1
-
-
-def cubo(osso_, lado, de, tam, mat, infla=0):
-    """Do lado direito (x positivo) pinta; do esquerdo reaproveita a pintura, espelhada."""
-    k = (osso_[:-1], tuple(de), tuple(tam))
-    if lado == "d": MAT[k] = P.cubo(osso_, de, tam, mat, infla)
-    else: P.cubo(osso_, (-de[0] - tam[0], de[1], de[2]), tam, mat, infla, igual=MAT[k], espelho=True)
-
-
-def lasca(nome, pai, pivo, giro, tam, mat=silex):
-    """Peça solta que nasce no pivô e cresce para cima."""
-    novo(nome, pivo, pai, giro)
-    P.cubo(nome, (pivo[0] - tam[0] / 2, pivo[1] - 1, pivo[2] - tam[2] / 2), tam, mat)
+C = Corpo(P)
+novo, mundo, aponta, cubo, GIRO, PIVO = C.novo, C.mundo, C.aponta, C.cubo, C.giro, C.pivo
+def lasca(nome, pai, pivo, giro, tam, mat=silex): C.lasca(nome, pai, pivo, giro, tam, mat)
+novo("raiz", (0, 0, 0))
+novo("corpo", (0, 28, 6), "raiz")
 
 
 # ---------------------------------------------------------------- tronco
@@ -229,24 +172,8 @@ P.cubo("cauda3", (-2, 28, 36), (4, 4, 13), osso)
 P.cubo("cauda3", (-1, 26, 46), (2, 9, 14), silex)
 for i, z in enumerate((19, 30, 41)): lasca(f"crista_{i}", f"cauda{i + 1}", (0, 33 - i, z), (-50, 0, 0), (3, 8 - i, 2))
 
-def brilho():
-    """A camada acesa: os mesmos pixels da textura exportada, só nas cores de BRILHO."""
-    from PIL import Image
-    from modelo import ROOT
-    pasta = ROOT / "src/main/resources/assets/ohm/textures/entity"
-    t = Image.open(pasta / "devorador_ecos.png").convert("RGBA")
-    b = Image.new("RGBA", t.size, (0, 0, 0, 0))
-    n = 0
-    for y in range(t.height):
-        for x in range(t.width):
-            c = t.getpixel((x, y))
-            if c in BRILHO: b.putpixel((x, y), c); n += 1
-    b.save(pasta / "devorador_ecos_brilho.png")
-    print("brilho:", n, "pixels")
-
-
 if __name__ == "__main__":
-    if "--brilho" in sys.argv: brilho(); sys.exit()
+    if "--brilho" in sys.argv: acende("devorador_ecos", BRILHO); sys.exit()
     for o in ("canela_m_d", "canela_t_d", "gancho_d", "gancho_e", "cabeca", "cauda3"):
         m, p = mundo(o)
         n = {"canela_m_d": 41, "canela_t_d": 41, "gancho_d": 24, "gancho_e": 24}.get(o, 0)

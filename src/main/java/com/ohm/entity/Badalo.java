@@ -63,6 +63,8 @@ public class Badalo extends Colosso {
     @Override protected Way way(int a) { return WAYS[a]; }
     @Override protected float turnRate() { return late() ? 10 : 7.5f; }
     @Override protected int counter() { return SHAKE; }
+    /** A boca conta três fendas no próprio gesto: ali o corpo não segura pose nenhuma. */
+    @Override public boolean poised(int a) { return a != MOUTH && super.poised(a); }
     /** A volta não existe sozinha: quem a escolhe no treino recebe o pêndulo inteiro. */
     @Override public void asTrial(int only, boolean passive) { super.asTrial(only == RETURN ? PENDULUM : only, passive); }
     @Override public float size() { return S; }
@@ -215,7 +217,8 @@ public class Badalo extends Colosso {
         if (state() != PREP) return;
         if (attack == PENDULUM && left == 14) voice("badalo26_corrente", 2.4f, 1);
         if (attack == RETURN && left == 15) voice("badalo26_corrente", 2.4f, 0.8f);
-        if (attack == MOUTH && (left == 18 || left == 12 || left == 6)) voice("badalo26_fenda", 2.2f, left == 18 ? 0.84f : left == 12 ? 1 : 1.19f);
+        if (attack == MOUTH) for (int i = 0; i < 3; i++) // o preparo estica o desenho; o som das fendas estica junto
+            if (left == Math.round((18 - 6 * i) * beat(MOUTH).prep() / (float) species().beat(MOUTH, 0).prep())) voice("badalo26_fenda", 2.2f, i == 0 ? 0.84f : i == 1 ? 1 : 1.19f);
         if (attack == BROKEN_TOLL && left == 20) voice("badalo26_rachado", 1.2f, 1.3f);
     }
 

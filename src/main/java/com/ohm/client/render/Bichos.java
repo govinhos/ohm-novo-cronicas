@@ -48,10 +48,10 @@ final class Bichos {
                 DorsoMalha.RESPIRA, DorsoMalha.ANDA, DorsoMalha.QUEBRADA, DorsoMalha.VIRADO, DorsoMalha.MORTE, 4f, new ColossoModel.Second(DorsoChefe.MUDA, DorsoChefe.MUDADO, null),
                 DorsoMalha.SINO_DE_MINA, DorsoMalha.CINZEL, DorsoMalha.BOLA, DorsoMalha.RICOCHETE, DorsoChefe.FORQUILHA, DorsoChefe.DESCARGA, DorsoChefe.TESTADA,
                 DorsoChefe.TOMBO, DorsoChefe.LASCAS, DorsoChefe.ESPINHOS, DorsoChefe.BROCA)));
-        event.registerEntityRenderer(OhmEntities.RODA.get(), c -> new Grande<>(c, RODA, 4.4f, new ColossoModel.Moves(
-                RodaMalha.RESPIRA, RodaMalha.ANDA, RodaMalha.QUEBRADA, RodaMalha.EXPOSTO, RodaMalha.MORTE, 2.3f, new ColossoModel.Second(RodaChefe.VIRADA, RodaChefe.PARTIDO, RodaChefe.ENCAIXE),
-                RodaMalha.PINCA, RodaMalha.RODA_SOLTA, RodaMalha.VAZANTE, RodaMalha.REBOTE, RodaMalha.ARRANCADA, RodaMalha.CHEIA, RodaChefe.SULCO, RodaChefe.EIXO,
-                RodaChefe.BOTE, RodaChefe.CASCALHO, RodaChefe.RODA_VIVA, RodaChefe.CEIFA)));
+        event.registerEntityRenderer(OhmEntities.RODA.get(), c -> new Grande<com.ohm.entity.QuebraRodas>(c, RODA, 4.4f, new ColossoModel.Moves(
+                RodaChefe.RESPIRA, RodaChefe.ANDA, RodaChefe.QUEBRADA, RodaChefe.EXPOSTO, RodaChefe.MORTE, 2.3f, new ColossoModel.Second(RodaChefe.VIRADA, RodaChefe.PARTIDO, RodaChefe.ENCAIXE),
+                RodaChefe.PINCA, RodaChefe.RODA_SOLTA, RodaChefe.VAZANTE, RodaChefe.REBOTE, RodaChefe.ARRANCADA, RodaChefe.CHEIA, RodaChefe.SULCO, RodaChefe.EIXO,
+                RodaChefe.BOTE, RodaChefe.CASCALHO, RodaChefe.RODA_VIVA, RodaChefe.CEIFA)).glowing("quebra_rodas"));
         event.registerEntityRenderer(OhmEntities.BADALO.get(), c -> new Grande<>(c, BADALO, 4.6f, new ColossoModel.Moves(
                 BadaloMalha.RESPIRA, BadaloMalha.ANDA, BadaloMalha.QUEBRADA, BadaloMalha.QUEBRADA, BadaloMalha.MORTE, 1.1f, new ColossoModel.Second(BadaloChefe.VIRADA, BadaloChefe.SOLTO, null),
                 BadaloMalha.CONTRAPESO, BadaloMalha.CORDA_TENSA, BadaloMalha.DOBRE, BadaloChefe.PENDULO, BadaloMalha.BADALADA, BadaloChefe.BOCA, BadaloChefe.TOQUE_PARTIDO, BadaloChefe.RETORNO,
@@ -71,6 +71,13 @@ final class Bichos {
         Grande(EntityRendererProvider.Context c, ModelLayerLocation l, float shadow, ColossoModel.Moves m) {
             super(c, new ColossoModel<>(c.bakeLayer(l), m), shadow);
             skin = skin(l);
+        }
+        /** Olhos, goela e veios acesos ({@code <nome>_brilho.png}): fracos em repouso, sobem enquanto ele arma o golpe e pulsam com ele aberto. */
+        Grande<T> glowing(String name) {
+            addLayer(new EntityRenderers.Glow<>(this, com.ohm.OhmMod.id("textures/entity/" + name + "_brilho.png"), (e, pt) -> e.deathTime > 0 ? 0.5f * Math.max(0, 1 - (e.deathTime + pt) / 24f)
+                    : e.exposed() ? 0.75f + 0.2f * net.minecraft.util.Mth.sin((e.tickCount + pt) * 0.4f)
+                    : 0.32f + 0.08f * net.minecraft.util.Mth.sin((e.tickCount + pt) * 0.12f) + (e.state() == com.ohm.entity.Fera.PREP ? 0.45f * Math.min(1, e.stateAge(pt) / (e.beat(e.attack()).prep() * 0.55f)) : e.state() == com.ohm.entity.Fera.ACTIVE ? 0.45f : 0)));
+            return this;
         }
         @Override public ResourceLocation getTextureLocation(T e) { return skin; }
         @Override
