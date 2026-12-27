@@ -1,6 +1,7 @@
 package com.ohm.entity;
 
 import com.ohm.combat.Cue;
+import com.ohm.creature.Blow;
 import com.ohm.creature.Creatures;
 import com.ohm.creature.Species;
 import com.ohm.registry.OhmSounds;
@@ -14,7 +15,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PathfinderMob;
@@ -22,27 +22,34 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.List;
+
 /**
- * O Último Badalo (orientação 021): guardião do turno de Bellmoor, com treze blocos de altura. Dá para andar entre as
- * pernas dele. De pé, o bronze segura mais da metade do dano: a luta se vence pela postura (aparar a corda, girar a manivela
- * do campanário), que o faz ajoelhar. Ajoelhado, cada pancada gira a trava do pé; duas travas fechadas o calam.
- * A vida nunca o derruba sozinha: no fim dela ele ajoelha e espera pelas travas.
+ * O Último Badalo (orientações 021 e 045): guardião do turno de Bellmoor, com treze blocos de altura. Dá para andar entre as
+ * pernas dele. Quebrar a postura o ajoelha por 48 ticks, e aí o jogador escolhe: ferir o corpo ou acertar em cheio uma das duas
+ * ferragens acesas, uma por queda. Nenhuma das duas o mata: cada uma desliga um perigo da segunda fase.
  *
- * <p>O dobre tem cadência: a onda larga poupa quem está sob o sino, e logo depois o badalo cai bem ali.</p>
+ * <p><b>Fase I.</b> O dobre tem cadência: a onda larga poupa quem está sob o sino, e logo depois o badalo cai bem ali.
+ * <b>Fase II, o sino sem freio</b> (55% da vida, ou as duas ferragens soltas): o sino cai do suporte e balança rente ao chão. O pêndulo
+ * atravessa a nave e volta; a boca de bronze pede um aparo e mostra o interior; o toque partido manda dois aros.</p>
  */
 public class Badalo extends Colosso {
-    public static final int WEIGHT = 1, ROPE = 2, TOLL = 3, SNAPPED = 4, DROP = 5;
-    /** Pancadas que fecham uma trava, espera entre duas e tempo ajoelhado. */
-    public static final int TURNS = 6;
-    private static final int GAP = 8, KNEEL = 134;
+    public static final int WEIGHT = 1, ROPE = 2, TOLL = 3, PENDULUM = 4, DROP = 5, MOUTH = 6, BROKEN_TOLL = 7, RETURN = 8;
+    /** Ferragens: a esquerda segura o segundo aro, a direita a volta do pêndulo. */
+    public static final int LEFT = 1, RIGHT = 2;
+    private static final int KNEEL = 48, INSIDE = 32, FAR_INSIDE = 20;
+    /** Ticks do sino até a ponta da faixa, e do segundo aro depois do primeiro. */
+    private static final int CROSS = 8, WAVE = 12, SECOND = 18;
     private static final float S = 2.2f;
-    private static final Way[] WAYS = {null, new Way(3.5, 12, 75, 9, 1.5, 1).hollow(4.2).swept(1), new Way(0, 6, 60, 2, 0.8, 1), new Way(0, 15, 0, 6, 1.0, 1).hollow(5.2),
-            new Way(4, 12, 1.1, 8, 1.4, 2), new Way(0, 4.4, 0, 6, 1.2, 1)};
+    private static final Way[] WAYS = {null, new Way(3.5, 12, 75, 9, 1.5, 3).hollow(4.2).swept(1), new Way(0, 6, 60, 2, 0.8, 1), new Way(0, 15, 0, 6, 1.0, 3).hollow(5.2),
+            new Way(0, 15, 1.7, 10, 1.7, 2), new Way(0, 4.4, 0, 6, 1.2, 3), new Way(0, 6.5, 60, 2, 0.9, 2), new Way(0, 15, 0, 6, 1.0, 2).hollow(4.6), new Way(0, 40, 1.7, 99, 1.7, 0)};
     private static final EntityDataAccessor<Integer> LOCKS = SynchedEntityData.defineId(Badalo.class, EntityDataSerializers.INT);
-    private int tolls, lastTurn;
-    private boolean silenced;
+    private int tolls;
+    private boolean spentLock;
+    private double free;
 
     public Badalo(EntityType<? extends Badalo> type, Level level) { super(type, level); }
 
@@ -53,110 +60,204 @@ public class Badalo extends Colosso {
 
     @Override public Species species() { return Creatures.of(Creatures.BELL); }
     @Override protected Way way(int a) { return WAYS[a]; }
-    @Override protected float turnRate() { return 5; }
+    @Override protected float turnRate() { return late() ? 6.5f : 5; }
     @Override public float size() { return S; }
     @Override protected float riposte(int a) { return 62; }
+    @Override protected int reward(int a) { return a == MOUTH ? INSIDE : 0; }
+    @Override protected int favourite() { return late() ? PENDULUM : NONE; }
     @Override protected void beginning() { tolls = 0; }
 
-    /** Fora, dentro; e, na segunda metade, fora e dentro outra vez, com a corda no fim. */
+    /** Fase I: a onda e o badalo logo atrás. Fase II: o pêndulo volta pela mesma faixa enquanto a ferragem direita o segura. */
     @Override
     protected int follow(int a) {
-        if (a == TOLL) { tolls++; return DROP; }
-        if (a != DROP || tolls == 0 || !late()) return NONE;
-        return tolls < 2 ? TOLL : SNAPPED;
+        if (a == TOLL && !late()) { tolls++; return DROP; }
+        return a == PENDULUM && !freed(RIGHT) ? RETURN : NONE;
     }
 
-    // ------------------------------------------------------------------ travas
+    // ------------------------------------------------------------------ ferragens
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
         b.define(LOCKS, 0);
     }
 
-    /** Voltas já dadas, de 0 a duas vezes {@link #TURNS}. */
-    public int turnsDone() { return entityData.get(LOCKS); }
-    private boolean spentLife() { return getHealth() <= 1; }
-    @Override public int breakTicks() { return spentLife() ? 1 << 20 : KNEEL; }
-    @Override protected boolean late() { return super.late() || turnsDone() >= TURNS; }
+    public boolean freed(int side) { return (entityData.get(LOCKS) & side) != 0; }
+    /** Ferragem acesa agora: ele está de joelhos e ninguém soltou outra nesta queda. */
+    public boolean lit(int side) { return state() == BROKEN && !freed(side) && (level().isClientSide ? (entityData.get(LOCKS) & 4) == 0 : !spentLock); }
+    @Override public int breakTicks() { return KNEEL; }
+    /** Sem a ferragem esquerda o segundo aro não existe, e o golpe acaba mais cedo. */
+    @Override public Blow.Beat beat(int a) {
+        Blow.Beat b = super.beat(a);
+        return a == BROKEN_TOLL && freed(LEFT) ? new Blow.Beat(b.prep(), WAVE, b.recover()) : b;
+    }
+
+    /** Onde está a ferragem com ele ajoelhado, no mundo. */
+    public Vec3 fitting(int side) {
+        Vec3 f = Cue.dir(getYRot());
+        int s = side == RIGHT ? 1 : -1;
+        return position().add(f.scale(1.0)).add(-f.z * 1.85 * s, 0.9, f.x * 1.85 * s);
+    }
 
     @Override
     protected float taken(double front) {
-        if (silenced) return 1;
-        if (state() == BROKEN) return 1.2f;
-        if (exposed()) return 1;
-        playSound(SoundEvents.SHIELD_BLOCK, 1.2f, 0.5f);
-        teach(0, "ohm.luta.badalo.bronze");
-        return 0.45f;
+        if (state() == BROKEN) return 1.3f;
+        if (exposed()) return span() > 0 ? 1.8f : 1;
+        if (!late()) { playSound(SoundEvents.SHIELD_BLOCK, 1.2f, 0.5f); teach(0, "ohm.luta.badalo.bronze"); }
+        return late() ? 0.6f : 0.45f;
     }
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (level().isClientSide || silenced || isDeadOrDying()) return super.hurt(source, amount);
-        if (com.ohm.combat.Manifest.caught(this, source, amount)) return false; // 0.10.8: o golpe parou no ar
-        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) { silenced = true; return super.hurt(source, amount); }
-        if (state() == BROKEN && source.getEntity() instanceof ServerPlayer && tickCount - lastTurn >= GAP) {
-            lastTurn = tickCount;
-            if (turn()) { // a segunda trava fechou
-                silenced = true;
-                invulnerableTime = 0;
-                return super.hurt(source, getMaxHealth() * 4);
-            }
-        }
+        if (level().isClientSide) return super.hurt(source, amount);
+        // Quem ficou longe da boca de bronze vê o interior na volta do sino.
+        if (state() == RECOVER && attack() == MOUTH && stateTime <= FAR_INSIDE && source.getEntity() != null && distanceTo(source.getEntity()) > 6) amount *= 2.6f;
+        int hit = struck(source);
         boolean ok = super.hurt(source, amount);
-        if (ok && spentLife() && state() != BROKEN) addPosture(maxPosture());
+        if (ok && hit != 0 && isAlive()) release(source, hit);
         return ok;
     }
 
-    /** A vida para em 1 até as travas fecharem. */
-    @Override
-    public void setHealth(float h) { super.setHealth(silenced || level().isClientSide ? h : Math.max(1, h)); }
-
-    /** Uma volta na trava. Verdadeiro quando não falta nenhuma. */
-    private boolean turn() {
-        int n = turnsDone() + 1;
-        entityData.set(LOCKS, n);
-        playSound(SoundEvents.CHAIN_PLACE, 2f, 0.6f + (n - 1) % TURNS * 0.12f);
-        if (n % TURNS != 0) return false;
-        playSound(SoundEvents.ANVIL_LAND, 2f, 0.7f);
-        if (n >= TURNS * 2) return true;
-        tell("ohm.luta.badalo.trava");
-        if (!spentLife()) skipTo(KNEEL - 10); // levanta assim que a primeira fecha
-        return false;
+    /** O golpe pegou em cheio numa ferragem acesa? Arma, flecha e magia apontada contam; queimadura e área que só passa perto, não. */
+    private int struck(DamageSource source) {
+        if (!(source.getEntity() instanceof ServerPlayer sp) || source.getDirectEntity() == null) return 0;
+        for (int side : new int[] {LEFT, RIGHT}) {
+            if (!lit(side)) continue;
+            Vec3 at = fitting(side);
+            if (source.getDirectEntity() != sp) { // projétil: o caminho dele passa pela ferragem
+                Vec3 p = source.getDirectEntity().position(), v = source.getDirectEntity().getDeltaMovement();
+                if (AABB.ofSize(at, 2.4, 2.6, 2.4).clip(p.subtract(v), p.add(v.scale(1.5))).isPresent() || p.distanceTo(at) < 1.8) return side;
+                continue;
+            }
+            Vec3 eye = sp.getEyePosition(), look = sp.getLookAngle();
+            boolean art = com.ohm.combat.Technique.striking(sp), aimed = AABB.ofSize(at, art ? 1.8 : 2.4, 2.8, art ? 1.8 : 2.4).clip(eye, eye.add(look.scale(art ? 24 : 7))).isPresent();
+            Vec3 to = at.subtract(sp.position()).multiply(1, 0, 1);
+            if (aimed || !art && to.length() < 2.6 && look.multiply(1, 0, 1).normalize().dot(to.normalize()) > 0.6) return side;
+        }
+        return 0;
     }
 
-    /** A manivela do campanário puxou a corda. */
+    private void release(DamageSource by, int side) {
+        spentLock = true;
+        entityData.set(LOCKS, entityData.get(LOCKS) | side | 4);
+        voice("badalo26_trava", 2.2f, side == LEFT ? 1f : 0.88f);
+        scene(BossScene.LOCK, fitting(side), Cue.dir(getYRot()), 1);
+        tell(side == LEFT ? "ohm.luta.badalo.esquerda" : "ohm.luta.badalo.direita");
+        if (freed(LEFT) && freed(RIGHT)) turnNow(); // sem freio: a vida que ele tinha continua a mesma
+    }
+
+    /** A manivela do campanário puxou a corda: pesa na postura, nunca corta um golpe já anunciado. */
     public void haul() {
         if (exposed() || !roused()) return;
         playSound(SoundEvents.CHAIN_BREAK, 2.5f, 0.7f);
         addPosture(64);
-        interrupt();
     }
 
     @Override
     protected void enter(int state, int attack) {
         super.enter(state, attack);
-        if (state == BROKEN) teach(1, "ohm.luta.badalo.ajoelha");
+        if (state() != BROKEN || level().isClientSide) return;
+        spentLock = false;
+        entityData.set(LOCKS, entityData.get(LOCKS) & 3);
+        teach(1, "ohm.luta.badalo.ajoelha");
     }
 
-    /** Ajoelhado, a trava da vez solta faísca. */
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
         if (state() != BROKEN || tickCount % 5 != 0 || !(level() instanceof ServerLevel sl)) return;
-        int side = turnsDone() < TURNS ? 1 : -1;
-        Vec3 f = Cue.dir(getYRot()), at = position().add(f.scale(1.0)).add(-f.z * 1.85 * side, 0.9, f.x * 1.85 * side);
-        sl.sendParticles(ParticleTypes.WAX_ON, at.x, at.y, at.z, 5, 0.25, 0.3, 0.25, 0.4);
+        for (int side : new int[] {LEFT, RIGHT}) if (lit(side)) {
+            Vec3 at = fitting(side);
+            sl.sendParticles(ParticleTypes.WAX_ON, at.x, at.y, at.z, 5, 0.25, 0.3, 0.25, 0.4);
+        }
     }
 
+    // ------------------------------------------------------------------ o sino solto
+    @Override
+    protected void turned() {
+        voice("badalo26_solta", 3.4f, 1);
+        scene(BossScene.BELL_FREE, position(), Cue.dir(getYRot()), S);
+        tell("ohm.luta.badalo.freio");
+    }
+
+    /** A volta sai de onde o sino parou: mesma faixa, mesmo giro. */
+    @Override protected void face(Vec3 t) { if (attack() != RETURN || state() == STALK) super.face(t); }
+
+    @Override
+    protected void windup(int attack, int left) {
+        super.windup(attack, left);
+        if (state() != PREP) return;
+        if (attack == PENDULUM && left == 14) voice("badalo26_corrente", 2.4f, 1);
+        if (attack == RETURN && left == 15) voice("badalo26_corrente", 2.4f, 0.8f);
+        if (attack == MOUTH && (left == 18 || left == 12 || left == 6)) voice("badalo26_fenda", 2.2f, left == 18 ? 0.84f : left == 12 ? 1 : 1.19f);
+        if (attack == BROKEN_TOLL && left == 20) voice("badalo26_rachado", 1.2f, 1.3f);
+    }
+
+    @Override
+    protected void contact(int attack) {
+        if (!(level() instanceof ServerLevel sl)) return;
+        switch (attack) {
+            case PENDULUM, RETURN -> swing(sl, attack);
+            case BROKEN_TOLL -> {
+                if (stateTime <= WAVE) wave(sl, attack, stateTime, WAVE);
+                if (stateTime == SECOND) { met.clear(); voice("badalo26_rachado", 3f, 0.84f); scene(BossScene.TOLL, position(), Cue.dir(getYRot()), 0.8); }
+                if (stateTime > SECOND) wave(sl, attack, stateTime - SECOND, WAVE);
+            }
+            default -> super.contact(attack);
+        }
+    }
+
+    /** O sino cruza a faixa rente ao chão, e só fere onde ele está. */
+    private void swing(ServerLevel sl, int a) {
+        double r = species().reach(a);
+        if (stateTime == 1 && a == PENDULUM) free = laneFree(sl, a);
+        if (stateTime > CROSS) return;
+        double lo = r * (stateTime - 1) / CROSS, hi = r * stateTime / CROSS;
+        if (a == RETURN) { double k = lo; lo = r - hi; hi = r - k; }
+        lane(sl, a, Math.min(free, lo) - 1, Math.min(free, hi) + 1);
+        if (stateTime == CROSS && a == PENDULUM) {
+            Vec3 at = position().add(Cue.dir(getYRot()).scale(free));
+            voice("badalo26_chao", 2.8f, 1);
+            scene(BossScene.BELL_LAND, at, Cue.dir(getYRot()), 1.4);
+        }
+    }
+
+    @Override
+    protected void release(int attack) {
+        super.release(attack);
+        Vec3 f = Cue.dir(getYRot());
+        if (attack == PENDULUM || attack == RETURN) scene(BossScene.PENDULUM, position().add(f.scale(attack == RETURN ? free : 0)), attack == RETURN ? f.reverse() : f, free > 0 ? free : species().reach(attack));
+        else if (attack == BROKEN_TOLL || attack == TOLL) scene(BossScene.TOLL, position(), f, 1);
+        else if (attack == MOUTH) scene(BossScene.MOUTH, position().add(f.scale(getBbWidth() / 2 + 1)).add(0, 2, 0), f, 1.4);
+    }
+
+    /** O segundo aro nasce com o primeiro: tracejado, dezoito ticks atrás. */
+    @Override
+    public List<Cue> extra(float pt) {
+        if (attack() != BROKEN_TOLL || freed(LEFT) || state() != PREP && state() != ACTIVE) return List.of();
+        Blow.Beat b = beat(BROKEN_TOLL);
+        float age = stateAge(pt) + (state() == ACTIVE ? b.prep() : 0), contact = b.prep() + SECOND;
+        return List.of(new Cue(-cueId(), Cue.Kind.AMBER_RING, age, contact, false, getYRot(), position().add(0, 1.6, 0), species().reach(BROKEN_TOLL), 0, contact + WAVE, way(BROKEN_TOLL).inner(), false));
+    }
+
+    @Override
+    public Cue cue(float pt) {
+        Cue c = super.cue(pt);
+        if (c == null) return null;
+        if (attack() == BROKEN_TOLL) return new Cue(c.id(), c.kind(), c.age(), c.contact(), true, c.yaw(), c.origin(), c.reach(), c.half(), c.contact() + WAVE, c.inner(), c.low());
+        return c;
+    }
+
+    /** Boca de bronze: quantas das três fendas já acenderam. */
+    @Override public int slits() { return attack() != MOUTH || state() != PREP ? 0 : Math.max(0, Math.min(3, (int) (stateAge(0) - beat(MOUTH).prep() + 24) / 6)); }
+
     @Override public double[] figure() { return new double[] {5.8 * S, 6.1 * S}; }
-    @Override public double[] jaw() { return new double[] {1.3 * S, 2.0 * S, 1.1}; }
+    @Override public double[] jaw() { return attack() == MOUTH ? new double[] {1.25 * S, 1.75 * S, 1.5} : new double[] {1.3 * S, 2.0 * S, 1.1}; }
     @Override public double[] back() { return new double[] {5.0 * S, 1.5 * S}; }
     @Override protected ParticleOptions debris() { return ParticleTypes.ELECTRIC_SPARK; }
-    @Override protected SoundEvent warning(int a) { return a == TOLL || a == DROP ? SoundEvents.BELL_RESONATE : SoundEvents.CHAIN_PLACE; }
-    @Override protected SoundEvent impact(int a) { return a == TOLL || a == DROP ? SoundEvents.BELL_BLOCK : a == ROPE ? OhmSounds.CLAW_WHOOSH.get() : OhmSounds.PILLAR_HIT.get(); }
-    @Override protected void turned() { playSound(SoundEvents.CHAIN_BREAK, 2.5f, 0.6f); }
+    @Override protected SoundEvent warning(int a) { return switch (a) { case PENDULUM, RETURN -> OhmSounds.extra("badalo26_corrente"); case MOUTH, TOLL, DROP, BROKEN_TOLL -> SoundEvents.BELL_RESONATE; default -> SoundEvents.CHAIN_PLACE; }; }
+    @Override protected SoundEvent impact(int a) { return switch (a) { case PENDULUM, RETURN -> OhmSounds.extra("badalo26_pendulo"); case MOUTH -> OhmSounds.extra("badalo26_boca"); case BROKEN_TOLL -> OhmSounds.extra("badalo26_rachado"); case TOLL, DROP -> SoundEvents.BELL_BLOCK; case ROPE -> OhmSounds.CLAW_WHOOSH.get(); default -> OhmSounds.PILLAR_HIT.get(); }; }
 
     @Override protected SoundEvent getHurtSound(DamageSource s) { return SoundEvents.COPPER_HIT; }
-    @Override protected SoundEvent getDeathSound() { return SoundEvents.BELL_BLOCK; }
+    @Override protected SoundEvent getDeathSound() { return OhmSounds.extra("badalo26_fim"); }
     @Override protected void playStepSound(BlockPos pos, BlockState st) { playSound(SoundEvents.IRON_GOLEM_STEP, 1.2f, 0.6f); }
 }

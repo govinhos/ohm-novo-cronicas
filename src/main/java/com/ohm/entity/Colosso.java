@@ -48,7 +48,7 @@ public abstract class Colosso extends Fera {
      * @param half  meia abertura em graus (azul, comum e leque) ou meia largura em blocos (faixa)
      * @param lock  ticks antes do contato em que a direção trava
      * @param push  empurrão
-     * @param phase fase em que o golpe aparece (1 ou 2); 0 é golpe que só vem emendado em outro
+     * @param phase 1: sempre; 2: só na segunda fase; 3: só na primeira; 0 é golpe que só vem emendado em outro
      * @param inner raio seguro no meio do anel ou do leque
      * @param speed blocos por tick quando o golpe é o corpo inteiro correndo pela faixa (0: parado)
      * @param low   onda rente ao chão: um bloco acima é seguro
@@ -70,7 +70,20 @@ public abstract class Colosso extends Fera {
     private int last, row, signs, pause, skirt, side = 1, foot = 1, taught;
     private double trod;
     private Vec3 was = Vec3.ZERO;
-    private boolean turned;
+    /** 0.10.26: virada pendente (já cruzou o limiar), já feita, e o dano que passou do limiar à espera dela. */
+    private boolean due, turned, parried, forced, scaled;
+    private float excess;
+    /** Abertura que a virada interrompeu e ainda é do jogador: ticks e o estado dela. */
+    private int owed, owedAs;
+    private int turnOf;
+    /** Segunda fase começou, para os dois lados. Aliados além do primeiro, fixados no começo da luta. */
+    private static final EntityDataAccessor<Boolean> LATE = SynchedEntityData.defineId(Colosso.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> CROWD = SynchedEntityData.defineId(Colosso.class, EntityDataSerializers.INT);
+    /** Perigo solto da espécie: {número, tipo, parado, idade} e dois lugares. Não é entidade: some com a criatura. */
+    private static final EntityDataAccessor<Integer> PERIL = SynchedEntityData.defineId(Colosso.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<org.joml.Vector3f> PERIL_A = SynchedEntityData.defineId(Colosso.class, EntityDataSerializers.VECTOR3), PERIL_B = SynchedEntityData.defineId(Colosso.class, EntityDataSerializers.VECTOR3);
+    private int perilAge, perilSeq, perilStart;
+    private boolean perilHeld;
 
     protected Colosso(EntityType<? extends Colosso> type, Level level) { super(type, level); }
 
@@ -103,7 +116,8 @@ public abstract class Colosso extends Fera {
     public void asTrial(int only, boolean passive, int phase) {
         asTrial(only, passive);
         List<Float> t = species().turns();
-        if (phase > 1 && phase - 2 < t.size()) setHealth(getMaxHealth() * t.get(phase - 2));
+        if (this.only != 0 && !t.isEmpty() && way(this.only).phase == 2) phase = 2; // golpe da segunda fase pede a segunda fase
+        if (phase > 1 && phase - 2 < t.size()) { setHealth(getMaxHealth() * t.get(phase - 2)); due = firm(); } // a virada acontece diante de quem luta
         for (int i = 1; i < cooldown.length; i++) cooldown[i] = 20;
     }
 
@@ -113,13 +127,198 @@ public abstract class Colosso extends Fera {
         return phase < 1 || phase > t.size() ? 0 : getMaxHealth() * t.get(phase - 1);
     }
 
-    protected boolean late() { return !species().turns().isEmpty() && getHealth() <= turnAt(1); }
+    public boolean late() { return entityData.get(LATE); }
+    @Override protected boolean firm() { return rank() == com.ohm.creature.Rank.BOSS; }
+    @Override public float maxPosture() { return super.maxPosture() * (1 + 0.35f * entityData.get(CROWD)); }
+
+    // ------------------------------------------------------------------ golpe até o fim, virada e quebra (0.10.26, orientação 045)
+    /** Pede a virada sem mexer na vida (as duas travas do Badalo). */
+    protected void turnNow() { if (!turned) { due = true; if (!committed()) settle(NONE); } }
+
+    /** A vida espera no limiar até a segunda fase existir; o que passou dele, até 10% do total, entra no começo dela. */
+    @Override
+    public void setHealth(float h) {
+        if (level().isClientSide || turned || forced || !firm() || species().turns().isEmpty() || h > turnAt(1) || getHealth() <= 0) { super.setHealth(h); return; }
+        excess = Math.min(getMaxHealth() * 0.10f, excess + Math.max(0, turnAt(1) - h));
+        super.setHealth(turnAt(1));
+        due = true;
+    }
+
+    @Override
+    public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
+        forced = source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY); // comando e vazio continuam encerrando o encontro
+        try { return super.hurt(source, amount); }
+        finally {
+            forced = false;
+            if (!level().isClientSide && isAlive() && due && !turned && !committed()) settle(NONE);
+        }
+    }
+
+    @Override protected void answered(int attack) { parried = true; }
+
+    /** Começou uma sequência nova com algo pendente? Então a sequência acaba aqui. */
+    protected boolean pending() { return firm() && (due && !turned || cracked()); }
+
+    /** Abertura própria que um aparo compra neste golpe, em ticks; 0 é a recuperação comum dele. */
+    protected int reward(int attack) { return 0; }
+
+    /**
+     * Ordem no fim de um golpe: virada, quebra guardada, abertura do aparo. Verdadeiro se tomou o lugar do estado pedido.
+     * @param want estado que viria depois do golpe; {@link #NONE} fora de um golpe
+     */
+    private boolean settle(int want) {
+        if (!firm()) return false;
+        boolean ended = want != NONE;
+        if (due && !turned && state() != TURNING) {
+            int s = state();
+            if (cracked()) { owed = breakTicks(); owedAs = BROKEN; }
+            else if (s == BROKEN) { owed = Math.max(0, breakTicks() - stateTime); owedAs = BROKEN; }
+            else if (s == STUNNED) { owed = Math.max(0, parried(attack()) - stateTime); owedAs = STUNNED; }
+            else if (want == STUNNED) { owed = parried(attack()); owedAs = STUNNED; }
+            else if (ended && parried) { owed = Math.max(reward(attack()), beat(attack()).recover()); owedAs = STUNNED; }
+            else owed = 0;
+            parried = false;
+            getNavigation().stop();
+            setDeltaMovement(Vec3.ZERO);
+            turnOf = attack();
+            super.enter(TURNING, NONE);
+            entityData.set(LATE, true);
+            turned();
+            return true;
+        }
+        if (ended && cracked()) {
+            if (want == STUNNED && span() > breakTicks()) { mend(); return false; }
+            parried = false;
+            collapse();
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    protected void enter(int state, int attack) {
+        boolean ending = !level().isClientSide && firm() && state() == ACTIVE && state != ACTIVE;
+        if (ending && state != BROKEN && settle(state)) return;
+        if (ending && parried) { parried = false; if (state == RECOVER) { state = STUNNED; entityData.set(SPAN, reward(attack)); } }
+        if (state == PREP) parried = false;
+        if (!scaled && state == STALK && firm()) gather();
+        if (state == IDLE) scaled = false;
+        super.enter(state, attack);
+    }
+
+    @Override
+    protected void risen() {
+        turned = true;
+        due = false;
+        if (excess > 0) { super.setHealth(Math.max(1, getHealth() - excess)); excess = 0; }
+        met.clear();
+        row = signs = 0;
+        last = NONE;
+        for (int i = 0; i < cooldown.length; i++) cooldown[i] = Math.min(cooldown[i], 30);
+        if (cracked() || owed > 0 && owedAs == BROKEN) {
+            int left = cracked() ? breakTicks() : owed;
+            collapse();
+            skipTo(Math.max(0, breakTicks() - left));
+        } else if (owed > 0) {
+            entityData.set(SPAN, owed);
+            super.enter(STUNNED, turnOf);
+        } else super.enter(STALK, NONE);
+        owed = 0;
+        pause = 14;
+    }
+
+    /** Quantos lutam é decidido uma vez, no começo; a vida cresce na mesma proporção, sem curar ninguém no meio. */
+    private void gather() {
+        scaled = true;
+        int more = Math.max(0, fighters().size() - 1);
+        entityData.set(CROWD, more);
+        var hp = getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+        double full = species().health() * (1 + 0.6 * more);
+        if (hp == null || Math.abs(full - hp.getBaseValue()) < 0.5) return;
+        float part = getHealth() / getMaxHealth();
+        hp.setBaseValue(full);
+        super.setHealth((float) (full * part));
+    }
+
+    protected List<ServerPlayer> fighters() {
+        List<ServerPlayer> l = new ArrayList<>();
+        if (level() instanceof ServerLevel sl) for (ServerPlayer p : sl.players()) if (p.isAlive() && !p.isSpectator() && !p.isCreative() && distanceTo(p) < species().territory() + 6) l.add(p);
+        return l;
+    }
+
+    /** Em grupo o foco roda entre um aviso e outro, nunca durante. */
+    private void refocus() {
+        List<ServerPlayer> l = fighters();
+        if (l.size() < 2 || prey == null) return;
+        prey = l.get((l.indexOf(prey) + 1) % l.size());
+    }
+
+    // ------------------------------------------------------------------ perigo solto
+    protected void peril(int kind, Vec3 a, Vec3 b) {
+        entityData.set(PERIL_A, a.toVector3f());
+        entityData.set(PERIL_B, b.toVector3f());
+        perilAge = 0;
+        perilSeq = perilSeq + 1 & 255;
+        perilHeld = false;
+        entityData.set(PERIL, perilSeq << 16 | kind << 12);
+    }
+    protected void still() { if (peril() != 0) entityData.set(PERIL, (perilSeq = perilSeq + 1 & 255) << 16); }
+    public int peril() { return entityData.get(PERIL) >> 12 & 7; }
+    public Vec3 perilA() { return new Vec3(entityData.get(PERIL_A)); }
+    public Vec3 perilB() { return new Vec3(entityData.get(PERIL_B)); }
+    public float perilAge(float pt) {
+        if (!level().isClientSide) return perilAge + pt;
+        int p = entityData.get(PERIL);
+        return (p & 1 << 11) != 0 ? p & 2047 : tickCount - perilStart + pt;
+    }
+    protected int perilId() { return getId() * 4096 + 2048 + (entityData.get(PERIL) >> 16 & 255) * 4; }
+    /** Um tick do perigo solto, no servidor. */
+    protected void prowl(ServerLevel sl, int kind, int age) {}
+    /** Enquanto for verdadeiro ela espera: nada novo é anunciado. */
+    protected boolean waits() { return false; }
+    /** O golpe cabe agora? Lugar seguro, peças no mundo. */
+    protected boolean able(int attack) { return true; }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (PERIL.equals(key) && level().isClientSide) perilStart = tickCount - (entityData.get(PERIL) & 2047);
+    }
+
+    /** O perigo para junto com a lição e retoma do mesmo ponto. */
+    private void prowling(ServerLevel sl) {
+        if (peril() == 0) return;
+        if (Lesson.holds(this) != perilHeld) {
+            perilHeld = !perilHeld;
+            entityData.set(PERIL, perilSeq << 16 | peril() << 12 | (perilHeld ? 1 << 11 : 0) | Math.min(2047, perilAge));
+        }
+        if (perilHeld) return;
+        perilAge++;
+        prowl(sl, peril(), perilAge);
+    }
+
+    /** Fere quem está num trecho de linha do chão, uma vez por passagem ({@code once} é de quem chama). */
+    protected void sweep(int a, Vec3 from, Vec3 dir, double lo, double hi, double half, double push, Set<UUID> once) {
+        Vec3 across = new Vec3(-dir.z, 0, dir.x);
+        AABB box = new AABB(from, from.add(dir.scale(hi))).inflate(half + 1.5, 2.5, half + 1.5);
+        for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, box, this::foe)) {
+            Vec3 at = e.position().subtract(from);
+            double along = at.dot(dir);
+            if (along < lo || along > hi + 0.3 || Math.abs(at.dot(across)) > half + e.getBbWidth() / 2 || !once.add(e.getUUID())) continue;
+            if (sign(a) == Blow.Sign.RED) strike(e, a, push);
+            else area(e, a, push);
+        }
+    }
+    private boolean foe(LivingEntity e) { return e != this && e.isAlive() && !e.isSpectator() && e.getType() != getType() && !(e instanceof Survivor); }
+
+    protected void voice(String name, float volume, float pitch) { playSound(OhmSounds.extra(name), volume, pitch); }
+    protected void scene(int what, Vec3 at, Vec3 way, double size) { if (level() instanceof ServerLevel sl) com.ohm.combat.WeaponFx.boss(sl, what, at, way, size); }
     private Blow.Sign sign(int attack) { return species().blow(attack).sign(); }
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
-        b.define(SPAN, 0);
+        b.define(SPAN, 0).define(LATE, false).define(CROWD, 0).define(PERIL, 0).define(PERIL_A, new org.joml.Vector3f()).define(PERIL_B, new org.joml.Vector3f());
     }
 
     /** Abertura própria da espécie, com pose própria no modelo. */
@@ -174,12 +373,10 @@ public abstract class Colosso extends Fera {
 
     @Override
     protected void stalk() {
-        if (!turned && late()) {
-            turned = true;
-            turned();
-        }
+        if (due && !turned) { settle(NONE); return; }
         double d = distanceTo(prey);
         if (heavy() && skirt == 0 && d > 1.5) face(prey.position());
+        if (waits()) { getNavigation().stop(); return; }
         if (pause > 0) pause--;
         else if (hasLineOfSight(prey)) {
             List<Integer> fit = new ArrayList<>();
@@ -230,13 +427,14 @@ public abstract class Colosso extends Fera {
 
     private boolean fits(int a, double d) {
         Way w = way(a);
-        if (!ready(a) || d < w.near || d > w.far || only != a && (w.phase == 0 || w.phase == 2 && !late())) return false;
+        if (!ready(a) || d < w.near || d > w.far || only != a && (w.phase == 0 || w.phase == 2 && !late() || w.phase == 3 && late()) || !able(a)) return false;
         // Corpo pesado só ataca o que está à frente; chegar pelo lado compra tempo.
         return !heavy() || sign(a) == Blow.Sign.RING || Math.abs(Mth.wrapDegrees(bearing(prey.position()) - getYRot())) < 45;
     }
 
     @Override
     protected void start(int attack) {
+        if (state() == ACTIVE && pending()) { enter(RECOVER, attack()); return; } // cada golpe tem o próprio aviso; a pendência vem antes do próximo
         entityData.set(SPAN, 0);
         super.start(attack);
         met.clear();
@@ -280,12 +478,22 @@ public abstract class Colosso extends Fera {
             case COMMON, BLUE -> { if (!landed) hit(attack, way(attack).half, way(attack).push, SOURCE); }
             case RED -> { if (stateTime == 1) lane(sl, attack, 0, laneFree(sl, attack)); }
             case FAN -> { if (stateTime == 1 || way(attack).sweep != 0) fan(sl, attack); }
-            case RING -> ring(sl, attack);
+            case RING -> wave(sl, attack, stateTime, beat(attack).active());
         }
     }
 
     /** O corpo é o golpe: quem está na frente dele, dentro da faixa, é pego uma vez. */
     private void rush(ServerLevel sl, int a) {
+        ram(sl, a);
+        if (state() != ACTIVE) return;
+        switch (charge(species().reach(a), way(a).speed)) {
+            case WALL -> crash(a);
+            case END -> spent(a);
+            default -> { }
+        }
+    }
+
+    protected void ram(ServerLevel sl, int a) {
         Way w = way(a);
         Vec3 dir = Cue.dir(getYRot()), across = new Vec3(-dir.z, 0, dir.x);
         double body = getBbWidth() / 2;
@@ -298,11 +506,18 @@ public abstract class Colosso extends Fera {
         }
         for (int s = -1; s <= 1; s += 2) splash(sl, position().add(across.scale(s * w.half * 0.8)), 0.4, 6);
         if (stateTime % 4 == 0) playSound(OhmSounds.GROUND_SLAM.get(), 1.2f, 1.3f);
-        switch (charge(species().reach(a), w.speed)) {
-            case WALL -> crash(a);
-            case END -> spent(a);
-            default -> { }
-        }
+    }
+
+    protected static float yaw(Vec3 d) { return (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90f; }
+    /** Vira o corpo já na direção que a rede manda ao cliente. */
+    protected void aim(Vec3 d) { float y = Cue.netYaw(yaw(d)); setYRot(y); yBodyRot = yHeadRot = y; }
+    /** Água de qualquer origem perto do ponto: bloco, técnica de Orun ou a corrente da comporta. */
+    protected boolean wet(ServerLevel sl, Vec3 at, double r) {
+        if (com.ohm.combat.Orun.wet(sl, at, r) || com.ohm.yard.Arena.stream(sl, this, at)) return true;
+        int n = Mth.ceil(r) - 1;
+        for (net.minecraft.core.BlockPos q : net.minecraft.core.BlockPos.betweenClosed(net.minecraft.core.BlockPos.containing(at).offset(-n, -1, -n), net.minecraft.core.BlockPos.containing(at).offset(n, 0, n)))
+            if (sl.getFluidState(q).is(net.minecraft.tags.FluidTags.WATER)) return true;
+        return false;
     }
 
     /** Até onde a faixa está livre: a mesma conta que o chão mostrou. */
@@ -348,9 +563,9 @@ public abstract class Colosso extends Fera {
     }
 
     /** A onda anda: cada um é decidido uma vez, quando ela chega nele. Pedra no caminho protege. */
-    private void ring(ServerLevel sl, int a) {
+    protected void wave(ServerLevel sl, int a, int t, double n) {
         Way w = way(a);
-        double max = species().reach(a), n = beat(a).active(), r1 = w.inner + (max - w.inner) * Math.min(1, stateTime / n), r0 = w.inner + (max - w.inner) * (stateTime - 1) / n;
+        double max = species().reach(a), r1 = w.inner + (max - w.inner) * Math.min(1, t / n), r0 = w.inner + (max - w.inner) * (t - 1) / n;
         int dots = max > 12 ? 36 : 20;
         for (int i = 0; i < dots; i++) {
             double g = (i + (stateTime & 1) * 0.5) * Mth.TWO_PI / dots;
@@ -359,7 +574,7 @@ public abstract class Colosso extends Fera {
         Vec3 eye = position().add(0, SOURCE, 0);
         for (LivingEntity e : targets(max)) {
             double d = Math.hypot(e.getX() - getX(), e.getZ() - getZ());
-            if (d > r1 || d < w.inner && stateTime > 1 || met.contains(e.getUUID())) continue;
+            if (d > r1 || d < w.inner && t > 1 || met.contains(e.getUUID())) continue;
             met.add(e.getUUID());
             if (d < w.inner || w.low && e.getY() >= getY() + Cue.DRY) continue; // no abrigo do meio, ou em pé numa pedra seca
             if (d < r0 - 1.2) continue; // entrou por dentro da onda que já passou
@@ -390,7 +605,8 @@ public abstract class Colosso extends Fera {
         row = attack == last ? row + 1 : 1;
         last = attack;
         int next = follow(attack);
-        if (only == 0 && next != NONE && prey != null && chained(next)) { start(next); return; }
+        if (only == 0 && next != NONE && prey != null && able(next) && chained(next)) { start(next); return; }
+        refocus();
         signs = sign(attack) == Blow.Sign.COMMON ? 0 : signs + 1;
         if (signs < 2) return;
         signs = 0;
@@ -413,6 +629,7 @@ public abstract class Colosso extends Fera {
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
+        if (level() instanceof ServerLevel s) prowling(s);
         if (!heavy() || !(level() instanceof ServerLevel sl) || !onGround()) return;
         trod += Math.min(1, position().subtract(was).horizontalDistance());
         was = position();

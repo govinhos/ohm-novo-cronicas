@@ -68,7 +68,8 @@ public final class WeaponFx {
             POWER = 42,  // 0.10.23: contato de um poder, só para quem o usou: quem, matéria (0 Aethr, 1 fogo, 2 água, 3 terra, 4 ar, 5 Nhar), peso (0 a 2), lugar xyz, frente xyz
             JAVELIN = 43, // 0.10.24: a lança arremessada: fase (combat/Javelin), quem, lugar xyz, direção ou velocidade xyz, queda por tick, alvo ou −1, ticks
             CLASH = 44,  // 0.10.25: aparo azul perfeito: quem, inimigo, lugar xyz, do inimigo para quem defendeu xyz, recuo x e z, peso (0 do meio, 1 cheio, 2 forte), lado, quantos seguidos, matéria do inimigo
-            LAST = CLASH;
+            BOSS = 45,   // 0.10.26: cena de chefe: qual (client/vfx/BossScenes), lugar xyz, direção xyz, tamanho
+            LAST = BOSS;
 
     private static final double RANGE = 48;
 
@@ -105,6 +106,9 @@ public final class WeaponFx {
     }
 
     static void end(ServerLevel lvl, Vec3 at, int id) { mark(lvl, at, END, null, 0, id); }
+
+    /** 0.10.26: o que um chefe deixa no mundo; o aviso e a área continuam sendo do sinal. */
+    public static void boss(ServerLevel lvl, int what, Vec3 at, Vec3 way, double size) { send(lvl, at, BOSS, null, 0, what, at, way, size); }
 
     /** Começo confirmado de um golpe: o corpo já toca a animação, e a fita precisa saber o ramo dela. */
     public static void swing(ServerPlayer sp, Arms.Profile arm, int act, int extra) {

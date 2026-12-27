@@ -18,6 +18,9 @@ public interface Poised {
     /** Já percebeu alguém: aparece na barra do alto. */
     boolean roused();
 
+    /** 0.10.26: a postura encheu no meio de um golpe anunciado; a quebra espera o golpe terminar. */
+    default boolean cracked() { return false; }
+
     default boolean winding() { int s = state(); return s == 2 || s == 3; }
     default boolean broken() { return state() == 6; }
 }

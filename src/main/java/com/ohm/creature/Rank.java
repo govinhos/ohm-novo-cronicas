@@ -34,6 +34,11 @@ public enum Rank {
     /** Quem tem papel próprio. */
     public interface Bearer {
         Rank rank();
+        /**
+         * 0.10.26 (orientação 045): do primeiro sinal ao último contato anunciado, quem tem papel de chefe termina o golpe. Fere-se e perde postura
+         * como sempre; nada o para, puxa, lança ou segura até lá.
+         */
+        default boolean committed() { return false; }
         /** O combate aéreo tirou esta criatura do chão, ou a devolveu: o golpe em curso se perde e o relógio dela para enquanto isso. */
         default void aloft(boolean up) {}
         /** 0.10.17: um golpe sólido a segura (o que ela preparava se perde) ou a solta para agir. Postura quebrada fica como está. */

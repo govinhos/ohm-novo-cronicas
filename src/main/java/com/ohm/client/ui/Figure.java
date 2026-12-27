@@ -35,6 +35,7 @@ public final class Figure {
             case Creatures.BOAR -> OhmEntities.JAVALI.get().create(level);
             case Creatures.HERON -> OhmEntities.GARCA.get().create(level);
             case Creatures.COPPER -> OhmEntities.DORSO.get().create(level);
+            case Creatures.COPPER_CHIEF -> { var d = OhmEntities.DORSO.get().create(level); if (d != null) d.asChief(); yield d; }
             case Creatures.WHEEL -> OhmEntities.RODA.get().create(level);
             case Creatures.BELL -> OhmEntities.BADALO.get().create(level);
             case Creatures.DEVOURER, Creatures.DEVOURER_YARD -> OhmEntities.DEVORADOR.get().create(level);

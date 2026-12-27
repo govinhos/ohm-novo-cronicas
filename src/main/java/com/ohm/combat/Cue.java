@@ -31,17 +31,28 @@ public record Cue(int id, Kind kind, float age, float contact, boolean locked, f
     }
 
     /** Aparar, sair da linha, abrigar-se do anel, sair do leque. */
-    public enum Kind { BLUE, RED, AMBER_RING, AMBER_FAN }
+    public enum Kind { BLUE, RED, AMBER_RING, AMBER_FAN,
+        /** 0.10.26: círculo no chão num lugar fixo; {@code reach} é o raio. A guarda não segura. */
+        RED_SPOT,
+        /** 0.10.26: linha acesa entre dois pontos; {@code half} é a meia largura. */
+        AMBER_LINE }
 
     /** Quem anuncia golpes. Nulo quando não há nada a mostrar. */
     public interface Source {
         Cue cue(float partial);
         /** Altura do sinal azul (mandíbula ou garra), avanço em relação ao centro e raio dos arcos. */
         double[] jaw();
+        /** 0.10.26: fendas já acesas de um golpe azul que se conta de fora para dentro (0 a 3). */
+        default int slits() { return 0; }
         /** Altura do dorso e largura do V vermelho. */
         double[] back();
         /** Alturas em que a faixa procura obstáculo; um corpo baixo mede mais perto do chão. */
         default double[] heights() { return HEIGHTS; }
+        /**
+         * 0.10.26: perigos que o golpe já deixou no mundo e que correm num relógio próprio (roda que volta, boca no chão, segundo aro). O número
+         * de cada um não se repete enquanto ele existir. Anel com {@code locked} falso é o aro que vem depois: sai tracejado.
+         */
+        default java.util.List<Cue> extra(float partial) { return java.util.List.of(); }
         /** Falso enquanto nenhum golpe pode atingi-la (surgindo, em transição, fugindo). Postura protegida não conta. */
         default boolean targetable() { return true; }
     }

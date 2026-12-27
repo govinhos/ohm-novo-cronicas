@@ -2,7 +2,7 @@
   "vida": 150,
   "velocidade": 0.24,
   "territorio": 26,
-  "fases": [0.65, 0.30],
+  "fases": [0.55, 0.30],
   "golpes": {
     "garra": { "dano": 3, "alcance": 5.2, "preparo": [18, 18], "recuperacao": [22, 14] },
     "investida": { "dano": 4, "alcance": 0.6, "preparo": [32, 28], "recuperacao": [30, 26] },

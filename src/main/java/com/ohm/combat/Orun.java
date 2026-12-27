@@ -44,6 +44,13 @@ final class Orun implements Manifest.Kit {
         return null;
     }
 
+    /** 0.10.26: há água de alguma técnica de Orun neste lugar? Vale para os chefes que ela esfria ou freia. */
+    public static boolean wet(net.minecraft.world.level.Level lvl, Vec3 at, double r) {
+        int n = lvl.getServer() == null ? 0 : lvl.getServer().getTickCount();
+        for (Spot p : spots) if (p.what == 1 && p.until >= n && p.dim == lvl.dimension() && p.at.distanceTo(at) <= r) return true;
+        return false;
+    }
+
     static void clean(ServerPlayer sp) {
         if (sp == null) { marks.clear(); spots.clear(); return; }
         spots.removeIf(p -> p.owner.equals(sp.getUUID()));

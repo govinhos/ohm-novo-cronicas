@@ -652,7 +652,7 @@ public final class Yard {
                 else if (!alive && ++s.respawn >= 20) { s.respawn = 0; crawler(s, lvl, 0, 6, 0); }
             }
             case BOSS_P1, BOSS_P2 -> {
-                if (!alive || s.foes.get(0) instanceof Devorador d && d.getHealth() < d.turnAt(m == Mode.BOSS_P1 ? 1 : 2)) end(sp, true);
+                if (!alive || s.foes.get(0) instanceof Devorador d && d.past(m == Mode.BOSS_P1 ? 1 : 2)) end(sp, true);
             }
             default -> { if (!alive) end(sp, true); }
         }

@@ -32,6 +32,8 @@ import net.minecraft.world.phys.Vec3;
  */
 public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue.Source, Poised, Studied, com.ohm.creature.Rank.Bearer {
     public static final int IDLE = 0, STALK = 1, PREP = 2, ACTIVE = 3, RECOVER = 4, STUNNED = 5, BROKEN = 6;
+    /** 0.10.26: o chefe muda de fase. Dura {@link #TURN} ticks e não tem golpe. */
+    public static final int TURNING = 7, TURN = 20;
     public static final int NONE = 0, BREAK_TICKS = 34;
 
     private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(Fera.class, EntityDataSerializers.INT);
@@ -39,10 +41,11 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
     /** {número do estado, parado, idade}: cada lado conta com o próprio relógio. */
     private static final EntityDataAccessor<Integer> CLOCK = SynchedEntityData.defineId(Fera.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> POSTURE = SynchedEntityData.defineId(Fera.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Boolean> CRACK = SynchedEntityData.defineId(Fera.class, EntityDataSerializers.BOOLEAN);
     private static final int AGE = 1023, HELD = 1 << 10;
 
     /** Espera de cada golpe, pelo número dele. */
-    protected final int[] cooldown = new int[8];
+    protected final int[] cooldown = new int[12];
     protected int stateTime, only;
     protected boolean landed, passive;
     protected ServerPlayer prey;
@@ -75,6 +78,10 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
     protected float riposte(int attack) { return 40; }
     /** Ticks caída com a postura quebrada. */
     public int breakTicks() { return BREAK_TICKS; }
+    /** 0.10.26: papel de chefe neste encontro; o golpe anunciado sempre termina. */
+    protected boolean firm() { return false; }
+    /** A transformação terminou. */
+    protected void risen() { enter(STALK, NONE); }
     /** Quanto o dano muda pelo lado de onde vem e pela abertura. @param front 1 de frente, −1 pelas costas */
     protected float taken(double front) { return exposed() ? 1.6f : 1; }
 
@@ -89,7 +96,7 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
-        b.define(STATE, IDLE).define(ATTACK, NONE).define(CLOCK, 0).define(POSTURE, 0f);
+        b.define(STATE, IDLE).define(ATTACK, NONE).define(CLOCK, 0).define(POSTURE, 0f).define(CRACK, false);
     }
 
     @Override public int state() { return entityData.get(STATE); }
@@ -100,6 +107,8 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
     @Override public boolean exposed() { int s = state(); return s == STUNNED || s == BROKEN; }
     @Override public int showing() { return winding() ? attack() : NONE; }
     @Override public boolean opened() { return exposed(); }
+    @Override public boolean committed() { int s = state(); return firm() && (s == PREP || s == ACTIVE || s == TURNING); }
+    @Override public boolean cracked() { return entityData.get(CRACK); }
     @Override public com.ohm.creature.Rank rank() { return com.ohm.creature.Rank.COMMON; }
     @Override public boolean roused() { return state() != IDLE; }
     @Override public void postureRegen(float perTick) { regen = perTick; }
@@ -136,6 +145,7 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
     /** 0.10.16: no ar o golpe em preparo se perde e o relógio para; a postura quebrada continua quebrada. */
     @Override
     public void aloft(boolean up) {
+        if (committed()) return;
         getNavigation().stop();
         if (state() != BROKEN) enter(RECOVER, NONE);
         clock(up);
@@ -144,7 +154,7 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
     /** 0.10.17: presa por um golpe sólido, ou solta para agir. */
     @Override
     public void stagger(boolean on) {
-        if (exposed()) return;
+        if (exposed() || committed()) return;
         getNavigation().stop();
         if (on) enter(RECOVER, NONE);
         else if (state() == RECOVER && attack() == NONE) enter(STALK, NONE);
@@ -171,11 +181,13 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
             return;
         }
         if (clockHeld) clock(false);
-        if (com.ohm.combat.Control.holds(this)) { getNavigation().stop(); return; } // 0.10.17: entre um golpe e outro da mesma cadeia
+        boolean sworn = committed();
+        if (sworn) setDeltaMovement(0, Math.min(0, getDeltaMovement().y), 0); // o que vier de fora não desloca o golpe; o avanço dele se escreve logo abaixo
+        else if (com.ohm.combat.Control.holds(this)) { getNavigation().stop(); return; } // 0.10.17: entre um golpe e outro da mesma cadeia
         stateTime++;
         sinceHit++;
         for (int i = 0; i < cooldown.length; i++) if (cooldown[i] > 0) cooldown[i]--;
-        if (sinceHit > 60 && posture() > 0 && state() != BROKEN) entityData.set(POSTURE, Math.max(0, posture() - regen));
+        if (sinceHit > 60 && posture() > 0 && state() != BROKEN && !cracked()) entityData.set(POSTURE, Math.max(0, posture() - regen));
         if (prey != null && (!prey.isAlive() || prey.isSpectator() || prey.isCreative() || distanceTo(prey) > species().territory() + 6)) prey = null;
         int a = attack();
         switch (state()) {
@@ -200,6 +212,7 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
                 if (stateTime >= wait) { enter(STALK, NONE); rested(a); }
             }
             case BROKEN -> { if (stateTime >= breakTicks()) { entityData.set(POSTURE, maxPosture() * 0.4f); enter(STALK, NONE); } }
+            case TURNING -> { getNavigation().stop(); if (stateTime >= TURN) risen(); }
             default -> enter(IDLE, NONE);
         }
     }
@@ -248,6 +261,8 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
         gone = 0;
         from = position();
     }
+
+    protected double gone() { return gone; }
 
     /** Um tick de corrida em linha reta: segue, bateu em alguma coisa ou chegou ao fim. */
     protected Run charge(double reach, double speed) {
@@ -307,6 +322,7 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
         Strikes.feedback(sp, r, this);
         if (r == Strikes.Result.PARRIED) {
             addPosture(riposte(a));
+            if (firm()) { answered(a); return false; } // o aparo protege quem o fez; o golpe segue para os outros e a abertura vem no fim dele
             if (state() != BROKEN) enter(STUNNED, a);
             return true;
         }
@@ -316,6 +332,9 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
         if (sp.hurt(Strikes.piercing(this), damage * Strikes.penalty(sp, r, blue))) shove(sp, push);
         return false;
     }
+
+    /** Um chefe foi aparado no meio do golpe. */
+    protected void answered(int attack) {}
 
     protected void shove(LivingEntity e, double push) {
         Vec3 k = e.position().subtract(position()).multiply(1, 0, 1).normalize().scale(push * com.ohm.equip.Suits.steady(e));
@@ -333,8 +352,10 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
             Vec3 to = sp.position().subtract(position()).multiply(1, 0, 1).normalize();
             mult = taken(Cue.dir(getYRot()).dot(to));
             Arms.Profile arm = Arms.of(sp.getMainHandItem());
-            if (arm != null) posture = com.ohm.equip.Fittings.posture(sp, this, arm);
-            if (!passive && prey == null) { prey = sp; if (state() == IDLE) enter(STALK, NONE); }
+            // 0.10.26: habilidade traz a própria postura; no chefe a da arma não entra outra vez por cima dela.
+            if (firm() && com.ohm.combat.Technique.striking(sp)) posture = 1;
+            else if (arm != null) posture = com.ohm.equip.Fittings.posture(sp, this, arm);
+            if (!passive && prey == null && !committed()) { prey = sp; if (state() == IDLE) enter(STALK, NONE); }
         }
         sinceHit = 0;
         boolean ok = super.hurt(source, amount * mult);
@@ -349,6 +370,20 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
         float p = posture() + amount;
         entityData.set(POSTURE, Math.min(maxPosture(), p));
         if (p < maxPosture()) return;
+        if (committed()) { // uma quebra só, guardada até o golpe acabar
+            if (cracked()) return;
+            entityData.set(CRACK, true);
+            level().playSound(null, blockPosition(), OhmSounds.extra("chefe26_fissura"), SoundSource.HOSTILE, 1.8f, 1.0f);
+            return;
+        }
+        collapse();
+    }
+
+    /** A fissura se paga na abertura que já veio: não vira uma segunda queda. */
+    protected void mend() { entityData.set(CRACK, false); entityData.set(POSTURE, maxPosture() * 0.4f); }
+
+    protected void collapse() {
+        entityData.set(CRACK, false);
         getNavigation().stop();
         setDeltaMovement(Vec3.ZERO);
         level().playSound(null, blockPosition(), OhmSounds.POSTURE_BREAK.get(), SoundSource.HOSTILE, 1.6f, 1.0f);
@@ -359,7 +394,7 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
     /** O golpe leve em preparo se perde; o vermelho não para. Sem golpe na recuperação, o corpo só volta à calma. */
     @Override
     public void interrupt() {
-        if (level().isClientSide || !winding() || species().blow(attack()).sign() == Blow.Sign.RED) return;
+        if (level().isClientSide || !winding() || committed() || species().blow(attack()).sign() == Blow.Sign.RED) return;
         enter(RECOVER, NONE);
         playHurtSound(damageSources().generic());
     }

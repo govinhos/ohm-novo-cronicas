@@ -1,5 +1,7 @@
 package com.ohm.entity;
 
+import com.ohm.combat.Cue;
+import com.ohm.creature.Blow;
 import com.ohm.creature.Creatures;
 import com.ohm.creature.Species;
 import com.ohm.registry.OhmSounds;
@@ -17,23 +19,39 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * Quebra-Rodas (orientações 021 e 024): senhor do açude de Merrow, com quase dez blocos até o alto da roda. A casca segura
  * quase todo dano. A luta se vence fazendo-o errar: ele corre de lado e bate no que houver no caminho. Contra uma comporta
  * a água o vira e o eixo fica à mostra; contra pedra comum a abertura é curta. A roda solta vai e volta pela mesma faixa,
  * e na segunda metade a cheia cobre o chão, menos as pedras altas.
+ *
+ * <p><b>O eixo partido (045), aos 50%.</b> A roda se solta do braço e corre por um sulco marcado; vinte e quatro ticks depois ela volta
+ * pelo mesmo sulco, enquanto o corpo estoca com o eixo nu. Aparar o eixo o alinha com a roda, e molhá-la a freia: nos dois casos ela
+ * encaixa torta e o prende. Sem isso ele a recolhe e mostra o flanco por pouco tempo. Roda no mundo, nenhum outro golpe começa.</p>
  */
 public class QuebraRodas extends Colosso {
-    public static final int CLAW = 1, WHEEL = 2, EBB = 3, REBOUND = 4, RAM = 5, FLOOD = 6;
+    public static final int CLAW = 1, WHEEL = 2, EBB = 3, REBOUND = 4, RAM = 5, FLOOD = 6, GROOVE = 7, AXLE = 8;
     private static final float S = 2f;
     /** Abertura em ticks: comporta e pedra. */
-    private static final int DRENCHED = 124, DAZED = 48;
+    private static final int DRENCHED = 124, DAZED = 48, DOCKED = 28, FLANK = 16;
+    /** A roda no sulco: ida, espera na ponta, volta seca e volta molhada, em ticks. */
+    private static final int GO = 10, WAIT = 24, HOME = 14, SLOW = 24;
+    /** Perigo solto: roda no sulco, e roda molhada (o relógio recomeça na ponta). */
+    private static final int DRY = 1, WET = 2;
     /** Percurso da roda solta, em ticks do contato: chega ao fim, espera girando e volta. */
     private static final int OUT = 10, TURN = 14, BACK = 25;
-    private static final Way[] WAYS = {null, new Way(0, 5.2, 50, 2, 0.8, 1), new Way(5, 15, 1.4, 9, 1.3, 1), new Way(0, 10, 50, 8, 1.1, 1), new Way(0, 6.2, 55, 2, 0.8, 0),
-            new Way(0, 22, 2.3, 10, 1.7, 1).rush(0.72), new Way(0, 18, 0, 6, 0.9, 2).flood()};
+    private static final Way[] WAYS = {null, new Way(0, 5.2, 50, 2, 0.8, 1), new Way(5, 15, 1.4, 9, 1.3, 3), new Way(0, 10, 50, 8, 1.1, 1), new Way(0, 6.2, 55, 2, 0.8, 0),
+            new Way(0, 22, 2.3, 10, 1.7, 1).rush(0.72), new Way(0, 18, 0, 6, 0.9, 2).flood(), new Way(3, 15, 1.5, 10, 1.4, 2), new Way(0, 9, 46, 2, 0.9, 0)};
     private double free;
+    private final Set<UUID> rolled = new HashSet<>();
+    private boolean aligned;
 
     public QuebraRodas(EntityType<? extends QuebraRodas> type, Level level) { super(type, level); }
 
@@ -44,20 +62,21 @@ public class QuebraRodas extends Colosso {
 
     @Override public Species species() { return Creatures.of(Creatures.WHEEL); }
     @Override protected Way way(int a) { return WAYS[a]; }
-    @Override protected int follow(int a) { return a == CLAW && late() ? REBOUND : NONE; }
-    @Override protected int favourite() { return RAM; }
+    @Override protected int follow(int a) { return a == CLAW && late() ? REBOUND : a == GROOVE ? AXLE : NONE; }
+    @Override protected int favourite() { return late() ? GROOVE : RAM; }
+    @Override protected int reward(int a) { return a == AXLE && peril() != 0 ? DOCKED + 8 : 0; }
     @Override protected float turnRate() { return 6; }
     @Override public float size() { return S; }
     @Override public double[] figure() { return new double[] {5.4 * S, 4.8 * S}; }
     @Override public double[] jaw() { return new double[] {1.7 * S, 2.3 * S, 1.0}; }
     @Override public double[] back() { return new double[] {2.4 * S, 1.7 * S}; }
     @Override protected ParticleOptions debris() { return ParticleTypes.SPLASH; }
-    @Override protected SoundEvent warning(int a) { return a == RAM ? SoundEvents.RAVAGER_ROAR : a == WHEEL || a == EBB || a == FLOOD ? OhmSounds.AXLE_CREAK.get() : OhmSounds.CRAWLER_CRACK.get(); }
-    @Override protected SoundEvent impact(int a) { return a == WHEEL ? OhmSounds.WOOD_IMPACT.get() : a == EBB || a == FLOOD ? SoundEvents.PLAYER_SPLASH_HIGH_SPEED : OhmSounds.CLAW_WHOOSH.get(); }
+    @Override protected SoundEvent warning(int a) { return a == RAM ? SoundEvents.RAVAGER_ROAR : a == GROOVE ? OhmSounds.extra("roda26_solta") : a == AXLE ? OhmSounds.extra("roda26_eixo") : a == WHEEL || a == EBB || a == FLOOD ? OhmSounds.AXLE_CREAK.get() : OhmSounds.CRAWLER_CRACK.get(); }
+    @Override protected SoundEvent impact(int a) { return a == GROOVE ? OhmSounds.extra("roda26_sulco") : a == AXLE ? OhmSounds.extra("roda26_estoca") : a == WHEEL ? OhmSounds.WOOD_IMPACT.get() : a == EBB || a == FLOOD ? SoundEvents.PLAYER_SPLASH_HIGH_SPEED : OhmSounds.CLAW_WHOOSH.get(); }
 
     @Override
     protected float taken(double front) {
-        if (exposed()) return span() >= DRENCHED ? 1.9f : 1.5f;
+        if (exposed()) return span() >= DRENCHED ? 1.9f : span() >= DOCKED && span() < DAZED ? 1.8f : 1.5f;
         playSound(SoundEvents.SHIELD_BLOCK, 1.2f, 0.5f);
         teach(0, "ohm.luta.roda.casca");
         return 0.35f;
@@ -76,9 +95,100 @@ public class QuebraRodas extends Colosso {
         open(gate ? DRENCHED : DAZED);
     }
 
+    // ------------------------------------------------------------------ o eixo partido
+    /** Onde a roda está no mundo, ou nulo com ela no braço. A mesma conta vale para o desenho e para o dano. */
+    public Vec3 loose(float pt) {
+        int k = peril();
+        return k == 0 ? null : perilA().lerp(perilB(), run(k, perilAge(pt)));
+    }
+
+    private static double run(int kind, double t) {
+        if (kind == DRY && t < GO) return Math.max(0, t / GO);
+        double back = kind == DRY ? t - GO - WAIT : t - WAIT;
+        return back <= 0 ? 1 : Math.max(0, 1 - back / (kind == DRY ? HOME : SLOW));
+    }
+
+    @Override protected boolean waits() { return peril() != 0; }
+
+    /** O sulco só sai com três blocos livres ao lado; o eixo, só contra quem não está no caminho da volta. */
+    @Override
+    protected boolean able(int a) {
+        if (a == GROOVE) {
+            if (peril() != 0 || !(level() instanceof ServerLevel sl)) return false;
+            Vec3 d = prey.position().subtract(position()).multiply(1, 0, 1).normalize(), side = new Vec3(-d.z, 0, d.x);
+            if (Cue.lane(sl, this, position(), d, 8, way(GROOVE).half()) < 6) return false;
+            for (int s = -1; s <= 1; s += 2) if (Cue.lane(sl, this, position().add(side.scale(s * 3.4)), d, 7, 1.5) >= 6) return true;
+            return false;
+        }
+        if (a != AXLE || only != 0) return true;
+        if (peril() == 0) return false;
+        Vec3 d = perilB().subtract(perilA()).normalize(), to = prey.position().subtract(perilA());
+        return Math.abs(to.x * -d.z + to.z * d.x) > way(GROOVE).half() + 1.2;
+    }
+
+    @Override
+    protected void release(int attack) {
+        super.release(attack);
+        Vec3 f = Cue.dir(getYRot());
+        if (attack == AXLE) { aligned = false; scene(BossScene.AXLE, position().add(f.scale(getBbWidth() / 2 + 1)).add(0, 1.6, 0), f, 1.3); }
+        if (attack != GROOVE || !(level() instanceof ServerLevel sl)) return;
+        rolled.clear();
+        aligned = false;
+        Vec3 from = position();
+        peril(DRY, from, from.add(f.scale(Math.max(4, laneFree(sl, GROOVE) - 1))));
+        scene(BossScene.WHEEL_OUT, from, f, perilB().distanceTo(from));
+    }
+
+    @Override protected void answered(int attack) { super.answered(attack); if (attack == AXLE) aligned = true; }
+
+    @Override
+    protected void prowl(ServerLevel sl, int kind, int age) {
+        Vec3 a = perilA(), b = perilB(), d = b.subtract(a).normalize();
+        double len = b.distanceTo(a), now = run(kind, age) * len, was = run(kind, age - 1) * len;
+        int back = kind == DRY ? GO + WAIT : WAIT, end = back + (kind == DRY ? HOME : SLOW);
+        if (kind == DRY && age == GO) {
+            playSound(OhmSounds.WOOD_IMPACT.get(), 2.2f, 0.6f);
+            boolean soaked = false;
+            for (double t = 1; t <= len && !soaked; t += 2) soaked = wet(sl, a.add(d.scale(t)), 2);
+            if (soaked) {
+                peril(WET, a, b);
+                voice("roda26_vapor", 2.6f, 1);
+                scene(BossScene.STEAM, b, d.reverse(), len);
+                teach(3, "ohm.luta.roda.molhada");
+                return;
+            }
+        }
+        if (age == back) { rolled.clear(); voice("roda26_volta", 2.6f, kind == DRY ? 1 : 0.8f); scene(BossScene.WHEEL_BACK, b, d.reverse(), len); }
+        if (now != was) {
+            sweep(GROOVE, a, d, Math.min(now, was) - 0.8, Math.max(now, was) + 0.8, way(GROOVE).half(), way(GROOVE).push(), rolled);
+            splash(sl, a.add(d.scale(now)), 0.5, 8);
+        }
+        if (age < end) return;
+        still();
+        boolean dock = aligned || kind == WET;
+        aligned = false;
+        voice(dock ? "roda26_encaixe" : "roda26_recolhe", 2.8f, 1);
+        scene(dock ? BossScene.DOCK : BossScene.WHEEL_BACK, a, d, 1.5);
+        if (dock) teach(4, "ohm.luta.roda.encaixe");
+        if (exposed()) { if (dock && state() == STUNNED && span() > 0) skipTo(Math.max(0, span() - DOCKED)); return; }
+        if (!committed()) open(dock ? DOCKED : FLANK);
+    }
+
+    /** A volta fica desenhada desde que a roda para: o caminho é o mesmo da ida. */
+    @Override
+    public List<Cue> extra(float pt) {
+        int k = peril();
+        if (k == 0) return List.of();
+        float age = perilAge(pt) - (k == DRY ? GO : 0);
+        if (age < 0) return List.of();
+        Vec3 at = loose(pt), home = perilA();
+        return List.of(new Cue(perilId(), Cue.Kind.RED, age, WAIT, age > WAIT - 12, yaw(home.subtract(perilB())), at, Math.max(0.6, at.distanceTo(home)), way(GROOVE).half(), WAIT + (k == DRY ? HOME : SLOW)));
+    }
+
     /** A roda anda pela faixa e volta: fere na ida e outra vez na volta. */
     @Override
     protected void contact(int attack) {
+        if (attack == GROOVE) return; // quem fere é a roda, no próprio relógio
         if (attack != WHEEL || !(level() instanceof ServerLevel sl)) { super.contact(attack); return; }
         if (stateTime == 1) free = laneFree(sl, attack);
         if (stateTime == TURN) met.clear();
@@ -92,10 +202,12 @@ public class QuebraRodas extends Colosso {
         return Math.min(free, t <= OUT ? r * t / OUT : t <= TURN ? r : r * Math.max(0, BACK - t) / (BACK - TURN));
     }
 
-    /** A correia arrebenta: som seco e água, antes do primeiro rebote. */
+    /** O eixo parte: som seco e água, e a roda passa a correr sozinha. */
     @Override
     protected void turned() {
-        tell("ohm.luta.roda.cheia");
+        tell("ohm.luta.roda.eixo");
+        voice("roda26_parte", 3.2f, 1);
+        scene(BossScene.AXLE_FREE, position(), Cue.dir(getYRot()), S);
         playSound(OhmSounds.AXLE_SNAP.get(), 2.5f, 0.9f);
         if (level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 2.6, getZ(), 60, 1.6, 0.6, 1.6, 0.2);
     }

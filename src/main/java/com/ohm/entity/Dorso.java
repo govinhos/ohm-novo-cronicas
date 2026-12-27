@@ -1,5 +1,6 @@
 package com.ohm.entity;
 
+import com.ohm.combat.Cue;
 import com.ohm.creature.Creatures;
 import com.ohm.creature.Species;
 import com.ohm.registry.OhmSounds;
@@ -7,8 +8,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PathfinderMob;
@@ -17,20 +23,36 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
+
+import java.util.List;
 
 /**
  * Dorso de Cobre (orientação 021): elite das minas de Haldrik. As placas sobem da cauda à cabeça e a queda solta a onda
  * (anel); de perto, as garras abrem um leque. Enrolado, ele é uma bola de cobre que quase não se fere e bate de parede em
  * parede: no terceiro choque cai de costas, e a barriga fica à mostra. Quem o acerta por trás enquanto as placas sobem
- * interrompe o sino.
+ * interrompe o sino. Tudo isso é do exemplar comum, que continua igual.
+ *
+ * <p><b>A muda (045), só com o papel de chefe.</b> Aos 50% ele larga duas placas, que ficam de pé no chão sem barrar ninguém. A Forquilha
+ * corre até uma delas e ricocheteia uma vez, num V desenhado inteiro; a Descarga acende a linha entre as duas; a cabeçada azul fecha
+ * a Forquilha e mostra a testa. Água numa placa, ou ele mesmo contra ela, a apaga por um ciclo.</p>
  */
 public class Dorso extends Colosso {
-    public static final int BELL = 1, CHISEL = 2, ROLL = 3, BOUNCE = 4;
+    public static final int BELL = 1, CHISEL = 2, ROLL = 3, BOUNCE = 4, FORK = 5, ARC = 6, BROW = 7;
     private static final float S = 1.35f;
-    private static final int CRASHES = 3, DIZZY = 84;
+    private static final int CRASHES = 3, DIZZY = 84, MOLT_DIZZY = 60, OPEN_BROW = 26, BRAKE = 5, COLD = 240;
+    /** Placas no mundo: as duas vivas, a primeira apagada, a segunda apagada. */
+    private static final int LIVE = 1, COLD_A = 2, COLD_B = 3;
+    private static final double PACE = 0.85, LEG = 12;
     private static final Way[] WAYS = {null, new Way(0, 9, 0, 6, 0.9, 1), new Way(0, 5.6, 35, 8, 0.7, 1),
             new Way(4, 17, 1.3, 9, 1.2, 1).rush(0.8), new Way(0, 40, 1.3, 7, 1.2, 0).rush(0.8)};
-    private int crashes, rung;
+    private static final Way[] MOLT = {null, new Way(0, 9, 0, 6, 0.9, 3), new Way(0, 5.6, 35, 8, 0.7, 1), new Way(4, 17, 1.3, 9, 1.2, 1).rush(0.8), new Way(0, 40, 1.3, 7, 1.2, 0).rush(0.8),
+            new Way(0, 18, 1.4, 10, 1.4, 2), new Way(0, 18, 0.9, 20, 0.8, 2), new Way(0, 10, 55, 2, 0.9, 0)};
+    private static final EntityDataAccessor<Boolean> CHIEF = SynchedEntityData.defineId(Dorso.class, EntityDataSerializers.BOOLEAN);
+    /** Forquilha: onde ele vira e onde termina. */
+    private static final EntityDataAccessor<Vector3f> TURN_AT = SynchedEntityData.defineId(Dorso.class, EntityDataSerializers.VECTOR3), END_AT = SynchedEntityData.defineId(Dorso.class, EntityDataSerializers.VECTOR3);
+    private int crashes, rung, leg, braked;
 
     public Dorso(EntityType<? extends Dorso> type, Level level) { super(type, level); }
 
@@ -39,36 +61,50 @@ public class Dorso extends Colosso {
                 .add(Attributes.ATTACK_DAMAGE, 8).add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.FOLLOW_RANGE, 32).add(Attributes.STEP_HEIGHT, 1.0);
     }
 
-    @Override public Species species() { return Creatures.of(Creatures.COPPER); }
+    /** Papel de chefe (045): vida, fase e golpes próprios. O exemplar comum nunca passa por aqui. */
+    public void asChief() { entityData.set(CHIEF, true); species().shape(this); }
+    public boolean chief() { return entityData.get(CHIEF); }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder b) {
+        super.defineSynchedData(b);
+        b.define(CHIEF, false).define(TURN_AT, new Vector3f()).define(END_AT, new Vector3f());
+    }
+
+    @Override public Species species() { return Creatures.of(chief() ? Creatures.COPPER_CHIEF : Creatures.COPPER); }
     /** Elite pesada: sobe como qualquer elite, só que mais devagar e menos alto. */
-    @Override public com.ohm.creature.Rank rank() { return com.ohm.creature.Rank.HEAVY; }
-    @Override protected Way way(int a) { return WAYS[a]; }
+    @Override public com.ohm.creature.Rank rank() { return chief() ? com.ohm.creature.Rank.BOSS : com.ohm.creature.Rank.HEAVY; }
+    @Override protected Way way(int a) { return (chief() ? MOLT : WAYS)[a]; }
+    @Override protected int follow(int a) { return a == FORK ? BROW : NONE; }
+    @Override protected int reward(int a) { return a == BROW ? OPEN_BROW : 0; }
     @Override public double[] figure() { return new double[] {4 * S, 1.6 * S}; }
     @Override public float size() { return S; }
-    @Override protected int favourite() { return ROLL; }
+    @Override protected int favourite() { return late() ? FORK : ROLL; }
     @Override public double[] jaw() { return new double[] {1.0 * S, 1.9 * S, 0.5}; }
     @Override public double[] back() { return new double[] {1.6 * S, 1.2 * S}; }
 
     @Override public boolean solid() { return !curled(); }
-    private boolean curled() { return attack() >= ROLL && (state() == ACTIVE || state() == PREP && (attack() == BOUNCE || stateTime > 16)); }
+    private boolean curled() { return (attack() == ROLL || attack() == BOUNCE) && (state() == ACTIVE || state() == PREP && (attack() == BOUNCE || stateTime > 16)); }
 
     @Override
     protected float taken(double front) {
         if (exposed()) return span() > 0 ? 2f : 1.6f;
+        if (state() == RECOVER && attack() == BROW && Math.abs(front) < 0.75) return 1.5f; // quem esquivou da cabeçada tem o lado dele
         if (curled()) {
             playSound(SoundEvents.SHIELD_BLOCK, 1.4f, 0.6f);
             teach(0, "ohm.luta.dorso.bola");
             return 0.15f;
         }
-        if (state() == PREP && attack() == BELL && front < 0 && ++rung >= 2) { // duas pancadas nas costas com as placas de pé
+        if (!firm() && state() == PREP && attack() == BELL && front < 0 && ++rung >= 2) { // duas pancadas nas costas com as placas de pé
             interrupt();
             addPosture(25);
         }
-        return front > 0.3 ? 1 : 0.7f;
+        return firm() && !late() ? front > 0.3 ? 0.8f : 1.15f : front > 0.3 ? 1 : 0.7f; // antes da muda o chefe cede por trás; depois dela, não
     }
 
     @Override
     protected void start(int attack) {
+        if (attack == FORK) { leg = braked = 0; Vec3 v = pivot(); if (v == null) v = turnAt(); entityData.set(TURN_AT, v.toVector3f()); bend(v); }
         super.start(attack);
         rung = 0;
         if (attack == ROLL) crashes = 0;
@@ -79,19 +115,155 @@ public class Dorso extends Colosso {
     protected void crash(int attack) {
         playSound(SoundEvents.ANVIL_LAND, 1.4f, 0.6f);
         playSound(OhmSounds.GROUND_SLAM.get(), 2f, 0.9f);
-        if (++crashes >= CRASHES || prey == null) {
+        if (++crashes >= CRASHES || prey == null || pending()) {
             teach(1, "ohm.luta.dorso.virado");
-            open(DIZZY);
+            open(firm() ? MOLT_DIZZY : DIZZY);
         } else start(BOUNCE);
     }
     @Override protected ParticleOptions debris() { return new BlockParticleOption(ParticleTypes.BLOCK, Blocks.OXIDIZED_COPPER.defaultBlockState()); }
-    @Override protected SoundEvent warning(int a) { return a == BELL ? OhmSounds.CRAWLER_RUMBLE.get() : a >= ROLL ? SoundEvents.COPPER_PLACE : OhmSounds.CRAWLER_SCRATCH.get(); }
-    @Override protected SoundEvent impact(int a) { return a == BELL ? OhmSounds.GROUND_SLAM.get() : a >= ROLL ? SoundEvents.RAVAGER_ATTACK : OhmSounds.CLAW_WHOOSH.get(); }
+    @Override protected SoundEvent warning(int a) { return a == BELL ? OhmSounds.CRAWLER_RUMBLE.get() : a == ARC ? OhmSounds.extra("dorso26_vibra") : a == BROW ? OhmSounds.CRAWLER_CRACK.get() : a >= ROLL ? SoundEvents.COPPER_PLACE : OhmSounds.CRAWLER_SCRATCH.get(); }
+    @Override protected SoundEvent impact(int a) { return a == BELL ? OhmSounds.GROUND_SLAM.get() : a == ARC ? OhmSounds.extra("dorso26_arco") : a == BROW ? OhmSounds.extra("dorso26_testa") : a >= ROLL ? SoundEvents.RAVAGER_ATTACK : OhmSounds.CLAW_WHOOSH.get(); }
+
+    // ------------------------------------------------------------------ a muda
+    @Override
+    protected void turned() {
+        if (!(level() instanceof ServerLevel sl)) return;
+        Vec3 f = Cue.dir(getYRot()), side = new Vec3(-f.z, 0, f.x);
+        Vec3[] at = new Vec3[2];
+        for (int i = 0; i < 2; i++) { // de um lado e do outro, sempre longe da parede: dá para passar por trás
+            Vec3 d = side.scale(i == 0 ? 1 : -1);
+            at[i] = position().add(d.scale(Mth.clamp(Cue.lane(sl, this, position(), d, 8, 0.8) - 2.2, 2.5, 5.5)));
+            scene(BossScene.PLATE, at[i], d, 1.2);
+        }
+        peril(LIVE, at[0], at[1]);
+        voice("dorso26_muda", 3f, 1);
+        scene(BossScene.SHED, position(), f, S);
+        tell("ohm.luta.dorso.muda");
+    }
+
+    /** Placa no mundo: 0 e 1. Apagada, ela não vira ninguém nem conduz. */
+    public Vec3 plate(int i) { return i == 0 ? perilA() : perilB(); }
+    public boolean live(int i) { int k = peril(); return k == LIVE || k == (i == 0 ? COLD_B : COLD_A); }
+
+    private void chill(int i, boolean water) {
+        peril(i == 0 ? COLD_A : COLD_B, perilA(), perilB());
+        voice(water ? "dorso26_esfria" : "dorso26_tomba", 2.2f, 1);
+        scene(BossScene.CHILL, plate(i), Cue.dir(getYRot()), water ? 1 : 0.6);
+        teach(3, "ohm.luta.dorso.placa");
+    }
+
+    @Override
+    protected void prowl(ServerLevel sl, int kind, int age) {
+        if (kind != LIVE) {
+            if (age >= COLD && !winding()) { peril(LIVE, perilA(), perilB()); voice("dorso26_vibra", 1.6f, 0.8f); }
+            return;
+        }
+        if (age % 5 == 0) for (int i = 0; i < 2; i++) if (wet(sl, plate(i), 2.5)) { chill(i, true); return; }
+        if (state() == ACTIVE && curled()) for (int i = 0; i < 2; i++) if (plate(i).subtract(position()).horizontalDistance() < getBbWidth() / 2 + 0.9) { chill(i, false); setDeltaMovement(Vec3.ZERO); crash(attack()); return; }
+    }
+
+    @Override protected boolean able(int a) { return a == FORK ? pivot() != null : a != ARC || peril() == LIVE; }
+
+    /** A placa viva em que a carga vira: a mais longe que ainda tem o caminho livre. */
+    private Vec3 pivot() {
+        if (peril() == 0) return null;
+        Vec3 best = null;
+        for (int i = 0; i < 2; i++) {
+            Vec3 to = plate(i).subtract(position()).multiply(1, 0, 1);
+            double d = to.length();
+            if (!live(i) || d < 3 || d > species().reach(FORK) || best != null && d < best.distanceTo(position())) continue;
+            if (Cue.lane(level(), this, position(), to.normalize(), d, 1, heights()) >= d - 0.5) best = plate(i);
+        }
+        return best;
+    }
+
+    /** Segunda perna do V: na direção de quem ele quer pegar, nunca de volta por onde veio nem quase reta. O miolo do V fica livre. */
+    private void bend(Vec3 v) {
+        if (prey == null) return;
+        Vec3 in = v.subtract(position()).multiply(1, 0, 1).normalize(), out = prey.position().subtract(v).multiply(1, 0, 1);
+        if (out.lengthSqr() < 0.5) out = new Vec3(-in.z, 0, in.x);
+        double turn = Mth.wrapDegrees(yaw(out) - yaw(in)), s = turn < 0 ? -1 : 1;
+        Vec3 d = Cue.dir(Cue.netYaw((float) (yaw(in) + s * Mth.clamp(Math.abs(turn), 45, 140))));
+        entityData.set(END_AT, v.add(d.scale(Math.max(2, Cue.lane(level(), this, v, d, LEG, 1, heights()) - getBbWidth() / 2))).toVector3f());
+    }
+
+    private Vec3 turnAt() { return new Vec3(entityData.get(TURN_AT)); }
+    private Vec3 endAt() { return new Vec3(entityData.get(END_AT)); }
+    /** Já virou na placa? Os dois lados respondem pelo mesmo giro. */
+    private boolean second() { return state() == ACTIVE && Math.abs(Mth.wrapDegrees(getYRot() - yaw(endAt().subtract(turnAt())))) < 6; }
+
+    @Override protected void face(Vec3 t) { super.face(attack() == FORK && state() != STALK ? turnAt() : t); }
+
+    @Override
+    protected void release(int attack) {
+        super.release(attack);
+        Vec3 f = Cue.dir(getYRot());
+        if (attack == BROW) scene(BossScene.BROW, position().add(f.scale(getBbWidth() / 2 + 0.6)).add(0, 1.2, 0), f, 1.1);
+        if (attack == ARC && peril() == LIVE) scene(BossScene.ARC, perilA(), perilB().subtract(perilA()), perilB().distanceTo(perilA()));
+        if (attack != FORK) return;
+        leg = 1;
+        aim(turnAt().subtract(position()));
+        launch(turnAt().subtract(position()).horizontalDistance(), 1);
+    }
+
+    @Override
+    protected void contact(int attack) {
+        if (attack == ARC && level() instanceof ServerLevel) {
+            if (peril() != LIVE) return; // alguém a apagou a tempo
+            Vec3 d = perilB().subtract(perilA()).multiply(1, 0, 1);
+            sweep(ARC, perilA(), d.normalize(), 0, d.length(), way(ARC).half(), way(ARC).push(), met);
+            return;
+        }
+        if (attack != FORK || !(level() instanceof ServerLevel sl)) { super.contact(attack); return; }
+        Vec3 out = endAt().subtract(turnAt());
+        if (braked > 0) { // a pata freia antes de ele girar
+            setDeltaMovement(0, getDeltaMovement().y, 0);
+            if (--braked > 0) return;
+            leg = 2;
+            met.clear();
+            aim(out);
+            launch(endAt().subtract(position()).horizontalDistance(), 1);
+            voice("dorso26_ricochete", 2.6f, 1.1f);
+        }
+        ram(sl, FORK);
+        Run r = charge(leg == 1 ? turnAt().subtract(position()).horizontalDistance() + gone() : endAt().subtract(position()).horizontalDistance() + gone(), PACE);
+        if (r == Run.ON) return;
+        setDeltaMovement(Vec3.ZERO);
+        if (leg == 2) { enter(RECOVER, FORK); return; }
+        braked = BRAKE;
+        voice("dorso26_ricochete", 2.8f, 0.9f);
+        scene(BossScene.BRAKE, position(), Cue.dir(getYRot()), 1.2);
+    }
+
+    @Override
+    public Cue cue(float pt) {
+        int a = attack();
+        if (a != FORK && a != ARC || !winding()) return super.cue(pt);
+        float prep = beat(a).prep(), age = stateAge(pt) + (state() == ACTIVE ? prep : 0);
+        if (a == ARC) {
+            if (peril() != LIVE) return null;
+            Vec3 d = perilB().subtract(perilA());
+            return new Cue(cueId(), Cue.Kind.AMBER_LINE, age, prep, true, yaw(d), perilA(), d.horizontalDistance(), way(ARC).half(), prep + beat(ARC).active());
+        }
+        Vec3 at = getPosition(pt), to = (second() ? endAt() : turnAt()).subtract(at);
+        return new Cue(cueId(), Cue.Kind.RED, age, prep, age >= prep - way(FORK).lock(), yaw(to), at, Math.max(0.5, to.horizontalDistance()), way(FORK).half(), prep + beat(FORK).active());
+    }
+
+    /** A segunda perna do V aparece junto da primeira. */
+    @Override
+    public List<Cue> extra(float pt) {
+        if (attack() != FORK || !winding() || second()) return List.of();
+        float prep = beat(FORK).prep(), age = stateAge(pt) + (state() == ACTIVE ? prep : 0);
+        Vec3 d = endAt().subtract(turnAt());
+        return List.of(new Cue(-cueId(), Cue.Kind.RED, age, prep, age >= prep - way(FORK).lock(), yaw(d), turnAt(), d.horizontalDistance(), way(FORK).half(), prep + beat(FORK).active()));
+    }
 
     /** Uma placa por vez, da cauda à cabeça: o ouvido acompanha o que o corpo mostra. */
     @Override
     protected void windup(int attack, int left) {
+        if (attack == FORK && left > way(FORK).lock()) bend(turnAt());
         super.windup(attack, left);
+        if (attack == ARC && state() == PREP && left % 6 == 2) voice("dorso26_vibra", 1.8f, 1.5f - left * 0.03f);
         if (attack == BELL && state() == PREP && stateTime % 3 == 0 && stateTime <= 24) playSound(SoundEvents.COPPER_HIT, 1.2f, 0.6f + stateTime * 0.03f);
     }
 

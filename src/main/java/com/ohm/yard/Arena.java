@@ -66,7 +66,9 @@ public final class Arena {
         /** 0.10.20: o Devorador com papel de miniboss, para testar a barra do topo e o lançamento só na abertura dele. */
         DEVORADOR_MENOR(1, Creatures.DEVOURER_YARD),
         /** 0.10.25: um Sílex que segue o roteiro do aparo azul: dois, pausa, dois rápidos, um pesado; depois azul e vermelho. */
-        DUELO(1, Creatures.SILEX);
+        DUELO(1, Creatures.SILEX),
+        /** 0.10.26: o Dorso de Cobre com papel de chefe e a muda. O exemplar comum é o DORSO. */
+        DORSO_CHEFE(1, Creatures.COPPER_CHIEF);
         /** Quantos cabem na sala. */
         public final int max;
         private final String profile;
@@ -205,10 +207,11 @@ public final class Arena {
                     g.postureRegen(regen);
                     lvl.addFreshEntity(g);
                 }
-                case DORSO, RODA, BADALO -> {
-                    EntityType<? extends Colosso> t = a.creature == Creature.DORSO ? OhmEntities.DORSO.get() : a.creature == Creature.RODA ? OhmEntities.RODA.get() : OhmEntities.BADALO.get();
+                case DORSO, DORSO_CHEFE, RODA, BADALO -> {
+                    EntityType<? extends Colosso> t = a.creature == Creature.DORSO || a.creature == Creature.DORSO_CHEFE ? OhmEntities.DORSO.get() : a.creature == Creature.RODA ? OhmEntities.RODA.get() : OhmEntities.BADALO.get();
                     Colosso k = Yard.<Colosso>foe(s, t.create(lvl), a.creature.home() == null ? x : 12, z);
                     if (k == null) return;
+                    if (a.creature == Creature.DORSO_CHEFE && k instanceof com.ohm.entity.Dorso d) d.asChief();
                     k.asTrial(hit, a.passive, a.phase);
                     k.postureRegen(regen);
                     lvl.addFreshEntity(k);
@@ -242,7 +245,7 @@ public final class Arena {
         }
         if (a.phase == 0 || a.phase >= a.creature.phases()) return false;
         LivingEntity f = s.foes.get(0);
-        return f instanceof Devorador d ? d.getHealth() < d.turnAt(a.phase) : f instanceof Colosso k && k.getHealth() < k.turnAt(a.phase);
+        return f instanceof Devorador d ? d.past(a.phase) : f instanceof Colosso k && k.late();
     }
 
     // ------------------------------------------------------------------ porteira de treino
@@ -305,6 +308,14 @@ public final class Arena {
             s.sluiceBack[k] = s.clock + SLUICE_BACK;
             return true;
         }
+        return false;
+    }
+
+    /** 0.10.26: a corrente de uma comporta aberta passa por este ponto? */
+    public static boolean stream(ServerLevel lvl, LivingEntity by, Vec3 at) {
+        Yard.Session s = Yard.hosting(by);
+        if (s == null || s.setup().terrain() != Terrain.ACUDE || Math.abs(at.x - s.centre().x) > SLUICE_HALF + 1.5) return false;
+        for (int k = 0; k < 2; k++) if (s.sluiceBack[k] >= 0 && (k == 0 ? s.centre().z - at.z : at.z - s.centre().z) > Terrain.ACUDE.hz - 9) return true;
         return false;
     }
 

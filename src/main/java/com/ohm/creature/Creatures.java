@@ -34,7 +34,7 @@ import java.util.Map;
 @EventBusSubscriber(modid = OhmMod.MOD_ID)
 public final class Creatures {
     public static final String SILEX = "silex", SILEX_PROLOGUE = "silex_prologo", DEVOURER = "devorador", DEVOURER_YARD = "devorador_treino", BOAR = "javali", HERON = "garca",
-            COPPER = "dorso", WHEEL = "roda", BELL = "badalo";
+            COPPER = "dorso", COPPER_CHIEF = "dorso_chefe", WHEEL = "roda", BELL = "badalo";
 
     /** O Bestiário grava a posição de cada recompensa: só acrescente no fim. Quanto e quando sai é com {@code equip/Spoils}. */
     private static final List<Species.Reward> FLINT = List.of(new Species.Reward("ohm:flint_plate", 1, 1, 1f),
@@ -60,13 +60,15 @@ public final class Creatures {
                 Blow.of("investida", Blow.Sign.RED, 1.6, 4, 100, 24, 14, 24),
                 Blow.of("fratura", Blow.Sign.RING, 3.6, 5, 140, 22, 4, 30))));
         // Devorador de Ecos (docs 03 e 20): segunda linha de tempos a partir da Pressão.
-        Species boss = new Species(DEVOURER, DEVOURER, 150, 0, 0.24, 26, List.of(0.65f, 0.30f), Species.Access.BEATEN,
+        Species boss = new Species(DEVOURER, DEVOURER, 150, 0, 0.24, 26, List.of(0.55f, 0.30f), Species.Access.BEATEN,
                 List.of(new Species.Reward("ohm:nucleo_eco", 1, 1, 1f)), List.of(
                 Blow.of("garra", Blow.Sign.COMMON, 5.2, 3, 0, 18, 6, 22, 18, 6, 14),
                 Blow.of("investida", Blow.Sign.RED, 0.6, 4, 0, 32, 26, 30, 28, 26, 26),
                 Blow.of("pulso", Blow.Sign.RING, 10, 5, 0, 54, 10, 20),
                 Blow.of("eco", Blow.Sign.FAN, 9, 2.5f, 0, 24, 40, 24),
-                Blow.of("gancho", Blow.Sign.BLUE, 5.2, 3.5f, 0, 20, 6, 24, 18, 6, 18)));
+                Blow.of("gancho", Blow.Sign.BLUE, 5.2, 3.5f, 0, 20, 6, 24, 18, 6, 18),
+                Blow.of("boca", Blow.Sign.RED, 1.7, 4, 0, 24, 8, 24),
+                Blow.of("costura", Blow.Sign.BLUE, 9, 3.5f, 0, 34, 6, 24)));
         put(m, boss);
         // A lembrança do Pátio: mesmos golpes, sem recompensa. É ela que os arquivos podem ajustar.
         put(m, new Species(DEVOURER_YARD, DEVOURER, boss.health(), 0, boss.speed(), boss.territory(), boss.turns(), Species.Access.BEATEN, List.of(), boss.blows()));
@@ -86,19 +88,33 @@ public final class Creatures {
                 Blow.of("cinzel", Blow.Sign.FAN, 5.5, 8, 60, 22, 4, 20),
                 Blow.of("bola", Blow.Sign.RED, 18, 11, 190, 32, 26, 24),
                 Blow.of("ricochete", Blow.Sign.RED, 18, 11, 0, 17, 26, 24))));
+        // 0.10.26 (045): o Dorso com papel de chefe. Mesma página e mesmos quatro golpes, mais os três da muda.
+        put(m, new Species(COPPER_CHIEF, COPPER, 190, 150, 0.23, 34, List.of(0.5f), Species.Access.SEEN, List.of(), List.of(
+                Blow.of("sino", Blow.Sign.RING, 9.5, 12, 130, 34, 11, 26),
+                Blow.of("cinzel", Blow.Sign.FAN, 5.5, 10, 60, 22, 4, 20),
+                Blow.of("bola", Blow.Sign.RED, 18, 12, 170, 32, 26, 24),
+                Blow.of("ricochete", Blow.Sign.RED, 18, 12, 0, 17, 26, 24),
+                Blow.of("forquilha", Blow.Sign.RED, 14, 13, 150, 30, 44, 12),
+                Blow.of("descarga", Blow.Sign.FAN, 14, 11, 130, 20, 6, 20),
+                Blow.of("testa", Blow.Sign.BLUE, 2.4, 12, 0, 24, 4, 24))));
         put(m, new Species(WHEEL, WHEEL, 168, 160, 0.27, 34, List.of(0.5f), Species.Access.SEEN, List.of(new Species.Reward("ohm:eixo_acude", 1, 1, 1f)), List.of(
                 Blow.of("pinca", Blow.Sign.BLUE, 2.6, 9, 60, 22, 4, 18),
                 Blow.of("solta", Blow.Sign.RED, 14, 12, 150, 34, 27, 20),
                 Blow.of("vazante", Blow.Sign.FAN, 9, 10, 110, 26, 5, 22),
                 Blow.of("rebote", Blow.Sign.BLUE, 3.2, 10, 0, 31, 4, 24),
                 Blow.of("arrancada", Blow.Sign.RED, 21, 14, 170, 36, 34, 26),
-                Blow.of("cheia", Blow.Sign.RING, 20, 11, 260, 44, 16, 26))));
-        put(m, new Species(BELL, BELL, 220, 150, 0.26, 34, List.of(0.5f), Species.Access.SEEN, List.of(new Species.Reward("ohm:bronze_afinado", 1, 1, 1f)), List.of(
+                Blow.of("cheia", Blow.Sign.RING, 20, 11, 260, 44, 16, 26),
+                Blow.of("sulco", Blow.Sign.RED, 14, 13, 170, 30, 10, 12),
+                Blow.of("eixo", Blow.Sign.BLUE, 3.4, 12, 0, 22, 4, 20))));
+        put(m, new Species(BELL, BELL, 220, 150, 0.26, 34, List.of(0.55f), Species.Access.SEEN, List.of(new Species.Reward("ohm:bronze_afinado", 1, 1, 1f)), List.of(
                 Blow.of("contrapeso", Blow.Sign.FAN, 10, 12, 110, 32, 10, 24),
                 Blow.of("corda", Blow.Sign.BLUE, 3, 10, 60, 23, 4, 22),
                 Blow.of("dobre", Blow.Sign.RING, 16, 11, 220, 32, 13, 12),
-                Blow.of("partida", Blow.Sign.RED, 12, 12, 130, 24, 6, 28),
-                Blow.of("badalada", Blow.Sign.RING, 5.4, 13, 90, 20, 5, 20))));
+                Blow.of("pendulo", Blow.Sign.RED, 16, 14, 150, 22, 10, 12),
+                Blow.of("badalada", Blow.Sign.RING, 5.4, 13, 90, 20, 5, 20),
+                Blow.of("boca", Blow.Sign.BLUE, 3.2, 13, 110, 26, 4, 24),
+                Blow.of("toque", Blow.Sign.RING, 16, 12, 170, 24, 30, 22),
+                Blow.of("retorno", Blow.Sign.RED, 16, 12, 0, 16, 10, 24))));
         return Map.copyOf(m);
     }
 

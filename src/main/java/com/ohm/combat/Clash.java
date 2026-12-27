@@ -175,6 +175,8 @@ public final class Clash {
     @SubscribeEvent
     public static void world(ServerTickEvent.Post event) {
         int n = event.getServer().getTickCount();
+        // 0.10.26: chefe no meio de um golpe anunciado só recua quando ele termina
+        shoves.replaceAll(v -> v.foe instanceof com.ohm.creature.Rank.Bearer b && b.committed() ? new Shove(v.foe, v.way, n) : v);
         shoves.removeIf(v -> !shove(v, n - v.from));
         if (states.isEmpty()) return;
         for (var it = states.entrySet().iterator(); it.hasNext(); ) {
