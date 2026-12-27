@@ -99,7 +99,16 @@ public final class OhmItems {
 
     private OhmItems() {}
 
+    /** 0.10.34: nenhuma arma gasta nem quebra, nas de OHM, do jogo ou de outro mod. A marca é do item, então as que já estão nas bolsas também a têm. */
+    private static void lasting(net.neoforged.neoforge.event.ModifyDefaultComponentsEvent event) {
+        event.modifyMatching(i -> i instanceof com.ohm.item.ArmaOhm || i instanceof com.ohm.item.EspadaViagem || i instanceof com.ohm.item.LancaPatrulha || i instanceof com.ohm.item.EspadaTreino
+                || i instanceof net.minecraft.world.item.SwordItem || i instanceof net.minecraft.world.item.AxeItem || i instanceof net.minecraft.world.item.ProjectileWeaponItem
+                || i instanceof net.minecraft.world.item.TridentItem || i instanceof net.minecraft.world.item.MaceItem,
+                b -> b.set(net.minecraft.core.component.DataComponents.UNBREAKABLE, new net.minecraft.world.item.component.Unbreakable(false)));
+    }
+
     public static void init(IEventBus bus) {
+        bus.addListener(OhmItems::lasting);
         ITEMS.register(bus);
     }
 }

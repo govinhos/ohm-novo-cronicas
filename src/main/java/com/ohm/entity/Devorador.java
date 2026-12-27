@@ -46,13 +46,15 @@ import java.util.function.Consumer;
  * investida termina numa pedra) dobra o dano e corta a regeneração por um tempo.
  * As pedras da Agulha são cobertura contra o pulso.
  */
-public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.Attacker, com.ohm.combat.Cue.Source, com.ohm.creature.Studied, com.ohm.creature.Rank.Bearer {
+public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.Attacker, com.ohm.combat.Cue.Source, com.ohm.creature.Studied, com.ohm.creature.Rank.Bearer, Palco {
     // Entrada (sincronizada com a cena do cliente, BOSS_LEN 330).
     /** Relógio da emergência (ticks): garras 14–42, puxada 42–76, raspão 76–102, rugido 102–132, avanço 132–160. */
     // Doc GPT 006: 0–2 s raízes, 2–4 s ganchos, 4–6 s torção e subida, 6–8 s assenta, garganta infla, um rugido.
     public static final int ROOTS_END = 40, HOOK_A = 44, HOOK_B = 58, HOOKS_END = 80, EMERGE = 120, ROAR_AT = 141, INTRO_END = 160;
     // Estados
     public static final int INTRO = 0, WAIT = 1, CHASE = 2, WINDUP = 3, ACTIVE = 4, RECOVER = 5, STUNNED = 6;
+    /** 0.10.34: o golpe que encerra a luta ({@link Palco#finish}). */
+    public static final int FINISHING = 7;
     // Ataques
     public static final int NONE = 0, CLAW = 1, CHARGE = 2, PULSE = 3, ECHO = 4, HOOK = 5, MOUTH = 6, SEAM = 7,
             /** 0.10.27: salto, cuspe de sílex, chicote da cauda, mergulho e coro (só no Desespero). */
@@ -95,15 +97,107 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
     @Override public void guard(int ticks) { cooldown = Math.max(cooldown, ticks); }
     @Override public void aloft(boolean up) { if (committed()) return; getNavigation().stop(); if (up && state() != INTRO && state() != WAIT) setState(CHASE, NONE); else cooldown = Math.max(cooldown, 16); }
     /** 0.10.26 (045): do aviso ao último contato ele termina o golpe. De miniboss, só os golpes com sinal. */
-    @Override public boolean committed() { int s = state(); return (s == WINDUP || s == ACTIVE) && (rank() == com.ohm.creature.Rank.BOSS || attack() != CLAW) || turning(); }
+    @Override public boolean committed() { int s = state(); return (s == WINDUP || s == ACTIVE) && (rank() == com.ohm.creature.Rank.BOSS || attack() != CLAW) || s == FINISHING || turning(); }
     /** Transformação da segunda boca: {@link #SHIFT} ticks, a única virada que segura a vida. */
     private boolean turning() { return rage > 0 || p2Age >= 0 && p2Age < shiftTicks(); }
     /** 0.10.31: na Arena e no Pátio a virada dura o rugido inteiro, e o Desespero ganha o mesmo rugido. O encontro do prólogo continua como era. */
     private int shiftTicks() { return wild() ? 40 : SHIFT; }
     public boolean wild() { return entityData.get(MEMORY); }
     private int rage;
-    private void show(ServerLevel sl, int ticks) {
-        for (ServerPlayer q : fighters(sl)) net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(q, new com.ohm.net.Payloads.Cine("virada:" + getId() + ":" + ticks));
+    private void show(ServerLevel sl, int ticks) { cine(sl, "virada:" + getId() + ":" + ticks); }
+    /** Na Arena vê quem está na sala, também quem ainda não entrou na luta. */
+    private void cine(ServerLevel sl, String cue) { for (ServerPlayer q : wild() ? sl.players() : fighters(sl)) if (q.distanceToSqr(this) < 50 * 50) net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(q, new com.ohm.net.Payloads.Cine(cue)); }
+
+    // ------------------------------------------------------------------ cenas da Arena (0.10.34, orientação 053)
+    /** Fim da emersão na Arena: a mesma do prólogo, e a câmera ainda volta ao ombro. */
+    private static final int WILD_END = 184, BRIEF = 78;
+    private static final EntityDataAccessor<Boolean> STAGED = SynchedEntityData.defineId(Devorador.class, EntityDataSerializers.BOOLEAN);
+    private Vec3 stand = Vec3.ZERO;
+    /** Sala dele e luta inteira: emerge em vez de já estar de pé. {@code brief}: quem luta já viu a emersão nesta sala. */
+    public void arrive(boolean brief) {
+        entityData.set(STAGED, true);
+        entityData.set(AGE, brief ? BRIEF : 0);
+        setState(INTRO, NONE);
+        setInvulnerable(true);
+        shown = false;
+    }
+    private boolean shown;
+    public void staged() { entityData.set(STAGED, true); }
+    @Override public Marks marks() { return new Marks(HOOK_A, HOOKS_END, EMERGE, 134, 158, WILD_END); }
+    @Override public boolean entering() { return state() == INTRO; }
+    @Override public float entryAge(float pt) { return age() + pt; }
+    @Override public boolean landed() { return entityData.get(STAGED) && (state() != INTRO || age() >= EMERGE); }
+    /** Quem o esconde sob o chão é o próprio desenho, com a conta que os ganchos seguem. */
+    @Override public double drop(float pt) { return 0; }
+    @Override public boolean rises() { return true; }
+    @Override public double[] figure() { return new double[] {7.2, 5.4}; }
+    @Override public void skipEntrance() { if (wild() && state() == INTRO && age() < marks().glide()) entityData.set(AGE, marks().glide()); }
+    @Override public int act() { return landed() ? 1 + stage() : 0; }
+    @Override public boolean busy() { return state() == WINDUP || state() == ACTIVE; }
+    @Override public int fallTicks() { return wild() ? 108 : FALL; }
+    /** Ticks em que ele ainda resiste antes de as patas cederem, na Arena. */
+    private static final int REEL = 20;
+    @Override public int floored() { return REEL + 34; }
+    /** Só no desenho: ver {@link Colosso#hidden}. */
+    public int hidden;
+    /** Tick do movimento de queda; 0 com ele vivo. */
+    public float fallen(float pt) { int d = Math.max(deathTime, hidden); return d == 0 ? 0 : !wild() ? d + pt : Math.max(1, d - REEL + pt); }
+
+    /** A emersão do prólogo sem mexer no chão: aqui quem muda a sala é {@code yard/SalaViva}. */
+    private void emerge(ServerLevel sl, int a) {
+        getNavigation().stop();
+        setDeltaMovement(0, Math.min(0, getDeltaMovement().y), 0);
+        if (!shown) { shown = true; cine(sl, "entrada:" + getId()); }
+        BlockParticleOption soil = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ROOTED_DIRT.defaultBlockState());
+        if (a == 3) sound(OhmSounds.QUAKE.get(), 1.6f, 0.4f);
+        if (a == 16 || a == 26 || a == 36) sound(OhmSounds.ROOT_SNAP.get(), 2.6f, 0.9f + (a - 16) / 80f);
+        if (a == HOOK_A || a == HOOK_B) sound(OhmSounds.CLAW_WHOOSH.get(), 2.4f, 0.7f);
+        if (a == HOOK_A + 4 || a == HOOK_B + 4) {
+            sound(OhmSounds.PILLAR_HIT.get(), 2.4f, 0.7f);
+            Vec3 side = com.ohm.combat.Cue.dir(getYRot() + (a < HOOK_B ? 70 : -70)).scale(2.6);
+            sl.sendParticles(soil, getX() + side.x, getY() + 0.3, getZ() + side.z, 40, 0.7, 0.2, 0.7, 0.2);
+        }
+        if (a > 14 && a < EMERGE && a % 4 == 0) sl.sendParticles(soil, getX(), getY() + 0.2, getZ(), a < HOOKS_END ? 10 : 24, 1.8, 0.2, 1.8, 0.12);
+        if (a >= HOOKS_END && a < EMERGE && a % 9 == 0) sound(OhmSounds.SLAB_FALL.get(), 2.5f, 0.8f + sl.random.nextFloat() * 0.2f);
+        if (a == ROAR_AT - 25) sound(OhmSounds.ROAR_FULL.get(), 4.0f, 1.0f);
+        if (a == EMERGE) {
+            sound(OhmSounds.DEVOURER_STEP.get(), 3.5f, 0.65f);
+            sound(OhmSounds.extra("badalo31_mundo"), 3.4f, 0.9f);
+            com.ohm.combat.WeaponFx.boss(sl, BossScene.BURST, position(), com.ohm.combat.Cue.dir(getYRot()), 4.2);
+            com.ohm.combat.WeaponFx.boss(sl, BossScene.WORLD, position(), com.ohm.combat.Cue.dir(getYRot()), 1);
+        }
+        Player near = level().getNearestPlayer(this, 64);
+        if (near != null) face(near.position(), a >= EMERGE ? 6f : 2f);
+    }
+
+    @Override
+    public void finish(ServerPlayer p) {
+        getNavigation().stop();
+        setDeltaMovement(Vec3.ZERO);
+        hail.clear();
+        if (level() instanceof ServerLevel sl) hailing(sl);
+        entityData.set(MOUTH_AGE, -1);
+        setState(FINISHING, HOOK);
+        target = p.getUUID();
+        Vec3 to = p.position().subtract(position()).multiply(1, 0, 1);
+        to = to.lengthSqr() < 0.04 ? com.ohm.combat.Cue.dir(getYRot()) : to.normalize();
+        stand = p.position().subtract(to.scale(getBbWidth() / 2 + 1.8));
+        face(p.position(), 180);
+    }
+
+    private void finishing(ServerLevel sl, int t) {
+        getNavigation().stop();
+        Player p = target == null ? null : sl.getPlayerByUUID(target);
+        if (t <= STRIDE) move(net.minecraft.world.entity.MoverType.SELF, stand.subtract(position()).multiply(1, 0, 1).scale(1.0 / (STRIDE - t + 1)));
+        if (p != null && t < HIT) face(p.position(), 30);
+        if (t == STRIDE) sound(OhmSounds.extra("devora27_voz"), 3f, 0.8f);
+        if (t == HIT) {
+            Vec3 at = p == null ? position().add(com.ohm.combat.Cue.dir(getYRot()).scale(3)) : p.position();
+            sound(OhmSounds.CLAW_WHOOSH.get(), 3f, 0.6f);
+            sound(OhmSounds.extra("chefe34_golpe"), 3.4f, 0.9f);
+            com.ohm.combat.WeaponFx.boss(sl, BossScene.FALL, at, com.ohm.combat.Cue.dir(getYRot()), 2.6);
+        }
+        if (t > END + 40) setState(CHASE, NONE);
     }
     /** Quem monta o encontro diz o papel; sem isso, ele é o chefe do prólogo. */
     public void asMiniboss() { entityData.set(LESSER, true); }
@@ -198,6 +292,7 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
         b.define(STAGE, 0);
         b.define(DRAG, false);
         b.define(MEMORY, false);
+        b.define(STAGED, false);
         b.define(LESSER, false);
         b.define(MOUTH_AT, new org.joml.Vector3f());
         b.define(MOUTH_AGE, -1);
@@ -370,8 +465,9 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
         ServerLevel sl = (ServerLevel) level();
         int a = age() + 1;
         entityData.set(AGE, a);
-        if (a <= INTRO_END && state() == INTRO) {
-            intro(sl, a);
+        if (a <= (wild() ? WILD_END : INTRO_END) && state() == INTRO) {
+            if (wild()) emerge(sl, a);
+            else intro(sl, a);
             return;
         }
         if (state() == INTRO) {
@@ -393,6 +489,7 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
         mouthTick(sl);
         hailing(sl);
         if (lashRest > 0) lashRest--;
+        if (state() == FINISHING) { finishing(sl, stateTick()); return; }
         if (!committed() && com.ohm.combat.Control.holds(this) || com.ohm.combat.Juggle.held(this)) { getNavigation().stop(); return; } // a inteligência dele mora aqui, fora do alcance de setNoAi
         fight(sl);
         // Passos pesados enquanto anda (seis patas: um baque a cada tripé).
@@ -401,8 +498,16 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
 
     @Override
     public void die(DamageSource src) {
-        if (!level().isClientSide && !isRemoved() && !dead) sound(OhmSounds.DEATH_ECHO.get(), 4.0f, 1.0f); // o último eco falha
+        boolean first = !level().isClientSide && !isRemoved() && !dead;
+        if (first) sound(OhmSounds.DEATH_ECHO.get(), 4.0f, 1.0f); // o último eco falha
         super.die(src);
+        if (!first || !dead || !wild() || !(level() instanceof ServerLevel sl)) return;
+        hail.clear();
+        hailing(sl);
+        entityData.set(MOUTH_AGE, -1);
+        entityData.set(STATE, CHASE);
+        sound(OhmSounds.extra("chefe34_quebra"), 4f, 0.9f);
+        if (rank() == com.ohm.creature.Rank.BOSS && com.ohm.yard.Yard.stages(this)) cine(sl, "queda:" + getId() + ":" + fallTicks());
     }
 
     /** Quanto dura a queda (ticks): os vinte do jogo não cabiam nela. O encontro já acabou em {@link #die}. */
@@ -410,7 +515,16 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
 
     @Override
     protected void tickDeath() {
-        if (++deathTime < FALL || level().isClientSide || isRemoved()) return;
+        deathTime++;
+        if (wild() && level() instanceof ServerLevel sl) {
+            if (deathTime == REEL) sound(OhmSounds.DEVOURER_ROAR.get(), 3.6f, 0.5f);
+            if (deathTime == floored()) {
+                sound(OhmSounds.extra("chefe34_tomba"), 4f, 1f);
+                com.ohm.combat.WeaponFx.boss(sl, BossScene.FALL, position(), com.ohm.combat.Cue.dir(getYRot()), 3.6);
+            }
+            if (deathTime == floored() + 16) sound(OhmSounds.extra("chefe34_silencio"), 3f, 1f);
+        }
+        if (deathTime < fallTicks() || level().isClientSide || isRemoved()) return;
         level().broadcastEntityEvent(this, (byte) 60);
         remove(RemovalReason.KILLED);
     }
@@ -1104,6 +1218,7 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
         sound(OhmSounds.extra("chefe27_queda"), 3.6f, 0.65f);
         com.ohm.combat.WeaponFx.boss(sl, atk == LEAP ? BossScene.FALL : BossScene.BURST, at, com.ohm.combat.Cue.dir(getYRot()), species().reach(atk));
         crush(sl, at, atk);
+        if (wild() && com.ohm.yard.Arena.shatter(sl, this, at, 1.2)) sound(OhmSounds.SLAB_FALL.get(), 3f, 0.7f); // 0.10.34: cair sobre um abrigo o desfaz
     }
 
     /** Lascas de sílex cuspidas para o alto: ora onde a pessoa está, ora pouco à frente, ora ao lado. */
@@ -1628,7 +1743,7 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (level().isClientSide) return false;
-        if (state() == INTRO || state() == WAIT || isInvulnerableTo(source)) return false;
+        if (state() == INTRO || state() == WAIT || state() == FINISHING || isInvulnerableTo(source)) return false;
         if (wild() && turning() && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         if (com.ohm.combat.Manifest.caught(this, source, amount)) return false; // 0.10.8: o golpe parou no ar
         // Garganta: área frontal generosa sob o pescoço (atacante dentro de ~80° da frente dele).

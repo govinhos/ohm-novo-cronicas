@@ -115,7 +115,7 @@ public final class EntityRenderers {
 
         public Devourer(EntityRendererProvider.Context ctx) {
             super(ctx, new DevoradorModel(ctx.bakeLayer(DevoradorModel.LAYER)), 3.3f);
-            addLayer(new Glow<>(this, GLOW, (e, pt) -> e.deathTime > 0 ? 0.6f * (1 - (e.deathTime + pt) / 26f) : 0.12f + 0.06f * Mth.sin((e.tickCount + pt) * 0.2f)
+            addLayer(new Glow<>(this, GLOW, (e, pt) -> e.fallen(pt) > 0 ? 0.6f * (1 - e.fallen(pt) / 26f) : 0.12f + 0.06f * Mth.sin((e.tickCount + pt) * 0.2f)
                     + (Math.abs(e.age() - Devorador.ROAR_AT - 4) < 14 && e.state() == Devorador.INTRO ? 0.45f : 0)
                     + (e.exposed() ? 0.7f + 0.15f * Mth.sin((e.tickCount + pt) * 0.25f) : 0)
                     + (e.state() == Devorador.WINDUP && (e.attack() == Devorador.PULSE || e.attack() == Devorador.CHOIR) ? 0.5f * Math.min(1, e.stateTick() / 20f) : 0)));
@@ -142,7 +142,10 @@ public final class EntityRenderers {
         public void render(Devorador e, float yaw, float pt, PoseStack pose, MultiBufferSource buf, int light) {
             pose.pushPose();
             pose.translate(0, -sink(e, pt), 0);
-            super.render(e, yaw, pt, pose, buf, light);
+            int fall = e.deathTime;
+            if (e.wild()) { e.hidden = fall; e.deathTime = 0; } // na Arena a queda é cena: sem a tinta vermelha do jogo
+            try { super.render(e, yaw, pt, pose, buf, light); }
+            finally { e.deathTime = fall; e.hidden = 0; }
             pose.popPose();
             debris(e);
         }

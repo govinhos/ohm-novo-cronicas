@@ -48,13 +48,6 @@ public class Badalo extends Colosso {
             new Way(0, 15, 1.7, 10, 1.7, 2), new Way(0, 4.4, 0, 6, 1.2, 3), new Way(0, 6.5, 60, 2, 0.9, 2), new Way(0, 15, 0, 6, 1.0, 2).hollow(4.6), new Way(0, 40, 1.7, 99, 1.7, 0),
             new Way(5, 22, 0, 5, 1.6, 1).leap(3.4), new Way(6, 40, 0, 5, 0.9, 2).hail(7), new Way(0, 7, 0, 3, 1.5, 0), new Way(0, 11, 150, 6, 1.6, 2).hollow(3.6).swept(1)};
     private static final EntityDataAccessor<Integer> LOCKS = SynchedEntityData.defineId(Badalo.class, EntityDataSerializers.INT);
-    // ------------------------------------------------------------------ entrada (0.10.31, orientação 050)
-    /** Ticks da entrada. A curta, nas repetições da mesma sala, começa em {@link #SHORT}: sem falas, da fenda aberta para a queda. */
-    public static final int RIFT = 44, FALL_AT = 74, SLAM = 92, NAME = 104, SHORT = 62;
-    private static final int FIRST_LINE = 14, SECOND_LINE = 122, CALL = 144;
-    private static final double HIGH = 34;
-    /** 0 ainda não entrou, 1 a caminho do chão, 2 a sala já é dele. */
-    private static final EntityDataAccessor<Integer> STAGE = SynchedEntityData.defineId(Badalo.class, EntityDataSerializers.INT);
     private int tolls;
     private boolean spentLock;
     private double free;
@@ -113,95 +106,20 @@ public class Badalo extends Colosso {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
-        b.define(LOCKS, 0).define(STAGE, 0);
+        b.define(LOCKS, 0);
     }
 
     public boolean freed(int side) { return (entityData.get(LOCKS) & side) != 0; }
-    /** O impacto da entrada já aconteceu: a sala e o céu seguem este valor. */
-    public boolean landed() { return entityData.get(STAGE) == 2; }
-    public boolean briefly() { return attack() != NONE; }
-    /** Tick em que a câmera começa a voltar ao ombro, e o fim. */
-    public int glide() { return briefly() ? 118 : 150; }
-    public int end() { return glide() + 26; }
     @Override public int turnTicks() { return firm() ? 64 : super.turnTicks(); }
 
-    /** Entra em cena em vez de esperar parado. {@code brief}: quem luta já viu a entrada inteira nesta sala. */
-    public void arrive(boolean brief) {
-        entityData.set(STAGE, 1);
-        enter(ENTERING, brief ? SHAKE : NONE);
-        if (brief) skipTo(SHORT);
-        greeted = false;
-    }
-    private boolean greeted;
-    /** Luta que já começa na segunda fase: sem entrada, com a sala dele desde o início. */
-    public void staged() { entityData.set(STAGE, 2); }
-
-    /** Pula para a volta da câmera; a queda e a troca da sala acontecem mesmo assim. */
-    public void skipEntrance() {
-        if (state() != ENTERING || stateTime >= glide()) return;
-        if (!landed()) slam();
-        skipTo(glide());
-    }
-
-    private void slam() {
-        entityData.set(STAGE, 2);
-        voice("badalo31_queda", 4f, 1);
-        voice("badalo31_mundo", 3.4f, 1);
-        scene(BossScene.FALL, position(), Cue.dir(getYRot()), 7);
-        scene(BossScene.WORLD, position(), Cue.dir(getYRot()), 1);
-        if (level() instanceof ServerLevel sl) splash(sl, position(), getBbWidth(), 90);
-    }
-
-    private void speak(String key) {
-        for (net.minecraft.world.entity.player.Player p : level().players()) if (p instanceof ServerPlayer sp && distanceTo(sp) < 48) com.ohm.campaign.Journey.say(sp, 3, "ohm.npc.badalo", key);
-        voice("badalo31_fala", 2.6f, 1);
-    }
-
-    @Override
-    protected void arriving() {
-        int t = stateTime;
-        if (!greeted) {
-            greeted = true;
-            stage("entrada:" + getId());
-            if (briefly()) tear();
-        }
-        if (!briefly()) {
-            if (t == 6) voice("badalo31_longe", 3f, 1);
-            if (t == FIRST_LINE) speak("ohm.fala.badalo.chega");
-            if (t == RIFT) tear();
-            if (t == SECOND_LINE) speak("ohm.fala.badalo.turno");
-            if (t == CALL) { voice("badalo26_rachado", 3f, 0.8f); scene(BossScene.TOLL, position(), Cue.dir(getYRot()), 1); }
-        }
-        if (t >= SLAM && !landed()) slam();
-        if (t == NAME) voice("badalo31_nome", 3f, 1);
-        if (t < end()) return;
-        enter(IDLE, NONE);
-        stateTime = 20; // percebe quem está perto no próximo décimo de tick, sem esperar de novo
-        guard(24);
-    }
-
-    private void tear() {
-        voice("badalo31_fenda", 3.4f, 1);
-        scene(BossScene.RIFT, position(), Cue.dir(getYRot()), 20);
-    }
-
-    /** O corpo cai de {@link #HIGH} blocos, cada vez mais depressa, e encosta em {@link #SLAM}. */
-    @Override
-    public double drop(float pt) {
-        if (state() != ENTERING) return 0;
-        float t = stateAge(pt);
-        if (t < FALL_AT) return -1;
-        double k = Math.min(1, (t - FALL_AT) / (SLAM - FALL_AT));
-        return HIGH * (1 - k * k);
-    }
-
-    @Override
-    public float[] entry(float age) {
-        if (age < SLAM) return new float[] {LEAP, 1, 0.5f};
-        if (age < SLAM + 20) return new float[] {LEAP, 2, (age - SLAM) / 20};
-        if (briefly() || age < SLAM + 24) return null;
-        return age < CALL ? new float[] {TOLL, 0, (age - SLAM - 24) / (CALL - SLAM - 24)} : age < CALL + 6 ? new float[] {TOLL, 1, (age - CALL) / 6} : new float[] {TOLL, 2, Math.min(1, (age - CALL - 6) / 24)};
-    }
+    // ------------------------------------------------------------------ entrada e golpe final (o relógio é de Colosso)
+    private static final Debut DEBUT = new Debut(34, false, "badalo31", "badalo", "chega", "turno");
+    @Override protected Debut debut() { return DEBUT; }
+    @Override protected double rift() { return 20; }
+    @Override public float[] entry(float age) { return entry(age, LEAP, TOLL); }
+    @Override protected void called() { voice("badalo26_rachado", 3f, 0.8f); scene(BossScene.TOLL, position(), Cue.dir(getYRot()), 1); }
+    @Override protected int verdict() { return WEIGHT; }
+    @Override protected double grip() { return 3.4; }
 
     /** Ferragem acesa agora: ele está de joelhos e ninguém soltou outra nesta queda. */
     public boolean lit(int side) { return state() == BROKEN && !freed(side) && (level().isClientSide ? (entityData.get(LOCKS) & 4) == 0 : !spentLock); }
@@ -269,7 +187,7 @@ public class Badalo extends Colosso {
 
     /** A manivela do campanário puxou a corda: pesa na postura, nunca corta um golpe já anunciado. */
     public void haul() {
-        if (exposed() || !roused() || state() == ENTERING || state() == TURNING) return;
+        if (exposed() || !roused() || state() == ENTERING || state() == TURNING || state() == FINISHING) return;
         playSound(SoundEvents.CHAIN_BREAK, 2.5f, 0.7f);
         addPosture(64);
     }

@@ -83,6 +83,14 @@ public class QuebraRodas extends Colosso {
         swish();
         return true;
     }
+    // 0.10.34: sobe da água do açude, com a roda girando
+    private static final Debut DEBUT = new Debut(10.5, true, "roda34", null, null, null);
+    @Override protected Debut debut() { return DEBUT; }
+    @Override public float[] entry(float age) { return entry(age, POUNCE, EBB); }
+    @Override protected void called() { playSound(SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 3f, 0.6f); voice("roda27_voz", 3f, 0.8f); if (level() instanceof ServerLevel sl) splash(sl, position(), getBbWidth(), 120); }
+    @Override protected int verdict() { return CLAW; }
+    @Override protected double grip() { return 2.4; }
+    @Override protected void ceased() { super.ceased(); still(); rolled.clear(); }
     @Override protected int counter() { return WHIP; }
     @Override protected int favourite() { return late() ? GROOVE : RAM; }
     @Override protected int reward(int a) { return a == AXLE && peril() != 0 ? DOCKED + 8 : 0; }

@@ -88,6 +88,31 @@ public class Dorso extends Colosso {
         swish();
         return true;
     }
+    // 0.10.34: cai do poço da mina enrolado, quica uma vez e se abre
+    private static final Debut DEBUT = new Debut(22, false, "dorso34", null, null, null);
+    private static final int HOP = 13;
+    @Override protected Debut debut() { return DEBUT; }
+    @Override
+    public double drop(float pt) {
+        float t = stateAge(pt) - SLAM;
+        if (state() != ENTERING || t <= 0 || t >= HOP) return super.drop(pt);
+        double k = t / HOP;
+        return 3.4 * 4 * k * (1 - k);
+    }
+    @Override
+    public float[] entry(float age) {
+        if (age >= SLAM && age < SLAM + HOP) return new float[] {VAULT, 1, 0.5f};
+        if (age >= SLAM + HOP && age < SLAM + 24) return new float[] {VAULT, 2, (age - SLAM - HOP) / 11};
+        return entry(age, VAULT, BELL);
+    }
+    @Override
+    protected void arriving() {
+        if (stateTime == SLAM + HOP) { voice("dorso26_tomba", 3f, 0.8f); playSound(OhmSounds.GROUND_SLAM.get(), 2.4f, 0.8f); if (level() instanceof ServerLevel sl) splash(sl, position(), getBbWidth() * 0.6, 40); }
+        super.arriving();
+    }
+    @Override protected void called() { playSound(OhmSounds.GROUND_SLAM.get(), 2.6f, 0.6f); voice("dorso27_voz", 3f, 0.8f); if (level() instanceof ServerLevel sl) splash(sl, position(), getBbWidth(), 60); }
+    @Override protected int verdict() { return BROW; }
+    @Override protected double grip() { return 1.2; }
     @Override protected int counter() { return chief() ? BRISTLE : NONE; }
     @Override protected int reward(int a) { return a == BROW ? OPEN_BROW : 0; }
     @Override public double[] figure() { return new double[] {4 * S, 1.6 * S}; }
@@ -131,6 +156,11 @@ public class Dorso extends Colosso {
     protected void crash(int attack) {
         playSound(SoundEvents.ANVIL_LAND, 1.4f, 0.6f);
         playSound(OhmSounds.GROUND_SLAM.get(), 2f, 0.9f);
+        if (firm() && level() instanceof ServerLevel sl && com.ohm.yard.Arena.shatter(sl, this, position().add(Cue.dir(getYRot()).scale(getBbWidth() / 2 + 0.6)), 0.6)) { // 0.10.34: o pilar de cobre cai e vale por dois choques
+            crashes++;
+            voice("mina34_pilar", 3f, 1);
+            teach(5, "ohm.luta.dorso.pilar");
+        }
         if (++crashes >= CRASHES || prey == null || pending()) {
             teach(1, "ohm.luta.dorso.virado");
             open(firm() ? MOLT_DIZZY : DIZZY);

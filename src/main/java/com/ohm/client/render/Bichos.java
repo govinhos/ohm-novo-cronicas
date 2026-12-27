@@ -74,7 +74,7 @@ final class Bichos {
         }
         /** Olhos, goela e veios acesos ({@code <nome>_brilho.png}): fracos em repouso, sobem enquanto ele arma o golpe e pulsam com ele aberto. */
         Grande<T> glowing(String name) {
-            addLayer(new EntityRenderers.Glow<>(this, com.ohm.OhmMod.id("textures/entity/" + name + "_brilho.png"), (e, pt) -> e.deathTime > 0 ? 0.5f * Math.max(0, 1 - (e.deathTime + pt) / 24f)
+            addLayer(new EntityRenderers.Glow<>(this, com.ohm.OhmMod.id("textures/entity/" + name + "_brilho.png"), (e, pt) -> e.fallen() > 0 ? 0.5f * Math.max(0, 1 - (e.fallen() + pt) / (e.firm() ? 70f : 24f)) * (e.firm() && e.fallen() < Colosso.REEL ? 1 + 0.5f * net.minecraft.util.Mth.sin((e.fallen() + pt) * 1.3f) : 1)
                     : e.exposed() ? 0.75f + 0.2f * net.minecraft.util.Mth.sin((e.tickCount + pt) * 0.4f)
                     : 0.32f + 0.08f * net.minecraft.util.Mth.sin((e.tickCount + pt) * 0.12f) + (e.state() == com.ohm.entity.Fera.PREP ? 0.45f * Math.min(1, e.stateAge(pt) / (e.beat(e.attack()).prep() * 0.55f)) : e.state() == com.ohm.entity.Fera.ACTIVE ? 0.45f : 0)));
             return this;
@@ -82,11 +82,14 @@ final class Bichos {
         @Override public ResourceLocation getTextureLocation(T e) { return skin; }
         @Override
         public void render(T e, float yaw, float pt, PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buf, int light) {
-            double up = e.drop(pt); // 0.10.31: na entrada ele chega de cima
-            if (up < 0) return;
+            double up = e.drop(pt); // 0.10.31: na entrada ele chega de cima, ou sobe do chão
+            if (up == com.ohm.entity.Palco.GONE) return;
             pose.pushPose();
             pose.translate(0, up, 0);
-            super.render(e, yaw, pt, pose, buf, light);
+            int fall = e.deathTime;
+            if (e.firm()) { e.hidden = fall; e.deathTime = 0; } // o jogo pinta de vermelho quem tem deathTime: numa cena longa, não
+            try { super.render(e, yaw, pt, pose, buf, light); }
+            finally { e.deathTime = fall; e.hidden = 0; }
             pose.popPose();
             if (e instanceof com.ohm.entity.Iven i && i.isAlive()) Fios.draw(i, model, skin, pt, pose, buf);
             PecasSoltas.draw(e, model, skin, pt, pose, buf);
@@ -94,7 +97,7 @@ final class Bichos {
         /** Na segunda fase parte dele anda longe do corpo: sai da tela só quando os dois saem, então ele fica sempre. */
         @Override
         public boolean shouldRender(T e, net.minecraft.client.renderer.culling.Frustum view, double x, double y, double z) {
-            if (e.state() == com.ohm.entity.Fera.ENTERING) return e.drop(1) >= 0;
+            if (e.state() == com.ohm.entity.Fera.ENTERING) return e.drop(1) != com.ohm.entity.Palco.GONE;
             return super.shouldRender(e, view, x, y, z) || (e.late() || e.peril() != 0) && e.shouldRender(x, y, z);
         }
         @Override protected void scale(T e, PoseStack pose, float pt) { pose.scale(e.size(), e.size(), e.size()); }

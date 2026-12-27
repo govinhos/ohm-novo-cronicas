@@ -48,10 +48,11 @@ public final class ColossoModel<T extends Colosso> extends HierarchicalModel<T> 
     @Override
     public void setupAnim(T e, float limb, float limbAmt, float age, float yawHead, float pitch) {
         pose(e, limb, limbAmt, age, yawHead, pitch);
-        boolean blow = e.deathTime == 0 && (e.state() == Fera.PREP || e.state() == Fera.ACTIVE || e.state() == Fera.RECOVER);
-        blend.pass(e.getId(), e.deathTime > 0 ? -99 : blow ? e.attack() : e.exposed() ? -98 : e.state() == Fera.TURNING ? -97 : e.state() == Fera.ENTERING ? -95 : e instanceof com.ohm.entity.Iven i && i.flick(age - e.tickCount) >= 0 ? -96 : -1,
+        int fell = e.fallen();
+        boolean blow = fell == 0 && (e.state() == Fera.PREP || e.state() == Fera.ACTIVE || e.state() == Fera.RECOVER);
+        blend.pass(e.getId(), fell > 0 ? e.firm() && fell < Colosso.REEL ? -94 : -99 : e.state() == Fera.FINISHING ? e.finale(e.stateAge(age - e.tickCount)) == null ? -92 : -93 : blow ? e.attack() : e.exposed() ? -98 : e.state() == Fera.TURNING ? -97 : e.state() == Fera.ENTERING ? -95 : e instanceof com.ohm.entity.Iven i && i.flick(age - e.tickCount) >= 0 ? -96 : -1,
                 !blow || e.state() == Fera.PREP ? Blend.PREP : e.state() == Fera.ACTIVE ? Blend.ACTIVE : Blend.RECOVER, age, e.state() == Fera.ACTIVE ? 1 : 4);
-        if (e.deathTime > 0) return;
+        if (fell > 0) return;
         float pt = age - e.tickCount, ahead = e.leanAhead(pt), aside = e.leanSide(pt);
         if (Math.abs(ahead) + Math.abs(aside) > 0.01f) { // 0.10.30: o corpo entra no passo rápido antes das patas
             ModelPart all = part(e instanceof com.ohm.entity.Iven ? "raiz_iven" : "raiz");
@@ -266,13 +267,25 @@ public final class ColossoModel<T extends Colosso> extends HierarchicalModel<T> 
         root.getAllParts().forEach(ModelPart::resetPose);
         float pt = age - e.tickCount, t = e.stateAge(pt);
         int a = e.attack();
-        if (e.deathTime > 0) { at(m.death, Mth.clamp((e.deathTime + pt - 1) / (Colosso.FALL - 6f), 0, 1) * m.death.lengthInSeconds()); return; }
+        if (e.fallen() > 0) {
+            float fell = e.fallen() + pt - 1, from = e.firm() ? Colosso.REEL : 0;
+            if (fell < from) { held(m.broken, fell, 400); at(m.breathe, fell / 7f); } // chefe: primeiro resiste
+            else at(m.death, Mth.clamp((fell - from) / (Colosso.FALL - 6f), 0, 1) * m.death.lengthInSeconds());
+            return;
+        }
         Second two = m.second;
         if (two != null && e.state() == Fera.TURNING) { at(m.breathe, age / 20f); turn(e, two, t); detail(e, age); return; }
         if (e.state() == Fera.ENTERING) {
             float[] go = e.entry(t);
             at(m.breathe, age / 20f);
             if (go != null) stroke(e, (int) go[0], (int) go[1], Mth.clamp(go[2], 0, 1));
+            detail(e, age);
+            return;
+        }
+        if (e.state() == Fera.FINISHING) { // o golpe que encerra a luta: anda até a pessoa, arma, segura e bate
+            float[] go = e.finale(t);
+            if (go == null) { at(m.breathe, age / 20f); animateWalk(m.walk, limb, limbAmt, m.stride, 2.5f); }
+            else stroke(e, (int) go[0], (int) go[1], Mth.clamp(go[2], 0, 1));
             detail(e, age);
             return;
         }

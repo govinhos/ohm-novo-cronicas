@@ -87,6 +87,24 @@ public class Iven extends Colosso {
     @Override public Species species() { return Creatures.of(Creatures.IVEN); }
     @Override protected Way way(int a) { return WAYS[a]; }
     @Override protected double ease() { return 1; } // homem com sabre, não colosso: os tempos são os da ficha
+    // 0.10.34: desce da noite com o sabre à frente e o crava na ponte
+    private static final Debut DEBUT = new Debut(26, false, "iven34", "iven", "chega", "fica");
+    @Override protected Debut debut() { return DEBUT; }
+    @Override protected String utterance() { return "iven_pano"; }
+    @Override public float[] entry(float age) { return entry(age, PLUNGE, WARD); }
+    @Override protected void called() { voice("iven_tinido", 2.6f, 1); }
+    @Override protected int verdict() { return THRUST; }
+    @Override protected double grip() { return 1.5; }
+    @Override protected void ceased() {
+        super.ceased();
+        later.clear();
+        net.minecraft.nbt.CompoundTag t = later.news();
+        if (t != null) entityData.set(LATER, t);
+        still();
+        runs = 0;
+        five = false;
+        played.clear();
+    }
     @Override protected int counter() { return REBUFF; }
     private static final Gait DUEL = new Gait(3.4, 5, 6, 0.34f, 0.5f, 0.25);
     @Override protected Gait gait() { return DUEL; }

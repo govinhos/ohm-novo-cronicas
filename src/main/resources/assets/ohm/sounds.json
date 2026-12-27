@@ -4703,5 +4703,149 @@
    }
   ],
   "subtitle": "ohm.som.desfecho33_dente"
+ },
+ "roda34_longe": {
+  "sounds": [
+   {
+    "name": "ohm:roda34_longe"
+   }
+  ],
+  "subtitle": "ohm.som.roda34_longe"
+ },
+ "roda34_fenda": {
+  "sounds": [
+   {
+    "name": "ohm:roda34_fenda"
+   }
+  ],
+  "subtitle": "ohm.som.roda34_fenda"
+ },
+ "roda34_queda": {
+  "sounds": [
+   {
+    "name": "ohm:roda34_queda"
+   }
+  ],
+  "subtitle": "ohm.som.roda34_queda"
+ },
+ "roda34_nome": {
+  "sounds": [
+   {
+    "name": "ohm:roda34_nome"
+   }
+  ],
+  "subtitle": "ohm.som.roda34_nome"
+ },
+ "dorso34_longe": {
+  "sounds": [
+   {
+    "name": "ohm:dorso34_longe"
+   }
+  ],
+  "subtitle": "ohm.som.dorso34_longe"
+ },
+ "dorso34_fenda": {
+  "sounds": [
+   {
+    "name": "ohm:dorso34_fenda"
+   }
+  ],
+  "subtitle": "ohm.som.dorso34_fenda"
+ },
+ "dorso34_queda": {
+  "sounds": [
+   {
+    "name": "ohm:dorso34_queda"
+   }
+  ],
+  "subtitle": "ohm.som.dorso34_queda"
+ },
+ "dorso34_nome": {
+  "sounds": [
+   {
+    "name": "ohm:dorso34_nome"
+   }
+  ],
+  "subtitle": "ohm.som.dorso34_nome"
+ },
+ "iven34_longe": {
+  "sounds": [
+   {
+    "name": "ohm:iven34_longe"
+   }
+  ],
+  "subtitle": "ohm.som.iven34_longe"
+ },
+ "iven34_fenda": {
+  "sounds": [
+   {
+    "name": "ohm:iven34_fenda"
+   }
+  ],
+  "subtitle": "ohm.som.iven34_fenda"
+ },
+ "iven34_queda": {
+  "sounds": [
+   {
+    "name": "ohm:iven34_queda"
+   }
+  ],
+  "subtitle": "ohm.som.iven34_queda"
+ },
+ "iven34_nome": {
+  "sounds": [
+   {
+    "name": "ohm:iven34_nome"
+   }
+  ],
+  "subtitle": "ohm.som.iven34_nome"
+ },
+ "chefe34_golpe": {
+  "sounds": [
+   {
+    "name": "ohm:chefe34_golpe"
+   }
+  ],
+  "subtitle": "ohm.som.chefe34_golpe"
+ },
+ "chefe34_quebra": {
+  "sounds": [
+   {
+    "name": "ohm:chefe34_quebra"
+   }
+  ],
+  "subtitle": "ohm.som.chefe34_quebra"
+ },
+ "chefe34_cede": {
+  "sounds": [
+   {
+    "name": "ohm:chefe34_cede"
+   }
+  ],
+  "subtitle": "ohm.som.chefe34_cede"
+ },
+ "chefe34_tomba": {
+  "sounds": [
+   {
+    "name": "ohm:chefe34_tomba"
+   }
+  ],
+  "subtitle": "ohm.som.chefe34_tomba"
+ },
+ "chefe34_silencio": {
+  "sounds": [
+   {
+    "name": "ohm:chefe34_silencio"
+   }
+  ],
+  "subtitle": "ohm.som.chefe34_silencio"
+ },
+ "mina34_pilar": {
+  "sounds": [
+   {
+    "name": "ohm:mina34_pilar"
+   }
+  ],
+  "subtitle": "ohm.som.mina34_pilar"
  }
 }

@@ -10,7 +10,7 @@ public final class BossScene {
             VEIL = 23, CUT = 24, STUCK = 25,
             /** 0.10.30: a onda, a queda ou o jato se parte em volta de quem o aparou. */
             SPLIT = 26,
-            /** 0.10.31: a fenda no teto por onde o Badalo entra, e a sala que muda em anel ({@code yard/Campanario}). */
+            /** 0.10.31: a fenda no teto por onde o chefe entra, e a sala que muda em anel ({@code yard/SalaViva}). */
             RIFT = 27, WORLD = 28;
 
     private BossScene() {}

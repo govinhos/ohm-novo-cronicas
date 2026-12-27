@@ -122,7 +122,10 @@ public final class Yard {
         final int[] sluiceBack = {-1, -1};
         int crank, crankBack;
         /** 0.10.31: a sala do Badalo muda durante a luta, e a entrada inteira só passa uma vez. */
-        final Campanario belfry = new Campanario();
+        SalaViva live;
+        /** 0.10.34: o chefe que está encerrando a luta, e há quantos ticks. */
+        com.ohm.entity.Palco last;
+        int lastAge;
         boolean entered;
         /** Ticks desde que a ponte parou (0.10.32); −1 se ainda está inteira. */
         int bridge = -1;
@@ -219,6 +222,9 @@ public final class Yard {
         for (Session s : open.values()) if (s.foes.contains(e)) return s;
         return null;
     }
+
+    /** Este chefe luta numa sala daqui: a queda dele vira cena. */
+    public static boolean stages(LivingEntity e) { return hosting(e) != null; }
 
     /** Sala sem encontro (Arena): o jogador fica, os inimigos somem. */
     public static void empty(ServerPlayer sp) {
@@ -410,7 +416,9 @@ public final class Yard {
         Arena.shut(sp.serverLevel(), c, s.setup().terrain());
         PonteParada.reset(sp.serverLevel(), c, s.setup().terrain());
         s.bridge = -1;
-        s.belfry.reset(sp.serverLevel(), c, s.setup().terrain());
+        s.last = null;
+        s.live = SalaViva.of(s.setup().terrain());
+        if (s.live != null) s.live.reset(sp.serverLevel(), c);
         Journey.sync(sp);
         com.ohm.progress.Progress.sync(sp);
         hud(sp, s);
@@ -576,6 +584,7 @@ public final class Yard {
             return;
         }
         if (Arena.leaving(sp, c, s.setup().terrain())) { leave(sp); return; } // atravessou a porta azul
+        if (s.last != null && !s.over) { farewell(sp, s); return; }
         Lab.tick(sp, s);
         if (s.over || s.idle) return;
         // Um cartão de lição aberto para este exercício inteiro, inclusive o relógio.
@@ -662,7 +671,7 @@ public final class Yard {
             case BOSS_P1, BOSS_P2 -> {
                 if (!alive || s.foes.get(0) instanceof Devorador d && d.past(m == Mode.BOSS_P1 ? 1 : 2)) end(sp, true);
             }
-            default -> { if (!alive) end(sp, true); }
+            default -> { if (!alive && !hushed(s)) end(sp, true); }
         }
     }
 
@@ -737,6 +746,7 @@ public final class Yard {
     public static void immune(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {
         if (open.isEmpty() || !(event.getEntity() instanceof ServerPlayer sp) || !in(sp)) return;
         if (event.getSource().getEntity() instanceof ServerPlayer o && o != sp) { event.setCanceled(true); return; } // aqui dentro os dois são aliados
+        if (hushed(session(sp)) && !event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) { event.setCanceled(true); return; }
         if (!session(sp).setup().immune()) return;
         if (!event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) event.setCanceled(true);
     }
@@ -862,9 +872,51 @@ public final class Yard {
     public static void death(LivingDeathEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer sp) || !in(sp)) return;
         event.setCanceled(true);
+        Session s = session(sp);
+        if (s.last != null) { sp.setHealth(1); return; }
+        if (s.host == null && !s.over && !trying(sp) && slayer(s, event.getSource().getEntity()) instanceof com.ohm.entity.Palco k) { // 0.10.34: o golpe que mataria vira o golpe final
+            s.last = k;
+            s.lastAge = 0;
+            sp.setHealth(1);
+            sp.clearFire();
+            return;
+        }
         sp.setHealth(sp.getMaxHealth());
         if (trying(sp)) restart(sp); // experimentar não tem derrota
         else end(sp, false);
+    }
+
+    /** Quem deu o golpe é um chefe vivo desta sala? */
+    private static Entity slayer(Session s, Entity by) {
+        return by instanceof com.ohm.entity.Palco && by instanceof LivingEntity e && com.ohm.creature.Rank.of(e) == com.ohm.creature.Rank.BOSS && e.isAlive() && s.foes.contains(e) ? e : null;
+    }
+
+    /** Durante a queda do chefe e o golpe final ninguém se fere: a luta já se decidiu. */
+    private static boolean hushed(Session s) {
+        Session h = s.host == null ? s : open.get(s.host);
+        if (h == null) return false;
+        if (h.last != null) return true;
+        for (LivingEntity f : h.foes) if (f instanceof com.ohm.entity.Palco && !f.isAlive() && !f.isRemoved()) return true;
+        return false;
+    }
+
+    /** O golpe final, visto do jogador: o corpo cede, é atingido e fica no chão; só então vem o relatório. */
+    private static void farewell(ServerPlayer sp, Session s) {
+        LivingEntity e = (LivingEntity) s.last;
+        int t = s.lastAge++;
+        if (!e.isAlive() || e.isRemoved() || t >= com.ohm.entity.Palco.END) { s.last = null; sp.setHealth(sp.getMaxHealth()); end(sp, false); return; }
+        if (t == 0) {
+            com.ohm.combat.Support.cancel(sp);
+            s.last.finish(sp);
+            PacketDistributor.sendToPlayer(sp, new Payloads.Cine("golpe:" + e.getId() + ":" + com.ohm.entity.Palco.END));
+            com.ohm.compat.EpicFightServer.playAnimation(sp, 0.1f, "BIPED_HIT_LONG", "BIPED_HIT_SHORT");
+        }
+        if (t != com.ohm.entity.Palco.HIT) return;
+        com.ohm.compat.EpicFightServer.playAnimation(sp, 0, "BIPED_KNOCKDOWN", "BIPED_HIT_LONG");
+        Vec3 k = sp.position().subtract(e.position()).multiply(1, 0, 1);
+        k = k.lengthSqr() < 0.01 ? new Vec3(1, 0, 0) : k.normalize();
+        sp.setDeltaMovement(k.x * 0.7, 0.28, k.z * 0.7);
+        sp.hurtMarked = true;
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)

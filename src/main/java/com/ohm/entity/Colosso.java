@@ -37,7 +37,7 @@ import java.util.UUID;
  * medida do desenho ({@link Cue#lane}, {@link Cue#ring}, {@link Cue#fanRay}). Regras da orientação 021: nunca três vezes o
  * mesmo golpe, e uma pausa depois de dois com sinal.
  */
-public abstract class Colosso extends Fera {
+public abstract class Colosso extends Fera implements Palco {
     private static final int REST = 24;
     /** Altura de onde a onda parte. */
     private static final double SOURCE = 1.6;
@@ -208,7 +208,7 @@ public abstract class Colosso extends Fera {
     }
 
     public boolean late() { return entityData.get(LATE); }
-    @Override protected boolean firm() { return rank() == com.ohm.creature.Rank.BOSS; }
+    @Override public boolean firm() { return rank() == com.ohm.creature.Rank.BOSS; }
     @Override public float maxPosture() { return super.maxPosture() * (1 + 0.35f * entityData.get(CROWD)); }
 
     // ------------------------------------------------------------------ golpe até o fim, virada e quebra (0.10.26, orientação 045)
@@ -227,7 +227,7 @@ public abstract class Colosso extends Fera {
     /** 0.10.31: enquanto entra em cena ou se transforma ninguém o fere; a pausa é dos dois lados. */
     @Override
     public boolean isInvulnerableTo(net.minecraft.world.damagesource.DamageSource source) {
-        return firm() && (state() == TURNING || state() == ENTERING) && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) || super.isInvulnerableTo(source);
+        return firm() && (state() == TURNING || state() == ENTERING || state() == FINISHING) && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) || super.isInvulnerableTo(source);
     }
 
     // ------------------------------------------------------------------ a virada como cena (0.10.31)
@@ -263,10 +263,174 @@ public abstract class Colosso extends Fera {
         return state() == TURNING ? full * Mth.clamp((stateAge(pt) - 18) / (turnTicks() - 26f), 0, 1) : full;
     }
 
-    /** Blocos acima do chão em que o corpo é desenhado durante a entrada; negativo se ele ainda não chegou. */
-    public double drop(float pt) { return 0; }
+    // ------------------------------------------------------------------ entrada (0.10.31, orientação 050; de todos os chefes desde a 0.10.34)
+    /** Ticks da entrada. A curta, nas repetições da mesma sala, começa em {@link #SHORT}: sem falas, da fenda aberta para o impacto. */
+    public static final int RIFT = 44, FALL_AT = 74, SLAM = 92, NAME = 104, SHORT = 62;
+    private static final int FIRST_LINE = 14, SECOND_LINE = 122;
+    /** O gesto em que ele se apresenta, depois do nome. */
+    protected static final int CALL = 144;
+    /**
+     * O que a espécie põe na entrada.
+     * @param high blocos de que o corpo cai, ou de que sobe se {@code rises}
+     * @param voice prefixo dos sons: _longe, _fenda, _queda e _nome
+     * @param speaker quem fala, nas chaves {@code ohm.npc} e {@code ohm.fala}; nulo para quem não fala
+     * @param first e second, as duas falas
+     */
+    protected record Debut(double high, boolean rises, String voice, String speaker, String first, String second) {}
+    protected Debut debut() { return new Debut(24, false, "badalo31", null, null, null); }
+    /** 0 ainda não entrou, 1 a caminho, 2 a sala já é dele. */
+    private static final EntityDataAccessor<Integer> STAGE = SynchedEntityData.defineId(Colosso.class, EntityDataSerializers.INT);
+    private boolean greeted;
+
+    @Override public Marks marks() { return new Marks(RIFT, FALL_AT, SLAM, NAME, glide(), end()); }
+    @Override public boolean entering() { return state() == ENTERING; }
+    @Override public float entryAge(float pt) { return stateAge(pt); }
+    @Override public boolean landed() { return entityData.get(STAGE) == 2; }
+    @Override public boolean rises() { return debut().rises(); }
+    @Override public int act() { return !landed() ? 0 : late() ? 2 : 1; }
+    @Override public boolean busy() { return state() == PREP || state() == ACTIVE; }
+    public boolean briefly() { return attack() != NONE; }
+    private int glide() { return briefly() ? 118 : 150; }
+    private int end() { return glide() + 26; }
+
+    /** Entra em cena em vez de esperar parado. {@code brief}: quem luta já viu a entrada inteira nesta sala. */
+    public void arrive(boolean brief) {
+        entityData.set(STAGE, 1);
+        enter(ENTERING, brief ? 1 : NONE);
+        if (brief) skipTo(SHORT);
+        greeted = false;
+    }
+    /** Luta que já começa na segunda fase: sem entrada, com a sala dele desde o início. */
+    public void staged() { entityData.set(STAGE, 2); }
+
+    /** Pula para a volta da câmera; o impacto e a troca da sala acontecem mesmo assim. */
+    @Override
+    public void skipEntrance() {
+        if (state() != ENTERING || stateTime >= glide()) return;
+        if (!landed()) slam();
+        skipTo(glide());
+    }
+
+    private void slam() {
+        entityData.set(STAGE, 2);
+        voice(debut().voice() + "_queda", 4f, 1);
+        voice("badalo31_mundo", 3.4f, 1);
+        scene(rises() ? BossScene.BURST : BossScene.FALL, position(), Cue.dir(getYRot()), Mth.clamp(figure()[0] * 0.55, 2.4, 7));
+        scene(BossScene.WORLD, position(), Cue.dir(getYRot()), 1);
+        if (level() instanceof ServerLevel sl) splash(sl, position(), getBbWidth(), 90);
+    }
+
+    private void announce(String key) {
+        if (debut().speaker() == null || key == null) return;
+        for (Player p : level().players()) if (p instanceof ServerPlayer sp && distanceTo(sp) < 48) Journey.say(sp, 3, "ohm.npc." + debut().speaker(), "ohm.fala." + debut().speaker() + "." + key);
+        voice(utterance(), 2.6f, 1);
+    }
+    /** Som que acompanha a fala. */
+    protected String utterance() { return "badalo31_fala"; }
+
+    private void tear() {
+        voice(debut().voice() + "_fenda", 3.4f, 1);
+        if (!rises()) scene(BossScene.RIFT, position(), Cue.dir(getYRot()), rift());
+    }
+    /** Altura do teto que se abre. */
+    protected double rift() { return 14; }
+
+    @Override
+    protected void arriving() {
+        int t = stateTime;
+        if (!greeted) {
+            greeted = true;
+            stage("entrada:" + getId());
+            if (briefly()) tear();
+        }
+        if (!briefly()) {
+            if (t == 6) voice(debut().voice() + "_longe", 3f, 1);
+            if (t == FIRST_LINE) announce(debut().first());
+            if (t == RIFT) tear();
+            if (t == SECOND_LINE) announce(debut().second());
+            if (t == CALL) called();
+        }
+        if (rises() && t >= RIFT && t < SLAM && level() instanceof ServerLevel sl && t % 2 == 0) splash(sl, position(), getBbWidth() * 0.5 * (t - RIFT + 12) / (SLAM - RIFT + 12), t < FALL_AT ? 8 : 26);
+        if (t >= SLAM && !landed()) slam();
+        if (t == NAME) voice(debut().voice() + "_nome", 3f, 1);
+        if (t < end()) return;
+        enter(IDLE, NONE);
+        stateTime = 20; // percebe quem está perto no próximo décimo de tick, sem esperar de novo
+        guard(24);
+    }
+    /** O gesto da apresentação bate. */
+    protected void called() {}
+
+    /** O corpo cai cada vez mais depressa, ou irrompe e perde força, e encosta no chão em {@link #SLAM}. */
+    @Override
+    public double drop(float pt) {
+        if (state() != ENTERING) return 0;
+        float t = stateAge(pt);
+        if (t < FALL_AT) return GONE;
+        double k = Math.min(1, (t - FALL_AT) / (SLAM - FALL_AT));
+        return rises() ? -debut().high() * (1 - k) * (1 - k) : debut().high() * (1 - k * k);
+    }
     /** Movimento da entrada: {golpe, 0 preparo, 1 contato ou 2 volta, parte de 0 a 1}, ou nulo para só respirar. */
     public float[] entry(float age) { return null; }
+
+    /** Vem com o golpe {@code fly} no ar e o termina no chão; depois do nome mostra o golpe {@code show}. */
+    protected float[] entry(float age, int fly, int show) {
+        if (age < SLAM) return new float[] {fly, 1, 0.5f};
+        if (age < SLAM + 20) return new float[] {fly, 2, (age - SLAM) / 20};
+        if (briefly() || age < SLAM + 24) return null;
+        return age < CALL ? new float[] {show, 0, (age - SLAM - 24) / (CALL - SLAM - 24)} : age < CALL + 6 ? new float[] {show, 1, (age - CALL) / 6} : new float[] {show, 2, Math.min(1, (age - CALL - 6) / 24)};
+    }
+
+    // ------------------------------------------------------------------ golpe final (0.10.34)
+    private Vec3 stand = Vec3.ZERO;
+    /** Golpe com que ele encerra a luta, e a folga entre o corpo dele e a pessoa. */
+    protected int verdict() { return 1; }
+    protected double grip() { return 2; }
+    /** Tudo o que ele deixou solto pela sala acaba aqui. */
+    protected void ceased() {
+        hail.clear();
+        hailLeft = 0;
+        net.minecraft.nbt.CompoundTag t = hail.news();
+        if (t != null) entityData.set(HAIL, t);
+    }
+
+    @Override
+    public void finish(ServerPlayer p) {
+        ceased();
+        prey = p;
+        parried = false;
+        getNavigation().stop();
+        setDeltaMovement(Vec3.ZERO);
+        super.enter(FINISHING, verdict());
+        Vec3 to = p.position().subtract(position()).multiply(1, 0, 1);
+        to = to.lengthSqr() < 0.04 ? Cue.dir(getYRot()) : to.normalize();
+        stand = p.position().subtract(to.scale(getBbWidth() / 2 + grip()));
+        aim(to);
+    }
+
+    @Override
+    protected void finishing() {
+        int t = stateTime;
+        if (t <= STRIDE) move(net.minecraft.world.entity.MoverType.SELF, stand.subtract(position()).multiply(1, 0, 1).scale(1.0 / (STRIDE - t + 1)));
+        if (prey != null && t < HIT) aim(prey.position().subtract(position()).multiply(1, 0, 1));
+        if (t == STRIDE) playSound(warning(verdict()), 2.6f, 0.65f);
+        if (t == HIT) {
+            playSound(impact(verdict()), 3f, 0.7f);
+            voice("chefe34_golpe", 3.4f, 1);
+            Vec3 at = prey == null ? position().add(Cue.dir(getYRot()).scale(getBbWidth() / 2 + grip())) : prey.position();
+            scene(BossScene.FALL, at, Cue.dir(getYRot()), 2.6);
+            if (level() instanceof ServerLevel sl) splash(sl, at, 1.2, 40);
+        }
+        if (t > END + 40) enter(STALK, NONE); // ninguém encerrou a cena: ele volta a agir
+    }
+
+    /** Pose do golpe final, no mesmo formato de {@link #entry(float)}. */
+    public float[] finale(float age) {
+        int v = verdict(), n = Math.max(3, beat(v).active());
+        if (age < STRIDE) return null;
+        if (age < HIT) { float k = (age - STRIDE) / (HIT - STRIDE); return new float[] {v, 0, Math.min(1, k * 1.35f)}; } // arma cedo e segura
+        return age < HIT + n ? new float[] {v, 1, (age - HIT) / n} : new float[] {v, 2, Math.min(0.3f, (age - HIT - n) / 90)};
+    }
 
     @Override
     public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
@@ -451,7 +615,7 @@ public abstract class Colosso extends Fera {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
-        b.define(TEMPO, 0).define(DASH, 0).define(LAND, new org.joml.Vector3f()).define(HAIL, new net.minecraft.nbt.CompoundTag()).define(SPAN, 0).define(LATE, false).define(TURNED_AT, 1f).define(CROWD, 0).define(PERIL, 0).define(PERIL_A, new org.joml.Vector3f()).define(PERIL_B, new org.joml.Vector3f());
+        b.define(TEMPO, 0).define(DASH, 0).define(LAND, new org.joml.Vector3f()).define(HAIL, new net.minecraft.nbt.CompoundTag()).define(SPAN, 0).define(STAGE, 0).define(LATE, false).define(TURNED_AT, 1f).define(CROWD, 0).define(PERIL, 0).define(PERIL_A, new org.joml.Vector3f()).define(PERIL_B, new org.joml.Vector3f());
     }
 
     /** Abertura própria da espécie, com pose própria no modelo. */
@@ -1031,9 +1195,42 @@ public abstract class Colosso extends Fera {
     /** O corpo leva mais tempo para cair do que um animal: o modelo usa a mesma duração. */
     public static final int FALL = 46;
 
+    /** 0.10.34: chefe cai em cena: {@link #REEL} ticks de joelhos, sem entender, e só então o corpo cede. */
+    public static final int REEL = 34;
+    /** Só no desenho: o tempo de queda escondido do jogo, que pintaria o corpo de vermelho a cena inteira. */
+    public int hidden;
+    public int fallen() { return Math.max(deathTime, hidden); }
+    @Override public int fallTicks() { return firm() ? 112 : FALL; }
+    @Override public int floored() { return REEL + 34; }
+
+    @Override
+    public void die(net.minecraft.world.damagesource.DamageSource source) {
+        boolean first = !level().isClientSide && !dead && !isRemoved();
+        super.die(source);
+        if (!first || !dead || !firm()) return;
+        ceased();
+        super.enter(BROKEN, NONE);
+        voice("chefe34_quebra", 4f, 1);
+        if (com.ohm.yard.Yard.stages(this)) stage("queda:" + getId() + ":" + fallTicks());
+    }
+
+    /** Um tick da queda de um chefe, no servidor. */
+    protected void falling(int t) {
+        if (t < REEL && t % 9 == 4 && level() instanceof ServerLevel sl) splash(sl, position(), getBbWidth() * 0.4, 14);
+        if (t == REEL) voice("chefe34_cede", 3.2f, Mth.clamp(1.5f - (float) figure()[1] * 0.06f, 0.8f, 1.35f));
+        if (t == floored()) {
+            voice("chefe34_tomba", 4f, Mth.clamp(1.5f - (float) figure()[1] * 0.06f, 0.8f, 1.35f));
+            scene(BossScene.FALL, position(), Cue.dir(getYRot()), Mth.clamp(figure()[0] * 0.5, 1.6, 6));
+            if (level() instanceof ServerLevel sl) splash(sl, position(), getBbWidth() * 0.8, 80);
+        }
+        if (t == floored() + 16) voice("chefe34_silencio", 3f, 1);
+    }
+
     @Override
     protected void tickDeath() {
-        if (++deathTime < FALL || level().isClientSide || isRemoved()) return;
+        deathTime++;
+        if (firm() && !level().isClientSide) falling(deathTime);
+        if (deathTime < fallTicks() || level().isClientSide || isRemoved()) return;
         level().broadcastEntityEvent(this, (byte) 60);
         remove(RemovalReason.KILLED);
     }

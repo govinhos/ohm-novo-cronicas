@@ -1,6 +1,8 @@
 # OHM — Direção narrativa e artística
 
-**Prioridade atual · [052 — OHM 0.10.33 · Segundo tempo do G e golpes das armas que ficaram para trás](09-DECISOES-APROVADAS/052/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.33.md)
+**Prioridade atual · [053 — OHM 0.10.34 · Todo chefe em cena, do começo ao fim](09-DECISOES-APROVADAS/053/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.34.md)
+
+**[052 — OHM 0.10.33 · Segundo tempo do G e golpes das armas que ficaram para trás](09-DECISOES-APROVADAS/052/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.33.md)
 
 **[051 — OHM 0.10.32 · Iven até o fim da vida](09-DECISOES-APROVADAS/051/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.32.md)
 

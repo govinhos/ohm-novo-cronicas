@@ -36,6 +36,8 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
     public static final int TURNING = 7, TURN = 20;
     /** 0.10.31: a criatura entra em cena. Não tem golpe, não procura ninguém e só sai por conta própria ({@link #arriving}). */
     public static final int ENTERING = 8;
+    /** 0.10.34: o golpe que encerra a luta ({@link Palco#finish}). */
+    public static final int FINISHING = 9;
     public static final int NONE = 0, BREAK_TICKS = 34;
 
     private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(Fera.class, EntityDataSerializers.INT);
@@ -81,12 +83,14 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
     /** Ticks caída com a postura quebrada. */
     public int breakTicks() { return BREAK_TICKS; }
     /** 0.10.26: papel de chefe neste encontro; o golpe anunciado sempre termina. */
-    protected boolean firm() { return false; }
+    public boolean firm() { return false; }
     /** Ticks da transformação, iguais nos dois lados, e um tick dela. */
     public int turnTicks() { return TURN; }
     protected void turning(int t) {}
     /** Um tick da entrada em cena; {@code stateTime} é a idade dela. */
     protected void arriving() { enter(IDLE, NONE); }
+    /** Um tick do golpe final. */
+    protected void finishing() { enter(STALK, NONE); }
     /** A transformação terminou. */
     protected void risen() { enter(STALK, NONE); }
     /** Quanto o dano muda pelo lado de onde vem e pela abertura. @param front 1 de frente, −1 pelas costas */
@@ -117,7 +121,7 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
     @Override public boolean exposed() { int s = state(); return s == STUNNED || s == BROKEN; }
     @Override public int showing() { return winding() ? attack() : NONE; }
     @Override public boolean opened() { return exposed(); }
-    @Override public boolean committed() { int s = state(); return firm() && (s == PREP || s == ACTIVE || s == TURNING || s == ENTERING); }
+    @Override public boolean committed() { int s = state(); return firm() && (s == PREP || s == ACTIVE || s == TURNING || s == ENTERING || s == FINISHING); }
     @Override public boolean cracked() { return entityData.get(CRACK); }
     @Override public com.ohm.creature.Rank rank() { return com.ohm.creature.Rank.COMMON; }
     @Override public boolean roused() { return state() != IDLE; }
@@ -224,6 +228,7 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
             case BROKEN -> { if (stateTime >= breakTicks()) { entityData.set(POSTURE, maxPosture() * rest()); enter(STALK, NONE); } }
             case TURNING -> { getNavigation().stop(); turning(stateTime); if (stateTime >= turnTicks()) risen(); }
             case ENTERING -> { getNavigation().stop(); arriving(); }
+            case FINISHING -> { getNavigation().stop(); finishing(); }
             default -> enter(IDLE, NONE);
         }
     }
@@ -376,7 +381,7 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
 
     @Override
     public void addPosture(float amount) {
-        if (state() == BROKEN || state() == TURNING || state() == ENTERING || level().isClientSide) return;
+        if (state() == BROKEN || state() == TURNING || state() == ENTERING || state() == FINISHING || level().isClientSide) return;
         sinceHit = 0;
         float p = posture() + amount;
         entityData.set(POSTURE, Math.min(maxPosture(), p));

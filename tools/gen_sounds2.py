@@ -1374,6 +1374,30 @@ NOVAS = {
 NEW.update(NOVAS)
 
 
+# 0.10.34: entrada dos outros chefes, a queda de todos e o golpe final. Cada um na matéria dele: água funda, cobre rolando, aço fino.
+NOVAS = {
+    "roda34_longe": lambda: G.reverb(junta((onda(2.4, 50, 900, 0.45) * 0.9, 0), (freixo(1.0, 62) * 0.8, 0.7), (respingo(1.0, 81) * 0.3, 1.0)), 0.6, 0.4),
+    "roda34_fenda": lambda: G.reverb(junta((terra(1.3, 83) * 1.1, 0), (onda(1.6, 60, 1500, 0.6) * 1.2, 0.05), (respingo(1.2, 84) * 0.9, 0.25), (sobe(34, 66, 1.4, 0.7, 0.6) * 0.9, 0)), 0.35, 0.22),
+    "roda34_queda": lambda: G.reverb(junta((estouro(38, 1.0) * 1.5, 0), (respingo(1.6, 85) * 1.6, 0.01), (onda(1.6, 60, 2400, 0.15) * 1.4, 0.02), (freixo(0.8, 58) * 1.0, 0.05), (chuva(1.4, 60, 420, 1600) * 0.6, 0.35)), 0.4, 0.25),
+    "roda34_nome": lambda: G.reverb(junta((freixo(1.8, 49) * 1.5, 0), (cobre(2.0, 98) * 0.7, 0.03), (thump(39, 0.8, 0.42, 0.3) * 1.3, 0), (onda(1.8, 60, 800, 0.4) * 0.6, 0.1)), 0.5, 0.36),
+    "dorso34_longe": lambda: G.reverb(junta((terra(2.2, 87) * 0.8, 0), *[(thump(46 + 3 * i, 0.22, 0.45, 0.3) * (0.5 + 0.14 * i), 0.5 * i) for i in range(4)], (elos(1.8, 12, 88) * 0.25, 0.2)), 0.6, 0.4),
+    "dorso34_fenda": lambda: G.reverb(junta((crack(0.10, 150, 3400) * 1.2, 0), (terra(1.5, 89) * 1.4, 0.03), (graos(1.6, 110, 140, 2400, 1.3, 1821) * 0.9, 0.06), (cobre(0.9, 118) * 0.6, 0.30)), 0.32, 0.2),
+    "dorso34_queda": lambda: G.reverb(junta((estouro(36, 1.0) * 1.6, 0), (cobre(1.8, 104) * 1.3, 0.01), (elos(0.8, 18, 90) * 0.8, 0.05), (terra(1.2, 91) * 1.1, 0.03), (graos(1.2, 70, 180, 3200, 0.9, 1823) * 0.7, 0.1)), 0.38, 0.22),
+    "dorso34_nome": lambda: G.reverb(junta((cobre(2.6, 78) * 1.5, 0), (cobre(2.2, 117) * 0.7, 0.02), (thump(42, 0.8, 0.42, 0.3) * 1.3, 0)), 0.52, 0.38),
+    "iven34_longe": lambda: G.reverb(junta((fio(2.2, 1175) * 0.6, 0.2), (sopro(120, 900, 2.2, 0.7, 1.3) * 0.7, 0)), 0.65, 0.5),
+    "iven34_fenda": lambda: G.reverb(junta((sopro(700, 9200, 1.2, 0.5, 0.6) * 1.0, 0), (rasgo(0.9, 11) * 0.9, 0.1), (crack(0.05, 240, 4400) * 0.9, 0.05), (graos(1.2, 60, 200, 3000, 0.9, 1825) * 0.6, 0.12)), 0.4, 0.28),
+    "iven34_queda": lambda: G.reverb(junta((crack(0.03, 900, 8600) * 1.1, 0), (thump(54, 0.6, 0.42, 0.3) * 1.5, 0), (fio(1.4, 880) * 0.8, 0.02), (sopro(300, 4200, 0.7, 0.04, 0.5) * 0.9, 0.02), (graos(0.6, 34, 240, 3000, 0.5, 1827) * 0.6, 0.06)), 0.4, 0.26),
+    "iven34_nome": lambda: G.reverb(junta((fio(2.6, 740) * 1.1, 0), (fio(2.2, 1110) * 0.6, 0.05), (thump(48, 0.7, 0.42, 0.3) * 1.1, 0)), 0.55, 0.42),
+    "chefe34_golpe": lambda: G.reverb(junta((crack(0.05, 200, 5600) * 1.3, 0), (estouro(40, 0.9) * 1.6, 0.002), (thump(30, 1.2, 0.42, 0.25) * 1.2, 0.01), (sopro(60, 700, 1.4, 0.05, 1.2) * 0.8, 0.06)), 0.42, 0.3),
+    "chefe34_quebra": lambda: G.reverb(junta((crack(0.08, 260, 7200) * 1.4, 0), (crack(0.04, 700, 9000) * 0.9, 0.09), (graos(1.0, 60, 300, 5200, 0.7, 1829) * 0.8, 0.05), (thump(44, 0.9, 0.42, 0.3) * 1.6, 0), (sobe(96, 40, 1.4, 0.05, 1.0) * 0.8, 0.05)), 0.4, 0.28),
+    "chefe34_cede": lambda: G.reverb(junta((sobe(82, 31, 1.6, 0.3, 0.8) * 1.0, 0), (freixo(0.9, 70) * 0.7, 0.2), (sopro(80, 620, 1.7, 0.6, 0.9) * 1.0, 0), (graos(1.4, 40, 200, 2200, 1.1, 1831) * 0.5, 0.2)), 0.35, 0.22),
+    "chefe34_tomba": lambda: G.reverb(junta((estouro(31, 1.3) * 1.7, 0), (terra(1.6, 93) * 1.3, 0.02), (thump(26, 1.4, 0.42, 0.25) * 1.3, 0.01), (graos(1.6, 90, 160, 2800, 1.3, 1833) * 0.7, 0.12)), 0.42, 0.28),
+    "chefe34_silencio": lambda: G.reverb(junta((sopro(60, 480, 2.4, 0.6, 1.7) * 0.6, 0), (modos(2.4, ((110, 0.20, 1.0), (165, 0.12, 0.8), (220, 0.06, 0.6)), 0.05) * 0.8, 0.1)), 0.6, 0.5),
+    "mina34_pilar": lambda: G.reverb(junta((crack(0.07, 220, 4800) * 1.2, 0), (cobre(1.0, 132) * 1.0, 0.01), (terra(1.2, 95) * 1.3, 0.05), (graos(1.2, 80, 180, 2800, 1.0, 1835) * 0.9, 0.05), (thump(50, 0.5, 0.42, 0.3) * 1.3, 0)), 0.32, 0.18),
+}
+NEW.update(NOVAS)
+
+
 if __name__ == "__main__":
     path = G.OUT.parent / "sounds.json"
     js = json.loads(path.read_text(encoding="utf-8"))

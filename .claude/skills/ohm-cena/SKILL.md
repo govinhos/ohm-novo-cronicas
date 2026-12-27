@@ -33,3 +33,8 @@ Em Cinema e WorldFx procure o trecho da cena e seu gatilho em Journey. Abra apen
 
 ## Lição 0.9.0: som reservado
 - `ANVIL_PLACE` agudo é o som do aparo. Ambiente, forja e interface não usam som que já ensina uma resposta de combate.
+
+## Regra 0.10.34: chefe em cena
+- Chefe novo implementa `entity/Palco` (marcas da entrada, queda e golpe final) e ganha uma linha em `yard/SalaViva.PLANS` e a sala em `Arena.Creature.home()`. Câmera, barras, título e céu saem de `BossStage`, na escala de `figure()`: não escreva outro plano por chefe.
+- Queda longa: o jogo tinge de vermelho todo corpo com `deathTime` acima de zero. O desenho o esconde (`hidden`) e o modelo lê `fallen()`.
+- O golpe que mataria nunca age dentro do evento de morte: cancele a morte, guarde o chefe e comece a cena no tick seguinte.

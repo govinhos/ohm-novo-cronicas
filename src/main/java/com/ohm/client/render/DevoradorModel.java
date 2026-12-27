@@ -52,10 +52,11 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
         root.getAllParts().forEach(ModelPart::resetPose);
         float pt = age - e.tickCount;
         part("placa_2").visible = !e.phase2(); // no chão da arena, como bloco
-        if (e.deathTime > 0) {
-            at(DevoradorChefe.MORTE, e.deathTime + pt - 1);
+        float fell = e.fallen(pt);
+        if (fell > 0) {
+            at(DevoradorChefe.MORTE, Math.max(0, fell - 1));
             blend.pass(e.getId(), -9, 0, age, 5);
-            heart(Math.max(0.55f, 1 - 0.012f * (e.deathTime + pt)));
+            heart(Math.max(0.55f, 1 - 0.012f * fell));
             return;
         }
         int st = e.state(), atk = e.attack();
@@ -69,6 +70,10 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
         if (st == Devorador.INTRO) {
             at(DevoradorChefe.EMERSAO, e.age() + pt);
             if (e.age() >= 150) animateWalk(DevoradorChefe.ANDA, limb, limbAmt, STRIDE, 2.5f);
+        } else if (st == Devorador.FINISHING) { // 0.10.34: o golpe que encerra a luta
+            finish(e, t);
+            if (t < com.ohm.entity.Palco.STRIDE) animateWalk(DevoradorChefe.ANDA, limb, limbAmt, STRIDE, 2.5f);
+            key = -10;
         } else if (e.phase2() && roar < ROAR) { // a virada passa por cima de tudo: o servidor também espera por ela
             at(DevoradorChefe.RUGIDO, roar);
             key = -8;
@@ -92,6 +97,16 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
         blend.pass(e.getId(), key, stage, age, st == Devorador.ACTIVE ? 1 : 5);
         alive(e, age, st, atk);
         if (st != Devorador.INTRO && !e.buried()) cede(e, pt, st);
+    }
+
+    /** Arma cedo o golpe da garra, segura no alto e desce em {@code Palco.HIT}; depois fica sobre a pessoa. */
+    private void finish(Devorador e, float t) {
+        final int from = com.ohm.entity.Palco.STRIDE, hit = com.ohm.entity.Palco.HIT;
+        if (t < from) return;
+        int atk = Devorador.HOOK;
+        Blow.Beat drawn = Creatures.original(e.species().id()).beat(atk, 0);
+        float prep = drawn.prep(), act = drawn.active(), end = BLOWS[atk - 1].lengthInSeconds() * 20;
+        at(BLOWS[atk - 1], t < hit ? prep * poise(share(t - from, (hit - from) * 0.8f)) : t < hit + act ? prep + t - hit : Math.min(prep + act + (t - hit - act) * 0.25f, prep + act + (end - prep - act) * 0.3f));
     }
 
     /** @return em que trecho do golpe ele está, para {@link Blend} */

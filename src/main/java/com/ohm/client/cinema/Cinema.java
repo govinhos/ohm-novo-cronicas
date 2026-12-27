@@ -296,7 +296,7 @@ public final class Cinema {
                     com.ohm.combat.Lesson.Topic.valueOf(name.substring(6).toUpperCase(java.util.Locale.ROOT))));
             return;
         }
-        if (name.startsWith("entrada:") || name.startsWith("virada:")) { // 0.10.31: o chefe como cena
+        if (BossStage.handles(name)) { // 0.10.31: o chefe como cena
             if ((scene == Scene.NONE || scene == Scene.STAGE) && mc.screen == null && BossStage.open(name)) start(Scene.STAGE);
             return;
         }
@@ -1045,7 +1045,7 @@ public final class Cinema {
 
     /** 0.10.31: entrada ou virada de um chefe. Na entrada o salto é pedido ao servidor, que leva o corpo ao chão; na virada só a câmera volta. */
     private static void stageTick(Minecraft mc) {
-        shake = Math.max(shake, BossStage.jolt(mc) * comfort());
+        shake = Math.max(shake, BossStage.jolt(mc, ticks) * comfort());
         boolean skip = skipCheck(mc);
         if (BossStage.entering()) {
             if (skip && !sentDone) { sentDone = true; PacketDistributor.sendToServer(new Payloads.Action("badalo_pula", 0)); }
