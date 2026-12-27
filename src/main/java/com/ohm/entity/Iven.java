@@ -254,7 +254,7 @@ public class Iven extends Colosso {
 
     private void string(Vec3 mid, Vec3 along, double half, double tilt, int wait, boolean last) {
         voice("iven_aco", 0.9f, 1.5f);
-        if (late() && !last && !five && once.add("fio")) must("fio", 1);
+        if (late() && !last && !five && tickCount >= hush && once.add("fio")) must("fio", 1);
         later.lay(mid.subtract(along.scale(half)).add(0, -tilt, 0), mid.add(along.scale(half)).add(0, tilt, 0), wait, last);
     }
 
@@ -426,7 +426,7 @@ public class Iven extends Colosso {
     @Override
     protected void turning(int t) {
         if (t == 6) voice("iven_crava", 1.8f, 0.8f);
-        if (t == 14) speak("ohm.fala.iven.divida");
+        if (t == 14) { speak("ohm.fala.iven.divida"); hush = tickCount + 100; }
         if (t == 46) { voice("iven_pano", 2.4f, 0.7f); scene(BossScene.VEIL, position(), Cue.dir(getYRot()), 1.4); }
         if (t == 58) { voice("iven_tinido", 2.6f, 0.8f); scene(BossScene.WORLD, position(), Cue.dir(getYRot()), 1); }
     }
@@ -451,7 +451,7 @@ public class Iven extends Colosso {
     }
 
     /** O que ele nota sem que um golpe conte: a guarda partida, a distância e a própria vida. */
-    private void notice() {
+    private void heed() {
         boolean down = state() == BROKEN;
         if (down && !fell) say("quebra", 3, 0.8f);
         fell = down;
@@ -504,7 +504,7 @@ public class Iven extends Colosso {
     protected void customServerAiStep() {
         super.customServerAiStep();
         if (!(level() instanceof ServerLevel sl) || com.ohm.combat.Lesson.holds(this)) return;
-        notice();
+        heed();
         if (quintaRest > 0) quintaRest--;
         if (exposed() || state() == IDLE) { later.clear(); runs = 0; five = false; played.clear(); } // de guarda aberta, nada do que ele deixou se fecha
         else {
