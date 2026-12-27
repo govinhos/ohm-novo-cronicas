@@ -98,3 +98,6 @@ Em client/render procure DevoradorModel, RastejanteModel ou art/CarriageModel. L
 ## Lição 0.10.30
 - Encurtar só o preparo de um clipe pronto: `tools/anim/apressa.py`; mude junto `Four.wait` ou `OrunFour.wait`.
 - Retoque leve num `.bbmodel` aprovado: script que soma cubos aos grupos existentes (`tools/bb/cria01030.py`), sem refazer movimentos.
+
+## Lição 0.10.30.1: peça pelo nome
+- Sintoma: o jogo fechou ao desenhar o Iven. Causa: código comum aos colossos pediu a peça `raiz`, e a malha dele usa `raiz_iven`. Regra: antes de mexer numa peça em código comum, procure o nome em todas as malhas que passam por ali (`addOrReplaceChild` em `client/render/bb`). `ColossoModel.part` agora avisa no log em vez de lançar exceção.

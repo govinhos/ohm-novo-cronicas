@@ -54,7 +54,7 @@ public final class ColossoModel<T extends Colosso> extends HierarchicalModel<T> 
         if (e.deathTime > 0) return;
         float pt = age - e.tickCount, ahead = e.leanAhead(pt), aside = e.leanSide(pt);
         if (Math.abs(ahead) + Math.abs(aside) > 0.01f) { // 0.10.30: o corpo entra no passo rápido antes das patas
-            ModelPart all = part("raiz");
+            ModelPart all = part(e instanceof com.ohm.entity.Iven ? "raiz_iven" : "raiz");
             float k = e instanceof Badalo ? 0.09f : 0.17f;
             all.xRot += ahead * k;
             all.zRot += aside * k;
@@ -73,7 +73,13 @@ public final class ColossoModel<T extends Colosso> extends HierarchicalModel<T> 
     }
 
     private final java.util.Map<String, ModelPart> named = new java.util.HashMap<>();
-    ModelPart part(String name) { return named.computeIfAbsent(name, n -> getAnyDescendantWithName(n).orElseThrow()); }
+    /** 0.10.30.1: peça que a malha não tem vira uma peça vazia e um aviso; um nome errado nunca mais fecha o jogo. */
+    ModelPart part(String name) {
+        return named.computeIfAbsent(name, n -> getAnyDescendantWithName(n).orElseGet(() -> {
+            com.ohm.OhmMod.LOGGER.warn("[OHM] o modelo do chefe não tem a peça {}", n);
+            return new ModelPart(java.util.List.of(), java.util.Map.of());
+        }));
+    }
 
     /** O sino solto: não atravessa o chão quando o corpo desce, corre pela faixa do pêndulo e deixa anotado onde a corrente começa e termina. */
     private void hang(Badalo b, float pt) {
