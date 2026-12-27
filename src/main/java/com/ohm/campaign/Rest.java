@@ -102,6 +102,13 @@ public final class Rest {
     }
 
     // ------------------------------------------------------------------ beber
+    /** Está com o frasco na boca, à vista de quem olha para ela? */
+    public static boolean drinking(ServerPlayer sp) {
+        if (drinking.containsKey(sp.getUUID())) return true;
+        var use = sp.isUsingItem() ? sp.getUseItem().getUseAnimation() : net.minecraft.world.item.UseAnim.NONE;
+        return use == net.minecraft.world.item.UseAnim.DRINK || use == net.minecraft.world.item.UseAnim.EAT;
+    }
+
     /** Pedido do cliente (tecla). Só começa se puder terminar; só consome ao concluir. */
     public static void drink(ServerPlayer sp) {
         if (sp.level().dimension() != Layout.ELDHOLLOW || !sp.isAlive()) return;

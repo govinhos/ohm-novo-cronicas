@@ -12,7 +12,7 @@ import net.minecraft.world.phys.Vec3;
  * <p>Valores: cena, lugar, direção, tamanho (metros ou força, conforme a cena).</p>
  */
 final class BossScenes {
-    private static final int BRONZE = 0xC08A4A, HOT = 0xFFDCA0, SOOT = 0x2A1E16, WATER = 0xBFD9E2, DEEP = 0x5E8794, WOOD = 0x8A6A48, COPPER = 0xD98A56, PATINA = 0x7FBFA8, SPARK = 0xFFF0D0, FLINT = 0x3A3630, BONE = 0xE6DAC6;
+    private static final int BRONZE = 0xC08A4A, HOT = 0xFFDCA0, SOOT = 0x2A1E16, WATER = 0xBFD9E2, DEEP = 0x5E8794, WOOD = 0x8A6A48, COPPER = 0xD98A56, PATINA = 0x7FBFA8, SPARK = 0xFFF0D0, FLINT = 0x3A3630, BONE = 0xE6DAC6, STEEL = 0xC9D3DC, INDIGO = 0x2E2A5C, BRASS = 0xD6A24E;
 
     private BossScenes() {}
 
@@ -150,6 +150,20 @@ final class BossScenes {
                 }
                 c.sheet("coroa", Mode.BODY, dust, 16, 0.45f, 36, 4, 5, 0, Geo.ring(0.05, k * 0.3, k, 0.7, 4, 1.3));
                 c.jet(Stage.chunks(at, (float) (8 + 3 * k)).ring(k * 0.5).speed(4, 9)).jet(Stage.smoke(dust, FLINT, (float) (5 + k)).ring(k * 0.6).speed(1.5f, 4));
+            }
+            case BossScene.VEIL -> { // o pano se solta e abre de uma vez, sem brilho
+                Vec3 f = Geo.flat(d), s = Geo.side(f);
+                for (int h = -1; h <= 1; h += 2) c.sheet("pressao", Mode.VEIL, INDIGO, 9, 0.5f, 24, 3, 3, 0, Geo.blade(s.scale(0.2 * h), Geo.UP, s.scale(h), 2.1, 0.8, 2));
+                c.jet(Stage.smoke(dust, dust, 4).ring(0.5).speed(0.8f, 1.8f));
+            }
+            case BossScene.CUT -> { // o rastro fino do sabre, no plano do golpe (a inclinação vem na altura da direção)
+                Vec3 f = Geo.flat(d), across = Geo.side(f).add(0, -d.y, 0).normalize();
+                c.sheet("lua_corpo", Mode.BODY, STEEL, 6, 0.4f, 26, 2, 1, 0, Geo.arc(Vec3.ZERO, f, across, k, 0.34, 1.25, -1.25, 2, 0.12));
+                c.sheet("corte_luz", Mode.GLOW, 0xE8EEF4, 4, 0.3f, 26, 1, 1, 0, Geo.arc(Vec3.ZERO, f, across, k + 0.02, 0.08, 1.25, -1.25, 2, 0.12));
+            }
+            case BossScene.STUCK -> { // a ponta entra na pedra e fica
+                c.sheet("rachadura", Mode.VOID, 0x140E0C, 50, 0.7f, 10, 2, 1, 0, Geo.ground(new Vec3(0, 0.05, 0), new Vec3(0, 0, 1), 0.7, 2));
+                c.jet(Stage.sparks(BRASS, STEEL, 9).cone(Geo.UP, 40, 0.1)).jet(Stage.chunks(at, 5).cone(Geo.UP, 40, 0.2).speed(1.5f, 3.5f));
             }
             default -> { return; }
         }

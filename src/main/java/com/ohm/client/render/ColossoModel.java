@@ -49,7 +49,7 @@ public final class ColossoModel<T extends Colosso> extends HierarchicalModel<T> 
     public void setupAnim(T e, float limb, float limbAmt, float age, float yawHead, float pitch) {
         pose(e, limb, limbAmt, age, yawHead, pitch);
         boolean blow = e.deathTime == 0 && (e.state() == Fera.PREP || e.state() == Fera.ACTIVE || e.state() == Fera.RECOVER);
-        blend.pass(e.getId(), e.deathTime > 0 ? -99 : blow ? e.attack() : e.exposed() ? -98 : e.state() == Fera.TURNING ? -97 : -1,
+        blend.pass(e.getId(), e.deathTime > 0 ? -99 : blow ? e.attack() : e.exposed() ? -98 : e.state() == Fera.TURNING ? -97 : e instanceof com.ohm.entity.Iven i && i.flick(age - e.tickCount) >= 0 ? -96 : -1,
                 !blow || e.state() == Fera.PREP ? Blend.PREP : e.state() == Fera.ACTIVE ? Blend.ACTIVE : Blend.RECOVER, age, e.state() == Fera.ACTIVE ? 1 : 4);
         if (e.deathTime > 0) return;
         float pt = age - e.tickCount;
@@ -61,6 +61,7 @@ public final class ColossoModel<T extends Colosso> extends HierarchicalModel<T> 
             }
             case com.ohm.entity.QuebraRodas r -> { part("roda_solta").visible = r.peril() == 0; wheel(e, pt); }
             case Badalo b -> { bell(e, pt); hang(b, pt); }
+            case com.ohm.entity.Iven i -> { part("veu_raiz").visible = i.peril() == 0; flutter(age); body(e, pt); }
             default -> { }
         }
     }
@@ -97,6 +98,29 @@ public final class ColossoModel<T extends Colosso> extends HierarchicalModel<T> 
     private static Vec3 world(Colosso e, Vec3 pos, float pt, Vector3f p) {
         double s = e.size() / 16.0, x = -p.x * s, y = (1.501 * 16 - 24 - p.y) * s, z = p.z * s, a = Math.toRadians(180 - Mth.rotLerp(pt, e.yBodyRotO, e.yBodyRot));
         return pos.add(x * Math.cos(a) + z * Math.sin(a), y, -x * Math.sin(a) + z * Math.cos(a));
+    }
+
+    /** O pano nunca para: uma onda curta que cresce para a ponta. */
+    private void flutter(float age) {
+        part("veu_raiz").zRot += 0.03f * Mth.sin(age * 0.17f);
+        part("veu_meio").zRot += 0.07f * Mth.sin(age * 0.17f - 0.9f);
+        part("veu_ponta").zRot += 0.11f * Mth.sin(age * 0.17f - 1.8f);
+        part("veu_ponta").yRot += 0.06f * Mth.sin(age * 0.23f);
+    }
+
+    /** Corpo de gente que apanha: o tronco cede, a cabeça chega depois e o braço livre abre. As pernas ficam onde o movimento as pôs. */
+    private void body(T e, float pt) {
+        float[] j = Joints.of(e, pt);
+        if (j == null) return;
+        float k = give(e);
+        ModelPart trunk = part("tronco"), head = part("cabeca"), arm = part("braco_esq");
+        trunk.xRot += j[Joints.PITCH] * 0.7f * k;
+        trunk.yRot += j[Joints.TWIST] * 0.7f * k;
+        trunk.zRot += j[Joints.ROLL] * 0.6f * k;
+        head.xRot += j[Joints.HEAD_PITCH] * 0.7f * k;
+        head.yRot += j[Joints.HEAD_YAW] * 0.6f * k;
+        arm.xRot += j[Joints.LIMB_PITCH] * 0.7f * k;
+        arm.zRot -= Math.abs(j[Joints.LIMB_ROLL]) * 0.5f * k;
     }
 
     private ModelPart shell, brow, rear;
@@ -242,15 +266,22 @@ public final class ColossoModel<T extends Colosso> extends HierarchicalModel<T> 
                 case Fera.ACTIVE -> prep + drawn.active() * part(t, now.active());
                 default -> hit + drawn.recover() * part(t, now.recover());
             } / 20f);
-            if (e.rushing()) animateWalk(m.walk, limb, limbAmt, m.stride, 2.5f);
+            if (e.rushing() && !e.posed()) animateWalk(m.walk, limb, limbAmt, m.stride, 2.5f);
             detail(e, age);
             return;
         }
         if (e.exposed()) {
             boolean own = e.state() == Fera.STUNNED && e.span() > 0;
-            held(own && two != null && two.docked != null && e.late() && e.span() < 40 ? two.docked : own ? m.opened : m.broken, t, e.state() == Fera.BROKEN ? e.breakTicks() : own ? e.span() : Math.max(1, e.beat(a).recover()));
-            at(m.breathe, age / 20f);
+            held(own && two != null && two.docked != null && e.brief() && e.span() < 40 ? two.docked : own ? m.opened : m.broken, t, e.state() == Fera.BROKEN ? e.breakTicks() : own ? e.span() : Math.max(1, e.beat(a).recover()));
+            if (!e.posed()) at(m.breathe, age / 20f);
             detail(e, age);
+            return;
+        }
+        if (e.posed()) { // corpo inteiro em cada movimento: um cede lugar ao outro, sem somar
+            float flick = e instanceof com.ohm.entity.Iven i ? i.flick(pt) : -1, gait = Math.min(limbAmt * 2.5f, 1);
+            if (flick >= 0) { at(com.ohm.client.render.bb.IvenChefe.CORTA, flick / 20f); return; }
+            KeyframeAnimations.animate(this, m.breathe, (long) (age * 50), 1 - gait, cache);
+            animateWalk(m.walk, limb, limbAmt, m.stride, 2.5f);
             return;
         }
         at(m.breathe, age / 20f);

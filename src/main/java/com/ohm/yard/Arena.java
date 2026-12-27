@@ -68,7 +68,9 @@ public final class Arena {
         /** 0.10.25: um Sílex que segue o roteiro do aparo azul: dois, pausa, dois rápidos, um pesado; depois azul e vermelho. */
         DUELO(1, Creatures.SILEX),
         /** 0.10.26: o Dorso de Cobre com papel de chefe e a muda. O exemplar comum é o DORSO. */
-        DORSO_CHEFE(1, Creatures.COPPER_CHIEF);
+        DORSO_CHEFE(1, Creatures.COPPER_CHIEF),
+        /** 0.10.28: Iven, o Duelista do Véu, fase 1. Última que cabe nos 4 bits do pedido. */
+        IVEN(1, Creatures.IVEN);
         /** Quantos cabem na sala. */
         public final int max;
         private final String profile;
@@ -80,14 +82,14 @@ public final class Arena {
         public String id() { return name().toLowerCase(Locale.ROOT); }
         public boolean devours() { return this == DEVORADOR || this == DEVORADOR_MENOR; }
         /** Sala com o que a luta dela pede; nula para quem luta em qualquer uma. */
-        public Terrain home() { return this == RODA ? Terrain.ACUDE : this == BADALO ? Terrain.CAMPANARIO : null; }
+        public Terrain home() { return this == RODA ? Terrain.ACUDE : this == BADALO ? Terrain.CAMPANARIO : this == IVEN ? Terrain.PONTE : null; }
     }
 
     /** Prevista na orientação 021, ainda sem corpo: o painel mostra o nome e diz que está em preparo. */
     public static final String[] FUTURE = {"eco"};
 
     public enum Terrain {
-        PATIO(18, 18, 16), PISO(16, 16, 16), GALERIA(20, 16, 9), ACUDE(24, 20, 14), CAMPANARIO(24, 24, 20), FONTES(18, 18, 16), MOINHO(18, 18, 16); // 0.10.16: altura para o combate no ar; a Galeria fica baixa para testar o teto
+        PATIO(18, 18, 16), PISO(16, 16, 16), GALERIA(20, 16, 9), ACUDE(24, 20, 14), CAMPANARIO(24, 24, 20), FONTES(18, 18, 16), MOINHO(18, 18, 16), PONTE(12, 9, 14); // 0.10.16: altura para o combate no ar; a Galeria fica baixa para testar o teto
         /** Meias medidas do piso e altura livre. */
         public final int hx, hz, tall;
         Terrain(int hx, int hz, int tall) { this.hx = hx; this.hz = hz; this.tall = tall; }
@@ -115,7 +117,7 @@ public final class Arena {
         public Setup fit() {
             int n = Math.max(1, Math.min(creature.max, count)), f = phase > creature.phases() || creature.phases() == 1 ? 0 : phase;
             // O pulso do Devorador precisa de pedra para se abrigar; o piso seco não tem nenhuma.
-            Terrain t = creature.devours() && terrain == Terrain.PISO ? Terrain.PATIO : terrain;
+            Terrain t = creature.devours() && (terrain == Terrain.PISO || terrain == Terrain.PONTE) ? Terrain.PATIO : terrain;
             if (creature.home() != null && (t.hx < creature.home().hx || t.tall < creature.home().tall)) t = creature.home(); // o colosso não cabe sob o teto
             return new Setup(creature, n, t, f, passive, immune, posture);
         }
@@ -207,9 +209,9 @@ public final class Arena {
                     g.postureRegen(regen);
                     lvl.addFreshEntity(g);
                 }
-                case DORSO, DORSO_CHEFE, RODA, BADALO -> {
-                    EntityType<? extends Colosso> t = a.creature == Creature.DORSO || a.creature == Creature.DORSO_CHEFE ? OhmEntities.DORSO.get() : a.creature == Creature.RODA ? OhmEntities.RODA.get() : OhmEntities.BADALO.get();
-                    Colosso k = Yard.<Colosso>foe(s, t.create(lvl), a.creature.home() == null ? x : 12, z);
+                case DORSO, DORSO_CHEFE, RODA, BADALO, IVEN -> {
+                    EntityType<? extends Colosso> t = a.creature == Creature.DORSO || a.creature == Creature.DORSO_CHEFE ? OhmEntities.DORSO.get() : a.creature == Creature.RODA ? OhmEntities.RODA.get() : a.creature == Creature.IVEN ? OhmEntities.IVEN.get() : OhmEntities.BADALO.get();
+                    Colosso k = Yard.<Colosso>foe(s, t.create(lvl), a.creature.home() == null || a.creature == Creature.IVEN ? x : 12, z);
                     if (k == null) return;
                     if (a.creature == Creature.DORSO_CHEFE && k instanceof com.ohm.entity.Dorso d) d.asChief();
                     k.asTrial(hit, a.passive, a.phase);
@@ -370,7 +372,7 @@ public final class Arena {
             boolean wall = Math.abs(dx) == hx || Math.abs(dz) == hz;
             set(x, g - 1, z, Blocks.DEEPSLATE);
             set(x, g, z, floor(t, dx, dz));
-            for (int k = 1; k <= h; k++) set(x, g + k, z, !wall ? Blocks.AIR : k == 1 || k == h ? Blocks.POLISHED_DEEPSLATE : (dx + dz) % 6 == 0 ? Blocks.DARK_OAK_LOG
+            for (int k = 1; k <= h; k++) set(x, g + k, z, !wall ? Blocks.AIR : k == 1 || k == h ? Blocks.POLISHED_DEEPSLATE : t == Terrain.PONTE ? street(dx, dz, k) : (dx + dz) % 6 == 0 ? Blocks.DARK_OAK_LOG
                     : t == Terrain.MOINHO ? Blocks.SPRUCE_PLANKS : t == Terrain.GALERIA ? Blocks.TUFF_BRICKS : t == Terrain.PISO ? Blocks.STRIPPED_SPRUCE_LOG : t == Terrain.ACUDE ? Blocks.MOSSY_STONE_BRICKS : t == Terrain.CAMPANARIO ? Blocks.STONE_BRICKS : Blocks.BLUE_TERRACOTTA);
             set(x, g + h + 1, z, dx % 6 == 0 || dz % 6 == 0 ? Blocks.DARK_OAK_PLANKS : Blocks.DEEPSLATE_TILES);
             if (!wall && dx % 6 == 0 && dz % 6 == 0) {
@@ -384,6 +386,7 @@ public final class Arena {
         if (t == Terrain.CAMPANARIO) belfry(c, cx, cz, g);
         if (t == Terrain.FONTES) springs(cx, cz, g);
         if (t == Terrain.MOINHO) mill(cx, cz, g);
+        if (t == Terrain.PONTE) bridge(cx, cz, g);
         door(cx - hx, cz, g);
         set(cx, g - 1, cz, READY);
         w = null;
@@ -403,6 +406,8 @@ public final class Arena {
             case FONTES -> Math.abs(dx) <= 1 && dz >= -6 && dz <= 3 ? (worn ? Blocks.MOSS_BLOCK : Blocks.MUD) : Math.abs(Math.abs(dx) - 9) <= 2 && Math.abs(dz) <= 2 ? Blocks.SMOOTH_SANDSTONE : worn ? Blocks.CRACKED_STONE_BRICKS : dz > 5 ? Blocks.BRICKS : Blocks.STONE_BRICKS;
             // Horta ao sul, faixa de terra solta no meio e tábua de moinho no resto: há terra a um passo de qualquer lugar.
             case MOINHO -> dz >= 8 && dz <= 13 && dx >= -13 && dx <= -3 ? (worn ? Blocks.ROOTED_DIRT : Blocks.COARSE_DIRT) : Math.abs(dx) <= 2 && dz >= -2 && dz <= 4 ? Blocks.COARSE_DIRT : worn ? Blocks.MOSSY_COBBLESTONE : dx % 6 == 0 ? Blocks.STRIPPED_SPRUCE_LOG : Blocks.SPRUCE_PLANKS;
+            // Laje corrida, junta de latão a cada seis blocos e a emenda rachada no meio, onde a ponte cede na segunda fase.
+            case PONTE -> dx == 0 ? Blocks.CRACKED_STONE_BRICKS : Math.abs(dx) % 6 == 0 ? Blocks.CUT_COPPER : worn ? Blocks.CRACKED_STONE_BRICKS : (dx * 5 + dz * 11 & 7) == 0 ? Blocks.ANDESITE : Blocks.STONE_BRICKS;
             case GALERIA -> worn ? Blocks.CRACKED_STONE_BRICKS : (dx + dz & 7) == 0 ? Blocks.COBBLESTONE : Blocks.STONE_BRICKS;
         };
     }
@@ -456,6 +461,39 @@ public final class Arena {
             if (k > 3 || (dz & 1) == 0) set(cx + s * 14, g + k, cz + dz + (s < 0 ? 3 : -2), k == 8 ? Blocks.STRIPPED_SPRUCE_LOG : com.ohm.registry.OhmBlocks.VELA_VENTO.get());
         for (int i = 0; i < 2; i++) for (int dz = -1; dz <= 1; dz++) for (int k = 1; k <= 3; k++) set(cx + 11, g + k, cz + 5 + dz - 9 * i, dz == 0 && k == 2 ? Blocks.CHISELED_STONE_BRICKS : Blocks.SMOOTH_STONE); // as mós, em pé
         for (int dx = -12; dx <= -4; dx += 4) set(cx + dx, g + 1, cz + 12, Blocks.ROOTED_DIRT);
+    }
+
+    /** Bellmoor do outro lado da mureta: casas de altura desigual, janelas acesas e a noite por cima. */
+    private static Block street(int dx, int dz, int k) {
+        int along = Math.abs(dz) == Terrain.PONTE.hz + 1 ? dx : dz, house = Math.floorDiv(along + 40, 5), at = Math.floorMod(along + 40, 5), roof = 5 + (house * 7 + (dz > 0 ? 3 : 0)) % 5;
+        if (k > roof) return Blocks.BLACK_CONCRETE;
+        if (k == roof) return Blocks.DARK_OAK_PLANKS;
+        if (at == 0) return Blocks.DARK_OAK_LOG;
+        return k % 3 == 0 && at % 2 == 0 && (house * 5 + k + at) % 4 != 0 ? Blocks.SHROOMLIGHT : house % 2 == 0 ? Blocks.STONE_BRICKS : Blocks.GRAY_TERRACOTTA;
+    }
+
+    private static final int LEDGE = Terrain.PONTE.hz;
+
+    /** Ponte Quebrada (0.10.28): muretas dos dois lados, por onde se corre; água rasa a oeste e dois braseiros a leste, para quem luta com Orun. */
+    private static void bridge(int cx, int cz, int g) {
+        BlockState bed = Blocks.STONE_BRICK_SLAB.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, true);
+        for (int s = -1; s <= 1; s += 2) {
+            for (int dx = -Terrain.PONTE.hx; dx <= Terrain.PONTE.hx; dx++) set(cx + dx, g + 1, cz + s * LEDGE, dx % 6 == 0 ? Blocks.CHISELED_STONE_BRICKS : Blocks.STONE_BRICKS);
+            for (int dx = -11; dx <= -8; dx++) for (int dz = 3; dz <= 7; dz++) set(cx + dx, g, cz + s * dz, bed); // meio bloco de fundo
+            set(cx + 11, g + 1, cz + s * 7, Blocks.CHISELED_STONE_BRICKS);
+            set(cx + 11, g + 2, cz + s * 7, Blocks.CAMPFIRE);
+        }
+    }
+
+    /** Topo da mureta mais próxima de uma criatura da Ponte, ou nulo se ela não está perto de nenhuma. */
+    public static Vec3 ledge(ServerLevel lvl, net.minecraft.world.entity.Mob m) {
+        Yard.Session s = Yard.hosting(m);
+        if (s == null || s.setup().terrain() != Terrain.PONTE) return null;
+        Vec3 c = s.centre();
+        double z = Math.floor(c.z) + (m.getZ() >= c.z ? 1 : -1) * LEDGE + 0.5;
+        if (Math.abs(z - m.getZ()) > 9.5) return null;
+        double x = Math.floor(c.x) + 0.5, far = Terrain.PONTE.hx - 1;
+        return new Vec3(net.minecraft.util.Mth.clamp(m.getX(), x - far, x + far), Layout.GROUND + 1, z);
     }
 
     /** Campanário: dois pilares que fazem sombra à onda e, ao norte, a manivela que puxa a corda do sino. */
@@ -514,7 +552,7 @@ public final class Arena {
                 .then(Commands.literal("invocar").then(Commands.argument("criatura", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(species, b))
                         .executes(c -> summon(c, 1))
                         .then(Commands.argument("quantidade", IntegerArgumentType.integer(1, 3)).executes(c -> summon(c, IntegerArgumentType.getInteger(c, "quantidade"))))))
-                .then(Commands.literal("golpe").then(Commands.argument("numero", IntegerArgumentType.integer(0, 7)).executes(c -> {
+                .then(Commands.literal("golpe").then(Commands.argument("numero", IntegerArgumentType.integer(0, 31)).executes(c -> {
                     int n = IntegerArgumentType.getInteger(c, "numero");
                     return change(c, s -> new Yard.Spec(s.mode(), s.plate(), s.pace(), n, s.loan(), s.lessons(), s.extra()));
                 })))

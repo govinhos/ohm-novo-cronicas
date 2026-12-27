@@ -5,6 +5,7 @@ import com.mojang.math.Axis;
 import com.ohm.entity.Colosso;
 import com.ohm.entity.Dorso;
 import com.ohm.entity.Fera;
+import com.ohm.entity.Iven;
 import com.ohm.entity.QuebraRodas;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -48,6 +49,25 @@ final class PecasSoltas {
             pose.mulPose(Axis.XP.rotation(still ? 0.05f * Mth.sin(e.perilAge(pt) * 0.8f) : 0));
             p.render(pose, buf.getBuffer(RenderType.entityCutoutNoCull(skin)), light(e, at), OverlayTexture.NO_OVERLAY, wet ? 0xFF7E8C98 : 0xFFFFFFFF); // molhada, escurece
             pose.popPose();
+        } else if (e instanceof Iven) { // o véu de pé, do tamanho dele, com as cinco marcas viradas para onde ele foi
+            Vec3 to = from.subtract(a);
+            float turn = to.horizontalDistanceSqr() < 0.3 ? yaw : (float) Math.toDegrees(Math.atan2(-to.x, to.z)), t = e.perilAge(pt), up = Math.min(1, t / 3);
+            float lean = (float) Mth.clamp(to.y * 12, 0, 40); // ele está no alto: o pano olha para cima
+            ModelPart p = clean(model.part("veu_raiz")), mid = model.part("veu_meio"), tip = model.part("veu_ponta");
+            for (int i = -1; i <= 1; i += 2) {
+                mid.setRotation(0, 0.10f * Mth.sin(t * 0.35f + i), -0.05f * i);
+                tip.setRotation(0, 0.16f * Mth.sin(t * 0.35f - 1 + i), -0.10f * i);
+                pose.pushPose();
+                pose.translate(a.x - from.x, a.y - from.y, a.z - from.z);
+                pose.mulPose(Axis.YP.rotationDegrees(180 - turn));
+                pose.mulPose(Axis.XP.rotationDegrees(-lean * 0.5f));
+                pose.translate(i * 0.2, 0, 0);
+                pose.scale(-1.7f, -1.6f * up, 1.7f);
+                pose.mulPose(Axis.ZP.rotationDegrees(90 + 5 * i));
+                p.render(pose, buf.getBuffer(RenderType.entityCutoutNoCull(skin)), light(e, a), OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+                pose.popPose();
+            }
+            p.visible = false;
         } else if (e instanceof Dorso o) for (int i = 0; i < 2; i++) {
             if (!shed(o, pt)) return;
             Vec3 at = thrown(o, i, pt);

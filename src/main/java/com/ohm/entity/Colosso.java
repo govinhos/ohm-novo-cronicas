@@ -97,7 +97,7 @@ public abstract class Colosso extends Fera {
     private static final EntityDataAccessor<net.minecraft.nbt.CompoundTag> HAIL = SynchedEntityData.defineId(Colosso.class, EntityDataSerializers.COMPOUND_TAG);
     private static final int[] TEMPI = {-5, -3, 0, 0, 4, 8, 12};
     private final Saraiva hail = new Saraiva();
-    private final Cacada hunt = new Cacada();
+    final Cacada hunt = new Cacada();
     /** Quem entrou nesta luta: foi visto, feriu ou foi escolhido. Quem só assiste de perto não conta. */
     private final Set<UUID> joined = new HashSet<>();
     private int hailOf, hailLeft, feint;
@@ -122,6 +122,15 @@ public abstract class Colosso extends Fera {
     protected int counter() { return NONE; }
     /** Som de uma pancada marcada. */
     protected String thud() { return "chefe27_queda"; }
+    /** Som de quem salta e do passo rápido. */
+    protected String hop() { return "chefe27_salto"; }
+    protected String swift() { return "chefe27_passo"; }
+    /** Golpes de perto, sem trégua, que ele aguenta antes de responder. */
+    protected int fury() { return Cacada.FURY; }
+    /** Os movimentos desta espécie já trazem o corpo inteiro, a guarda e a corrida: o modelo não os soma, passa de um a outro. */
+    public boolean posed() { return false; }
+    /** Abertura curta com pose própria, diferente da longa. */
+    public boolean brief() { return late(); }
     /** Graus por tick. Corpo que vira devagar também não desvia de caminho como um animal: anda reto até o alvo. */
     protected float turnRate() { return 180; }
     private boolean heavy() { return turnRate() < 180; }
@@ -175,7 +184,7 @@ public abstract class Colosso extends Fera {
             forced = false;
             if (!level().isClientSide && isAlive() && due && !turned && !committed()) settle(NONE);
             // Quem insiste durante a volta de um golpe leva a resposta; a abertura ganha com aparo ou quebra continua inteira dele.
-            if (!level().isClientSide && isAlive() && firm() && only == 0 && state() == RECOVER && attack() != NONE && stateTime > 6 && prey != null && hunt.pressed() && counter() != NONE
+            if (!level().isClientSide && isAlive() && firm() && only == 0 && state() == RECOVER && attack() != NONE && stateTime > 6 && prey != null && hunt.pressed(fury()) && counter() != NONE
                     && ready(counter()) && !pending() && !waits() && distanceTo(prey) < species().reach(counter()) + 1) retort();
         }
     }
@@ -452,7 +461,7 @@ public abstract class Colosso extends Fera {
     /** Resposta a quem fica longe, a quem não para de bater e a quem atira. Verdadeiro se o tick já tem dono. */
     private boolean hunting(double d) {
         if (hunt.dashing()) { face(prey.position()); hunt.step(this); return true; }
-        if (hunt.pressed() && counter() != NONE && d < species().reach(counter()) + 1 && ready(counter()) && !pending()) { retort(); return true; }
+        if (hunt.pressed(fury()) && counter() != NONE && d < species().reach(counter()) + 1 && ready(counter()) && !pending()) { retort(); return true; }
         Vec3 aside = hunt.incoming(this);
         if (aside != null && hunt.dash(this, aside, stride(), 6, heights())) { swish(); return true; }
         if (hunt.hunted() && hasLineOfSight(prey)) {
@@ -474,7 +483,7 @@ public abstract class Colosso extends Fera {
     /** Comprimento do passo rápido, em blocos. */
     private double stride() { return 3 + getBbWidth() * 0.45; }
     private void swish() {
-        voice("chefe27_passo", 1.8f, 1.15f - getBbWidth() * 0.06f);
+        voice(swift(), 1.8f, 1.15f - getBbWidth() * 0.06f);
         if (level() instanceof ServerLevel sl) splash(sl, position(), getBbWidth() * 0.4, 18);
     }
 
@@ -592,7 +601,7 @@ public abstract class Colosso extends Fera {
 
     private void jump(int a) {
         aimLeap(a, beat(a).active() * 0.6);
-        voice("chefe27_salto", 2.6f, 1.2f - getBbWidth() * 0.07f);
+        voice(hop(), 2.6f, 1.2f - getBbWidth() * 0.07f);
         if (level() instanceof ServerLevel sl) splash(sl, position(), getBbWidth() * 0.5, 30);
     }
 

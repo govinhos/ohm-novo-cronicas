@@ -17,7 +17,8 @@ import java.util.UUID;
 final class Cacada {
     /** De quantos blocos em diante, contados da borda do corpo, um golpe do jogador vale como tiro de longe. */
     static final double AFAR = 7.5;
-    private static final int PATIENCE = 45, WINDOW = 70, FURY = 5;
+    private static final int PATIENCE = 45, WINDOW = 70;
+    static final int FURY = 5;
 
     private UUID who;
     private Vec3 last, pace = Vec3.ZERO;
@@ -52,7 +53,8 @@ final class Cacada {
     /** Alguém o fere de longe, ou fica longe tempo demais. */
     boolean hunted() { return shots >= 2 || far >= PATIENCE; }
     /** Alguém bate de perto sem parar. */
-    boolean pressed() { return blows >= FURY; }
+    boolean pressed() { return pressed(FURY); }
+    boolean pressed(int fury) { return blows >= fury; }
     void answered() { far = shots = blows = 0; }
 
     // ------------------------------------------------------------------ passo rápido
