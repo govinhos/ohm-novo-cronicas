@@ -1,6 +1,8 @@
 # OHM — Direção narrativa e artística
 
-**Prioridade atual · [046 — OHM 0.10.27 · Aparo, chefes, Arena e Devorador](09-DECISOES-APROVADAS/046/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.27.md)
+**Prioridade atual · [047 — OHM 0.10.28 · Iven, o Duelista do Véu, fase 1](09-DECISOES-APROVADAS/047/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.28.md)
+
+**[046 — OHM 0.10.27 · Aparo, chefes, Arena e Devorador](09-DECISOES-APROVADAS/046/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.27.md)
 
 **[045 — OHM 0.10.26 · Reformulação dos chefes](09-DECISOES-APROVADAS/045/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.26.md)
 
