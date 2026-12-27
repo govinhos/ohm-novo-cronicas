@@ -38,6 +38,7 @@ public final class Figure {
             case Creatures.COPPER_CHIEF -> { var d = OhmEntities.DORSO.get().create(level); if (d != null) d.asChief(); yield d; }
             case Creatures.WHEEL -> OhmEntities.RODA.get().create(level);
             case Creatures.BELL -> OhmEntities.BADALO.get().create(level);
+            case Creatures.EZRAN -> OhmEntities.EZRAN.get().create(level);
             case Creatures.IVEN -> OhmEntities.IVEN.get().create(level);
             case Creatures.DEVOURER, Creatures.DEVOURER_YARD -> OhmEntities.DEVORADOR.get().create(level);
             default -> null;

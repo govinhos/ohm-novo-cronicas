@@ -28,6 +28,7 @@ public final class Trophies {
         OF.put(Creatures.COPPER_CHIEF, OhmItems.LUA_COLOSSAL);
         OF.put(Creatures.IVEN, OhmItems.SABRE_VEU);
         OF.put(Creatures.DEVOURER_YARD, OhmArmor.SUITS.stream().filter(s -> s.id().equals("casca_ecos")).findFirst().orElseThrow().pieces().get(1)); // o peito; as outras vêm juntas
+        OF.put(Creatures.EZRAN, OhmArmor.SUITS.stream().filter(s -> s.id().equals("manto_ezran")).findFirst().orElseThrow().pieces().get(1)); // o conjunto inteiro vem junto
     }
 
     private Trophies() {}

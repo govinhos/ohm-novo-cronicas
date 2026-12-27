@@ -11,7 +11,10 @@ public final class BossScene {
             /** 0.10.30: a onda, a queda ou o jato se parte em volta de quem o aparou. */
             SPLIT = 26,
             /** 0.10.31: a fenda no teto por onde o chefe entra, e a sala que muda em anel ({@code yard/SalaViva}). */
-            RIFT = 27, WORLD = 28;
+            RIFT = 27, WORLD = 28,
+            /** 0.10.39: Ezran. Troca de manto (o tamanho é o número do manto), uma cena por golpe e as junções. */
+            ROBE = 29, TONGUE = 30, EMBER = 31, EMBER_FIST = 32, SPIKES = 33, FROST = 34, MONOLITH = 35, QUAKE = 36, STONE_FIST = 37, BOLT = 38, WIND_STEP = 39, PALM = 40, REPULSE = 41,
+            STEAM_CLOAK = 42, MAGMA = 43, BLIZZARD = 44, BOULDER = 45, SUMMON = 46, SAFE = 47, PILLAR = 48, UNION = 49, WINGS = 50;
 
     private BossScene() {}
 }

@@ -217,3 +217,9 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 ## Lição 0.10.31: o número que o jogo usa
 - Sintoma: chefe fácil demais mesmo depois de reforçado. Causa: um arquivo antigo em `data/ohm/criaturas` vencia o código sem aviso. Regra: antes de ajustar vida, dano ou tempo, procure o id nessa pasta; cada criatura tem uma fonte só.
 - Virada de chefe: `Colosso.turnTicks` e `stage("virada:...")`; entrada: `Fera.ENTERING`. Nas duas ninguém fere, a postura não enche e o controle volta antes do primeiro golpe.
+
+## Regra 0.10.39: chefe que muda de elemento (só por leitura, falta jogar)
+- A cor do corpo inteiro é o aviso: ela muda num gesto parado, antes do primeiro golpe do grupo, e `able()` só deixa sair o que é daquela cor. Laranja e ferrugem para fogo; vermelho é só "não apara".
+- Projétil que volta com aparo: subclasse de `Arremesso`, e o chefe implementa `Arremesso.Alvo`. Fala no meio da luta: `Fala`. Peça deixada: uma linha em `Trophies.OF`.
+- Sala que se quebra: `Santuario`. Só blocos da sala, com limite, prazo para o que é passageiro, nunca um bloco dentro de um corpo, e `reset()` refaz tudo.
+- O que marca um lugar seguro (coluna, cor) nunca pode ser destruído por inteiro.

@@ -1,6 +1,10 @@
 # OHM — Direção narrativa e artística
 
-**Prioridade atual · [057 — OHM 0.10.38 · A peça de cada chefe](09-DECISOES-APROVADAS/057/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.38.md)
+**Prioridade atual · [059 — OHM 0.10.40 · Ezran e a peça de cada chefe, juntos](09-DECISOES-APROVADAS/059/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.40.md)
+
+**[058 — OHM 0.10.39 · Ezran, o Manto de Orun](09-DECISOES-APROVADAS/058/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.39.md)
+
+**[057 — OHM 0.10.38 · A peça de cada chefe](09-DECISOES-APROVADAS/057/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.38.md)
 
 **[056 — OHM 0.10.37 · Três armas, arco sem tensão e forma dos golpes](09-DECISOES-APROVADAS/056/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.37.md)
 

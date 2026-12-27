@@ -78,6 +78,13 @@ final class SalaViva {
                             Blocks.SCULK, Blocks.DEEPSLATE, Blocks.DARK_OAK_WOOD, Blocks.DEEPSLATE, Blocks.DEEPSLATE_TILES, Blocks.CHISELED_DEEPSLATE),
                     new Tone(Blocks.BLACKSTONE, Blocks.CRIMSON_HYPHAE, 4, Blocks.SCULK, Blocks.SCULK, Blocks.PEARLESCENT_FROGLIGHT.defaultBlockState(), Blocks.CRIMSON_HYPHAE,
                             Blocks.BLACKSTONE, Blocks.CRIMSON_HYPHAE, Blocks.SCULK, Blocks.CRIMSON_HYPHAE, Blocks.CRACKED_DEEPSLATE_TILES, Blocks.CHISELED_DEEPSLATE)}),
+            // O santuário de Ezran: as quatro colunas e tudo o que se quebra são de Santuario; aqui só o chão, a parede e o céu.
+            Arena.Terrain.SANTUARIO, new Plan(new int[0][], 0, 0, 0, new int[] {0, 0, 0}, null, new Tone[] {
+                    still(null, null),
+                    new Tone(Blocks.DEEPSLATE_TILES, Blocks.CRACKED_DEEPSLATE_TILES, 9, Blocks.POLISHED_DEEPSLATE, Blocks.POLISHED_BLACKSTONE, Blocks.PEARLESCENT_FROGLIGHT.defaultBlockState(), Blocks.CALCITE,
+                            Blocks.POLISHED_BLACKSTONE_BRICKS, Blocks.CHISELED_POLISHED_BLACKSTONE, Blocks.DEEPSLATE_TILES, Blocks.POLISHED_BASALT, null, null),
+                    new Tone(Blocks.POLISHED_BLACKSTONE, Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS, 3, Blocks.BLACKSTONE, Blocks.CALCITE, Blocks.SEA_LANTERN.defaultBlockState(), Blocks.AMETHYST_BLOCK,
+                            Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS, Blocks.CHISELED_POLISHED_BLACKSTONE, Blocks.BLACKSTONE, Blocks.CALCITE, null, null)}),
             // Na ponte nada barra o corpo a corpo: só o céu se abre e a laje escurece. As pedras paradas da segunda fase são de PonteParada.
             Arena.Terrain.PONTE, new Plan(new int[0][], 0, 0, 0, new int[] {0, 0, 0}, null, new Tone[] {
                     still(null, null),
@@ -288,7 +295,7 @@ final class SalaViva {
         return rib ? n.rib : k == 1 ? n.foot : k > crown - 3 ? n.crown : n.wall;
     }
 
-    private BlockState floor(int dx, int dz) {
+    BlockState floor(int dx, int dz) {
         if (stage == 0) return Arena.floor(t, dx, dz).defaultBlockState();
         Tone n = plan.tones[stage];
         double r = Math.hypot(dx, dz);

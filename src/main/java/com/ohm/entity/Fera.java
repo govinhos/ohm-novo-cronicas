@@ -49,7 +49,7 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
     private static final int AGE = 1023, HELD = 1 << 10;
 
     /** Espera de cada golpe, pelo número dele. */
-    protected final int[] cooldown = new int[20];
+    protected final int[] cooldown = new int[32];
     protected int stateTime, only;
     protected boolean landed, passive;
     protected ServerPlayer prey;

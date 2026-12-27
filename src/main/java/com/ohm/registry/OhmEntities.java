@@ -70,6 +70,16 @@ public final class OhmEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<com.ohm.entity.Bilhete>> BILHETE = TYPES.register("bilhete",
             () -> EntityType.Builder.<com.ohm.entity.Bilhete>of(com.ohm.entity.Bilhete::new, MobCategory.MISC).sized(0.3f, 0.3f).clientTrackingRange(8).updateInterval(1)
                     .noSave().noSummon().build("bilhete"));
+    /** 0.10.39: Ezran, o Manto de Orun, o que ele atira e o que ele chama. Só a Arena do Criador o cria. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.ohm.entity.Ezran>> EZRAN = TYPES.register("ezran",
+            () -> EntityType.Builder.of(com.ohm.entity.Ezran::new, MobCategory.MONSTER).sized(0.9f, 3.2f).fireImmune().clientTrackingRange(12).updateInterval(1)
+                    .noSave().noSummon().build("ezran"));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.ohm.entity.Orbe>> ORBE = TYPES.register("orbe_ezran",
+            () -> EntityType.Builder.<com.ohm.entity.Orbe>of(com.ohm.entity.Orbe::new, MobCategory.MISC).sized(0.6f, 0.6f).clientTrackingRange(8).updateInterval(1)
+                    .noSave().noSummon().build("orbe_ezran"));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.ohm.entity.Elemental>> ELEMENTAL = TYPES.register("elemental",
+            () -> EntityType.Builder.of(com.ohm.entity.Elemental::new, MobCategory.MONSTER).sized(0.9f, 1.5f).fireImmune().clientTrackingRange(10)
+                    .noSave().noSummon().build("elemental"));
     /** 0.9.10: animais das estradas (019). O vínculo de montaria continua só com a Bruma. */
     public static final DeferredHolder<EntityType<?>, EntityType<Manso>> MULA = TYPES.register("mula_merrow",
             () -> EntityType.Builder.<Manso>of((t, l) -> new Manso(t, l, Manso.Kind.MULA), MobCategory.MISC).sized(1.2f, 1.8f).clientTrackingRange(10)
@@ -92,6 +102,8 @@ public final class OhmEntities {
         event.put(RASTEJANTE.get(), Rastejante.createAttributes().build());
         event.put(DEVORADOR.get(), Devorador.createAttributes().build());
         event.put(SURVIVOR.get(), Survivor.createAttributes().build());
+        event.put(EZRAN.get(), com.ohm.entity.Ezran.createAttributes().build());
+        event.put(ELEMENTAL.get(), com.ohm.entity.Elemental.createAttributes().build());
         event.put(IVEN.get(), com.ohm.entity.Iven.createAttributes().build());
         event.put(JAVALI.get(), com.ohm.entity.Javali.createAttributes().build());
         event.put(GARCA.get(), com.ohm.entity.Garca.createAttributes().build());

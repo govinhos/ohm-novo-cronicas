@@ -1445,6 +1445,34 @@ NOVAS = {
 }
 NEW.update(NOVAS)
 
+# 0.10.39 (orientação 058): Ezran. Cada elemento tem um som que junta força e outro que a solta; os dois são da mesma matéria.
+def brasa(d, id=1): return junta((sopro(140, 1500, d, d * 0.3, d * 0.5) * 0.9, 0), (graos(d, int(46 * d) + 8, 500, 5200, d * 0.9, 1950 + id) * 0.7, 0))
+def trovao(d, id=1): return junta((faisca(min(0.5, d), id) * 1.1, 0), (thump(44, d, 0.42, 0.3) * 1.3, 0.03), (graos(d, int(40 * d) + 8, 60, 700, d * 0.9, 1970 + id) * 0.9, 0.08))
+NOVAS = {
+    "ezran39_longe": lambda: G.reverb(junta((sopro(90, 700, 2.4, 1.2, 0.9) * 0.9, 0), (fio(2.2, 294) * 0.6, 0.2), (fio(2.0, 441) * 0.4, 0.5), (graos(2.0, 40, 300, 3000, 1.9, 1981) * 0.4, 0.2)), 0.65, 0.5),
+    "ezran39_fenda": lambda: G.reverb(junta((brasa(1.0, 1) * 0.8, 0), (vidro(880, 1.0, 1.0) * 0.5, 0.25), (terra(1.0, 1982) * 0.8, 0.5), (trovao(1.2, 2) * 0.8, 0.8)), 0.42, 0.3),
+    "ezran39_queda": lambda: G.reverb(junta((estouro(44, 1.1) * 1.4, 0), (brasa(0.8, 3) * 0.7, 0.03), (vidro(660, 1.2, 1.0) * 0.5, 0.03), (trovao(1.4, 4) * 0.8, 0.06)), 0.42, 0.28),
+    "ezran39_nome": lambda: G.reverb(junta((fio(2.6, 220) * 1.0, 0), (fio(2.4, 330) * 0.7, 0.08), (fio(2.2, 495) * 0.5, 0.16), (thump(46, 0.8, 0.42, 0.3) * 1.2, 0)), 0.6, 0.45),
+    "ezran_fogo_arma": lambda: junta((sopro(120, 1900, 0.7, 0.5, 0.15) * 1.0, 0), (graos(0.7, 40, 700, 5600, 0.7, 1983) * 0.6, 0)),
+    "ezran_fogo": [(lambda k: lambda: G.reverb(junta((brasa(0.8, 5 + k) * 1.3, 0), (estouro(62 + 5 * k, 0.4) * 0.9, 0), (sopro(500, 6500, 0.5, 0.02, 0.4) * 0.7, 0.01)), 0.26, 0.12))(k) for k in range(3)],
+    "ezran_gelo_arma": lambda: junta((vidro(1480, 0.6, 0.8) * 0.4, 0.05), (graos(0.6, 34, 2400, 9800, 0.55, 1984) * 0.7, 0), (sopro(1600, 8800, 0.6, 0.4, 0.15) * 0.4, 0)),
+    "ezran_gelo": [(lambda k: lambda: G.reverb(junta((crack(0.04, 1400 + 200 * k, 10500) * 1.1, 0), (vidro(1040 + 120 * k, 0.8, 1.0) * 0.55, 0.004), (graos(0.6, 44, 1800, 9600, 0.45, 1985 + k) * 0.8, 0.02), (thump(88, 0.2, 0.45, 0.3) * 0.7, 0)), 0.3, 0.14))(k) for k in range(3)],
+    "ezran_terra_arma": lambda: junta((terra(0.8, 1990) * 1.1, 0), (sobe(46, 88, 0.8, 0.5, 0.15) * 0.8, 0)),
+    "ezran_terra": [(lambda k: lambda: G.reverb(junta((estouro(46 + 4 * k, 0.7) * 1.3, 0), (terra(0.8, 1991 + k) * 1.2, 0.02), (graos(0.9, 40, 160, 1900, 0.6, 1994 + k) * 0.8, 0.06)), 0.3, 0.15))(k) for k in range(3)],
+    "ezran_raio_arma": lambda: junta((faisca(0.6, 11) * 0.8, 0), (sobe(180, 920, 0.6, 0.4, 0.1) * 0.25, 0), (sopro(2200, 9800, 0.6, 0.45, 0.1) * 0.5, 0)),
+    "ezran_raio": [(lambda k: lambda: G.reverb(junta((crack(0.05, 1000, 12000) * 1.4, 0), (trovao(0.9, 12 + k) * 1.2, 0)), 0.36, 0.2))(k) for k in range(3)],
+    "ezran_vapor": lambda: G.reverb(junta((sopro(1200, 9800, 0.9, 0.04, 0.75) * 1.0, 0), (sopro(200, 1600, 0.8, 0.1, 0.6) * 0.7, 0.02)), 0.3, 0.15),
+    "ezran_manto": lambda: G.reverb(junta((sopro(260, 2600, 0.7, 0.25, 0.35) * 0.9, 0), (fio(1.2, 392) * 0.4, 0.15), (fio(1.0, 588) * 0.3, 0.25)), 0.4, 0.25),
+    "ezran_voo": lambda: G.reverb(junta((sopro(90, 1400, 1.2, 0.5, 0.6) * 1.2, 0), (sobe(60, 190, 1.0, 0.4, 0.4) * 0.6, 0)), 0.35, 0.2),
+    "ezran_passo": lambda: junta((sopro(300, 3600, 0.32, 0.08, 0.2) * 1.0, 0), (sopro(80, 500, 0.35, 0.1, 0.2) * 0.6, 0)),
+    "ezran_pancada": lambda: G.reverb(junta((estouro(50, 0.7) * 1.4, 0), (graos(0.7, 34, 180, 2600, 0.5, 1998) * 0.7, 0.04)), 0.28, 0.14),
+    "ezran_invoca": lambda: G.reverb(junta((fio(1.4, 262) * 0.7, 0), (fio(1.2, 392) * 0.5, 0.12), (terra(0.9, 1999) * 0.7, 0.05), (sobe(90, 260, 0.8, 0.4, 0.3) * 0.5, 0)), 0.45, 0.3),
+    "ezran_uniao": lambda: G.reverb(junta((sobe(55, 220, 1.3, 0.9, 0.2) * 0.9, 0), (fio(1.6, 220) * 0.6, 0.1), (fio(1.4, 277) * 0.5, 0.25), (fio(1.3, 330) * 0.5, 0.4), (fio(1.2, 440) * 0.5, 0.55), (estouro(40, 0.9) * 1.1, 1.0)), 0.5, 0.35),
+    "ezran_volta": lambda: G.reverb(junta((crack(0.05, 1200, 9800) * 1.2, 0), (fio(0.9, 660) * 0.9, 0.005), (estouro(58, 0.6) * 1.1, 0.01)), 0.32, 0.18),
+    "ezran_ferido": [(lambda k: lambda: junta((sopro(300 + 60 * k, 2400, 0.22, 0.03, 0.16) * 0.8, 0), (fio(0.3, 330 + 40 * k) * 0.4, 0.01)))(k) for k in range(2)],
+}
+NEW.update(NOVAS)
+
 
 # 0.10.38 (orientação 057): Sabre do Véu. Aço fino e pano: a lâmina quase não soa ao passar, o tecido estala atrás dela, e o fio que ficou se fecha num som só.
 def pano(d, k=0): return junta((sopro(200 + 40 * k, 1900, d, d * 0.25, d * 0.5) * 0.9, 0), (crack(0.022, 320, 2600) * 0.5, d * 0.35))

@@ -38,12 +38,12 @@ PARES = {
     "punhos_fundidor": ("punho_e", "punho_d", 5, {"thirdperson_righthand": LUVA, "firstperson_righthand": LUVA}),
 }
 CRIATURAS = {"garca_foice": "GarcaMalha", "javali_sulco": "JavaliMalha",
-             "dorso_cobre": "DorsoMalha", "quebra_rodas": "RodaMalha", "ultimo_badalo": "BadaloMalha", "iven_duelista_veu": "IvenMalha", "devorador_ecos": "DevoradorMalha",
+             "dorso_cobre": "DorsoMalha", "quebra_rodas": "RodaMalha", "ultimo_badalo": "BadaloMalha", "iven_duelista_veu": "IvenMalha", "ezran_manto": "EzranMalha", "devorador_ecos": "DevoradorMalha",
              "nhar_formas": "NharMalha", "nhar_primordial": "PrimordialMalha", "mula_merrow": "MulaMalha", "cabra_haldrik": "CabraMalha", "cervo_campanario": "CervoMalha"}
 PECAS = ("capuz", "gibao", "calca", "bota")
 ARMADURAS = {"couro_estrada": ("CouroMalha", PECAS), "cais": ("CaisMalha", PECAS), "guarda": ("GuardaMalha", PECAS), "haldrik": ("HaldrikMalha", PECAS),
              "arquivo": ("ArquivoMalha", PECAS), "vigilia": ("VigiliaMalha", PECAS), "cacador_sulco": ("CacadorMalha", PECAS), "sineiro_bellmoor": ("SineiroMalha", PECAS),
-             "mergulhador_farol": ("MergulhadorMalha", PECAS), "errante_constelacao": ("ErranteMalha", PECAS), "casca_ecos": ("CascaMalha", PECAS)}
+             "mergulhador_farol": ("MergulhadorMalha", PECAS), "errante_constelacao": ("ErranteMalha", PECAS), "manto_ezran": ("MantoMalha", PECAS), "casca_ecos": ("CascaMalha", PECAS)}
 HUMANOIDE = {"head": (0, 0, 0), "hat": (0, 0, 0), "body": (0, 0, 0), "right_arm": (-5, 2, 0), "left_arm": (5, 2, 0), "right_leg": (-1.9, 12, 0), "left_leg": (1.9, 12, 0)}
 
 class Projeto:

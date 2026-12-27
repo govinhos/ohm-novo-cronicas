@@ -8,6 +8,8 @@ import com.ohm.client.render.bb.CabraMalha;
 import com.ohm.client.render.bb.CervoMalha;
 import com.ohm.client.render.bb.DorsoChefe;
 import com.ohm.client.render.bb.DorsoMalha;
+import com.ohm.client.render.bb.EzranChefe;
+import com.ohm.client.render.bb.EzranMalha;
 import com.ohm.client.render.bb.IvenChefe;
 import com.ohm.client.render.bb.IvenMalha;
 import com.ohm.client.render.bb.MulaMalha;
@@ -25,7 +27,7 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
 /** Criaturas que usam só o que o Blockbench exporta: uma linha de camada e uma de desenho para cada. */
 final class Bichos {
-    private static final ModelLayerLocation DORSO = layer("dorso_cobre"), RODA = layer("quebra_rodas"), BADALO = layer("ultimo_badalo"), IVEN = layer("iven_duelista_veu"),
+    private static final ModelLayerLocation DORSO = layer("dorso_cobre"), RODA = layer("quebra_rodas"), BADALO = layer("ultimo_badalo"), IVEN = layer("iven_duelista_veu"), EZRAN = layer("ezran_manto"),
             MULA = layer("mula_merrow"), CABRA = layer("cabra_haldrik"), CERVO = layer("cervo_campanario");
 
     private Bichos() {}
@@ -38,6 +40,7 @@ final class Bichos {
         event.registerLayerDefinition(RODA, RodaMalha::create);
         event.registerLayerDefinition(BADALO, BadaloMalha::create);
         event.registerLayerDefinition(IVEN, IvenMalha::create);
+        event.registerLayerDefinition(EZRAN, EzranMalha::create);
         event.registerLayerDefinition(MULA, MulaMalha::create);
         event.registerLayerDefinition(CABRA, CabraMalha::create);
         event.registerLayerDefinition(CERVO, CervoMalha::create);
@@ -60,6 +63,11 @@ final class Bichos {
                 IvenChefe.VIGILIA, IvenChefe.ANDA, IvenChefe.QUEBRADA, IvenChefe.PRESO, IvenChefe.RENDICAO, 1.7f, new ColossoModel.Second(null, null, IvenChefe.DESARMADO),
                 IvenChefe.RUBRICA, IvenChefe.REVES, IvenChefe.TERCEIRA, IvenChefe.GIRO, IvenChefe.COBRANCA, IvenChefe.FREIA, IvenChefe.VIRADA, IvenChefe.CRAVA, IvenChefe.RESVALA, IvenChefe.RASTEIRA,
                 IvenChefe.VEU_LADO, IvenChefe.VEU_CIMA, IvenChefe.BILHETES, IvenChefe.GUARDA, IvenChefe.REBATE, IvenChefe.TRAVESSIA, IvenChefe.ESTOCADA, IvenChefe.GIRO, IvenChefe.TRAVESSIA)));
+        event.registerEntityRenderer(OhmEntities.EZRAN.get(), c -> new Grande<com.ohm.entity.Ezran>(c, EZRAN, 0.7f, new ColossoModel.Moves(
+                EzranChefe.VIGILIA, EzranChefe.ANDA, EzranChefe.QUEBRADA, EzranChefe.CAIDO, EzranChefe.MORTE, 2.2f, new ColossoModel.Second(EzranChefe.VIRADA, EzranChefe.JUNCAO, EzranChefe.QUEBRADA),
+                EzranChefe.LINGUA, EzranChefe.BRASAS, EzranChefe.PUNHO_BRASA, EzranChefe.ESPINHAL, EzranChefe.LANCAS, EzranChefe.GEADA, EzranChefe.MONOLITO, EzranChefe.SISMO, EzranChefe.PUNHO_PEDRA, EzranChefe.RAIOS,
+                EzranChefe.PASSO, EzranChefe.PALMA, EzranChefe.REPULSA, EzranChefe.VAPOR, EzranChefe.MAGMA, EzranChefe.NEVASCA, EzranChefe.ROCHEDOS, EzranChefe.ELEMENTAIS, EzranChefe.CONJUNCAO))
+                .robed(com.ohm.entity.Ezran::robe, com.ohm.entity.Ezran::wasRobe, com.ohm.entity.Ezran::dyed, i -> "ezran_" + com.ohm.entity.Ezran.robeName(i), com.ohm.entity.Ezran.ROBES));
         event.registerEntityRenderer(OhmEntities.MULA.get(), c -> new Calmo(c, MULA, MulaMalha.RESPIRA, MulaMalha.ANDA));
         event.registerEntityRenderer(OhmEntities.CABRA.get(), c -> new Calmo(c, CABRA, CabraMalha.RESPIRA, CabraMalha.ANDA));
         event.registerEntityRenderer(OhmEntities.CERVO.get(), c -> new Calmo(c, CERVO, CervoMalha.RESPIRA, CervoMalha.ANDA));
@@ -79,7 +87,29 @@ final class Bichos {
                     : 0.32f + 0.08f * net.minecraft.util.Mth.sin((e.tickCount + pt) * 0.12f) + (e.state() == com.ohm.entity.Fera.PREP ? 0.45f * Math.min(1, e.stateAge(pt) / (e.beat(e.attack()).prep() * 0.55f)) : e.state() == com.ohm.entity.Fera.ACTIVE ? 0.45f : 0)));
             return this;
         }
-        @Override public ResourceLocation getTextureLocation(T e) { return skin; }
+        private java.util.function.ToIntFunction<T> robe;
+        private ResourceLocation[] robes;
+        /** 0.10.39: o corpo troca de pintura inteira durante a luta. A nova aparece por baixo da antiga, que se apaga; o brilho é o da nova. */
+        Grande<T> robed(java.util.function.ToIntFunction<T> now, java.util.function.ToIntFunction<T> was, java.util.function.BiFunction<T, Float, Float> dyed, java.util.function.IntFunction<String> name, int n) {
+            robe = now;
+            robes = new ResourceLocation[n];
+            ResourceLocation[] glow = new ResourceLocation[n];
+            for (int i = 0; i < n; i++) { robes[i] = OhmMod.id("textures/entity/" + name.apply(i) + ".png"); glow[i] = OhmMod.id("textures/entity/" + name.apply(i) + "_brilho.png"); }
+            addLayer(new net.minecraft.client.renderer.entity.layers.RenderLayer<>(this) {
+                @Override
+                public void render(PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buf, int light, T e, float limb, float amt, float pt, float age, float yaw, float pitch) {
+                    float k = dyed.apply(e, pt);
+                    int over = net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY;
+                    if (k < 1) getParentModel().renderToBuffer(pose, buf.getBuffer(net.minecraft.client.renderer.RenderType.entityTranslucent(robes[was.applyAsInt(e)])), light, over, (int) ((1 - k) * 255) << 24 | 0xFFFFFF);
+                    boolean busy = e.busy();
+                    float g = e.fallen() > 0 ? Math.max(0, 0.6f - (e.fallen() + pt) / 90f) : (busy ? 0.95f : e.exposed() ? 0.3f : 0.6f) + 0.12f * net.minecraft.util.Mth.sin((e.tickCount + pt) * (busy ? 0.5f : 0.13f)) + (1 - k) * 0.4f;
+                    int c = (int) (net.minecraft.util.Mth.clamp(g, 0, 1) * 255);
+                    if (c > 3) getParentModel().renderToBuffer(pose, buf.getBuffer(net.minecraft.client.renderer.RenderType.eyes(glow[robe.applyAsInt(e)])), 0xF000F0, over, 0xFF000000 | c << 16 | c << 8 | c);
+                }
+            });
+            return this;
+        }
+        @Override public ResourceLocation getTextureLocation(T e) { return robe == null ? skin : robes[robe.applyAsInt(e)]; }
         @Override
         public void render(T e, float yaw, float pt, PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buf, int light) {
             double up = e.drop(pt); // 0.10.31: na entrada ele chega de cima, ou sobe do chão

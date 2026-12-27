@@ -123,6 +123,8 @@ public final class Yard {
         int crank, crankBack;
         /** 0.10.31: a sala do Badalo muda durante a luta, e a entrada inteira só passa uma vez. */
         SalaViva live;
+        /** 0.10.39: o que se quebra no santuário de Ezran; nulo nas outras salas. */
+        Santuario ruin;
         /** 0.10.34: o chefe que está encerrando a luta, e há quantos ticks. */
         com.ohm.entity.Palco last;
         int lastAge;
@@ -419,6 +421,8 @@ public final class Yard {
         s.last = null;
         s.live = SalaViva.of(s.setup().terrain());
         if (s.live != null) s.live.reset(sp.serverLevel(), c);
+        s.ruin = s.setup().terrain() == Arena.Terrain.SANTUARIO ? new Santuario(sp.serverLevel(), c, s.live) : null;
+        if (s.ruin != null) s.ruin.reset();
         Journey.sync(sp);
         com.ohm.progress.Progress.sync(sp);
         hud(sp, s);

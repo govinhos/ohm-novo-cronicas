@@ -17,6 +17,7 @@ final class BossScenes {
     private BossScenes() {}
 
     static void mark(Vfx.Mark m) {
+        if (m.n(0) >= BossScene.ROBE) { EzranScenes.mark(m); return; }
         Vec3 at = m.at(1), d = m.at(4);
         double k = Math.max(0.2, m.v()[7]);
         int dust = Soil.dust(at);

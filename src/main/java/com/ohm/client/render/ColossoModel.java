@@ -50,7 +50,7 @@ public final class ColossoModel<T extends Colosso> extends HierarchicalModel<T> 
         pose(e, limb, limbAmt, age, yawHead, pitch);
         int fell = e.fallen();
         boolean blow = fell == 0 && (e.state() == Fera.PREP || e.state() == Fera.ACTIVE || e.state() == Fera.RECOVER);
-        blend.pass(e.getId(), fell > 0 ? e.firm() && fell < Colosso.REEL ? -94 : -99 : e.state() == Fera.FINISHING ? e.finale(e.stateAge(age - e.tickCount)) == null ? -92 : -93 : blow ? e.attack() : e.exposed() ? -98 : e.state() == Fera.TURNING ? -97 : e.state() == Fera.ENTERING ? -95 : e instanceof com.ohm.entity.Iven i && i.flick(age - e.tickCount) >= 0 ? -96 : -1,
+        blend.pass(e.getId(), fell > 0 ? e.firm() && fell < Colosso.REEL ? -94 : -99 : e.state() == Fera.FINISHING ? e.finale(e.stateAge(age - e.tickCount)) == null ? -92 : -93 : blow ? e.attack() : e.exposed() ? -98 : e.state() == Fera.TURNING ? -97 : e.state() == Fera.ENTERING ? -95 : e instanceof com.ohm.entity.Iven i && i.flick(age - e.tickCount) >= 0 || e instanceof com.ohm.entity.Ezran z && z.changing(age - e.tickCount) >= 0 ? -96 : -1,
                 !blow || e.state() == Fera.PREP ? Blend.PREP : e.state() == Fera.ACTIVE ? Blend.ACTIVE : Blend.RECOVER, age, e.state() == Fera.ACTIVE ? 1 : 4);
         if (fell > 0) return;
         float pt = age - e.tickCount, ahead = e.leanAhead(pt), aside = e.leanSide(pt);
@@ -68,7 +68,8 @@ public final class ColossoModel<T extends Colosso> extends HierarchicalModel<T> 
             }
             case com.ohm.entity.QuebraRodas r -> { part("roda_solta").visible = r.peril() == 0; wheel(e, pt); }
             case Badalo b -> { bell(e, pt); hang(b, pt); }
-            case com.ohm.entity.Iven i -> { part("veu_raiz").visible = i.peril() == 0 && i.later().quinta() == null; flutter(age); body(e, pt); }
+            case com.ohm.entity.Iven i -> { part("veu_raiz").visible = i.peril() == 0 && i.later().quinta() == null; flutter(age); body(e, pt, "braco_esq"); }
+            case com.ohm.entity.Ezran z -> { mantle(z, age, pt); body(e, pt, "braco_e"); }
             default -> { }
         }
     }
@@ -121,12 +122,39 @@ public final class ColossoModel<T extends Colosso> extends HierarchicalModel<T> 
         part("veu_ponta").yRot += 0.06f * Mth.sin(age * 0.23f);
     }
 
+    private static final String[] HEMS = {"frente", "tras", "d", "e", "fd", "fe", "td", "te"};
+
+    /** 0.10.39: o manto de Ezran. O aro gira atrás da cabeça, a barra ondula com o vento dele e o núcleo do elemento em uso cresce; os outros se recolhem. */
+    private void mantle(com.ohm.entity.Ezran z, float age, float pt) {
+        part("raiz").visible = !z.gone(pt);
+        boolean limp = z.exposed(), busy = z.busy();
+        part("aro").zRot += limp ? 0.25f * Mth.sin(age * 0.05f) : age * (busy ? 0.11f : 0.03f);
+        float wind = z.aloft() ? 1.7f : limp ? 0.4f : 1;
+        for (int i = 0; i < HEMS.length; i++) {
+            ModelPart p = part("barra_" + HEMS[i]);
+            p.xRot += 0.07f * wind * Mth.sin(age * 0.13f + i * 0.8f);
+            p.zRot += 0.05f * wind * Mth.sin(age * 0.11f + i * 1.3f);
+        }
+        part("capa2").xRot += 0.05f * wind * Mth.sin(age * 0.12f - 0.8f);
+        part("capa3").xRot += 0.09f * wind * Mth.sin(age * 0.12f - 1.7f);
+        part("capuz_fim").xRot += 0.05f * wind * Mth.sin(age * 0.15f);
+        int r = z.robe();
+        for (int i = 0; i < 4; i++) {
+            boolean lit = com.ohm.entity.Ezran.holds(r, i);
+            ModelPart p = part("nucleo_" + i);
+            float k = lit ? 1.35f + 0.12f * Mth.sin(age * 0.3f + i) + (busy ? 0.25f : 0) : 0.55f;
+            p.xScale = p.yScale = p.zScale = k;
+            p.yRot += age * (lit ? 0.12f : 0.03f);
+            p.y += Mth.sin(age * 0.09f + i * 1.6f) * (lit ? 1.4f : 0.5f);
+        }
+    }
+
     /** Corpo de gente que apanha: o tronco cede, a cabeça chega depois e o braço livre abre. As pernas ficam onde o movimento as pôs. */
-    private void body(T e, float pt) {
+    private void body(T e, float pt, String free) {
         float[] j = Joints.of(e, pt);
         if (j == null) return;
         float k = give(e);
-        ModelPart trunk = part("tronco"), head = part("cabeca"), arm = part("braco_esq");
+        ModelPart trunk = part("tronco"), head = part("cabeca"), arm = part(free);
         trunk.xRot += j[Joints.PITCH] * 0.7f * k;
         trunk.yRot += j[Joints.TWIST] * 0.7f * k;
         trunk.zRot += j[Joints.ROLL] * 0.6f * k;
@@ -289,7 +317,7 @@ public final class ColossoModel<T extends Colosso> extends HierarchicalModel<T> 
             detail(e, age);
             return;
         }
-        if (two != null && two.stance != null && e.late() && !e.exposed()) at(two.stance, age / 20f);
+        if (two != null && two.stance != null && e.late() && !e.exposed() && !e.posed()) at(two.stance, age / 20f);
         if (a > 0 && a <= m.blows.length && (e.state() == Fera.PREP || e.state() == Fera.ACTIVE || e.state() == Fera.RECOVER)) {
             Blow.Beat drawn = Creatures.original(e.species().id()).beat(a, 0), now = e.beat(a);
             float prep = drawn.prep(), hit = prep + drawn.active();
@@ -311,8 +339,9 @@ public final class ColossoModel<T extends Colosso> extends HierarchicalModel<T> 
         }
         if (e.posed()) { // corpo inteiro em cada movimento: um cede lugar ao outro, sem somar
             float flick = e instanceof com.ohm.entity.Iven i ? i.flick(pt) : -1, gait = Math.min(limbAmt * 2.5f, 1);
+            if (e instanceof com.ohm.entity.Ezran z && z.changing(pt) >= 0) { at(com.ohm.client.render.bb.EzranChefe.MUDA, z.changing(pt) / 20f); return; }
             if (flick >= 0) { at(com.ohm.client.render.bb.IvenChefe.CORTA, flick / 20f); return; }
-            KeyframeAnimations.animate(this, m.breathe, (long) (age * 50), 1 - gait, cache);
+            KeyframeAnimations.animate(this, e.late() && two != null && two.stance != null ? two.stance : m.breathe, (long) (age * 50), 1 - gait, cache);
             animateWalk(m.walk, limb, limbAmt, m.stride, 2.5f);
             return;
         }
@@ -326,7 +355,7 @@ public final class ColossoModel<T extends Colosso> extends HierarchicalModel<T> 
         if (two.turn == null) { kneel(e, t); return; }
         int own = Colosso.SHIFT, all = e.turnTicks();
         if (all <= own || t < own) { at(two.turn, part(t, Math.min(own, all)) * two.turn.lengthInSeconds()); return; }
-        at(two.stance, (e.tickCount + t - (int) t) / 20f);
+        if (!e.posed()) at(two.stance, (e.tickCount + t - (int) t) / 20f);
         int a = e.flaunt();
         float k = part(t - own, all - own);
         if (a > 0 && a <= m.blows.length) stroke(e, a, k < 0.35f ? 0 : k < 0.5f ? 1 : 2, k < 0.35f ? k / 0.35f : k < 0.5f ? (k - 0.35f) / 0.15f : (k - 0.5f) / 0.5f);
