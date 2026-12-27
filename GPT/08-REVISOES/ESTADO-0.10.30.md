@@ -4,7 +4,7 @@ Orientação [049](../09-DECISOES-APROVADAS/049/README.md), mais os pedidos do c
 
 - **Implementada:** tudo o que está abaixo.
 - **Compilada:** sim, na 1ª. SHA-256 `79e06ede2806c7f460776f689e3a0b509818baf1a523cfe6dc2a5081720a149f`.
-- **Instalada:** ainda não.
+- **Instalada:** sim, em 27/12/2026, em `mods`, SHA conferido. A 0.10.29 ficou em `versoes` como `ohm-0.10.29-claude.instalada.jar`.
 - **Observada em jogo:** não. Código revisado por leitura; modelos conferidos por conta de posições; sons gerados e não ouvidos.
 
 ## Mudou
