@@ -38,7 +38,7 @@ PARES = {
     "punhos_fundidor": ("punho_e", "punho_d", 5, {"thirdperson_righthand": LUVA, "firstperson_righthand": LUVA}),
 }
 CRIATURAS = {"garca_foice": "GarcaMalha", "javali_sulco": "JavaliMalha",
-             "dorso_cobre": "DorsoMalha", "quebra_rodas": "RodaMalha", "ultimo_badalo": "BadaloMalha", "iven_duelista_veu": "IvenMalha", "devorador_ecos": "DevoradorMalha",
+             "dorso_cobre": "DorsoMalha", "quebra_rodas": "RodaMalha", "ultimo_badalo": "BadaloMalha", "iven_duelista_veu": "IvenMalha", "ezran_manto": "EzranMalha", "devorador_ecos": "DevoradorMalha",
              "nhar_formas": "NharMalha", "nhar_primordial": "PrimordialMalha", "mula_merrow": "MulaMalha", "cabra_haldrik": "CabraMalha", "cervo_campanario": "CervoMalha"}
 PECAS = ("capuz", "gibao", "calca", "bota")
 ARMADURAS = {"couro_estrada": ("CouroMalha", PECAS), "cais": ("CaisMalha", PECAS), "guarda": ("GuardaMalha", PECAS), "haldrik": ("HaldrikMalha", PECAS),

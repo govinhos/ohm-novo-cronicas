@@ -4,7 +4,7 @@ O esqueleto vem do próprio jogo: ossos e pivôs são lidos de client/render/bb/
 Cada osso é um vazio com rotação XYZ do Blender (Rz·Ry·Rx), a mesma conta do ModelPart. As poses são chaves com curvas do Blender; depois delas,
 os pés em APOIO são presos ao chão quadro a quadro. O resultado sai em uma classe Java por chefe, com as chaves que sobram depois de tirar as retas.
 
-uso: bash tools/blender/chefes.sh [chefe...]        chefes: badalo roda dorso devorador iven
+uso: bash tools/blender/chefes.sh [chefe...]        chefes: badalo roda dorso devorador iven ezran
      --blend <pasta> grava também a cena, para abrir e ajustar as curvas
 
 Unidades: graus e pixels do modelo; y para cima nas posições (como no Blockbench). xRot positivo inclina para a frente. Tempo em ticks do golpe original.
@@ -48,14 +48,15 @@ APOIO = {
     "devorador": {**{f"perna_{p}_{l}": ([(f"perna_{p}_{l}", 0, 0), (f"perna_{p}_{l}", 2, 0), (f"canela_{p}_{l}", 0, 0), (f"canela_{p}_{l}", 2, 0)], None, (0, 41, 0)) for p in "mt" for l in "de"},
                   **{f"braco_{l}": ([(f"braco_{l}", 0, 0), (f"braco_{l}", 2, 0), (f"antebraco_{l}", 0, 0), (f"antebraco_{l}", 2, 0), (f"gancho_{l}", 0, 0)], None, (0, 24, 0)) for l in "de"}},
     "iven": {l: ([(f"coxa_{n}", 0, -12), (f"coxa_{n}", 2, 0), (f"joelho_{n}", 0, 24)], None, (0, 6.48, 0)) for l, n in (("d", "dir"), ("e", "esq"))},
+    "ezran": {},  # 0.10.39: ele flutua; não há pé para prender
 }
 # Corpo de gente com arma na mão (0.10.28): a mão procura um ponto medido do ombro e a lâmina, uma direção. Ossos do braço, punho, giro e queda do cabo, e lado do gume.
 ARMADO = {"iven": dict(maos={l: ([(f"braco_{n}", 0, 0), (f"braco_{n}", 1, 0), (f"braco_{n}", 2, 0), (f"cotovelo_{n}", 0, -30)], None, (0, 4, 0)) for l, n in (("d", "dir"), ("e", "esq"))},
                        cabo=("contratempo", "inclinacao"), ponta=(0, -24.9, 0), gume=(1, 0, 0), pano=("veu_raiz", "veu_meio", "veu_ponta"))}
 # Junta que só dobra para um lado, em graus.
 LIMITE = {"joelho_dir": (0, 150), "joelho_esq": (0, 150), "cotovelo_dir": (-140, 0), "cotovelo_esq": (-140, 0)}
-CHEFES = {"badalo": lambda: do_jogo("Badalo"), "roda": lambda: do_jogo("Roda"), "dorso": lambda: do_jogo("Dorso"), "devorador": lambda: do_jogo("Devorador"), "iven": lambda: do_jogo("Iven")}
-CLASSE = {"badalo": "BadaloChefe", "roda": "RodaChefe", "dorso": "DorsoChefe", "devorador": "DevoradorChefe", "iven": "IvenChefe"}
+CHEFES = {"badalo": lambda: do_jogo("Badalo"), "roda": lambda: do_jogo("Roda"), "dorso": lambda: do_jogo("Dorso"), "devorador": lambda: do_jogo("Devorador"), "iven": lambda: do_jogo("Iven"), "ezran": lambda: do_jogo("Ezran")}
+CLASSE = {"badalo": "BadaloChefe", "roda": "RodaChefe", "dorso": "DorsoChefe", "devorador": "DevoradorChefe", "iven": "IvenChefe", "ezran": "EzranChefe"}
 
 
 # ---------------------------------------------------------------- poses
@@ -123,6 +124,37 @@ def segue(c):
                 w = alvo(c.pes.get(n), t)
                 tab.append((t, (v.x + w.x, max(0, v.y + w.y), v.z + w.z)))
             c.pes[n] = tab
+
+
+PANOS = {"frente": (-1, 0), "tras": (1, 0), "d": (0, 1), "e": (0, -1), "fd": (-0.8, 0), "fe": (-0.8, 0), "td": (0.8, 0), "te": (0.8, 0)}  # para onde cada pano da saia abre: giro em x e em z
+
+
+def panos(c):
+    """Ezran (0.10.39): a roupa responde ao corpo. Andando ou caindo ela atrasa; subindo, cola; e depois passa do ponto. {k} de `chao` a deita aberta no piso."""
+    if c.volta: return
+    trava = lambda v, m: max(-m, min(m, v))
+    pos, giro, extra, fica = (0, 0, 0), (0, 0, 0), [], 0
+    tempos = sorted({t for t, _, o in c.chaves if "corpo" in o or "corpo__p" in o})
+    for t, curva, o in sorted(c.chaves, key=lambda x: x[0]):
+        fica = o.pop("chao", fica)
+        if "corpo" not in o and "corpo__p" not in o: continue
+        g, p = o.get("corpo", giro), o.get("corpo__p", pos)
+        frente, sobe = trava(-(p[2] - pos[2]) * 1.6, 16), trava((p[1] - pos[1]) * 1.3, 20)
+        pos, giro = p, g
+        def pano(abre, corre):
+            r = {}
+            for n, (ax, az) in PANOS.items():
+                for osso, f in (("saia_", 1), ("barra_", 0.8)):
+                    r[osso + n] = (f * (ax * (abre + 34 * fica) + corre) - (0.55 * g[0] if osso == "saia_" and not fica else 0), 0, f * az * (abre + 34 * fica))
+            r["capa"], r["capa2"], r["capa3"] = [(trava(k * (corre + 0.8 * abre) + 10 * fica - (0.4 * g[0] if k == 0.5 else 0), 40), 0, 0) for k in (0.5, 0.8, 1.1)]
+            r["estola"] = (-0.4 * abre + corre - 0.5 * g[0], 0, 0)
+            for l in "de": r[f"manga_{l}"] = (0.7 * corre + 0.6 * abre, 0, 0)
+            return r
+        firme = t in (0, c.dura) and not fica
+        extra.append((t, "mole", pano(0 if firme else -sobe, 0 if firme else frente)))
+        prox = min((x for x in tempos if x > t), default=c.dura)
+        if prox - t >= 6: extra.append((t + 4, "mole", pano(0.4 * sobe, -0.45 * frente)))
+    c.chaves += extra
 
 
 CURVAS = {"mole": ("BEZIER", "AUTO"), "seco": ("EXPO", "EASE_IN"), "bate": ("QUART", "EASE_OUT"), "passa": ("BACK", "EASE_OUT"), "mola": ("ELASTIC", "EASE_OUT"), "reto": ("LINEAR", "AUTO")}
@@ -713,6 +745,117 @@ def clipes(chefe):
         golpe("CORTA", 8, [(1, (4, 1, -6)), (3, (-5, -1, -6)), (5, (-6, -3, -4))], [(1, (0.9, 0.7, -0.4)), (2, (0.1, 0.3, -1)), (3, (-0.9, 0, -0.6)), (5, (-0.8, -0.2, -0.7))]) \
             .em(1, **corpo((2.2, 0, 0), (4, -16, 0), (-4, 8, 0))).em(3, **corpo((2.4, 0.6, 18), (7, 22, 0), (-5, -32, 0), braco_esq=(10, 0, -30)), curva="bate").em(8, **A)
 
+    if chefe == "ezran":  # 0.10.39: o Manto de Orun. x positivo é a esquerda dele. Braço: x negativo leva a mão à frente (−90) e ao alto (−180); y abre à frente e z abre ao lado, no braço direito
+        def corpo(y=2, z=0, c=(0, 0, 0), t=(4, 0, 0), h=(-2, 0, 0), d=(-12, 0, 6), dc=-34, e=None, ec=None, dd=0, de=None, **k):
+            """Uma pose inteira. y e z: altura e avanço; d e dc: braço e cotovelo direitos; o esquerdo espelha quando não se diz; dd e de: dedos (negativo fecha)."""
+            e = (d[0], -d[1], -d[2]) if e is None else e
+            ec, de = dc if ec is None else ec, dd if de is None else de
+            r = dict(corpo__p=(0, y, -z), corpo=c, tronco=t, cabeca=h, capuz_ponta=(-0.6 * h[0], 0, 0), braco_d=d, braco_e=e, antebraco_d=(dc, 0, 0), antebraco_e=(ec, 0, 0),
+                     mao_d=(-0.3 * dd, 0, 0), mao_e=(-0.3 * de, 0, 0), dedos_d=(dd, 0, 0), dedos_e=(de, 0, 0), polegar_d=(-0.4 * dd, 0, 0), polegar_e=(-0.4 * de, 0, 0))
+            return r | k
+        A = corpo()
+
+        novo("VIGILIA", 64, volta=True, solto="todos").em(0, **A, aro=(0, 0, 0), saia_frente=(0, 0, 0), saia_tras=(0, 0, 0), capa=(0, 0, 0)) \
+            .em(20, dedos_d=(-18, 0, 0), dedos_e=(8, 0, 0), saia_frente=(3, 0, 0), capa=(-3, 0, 0)).em(32, **corpo(3.4, 0, (0, 0, 1), (2, 3, 0), (-1, -4, 0), (-17, 0, 9), -40, (-9, 0, -8), -30), aro=(4, 0, 3), saia_tras=(4, 0, 0)) \
+            .em(48, dedos_d=(6, 0, 0), dedos_e=(-16, 0, 0), saia_frente=(-3, 0, 0), capa=(4, 0, 0)).em(64, **A, aro=(0, 0, 0), saia_frente=(0, 0, 0), saia_tras=(0, 0, 0), capa=(0, 0, 0))
+        # Ele não anda: inclina e desliza, com o manto correndo atrás.
+        corre = {f"saia_{n}": (15, 0, 0) for n in PANOS} | {f"barra_{n}": (17, 0, 0) for n in PANOS} | dict(capa=(18, 0, 0), estola=(12, 0, 0), manga_d=(16, 0, 0), manga_e=(16, 0, 0))
+        novo("ANDA", 28, volta=True, solto="todos").em(0, **corpo(2.4, 0, (15, 0, 0), (8, 0, 0), (-19, 0, 0), (20, 0, 14), -22), **corre, capa2=(8, 0, 0), capa3=(4, 0, 0)) \
+            .em(7, capa2=(14, 0, 0), capa3=(16, 0, 0)).em(14, **corpo(3.2, 0, (17, 0, 1.5), (7, 3, 0), (-20, -3, 0), (26, 0, 17), -18, (15, 0, -11), -26), capa2=(6, 0, 0), capa3=(18, 0, 0)).em(21, capa2=(3, 0, 0), capa3=(6, 0, 0)) \
+            .em(28, **corpo(2.4, 0, (15, 0, 0), (8, 0, 0), (-19, 0, 0), (20, 0, 14), -22), capa2=(8, 0, 0), capa3=(4, 0, 0))
+        novo("JUNCAO", 48, volta=True, solto="todos").em(0, aro=(0, 0, 0), manto=(-2, 0, 0)).em(24, aro=(6, 0, 0), manto=(-4, 0, 0)).em(48, aro=(0, 0, 0), manto=(-2, 0, 0))
+
+        # A troca de manto: as mãos juntam o elemento embaixo, passam pelo peito e o soltam no alto. O aro dá um quarto de volta.
+        novo("MUDA", 28).em(0, **A, aro=(0, 0, 0)).em(7, **corpo(-1, 0, (0, 0, 0), (20, 0, 0), (16, 0, 0), (-34, -26, 4), -46, dd=-40), curva="seco") \
+            .em(13, **corpo(5, 0, (-3, 0, 0), (-9, 0, 0), (-12, 0, 0), (-128, -10, 0), -40, dd=10), aro=(0, 0, 50), curva="bate").em(17, **corpo(6, 0, (-4, 0, 0), (-12, 0, 0), (-16, 0, 0), (-160, 0, -38), -14, dd=18), aro=(0, 0, 92)).em(28, **A, aro=(0, 0, 90))
+
+        # ---- fogo: largo, inteiro de corpo, sempre com as duas mãos
+        novo("LINGUA", 56).em(0, **A).em(9, **corpo(0, -2, (0, -16, 0), (12, -34, 6), (-4, 44, 0), (-62, -52, 0), -58, (-20, 24, -10), -74, -30)).em(24, **corpo(-1, -3, (0, -24, 0), (14, -44, 8), (-4, 58, 0), (-74, -66, 0), -46, (-34, 30, -8), -80, -36), curva="seco") \
+            .em(27, **corpo(1, 3, (4, -6, 0), (14, -12, 0), (-8, 14, 0), (-90, -20, 0), -6, (-60, 10, -20), -30, 14), curva="reto").em(36, **corpo(1, 4, (4, 20, 0), (12, 40, -6), (-6, -46, 0), (-88, 46, 0), -4, (-10, 0, -46), -16, 16)).em(41, **corpo(1, 3, (3, 22, 0), (12, 44, -8), (-6, -52, 0), (-70, 58, 0), -14, (0, 0, -40), -20)).em(56, **A)
+        sobe_ = corpo(4, 0, (-4, 0, 0), (-12, 0, 0), (-18, 0, 0), (-168, 0, -24), -18, dd=14)
+        desce = corpo(2, 1, (3, 0, 0), (10, 0, 0), (-14, 0, 0), (-112, 12, 0), -8, dd=20)
+        c = novo("BRASAS", 68).em(0, **A).em(8, **corpo(0, 0, (0, 0, 0), (14, 0, 0), (6, 0, 0), (-20, -14, 6), -60, dd=-30)).em(18, **sobe_).em(22, **corpo(5, 0, (-5, 0, 0), (-15, 0, 0), (-20, 0, 0), (-174, 0, -28), -14, dd=18), curva="bate")
+        for k in range(3): c.em(25 + 10 * k, **desce).em(30 + 10 * k, **corpo(3, 0, (-1, 0, 0), (-2, 0, 0), (-16, 0, 0), (-142, 4, -10), -20, dd=6), curva="bate")
+        c.em(68, **A)
+        novo("PUNHO_BRASA", 44).em(0, **A).em(8, **corpo(0, -3, (0, 14, 0), (4, 34, 4), (-4, -44, 0), (30, 0, 16), -104, (-78, 6, 0), -16, -70, 12)).em(20, **corpo(-1, -5, (0, 20, 0), (0, 44, 6), (-2, -58, 0), (42, 0, 20), -116, (-86, 4, 0), -10, -78, 14), curva="seco") \
+            .em(22, **corpo(1, 6, (6, -14, 0), (14, -38, -4), (-14, 46, 0), (-92, -4, 0), 8, (24, 0, -22), -88, -78, -40), curva="bate").em(27, **corpo(1, 6, (6, -16, 0), (16, -42, -4), (-14, 50, 0), (-90, -6, 0), 6, (28, 0, -24), -90, -78, -40)).em(44, **A)
+
+        # ---- gelo: contido, em linhas retas, com parada seca
+        novo("ESPINHAL", 54).em(0, **A).em(10, **corpo(5, -2, (-4, 10, 0), (-10, 18, 0), (2, -22, 0), (-150, 0, -8), -52, (-60, 8, 0), -34, -20, 10)).em(26, **corpo(6, -3, (-6, 12, 0), (-14, 22, 0), (4, -28, 0), (-166, 0, -6), -62, (-74, 6, 0), -24, -26, 12), curva="seco") \
+            .em(28, **corpo(-7, 5, (16, -6, 0), (34, -16, 0), (-30, 16, 0), (-66, -6, 0), 6, (10, 0, -30), -40, 18, -10), curva="bate").em(34, **corpo(-7, 5, (16, -7, 0), (36, -18, 0), (-32, 18, 0), (-70, -8, 0), 8, (14, 0, -34), -42, 20, -10)).em(54, **A)
+        mira = corpo(2, -2, (0, 26, 0), (0, 34, 0), (-4, -58, 0), (-84, 40, 0), -112, (-90, -30, 0), 4, -50, 14)
+        tiro = corpo(2, 1, (2, 6, 0), (4, -4, 0), (-6, 0, 0), (-92, -14, 0), 4, (-60, -20, -10), -40, 18, -10)
+        c = novo("LANCAS", 62).em(0, **A).em(20, **mira, curva="seco")
+        for k in (22, 29, 36): c.em(k, **tiro, curva="bate").em(k + 5, **mira, curva="seco")
+        c.em(44, **corpo(2, -4, (-2, 30, 0), (-6, 42, 0), (-2, -70, 0), (-70, 60, 0), -122, (-94, -34, 0), 6, -60, 16), curva="seco").em(46, **corpo(1, 6, (6, -8, 0), (14, -26, 0), (-14, 30, 0), (-94, -10, 0), 8, (20, 0, -26), -50, 20, -10), curva="bate").em(50, **corpo(1, 5, (6, -8, 0), (14, -28, 0), (-14, 32, 0), (-90, -10, 0), 6, (22, 0, -26), -50, 20, -10)).em(62, **A)
+        novo("GEADA", 53).em(0, **A).em(10, **corpo(1, -2, (-4, 0, 0), (-8, 0, 0), (12, 0, 0), (-58, -40, 0), -96, dd=-34)).em(26, **corpo(3, -4, (-10, 0, 0), (-17, 0, 0), (20, 0, 0), (-64, -48, 0), -106, dd=-44), curva="seco") \
+            .em(28, **corpo(0, 5, (8, 0, 0), (22, 0, 0), (-28, 0, 0), (-82, 34, 0), -6, dd=20), curva="bate").em(34, **corpo(0, 5, (8, 0, 0), (24, 0, 0), (-30, 0, 0), (-78, 42, 0), -8, dd=20)).em(53, **A)
+
+        # ---- terra: lento para erguer, inteiro para cair
+        alto = corpo(5, -1, (-6, 0, 0), (-14, 0, 0), (-4, 0, 0), (-164, 0, -6), -36, dd=-70)
+        baixo = corpo(-6, 3, (12, 0, 0), (32, 0, 0), (-32, 0, 0), (-52, 10, 6), -14, dd=-70)
+        c = novo("MONOLITO", 78).em(0, **A).em(9, **corpo(-5, 1, (6, 0, 0), (28, 0, 0), (-8, 0, 0), (-26, 6, 10), -18, dd=10)).em(22, **alto).em(26, **corpo(6, -2, (-7, 0, 0), (-16, 0, 0), (-4, 0, 0), (-170, 0, -8), -40, dd=-76), curva="bate").em(28, **baixo)
+        for k in (36, 46): c.em(k, **corpo(-1, 1, (4, 0, 0), (14, 0, 0), (-18, 0, 0), (-96, 10, 0), -50, dd=-70), curva="seco").em(k + 3, **baixo)
+        c.em(78, **A)
+        novo("SISMO", 70).em(0, **A).em(8, **corpo(-4, 0, (4, 0, 0), (20, 0, 0), (0, 0, 0), (14, 0, 24), -30, dd=-20), curva="seco").em(20, **corpo(17, 0, (-6, 0, 0), (-12, 0, 0), (6, 0, 0), (-158, 0, -30), -30, dd=-60)).em(28, **corpo(20, 0, (-8, 0, 0), (-16, 0, 0), (10, 0, 0), (-168, 0, -26), -46, dd=-74), curva="seco") \
+            .em(32, **corpo(-9, 2, (14, 0, 0), (38, 0, 0), (-38, 0, 0), (-44, 16, 14), -8, dd=22), chao=0.5, curva="mola").em(46, **corpo(-9, 2, (14, 0, 0), (40, 0, 0), (-38, 0, 0), (-46, 16, 16), -8, dd=22), chao=0.5).em(60, chao=0, corpo__p=(0, -2, 0)).em(70, **A)
+        novo("PUNHO_PEDRA", 62).em(0, **A).em(12, **corpo(1, -3, (0, -16, 0), (-4, -34, -6), (0, 46, 0), (-70, 0, 0), -20, (-120, 0, 30), -80, 12, -78)).em(28, **corpo(3, -6, (-4, -24, 0), (-12, -48, -10), (4, 66, 4), (-84, 0, 0), -12, (-160, 0, 26), -98, 14, -80), curva="seco") \
+            .em(30, **corpo(-3, 7, (12, 14, 0), (28, 36, 6), (-28, -46, 0), (20, 0, 26), -70, (-74, 0, 0), 6, -40, -80), curva="bate").em(38, **corpo(-3, 7, (12, 15, 0), (30, 38, 6), (-28, -48, 0), (24, 0, 28), -74, (-70, 0, 0), 4, -40, -80)).em(62, **A)
+
+        # ---- tempestade: rápido, um braço de cada vez, o corpo sempre de lado
+        c = novo("RAIOS", 74).em(0, **A).em(8, **corpo(3, 0, (-2, 14, 0), (-6, 20, 4), (-10, -20, 0), (-178, 0, -4), -4, (16, 0, -28), -30, 16, -30)).em(18, **corpo(4, 0, (-4, 18, 0), (-9, 24, 6), (-18, -24, 0), (-184, 0, -6), 0, (22, 0, -34), -24, 20, -40), curva="bate")
+        for k in range(8):
+            d_, e_ = ((-104, 14, 0), (-150, 0, 20)) if k % 2 == 0 else ((-150, 0, -20), (-104, -14, 0))
+            c.em(20 + 5 * k, **corpo(3, 1, (2, 0, 0), (4, (-1) ** k * -16, 0), (-14, (-1) ** k * 12, 0), d_, -4 if k % 2 == 0 else -46, e_, -46 if k % 2 == 0 else -4, 18), curva="bate")
+        c.em(74, **A)
+        novo("PASSO", 45).em(0, **A).em(9, **corpo(-3, -4, (14, 18, 0), (22, 20, 0), (-24, -34, 0), (38, 0, 22), -30, (-40, 0, -8), -60)).em(20, **corpo(-5, -6, (22, 22, 0), (28, 24, 0), (-34, -42, 0), (52, 0, 26), -24, (-46, 0, -8), -70), curva="seco") \
+            .em(22, **corpo(1, 7, (46, 0, 0), (18, 0, 0), (-54, 0, 0), (74, 0, 16), -6, dd=10), curva="bate").em(31, **corpo(1, 7, (48, 0, 4), (18, 0, 0), (-56, 0, 0), (80, 0, 14), -4, dd=10)).em(35, **corpo(-1, -3, (-12, -14, 0), (-10, -18, 0), (10, 26, 0), (-30, 20, 30), -40, (-50, 0, -30), -50, 14)).em(45, **A)
+        novo("PALMA", 38).em(0, **A).em(7, **corpo(1, -3, (0, 16, 0), (2, 32, 0), (-4, -44, 0), (-60, 50, 0), -120, (-70, 0, 0), -40, 14, -20)).em(16, **corpo(0, -4, (0, 22, 0), (0, 42, 4), (-2, -58, 0), (-64, 62, 0), -132, (-80, 0, 0), -34, 18, -20), curva="seco") \
+            .em(18, **corpo(1, 6, (5, -16, 0), (10, -36, 0), (-10, 46, 0), (-94, -4, 0), 10, (30, 0, -30), -50, 26, -20), curva="bate").em(23, **corpo(1, 6, (5, -17, 0), (11, -38, 0), (-10, 48, 0), (-92, -4, 0), 8, (34, 0, -32), -50, 26, -20)).em(38, **A)
+        novo("REPULSA", 31).em(0, **A).em(4, **corpo(-3, 0, (0, 0, 0), (26, 0, 0), (20, 0, 0), (-54, -50, 0), -100, dd=-60), curva="bate").em(10, **corpo(-4, 0, (0, 0, 0), (30, 0, 0), (24, 0, 0), (-56, -54, 0), -108, dd=-70), curva="seco") \
+            .em(12, **corpo(5, 0, (-4, 0, 0), (-18, 0, 0), (-14, 0, 0), (-20, 0, 86), -8, dd=22), curva="bate").em(17, **corpo(5, 0, (-4, 0, 0), (-20, 0, 0), (-16, 0, 0), (-16, 0, 92), -6, dd=22)).em(31, **A)
+
+        # ---- segunda fase: as junções
+        # Vapor: fecha-se no manto e some (o jogo o apaga dos ticks 8 a 13); volta já com a mão erguida.
+        novo("VAPOR", 56).em(0, **A, raiz=(0, 0, 0)).em(8, **corpo(0, 0, (0, 0, 0), (24, 0, 0), (22, 0, 0), (-50, -52, 0), -104, dd=-50), raiz=(0, 200, 0)).em(13, **corpo(3, -3, (-2, 18, 0), (-6, 30, 6), (0, -42, 0), (-150, 0, 14), -74, (-50, 0, -10), -50, 20, 10), raiz=(0, 360, 0)) \
+            .em(30, **corpo(4, -5, (-6, 24, 0), (-12, 40, 8), (2, -58, 0), (-164, 0, 20), -92, (-64, 0, -8), -40, 26, 10), raiz=(0, 360, 0), curva="seco").em(32, **corpo(-2, 6, (10, -16, 0), (24, -40, -6), (-20, 50, 0), (-58, -40, 0), -6, (24, 0, -34), -40, 10, 0), raiz=(0, 360, 0), curva="bate") \
+            .em(38, **corpo(-2, 6, (10, -18, 0), (26, -44, -6), (-20, 54, 0), (-50, -48, 0), -10, (28, 0, -36), -40, 10, 0), raiz=(0, 360, 0)).em(56, **A, raiz=(0, 360, 0))
+        novo("MAGMA", 58).em(0, **A).em(10, **corpo(-5, 1, (6, 0, 0), (30, 0, 0), (-12, 0, 0), (-34, 0, 12), -10, dd=20)).em(28, **corpo(3, -1, (-6, 0, 0), (-10, 0, 0), (0, 0, 0), (-84, -22, 0), -80, dd=-66), curva="seco") \
+            .em(30, **corpo(-6, 4, (12, 0, 0), (30, 0, 0), (-30, 0, 0), (-62, 0, 0), -4, dd=20), curva="bate").em(36, **corpo(-4, 3, (8, 0, 0), (20, 0, 0), (-22, 0, 0), (-58, 62, 14), -10, dd=24)).em(58, **A)
+        c = novo("NEVASCA", 112).em(0, **A, raiz=(0, 0, 0)).em(10, **corpo(-3, 0, (0, 0, 0), (20, 0, 0), (10, 0, 0), (20, 0, 20), -40, dd=-30), raiz=(0, 0, 0)).em(26, **corpo(4, 0, (-6, 0, 0), (-14, 0, 0), (-14, 0, 0), (-30, 0, 96), -10, dd=16), raiz=(0, 40, 0), curva="reto")
+        for k in range(1, 5): c.em(26 + 14 * k, **corpo(4 + k % 2 * 2, 0, (-6, 0, 0), (-14, 0, 0), (-16, 0, 0), (-30, 0, 96 + (-1) ** k * 14), -10, dd=16), raiz=(0, 40 + 170 * k, 0), curva="reto")
+        c.em(92, **corpo(0, 0, (6, 0, 0), (20, 0, 0), (10, 0, 0), (-20, 0, 40), -30), raiz=(0, 720, 0), curva="bate").em(112, **A, raiz=(0, 720, 0))
+        ergue = corpo(4, -2, (-6, 0, 0), (-12, 0, 0), (2, 0, 0), (-160, 0, -10), -30, dd=-30)
+        c = novo("ROCHEDOS", 106).em(0, **A).em(10, **corpo(-4, 0, (4, 0, 0), (26, 0, 0), (0, 0, 0), (-24, 0, 14), -10, dd=14)).em(28, **ergue, curva="seco")
+        c.em(32, **corpo(2, 4, (8, -10, 0), (18, -26, 0), (-20, 30, 0), (-78, -6, 0), 0, (-150, 0, 10), -34, 14, -30), curva="bate").em(42, **ergue, curva="seco").em(46, **corpo(2, 4, (8, 10, 0), (18, 26, 0), (-20, -30, 0), (-150, 0, -10), -34, (-78, 6, 0), 0, -30, 14), curva="bate")
+        c.em(58, **ergue).em(62, **corpo(6, -4, (-10, 0, 0), (-18, 0, 0), (6, 0, 0), (-172, 0, -6), -54, dd=-50), curva="seco").em(64, **corpo(1, 6, (14, 0, 0), (30, 0, 0), (-32, 0, 0), (-74, -4, 0), 4, dd=18), curva="bate").em(76, **corpo(1, 5, (12, 0, 0), (28, 0, 0), (-30, 0, 0), (-66, 0, 0), 0, dd=18)).em(106, **A)
+        novo("ELEMENTAIS", 52).em(0, **A).em(10, **corpo(1, 0, (0, 0, 0), (12, 0, 0), (18, 0, 0), (-70, -30, 0), -70, dd=10)).em(20, **corpo(3, 0, (0, 0, 0), (2, 0, 0), (8, 0, 0), (-74, 4, 0), -60, dd=4), aro=(0, 0, 60)).em(26, **corpo(5, 0, (-4, 0, 0), (-8, 0, 0), (-6, 0, 0), (-84, 26, 0), -44, dd=-30), aro=(0, 0, 90), curva="seco") \
+            .em(29, **corpo(0, 0, (4, 0, 0), (14, 0, 0), (-12, 0, 0), (-10, 0, 62), -6, dd=22), aro=(0, 0, 180), curva="bate").em(35, **corpo(0, 0, (4, 0, 0), (14, 0, 0), (-12, 0, 0), (-8, 0, 66), -6, dd=22), aro=(0, 0, 180)).em(52, **A, aro=(0, 0, 180))
+        # Conjunção: três voltas de 54 ticks; em cada uma ele mostra um manto, arma e baixa as mãos no 46.
+        aberto = corpo(5, 0, (-6, 0, 0), (-12, 0, 0), (-14, 0, 0), (-24, 0, 88), -14, dd=14)
+        c = novo("CONJUNCAO", 230).em(0, **A, aro__p=(0, 0, 0)).em(12, **corpo(-4, 0, (2, 0, 0), (26, 0, 0), (22, 0, 0), (-50, -46, 0), -100, dd=-50), aro__p=(0, 0, 0), curva="seco").em(40, **aberto, aro__p=(0, 8, 4))
+        for k in range(3):
+            t = 40 + 54 * k
+            c.em(t + 14, **corpo(6, 0, (-6, 0, 0), (-14, 0, 0), (-20, 0, 0), (-96, 40, 0), -30, dd=8)).em(t + 40, **corpo(8, 0, (-8, 0, 0), (-18, 0, 0), (-16, 0, 0), (-168, 0, -26), -24, dd=-30), curva="seco") \
+                .em(t + 46, **corpo(0, 0, (8, 0, 0), (24, 0, 0), (-26, 0, 0), (-40, 26, 40), -4, dd=24), curva="bate").em(t + 53, **aberto)
+        c.em(210, aro__p=(0, 8, 4)).em(230, **A, aro__p=(0, 0, 0))
+
+        # ---- o que acontece com ele
+        joelho = corpo(-15, 0, (0, 0, 0), (34, 0, 4), (24, 0, 0), (-30, 0, 10), -10, (-46, -14, 0), -66, 4, -20)
+        novo("QUEBRADA", 78).em(0, **A, chao=0).em(4, **corpo(4, -5, (-14, 0, 0), (-20, 0, 6), (-22, 0, 10), (-40, 0, 60), -30, (-60, 0, -50), -20, 20), curva="seco").em(12, **joelho, chao=1, aro=(16, 0, 14), aro__p=(0, -6, 0), curva="mola") \
+            .em(26, **(joelho | dict(tronco=(38, 0, 5), cabeca=(30, 0, 4))), aro=(20, 0, 18), aro__p=(0, -7, 0)).em(44, **(joelho | dict(tronco=(32, 0, 3), cabeca=(20, 6, 0))), aro=(17, 0, 15), aro__p=(0, -6, 0)).em(62, **(joelho | dict(tronco=(36, 0, 4), cabeca=(26, 0, 0))), chao=1, aro=(14, 0, 10), aro__p=(0, -5, 0)).em(78, **A, chao=0, aro=(0, 0, 0), aro__p=(0, 0, 0))
+        # Caiu do ar: um joelho, a mão no chão, o aro fora do lugar.
+        caido = corpo(-12, 1, (4, 0, 6), (40, -12, 0), (6, 10, 0), (-44, 0, 6), 4, (30, 0, -34), -60, 20, -30)
+        novo("CAIDO", 56).em(0, **A, chao=0).em(7, **corpo(0, -2, (-10, 0, 0), (-16, 0, 0), (-10, 0, 0), (-100, 0, 60), -20, dd=20), curva="seco").em(12, **caido, chao=0.8, aro=(24, 0, -20), aro__p=(0, -5, 0), curva="mola").em(28, **(caido | dict(tronco=(44, -12, 0))), aro=(27, 0, -24), aro__p=(0, -6, 0)).em(44, **caido, chao=0.8, aro=(20, 0, -14), aro__p=(0, -5, 0)).em(56, **A, chao=0, aro=(0, 0, 0), aro__p=(0, 0, 0))
+        # A virada: recolhe os quatro no peito e abre com o manto partido.
+        novo("VIRADA", 28).em(0, **A, aro=(0, 0, 0)).em(6, **corpo(-8, 0, (6, 0, 0), (34, 0, 0), (28, 0, 0), (-52, -56, 0), -110, dd=-70), aro=(0, 0, 40), curva="seco").em(15, **corpo(-6, 0, (6, 0, 0), (38, 0, 0), (30, 0, 0), (-54, -58, 0), -114, dd=-76), aro=(0, 0, 200), curva="seco") \
+            .em(19, **corpo(14, 0, (-8, 0, 0), (-24, 0, 0), (-28, 0, 0), (-60, 0, 98), -6, dd=22), aro=(0, 0, 340), curva="bate").em(24, **corpo(15, 0, (-8, 0, 0), (-26, 0, 0), (-30, 0, 0), (-64, 0, 104), -4, dd=22), aro=(0, 0, 360)).em(28, **A, aro=(0, 0, 360))
+        # A queda: estende a mão ao aro, os quatro caem um a um, e o manto fica vazio no chão.
+        cai = lambda y: dict(nucleo_0__p=(0, y[0], 0), nucleo_1__p=(0, y[1], 0), nucleo_2__p=(0, y[2], 0), nucleo_3__p=(0, y[3], 0))
+        novo("MORTE", 60).em(0, **joelho, chao=1, aro=(16, 0, 14), aro__p=(0, -6, 0), **cai((0, 0, 0, 0))).em(12, **corpo(-12, 0, (0, 0, 0), (-6, 12, 0), (-26, 14, 0), (-168, 0, -6), -6, (-10, 0, -10), -30, 16, 0), chao=0.9, aro=(4, 0, 30), aro__p=(0, -2, 0), **cai((0, 0, 0, 0))) \
+            .em(20, **cai((-24, 0, 0, 0)), curva="mola").em(25, **cai((-24, -8, 0, 0)), curva="mola").em(30, **cai((-24, -8, -8, 0)), curva="mola").em(34, **cai((-24, -8, -8, -24)), braco_d=(-150, 0, 0), curva="seco") \
+            .em(42, **corpo(-20, 0, (0, 0, 0), (52, 0, 6), (40, 0, 8), (-60, 0, 20), -6, (-30, 0, -20), -20), chao=1.5, aro=(60, 0, 60), aro__p=(0, -26, -4), manto=(16, 0, 0), curva="mola").em(60, **corpo(-24, 0, (0, 0, 0), (70, 0, 10), (52, 0, 14), (-74, 0, 30), 4, (-50, 0, -34), -6), chao=1.7, aro=(78, 0, 70), aro__p=(0, -30, -4), manto=(24, 0, 0), **cai((-24, -8, -8, -24)))
+        for c in l: panos(c)
     return l
 
 
@@ -979,7 +1122,7 @@ def java(chefe, prontos):
                 pts = [q.get(o, ((0,) * 3, (0,) * 3))[k] for q in quadros]
                 if max(abs(v) for p in pts for v in p) < tol / 2:
                     continue
-                ks = enxuga(pts, tol)
+                ks = enxuga(pts, tol * 3 if o.startswith(("saia_", "barra_", "capa", "manga_", "estola", "dedos_", "polegar_")) else tol)  # pano e dedo: a diferença não se vê
                 total += len(ks)
                 s += f'\n            .addAnimation("{o}", canal(AnimationChannel.Targets.{alvo_}' + "".join(f", k({num(i / 20)}, KeyframeAnimations.{fn}({', '.join(num(v) for v in pts[i])}))" for i in ks) + "))"
         corpo.append(s + "\n            .build();\n    }\n")
