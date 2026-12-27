@@ -118,10 +118,15 @@ public final class Rest {
         if (!free && potions(sp) <= 0) { Journey.say(sp, 1, "", "ohm.dica.pocao.vazio"); return; }
         if (sp.getHealth() >= sp.getMaxHealth()) { Journey.say(sp, 1, "", "ohm.dica.pocao.cheio"); return; }
         if (Talk.busy(sp) || Journey.transition(Journey.data(sp)) || com.ohm.compat.EpicFightServer.dodging(sp)) return; // não bebe rolando
-        drinking.put(sp.getUUID(), now(sp) + com.ohm.progress.Arts.drinkTicks(sp));
+        int ticks = com.ohm.progress.Arts.drinkTicks(sp);
+        drinking.put(sp.getUUID(), now(sp) + ticks);
         sp.setSprinting(false);
-        sp.level().playSound(null, sp.blockPosition(), SoundEvents.GENERIC_DRINK, SoundSource.PLAYERS, 0.8f, 1.1f);
+        com.ohm.combat.WeaponFx.sip(sp, ticks, false);
+        com.ohm.compat.EpicFightServer.playAnimation(sp, 0, ticks < DRINK_TICKS ? "ohm:biped/skill/pocao_bebe_curto" : "ohm:biped/skill/pocao_bebe");
+        hear(sp, "pocao36_tira", 0.7f, 1);
     }
+
+    private static void hear(ServerPlayer sp, String sound, float volume, float pitch) { sp.level().playSound(null, sp.getX(), sp.getY() + 1.2, sp.getZ(), com.ohm.registry.OhmSounds.extra(sound), SoundSource.PLAYERS, volume, pitch); }
 
     @SubscribeEvent
     public static void tick(PlayerTickEvent.Post event) {
@@ -134,9 +139,15 @@ public final class Rest {
                 || hit != null && hit > end - com.ohm.progress.Arts.drinkTicks(sp) || com.ohm.compat.EpicFightServer.dodging(sp);
         if (interrupted) {
             drinking.remove(sp.getUUID()); // nada consumido
+            com.ohm.combat.WeaponFx.sip(sp, 0, true);
+            if (sp.isAlive() && !com.ohm.compat.EpicFightServer.dodging(sp)) com.ohm.compat.EpicFightServer.playAnimation(sp, 0, "ohm:biped/skill/pocao_larga");
             return;
         }
         if (sp.isSprinting()) sp.setSprinting(false);
+        // 0.10.36: rolha e goles no tempo do corpo (tools/anim/pocao.py)
+        int all = com.ohm.progress.Arts.drinkTicks(sp), gone = all - (end - now(sp));
+        if (gone == Math.round(all * 0.31f)) hear(sp, "pocao36_rolha", 0.8f, 1);
+        if (gone == Math.round(all * 0.60f) || gone == Math.round(all * 0.82f)) hear(sp, "pocao36_gole", 0.8f, gone > all * 0.7f ? 0.93f : 1);
         if (now(sp) >= end) {
             drinking.remove(sp.getUUID());
             // 0.6.4: confere de novo no fim do gole (vida, doses, cena, esquiva, conversa); não gasta à toa.
@@ -147,7 +158,7 @@ public final class Rest {
             com.ohm.yard.Report.drank(sp);
             Tutorial.drank(sp);
             sp.heal(sp.getMaxHealth() * 0.25f);
-            sp.level().playSound(null, sp.blockPosition(), SoundEvents.HONEY_DRINK, SoundSource.PLAYERS, 0.7f, 1.2f);
+            hear(sp, "pocao36_alivio", 0.8f, 1);
         }
     }
 

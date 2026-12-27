@@ -46,7 +46,7 @@ public final class Voices {
             case "ohm.npc.tess" -> "tess";
             case "ohm.npc.tessa" -> "tessa";
             case "ohm.npc.guarda", "ohm.npc.garrick" -> "grave";
-            case "ohm.npc.iven" -> "grave";
+            case "ohm.npc.iven" -> "iven"; // 0.10.36: voz própria, baixa e seca
             case "ohm.npc.serah", "ohm.npc.patrulheira" -> "tessa";
             case "ohm.npc.velha", "ohm.npc.menino" -> "aguda";
             case "ohm.npc.patrulheiro", "ohm.npc.ferido" -> "media";

@@ -42,6 +42,7 @@ public final class EpicFightLooks {
             add.invoke(patched, NharBody.ArmLeft.class, joint.newInstance("Arm_L", zero, flip));
             add.invoke(patched, NharBody.ForeRight.class, joint.newInstance("Hand_R", zero, flip));
             add.invoke(patched, NharBody.ForeLeft.class, joint.newInstance("Hand_L", zero, flip));
+            add.invoke(patched, com.ohm.client.render.Flask.class, joint.newInstance("Hand_L", zero, flip));
             done.add(patched);
             OhmMod.LOGGER.info("[OHM] traços dos povos presos ao corpo do Epic Fight");
         } catch (Throwable t) {

@@ -165,7 +165,7 @@ public final class Subtitles {
                 awaitAt = 0; // a resposta da escolha chegou
             }
             case 1 -> { l.start = now(); notice = l; }
-            case 3 -> { l.start = now(); bark = l; Voices.speak(speaker, Component.translatable(key).getString()); }
+            case 3 -> { Voices.cut(); begin(l, now()); bark = l; } // 0.10.36: a fala de combate também soa inteira, sílaba a sílaba
             default -> { l.start = now(); hint = l; }
         }
     }
@@ -639,6 +639,7 @@ public final class Subtitles {
         while (ADVANCE.consumeClick()) {
             if (mc.screen == null) advance();
         }
+        if (bark != null && !bark.complete && dialogue.isEmpty() && !mc.isPaused()) voice(bark, revealed(bark, now()), now());
         holdGuard(mc);
         // 0.7.1: pedido sem conversa perde o alvo (sumiu ou longe): solta na hora.
         if (pending >= 0 && session == 0 && mc.level != null && mc.player != null) {

@@ -75,7 +75,7 @@ public final class WeaponMarks {
     private WeaponMarks() {}
 
     /** Quantos números cada tipo pede, na ordem de {@link WeaponFx}. */
-    private static final int[] SIZE = {5, 11, 8, 7, 4, 7, 7, 10, 5, 2, 9, 6, 7, 8, 6, 4, 6, 6, 2, 4, 6, 3, 5, 6, 3, 8, 7, 3, 0, 11, 12, 5, 8, 8, 5, 12, 8, 7, 11, 7, 8, 9, 9, 11, 14, 8, 14};
+    private static final int[] SIZE = {5, 11, 8, 7, 4, 7, 7, 10, 5, 2, 9, 6, 7, 8, 6, 4, 6, 6, 2, 4, 6, 3, 5, 6, 3, 8, 7, 3, 0, 11, 12, 5, 8, 8, 5, 12, 8, 7, 11, 7, 8, 9, 9, 11, 14, 8, 14, 3};
 
     /** Mensagem "arma" do servidor. */
     public static void receive(CompoundTag t) {
@@ -105,6 +105,7 @@ public final class WeaponMarks {
         if (id < 0) list.removeIf(f -> f.id == id && f.kind == kind); // um por dono: o novo substitui
         if (list.size() >= LIMIT) list.remove(0);
         Fx f = new Fx(kind, id, WeaponLook.of(arm), t.getInt("w"), v, now);
+        if (kind == WeaponFx.SIP) { f.life = Flask.life(f); list.add(f); return; } // não é golpe: nem peso, nem cena
         f.life = WeaponShapes.life(f);
         if (kind == WeaponFx.TRAIL && v[0] == 3 && v[1] == 18 && v[2] >= 30) list.removeIf(o -> o.kind == kind && o.v[0] == 3 && o.v[1] == 18 && o.v[2] >= 10 && o.v[2] < 30 && o.at(4).distanceToSqr(f.at(4)) < 0.01); // a casca que cai deixa de esperar
         Weight.felt(f); // antes da cena: ela sabe se este contato já tem quadro de impacto

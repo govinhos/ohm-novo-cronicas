@@ -370,6 +370,7 @@ def voice(f0, notes, question=False, rough=0.0, air=0.0, seed=0):
 VOICES = {  # nome: (f0, aspereza, ar)
     "hale": (108, 0.9, 0.05), "tess": (158, 0.2, 0.03), "tessa": (236, 0.0, 0.35),
     "grave": (115, 0.3, 0.05), "media": (172, 0.1, 0.08), "aguda": (252, 0.0, 0.2),
+    "iven": (93, 0.45, 0.14),  # 0.10.36: baixa, seca, com ar
 }
 
 
@@ -414,14 +415,16 @@ def write(name, x):
 
 
 if __name__ == "__main__":
-    js = {}
-    for name, (fn, stream) in SOUNDS.items():
+    # python3 tools/gen_sounds.py vozes iven: só essas vozes, sem regravar o resto
+    some = sys.argv[2:] if sys.argv[1:2] == ["vozes"] else None
+    js = json.loads((OUT.parent / "sounds.json").read_text(encoding="utf-8")) if some else {}
+    for name, (fn, stream) in SOUNDS.items() if not some else ():
         write(name, fn())
         entry = {"name": f"ohm:{name}"}
         if stream:
             entry["stream"] = True
         js[name] = {"sounds": [entry], "subtitle": f"ohm.som.{name}"}
-    for v in VOICES:
+    for v in some or VOICES:
         for q in (False, True):
             ev = f"voz_{v}" + ("_q" if q else "")
             files = []

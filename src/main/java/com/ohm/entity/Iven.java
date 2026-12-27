@@ -63,6 +63,11 @@ public class Iven extends Colosso {
             new Way(11, 30, 0.9, 7, 0.8, 1).rush(1.25), new Way(0, 9.5, 0.7, 5, 0.7, 0).rush(1.2),
             new Way(1.5, 9, 0, 2, 0.3, 2), new Way(0, 40, 0.9, 6, 0.6, 0).rush(1.35)};
 
+    /** 0.10.36: quando ele pode falar de novo, a última fala de cada assunto e o que só se diz uma vez por luta. */
+    private int hush, aloof;
+    private final java.util.Map<String, Integer> told = new java.util.HashMap<>();
+    private final java.util.Set<String> once = new java.util.HashSet<>();
+    private boolean fell;
     private int turnSide = 1, held, cuts, cutAt = -999, clangAt = -999;
     private boolean bit;
     private double bearing, radius;
@@ -129,11 +134,12 @@ public class Iven extends Colosso {
     @Override
     protected void stalk() {
         // O gole que ele vê: a pessoa parada com o frasco na boca.
-        if (only == 0 && !waits() && !pending() && prey != null && ready(THRUST) && distanceTo(prey) < SIP && Rest.drinking(prey) && hasLineOfSight(prey)) { start(THRUST); return; }
+        if (only == 0 && !waits() && !pending() && prey != null && ready(THRUST) && distanceTo(prey) < SIP && Rest.drinking(prey) && hasLineOfSight(prey)) { start(THRUST); say("gole", 3, 1); return; }
         if (only == 0 && late() && !gasped && !waits() && !pending() && !later.any() && prey != null && getHealth() < getMaxHealth() * LAST) { // cinco num fôlego
             gasped = five = true;
             runs = FIVE;
             tell("ohm.luta.iven.folego");
+            must("folego", 1);
             start(BREATH);
             return;
         }
@@ -163,6 +169,8 @@ public class Iven extends Colosso {
         if (attack == BREATH && runs > 0) runs--;
         super.start(attack);
         if (state() != PREP || attack() != attack) return;
+        if (attack == CAGE) say("gaiola", 2, 0.7f);
+        else if (attack == CROSSING) say("passo", 2, 0.35f);
         held = 0;
         bit = false;
         turnSide = random.nextBoolean() ? 1 : -1;
@@ -246,6 +254,7 @@ public class Iven extends Colosso {
 
     private void string(Vec3 mid, Vec3 along, double half, double tilt, int wait, boolean last) {
         voice("iven_aco", 0.9f, 1.5f);
+        if (late() && !last && !five && once.add("fio")) must("fio", 1);
         later.lay(mid.subtract(along.scale(half)).add(0, -tilt, 0), mid.add(along.scale(half)).add(0, tilt, 0), wait, last);
     }
 
@@ -325,7 +334,9 @@ public class Iven extends Colosso {
     protected boolean strike(LivingEntity e, int a, double push) {
         float was = e.getHealth();
         boolean end = super.strike(e, a, push);
-        bit |= e.getHealth() < was;
+        boolean hurt = e.getHealth() < was;
+        bit |= hurt;
+        if (hurt && e.isAlive()) { if (e.getHealth() < e.getMaxHealth() * 0.25f) say("fraco", 2, 0.7f); else say("acerta", 4, 0.3f); }
         return end;
     }
 
@@ -368,12 +379,12 @@ public class Iven extends Colosso {
         if (state() == ACTIVE && attack() == WARD) {
             if (!front) {
                 boolean ok = super.hurt(source, amount);
-                if (ok && isAlive() && state() == ACTIVE) open(FLANKED);
+                if (ok && isAlive() && state() == ACTIVE) { open(FLANKED); say("costas", 2, 0.8f); }
                 return ok;
             }
             if (tickCount - clangAt < 5) return false; // golpe de vários contatos conta uma vez
             clang(p);
-            if (!shot && ++held >= PATIENCE) start(REBUFF);
+            if (!shot && ++held >= PATIENCE) { start(REBUFF); say("guarda", 2, 0.6f); }
             return false;
         }
         if (tickCount - cutAt > CUT_REST) cuts = 0;
@@ -383,6 +394,7 @@ public class Iven extends Colosso {
             clang(p);
             if (state() == IDLE && !p.isCreative()) { prey = p; enter(STALK, NONE); }
             hunt.struck(p, distanceTo(p), false);
+            say("flecha", 2, 0.5f);
             return false;
         }
         return super.hurt(source, amount);
@@ -418,6 +430,45 @@ public class Iven extends Colosso {
         if (t == 46) { voice("iven_pano", 2.4f, 0.7f); scene(BossScene.VEIL, position(), Cue.dir(getYRot()), 1.4); }
         if (t == 58) { voice("iven_tinido", 2.6f, 0.8f); scene(BossScene.WORLD, position(), Cue.dir(getYRot()), 1); }
     }
+    // ------------------------------------------------------------------ falas da luta (0.10.36, orientação 055)
+    /** Silêncio depois de uma fala, em ticks, e o mínimo entre uma e outra quando a deixa não pode se perder. */
+    private static final int HUSH = 150, BREATHER = 50;
+
+    /** Uma fala sobre o que acabou de acontecer, se ele não falou há pouco. Nunca a mesma duas vezes seguidas no assunto. */
+    private void say(String about, int n, float chance) {
+        if (only != 0 || !isAlive() || tickCount < hush || random.nextFloat() > chance) return;
+        utter(about, n);
+    }
+
+    /** Fala que marca um momento: só espera a anterior acabar. */
+    private void must(String about, int n) { if (only == 0 && isAlive() && tickCount >= hush - HUSH + BREATHER) utter(about, n); }
+
+    private void utter(String about, int n) {
+        int was = told.getOrDefault(about, -1), k = was < 0 || n < 2 ? random.nextInt(n) : (was + 1 + random.nextInt(n - 1)) % n;
+        told.put(about, k);
+        hush = tickCount + HUSH;
+        speak("ohm.fala.iven." + about + "." + (k + 1));
+    }
+
+    /** O que ele nota sem que um golpe conte: a guarda partida, a distância e a própria vida. */
+    private void notice() {
+        boolean down = state() == BROKEN;
+        if (down && !fell) say("quebra", 3, 0.8f);
+        fell = down;
+        if (state() == IDLE) { once.clear(); aloof = 0; return; }
+        if (getHealth() < getMaxHealth() * 0.3f && late() && !down && state() != TURNING && !five && tickCount >= hush && once.add("baixo")) must("baixo", 2);
+        aloof = state() == STALK && prey != null && distanceTo(prey) > 13 ? aloof + 1 : Math.max(0, aloof - 2);
+        if (aloof > 70) { aloof = 0; say("longe", 3, 0.8f); }
+    }
+
+    @Override protected void answered(int attack) { super.answered(attack); say("aparo", 4, 0.35f); }
+    @Override public void finish(ServerPlayer p) {
+        super.finish(p);
+        hush = 0;
+        say("fim", 2, 1);
+        aloof = 0;
+    }
+
     private void speak(String key) { for (ServerPlayer p : fighters()) com.ohm.campaign.Journey.say(p, 3, "ohm.npc.iven", key); }
 
     @Override public void die(DamageSource source) {
@@ -453,6 +504,7 @@ public class Iven extends Colosso {
     protected void customServerAiStep() {
         super.customServerAiStep();
         if (!(level() instanceof ServerLevel sl) || com.ohm.combat.Lesson.holds(this)) return;
+        notice();
         if (quintaRest > 0) quintaRest--;
         if (exposed() || state() == IDLE) { later.clear(); runs = 0; five = false; played.clear(); } // de guarda aberta, nada do que ele deixou se fecha
         else {
@@ -474,6 +526,7 @@ public class Iven extends Colosso {
         for (ServerPlayer p : fighters()) if (p != prey) on = p;
         quintaRest = 170;
         later.call(on, moves);
+        say("quinta", 2, 0.6f);
     }
 
     // ------------------------------------------------------------------ véu e passo
