@@ -116,3 +116,6 @@ Molde único de Aethr, Orun e Nhar no novo combate: 1 a 4 e a suprema em Página
 - A volta, a troca de arma, a morte e a saída do mundo mandam a fase final; o cliente também a esquece sozinho.
 - Direção que escolhe o golpe vale ao soltar: mudança de tecla com o botão apertado viaja à parte (bit 64).
 - Arma de estocada: anéis e risco no eixo, nunca o leque do corte. Arma de punho: a cena nasce na mão ativa.
+
+## Regra 0.10.27: quadros de impacto
+- Permitidos no aparo (`client/render/ImpactFrames`): duas ou três imagens fixas por contraste, sem clarão, uma série cheia a cada 420 ms, menos com `Cinema.comfort()` baixo. Não os leve ao golpe comum.

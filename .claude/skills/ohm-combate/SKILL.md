@@ -35,6 +35,7 @@ Consulte Journey para o encontro e a entidade para dano e estado. Use Rastejante
 - Área (âmbar) usa `ohm:golpe_area`: a guarda não segura, a esquiva evita.
 
 ## Referência permanente (decisão do criador, 22/12/2026)
+**Exceção desde a 0.10.27, a pedido dele:** chefe não mostra a área no chão durante o preparo. Veja "Regra 0.10.27".
 O tutorial de combate e a apresentação dos ataques da 0.8.0 foram aprovados. **Preserve-os e use-os como base de todo inimigo e chefe futuro.** Não crie um segundo sistema de sinais, de lição ou de defesa, e não mude o que já foi aprovado sem pedido dele.
 - **Sinal:** a criatura implementa `Cue.Source`; `client/render/Telegraph` desenha. Azul = aparar, vermelho = sair da linha, âmbar = abrigar-se ou esquivar. A forma repete o que a cor diz.
 - **Sincronização:** um relógio só, o estado do atacante, para corpo, sinal, som, lição e contato.
@@ -182,7 +183,7 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 
 ## Regra 0.10.25: aparo com corpo
 - `Strikes` decide o aparo; `Clash.meet` só veste: recuo, som, gesto e uma resposta. Criatura nova: uma linha em `Clash.recoil`.
-- O recuo é limitado pelo alcance da resposta da arma. O do jogador anda no cliente dele, o da criatura no servidor.
+- O recuo é maior que o alcance da arma, e a resposta entra (`Clash.lunge`, 0.10.27). O do jogador anda no cliente dele, o da criatura no servidor.
 - Roteiro de ensino: tabela de golpe, preparo, descanso e peso (`Rastejante.DUEL`). Cada golpe conta uma vez (`settled`), mesmo com vários alvos.
 
 ## Regra 0.10.26: chefe que termina o golpe
@@ -191,3 +192,9 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 - Perigo que fica no mundo: `Colosso.peril` guarda lugar e relógio; `Cue.Source.extra` o desenha. Dano e desenho usam a mesma conta. Enquanto ele corre, `waits()` segura golpes novos.
 - Segunda fase boa muda a pergunta, não os números: outro lugar perigoso, outro momento de aparar.
 - Sintoma: habilidade quebrava a postura rápido demais. Causa: somava a dela e a da arma. Regra: um acerto, uma postura.
+
+## Regra 0.10.27: chefe difícil e que surpreende
+- `Cue.Source.veiled()`: corpo e som avisam; o chão só mostra algo nos últimos 8 ticks (sombra, 14). Comuns, tutorial e lições mantêm o desenho inteiro.
+- Todo chefe tem quatro papéis: alcançar quem está longe (`Way.leap`), punir quem fica parado atirando (`Way.hail`, `Saraiva`), responder a quem não para de bater (`counter`) e passo rápido (`Cacada.dash`). Assim nenhuma arma ou poder escapa.
+- Preparo variável (`TEMPO`, igual nos dois lados) e finta antes da trava de direção. Nunca encurte abaixo do tempo de ler o corpo.
+- Abertura ganha (aparo, quebra, golpe errado) é inteira do jogador: ali não há resposta nem esquiva.

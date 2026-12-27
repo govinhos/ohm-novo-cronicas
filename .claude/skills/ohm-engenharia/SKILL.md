@@ -69,3 +69,7 @@ Comece pelo sintoma e localize a menor cadeia de chamadas que o explica. Siga de
 
 ## Lição 0.10.26
 - Sintoma: a única compilação parou porque `entity` chamou um método público de uma classe fechada no pacote (`combat/Orun`). Regra: ao chamar outro pacote, confira também a visibilidade da classe, não só a do método.
+
+## Lição 0.10.27
+- Sintoma: um chefe sem barra de vida e sem trava de mira. Causa: `setInvulnerable` no construtor vale também no cliente, e essa marca não é sincronizada. Regra: estado que a tela consulta vai em `SynchedEntityData` ou só é mudado no servidor.
+- Movimentos gerados: um método por movimento. Um inicializador estático só passa do limite de 64 KB do Java.

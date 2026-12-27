@@ -1,6 +1,8 @@
 # OHM — Direção narrativa e artística
 
-**Prioridade atual · [045 — OHM 0.10.26 · Reformulação dos chefes](09-DECISOES-APROVADAS/045/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.26.md)
+**Prioridade atual · [046 — OHM 0.10.27 · Aparo, chefes, Arena e Devorador](09-DECISOES-APROVADAS/046/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.27.md)
+
+**[045 — OHM 0.10.26 · Reformulação dos chefes](09-DECISOES-APROVADAS/045/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.26.md)
 
 **[044 — OHM 0.10.25 · Aparo cinematográfico](09-DECISOES-APROVADAS/044/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.25.md)
 

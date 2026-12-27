@@ -79,3 +79,8 @@ Em client/render procure DevoradorModel, RastejanteModel ou art/CarriageModel. L
 ## Regra 0.10.26: chefe no Blender
 - Movimento de chefe sai de `tools/blender/chefes.py`. Se o pé não alcança o apoio, suavize a pose; não aumente o amortecimento da conta.
 - Peça solta (sino, roda, placa) é desenhada no lugar que o servidor usa, com a própria malha, e some do corpo no mesmo tick.
+
+## Regra 0.10.27
+- Troca de movimento passa por `client/render/Blend`: chame com a pose pronta e antes das juntas. Do preparo ao contato não há passagem.
+- Em `chefes.py`: `pes` leva a ponta de um braço por um caminho, `prende` devolve o apoio aos poucos e `CEDE` impede a cabeça de entrar no chão. Meça antes de compilar.
+- Altura que o jogo dá ao corpo (`Devourer.sink`) e a pose que se agarra à borda usam a mesma conta nos dois arquivos.
