@@ -66,3 +66,6 @@ Comece pelo sintoma e localize a menor cadeia de chamadas que o explica. Siga de
 ## Lição 0.10.20
 - O nome da ligação do Epic Fight traz as duas animações, a de origem primeiro. Para saber o golpe atual, use a última ocorrência no texto.
 - Fato sobre criatura (matéria, papel) se confere no gerador do modelo antes de compilar.
+
+## Lição 0.10.26
+- Sintoma: a única compilação parou porque `entity` chamou um método público de uma classe fechada no pacote (`combat/Orun`). Regra: ao chamar outro pacote, confira também a visibilidade da classe, não só a do método.

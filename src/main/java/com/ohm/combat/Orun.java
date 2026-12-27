@@ -22,7 +22,7 @@ import java.util.WeakHashMap;
  * recente, ou do próprio corpo, com confirmação), a Seiva Urgente bebe a água próxima e a Frente de Vapor cruza as duas marcas. A
  * água não se gasta e o mapa não pega fogo.
  */
-final class Orun implements Manifest.Kit {
+public final class Orun implements Manifest.Kit {
     static final int REACH = 9;
     static final int MARK = 120;
     private static final int FRICTION = 80, CONFIRM = 50, GAP = 9;

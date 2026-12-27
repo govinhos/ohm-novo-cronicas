@@ -27,3 +27,9 @@ bash tools/blender/passada.sh
 - Estes nomes têm um só dono. `estilo_peso.py` não escreve mais Marreta e Foice; as etapas `aereo.py`, `variantes.py` e `passada.py` da 0.10.17 saíram.
 - O contato de cada golpe aéreo tem de bater com `Juggle.KITS`; o dos golpes do chão define `Links`.
 - O script instala o Blender como módulo de Python (`bpy`) fora do repositório. Para usar um instalado: `BLENDER=<caminho>`. Nada do Blender entra no JAR, e ninguém precisa dele para jogar.
+
+## Chefes (0.10.26)
+```sh
+bash tools/blender/chefes.sh            # os quatro; ou badalo, roda, dorso, devorador
+```
+`chefes.py` lê ossos e pivôs da malha que o jogo usa, monta 18 movimentos e escreve `client/render/bb/<X>Chefe.java`. Nunca edite essas classes à mão. Os pés ficam no lugar por mínimos quadrados; a saída diz quanto sobrou em pixels. Preparo e contato seguem os ticks de `Creatures`: o modelo estica cada trecho se eles mudarem.

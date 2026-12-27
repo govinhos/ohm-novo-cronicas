@@ -75,3 +75,7 @@ Em client/render procure DevoradorModel, RastejanteModel ou art/CarriageModel. L
 ## Lição 0.10.20: inércia
 - Golpe pesado no chão (`bate` com 5 graus ou mais) ganha sozinho a curva `inercia`, para o lado em que a haste corria. Ela começa depois do contato e zera no fim do clipe; não a repita à mão nas chaves.
 - Ligação entre golpes cresce só quando o corpo vem de outra pose (`Sample.bridge`). Em sequência é zero, porque o clipe já começa onde o anterior acabou.
+
+## Regra 0.10.26: chefe no Blender
+- Movimento de chefe sai de `tools/blender/chefes.py`. Se o pé não alcança o apoio, suavize a pose; não aumente o amortecimento da conta.
+- Peça solta (sino, roda, placa) é desenhada no lugar que o servidor usa, com a própria malha, e some do corpo no mesmo tick.

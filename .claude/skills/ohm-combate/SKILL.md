@@ -184,3 +184,10 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 - `Strikes` decide o aparo; `Clash.meet` só veste: recuo, som, gesto e uma resposta. Criatura nova: uma linha em `Clash.recoil`.
 - O recuo é limitado pelo alcance da resposta da arma. O do jogador anda no cliente dele, o da criatura no servidor.
 - Roteiro de ensino: tabela de golpe, preparo, descanso e peso (`Rastejante.DUEL`). Cada golpe conta uma vez (`settled`), mesmo com vários alvos.
+
+## Regra 0.10.26: chefe que termina o golpe
+- `Poised.committed()` vale do preparo ao último contato: nada interrompe, desloca ou controla. Dano e postura entram; a quebra fica em `cracked()` e cai no fim do golpe. Fonte nova de controle pergunta por ele antes de agir.
+- A vida para no limiar até a segunda fase existir. Troca de fase só entre golpes, e a abertura já ganha é devolvida depois.
+- Perigo que fica no mundo: `Colosso.peril` guarda lugar e relógio; `Cue.Source.extra` o desenha. Dano e desenho usam a mesma conta. Enquanto ele corre, `waits()` segura golpes novos.
+- Segunda fase boa muda a pergunta, não os números: outro lugar perigoso, outro momento de aparar.
+- Sintoma: habilidade quebrava a postura rápido demais. Causa: somava a dela e a da arma. Regra: um acerto, uma postura.
