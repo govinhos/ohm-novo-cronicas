@@ -1289,6 +1289,19 @@ NOVAS = {
 }
 NEW.update(NOVAS)
 
+# 0.10.28: Iven. Tudo leve e perto: aço fino, pano pesado, sola na pedra. Nada de grave de colosso.
+def fio(d, f): return modos(d, ((f, 0.10, d * 0.45), (f * 1.52, 0.09, d * 0.34), (f * 2.31, 0.06, d * 0.22), (f * 3.87, 0.03, d * 0.12)), 0.001)
+NOVAS = {
+    "iven_corte": [(lambda k: lambda: junta((sopro(900 + 120 * k, 8200, 0.20, 0.06, 0.11) * 1.2, 0), (sopro(260, 1500, 0.22, 0.07, 0.12) * 0.6, 0), (fio(0.22, 2350 + 170 * k) * 0.35, 0.05)))(k) for k in range(3)],
+    "iven_aco": [(lambda k: lambda: junta((fio(0.40, 1760 + 130 * k) * 0.7, 0.02), (graos(0.16, 16, 2600, 9500, 0.12, 1660 + k) * 0.5, 0), (sopro(500, 2600, 0.18, 0.05, 0.10) * 0.4, 0)))(k) for k in range(2)],
+    "iven_tinido": [(lambda k: lambda: junta((crack(0.010, 2200, 12000) * 1.0, 0), (fio(0.55, 2080 + 210 * k) * 1.3, 0.001), (thump(120, 0.10, 0.45, 0.35) * 0.7, 0), (graos(0.18, 14, 3000, 11000, 0.14, 1664 + k) * 0.5, 0.004)))(k) for k in range(2)],
+    "iven_pano": [(lambda k: lambda: junta((sopro(180, 1700, 0.34, 0.09, 0.20) * 1.1, 0), (crack(0.03, 300, 2600) * 0.8, 0.11), (graos(0.30, 24, 400, 3200, 0.24, 1668 + k) * 0.5, 0.05)))(k) for k in range(2)],
+    "iven_passo": [(lambda k: lambda: junta((thump(118 + 12 * k, 0.09, 0.45, 0.3) * 0.9, 0), (graos(0.14, 14, 700, 4800, 0.10, 1672 + k) * 0.8, 0.004), (sopro(220, 1500, 0.20, 0.05, 0.12) * 0.5, 0.01)))(k) for k in range(2)],
+    "iven_crava": lambda: G.reverb(junta((crack(0.03, 600, 7600) * 1.2, 0), (thump(72, 0.26, 0.45, 0.35) * 1.4, 0), (fio(0.9, 1480) * 1.1, 0.004), (graos(0.34, 22, 300, 2800, 0.26, 1676) * 0.7, 0.02)), 0.18, 0.08),
+    "iven_bilhete": [(lambda k: lambda: junta((fio(0.16, 3300 + 240 * k) * 0.8, 0), (sopro(2400, 9800, 0.16, 0.02, 0.12) * 0.7, 0), (tique(2100) * 0.5, 0)))(k) for k in range(2)],
+}
+NEW.update(NOVAS)
+
 
 if __name__ == "__main__":
     path = G.OUT.parent / "sounds.json"

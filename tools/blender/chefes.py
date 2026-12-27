@@ -4,7 +4,7 @@ O esqueleto vem do próprio jogo: ossos e pivôs são lidos de client/render/bb/
 Cada osso é um vazio com rotação XYZ do Blender (Rz·Ry·Rx), a mesma conta do ModelPart. As poses são chaves com curvas do Blender; depois delas,
 os pés em APOIO são presos ao chão quadro a quadro. O resultado sai em uma classe Java por chefe, com as chaves que sobram depois de tirar as retas.
 
-uso: bash tools/blender/chefes.sh [chefe...]        chefes: badalo roda dorso devorador
+uso: bash tools/blender/chefes.sh [chefe...]        chefes: badalo roda dorso devorador iven
      --blend <pasta> grava também a cena, para abrir e ajustar as curvas
 
 Unidades: graus e pixels do modelo; y para cima nas posições (como no Blockbench). xRot positivo inclina para a frente. Tempo em ticks do golpe original.
@@ -47,17 +47,25 @@ APOIO = {
     # O gancho é um pé que também ataca: em cada golpe diz-se para onde a ponta vai, e o braço inteiro a acompanha.
     "devorador": {**{f"perna_{p}_{l}": ([(f"perna_{p}_{l}", 0, 0), (f"perna_{p}_{l}", 2, 0), (f"canela_{p}_{l}", 0, 0), (f"canela_{p}_{l}", 2, 0)], None, (0, 41, 0)) for p in "mt" for l in "de"},
                   **{f"braco_{l}": ([(f"braco_{l}", 0, 0), (f"braco_{l}", 2, 0), (f"antebraco_{l}", 0, 0), (f"antebraco_{l}", 2, 0), (f"gancho_{l}", 0, 0)], None, (0, 24, 0)) for l in "de"}},
+    "iven": {l: ([(f"coxa_{n}", 0, -12), (f"coxa_{n}", 2, 0), (f"joelho_{n}", 0, 24)], None, (0, 6.48, 0)) for l, n in (("d", "dir"), ("e", "esq"))},
 }
-CHEFES = {"badalo": lambda: do_jogo("Badalo"), "roda": lambda: do_jogo("Roda"), "dorso": lambda: do_jogo("Dorso"), "devorador": lambda: do_jogo("Devorador")}
-CLASSE = {"badalo": "BadaloChefe", "roda": "RodaChefe", "dorso": "DorsoChefe", "devorador": "DevoradorChefe"}
+# Corpo de gente com arma na mão (0.10.28): a mão procura um ponto medido do ombro e a lâmina, uma direção. Ossos do braço, punho, giro e queda do cabo, e lado do gume.
+ARMADO = {"iven": dict(maos={l: ([(f"braco_{n}", 0, 0), (f"braco_{n}", 1, 0), (f"braco_{n}", 2, 0), (f"cotovelo_{n}", 0, -30)], None, (0, 4, 0)) for l, n in (("d", "dir"), ("e", "esq"))},
+                       cabo=("contratempo", "inclinacao"), ponta=(0, -24.9, 0), gume=(1, 0, 0), pano=("veu_raiz", "veu_meio", "veu_ponta"))}
+# Junta que só dobra para um lado, em graus.
+LIMITE = {"joelho_dir": (0, 150), "joelho_esq": (0, 150), "cotovelo_dir": (-140, 0), "cotovelo_esq": (-140, 0)}
+CHEFES = {"badalo": lambda: do_jogo("Badalo"), "roda": lambda: do_jogo("Roda"), "dorso": lambda: do_jogo("Dorso"), "devorador": lambda: do_jogo("Devorador"), "iven": lambda: do_jogo("Iven")}
+CLASSE = {"badalo": "BadaloChefe", "roda": "RodaChefe", "dorso": "DorsoChefe", "devorador": "DevoradorChefe", "iven": "IvenChefe"}
 
 
 # ---------------------------------------------------------------- poses
 class Clipe:
     """Poses-chave. `em(tick, osso=(rx, ry, rz), osso__p=(x, y, z), curva=...)`; a curva vale do tick até a chave seguinte de cada osso."""
 
-    def __init__(self, nome, dura, volta=False, solto=(), pes=None, prende=None):
+    def __init__(self, nome, dura, volta=False, solto=(), pes=None, prende=None, maos=None, fio=None, vento=None, crava=False):
         self.nome, self.dura, self.volta, self.solto, self.pes, self.prende = nome, dura, volta, solto, pes or {}, prende
+        self.maos, self.fio, self.vento = maos or {}, fio, vento  # só em quem está em ARMADO: ponto da mão a partir do ombro, direção da lâmina, (giro, altura) do pano
+        self.crava = crava  # a ponta entra no chão de propósito
         self.chaves = []
 
     def em(self, t, curva="mole", **ossos):
@@ -404,6 +412,166 @@ def clipes(chefe):
         novo("MORTE", 60, pes={**abre, **pontas([(0, FIM), (8, (-8, 24, 4)), (15, (-4, 8, -4)), (24, (-14, 0, -6)), (34, (-24, 0, -10)), (60, (-24, 0, -10))])}).em(0, **zero).em(8, corpo=(-14, 0, 0), torax=(-24, 0, 0), **pescoco(-34, -20, -12), **boca(66, 40), **peito(80), orgao__p=(0, 0, -8), curva="seco").em(15, **peito(-6), **boca(10, 4), orgao__p=(0, 0, 0), curva="bate") \
             .em(24, corpo=(6, 0, -6), corpo__p=(-2, -9, 0), torax=(18, 0, -6), **pescoco(20, 12, 10), curva="seco").em(32, corpo=(3, 0, -9), corpo__p=(-3, -19, 0), torax=(20, 0, -7), **pescoco(24, 10, 4, 14, 16), **boca(24, 22), **cauda(4, 4, 2), curva="mola") \
             .em(46, **pescoco(26, 11, 5, 18, 22), **boca(18, 24), **peito(10), **placas(12)).em(60, **placas(15), **pescoco(26, 11, 5, 18, 22), **maos(20))
+    if chefe == "iven":  # 0.10.28: o Duelista do Véu. x positivo é a esquerda dele; mãos medidas do ombro, em pixels (o braço tem 9)
+        A = dict(quadril__p=(0, -1.8, 0), quadril=(0, 14, 0), tronco=(5, 8, 0), cabeca=(-4, -20, 0), braco_esq=(18, 0, -14), cotovelo_esq=(-34, 0, 0), aba_dir=(-6, 0, 0), aba_esq=(5, 0, 0), raiz_iven=(0, 0, 0))
+        MAO, FIO = (-1, -6.6, -4), (0.35, 0.15, -1)
+        PE_D, PE_E = (0, 0, -4), (0.6, 0, 3.4)
+        BRISA = (6, 0)
+
+        def corpo(q=None, t=None, c=None, **k):
+            """A guarda de sempre, com o que muda. q: (abaixa, frente, giro) do quadril; t: tronco; c: cabeça."""
+            r = dict(A)
+            if q: r |= dict(quadril__p=(0, -q[0], -q[1]), quadril=(0, q[2], 0))
+            if t: r["tronco"] = t
+            if c: r["cabeca"] = c
+            return r | k
+
+        def golpe(nome, dura, mao, fio, d=(), e=(), vento=(), esq=None, **k):
+            """Clipe que sai da guarda e volta a ela; os caminhos recebem as duas pontas."""
+            def pontas(p, base): return [(0, base), *p, (dura, base)]
+            m = {"d": pontas(mao, MAO)}
+            if esq: m["e"] = esq
+            return novo(nome, dura, maos=m, fio=pontas(fio, FIO), pes={"d": pontas(d, PE_D), "e": pontas(e, PE_E)}, vento=pontas(vento, BRISA), **k).em(0, **A)
+
+        novo("VIGILIA", 60, volta=True, maos={"d": [(0, MAO), (30, (-1.2, -6.2, -4.2)), (60, MAO)]}, fio=[(0, FIO), (22, (0.2, 0.22, -1)), (42, (0.45, 0.1, -1)), (60, FIO)], pes={"d": [(0, PE_D)], "e": [(0, PE_E)]},
+             vento=[(0, BRISA), (20, (16, 9)), (40, (0, -7)), (60, BRISA)]).em(0, **A).em(30, **corpo((2.3, 0, 14), (7, 6, 0), (-6, -18, 2), braco_esq=(14, 0, -17))).em(60, **A)
+
+        # Passo de esgrima: corre baixo, com a lâmina atrás do corpo e o pano esticado.
+        def passada(fase, longe, alto):
+            r = []
+            for t in range(17):
+                u = (t + fase) % 16
+                z = longe * (1 - u / 4) if u <= 8 else longe * (-1 + (u - 8) / 4)
+                r.append((t, (0, alto * max(0, 1 - ((u - 12) / 4) ** 2) if u > 8 else 0, -z)))
+            return r
+        def corrida(de, ate, passo, longe=7, alto=4):  # os dois pés correndo entre dois ticks de um golpe
+            d, e = [], []
+            for t in range(de, ate + 1):
+                for l, f in ((d, 0), (e, 0.5)):
+                    u = ((t - de) / passo + f) % 1
+                    l.append((t, (0, alto * max(0, 1 - ((u - 0.75) / 0.25) ** 2) if u > 0.5 else 0, longe * (-1 + 4 * u) if u <= 0.5 else longe * (3 - 4 * u))))
+            return d, e
+        novo("ANDA", 16, volta=True, maos={"d": [(0, (-3, -7, 1)), (8, (-3, -6.4, 3)), (16, (-3, -7, 1))]}, fio=[(0, (-0.5, -0.1, 1)), (8, (-0.6, 0.05, 1)), (16, (-0.5, -0.1, 1))],
+             pes={"d": passada(0, 6.5, 3.2), "e": passada(8, 6.5, 3.2)}, vento=[(0, (74, 4)), (8, (84, -6)), (16, (74, 4))]) \
+            .em(0, **corpo((2.4, 0, 6), (17, -8, 0), (-14, 2, 0), braco_esq=(-26, 0, -8), aba_dir=(16, 0, 0), aba_esq=(22, 0, 0))).em(4, quadril__p=(0, -1.4, 0)).em(8, **corpo((2.4, 0, -6), (17, 8, 0), (-14, -2, 0), braco_esq=(22, 0, -10), aba_dir=(22, 0, 0), aba_esq=(16, 0, 0))) \
+            .em(12, quadril__p=(0, -1.4, 0)).em(16, **corpo((2.4, 0, 6), (17, -8, 0), (-14, 2, 0), braco_esq=(-26, 0, -8), aba_dir=(16, 0, 0), aba_esq=(22, 0, 0)))
+
+        # Rubricas. A primeira (12, 3, 8) desce da direita; a segunda (9, 3, 14) sobe de volta, de revés.
+        golpe("RUBRICA", 23, [(7, (-5, 4.5, 4)), (12, (-5, 5, 4.6)), (14, (3, -2, -7.5)), (16, (6, -5, -4.5)), (20, (5, -5.6, -4))], [(7, (-0.5, 0.9, 0.7)), (12, (-0.6, 0.8, 0.95)), (13, (-0.1, 0.6, -0.9)), (14, (0.6, -0.2, -0.9)), (16, (1, -0.5, 0.1)), (20, (1, -0.45, 0.2))],
+              d=[(9, (0, 0, -3)), (11, (0, 2, -7)), (14, (0, 0, -9)), (19, (0, 0, -8))], e=[(12, (0.6, 0, 4)), (19, (0.6, 0, 3))], vento=[(8, (-14, 8)), (14, (64, 10)), (19, (24, -6))]) \
+            .em(8, **corpo((2.2, -1, 34), (-4, 22, -4), (2, -48, 3), braco_esq=(-46, 0, -12))).em(12, **corpo((2.6, -1.4, 38), (-6, 26, -5), (4, -56, 4), braco_esq=(-52, 0, -14)), curva="seco") \
+            .em(14, **corpo((3.4, 3, -14), (16, -26, 6), (-8, 34, -4), braco_esq=(34, 0, -30)), curva="bate").em(17, **corpo((3.6, 3, -18), (17, -32, 7), (-8, 42, -4), braco_esq=(40, 0, -34))).em(23, **A)
+        golpe("REVES", 26, [(5, (6, -4, -3)), (9, (6.4, -3.4, -2)), (11, (-2, 1, -8)), (13, (-7, 3, -2.5)), (18, (-6, 1, -2))], [(5, (0.9, -0.35, 0.5)), (9, (0.8, -0.3, 0.8)), (10, (0.9, 0.1, -0.5)), (11, (0.2, 0.35, -1)), (13, (-1, 0.5, -0.1)), (18, (-0.9, 0.3, -0.4))],
+              d=[(8, (0, 0, -5)), (12, (0, 0, -4))], e=[(7, (0.6, 0, 3)), (9, (0, 2, -3)), (11, (0, 0, -8)), (17, (0, 0, -7))], vento=[(6, (40, -4)), (11, (-30, 12)), (17, (4, 4))]) \
+            .em(5, **corpo((3, 1, -22), (12, -26, 5), (-6, 42, -4), braco_esq=(20, 0, -30))).em(9, **corpo((3.2, 1, -26), (13, -32, 6), (-6, 50, -4), braco_esq=(24, 0, -34)), curva="seco") \
+            .em(11, **corpo((2.6, 3, 16), (4, 24, -6), (-2, -34, 2), braco_esq=(-30, 0, -26)), curva="bate").em(14, **corpo((2.6, 3, 22), (2, 30, -7), (0, -44, 3), braco_esq=(-38, 0, -30))).em(26, **A)
+        # A terceira, atrasada (22, 3, 18): sobe, para inteiro com a lâmina no alto e só então desce. A parada é a armadilha.
+        golpe("TERCEIRA", 43, [(6, (-1, 7, 1)), (10, (0, 7.8, 2.4)), (22, (0, 8, 2.8)), (24, (2.5, -2, -8)), (26, (3, -6.5, -4.5)), (34, (2, -6.8, -4.5))], [(6, (0.1, 1, 0.2)), (10, (0.05, 0.75, 0.9)), (22, (0.05, 0.6, 1)), (23, (0, 0.9, -0.5)), (24, (0, -0.1, -1)), (26, (0.1, -0.55, -0.9)), (34, (0.1, -0.5, -0.9))],
+              d=[(18, (0, 0, -2)), (21, (0, 3.5, -5)), (24, (0, 0, -11)), (33, (0, 0, -10))], e=[(24, (0.6, 0, 4.5)), (33, (0.6, 0, 4))], vento=[(8, (10, 26)), (22, (2, 8)), (25, (30, -34)), (32, (20, -6))]) \
+            .em(8, **corpo((1.2, -0.5, 8), (-10, 4, 0), (6, -12, 0), braco_esq=(-120, 0, 24), cotovelo_esq=(-50, 0, 0))).em(20, **corpo((1.4, -0.8, 8), (-13, 4, 0), (9, -12, 0), braco_esq=(-128, 0, 28), cotovelo_esq=(-54, 0, 0))) \
+            .em(22, **corpo((1.6, -1, 8), (-14, 4, 0), (10, -12, 0), braco_esq=(-130, 0, 28), cotovelo_esq=(-56, 0, 0)), curva="seco").em(24, **corpo((4.4, 4, -6), (30, -10, 0), (-18, 14, 0), braco_esq=(26, 0, -26)), curva="bate") \
+            .em(27, **corpo((5, 4.4, -8), (34, -12, 0), (-20, 18, 0), braco_esq=(38, 0, -30))).em(43, **A)
+        # Giro (18, 3, 18): dá a volta em pião enquanto o jogo o leva para as costas; chega de lado e corta na horizontal.
+        gd, ge = corrida(0, 8, 5, 5, 3)
+        golpe("GIRO", 39, [(3, (2, -4, -5)), (8, (4, -1, -5)), (12, (-5, 1, 5)), (18, (-5.4, 1.2, 5.2)), (20, (2.6, 0, -8)), (22, (7, -0.6, -3.6)), (30, (6, -2, -4))], [(4, (1, 0, -0.1)), (8, (1, 0.1, -0.3)), (12, (-0.7, 0.15, 0.9)), (18, (-0.6, 0.15, 1)), (19, (-0.8, 0.05, -0.6)), (20, (0.35, 0, -1)), (22, (1, -0.05, 0.2)), (30, (1, -0.2, 0))],
+              d=gd[1:] + [(12, (0, 0, -3)), (17, (0, 2, -5)), (20, (0, 0, -8)), (30, (0, 0, -7))], e=ge[1:] + [(12, (0.6, 0, 3)), (30, (0.6, 0, 3))], vento=[(4, (90, 16)), (9, (80, 14)), (14, (-10, 0)), (20, (70, 6)), (28, (20, -4))]) \
+            .em(4, **corpo((3, 0, 14), (10, -16, 0), raiz_iven=(0, 180, 0), braco_esq=(-10, 0, -60)), curva="reto").em(8, **corpo((2.6, 0, 14), (6, 10, 0), raiz_iven=(0, 360, 0), braco_esq=(-10, 0, -46))) \
+            .em(13, **corpo((3, -1, 36), (0, 24, -3), (0, -52, 2), raiz_iven=(0, 360, 0), braco_esq=(-44, 0, -14))).em(18, **corpo((3.2, -1.2, 40), (-1, 28, -4), (1, -58, 3), raiz_iven=(0, 360, 0), braco_esq=(-50, 0, -14)), curva="seco") \
+            .em(20, **corpo((3.6, 3, -18), (10, -28, 4), (-6, 38, -3), raiz_iven=(0, 360, 0), braco_esq=(36, 0, -40)), curva="bate").em(23, **corpo((3.6, 3, -22), (11, -34, 4), (-6, 48, -3), raiz_iven=(0, 360, 0), braco_esq=(42, 0, -44))).em(39, **{**A, "raiz_iven": (0, 360, 0)})
+
+        # Passo de cobrança: a mesma armação para quem atravessa, para quem freia na metade e para quem cruza a ponte.
+        ARMA_M, ARMA_F = [(8, (-5, -4, 5.6)), (18, (-5.2, -3.6, 6.2))], [(8, (-0.5, -0.1, 1)), (18, (-0.45, 0, 1))]
+        def armada(c, ate=18):
+            return c.em(ate - 9, **corpo((4.4, -1, 30), (20, 16, 0), (-16, -44, 4), braco_esq=(-58, 0, -6), cotovelo_esq=(-20, 0, 0))).em(ate, **corpo((5.4, -2, 34), (26, 20, 0), (-20, -52, 5), braco_esq=(-64, 0, -6), cotovelo_esq=(-16, 0, 0)), curva="seco")
+        def cobra(nome, prep, contato, volta):
+            fim, tudo = prep + contato, prep + contato + volta
+            d, e = corrida(prep + 1, fim, 7, 9, 5)
+            c = golpe(nome, tudo, [(8, ARMA_M[0][1]), (prep, ARMA_M[1][1]), (prep + 3, (-2, -1, -8)), (fim - 3, (-1, -1, -8.4)), (fim, (-8, 0, -1)), (fim + 9, (-7.4, -1, 1))], [(8, ARMA_F[0][1]), (prep, ARMA_F[1][1]), (prep + 1, (-1, 0, 0.3)), (prep + 3, (-0.3, 0.05, -1)), (fim - 3, (-0.1, 0.05, -1)), (fim, (-1, 0.1, 0.1)), (fim + 9, (-0.8, -0.1, 0.7))],
+                      d=[(9, (0, 0, -7)), (prep, (0, 0, -8)), *d, (fim + 3, (0, 0, -9)), (tudo - 6, (0, 0, -7))], e=[(9, (0.6, 0, 6)), (prep, (0.6, 0, 7)), *e, (fim + 3, (0.6, 0, 7)), (tudo - 6, (0.6, 0, 4))], vento=[(8, (20, -8)), (prep, (12, -10)), (prep + 4, (96, 6)), (fim, (90, 12)), (fim + 8, (-20, -10))])
+            return armada(c, prep).em(prep + 3, **corpo((4, 2, -8), (34, -14, 0), (-28, 20, 0), braco_esq=(46, 0, -20), aba_dir=(34, 0, 0), aba_esq=(38, 0, 0)), curva="bate").em(fim - 2, **corpo((4, 2, -10), (32, -16, 0), (-26, 22, 0), braco_esq=(50, 0, -22), aba_dir=(38, 0, 0), aba_esq=(34, 0, 0))) \
+                .em(fim, **corpo((4.6, 1, 22), (18, 30, -4), (-10, -40, 2), braco_esq=(-20, 0, -40))).em(fim + 8, **corpo((3.6, 0, 26), (10, 26, -3), (-6, -44, 2), braco_esq=(-14, 0, -30))).em(tudo, **A)
+        cobra("COBRANCA", 18, 10, 20)
+        cobra("TRAVESSIA", 16, 20, 22)
+        fd, fe = corrida(19, 22, 7, 8, 4)
+        armada(golpe("FREIA", 31, [*ARMA_M, (21, (-3, -2, -6)), (24, (-5, -3, 2)), (28, (-5, -2, 4))], [*ARMA_F, (19, (-1, 0, 0.2)), (21, (-0.4, 0, -1)), (24, (-1, -0.1, 0.3)), (28, (-0.7, 0, 0.8))], d=[(9, (0, 0, -7)), (18, (0, 0, -8)), *fd, (24, (0, 0, -10)), (28, (0, 0, -9))], e=[(9, (0.6, 0, 6)), (18, (0.6, 0, 7)), *fe, (24, (0.6, 0, 4))], vento=[(18, (12, -10)), (21, (92, 6)), (25, (-70, 8)), (29, (-20, 0))])) \
+            .em(20, **corpo((4, 2, -4), (30, -8, 0), (-24, 14, 0), braco_esq=(40, 0, -20), aba_dir=(30, 0, 0), aba_esq=(30, 0, 0)), curva="bate").em(24, **corpo((5.4, -3, 26), (-12, 14, 0), (6, -36, 0), braco_esq=(-60, 0, -40), aba_dir=(-20, 0, 0), aba_esq=(-20, 0, 0)), curva="mola").em(31, **A)
+        # Virada (10, 3, 18): o freio vira o corpo e o corte sai de baixo para cima.
+        golpe("VIRADA", 31, [(6, (-4, -6, 5)), (10, (-4, -5.6, 5.8)), (12, (1, -1, -8.4)), (14, (4, 5, -5.6)), (22, (3.4, 4, -5.6))], [(6, (-0.5, -0.4, 0.9)), (10, (-0.45, -0.35, 1)), (11, (-0.5, -0.6, -0.5)), (12, (0.05, -0.05, -1)), (14, (0.6, 0.9, -0.3)), (22, (0.5, 0.7, -0.6))],
+              d=[(8, (0, 0, -5)), (12, (0, 0, -9)), (22, (0, 0, -8))], e=[(10, (0.6, 0, 6)), (22, (0.6, 0, 4))], vento=[(7, (-40, -8)), (12, (60, 30)), (20, (10, 10))]) \
+            .em(6, **corpo((4.8, -1, 34), (14, 22, 3), (-10, -50, 0), braco_esq=(-40, 0, -20))).em(10, **corpo((5.2, -1.4, 38), (16, 26, 4), (-11, -58, 0), braco_esq=(-46, 0, -20)), curva="seco") \
+            .em(12, **corpo((2, 3, -10), (0, -20, -4), (-2, 28, 0), braco_esq=(30, 0, -36)), curva="bate").em(15, **corpo((1.4, 3, -14), (-6, -26, -5), (4, 36, 0), braco_esq=(36, 0, -42))).em(31, **A)
+
+        # Salto da mureta (28, 12, volta): sobe de um pulo, corre agachado na pedra e para de cócoras. O final é que muda.
+        md, me = corrida(8, 21, 6, 7, 4)
+        NO_AR_D, NO_AR_E = [(28, (0, 0, -3)), (31, (0, 5, 1)), (37, (0, 6, -2)), (39, (0, 1, -4)), (40, (0, 0, -5))], [(28, (0.6, 0, 3)), (31, (0, 3, 7)), (37, (0, 7, 6)), (39, (0, 1, 5)), (40, (0.6, 0, 5))]
+        def salta(nome, tudo, mao, fio, d=(), e=(), vento=(), **k):
+            c = golpe(nome, tudo, [(8, (-5, -4, 4)), (22, (-5, -4, 5)), (27, (-3, 2, 2)), (31, (-2, 8, -1)), (36, (0, 8.2, -2.6)), *mao], [(8, (-0.6, 0.1, 1)), (22, (-0.6, 0.15, 1)), (27, (-0.4, 0.7, 0.6)), (31, (0, 0.6, -0.7)), (36, (0.1, -0.95, -0.35)), *fio],
+                      d=[(1, PE_D), (4, (0, 5, -3)), (7, (0, 0, -4)), *md, (24, (0, 0, -3)), *NO_AR_D, *d], e=[(1, PE_E), (4, (0, 6, 4)), (7, (0.6, 0, 3)), *me, (24, (0.6, 0, 3)), *NO_AR_E, *e], vento=[(5, (30, -40)), (10, (84, 6)), (21, (84, 0)), (26, (10, -6)), (32, (30, -20)), (38, (20, 80)), *vento], **k)
+            return c.em(2, **corpo((5, 0, 14), (18, 8, 0), (-12, -20, 0), braco_esq=(30, 0, -20))).em(5, **corpo((1, 0, 10), (4, 4, 0), (-4, -12, 0), braco_esq=(-70, 0, -40))).em(9, **corpo((4, 0, 6), (30, 0, 0), (-24, -6, 0), braco_esq=(-20, 0, -30), aba_dir=(24, 0, 0), aba_esq=(24, 0, 0))) \
+                .em(21, **corpo((4, 0, -4), (30, 0, 0), (-24, 4, 0), braco_esq=(24, 0, -30), aba_dir=(24, 0, 0), aba_esq=(24, 0, 0))).em(25, **corpo((6.4, 0, 10), (30, 6, 0), (-26, -14, 0), braco_esq=(-30, 0, -50))).em(28, **corpo((6.8, 0, 10), (34, 6, 0), (-30, -14, 0), braco_esq=(-34, 0, -54)), curva="seco") \
+                .em(31, **corpo((0, 0, 6), (-16, 6, 0), (4, -8, 0), braco_esq=(-150, 0, 10), cotovelo_esq=(-30, 0, 0))).em(37, **corpo((0, 0, 0), (24, -4, 0), (-6, 4, 0), braco_esq=(-126, 0, 24), cotovelo_esq=(-50, 0, 0), aba_dir=(-50, 0, 0), aba_esq=(-46, 0, 0)), curva="seco")
+        CR_M, CR_F = (2, 1.8, -7.6), (0.05, -1, -0.38)
+        salta("CRAVA", 80, [(40, CR_M), (72, CR_M)], [(40, CR_F), (72, CR_F)], d=[(72, (0, 0, -5))], e=[(72, (0.6, 0, 5))], vento=[(46, (10, -20)), (70, (6, 0))], crava=True) \
+            .em(40, **corpo((6, 2, 0), (38, -6, 0), (-24, 6, 0), braco_esq=(10, 0, -40)), curva="mola").em(72, **corpo((6, 2, 0), (36, -6, 0), (-22, 6, 0))).em(80, **A)
+        salta("RESVALA", 46, [(40, (0, -5, -6)), (43, (7, -4, -3))], [(40, (0.2, -0.75, -0.8)), (43, (1, -0.25, 0.1))], vento=[(44, (40, 10))]) \
+            .em(40, **corpo((6.4, 1, 6), (32, -14, 0), (-22, 14, 0), braco_esq=(20, 0, -40)), curva="bate").em(46, **corpo((7, 0, -16), (26, -26, 0), (-18, 40, 0), braco_esq=(30, 0, -40)))
+        # Rasteira (9, 4, 20): já está embaixo; a lâmina roda rente ao chão, da esquerda dele para a direita.
+        golpe("RASTEIRA", 33, [(4, (6.6, -4.4, -2)), (9, (6.8, -4.2, 0)), (11, (0, -4.6, -7.4)), (13, (-7.6, -4, -1)), (22, (-7, -4, 1))], [(4, (1, -0.16, 0.2)), (9, (0.8, -0.14, 0.7)), (10, (1, -0.14, -0.4)), (11, (0.1, -0.24, -1)), (13, (-1, -0.24, 0)), (22, (-0.9, -0.1, 0.5))],
+              d=[(4, (0, 0, -5)), (9, (0, 0, -5)), (13, (-3, 0, -8)), (24, (-2, 0, -7))], e=[(4, (0.6, 0, 6)), (24, (0.6, 0, 6))], vento=[(8, (60, 0)), (13, (-40, 0)), (22, (0, -10))]) \
+            .em(4, **corpo((7, 0, -24), (22, -24, 0), (-14, 40, 0), braco_esq=(20, 0, -44))).em(9, **corpo((7.4, 0, -30), (24, -30, 0), (-15, 48, 0), braco_esq=(26, 0, -50)), curva="seco") \
+            .em(12, **corpo((7.4, 1, 24), (24, 26, 0), (-14, -40, 0), braco_esq=(-34, 0, -40)), curva="bate").em(16, **corpo((7, 1, 32), (22, 32, 0), (-12, -50, 0), braco_esq=(-40, 0, -40))).em(33, **A)
+
+        # Véu deixado: solta o pano, escorrega por baixo dele e volta por onde as marcas apontam.
+        vd, ve = corrida(2, 10, 5, 8, 3)
+        def larga(c): return c.em(3, **corpo((4, 0, 30), (16, 30, 0), (-8, -30, 0), braco_esq=(-110, 0, 30), cotovelo_esq=(-60, 0, 0))).em(7, **corpo((7, 0, 10), (44, 0, 10), (-34, -6, 0), braco_esq=(30, 0, -30), aba_dir=(30, 0, 0), aba_esq=(30, 0, 0)))
+        larga(golpe("VEU_LADO", 45, [(4, (-4, -6, 3)), (10, (-5, -4, 5)), (18, (-6, 0, 5)), (24, (-6.2, 0.6, 5.2)), (26, (1, -1, -8.4)), (28, (7, -3, -3)), (36, (6, -4, -3.6))], [(4, (-0.5, -0.1, 1)), (12, (-0.6, 0.1, 1)), (24, (-0.7, 0.2, 0.9)), (25, (-0.9, 0.1, -0.5)), (26, (0.1, -0.1, -1)), (28, (1, -0.25, 0)), (36, (1, -0.3, -0.1))],
+              d=vd + [(13, (0, 0, -6)), (24, (0, 0, -5)), (26, (0, 0, -10)), (36, (0, 0, -8))], e=ve + [(13, (0.6, 0, 5)), (36, (0.6, 0, 4))])) \
+            .em(13, **corpo((5.4, -1, 32), (18, 22, 0), (-12, -48, 0), braco_esq=(-40, 0, -20))).em(24, **corpo((5.6, -1.6, 38), (16, 28, 0), (-10, -58, 0), braco_esq=(-48, 0, -20)), curva="seco") \
+            .em(26, **corpo((4, 3, -16), (16, -26, 4), (-8, 36, -2), braco_esq=(36, 0, -40)), curva="bate").em(29, **corpo((4, 3, -20), (17, -32, 4), (-8, 46, -2), braco_esq=(42, 0, -44))).em(45, **A)
+        larga(golpe("VEU_CIMA", 54, [(4, (-4, -6, 3)), (12, (-5, -5, 5)), (20, (-5, -4, 5)), (24, (-1, 8, 1)), (31, (0, 8, -2.4)), (34, (2, -5, -7)), (46, (2, -6, -5))], [(4, (-0.5, -0.1, 1)), (20, (-0.5, 0, 1)), (24, (0, 1, 0.4)), (31, (0, 0.7, 0.8)), (33, (0, 0.5, -1)), (34, (0, -0.45, -1)), (46, (0.1, -0.4, -1))],
+              d=[(6, (0, 0, -6)), (20, (0, 0, -5)), (24, (0, 5, 3)), (32, (0, 7, -2)), (34, (0, 0, -7)), (46, (0, 0, -6))], e=[(6, (0.6, 0, 5)), (20, (0.6, 0, 5)), (24, (0, 7, 5)), (32, (0, 6, 7)), (34, (0.6, 0, 6)), (46, (0.6, 0, 5))])) \
+            .em(12, **corpo((7.4, 0, 14), (46, 4, 0), (-38, -14, 0), braco_esq=(30, 0, -40))).em(20, **corpo((8, 0, 14), (48, 4, 0), (-40, -14, 0), braco_esq=(36, 0, -44)), curva="seco").em(24, **corpo((0, 0, 4), (-18, 4, 0), (12, -6, 0), braco_esq=(-150, 0, 0), aba_dir=(-20, 0, 0), aba_esq=(-20, 0, 0))) \
+            .em(31, **corpo((0, 0, 4), (-10, 4, 0), (22, -6, 0), braco_esq=(-160, 0, 16), aba_dir=(-54, 0, 0), aba_esq=(-50, 0, 0)), curva="seco").em(34, **corpo((6, 3, -4), (36, -8, 0), (-22, 10, 0), braco_esq=(30, 0, -34)), curva="bate").em(38, **corpo((6, 3, -4), (34, -8, 0), (-20, 10, 0), braco_esq=(24, 0, -34))).em(54, **A)
+
+        # Bilhetes (16, 22, 14): a mão livre tira as quatro tiras do cinto e as abre em leque; fecha o punho sobre a quinta e a solta quando ninguém espera.
+        novo("BILHETES", 52, maos={"d": [(0, MAO), (10, (-5, -6, 3)), (40, (-5, -6, 3)), (52, MAO)], "e": [(0, (1, -8, -2)), (7, (-3, -7.6, -2)), (16, (-5, 0, -4)), (18, (6, 1, -6.4)), (22, (6, 0, -6)), (27, (1, -4, -5)), (33, (0, 3, 3)), (36, (0, 3.6, 3.6)), (38, (0, 1, -8.8)), (43, (0, 0, -8.6)), (52, (1, -8, -2))]},
+             fio=[(0, FIO), (10, (-0.5, -0.4, 1)), (40, (-0.5, -0.4, 1)), (52, FIO)], pes={"d": [(0, PE_D), (14, PE_D), (18, (0, 0, -3)), (52, PE_D)], "e": [(0, PE_E), (14, PE_E), (16, (0, 2, -3)), (18, (0, 0, -7)), (44, (0, 0, -7)), (52, PE_E)]}, vento=[(0, BRISA), (14, (-20, 6)), (19, (70, 8)), (30, (6, 0)), (39, (50, 6)), (52, BRISA)]) \
+            .em(0, **A).em(8, **corpo((2.4, 0, 0), (14, 10, 0), (-8, -10, 0))).em(16, **corpo((2.8, -0.4, 34), (8, 36, 0), (-6, -62, 0)), curva="seco").em(18, **corpo((2.8, 1.6, -4), (12, -20, 0), (-8, 24, 0)), curva="bate") \
+            .em(27, **corpo((2.4, 1, 6), (8, 4, 0), (-6, -10, 0))).em(36, **corpo((2.6, 0, 26), (-2, 28, 0), (0, -52, 0)), curva="seco").em(38, **corpo((3.2, 2, -10), (16, -22, 0), (-10, 32, 0)), curva="bate").em(43, **corpo((3, 2, -10), (14, -20, 0), (-9, 30, 0))).em(52, **A)
+        # Guarda do escrivão (9, 36, 14): lâmina em pé diante do rosto. Quase não respira; é ela que diz "não bata".
+        gu, em_pe = (3.4, -2.6, -7), (0.02, 1, -0.06)
+        golpe("GUARDA", 59, [(9, gu), (45, gu), (50, (0, -4, -6))], [(4, (0.3, 0.7, -0.7)), (9, em_pe), (45, em_pe), (50, (0.2, 0.7, -0.7))], d=[(9, (-1, 0, -4)), (45, (-1, 0, -4))], e=[(9, (1.4, 0, 3)), (45, (1.4, 0, 3))], vento=[(9, (4, -4)), (24, (12, 6)), (45, (2, -4))]) \
+            .em(9, **corpo((3, 0, 20), (2, 6, 0), (-4, -26, 0), braco_esq=(24, 0, -10), cotovelo_esq=(-80, 0, 0))).em(27, **corpo((3.5, 0, 20), (4, 6, 0), (-6, -26, 0), braco_esq=(24, 0, -10), cotovelo_esq=(-82, 0, 0))).em(45, **corpo((3, 0, 20), (2, 6, 0), (-4, -26, 0), braco_esq=(24, 0, -10), cotovelo_esq=(-80, 0, 0))).em(59, **A)
+        # Rebate (9, 3, 16): recebe na lâmina, gira o punho e devolve curto.
+        golpe("REBATE", 28, [(3, (3.6, -1, -5)), (9, (5.4, 1.6, -1)), (11, (-2, -2, -8.4)), (13, (-7, -3.6, -3)), (20, (-6, -4, -3))], [(3, (0.3, 1, 0)), (9, (0.8, 0.6, 0.7)), (10, (0.8, 0.4, -0.6)), (11, (0, -0.05, -1)), (13, (-1, -0.35, -0.2)), (20, (-0.8, -0.3, -0.6))],
+              d=[(7, (0, 0, -2)), (9, (0, 2, -5)), (11, (0, 0, -9)), (20, (0, 0, -7))], vento=[(8, (50, 0)), (12, (-40, 8)), (20, (0, 0))]) \
+            .em(3, **corpo((4, -2, 20), (-6, 6, 0), (0, -26, 0), braco_esq=(10, 0, -20), cotovelo_esq=(-70, 0, 0)), curva="bate").em(9, **corpo((3.4, -1, -18), (-2, -28, 0), (0, 42, 0), braco_esq=(30, 0, -34)), curva="seco") \
+            .em(11, **corpo((3.4, 3, 14), (14, 22, 0), (-8, -34, 0), braco_esq=(-30, 0, -34)), curva="bate").em(15, **corpo((3.4, 3, 18), (14, 26, 0), (-8, -42, 0), braco_esq=(-34, 0, -34))).em(28, **A)
+        # Estocada curta (11, 7, 18): o castigo de quem para para beber.
+        ed, ee = corrida(12, 17, 6, 8, 4)
+        golpe("ESTOCADA", 36, [(6, (-2, -1.6, 4.4)), (11, (-2, -1.2, 5)), (13, (1.4, 0, -8.8)), (18, (1.4, 0, -8.8)), (27, (0, -4, -6))], [(6, (0.2, 0, -1)), (11, (0.2, 0, -1)), (18, (0, 0, -1)), (27, (0.2, 0.1, -1))],
+              d=[(11, (0, 0, -5)), *ed, (18, (0, 0, -11)), (27, (0, 0, -9))], e=[(11, (0.6, 0, 5)), *ee, (18, (0.6, 0, 6)), (27, (0.6, 0, 5))], vento=[(11, (0, -4)), (14, (90, 0)), (18, (80, 0)), (26, (6, -8))]) \
+            .em(6, **corpo((3.6, -2, 40), (6, 26, 0), (-6, -58, 0), braco_esq=(-60, 0, -10), cotovelo_esq=(-10, 0, 0))).em(11, **corpo((4, -2.6, 44), (7, 30, 0), (-7, -64, 0), braco_esq=(-64, 0, -10), cotovelo_esq=(-8, 0, 0)), curva="seco") \
+            .em(13, **corpo((4.4, 4, -20), (22, -30, 0), (-14, 44, 0), braco_esq=(50, 0, -30), cotovelo_esq=(-10, 0, 0)), curva="bate").em(18, **corpo((4.6, 4, -22), (22, -32, 0), (-14, 48, 0), braco_esq=(54, 0, -30), cotovelo_esq=(-10, 0, 0))).em(36, **A)
+
+        # O que não é golpe. Aparado: a lâmina é jogada para fora e o peito fica aberto.
+        golpe("DESARMADO", 34, [(3, (-7.6, 3.4, 2)), (8, (-7.4, 1, 3)), (24, (-6, -5, 1))], [(3, (-0.8, 0.8, 0.6)), (8, (-1, 0.2, 0.7)), (24, (-0.7, -0.45, -0.3))], d=[(3, (0, 0, -1)), (8, (0, 0, 4)), (26, (0, 0, 4))], e=[(3, (0, 3, 6)), (8, (1.4, 0, 9)), (26, (1.4, 0, 8))], vento=[(4, (-40, 20)), (12, (20, -16)), (24, (0, -6))]) \
+            .em(3, **corpo((2, -5, 30), (-22, 26, -8), (16, -20, 8), braco_esq=(-40, 0, -70)), curva="mola").em(12, **corpo((4.4, -4, 24), (12, 16, -6), (8, -14, 6), braco_esq=(-10, 0, -44))).em(24, **corpo((4.8, -4, 22), (18, 14, -4), (4, -14, 4), braco_esq=(6, 0, -30))).em(34, **A)
+        # Sabre preso no chão: puxa uma vez, duas, e na terceira sai.
+        golpe("PRESO", 40, [(1, CR_M), (31, CR_M), (35, (-4, 2, -3))], [(1, CR_F), (31, CR_F), (35, (-0.5, 0.9, -0.4))], d=[(1, (0, 0, -5)), (33, (0, 0, -5))], e=[(1, (0.6, 0, 5)), (33, (0.6, 0, 5))], vento=[(8, (10, -14)), (18, (-6, 4)), (33, (30, 16))], crava=True) \
+            .em(1, **corpo((6, 2, 0), (36, -6, 0), (-22, 6, 0), braco_esq=(10, 0, -30))).em(8, **corpo((5.6, 2, 0), (34, -6, 0), (-6, 20, 0), braco_esq=(-20, 0, 20), cotovelo_esq=(-60, 0, 0))).em(12, **corpo((5, 0.6, 4), (26, -2, 0), (-14, 4, 0), braco_esq=(-50, 0, 30), cotovelo_esq=(-40, 0, 0)), curva="bate") \
+            .em(18, **corpo((6, 2, 0), (35, -6, 0), (-20, 6, 0), braco_esq=(-48, 0, 30), cotovelo_esq=(-50, 0, 0))).em(23, **corpo((5, 0.4, 4), (25, -2, 0), (-13, 4, 0), braco_esq=(-50, 0, 30), cotovelo_esq=(-40, 0, 0)), curva="bate").em(31, **corpo((6.2, 2, 0), (36, -6, 0), (-22, 6, 0)), curva="seco").em(35, **corpo((2, -2, 20), (-14, 16, 0), (8, -20, 0), braco_esq=(-10, 0, -50)), curva="bate").em(40, **A)
+        # Postura quebrada: cai num joelho e segura o peso no sabre.
+        golpe("QUEBRADA", 36, [(4, (-6, -2, 0)), (9, (1, 4, -7.4)), (28, (1, 4, -7.4))], [(4, (-0.9, 0.4, 0.3)), (9, (-0.12, -1, -0.12)), (28, (-0.12, -1, -0.12))], d=[(9, (0, 0, -7)), (28, (0, 0, -7))], e=[(9, (0.6, 0, 7)), (28, (0.6, 0, 7))], vento=[(4, (-30, 20)), (12, (0, -30)), (28, (0, -26))], crava=True) \
+            .em(4, **corpo((3, -4, 20), (-18, 14, 6), (18, -20, 6), braco_esq=(-60, 0, -60))).em(9, **corpo((8.4, 0, 0), (30, -4, 0), (16, 4, 0), braco_esq=(4, 0, -16)), curva="mola").em(18, **corpo((8, 0, 0), (26, -4, 0), (20, 4, 4), braco_esq=(4, 0, -16))).em(28, **corpo((8.4, 0, 0), (30, -4, 0), (12, 4, 0), braco_esq=(4, 0, -16))).em(36, **A)
+        # Rendição (40): não morre. Baixa um joelho, crava o sabre à frente e solta o cabo com a mão aberta.
+        novo("RENDICAO", 40, maos={"d": [(0, MAO), (8, (-1, 1, -7)), (15, (2.4, 3.6, -7.4)), (24, (2.4, 3.6, -7.4)), (40, (2.4, 4.6, -7))]}, fio=[(0, FIO), (8, (0, 0.3, -1)), (12, (0, -0.8, -0.7)), (15, (0, -1, -0.05)), (40, (0, -1, -0.05))], crava=True,
+             pes={"d": [(0, PE_D), (14, (0, 0, -7)), (40, (0, 0, -7))], "e": [(0, PE_E), (14, (0.6, 0, 7)), (40, (0.6, 0, 7))]}, vento=[(0, BRISA), (10, (0, 14)), (20, (4, -36)), (40, (0, -40))]) \
+            .em(0, **A).em(7, **corpo((2, -1, 8), (-4, 4, 0), (4, -8, 0))).em(15, **corpo((8.2, 0, 0), (22, 0, 0), (4, 0, 0), braco_esq=(-6, 0, -8), cotovelo_esq=(-60, 0, 0)), curva="bate").em(26, **corpo((8.4, 0, 0), (30, 0, 0), (26, 0, 0), braco_esq=(-10, 0, -4), cotovelo_esq=(-70, 0, 0))).em(40, **corpo((8.4, 0, 0), (31, 0, 0), (28, 0, 0), braco_esq=(-10, 0, -4), cotovelo_esq=(-70, 0, 0)))
+        # Corta a flecha (7): um giro de punho, por cima do que ele estiver fazendo de pé.
+        golpe("CORTA", 8, [(1, (4, 1, -6)), (3, (-5, -1, -6)), (5, (-6, -3, -4))], [(1, (0.9, 0.7, -0.4)), (2, (0.1, 0.3, -1)), (3, (-0.9, 0, -0.6)), (5, (-0.8, -0.2, -0.7))]) \
+            .em(1, **corpo((2.2, 0, 0), (4, -16, 0), (-4, 8, 0))).em(3, **corpo((2.4, 0.6, 18), (7, 22, 0), (-5, -32, 0), braco_esq=(10, 0, -30)), curva="bate").em(8, **A)
+
     return l
 
 
@@ -486,6 +654,7 @@ def apoia(ossos, vals, juntas, pe, ponta, meta, x):
 
     def onde(x): return mundo(ossos, pose(x), fim) @ Vector(ponta)
     n = len(x)
+    limites = [LIMITE.get(o, (-1e9, 1e9)) if e == 0 else (-1e9, 1e9) for o, e, _ in juntas]
     for _ in range(40):
         e = meta - onde(x)
         if e.length < 0.05:
@@ -497,7 +666,7 @@ def apoia(ossos, vals, juntas, pe, ponta, meta, x):
         folga = [0.25 * (juntas[i][2] - x[i]) if n > 4 else 0 for i in range(n)]  # braço com juntas a mais: volta à dobra de descanso no que não move a ponta
         y = A @ (e - sum((v * f for v, f in zip(J, folga)), Vector((0, 0, 0))))
         passo = [v.dot(y) + f for v, f in zip(J, folga)]
-        x = [v + max(-12, min(12, s)) for v, s in zip(x, passo)]
+        x = [min(max(v + max(-12, min(12, s)), lim[0]), lim[1]) for v, s, lim in zip(x, passo, limites)]
     final = pose(x)
     if pe:  # a sola não gira
         q = (mundo(ossos, final, ossos[pe][0]).to_3x3().inverted() @ mundo(ossos, {}, pe).to_3x3()).to_euler("XYZ")
@@ -533,9 +702,64 @@ def mistura(a, b, u):
     return {n: tuple(tuple(x + (y - x) * u for x, y in zip(p, q)) for p, q in zip(a.get(n, zero), b.get(n, zero))) for n in {*a, *b}}
 
 
+def arma(ossos, c, chefe, t, vals, braco, gume):
+    """Braços, sabre e pano de quem luta como gente. Devolve a pose e a pior distância da mão ao lugar pedido."""
+    a, erro = ARMADO[chefe], 0
+    for l, (juntas, pe, ponta) in a["maos"].items():
+        if l not in c.maos: continue
+        d = alvo(c.maos[l], t)
+        meta = mundo(ossos, vals, juntas[0][0]).translation + Vector((d.x, -d.y, d.z))
+        braco[l], vals = apoia(ossos, vals, juntas, pe, ponta, meta, braco.get(l) or [g for _, _, g in juntas])
+        erro = max(erro, (mundo(ossos, vals, juntas[-1][0]) @ Vector(ponta) - meta).length)
+    if c.fio:
+        def mira(q):
+            d = alvo(c.fio, q)
+            v = Vector((d.x, -d.y, d.z)).normalized()
+            if c.crava: return v
+            cabo = mundo(ossos, vals, a["cabo"][0]).translation.y
+            teto = min(1, max(-1, (23.2 - cabo) / -a["ponta"][1]))  # y cresce para baixo: a ponta não passa do chão
+            if v.y <= teto: return v
+            h = Vector((v.x, 0, v.z))
+            h = h.normalized() if h.length > 1e-3 else Vector((0, 0, -1))
+            return h * (1 - teto * teto) ** 0.5 + Vector((0, teto, 0))
+        eixo, corre = mira(t), mira(min(c.dura, t + 0.5)) - mira(max(0, t - 0.5))
+        lado = corre - eixo * corre.dot(eixo)
+        g = gume.get("v") or Vector((0, 1, -0.4))
+        if lado.length > 0.12: g = g.lerp(lado.normalized(), 0.7)  # o gume vai na frente do corte
+        g = (g - eixo * g.dot(eixo))
+        g = g.normalized() if g.length > 0.05 else eixo.orthogonal().normalized()
+        gume["v"] = g
+        giro, queda = a["cabo"]
+        y, x = -eixo, g * a["gume"][0]
+        quer = Matrix((x, y, x.cross(y))).transposed()
+        pai = mundo(ossos, vals, ossos[giro][0]).to_3x3()
+        base = Euler([radians(v) for v in (0, 0, 0)], "XYZ").to_matrix()
+        antes = gume.get("e") or Euler(ossos[giro][2], "XYZ")
+        e = (pai.inverted() @ quer @ Euler(ossos[queda][2], "XYZ").to_matrix().inverted() @ base).to_euler("XYZ", antes)
+        gume["e"] = e
+        vals[giro] = (tuple(degrees(v - b) for v, b in zip(e, ossos[giro][2])), (0, 0, 0))
+    if c.vento:
+        for i, osso in enumerate(a["pano"]):  # cada pedaço repete o anterior com atraso
+            q = t - 2.5 * i
+            v = alvo(c.vento, q % c.dura if c.volta else max(0, q))
+            vals[osso] = ((0, v.x * (0.75, 0.3, 0.2)[i], v.y * (0.6, 0.6, 0.5)[i]), (0, 0, 0))
+    return vals, erro
+
+
+def corta_corpo(ossos, vals, chefe):
+    """A lâmina passa por dentro do tronco ou da cabeça?"""
+    fio, y = mundo(ossos, vals, ARMADO[chefe]["cabo"][1]), ARMADO[chefe]["ponta"][1]
+    for osso, (lx, alto, baixo, lz) in {"tronco": (4, -11, 0, 2.2), "cabeca": (4, -8, 0, 4)}.items():
+        dentro = mundo(ossos, vals, osso).inverted()
+        for i in range(3, 11):
+            q = dentro @ (fio @ Vector((0, y * i / 10, 0)))
+            if abs(q.x) < lx and alto < q.y < baixo and abs(q.z) < lz: return True
+    return False
+
+
 def assa(ob, ossos, c, chefe):
     chavear(ob, ossos, c)
-    quadros, pernas = [], {}
+    quadros, pernas, braco, gume, medida = [], {}, {}, {}, []
     preso = 0
     for t in range(c.dura + 1):
         bpy.context.scene.frame_set(t)
@@ -563,8 +787,14 @@ def assa(ob, ossos, c, chefe):
                 livre = vals
                 vals = cede(ossos, vals, juntas, pontos)
                 if c.prende and preso < 1: vals = mistura(livre, vals, preso)
+        if chefe in ARMADO:
+            vals, longe = arma(ossos, c, chefe, t, dict(vals), braco, gume)
+            medida.append((longe, (mundo(ossos, vals, ARMADO[chefe]["cabo"][1]) @ Vector(ARMADO[chefe]["ponta"])), t, corta_corpo(ossos, vals, chefe)))
         quadros.append((vals, erro))
     print(f"  {c.nome:14} {c.dura} ticks, pé fora do lugar até {max(e for _, e in quadros):.2f} px")
+    if medida:
+        fundo = max(medida, key=lambda m: m[1].y)
+        print(f"                 mão a até {max(m[0] for m in medida):.2f} px do lugar; ponta mais baixa {24 - fundo[1].y:.1f} px do chão no tick {fundo[2]}; lâmina no corpo nos ticks {[m[2] for m in medida if m[3]]}")
     return [v for v, _ in quadros]
 
 
