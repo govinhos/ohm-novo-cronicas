@@ -3,7 +3,7 @@
 Orientação [045](../09-DECISOES-APROVADAS/045/README.md). Ramo `claude/project-thread-nyyztc`. Contém a 0.10.25 inteira. Os chefes são testados na Arena.
 
 - **Implementada:** sim.
-- **Compilada:** ainda não. A 1ª compilação parou em um erro (`combat/Orun` não era pública e `Colosso.wet` precisa dela). A linha foi corrigida; a 2ª tentativa espera autorização do criador.
+- **Compilada:** sim, na 2ª, autorizada pelo criador por cartão. A 1ª parou porque `combat/Orun` não era pública e `Colosso.wet` precisa dela. Código `1060425`. SHA-256 `6e07e5fca837a4c9fa500c9a0272b4977cbf1bdf7bfc1f7823d738cb0343bc5d`.
 - **Instalada:** não. Em `mods` segue a 0.10.24.
 - **Observada em jogo:** não. Nada foi visto nem ouvido em partida; tudo foi revisado só por leitura.
 
