@@ -63,6 +63,13 @@ public final class OhmEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<com.ohm.entity.Badalo>> BADALO = TYPES.register("ultimo_badalo",
             () -> EntityType.Builder.of(com.ohm.entity.Badalo::new, MobCategory.MONSTER).sized(6.4f, 11f).clientTrackingRange(14)
                     .noSave().noSummon().build("ultimo_badalo"));
+    /** 0.10.28: Iven, o Duelista do Véu, e as tiras de latão dele. Só a Arena do Criador os cria. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.ohm.entity.Iven>> IVEN = TYPES.register("iven",
+            () -> EntityType.Builder.of(com.ohm.entity.Iven::new, MobCategory.MONSTER).sized(0.7f, 2.05f).clientTrackingRange(12).updateInterval(1)
+                    .noSave().noSummon().build("iven"));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.ohm.entity.Bilhete>> BILHETE = TYPES.register("bilhete",
+            () -> EntityType.Builder.<com.ohm.entity.Bilhete>of(com.ohm.entity.Bilhete::new, MobCategory.MISC).sized(0.3f, 0.3f).clientTrackingRange(8).updateInterval(1)
+                    .noSave().noSummon().build("bilhete"));
     /** 0.9.10: animais das estradas (019). O vínculo de montaria continua só com a Bruma. */
     public static final DeferredHolder<EntityType<?>, EntityType<Manso>> MULA = TYPES.register("mula_merrow",
             () -> EntityType.Builder.<Manso>of((t, l) -> new Manso(t, l, Manso.Kind.MULA), MobCategory.MISC).sized(1.2f, 1.8f).clientTrackingRange(10)
@@ -85,6 +92,7 @@ public final class OhmEntities {
         event.put(RASTEJANTE.get(), Rastejante.createAttributes().build());
         event.put(DEVORADOR.get(), Devorador.createAttributes().build());
         event.put(SURVIVOR.get(), Survivor.createAttributes().build());
+        event.put(IVEN.get(), com.ohm.entity.Iven.createAttributes().build());
         event.put(JAVALI.get(), com.ohm.entity.Javali.createAttributes().build());
         event.put(GARCA.get(), com.ohm.entity.Garca.createAttributes().build());
         event.put(BRUMA.get(), com.ohm.mount.Bruma.createAttributes().build());

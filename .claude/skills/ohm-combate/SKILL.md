@@ -198,3 +198,7 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 - Todo chefe tem quatro papéis: alcançar quem está longe (`Way.leap`), punir quem fica parado atirando (`Way.hail`, `Saraiva`), responder a quem não para de bater (`counter`) e passo rápido (`Cacada.dash`). Assim nenhuma arma ou poder escapa.
 - Preparo variável (`TEMPO`, igual nos dois lados) e finta antes da trava de direção. Nunca encurte abaixo do tempo de ler o corpo.
 - Abertura ganha (aparo, quebra, golpe errado) é inteira do jogador: ali não há resposta nem esquiva.
+
+## Regra 0.10.28: chefe do tamanho de gente
+- Estenda `Colosso` mesmo assim: escolha, salto, passo rápido e defesa servem. Para emendar sem voltar à guarda, chame `start` no último tick do contato (`Iven.flow`); cada elo mantém preparo, clique e aparo próprios. Elo só emendado tem `phase` 0.
+- Resposta especial (flecha, gole, insistência) nasce do que o mundo mostra: projétil, uso do item, golpe recebido. Dê sempre uma brecha à mesma arma.

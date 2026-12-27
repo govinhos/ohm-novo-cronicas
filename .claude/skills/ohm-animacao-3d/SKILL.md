@@ -84,3 +84,7 @@ Em client/render procure DevoradorModel, RastejanteModel ou art/CarriageModel. L
 - Troca de movimento passa por `client/render/Blend`: chame com a pose pronta e antes das juntas. Do preparo ao contato não há passagem.
 - Em `chefes.py`: `pes` leva a ponta de um braço por um caminho, `prende` devolve o apoio aos poucos e `CEDE` impede a cabeça de entrar no chão. Meça antes de compilar.
 - Altura que o jogo dá ao corpo (`Devourer.sink`) e a pose que se agarra à borda usam a mesma conta nos dois arquivos.
+
+## Regra 0.10.28: chefe humanoide no Blender
+- Em `chefes.py`, declare a criatura em `ARMADO`: a mão segue o cabo e a lâmina tem direção e fio próprios, com trava no chão. `crava` libera a ponta quando ela deve entrar na pedra. Leia a medida de lâmina dentro do corpo antes de aceitar.
+- Se o movimento já traz o corpo inteiro, devolva `posed()` verdadeiro: o modelo troca respiração por andar em vez de somar os dois.

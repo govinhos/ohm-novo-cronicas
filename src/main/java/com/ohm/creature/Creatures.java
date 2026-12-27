@@ -34,7 +34,7 @@ import java.util.Map;
 @EventBusSubscriber(modid = OhmMod.MOD_ID)
 public final class Creatures {
     public static final String SILEX = "silex", SILEX_PROLOGUE = "silex_prologo", DEVOURER = "devorador", DEVOURER_YARD = "devorador_treino", BOAR = "javali", HERON = "garca",
-            COPPER = "dorso", COPPER_CHIEF = "dorso_chefe", WHEEL = "roda", BELL = "badalo";
+            COPPER = "dorso", COPPER_CHIEF = "dorso_chefe", WHEEL = "roda", BELL = "badalo", IVEN = "iven";
 
     /** O Bestiário grava a posição de cada recompensa: só acrescente no fim. Quanto e quando sai é com {@code equip/Spoils}. */
     private static final List<Species.Reward> FLINT = List.of(new Species.Reward("ohm:flint_plate", 1, 1, 1f),
@@ -42,7 +42,7 @@ public final class Creatures {
 
     private static final Map<String, Species> ORIGINAL = originals();
     /** Espécies que aceitam arquivo. */
-    private static final java.util.Set<String> OPEN = java.util.Set.of(SILEX, DEVOURER_YARD, HERON, COPPER, WHEEL, BELL);
+    private static final java.util.Set<String> OPEN = java.util.Set.of(SILEX, DEVOURER_YARD, HERON, COPPER, WHEEL, BELL, IVEN);
     private static volatile Map<String, Species> live = ORIGINAL;
 
     private Creatures() {}
@@ -136,6 +136,25 @@ public final class Creatures {
                 Blow.of("estilhacos", Blow.Sign.SPOT, 2.2, 12, 180, 22, 42, 16),
                 Blow.of("sacudida", Blow.Sign.RING, 7.5, 14, 120, 11, 7, 14),
                 Blow.of("revoada", Blow.Sign.FAN, 11, 16, 170, 26, 14, 24))));
+        // Iven, o Duelista do Véu (0.10.28), fase 1. Quem está com espera 0 só sai emendado ou em resposta. Movimentos do Blender desenhados com estes ticks.
+        put(m, new Species(IVEN, IVEN, 360, 180, 0.36, 34, List.of(), Species.Access.SEEN, List.of(), List.of(
+                Blow.of("rubrica", Blow.Sign.BLUE, 2.4, 9, 46, 12, 3, 8),
+                Blow.of("reves", Blow.Sign.BLUE, 2.5, 9, 0, 9, 3, 14),
+                Blow.of("terceira", Blow.Sign.BLUE, 2.6, 13, 0, 22, 3, 18),
+                Blow.of("giro", Blow.Sign.BLUE, 2.4, 11, 0, 18, 3, 18),
+                Blow.of("cobranca", Blow.Sign.RED, 10, 13, 120, 18, 10, 20),
+                Blow.of("freia", Blow.Sign.RED, 5, 10, 130, 18, 5, 8),
+                Blow.of("virada", Blow.Sign.BLUE, 2.6, 11, 0, 10, 3, 18),
+                Blow.of("crava", Blow.Sign.SPOT, 1.9, 15, 170, 28, 12, 40),
+                Blow.of("resvala", Blow.Sign.SPOT, 1.9, 11, 180, 28, 12, 6),
+                Blow.of("rasteira", Blow.Sign.FAN, 3.4, 9, 0, 9, 4, 20),
+                Blow.of("veu_lado", Blow.Sign.BLUE, 2.5, 12, 180, 24, 3, 18),
+                Blow.of("veu_cima", Blow.Sign.SPOT, 2.1, 14, 200, 20, 14, 20),
+                Blow.of("bilhetes", Blow.Sign.COMMON, 18, 6, 170, 16, 22, 14),
+                Blow.of("guarda", Blow.Sign.COMMON, 3, 0, 220, 9, 36, 14),
+                Blow.of("rebate", Blow.Sign.BLUE, 2.5, 10, 80, 9, 3, 16),
+                Blow.of("travessia", Blow.Sign.RED, 24, 13, 110, 16, 20, 22),
+                Blow.of("estocada", Blow.Sign.RED, 8, 11, 90, 11, 7, 18))));
         return Map.copyOf(m);
     }
 

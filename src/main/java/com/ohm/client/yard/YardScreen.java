@@ -509,7 +509,7 @@ public final class YardScreen extends Folio {
         pair("ohm.arena.terreno." + setup.terrain().id(), () -> {
             Arena.Terrain[] ts = Arena.Terrain.values();
             int next = (setup.terrain().ordinal() + 1) % ts.length;
-            if (c.devours() && ts[next] == Arena.Terrain.PISO) next = (next + 1) % ts.length;
+            while (c.devours() && (ts[next] == Arena.Terrain.PISO || ts[next] == Arena.Terrain.PONTE)) next = (next + 1) % ts.length;
             if (c.home() != null) while (ts[next].hx < c.home().hx || ts[next].tall < c.home().tall) next = (next + 1) % ts.length;
             change(setup.count(), ts[next], setup.phase(), setup.passive(), setup.immune(), setup.posture());
         });
@@ -539,7 +539,7 @@ public final class YardScreen extends Folio {
     }
 
     private static Arena.Setup pick(Arena.Creature c) {
-        return new Arena.Setup(c, 1, c.home() != null ? c.home() : setup.terrain().hx > 20 ? Arena.Terrain.PATIO : setup.terrain(), 0, creator() && setup.passive(), creator() && setup.immune(), creator() ? setup.posture() : 0).fit();
+        return new Arena.Setup(c, 1, c.home() != null ? c.home() : setup.terrain().hx > 20 || setup.terrain() == Arena.Terrain.PONTE ? Arena.Terrain.PATIO : setup.terrain(), 0, creator() && setup.passive(), creator() && setup.immune(), creator() ? setup.posture() : 0).fit();
     }
 
     private static void change(int count, Arena.Terrain t, int phase, boolean passive, boolean immune, int posture) {

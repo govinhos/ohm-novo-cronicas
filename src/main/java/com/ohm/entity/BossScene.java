@@ -6,7 +6,8 @@ public final class BossScene {
             WHEEL_OUT = 6, WHEEL_BACK = 7, STEAM = 8, AXLE = 9, DOCK = 10, AXLE_FREE = 11,
             SHED = 12, PLATE = 13, ARC = 14, CHILL = 15, BRAKE = 16, BROW = 17,
             GROUND_MOUTH = 18, SEAM = 19, SECOND_MOUTH = 20,
-            FALL = 21, BURST = 22;
+            FALL = 21, BURST = 22,
+            VEIL = 23, CUT = 24, STUCK = 25;
 
     private BossScene() {}
 }

@@ -1,0 +1,328 @@
+package com.ohm.entity;
+
+import com.ohm.campaign.Rest;
+import com.ohm.combat.Cue;
+import com.ohm.creature.Creatures;
+import com.ohm.creature.Species;
+import com.ohm.registry.OhmSounds;
+import com.ohm.yard.Arena;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Iven, o Duelista do Véu (0.10.28), fase 1. Corpo de gente num {@link Colosso}: escolha, defesa e passo rápido são de lá. O que é dele: golpes que começam na mesma
+ * pose e acabam de jeitos diferentes, emendados sem voltar à guarda; a corrida na mureta; o pano deixado de pé, com as marcas apontadas para onde ele foi; a guarda
+ * que devolve; e as respostas a quem atira, insiste ou bebe. Toda resposta nasce de algo que se vê no mundo, nunca da tecla de alguém.
+ */
+public class Iven extends Colosso {
+    public static final int SLASH = 1, BACKHAND = 2, LATE_CUT = 3, SPIN = 4, TOLL_RUN = 5, BRAKE = 6, TURN_CUT = 7, PLUNGE = 8, GLANCE = 9, SWEEP = 10,
+            VEIL_SIDE = 11, VEIL_ABOVE = 12, NOTES = 13, WARD = 14, REBUFF = 15, CROSSING = 16, THRUST = 17;
+    /** Fração da vida em que ele se rende enquanto a segunda fase não existe. */
+    private static final float YIELD = 0.5f;
+    /** Aberturas, em ticks: aparo final, batida na pedra, guarda vencida pelas costas, sabre preso no vazio e em alguém. */
+    private static final int PARRIED = 30, DAZED = 26, FLANKED = 30, STUCK = 52, STUCK_HIT = 40;
+    /** Golpes de frente que a guarda recebe antes de devolver. */
+    private static final int PATIENCE = 4;
+    /** Flechas cortadas em seguida; a próxima passa. */
+    private static final int CUTS = 2, CUT_REST = 60;
+    private static final int VEIL = 1;
+    private static final byte FLICK = 110;
+    /** Quando a quinta tira sai, em ticks do contato. */
+    private static final int FIFTH = 21;
+    private static final double SIP = 8;
+
+    private static final Way[] WAYS = {null,
+            new Way(0, 5.5, 60, 2, 0.35, 1), new Way(0, 7, 60, 2, 0.35, 0), new Way(0, 7, 45, 2, 0.8, 0), new Way(0, 8, 65, 2, 0.5, 0),
+            new Way(4, 11, 0.9, 6, 0.7, 1).rush(1.0), new Way(4, 11, 0.9, 6, 0.5, 1).rush(1.15), new Way(0, 7, 65, 2, 0.6, 0),
+            new Way(3.5, 14, 0, 2, 0.7, 1).leap(2.2), new Way(3.5, 14, 0, 2, 0.5, 1).leap(2.2), new Way(0, 6, 115, 4, 0.6, 0).swept(1),
+            new Way(2, 9, 60, 2, 0.6, 1), new Way(2, 10, 0, 3, 0.8, 1).leap(4.2),
+            new Way(4.5, 18, 0, 4, 0.3, 1), new Way(0, 5, 0, 4, 0, 1), new Way(0, 4, 70, 2, 1.2, 0),
+            new Way(11, 30, 0.9, 7, 0.8, 1).rush(1.25), new Way(0, 9.5, 0.7, 5, 0.7, 0).rush(1.2)};
+
+    private int turnSide = 1, held, cuts, cutAt = -999, clangAt = -999;
+    private boolean bit;
+    private double bearing, radius;
+    private Vec3 ledge, along = Vec3.ZERO;
+    /** Cliente: tick em que a lâmina bateu fora de um golpe. */
+    private int flickAt = -999;
+
+    public Iven(EntityType<? extends Iven> type, Level level) { super(type, level); }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return PathfinderMob.createMobAttributes().add(Attributes.MAX_HEALTH, 360).add(Attributes.MOVEMENT_SPEED, 0.36)
+                .add(Attributes.ATTACK_DAMAGE, 9).add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.FOLLOW_RANGE, 40).add(Attributes.STEP_HEIGHT, 1.1);
+    }
+
+    @Override public Species species() { return Creatures.of(Creatures.IVEN); }
+    @Override protected Way way(int a) { return WAYS[a]; }
+    @Override protected int counter() { return REBUFF; }
+    @Override protected int fury() { return PATIENCE; }
+    @Override protected int reward(int a) { return a == BACKHAND || a == LATE_CUT || a == SPIN || a == TURN_CUT || a == VEIL_SIDE || a == REBUFF ? PARRIED : 0; }
+    @Override protected float riposte(int a) { return a == SLASH ? 28 : 40; }
+    @Override public boolean posed() { return true; }
+    @Override public boolean brief() { return true; }
+    @Override public double[] figure() { return new double[] {1.5, 2.2}; }
+    @Override public double[] jaw() { return new double[] {1.35, 0.6, 0.42}; }
+    @Override public double[] back() { return new double[] {1.9, 0.6}; }
+    @Override public boolean isPushable() { return false; }
+    @Override protected void pushEntities() { } // a investida atravessa as pessoas; quem as fere é a faixa
+    @Override protected ParticleOptions debris() { return new BlockParticleOption(ParticleTypes.BLOCK, Blocks.STONE_BRICKS.defaultBlockState()); }
+    @Override protected SoundEvent warning(int a) { return OhmSounds.extra(a == VEIL_SIDE || a == VEIL_ABOVE ? "iven_pano" : a == PLUNGE || a == GLANCE || a == NOTES ? "iven_passo" : "iven_aco"); }
+    @Override protected SoundEvent impact(int a) { return OhmSounds.extra(a == WARD ? "iven_aco" : a == NOTES ? "iven_bilhete" : "iven_corte"); }
+    @Override protected String thud() { return "iven_crava"; }
+    @Override protected String hop() { return "iven_passo"; }
+    @Override protected String swift() { return "iven_passo"; }
+
+    // ------------------------------------------------------------------ escolha
+    @Override
+    protected void stalk() {
+        // O gole que ele vê: a pessoa parada com o frasco na boca.
+        if (only == 0 && !waits() && !pending() && prey != null && ready(THRUST) && distanceTo(prey) < SIP && Rest.drinking(prey) && hasLineOfSight(prey)) { start(THRUST); return; }
+        super.stalk();
+    }
+
+    @Override
+    protected void start(int attack) {
+        super.start(attack);
+        if (state() != PREP || attack() != attack) return;
+        held = 0;
+        bit = false;
+        turnSide = random.nextBoolean() ? 1 : -1;
+        ledge = null;
+        if (prey == null) return;
+        Vec3 off = position().subtract(prey.position());
+        bearing = Math.atan2(off.z, off.x);
+        radius = Math.max(1.2, off.horizontalDistance());
+        if ((attack == PLUNGE || attack == GLANCE) && level() instanceof ServerLevel sl) {
+            ledge = Arena.ledge(sl, this);
+            double dx = prey.getX() - getX();
+            along = new Vec3(Math.abs(dx) < 2 ? turnSide : Math.signum(dx), 0, 0);
+        }
+        if (attack == VEIL_SIDE || attack == VEIL_ABOVE) {
+            peril(VEIL, position(), position().add(Cue.dir(getYRot())));
+            scene(BossScene.VEIL, position(), Cue.dir(getYRot()), 1);
+        }
+    }
+
+    /** O golpe acabou de ferir: o que sai dele sem voltar à guarda. */
+    private int next(int a) {
+        float r = random.nextFloat();
+        return switch (a) {
+            case SLASH -> BACKHAND;
+            case BACKHAND -> r < 0.34f ? NONE : r < 0.67f ? LATE_CUT : SPIN;
+            case BRAKE -> TURN_CUT;
+            case GLANCE -> SWEEP;
+            case WARD -> THRUST;
+            default -> NONE;
+        };
+    }
+
+    /** Emenda direto do contato. Cada elo tem o próprio aviso, e o que estiver pendente vem antes dele ({@link Colosso#start}). */
+    private boolean flow(int a) {
+        int n = next(a);
+        if (n == NONE || prey == null || !prey.isAlive() || distanceTo(prey) > way(n).far() + 1.5) return false;
+        start(n);
+        return true;
+    }
+
+    // ------------------------------------------------------------------ preparo
+    @Override
+    protected void windup(int a, int left) {
+        super.windup(a, left);
+        if (state() != PREP || attack() != a || com.ohm.combat.Lesson.holds(this) || prey == null) return;
+        int prep = beat(a).prep();
+        switch (a) {
+            case SPIN -> round(Math.max(5, prep * 8 / 18), 0, Math.PI * turnSide, 2.4);
+            case VEIL_SIDE -> round(Math.max(6, prep * 11 / 24), 2, Math.toRadians(105) * turnSide, 3);
+            case PLUNGE, GLANCE -> climb(prep);
+            default -> { }
+        }
+    }
+
+    /** Dá a volta em quem ele caça, por fora, em {@code n} ticks. O corpo anda mesmo: há passo, poeira e respingo no caminho. */
+    private void round(int n, int wait, double turn, double end) {
+        if (stateTime <= wait || stateTime > n) return;
+        double u = (stateTime - wait) / (double) (n - wait), g = bearing + turn * u * u * (3 - 2 * u), r = Mth.lerp(u, radius, end);
+        Vec3 go = prey.position().add(Math.cos(g) * r, 0, Math.sin(g) * r).subtract(position()).multiply(1, 0, 1);
+        if (go.length() > 1.3) go = go.normalize().scale(1.3);
+        setDeltaMovement(go.x, getDeltaMovement().y, go.z);
+        trace();
+    }
+
+    /** Sobe na mureta de um pulo, corre nela e agacha na ponta. Sem mureta por perto ele arma o salto de onde está. */
+    private void climb(int prep) {
+        if (ledge == null) return;
+        int hop = Math.max(5, prep * 8 / 28), run = prep * 22 / 28;
+        if (stateTime <= hop) { Salto.step(this, ledge, 1.8, stateTime, hop); return; }
+        if (stateTime > run) return;
+        boolean room = level().getBlockState(BlockPos.containing(getX() + along.x * 0.9, getY() - 0.5, getZ())).isSolid() && !horizontalCollision;
+        if (!room) return;
+        setDeltaMovement(along.x * 0.5, getDeltaMovement().y, 0);
+        float y = yaw(along);
+        setYRot(y);
+        yBodyRot = yHeadRot = y;
+        trace();
+    }
+
+    private void trace() {
+        if (!(level() instanceof ServerLevel sl)) return;
+        boolean wet = wet(sl, position(), 1);
+        if (wet) sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 0.1, getZ(), 10, 0.25, 0.05, 0.25, 0.15);
+        else if (stateTime % 2 == 0) splash(sl, position(), 0.2, 4);
+        if (stateTime % 3 == 0) playSound(wet ? SoundEvents.PLAYER_SPLASH : SoundEvents.STONE_STEP, 0.9f, 1.1f);
+    }
+
+    // ------------------------------------------------------------------ contato
+    @Override
+    protected void release(int a) {
+        super.release(a);
+        double tilt = switch (a) { case SLASH -> 0.7; case BACKHAND -> -0.5; case LATE_CUT -> 1.5; case SPIN, VEIL_SIDE -> 0.1; case TURN_CUT -> -1; case REBUFF -> 0.4; default -> 9; };
+        if (tilt < 9) scene(BossScene.CUT, position().add(0, 1.15, 0), Cue.dir(getYRot()).add(0, tilt, 0), species().reach(a));
+    }
+
+    @Override
+    protected void contact(int a) {
+        if (a == NOTES) deal();
+        else if (a == WARD) ward();
+        else super.contact(a);
+        if (state() != ACTIVE || attack() != a || stateTime < beat(a).active()) return;
+        if (a == PLUNGE) {
+            scene(BossScene.STUCK, landing(), Cue.dir(getYRot()), 1);
+            open(bit ? STUCK_HIT : STUCK);
+        } else flow(a);
+    }
+
+    @Override protected void spent(int a) { if (a != BRAKE || !flow(a)) super.spent(a); }
+
+    /** Pedra no caminho: a investida para nela e ele fica tonto. */
+    @Override
+    protected void crash(int a) {
+        voice("iven_tinido", 1.6f, 0.7f);
+        open(DAZED);
+    }
+
+    @Override
+    protected boolean strike(LivingEntity e, int a, double push) {
+        float was = e.getHealth();
+        boolean end = super.strike(e, a, push);
+        bit |= e.getHealth() < was;
+        return end;
+    }
+
+    /** Quatro tiras abertas em leque; a quinta, azul, vai reta e só depois. */
+    private void deal() {
+        if (prey == null || !(level() instanceof ServerLevel sl)) return;
+        if (stateTime < FIFTH) face(prey.position());
+        if (stateTime == 2) for (int i = 0; i < 4; i++) note(sl, -24 + 16 * i, 0.85, false);
+        if (stateTime == FIFTH) note(sl, 0, 1.15, true);
+        if (stateTime == FIFTH - 8) playSound(OhmSounds.CRAWLER_CLICK.get(), 1.8f, 1.5f); // o mesmo clique dos golpes azuis
+    }
+
+    private void note(ServerLevel sl, double off, double speed, boolean blue) {
+        Vec3 from = position().add(0, 1.35, 0).add(Cue.dir(getYRot()).scale(0.7)), to = prey.position().add(0, prey.getBbHeight() * 0.6, 0).subtract(from).normalize();
+        sl.addFreshEntity(new Bilhete(sl, this, from, to.yRot((float) Math.toRadians(off)).scale(speed), blue));
+        voice("iven_bilhete", 1.4f, blue ? 1.3f : 0.95f + random.nextFloat() * 0.1f);
+    }
+
+    /** A quinta voltou para ele. */
+    void stung() {
+        voice("iven_tinido", 2, 0.8f);
+        addPosture(50);
+        if (isAlive() && !exposed() && state() != TURNING) open(DAZED);
+    }
+
+    /** Lâmina em pé: acompanha devagar, então dar a volta vence. */
+    private void ward() {
+        if (prey == null) return;
+        float want = yaw(prey.position().subtract(position())), y = Mth.approachDegrees(getYRot(), want, 5);
+        setYRot(y);
+        yBodyRot = yHeadRot = y;
+    }
+
+    // ------------------------------------------------------------------ o que chega nele
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (level().isClientSide || !isAlive() || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || !(source.getEntity() instanceof ServerPlayer p)) return super.hurt(source, amount);
+        boolean shot = source.getDirectEntity() instanceof Projectile;
+        boolean front = Cue.dir(getYRot()).dot(p.position().subtract(position()).multiply(1, 0, 1).normalize()) > 0.3;
+        if (state() == ACTIVE && attack() == WARD) {
+            if (!front) {
+                boolean ok = super.hurt(source, amount);
+                if (ok && isAlive() && state() == ACTIVE) open(FLANKED);
+                return ok;
+            }
+            if (tickCount - clangAt < 5) return false; // golpe de vários contatos conta uma vez
+            clang(p);
+            if (!shot && ++held >= PATIENCE) start(REBUFF);
+            return false;
+        }
+        if (tickCount - cutAt > CUT_REST) cuts = 0;
+        if (shot && front && !passive && cuts < CUTS && (state() == STALK || state() == IDLE)) { // de guarda ele corta; armando, golpeando ou voltando, a flecha entra
+            cuts++;
+            cutAt = tickCount;
+            clang(p);
+            if (state() == IDLE && !p.isCreative()) { prey = p; enter(STALK, NONE); }
+            hunt.struck(distanceTo(p));
+            return false;
+        }
+        return super.hurt(source, amount);
+    }
+
+    private void clang(ServerPlayer p) {
+        clangAt = tickCount;
+        voice("iven_tinido", 1.8f, 0.95f + random.nextFloat() * 0.12f);
+        level().broadcastEntityEvent(this, FLICK);
+        Vec3 at = position().add(0, 1.3, 0).add(p.position().subtract(position()).multiply(1, 0, 1).normalize().scale(0.7));
+        if (level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 8, 0.1, 0.15, 0.1, 0.25);
+    }
+
+    @Override public void handleEntityEvent(byte id) { if (id == FLICK) flickAt = tickCount; else super.handleEntityEvent(id); }
+
+    /** Ticks desde que a lâmina aparou algo, ou negativo se já passou. */
+    public float flick(float pt) { float t = tickCount - flickAt + pt; return t < 8 ? t : -1; }
+
+    /** Só a fase 1 existe: na metade da vida ele se rende, no lugar da virada. Cai pela conta comum de derrota, com o movimento de rendição. */
+    @Override
+    public void setHealth(float h) {
+        if (!level().isClientSide && h > 0 && getHealth() > 0 && h <= getMaxHealth() * YIELD) { tell("ohm.luta.iven.rende"); h = 0; }
+        super.setHealth(h);
+    }
+
+    // ------------------------------------------------------------------ véu e passo
+    @Override
+    protected void prowl(ServerLevel sl, int kind, int age) {
+        if (age > 90 || attack() != VEIL_SIDE && attack() != VEIL_ABOVE || state() == RECOVER && stateTime > 8 || exposed()) still();
+    }
+
+    /** Depois de um golpe ele não fica: recua ou sai de lado, se couber. */
+    @Override
+    protected void rested(int a) {
+        super.rested(a);
+        if (state() != STALK || prey == null || only != 0 || distanceTo(prey) > 4 || random.nextFloat() > 0.45f) return;
+        Vec3 off = position().subtract(prey.position()).multiply(1, 0, 1).normalize();
+        if (hunt.dash(this, off.add(new Vec3(-off.z, 0, off.x).scale(turnSide * 0.9)), 3.4, 6, heights())) voice(swift(), 1.4f, 1.1f);
+    }
+
+    @Override protected SoundEvent getHurtSound(DamageSource s) { return OhmSounds.extra("iven_pano"); }
+    @Override protected SoundEvent getDeathSound() { return OhmSounds.extra("iven_crava"); }
+    @Override protected void playStepSound(BlockPos pos, BlockState st) { playSound(SoundEvents.STONE_STEP, 0.5f, 1.05f); }
+}

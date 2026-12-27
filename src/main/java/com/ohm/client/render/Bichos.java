@@ -8,6 +8,8 @@ import com.ohm.client.render.bb.CabraMalha;
 import com.ohm.client.render.bb.CervoMalha;
 import com.ohm.client.render.bb.DorsoChefe;
 import com.ohm.client.render.bb.DorsoMalha;
+import com.ohm.client.render.bb.IvenChefe;
+import com.ohm.client.render.bb.IvenMalha;
 import com.ohm.client.render.bb.MulaMalha;
 import com.ohm.client.render.bb.RodaChefe;
 import com.ohm.client.render.bb.RodaMalha;
@@ -23,7 +25,7 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
 /** Criaturas que usam só o que o Blockbench exporta: uma linha de camada e uma de desenho para cada. */
 final class Bichos {
-    private static final ModelLayerLocation DORSO = layer("dorso_cobre"), RODA = layer("quebra_rodas"), BADALO = layer("ultimo_badalo"),
+    private static final ModelLayerLocation DORSO = layer("dorso_cobre"), RODA = layer("quebra_rodas"), BADALO = layer("ultimo_badalo"), IVEN = layer("iven_duelista_veu"),
             MULA = layer("mula_merrow"), CABRA = layer("cabra_haldrik"), CERVO = layer("cervo_campanario");
 
     private Bichos() {}
@@ -35,6 +37,7 @@ final class Bichos {
         event.registerLayerDefinition(DORSO, DorsoMalha::create);
         event.registerLayerDefinition(RODA, RodaMalha::create);
         event.registerLayerDefinition(BADALO, BadaloMalha::create);
+        event.registerLayerDefinition(IVEN, IvenMalha::create);
         event.registerLayerDefinition(MULA, MulaMalha::create);
         event.registerLayerDefinition(CABRA, CabraMalha::create);
         event.registerLayerDefinition(CERVO, CervoMalha::create);
@@ -53,6 +56,10 @@ final class Bichos {
                 BadaloMalha.RESPIRA, BadaloMalha.ANDA, BadaloMalha.QUEBRADA, BadaloMalha.QUEBRADA, BadaloMalha.MORTE, 1.1f, new ColossoModel.Second(BadaloChefe.VIRADA, BadaloChefe.SOLTO, null),
                 BadaloMalha.CONTRAPESO, BadaloMalha.CORDA_TENSA, BadaloMalha.DOBRE, BadaloChefe.PENDULO, BadaloMalha.BADALADA, BadaloChefe.BOCA, BadaloChefe.TOQUE_PARTIDO, BadaloChefe.RETORNO,
                 BadaloChefe.PASSO, BadaloChefe.ESTILHACOS, BadaloChefe.SACUDIDA, BadaloChefe.REVOADA)));
+        event.registerEntityRenderer(OhmEntities.IVEN.get(), c -> new Grande<>(c, IVEN, 0.5f, new ColossoModel.Moves(
+                IvenChefe.VIGILIA, IvenChefe.ANDA, IvenChefe.QUEBRADA, IvenChefe.PRESO, IvenChefe.RENDICAO, 1.7f, new ColossoModel.Second(null, null, IvenChefe.DESARMADO),
+                IvenChefe.RUBRICA, IvenChefe.REVES, IvenChefe.TERCEIRA, IvenChefe.GIRO, IvenChefe.COBRANCA, IvenChefe.FREIA, IvenChefe.VIRADA, IvenChefe.CRAVA, IvenChefe.RESVALA, IvenChefe.RASTEIRA,
+                IvenChefe.VEU_LADO, IvenChefe.VEU_CIMA, IvenChefe.BILHETES, IvenChefe.GUARDA, IvenChefe.REBATE, IvenChefe.TRAVESSIA, IvenChefe.ESTOCADA)));
         event.registerEntityRenderer(OhmEntities.MULA.get(), c -> new Calmo(c, MULA, MulaMalha.RESPIRA, MulaMalha.ANDA));
         event.registerEntityRenderer(OhmEntities.CABRA.get(), c -> new Calmo(c, CABRA, CabraMalha.RESPIRA, CabraMalha.ANDA));
         event.registerEntityRenderer(OhmEntities.CERVO.get(), c -> new Calmo(c, CERVO, CervoMalha.RESPIRA, CervoMalha.ANDA));
