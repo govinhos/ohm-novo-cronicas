@@ -83,6 +83,7 @@ public final class OhmClient {
         /** 0.8.0: a lança troca de figura quando recebe a ponta de ferro. */
         @SubscribeEvent
         public static void setup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
+            com.ohm.compat.EpicFightServer.fresh = SampleInput::mode; // 0.10.35: a esquiva que corta a recuperação só vale no novo combate
             event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(com.ohm.registry.OhmItems.LANCA_PATRULHA.get(), OhmMod.id("ponta"),
                     (stack, level, entity, seed) -> stack.getOrDefault(com.ohm.equip.Loadout.TIP.get(), false) ? 1f : 0f));
             // 0.10.24: a lança arremessada some da mão até voltar; o item continua no lugar dele

@@ -126,3 +126,9 @@ Molde único de Aethr, Orun e Nhar no novo combate: 1 a 4 e a suprema em Página
 - Catalisador: quatro golpes em `combat/SpellChain`; o tick de `BEATS` é (0,06 + contato) x 20. Efeito que nasce dentro de outro (ricochete, folha que volta) sai por `after`.
 - Verbos usados: também furar (Lança), socar por dentro (Punhos) e costurar (Dentes). A próxima arma precisa de outro.
 - `wait`, `notify` e `clone` não servem de nome em `record`: o Java recusa.
+
+## Regra 0.10.35: recuperação, esquiva e forma
+- Sintoma: magia lenta, esquiva que não saía. Causa: o corpo só era solto de quatro a seis ticks depois do contato, e o Epic Fight recusa a esquiva até lá. Regra: `livre` de catalisador fica até dois ticks depois do contato; quem libera a esquiva é `EpicFightServer.loosen`, igual no cliente e no servidor.
+- Catalisador não passa mais pelo golpe do Epic Fight: `Sample.key` entrega a `SpellChain.key`. Momento novo: uma linha em `MOMENTS`, um caso no instrumento e o clipe `_novo_<momento>`.
+- Recuo e avanço vêm do clipe (`py`), nunca de impulso no servidor: o Epic Fight trava o corpo durante o gesto.
+- Forma de golpe: silhueta escura larga, uma cor, núcleo branco estreito. Linhas de um centro para contato, aro para área, feixe para reta. Mensagem nova em `WeaponFx` também entra na exceção de `Vfx.mark`.

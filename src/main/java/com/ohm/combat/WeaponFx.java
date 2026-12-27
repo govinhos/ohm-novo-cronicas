@@ -70,6 +70,7 @@ public final class WeaponFx {
             CLASH = 44,  // 0.10.25: aparo azul perfeito: quem, inimigo, lugar xyz, do inimigo para quem defendeu xyz, recuo x e z, peso (0 do meio, 1 cheio, 2 forte), lado, quantos seguidos, matéria do inimigo
             BOSS = 45,   // 0.10.26: cena de chefe: qual (client/vfx/BossScenes), lugar xyz, direção xyz, tamanho
             ENCORE = 46, // 0.10.33: o segundo tempo do G (combat/Encore): quem, lugar xyz, frente xyz, fase, ticks, alcance, ato, outro lugar xyz
+            CHANT = 47,  // 0.10.35: forma grande dos golpes de catalisador (client/vfx/SpellScenes): quem, lugar xyz, frente xyz, qual, medida, quantos, outro lugar xyz
             SIP = 48,    // 0.10.36: alguém bebe a poção (client/render/Flask): quem, ticks do gole, 0 bebendo ou 1 interrompido
             LAST = SIP;
 

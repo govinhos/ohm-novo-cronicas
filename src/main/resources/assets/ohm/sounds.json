@@ -4847,5 +4847,147 @@
    }
   ],
   "subtitle": "ohm.som.mina34_pilar"
+ },
+ "pocao36_tira": {
+  "sounds": [
+   {
+    "name": "ohm:pocao36_tira"
+   }
+  ],
+  "subtitle": "ohm.som.pocao36_tira"
+ },
+ "pocao36_rolha": {
+  "sounds": [
+   {
+    "name": "ohm:pocao36_rolha"
+   }
+  ],
+  "subtitle": "ohm.som.pocao36_rolha"
+ },
+ "pocao36_gole": {
+  "sounds": [
+   {
+    "name": "ohm:pocao36_gole"
+   },
+   {
+    "name": "ohm:pocao36_gole_2"
+   },
+   {
+    "name": "ohm:pocao36_gole_3"
+   }
+  ],
+  "subtitle": "ohm.som.pocao36_gole"
+ },
+ "pocao36_alivio": {
+  "sounds": [
+   {
+    "name": "ohm:pocao36_alivio"
+   }
+  ],
+  "subtitle": "ohm.som.pocao36_alivio"
+ },
+ "voz_iven_0": {
+  "sounds": [
+   {
+    "name": "ohm:voz_iven_0",
+    "volume": 0.55
+   }
+  ]
+ },
+ "voz_iven_1": {
+  "sounds": [
+   {
+    "name": "ohm:voz_iven_1",
+    "volume": 0.55
+   }
+  ]
+ },
+ "voz_iven_2": {
+  "sounds": [
+   {
+    "name": "ohm:voz_iven_2",
+    "volume": 0.55
+   }
+  ]
+ },
+ "voz_iven_3": {
+  "sounds": [
+   {
+    "name": "ohm:voz_iven_3",
+    "volume": 0.55
+   }
+  ]
+ },
+ "voz_iven": {
+  "sounds": [
+   {
+    "name": "ohm:voz_iven_0",
+    "volume": 0.55
+   },
+   {
+    "name": "ohm:voz_iven_1",
+    "volume": 0.55
+   },
+   {
+    "name": "ohm:voz_iven_2",
+    "volume": 0.55
+   },
+   {
+    "name": "ohm:voz_iven_3",
+    "volume": 0.55
+   }
+  ]
+ },
+ "voz_iven_q_0": {
+  "sounds": [
+   {
+    "name": "ohm:voz_iven_q_0",
+    "volume": 0.55
+   }
+  ]
+ },
+ "voz_iven_q_1": {
+  "sounds": [
+   {
+    "name": "ohm:voz_iven_q_1",
+    "volume": 0.55
+   }
+  ]
+ },
+ "voz_iven_q_2": {
+  "sounds": [
+   {
+    "name": "ohm:voz_iven_q_2",
+    "volume": 0.55
+   }
+  ]
+ },
+ "voz_iven_q_3": {
+  "sounds": [
+   {
+    "name": "ohm:voz_iven_q_3",
+    "volume": 0.55
+   }
+  ]
+ },
+ "voz_iven_q": {
+  "sounds": [
+   {
+    "name": "ohm:voz_iven_q_0",
+    "volume": 0.55
+   },
+   {
+    "name": "ohm:voz_iven_q_1",
+    "volume": 0.55
+   },
+   {
+    "name": "ohm:voz_iven_q_2",
+    "volume": 0.55
+   },
+   {
+    "name": "ohm:voz_iven_q_3",
+    "volume": 0.55
+   }
+  ]
  }
 }

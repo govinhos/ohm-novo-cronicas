@@ -445,6 +445,40 @@ public final class EpicFightServer {
         } catch (ReflectiveOperationException e) { if (!priceLost) { priceLost = true; com.ohm.OhmMod.LOGGER.warn("[OHM] preço da esquiva: {}", e.toString()); } }
     }
 
+    // ---- 0.10.35 (orientação 054): a esquiva corta a recuperação do golpe
+    private static boolean looseReady, looseLost;
+    /** O novo combate está ligado para quem joga neste computador? O cliente preenche; sem ele, falso. */
+    public static java.util.function.BooleanSupplier fresh = () -> false;
+
+    /** Chamado na carga do mod, nos dois lados: quem pede (cliente) e quem confirma (servidor) têm de dar a mesma resposta. */
+    public static void readyLoose() {
+        if (looseReady || !Compat.epicFight()) return;
+        looseReady = true;
+        try { listen("CAST_SKILL", "ohm:solta", EpicFightServer::loosen); }
+        catch (Throwable t) { com.ohm.OhmMod.LOGGER.warn("[OHM] esquiva que corta a recuperação indisponível ({}); vale a espera do Epic Fight", t.toString()); }
+    }
+
+    /**
+     * Magia: a esquiva sai a qualquer momento do gesto. Golpe de arma: só depois do contato, na recuperação (nível 3 do Epic Fight). No ar, atordoado ou
+     * numa técnica do G de arma, continua a regra de sempre.
+     */
+    private static void loosen(Object event) {
+        try {
+            Class<?> type = event.getClass();
+            if (Boolean.TRUE.equals(type.getMethod("isStateExecutable").invoke(event))) return;
+            Object skill = Calls.call(type.getMethod("getSkillContainer").invoke(event), "getSkill");
+            if (skill == null || !skill.getClass().getName().startsWith("yesman.epicfight.skill.dodge.")) return;
+            Object patch = type.getMethod("getPlayerPatch").invoke(event);
+            if (!(patch.getClass().getMethod("getOriginal").invoke(patch) instanceof net.minecraft.world.entity.player.Player p) || !p.onGround() || p.isPassenger()) return;
+            if (!(p instanceof ServerPlayer sp ? com.ohm.yard.Lab.sample(sp) : fresh.getAsBoolean())) return;
+            Object animator = Calls.call(patch, "getAnimator"), player = Calls.find(animator.getClass(), "getPlayerFor", c -> c.getParameterCount() == 1).invoke(animator, (Object) null);
+            String name = String.valueOf(Calls.call(Calls.call(player, "getRealAnimation"), "get"));
+            boolean magic = name.contains("biped/skill/cajado_vidro_") || name.contains("biped/skill/grimorio_margens_") || name.contains("biped/skill/foco_lanterna_");
+            if (!magic && !(name.contains("ohm:biped/combat/") && ((Number) Calls.call(Calls.call(patch, "getEntityState"), "getLevel")).intValue() == 3)) return;
+            type.getMethod("setStateExecutable", boolean.class).invoke(event, true);
+        } catch (Throwable t) { if (!looseLost) { looseLost = true; com.ohm.OhmMod.LOGGER.warn("[OHM] esquiva na recuperação: {}", t.toString()); } }
+    }
+
     private static void pivot(Object event) {
         try {
             Object patch = event.getClass().getMethod("getPlayerPatch").invoke(event);

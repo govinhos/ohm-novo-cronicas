@@ -199,7 +199,7 @@ public final class Strikes {
         if (r == Result.PARRIED) { Counter.parried(p); Sample.parried(p); }
         if (azure && from != null) split(p, from);
         boolean clash = azure && Clash.meet(p, attacker, from); // 0.10.25: corpo, recuo e som do choque, uma vez, pelo mesmo resultado
-        if (r == Result.PARRIED || r == Result.PERFECT_DODGE) Support.open(p, attacker); // 0.8.0: a defesa certa abre o golpe de apoio
+        if (r == Result.PARRIED || r == Result.PERFECT_DODGE) { SpellChain.guarded(p); Support.open(p, attacker); } // 0.8.0: a defesa certa abre o golpe de apoio
         ServerLevel sl = p.serverLevel();
         Vec3 at = p.getEyePosition().add(p.getLookAngle().scale(0.8));
         switch (r) {

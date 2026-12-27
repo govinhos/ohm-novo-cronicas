@@ -7,6 +7,7 @@ Nada é amostrado de terceiros: tudo nasce de osciladores, ruído e filtros simp
 import json
 import pathlib
 import subprocess
+import sys
 import tempfile
 import wave
 

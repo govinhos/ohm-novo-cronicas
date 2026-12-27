@@ -33,6 +33,7 @@ final class WeaponScenes {
             case WeaponFx.CLASH -> ClashScenes.mark(m);
             case WeaponFx.JAVELIN -> { JavelinScenes.mark(m); yield false; }
             case WeaponFx.ENCORE -> { EncoreScenes.mark(m); yield false; }
+            case WeaponFx.CHANT -> { SpellScenes.mark(m); yield false; }
             case WeaponFx.BOSS -> { BossScenes.mark(m); yield false; }
             case WeaponFx.CONE, WeaponFx.PRESS -> { push(m); yield false; }
             default -> false;
