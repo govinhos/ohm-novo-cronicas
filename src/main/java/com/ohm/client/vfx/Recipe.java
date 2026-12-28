@@ -82,9 +82,14 @@ final class Recipe {
      * @param k tamanho dado pelo golpe, em blocos @param t prazo em ticks, para o que precisa chegar na hora @param body cor da forma @param edge cor do gume
      * @return falso se a cena não coube, ou se a receita está quebrada
      */
-    static boolean play(String name, Vec3 at, Vec3 front, double k, double t, int id, int body, int edge) {
+    static boolean play(String name, Vec3 at, Vec3 front, double k, double t, int id, int body, int edge) { return play(name, at, front, k, t, id, body, edge, null); }
+    /** @param who 0.10.46: a cena anda com este corpo; nulo fica onde nasceu */
+    static boolean play(String name, Vec3 at, Vec3 front, double k, double t, int id, int body, int edge, net.minecraft.world.entity.Entity who) {
         if (broken.contains(name)) return false;
-        try { return build(name, at, front, k, t, id, body, edge).play(); }
+        try {
+            Stage c = build(name, at, front, k, t, id, body, edge);
+            return (who == null ? c : c.follow(who, Vec3.ZERO)).play();
+        }
         catch (RuntimeException e) { broke(name, e); return false; }
     }
 
@@ -112,7 +117,7 @@ final class Recipe {
                 }
             } else if (l.has("folha")) {
                 String kind = l.str("folha", ""), mat = l.str("mat", "halo");
-                if (Mats.warps(mat) && !c.has(1)) { order++; continue; }
+                if (Mats.warps(mat)) { order++; continue; } // 0.10.46: película branca, como em Stage.sheet
                 JsonArray g = l.o.getAsJsonArray("malha");
                 int copies = (int) Math.max(1, Math.round(l.val("copias", 1) * (kind.equals("lingua") ? many : 1)));
                 Shapes.Form form = Shapes.form(kind, l, seed, life, copies);

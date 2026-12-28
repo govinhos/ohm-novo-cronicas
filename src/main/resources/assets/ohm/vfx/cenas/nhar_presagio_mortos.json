@@ -1,0 +1,8 @@
+{
+  "_leia": "t = preparo. O chão se abre numa linha na frente de quem chama.",
+  "regra": true,
+  "camadas": [
+    {"folha": "faixa", "mat": "fenda", "cor": "#FFFFFF", "vida": [10, 0, 1], "some": 0.7, "gira": 1.5708, "x": -3.2, "z": -1.2, "comp": 6.4, "larg": 1.1, "y": 0.04, "abre": 8, "repete": 2, "malha": [12, 1]},
+    {"jato": "bloco", "n": 3, "sai": "cone", "passos": 2, "comp": 2.4, "lados": 3, "meia": 2.4, "angulo": 30, "raio": 0.3, "durante": 8, "vel": [1, 3]}
+  ]
+}

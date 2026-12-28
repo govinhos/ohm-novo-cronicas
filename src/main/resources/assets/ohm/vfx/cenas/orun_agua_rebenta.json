@@ -1,0 +1,12 @@
+{
+  "_leia": "k = raio. Um muro redondo de água se abre de quem o chamou e cai em chuva.",
+  "regra": true,
+  "camadas": [
+    {"folha": "chao", "mat": "espuma", "cor": "#CFEFEA", "vida": 26, "some": 0.4, "raio": [0, 1], "abre": 6, "y": 0.06, "malha": [1, 1]},
+    {"folha": "onda_arco", "mat": "agua", "cor": "#FFFFFF", "vida": 16, "some": 0.6, "raio": [0, 1], "de": 0.18, "ang": 3.1416, "alto": 2.7, "abre": 7, "repete": 12, "malha": [52, 6]},
+    {"folha": "onda_arco", "mat": "espuma", "cor": "#F4FFFB", "vida": 17, "some": 0.45, "raio": [0.15, 1], "de": 0.18, "ang": 3.1416, "alto": 3.0, "abre": 7, "repete": 11, "malha": [52, 5]},
+    {"folha": "onda_arco", "mat": "agua", "cor": "#BFE0DC", "vida": 14, "some": 0.5, "atraso": 4, "raio": [0, 0.7], "de": 0.2, "ang": 3.1416, "alto": 1.4, "abre": 6, "repete": 8, "malha": [40, 4]},
+    {"jato": "brilho", "cor": ["#F4FFFB", "#7CC4C4"], "n": 40, "sai": "anel", "raio": [0, 0.45], "vel": [4, 9], "vida": [12, 26], "cai": 1.1},
+    {"jato": "fumaca", "cor": ["#E8F7F3", "#7FA9A8"], "n": 12, "sai": "anel", "raio": [0, 0.6], "vel": [2, 5], "vida": [14, 26], "tam": [0.4, 0.8]}
+  ]
+}

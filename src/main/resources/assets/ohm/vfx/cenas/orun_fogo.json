@@ -1,0 +1,14 @@
+{
+  "_leia": "k = caminho percorrido. O chão racha e pega fogo atrás do corpo; no fim a chama abre em leque.",
+  "regra": true,
+  "luz": {"cor": "#FF8A2C", "forca": 8, "alcance": 10, "vida": 12, "x": [0, 0.6]},
+  "camadas": [
+    {"folha": "faixa", "mat": "fenda", "cor": "#FFFFFF", "vida": 44, "some": 0.6, "comp": [0, 1], "larg": 2.6, "y": 0.03, "abre": 2, "de": 0.4, "repete": [0, 0.2], "malha": [12, 1]},
+    {"folha": "faixa", "mat": "lava", "cor": "#FFFFFF", "vida": 30, "some": 0.4, "comp": [0, 1], "larg": 1.7, "y": 0.06, "abre": 3, "de": 0.3, "repete": [0, 0.2], "malha": [12, 1]},
+    {"folha": "lingua", "mat": "fogo", "cor": "#FFB05A", "vida": 22, "some": 0.3, "copias": [3, 0.8], "onde": "linha", "comp": [0, 1], "abre": 0.35, "onda": 5, "sobe": 4, "alto": [1.1, 2.4], "larg": [0.35, 0.7], "malha": [9, 8]},
+    {"folha": "lingua", "mat": "fogo", "cor": "#FFD08A", "vida": 18, "some": 0.3, "atraso": 4, "copias": 7, "x": [-0.6, 1], "onde": "leque", "ang": 0.9, "r0": 0.6, "r1": 2.2, "onda": 2, "sobe": 3, "alto": [1.4, 2.8], "larg": [0.4, 0.8], "malha": [9, 8]},
+    {"corpo": "pedaco", "mat": "rocha", "cor": "$corpo", "n": [4, 0.7], "onde": "linha", "move": "estilhaca", "vida": 34, "some": 0.75, "comp": [0, 1], "abre": 0.4, "onda": 5, "fora": [0.04, 0.14], "cima": [0.3, 0.55], "alto": [0.15, 0.35], "largo": [0.15, 0.4], "brilho": {"mat": "brasa", "vida": 24, "some": 0.3}},
+    {"jato": "faisca", "cor": ["#FFF0C8", "#FF8A2A"], "n": 12, "sai": "cone", "passos": 3, "comp": [0, 1], "onda": 5, "angulo": 36, "raio": 0.4, "vel": [5, 12], "vida": [8, 18], "cai": 0.9},
+    {"jato": "fumaca", "cor": ["#4A3A34", "#241C1A"], "n": 4, "sai": "cone", "passos": 3, "comp": [0, 1], "onda": 6, "angulo": 40, "raio": 0.5, "vel": [0.8, 2.4], "vida": [18, 32], "tam": [0.35, 0.7]}
+  ]
+}

@@ -14,6 +14,8 @@ final class Body extends Living {
     private final int seed;
     private final double t, life, hold, up, down, lifts, drag, from, lean, turn;
     private final String move;
+    /** 0.10.46: a peça mostra a curva dela para fora (1) ou para dentro (−1), em vez de girar ao acaso no próprio eixo. */
+    private final double fixed;
     private final double[] tall, fat, tilt, out, high, rise;
     private final Recipe.Frame frame;
     private final Quaternionf q = new Quaternionf(), r = new Quaternionf();
@@ -29,6 +31,7 @@ final class Body extends Living {
         t = l.t;
         move = l.str("move", "irrompe");
         hold = l.num("some", 0.8);
+        fixed = l.num("fixa", 0);
         up = l.val("sobe", 4);
         down = l.val("desce", 10);
         lifts = l.val("solta", 20);
@@ -59,7 +62,7 @@ final class Body extends Living {
         double end = Geo.smooth((age - life * hold) / (life * (1 - hold) + 0.01));
         for (int i = 0, n = 0; i < parts.length; i++) {
             double[] s = at[i];
-            double T = age - s[4], late = Math.max(T, 0), h = Shapes.pick(tall, rnd(i, 0)), w = Shapes.pick(fat, rnd(i, 1)), size = T < 0 ? 0 : 1, x = s[0], y = s[1], z = s[2], a = s[3], bend = 0, spin = rnd(i, 2) * Math.PI * 2, tumble = 0;
+            double T = age - s[4], late = Math.max(T, 0), h = Shapes.pick(tall, rnd(i, 0)), w = Shapes.pick(fat, rnd(i, 1)), size = T < 0 ? 0 : 1, x = s[0], y = s[1], z = s[2], a = s[3], bend = 0, spin = fixed != 0 ? -a + (fixed < 0 ? Math.PI : 0) : rnd(i, 2) * Math.PI * 2, tumble = 0;
             switch (move) {
                 case "irrompe" -> { // sobe de dentro do chão, passa do ponto e volta; no fim afunda
                     double g = Geo.clamp(late / up) - 1;

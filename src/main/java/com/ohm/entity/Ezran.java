@@ -108,6 +108,8 @@ public class Ezran extends Colosso implements Arremesso.Alvo {
     /** 0.10.45: entrada mais longa. As colunas acendem uma a uma na sala escura, ele se forma no ar, pousa, e a arena vira uma caldeira diante de quem entrou. */
     private static final Pace PACE = new Pace(12, 66, FORMS, 146, 178, 216, 234, 262, 100, 188, 28);
     @Override protected Pace pace() { return PACE; }
+    @Override public int opens() { return PACE.slam(); } // a arena dele só muda quando ele pousa
+    @Override public int sign() { return PACE.rift(); }
     @Override
     protected void hush(ServerLevel sl, int t) {
         int i = (t - 14) / 12;

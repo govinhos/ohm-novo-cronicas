@@ -35,7 +35,9 @@ public final class BossStage {
     private static Cue cue = Cue.VIRADA;
     private static int id = -1, length;
     private static Vec3 homeAt = Vec3.ZERO, homeLook = Vec3.ZERO;
-    private static boolean hit;
+    private static boolean hit, opened;
+    /** Golpe final: o lado escolhido uma vez por cena (−1 é a esquerda da pessoa, longe da arma) e a distância que cabe nele. */
+    private static double flank, reach;
 
     private BossStage() {}
 
@@ -49,7 +51,8 @@ public final class BossStage {
         cue = Cue.valueOf(p[0].toUpperCase(Locale.ROOT));
         id = Integer.parseInt(p[1]);
         length = cue == Cue.ENTRADA ? 0 : Math.max(24, Integer.parseInt(p[2]) - (cue == Cue.VIRADA ? 6 : cue == Cue.QUEDA ? 2 : 0)); // na virada, devolve o controle antes de o chefe voltar a agir
-        hit = false;
+        hit = opened = false;
+        flank = 0;
         var c = mc.gameRenderer.getMainCamera();
         homeAt = c.getPosition();
         homeLook = homeAt.add(new Vec3(c.getLookVector()).scale(8));
@@ -69,6 +72,9 @@ public final class BossStage {
     /** O golpe final está em cena. */
     public static boolean felling() { return cue == Cue.GOLPE && Cinema.scene() == Cinema.Scene.STAGE; }
 
+    /** 0.10.46: do contato em diante a pessoa não segura mais nada: a mão solta girava a arma para a frente da lente. Só o desenho muda. */
+    public static boolean disarmed() { return felling() && Cinema.ticks() >= Palco.HIT - 1; }
+
     /** Verdadeiro quando a cena acabou. */
     static boolean done(Minecraft mc, int ticks) {
         Entity e = boss(mc);
@@ -81,6 +87,7 @@ public final class BossStage {
     /** Força do tremor deste tick: o impacto da entrada, o do corpo que tomba e o do golpe final. */
     static float jolt(Minecraft mc, int ticks) {
         if (cue == Cue.VIRADA || hit || !(boss(mc) instanceof Palco b)) return 0;
+        if (cue == Cue.ENTRADA && !opened && b.sign() > b.opens() && b.entryAge(0) >= b.opens()) { opened = true; if (b.entryAge(0) < b.sign()) return 0.9f; } // as paredes cedem
         if (cue == Cue.ENTRADA ? !b.landed() : ticks < (cue == Cue.QUEDA ? b.floored() : Palco.HIT)) return 0;
         hit = true;
         float k = 0.6f + 0.4f * (float) scale(b);
@@ -109,14 +116,19 @@ public final class BossStage {
         Palco.Marks m = k.marks();
         double s = scale(k);
         boolean up = k.rises();
-        Vec3[] own = a < m.rift() ? null : coming(mc, k, b, me, dir, side, a, pt);
+        Vec3[] own = a < k.sign() ? null : coming(mc, k, b, me, dir, side, a, pt);
         if (own != null) return own;
-        if (a < m.rift()) { // o viajante pequeno, de baixo, com a sala ainda inteira na frente dele
-            double u = a / m.rift();
+        double first = Math.min(k.opens(), k.sign());
+        if (a < first) { // o viajante pequeno, de baixo, com a sala ainda inteira na frente dele
+            double u = a / first;
             return new Vec3[] {me.subtract(dir.scale(3.4 - 0.5 * u)).add(side.scale(1.3)).add(0, up ? 2 : 0.8, 0), b.add(0, up ? 2.4 - 2 * smooth(u) : 5 + 11 * smooth(u), 0)};
         }
+        if (a < k.sign()) { // 0.10.46: as paredes caem para fora e a lente sobe atrás dele até caber o horizonte; ninguém apareceu ainda
+            double u = smooth((a - first) / (k.sign() - first)), turn = Math.toRadians(14 - 34 * u), r = 3.6 + 8.5 * u;
+            return clear(mc, me, me.subtract(dir.scale(Math.cos(turn) * r)).add(side.scale(Math.sin(turn) * r)).add(0, 1.4 + 5.6 * u, 0), b.add(dir.scale(8 * u)).add(0, 3.2 - 1.2 * u, 0), 0.26);
+        }
         if (a < m.fall()) { // sob o teto que se abre, ou rente ao chão que incha
-            double u = (a - m.rift()) / (m.fall() - m.rift());
+            double u = (a - k.sign()) / (m.fall() - k.sign());
             return up ? clear(mc, b, b.subtract(dir.scale(3 + 7 * s - u)).add(side.scale(3 * s + 1)).add(0, 1.1, 0), b.add(0, 0.6 + 2 * s * u, 0), s)
                     : clear(mc, b, b.subtract(dir.scale(10 - u)).add(side.scale(4)).add(0, 1.6, 0), b.add(0, 18.5, 0), 1);
         }
@@ -153,7 +165,7 @@ public final class BossStage {
         if (a >= m.name()) return null;
         double s = scale(k), tall = 13.4 * s;
         Vec3 way = k.path(pt), at = way == null ? b : b.add(way);
-        double u = Mth.clamp((a - m.rift()) / (double) (m.slam() - m.rift()), 0, 1);
+        double u = Mth.clamp((a - k.sign()) / (double) (m.slam() - k.sign()), 0, 1);
         return switch (k.entrance()) {
             case WAKE -> { // a lente quase na água, virando com a esteira; no salto ela fica embaixo dele
                 Vec3 look = way == null || way.y < -1 ? new Vec3(at.x, b.y + 0.4, at.z) : at.add(0, tall * 0.45, 0);
@@ -193,18 +205,41 @@ public final class BossStage {
         return blend(v, rest(p, pt), smooth((t - length + 14) / 13));
     }
 
-    /** Baixo e de lado, os dois no quadro, enquanto ele arma e acerta; depois de cima, sobre quem caiu. */
+    /**
+     * Baixo e de lado, os dois no quadro, enquanto ele arma e acerta; depois, por trás de quem caiu, com o chefe de pé ao fundo. 0.10.46: o plano de cima
+     * ficava dentro do corpo dos grandes. A lente nunca passa entre os dois nem por cima da pessoa, e o lado é medido uma vez só, antes do primeiro quadro.
+     */
     private static Vec3[] blow(Minecraft mc, Palco k, Vec3 b, Vec3 me, Vec3 dir, Vec3 side, float t) {
         double s = scale(k), tall = 13.4 * s;
+        if (flank == 0) choose(mc, me, dir, side, 3.4 + 8 * s);
+        side = side.scale(flank);
         if (t < Palco.HIT + 10) {
-            double u = Mth.clamp(t / Palco.HIT, 0, 1), turn = Math.toRadians(25 + 45 * smooth(u)), r = 3.4 + 8 * s;
+            double u = Mth.clamp(t / Palco.HIT, 0, 1), turn = Math.toRadians(25 + 45 * smooth(u)), r = (3.4 + 8 * s) * reach;
             double thrown = smooth((t - Palco.HIT) / 6); // depois do contato a lente vai com quem voa
             Vec3 look = me.add(0, 1, 0).lerp(b.add(0, tall * 0.55, 0), 0.5 - 0.35 * thrown);
-            Vec3[] v = clear(mc, me, me.subtract(dir.scale(Math.cos(turn) * r)).add(side.scale(Math.sin(turn) * r)).add(0, 0.5 + 0.6 * s, 0), look, 0.26);
+            Vec3[] v = clear(mc, me, me.subtract(dir.scale(Math.cos(turn) * r)).add(side.scale(Math.sin(turn) * r)).add(0, 1.6 + 0.8 * s, 0), look, 0.26);
             return blend(new Vec3[] {homeAt, homeLook}, v, smooth(t / 9));
         }
         double u = (t - Palco.HIT - 10) / (Palco.END - Palco.HIT - 10);
-        return clear(mc, me, me.subtract(dir.scale(1.6)).add(side.scale(1.2)).add(0, 3.2 + 1.6 * u + 2 * s, 0), me.add(dir.scale(0.6)).add(0, 0.2, 0), 0.26);
+        double back = (4 + 3 * s) * reach + 0.8 * u;
+        return clear(mc, me, me.subtract(dir.scale(back)).add(side.scale(back * 0.55)).add(0, 1.9 + 1.2 * s + 0.6 * u, 0), me.add(0, 0.5, 0).lerp(b.add(0, tall * 0.42, 0), 0.22 + 0.1 * u), 0.26);
+    }
+
+    /** Mede os dois lados com os mesmos planos que vão à tela e fica com o da mão vazia, a menos que haja parede nele. */
+    private static void choose(Minecraft mc, Vec3 me, Vec3 dir, Vec3 side, double r) {
+        double left = room(mc, me, dir, side.scale(-1), r), right = room(mc, me, dir, side, r);
+        flank = left > 0.8 || left >= right - 0.12 ? -1 : 1;
+        reach = Mth.clamp(flank < 0 ? left : right, 0.45, 1);
+    }
+    private static double room(Minecraft mc, Vec3 me, Vec3 dir, Vec3 side, double r) {
+        Vec3 from = me.add(0, 1.56, 0);
+        double k = 1;
+        for (int turn = 25; turn <= 70; turn += 15) {
+            Vec3 to = me.subtract(dir.scale(Math.cos(Math.toRadians(turn)) * r)).add(side.scale(Math.sin(Math.toRadians(turn)) * r)).add(0, 2, 0);
+            var h = mc.level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mc.player));
+            if (h.getType() != HitResult.Type.MISS) k = Math.min(k, (h.getLocation().distanceTo(from) - 0.6) / r);
+        }
+        return k;
     }
 
     /** Da câmera da luta para um três quartos baixo do chefe, uma aproximação lenta, e de volta. */
@@ -307,9 +342,9 @@ public final class BossStage {
         float d = 0, v = 0;
         if (mc.level != null && mc.player != null && ClientGuild.inYard()) {
             if (mc.isPaused()) return;
-            for (Entity e : mc.level.entitiesForRendering()) if (e instanceof Palco k && k.landed()) {
+            for (Entity e : mc.level.entitiesForRendering()) if (e instanceof Palco k && (k.landed() || k.entering() && k.entryAge(0) >= k.opens())) {
                 d = 1;
-                if (k.act() >= 2 || e instanceof com.ohm.entity.Ezran) v = 1; // a arena dele já nasce com a cor do manto
+                v = k.act() >= 2 || e instanceof com.ohm.entity.Ezran ? 1 : 0.5f; // 0.10.46: ao ar livre o horizonte já tem meia cor do lugar; a arena do Ezran nasce com a cor inteira do manto
                 if (e instanceof com.ohm.entity.Ezran z) com.ohm.client.vfx.EzranScenes.ambient(z);
                 tint = switch (e) {
                     case com.ohm.entity.QuebraRodas q -> WATER;

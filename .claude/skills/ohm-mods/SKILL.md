@@ -67,3 +67,8 @@ Lição da 0.6.5.1 (Epic Fight). Sintoma: a espada da viagem atacava como soco. 
 ## Lição 0.10.19: a mão do Epic Fight
 - A arma entra na junta `Tool_R` com 0,13 para dentro e meia-volta de 90 graus em x: o ponto (x, y, z) da exibição vira (x, z, −y − 0,13). A caixa (`collider`) usa esse mesmo referencial, com `size` em metades; confira se cobre a parte que fere.
 - Os golpes dele ignoram a proteção de meio segundo do alvo; quem evita o segundo dano é a lista `getCurrentlyAttackTriedEntities`.
+
+## Lição 0.10.46: filme claro do Photon e guia do Epic Fight
+- Sintoma: película branca sobre o corpo ao carregar. Causa lida no `kila.fsh`: a distorção multiplica a cópia da tela pela textura; sem a cópia, sobra a textura cinza-clara. Regra: não use distorção do Photon; quem precisa de dobra da tela faz o próprio sombreador.
+- O contorno do alvo é opção do Epic Fight e volta se o jogador recarregar a configuração: `Plates.outline` a desliga de tempos em tempos.
+- O Epic Fight desenha a arma lendo a mão durante `render`. Para escondê-la, esvazie a mão só dentro dessa chamada e devolva no `finally`.

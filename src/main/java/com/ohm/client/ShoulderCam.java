@@ -330,7 +330,7 @@ public final class ShoulderCam {
      */
     private record Film(String clip, float hit, float cut, float pass, float out, boolean face) {}
     private static final Film[] FILMS = {new Film("amostra_firmamento", 2.2f, 1.5f, 0.5f, 2.3f, false), new Film("aethr4_firmamento", 2.2f, 1.5f, 0.5f, 2.3f, false),
-            new Film("nhar4_primordial", 0.8f, 0.85f, 0.4f, 1.35f, true)};
+            new Film("nhar4_primordial", 1.5f, 1.5f, 0.45f, 2.05f, true)};
     private static Film film;
     private static boolean filming;
     private static float filmYaw;

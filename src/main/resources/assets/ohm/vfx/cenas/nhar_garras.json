@@ -1,0 +1,18 @@
+{
+  "_leia": "k = alcance. Três rasgos na ordem do dano: um lado (1), o outro (7) e os dois em X (14). O fundo escuro é o rasgo; o claro é o gume.",
+  "regra": true,
+  "camadas": [
+    {"folha": "talho", "mat": "rasgo", "cor": "#1C0A10", "vida": 12, "some": 0.35, "raio": [0.12, 0.86], "larg": 0.85, "lado": 1, "inclina": 0.75, "copias": 4, "atraso": 0, "abre": 3, "passo": 0.13, "onda": 0.3, "y": 1.1, "malha": [28, 2]},
+    {"folha": "talho", "mat": "garra", "cor": "#FFD9B0", "vida": 8, "some": 0.35, "raio": [0, 0.86], "larg": 0.5, "lado": 1, "inclina": 0.75, "copias": 4, "atraso": 0, "abre": 3, "passo": 0.13, "onda": 0.3, "y": 1.1, "malha": [28, 2]},
+    {"folha": "talho", "mat": "rasgo", "cor": "#1C0A10", "vida": 12, "some": 0.35, "raio": [0.12, 0.86], "larg": 0.85, "lado": -1, "inclina": 0.75, "copias": 4, "atraso": 6, "abre": 3, "passo": 0.13, "onda": 0.3, "y": 1.1, "malha": [28, 2]},
+    {"folha": "talho", "mat": "garra", "cor": "#FFD9B0", "vida": 8, "some": 0.35, "raio": [0, 0.86], "larg": 0.5, "lado": -1, "inclina": 0.75, "copias": 4, "atraso": 6, "abre": 3, "passo": 0.13, "onda": 0.3, "y": 1.1, "malha": [28, 2]},
+    {"folha": "talho", "mat": "rasgo", "cor": "#1C0A10", "vida": 15, "some": 0.35, "raio": [0.12, 1.05], "larg": 1.105, "lado": 1, "inclina": 0.95, "copias": 4, "atraso": 13, "abre": 3, "passo": 0.13, "onda": 0.3, "y": 1.1, "malha": [28, 2]},
+    {"folha": "talho", "mat": "garra", "cor": "#FFD9B0", "vida": 11, "some": 0.35, "raio": [0, 1.05], "larg": 0.65, "lado": 1, "inclina": 0.95, "copias": 4, "atraso": 13, "abre": 3, "passo": 0.13, "onda": 0.3, "y": 1.1, "malha": [28, 2]},
+    {"folha": "talho", "mat": "rasgo", "cor": "#1C0A10", "vida": 15, "some": 0.35, "raio": [0.12, 1.05], "larg": 1.105, "lado": -1, "inclina": 0.95, "copias": 4, "atraso": 13, "abre": 3, "passo": 0.13, "onda": 0.3, "y": 1.1, "malha": [28, 2]},
+    {"folha": "talho", "mat": "garra", "cor": "#FFD9B0", "vida": 11, "some": 0.35, "raio": [0, 1.05], "larg": 0.65, "lado": -1, "inclina": 0.95, "copias": 4, "atraso": 13, "abre": 3, "passo": 0.13, "onda": 0.3, "y": 1.1, "malha": [28, 2]},
+    {"folha": "risco", "mat": "fenda", "cor": "#FFFFFF", "vida": 40, "some": 0.6, "atraso": 14, "copias": 5, "ang": 0.5, "raio": [0, 1.1], "larg": 0.5, "treme": 0.3, "troca": 99, "y": 0.05, "malha": [10, 1]},
+    {"corpo": "presa", "mat": "osso", "cor": "#F1E6CC", "n": 8, "onde": "coroa", "move": "estilhaca", "vida": 48, "some": 0.75, "raio": 0.4, "espera": 14, "fora": [0.1, 0.3], "cima": [0.2, 0.45], "freio": 0.05, "alto": [0.25, 0.6], "largo": [0.5, 0.9], "x": 1.6},
+    {"jato": "faisca", "cor": ["#FFE2C0", "#D8674E"], "n": 14, "sai": "frente", "atraso": 14, "y": 1.1, "angulo": 46, "raio": 0.5, "vel": [5, 12], "vida": [5, 11]},
+    {"jato": "bloco", "n": 12, "sai": "frente", "atraso": 14, "angulo": 50, "raio": 0.6, "vel": [2, 6]}
+  ]
+}

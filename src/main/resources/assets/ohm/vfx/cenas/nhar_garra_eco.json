@@ -1,0 +1,9 @@
+{
+  "_leia": "A garra que entra junto com a arma, em volta do ponto do golpe.",
+  "regra": true,
+  "camadas": [
+    {"folha": "talho", "mat": "rasgo", "cor": "#1C0A10", "vida": 12, "some": 0.35, "raio": 1.8199999999999998, "larg": 0.68, "lado": 1, "inclina": 0.8, "copias": 3, "atraso": 0, "abre": 3, "passo": 0.13, "onda": 0.3, "y": 0.2, "x": -1.0, "malha": [28, 2]},
+    {"folha": "talho", "mat": "garra", "cor": "#FFD9B0", "vida": 8, "some": 0.35, "raio": 1.7, "larg": 0.4, "lado": 1, "inclina": 0.8, "copias": 3, "atraso": 0, "abre": 3, "passo": 0.13, "onda": 0.3, "y": 0.2, "x": -1.0, "malha": [28, 2]},
+    {"jato": "lasca", "cor": ["#F1E6CC", "#8C7760"], "n": 6, "sai": "bola", "raio": 0.3, "vel": [2, 6], "vida": [8, 16]}
+  ]
+}

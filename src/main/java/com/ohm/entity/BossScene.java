@@ -19,7 +19,9 @@ public final class BossScene {
              * 0.10.45: a arena que muda e ataca. ARENA leva o número do manto no tamanho. Rajada: a direção traz o elemento na altura; o tamanho, a meia largura
              * da sala. GEYSER é a pancada marcada da arena, com o elemento na altura da direção.
              */
-            ARENA = 51, GUST_WARN = 52, GUST = 53, GEYSER = 54;
+            ARENA = 51, GUST_WARN = 52, GUST = 53, GEYSER = 54,
+            /** 0.10.46: a sala que se desfaz para fora quando o lugar se abre (tamanho: meia largura), e a sombra de quem vem de cima. */
+            WALLS = 55, SHADE = 56;
 
     private BossScene() {}
 }

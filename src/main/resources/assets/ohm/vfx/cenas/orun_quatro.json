@@ -1,0 +1,22 @@
+{
+  "_leia": "k = raio. No mesmo círculo, um depois do outro: a água recolhe (3), o ar ergue (10), o fogo sobe pelo meio (17), a terra fecha (26). Cada um limpa o lugar antes do seguinte.",
+  "regra": true,
+  "luz": {"cor": "#FFB46A", "forca": 9, "alcance": 14, "vida": 34},
+  "camadas": [
+    {"folha": "onda_arco", "mat": "agua", "cor": "#FFFFFF", "vida": 13, "some": 0.7, "atraso": 1, "raio": 1.0, "de": 5.8, "ang": 3.1416, "alto": 2.0, "tempo": 10, "repete": 12, "malha": [52, 5]},
+    {"folha": "onda_arco", "mat": "espuma", "cor": "#F4FFFB", "vida": 13, "some": 0.6, "atraso": 1, "raio": 1.1, "de": 5.9, "ang": 3.1416, "alto": 2.2, "tempo": 10, "repete": 11, "malha": [52, 4]},
+    {"folha": "tubo", "mat": "poeira", "cor": "$corpo", "vida": 15, "some": 0.5, "atraso": 9, "r0": 2.0, "r1": 4.2, "alto": 6, "abre": 5, "torce": 2.8, "repete": 4, "malha": [28, 8]},
+    {"folha": "tubo", "mat": "vento", "cor": "#F2FAEE", "vida": 14, "some": 0.4, "atraso": 9, "r0": 1.4, "r1": 3.2, "alto": 6.6, "abre": 5, "torce": 3.6, "repete": 4, "malha": [28, 8]},
+    {"corpo": "pedaco", "mat": "rocha", "cor": "$corpo", "n": 12, "onde": "coroa", "move": "orbita", "vida": 30, "some": 0.85, "raio": [0, 0.5], "espera": 8, "volta": 0.22, "sobe": 10, "sobeAte": [1.2, 4.0], "alto": [0.25, 0.6], "largo": [0.25, 0.65], "brilho": {"mat": "brasa", "vida": 28, "some": 0.6}},
+    {"folha": "tubo", "mat": "lava", "cor": "#FFC070", "vida": 14, "some": 0.5, "atraso": 17, "r0": 1.5, "r1": 0.7, "alto": 7, "abre": 3, "torce": 1.6, "repete": 2, "malha": [22, 8]},
+    {"folha": "lingua", "mat": "fogo", "cor": "#FFB55C", "vida": 18, "some": 0.35, "atraso": 16, "copias": 8, "onde": "coroa", "raio": [0, 0.42], "sobe": 4, "alto": [2.6, 5.4], "larg": [0.7, 1.3], "malha": [9, 9]},
+    {"folha": "chao", "mat": "fenda", "cor": "#FFFFFF", "vida": 44, "some": 0.65, "atraso": 24, "raio": [0, 1.05], "abre": 3, "y": 0.05, "malha": [1, 1]},
+    {"folha": "chao", "mat": "brasa", "cor": "#FFB070", "vida": 26, "some": 0.35, "atraso": 25, "raio": [0, 0.9], "abre": 3, "y": 0.07, "malha": [1, 1]},
+    {"corpo": "laje", "mat": "rocha", "cor": "$corpo", "n": 9, "onde": "coroa", "move": "irrompe", "vida": 50, "some": 0.93, "raio": [0, 0.85], "espera": 22, "onda": 1, "sobe": 3, "desce": 10, "alto": [2.4, 3.8], "largo": [2.2, 3.4], "inclina": [-0.75, -0.35], "brilho": {"mat": "brasa", "vida": 44, "some": 0.6}},
+    {"corpo": "pedaco", "mat": "rocha", "cor": "$corpo", "n": 16, "onde": "coroa", "move": "estilhaca", "vida": 62, "some": 0.8, "raio": [0, 0.3], "espera": 26, "fora": [0.08, 0.28], "cima": [0.45, 0.95], "alto": [0.25, 0.6], "largo": [0.25, 0.65], "brilho": {"mat": "brasa", "vida": 56, "some": 0.6}},
+    {"jato": "brilho", "cor": ["#F4FFFB", "#7CC4C4"], "n": 18, "sai": "anel", "raio": [0, 0.7], "atraso": 2, "vel": [-5, -2], "vida": [8, 14]},
+    {"jato": "faisca", "cor": ["#FFF0C8", "#FF8A2A"], "n": 28, "sai": "cone", "atraso": 17, "durante": 6, "angulo": 28, "raio": 1, "vel": [9, 19], "vida": [12, 24], "cai": 0.9},
+    {"jato": "bloco", "n": 30, "sai": "anel", "raio": [0, 0.5], "atraso": 26, "vel": [4, 9]},
+    {"jato": "fumaca", "cor": ["$corpo", "#6E6052"], "n": 20, "sai": "anel", "raio": [0, 0.7], "atraso": 26, "vel": [2, 6], "vida": [16, 30], "tam": [0.6, 1.2]}
+  ]
+}

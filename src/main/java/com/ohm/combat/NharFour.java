@@ -38,6 +38,9 @@ final class NharFour implements Manifest.Kit {
             new Blow(9, 17, new Beat(Shape.RING, 3.4, 0, 10, 20, Act.BREAK, 9, true, 2.6)),
             new Blow(11, 22, new Beat(Shape.RING, 4.2, 0, 13, 28, Act.LIFT, 11, true, 1.2)));
 
+    /** Forma Primordial (0.10.46): cada golpe que fere a estica, até {@code MOST} ticks no total; com {@code RAGE} acertos a outra garra acompanha. */
+    private static final int HUNT = 14, MOST = 520, RAGE = 6, GIFT = 10;
+
     private static int now(ServerPlayer sp) { return Manifest.now(sp); }
     private static int left(ServerPlayer sp, State s, int k) { return Math.max(1, s.until[k] - now(sp)); }
     private static double scale(State s) { return 1 / Powers.Grip.scale(s.arm); } // a área é a mesma com qualquer arma
@@ -48,7 +51,11 @@ final class NharFour implements Manifest.Kit {
     /** O que se vê enquanto o corpo ainda se abre, antes de a Forma existir. */
     static void omen(ServerPlayer sp, State s, int ticks) {
         Manifest.draw(sp, s, PRIMAL, Four.SCENE + 8, sp.position(), sp.position().add(Forms.flat(Spells.dir(sp))), 0, ticks + 2, false);
-        Manifest.sound(sp, "nhar4_rasga", 1.1f, 1f);
+        Manifest.sound(sp, "nhar4_rasga", 0.8f, 0.85f);
+        for (int i = 0; i < 3; i++) { // os três espasmos do gesto, cada um maior
+            float up = i;
+            Sample.later(sp, 8 + 7 * i, () -> Manifest.sound(sp, up < 2 ? "nhar_garra" : "nhar4_rasga", 0.9f + 0.2f * up, 0.7f + 0.1f * up));
+        }
     }
 
     @Override public void start(ServerPlayer sp, State s, int k, int side) {
@@ -85,11 +92,14 @@ final class NharFour implements Manifest.Kit {
                 Sample.later(sp, ARRIVE, () -> Manifest.sound(sp, me.add(d.scale(far)), "nhar4_mortos", 1.2f, 1f));
             }
             default -> {
-                s.blow = 0;
+                int n = now(sp);
+                s.blow = s.n[k] = 0;
+                s.wildAt = n;
+                s.wildEnd = n + MOST;
                 s.freeAt = now(sp) + 8;
                 s.poseAt = now(sp) + 24;
                 run(sp, s, k, me, d, new Beat(Shape.RING, 5.5, 0, 8, 26, Act.PUSH, 1, true, 0));
-                Manifest.draw(sp, s, k, Four.SCENE, me, me.add(d), 5.5, life, true);
+                Manifest.draw(sp, s, k, Four.SCENE, me, me.add(d), 5.5, MOST, true); // o desenho dura o máximo; quem o encerra é shut
             }
         }
     }
@@ -97,6 +107,11 @@ final class NharFour implements Manifest.Kit {
     @Override public boolean again(ServerPlayer sp, State s, int k, int side) {
         if (!s.open(k, now(sp))) return false;
         if (k == SHELL) Manifest.close(sp, s, k); // abrir a carapaça é soltar o que ela guardou
+        if (k == PRIMAL && now(sp) - s.wildAt > 20 && !Sample.waiting(sp)) { // de novo: a forma inteira vira um golpe só
+            s.offer = true;
+            Manifest.close(sp, s, k);
+            s.offer = false;
+        }
         return true;
     }
 
@@ -118,10 +133,21 @@ final class NharFour implements Manifest.Kit {
         s.freeAt = n + b.next;
         s.poseAt = n + b.next + 9;
         Vec3 me = sp.position(), d = Forms.flat(Spells.dir(sp));
-        run(sp, s, PRIMAL, me, d, b.beat);
+        boolean rage = s.n[PRIMAL] >= RAGE && i < 2;
+        Forms.Cast c = rage ? run(sp, s, PRIMAL, me, d, b.beat, new Beat(Shape.ARC, 4.4, 1.3, 3.5f, 6, Act.NONE, b.hit + 5, true, 0)) : run(sp, s, PRIMAL, me, d, b.beat);
+        if (rage) Sample.later(sp, 4, () -> Manifest.draw(sp, s, PRIMAL, Four.SCENE + 2 - i, sp.position(), sp.position().add(d), 6, 22, false));
+        Sample.later(sp, b.hit + 2, () -> hunt(sp, s, c));
         Manifest.draw(sp, s, PRIMAL, Four.SCENE + 1 + i, me, me.add(d), b.hit, 26, false);
         Manifest.sound(sp, i < 2 ? "nhar4_talho" : "nhar4_salto", 1f, i == 1 ? 1.1f : 1f);
         return true;
+    }
+
+    /** A Forma vive da caça: golpe que fere empurra o fim para a frente; parado, ela se desfaz no tempo de sempre. */
+    private static void hunt(ServerPlayer sp, State s, Forms.Cast c) {
+        if (c == null || c.hits == 0 || s != Manifest.of(sp) || !s.open(PRIMAL, now(sp))) return;
+        s.until[PRIMAL] = Math.max(s.until[PRIMAL], Math.min(s.wildEnd, s.until[PRIMAL] + HUNT));
+        if (++s.n[PRIMAL] == RAGE) Manifest.sound(sp, "nhar4_rasga", 1.1f, 1.25f);
+        Manifest.sync(sp);
     }
 
     // ------------------------------------------------------------------ o combate avisa
@@ -178,7 +204,13 @@ final class NharFour implements Manifest.Kit {
             case PRIMAL -> {
                 s.poseAt = -1;
                 if (s.quit || !sp.isAlive()) return;
-                Manifest.draw(sp, s, k, Four.SCENE + 7, me, me.add(d), 3, 30, false);
+                if (s.offer) { // sacrifício: tudo o que ela caçou sai de uma vez
+                    int fed = Math.min(GIFT, s.n[k]);
+                    double wide = 4 + 0.3 * fed;
+                    run(sp, s, k, me, d, new Beat(Shape.RING, wide, 0, 10 + 2 * fed, 24 + 4 * fed, Act.BREAK, 4, true, 0));
+                    Manifest.draw(sp, s, k, Four.SCENE + 5, me, me.add(d), wide, 34, false);
+                    Manifest.sound(sp, "nhar4_estoura", 1.4f, 0.85f);
+                } else Manifest.draw(sp, s, k, Four.SCENE + 7, me, me.add(d), 3, 30, false);
                 Manifest.sound(sp, "nhar4_volta", 1f, 1f);
                 if (EpicFightServer.ready(sp)) EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/nhar4_ergue");
             }

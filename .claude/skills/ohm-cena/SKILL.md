@@ -42,3 +42,7 @@ Em Cinema e WorldFx procure o trecho da cena e seu gatilho em Journey. Abra apen
 ## Lição 0.10.41: corpo do jogador e entradas
 - Sintoma: jogador parado durante a finalização. Causa: `InputGate.lockedForMode` desligava o modo do Epic Fight na cena. Cena que precisa do corpo do jogador entra na exceção.
 - Entrada nova: um valor em `Palco.Entrance`, `route(t)` no chefe, `BossStage.coming` para a câmera e `SalaViva.tear` só se ela abre teto ou piso. Entrada calma (andar, juntar-se) não treme a câmera. Duas entradas não repetem o mesmo caminho.
+
+## Lição 0.10.46: golpe final e entrada
+- Sintoma: algo tapava a câmera na finalização. Causa provável, por medida e ainda não vista em jogo: a lente ia para cima da pessoa, e o corpo do chefe grande passa por ali; a mão solta girava a arma. Regra: depois do contato a lente fica do lado oposto ao chefe; o lado se escolhe uma vez por cena, com raios nos ângulos que vão à tela (`BossStage.choose`); a arma some do desenho (`BossStage.disarmed`, `AvatarHooks`).
+- Entrada: o lugar se abre antes do primeiro sinal do corpo (`Palco.opens`, `Palco.sign`). Entre os dois, sinais do chefe sem mostrá-lo (`Colosso.hush`).

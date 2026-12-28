@@ -185,8 +185,8 @@ public final class NharBody {
             ModelPart p = r.rest("primordial");
             r.play(PrimordialMalha.PRIMORDIAL_NASCE, a).play(PrimordialMalha.PRIMORDIAL_RESPIRA, a, SpellMarks.in(Math.max(0, a - 26), 8));
             if (l.blow != null) r.play(switch ((int) l.blow.v[2] - SCENE) { case 1 -> PrimordialMalha.PRIMORDIAL_GARRA_D; case 2 -> PrimordialMalha.PRIMORDIAL_GARRA_E; case 3 -> PrimordialMalha.PRIMORDIAL_ESMAGA; default -> PrimordialMalha.PRIMORDIAL_BOTE; }, b);
-            show(p, l.primal == null ? 1 : end(l.primal, l.age(l.primal)), pose, big, light, overlay);
-            if (a > 20) { claw(l, p, "pb_", 0, "d", pose); claw(l, p, "pb_", 1, "e", pose); }
+            show(p, swell(a) * (l.primal == null ? 1 : end(l.primal, l.age(l.primal))), pose, big, light, overlay);
+            if (a > WAKE) { claw(l, p, "pb_", 0, "d", pose); claw(l, p, "pb_", 1, "e", pose); }
         }
         if (l.bones != null) {
             float a = l.age(l.bones), size = end(l.bones, a);
@@ -208,7 +208,14 @@ public final class NharBody {
     }
     private static final AnimationDefinition[] SPINES = {PrimordialMalha.VIVA_SOBE_1, PrimordialMalha.VIVA_SOBE_2, PrimordialMalha.VIVA_SOBE_3, PrimordialMalha.VIVA_SOBE_4};
     /** Ticks do preparo da Forma Primordial (combat/Four.wait). */
-    private static final int WAKE = 24;
+    private static final int WAKE = 30;
+
+    /** 0.10.46: quanto da Forma já saiu do corpo, de 0 a 1: três espasmos, cada um a deixa maior, um instante quieto, e ela se abre no rugido passando um pouco do tamanho. */
+    private static float swell(float a) {
+        float g = 0.30f * SpellMarks.in(Math.max(0, a - 6), 4) + 0.24f * SpellMarks.in(Math.max(0, a - 13), 4) + 0.20f * SpellMarks.in(Math.max(0, a - 20), 4) + 0.26f * SpellMarks.in(Math.max(0, a - WAKE + 2), 4);
+        for (int at : new int[] {10, 17, 24, WAKE + 2}) g += (at > WAKE ? 0.10f : 0.05f) * Mth.sin(Mth.PI * Mth.clamp((a - at + 3) / 8, 0, 1)); // passa e volta: carne, não máquina
+        return g;
+    }
 
     /** Quanto o corpo cresce na Forma Primordial: 1 fora dela. Só o desenho; a caixa de colisão é a mesma. */
     public static float grown(Entity e, float pt) {
@@ -216,8 +223,8 @@ public final class NharBody {
         for (WeaponMarks.Fx f : WeaponMarks.alive()) {
             if (f.kind != WeaponFx.TRAIL || (int) f.v[0] != NHAR || (int) f.v[1] != PRIMAL || (int) f.v[3] != e.getId()) continue;
             float a = WeaponMarks.age(f, pt);
-            if ((int) f.v[2] == SCENE) return 1 + 0.18f * Mth.clamp((f.life - a) / 6, 0, 1);
-            if ((int) f.v[2] == SCENE + 8) g = SpellMarks.in(Math.max(0, a - 6), WAKE - 6);
+            if ((int) f.v[2] == SCENE) return 1 + 0.18f * swell(a + WAKE) * Mth.clamp((f.life - a) / 6, 0, 1);
+            if ((int) f.v[2] == SCENE + 8) g = swell(a);
         }
         return 1 + 0.18f * g;
     }
@@ -253,13 +260,19 @@ public final class NharBody {
         boolean claw = great != null || l.beastly(), side = l.plates != null && (l.plates.v[4] < 0) == left;
         if (f == null) { f = l.claws != null ? l.claws : side ? l.plates : null; claw = l.claws != null; }
         if (f == null) return;
-        float a = l.age(f);
+        float a = l.age(f), size = end(f, a);
+        if (great != null) { // do peito para as mãos: o braço muda no segundo espasmo, a garra só no terceiro
+            a += l.primal != null ? WAKE : 0;
+            size = l.primal != null ? size : 1;
+            a -= fore ? 20 : 12;
+            if (a < 0) return;
+        }
         Rig r = nhar();
         ModelPart p = r.rest((claw ? "pr_" : "ca_") + (fore ? "ante" : "braco"));
         r.play(claw ? NharMalha.GARRA_NASCE : NharMalha.CARAPACA_NASCE, a);
         pose.pushPose();
         if (left) pose.scale(-1, 1, 1); // o projeto tem só o lado direito
-        show(p, end(f, a), pose, vc, light, overlay);
+        show(p, size, pose, vc, light, overlay);
         pose.popPose();
     }
 

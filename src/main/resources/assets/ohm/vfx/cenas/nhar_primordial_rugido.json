@@ -1,0 +1,15 @@
+{
+  "_leia": "k = raio. O corpo novo se abre: osso velho voa, a roda de costelas é arrancada para fora e o rugido empurra em anéis à altura da cabeça.",
+  "regra": true,
+  "luz": {"cor": "#D8674E", "forca": 12, "alcance": 14, "vida": 16},
+  "camadas": [
+    {"folha": "onda_arco", "mat": "sombra", "cor": "#FFFFFF", "vida": 22, "some": 0.4, "raio": [0, 1.1], "de": 0.15, "ang": 3.1416, "alto": 2.6, "abre": 8, "repete": 10, "malha": [52, 5]},
+    {"folha": "argola", "mat": "garra", "cor": "#FFD9B0", "vida": 9, "some": 0.3, "comp": 2.2, "raio": 1.6, "larg": 0.5, "x": 0.8, "y": 2.3, "abre": 4, "malha": [32, 1]},
+    {"folha": "argola", "mat": "garra", "cor": "#D8674E", "vida": 11, "some": 0.3, "atraso": 3, "comp": 3.6, "raio": 2.4, "larg": 0.55, "x": 0.8, "y": 2.3, "abre": 6, "malha": [32, 1]},
+    {"corpo": "presa", "mat": "osso", "cor": "#F1E6CC", "n": 14, "onde": "coroa", "move": "irrompe", "vida": 30, "some": 0.92, "raio": [0, 0.9], "espera": 1, "onda": 2, "sobe": 3, "desce": 8, "alto": [1.6, 2.8], "largo": [1.5, 2.2], "inclina": [0.45, 0.95], "fixa": 1},
+    {"corpo": "presa", "mat": "osso", "cor": "#F1E6CC", "n": 24, "onde": "coroa", "move": "estilhaca", "vida": 34, "some": 0.75, "raio": 0.7, "espera": 0, "fora": [0.16, 0.46], "cima": [0.35, 0.85], "freio": 0.05, "alto": [0.25, 0.6], "largo": [0.5, 0.9]},
+    {"jato": "lasca", "cor": ["#F1E6CC", "#8C7760"], "n": 26, "sai": "bola", "y": 1.4, "raio": 0.7, "vel": [6, 14], "vida": [10, 24]},
+    {"jato": "bloco", "n": 28, "sai": "anel", "raio": 2, "vel": [4, 9]},
+    {"jato": "fumaca", "cor": ["$corpo", "#6E6052"], "n": 18, "sai": "anel", "raio": [0, 0.5], "atraso": 0, "vel": [4, 8], "vida": [16, 30], "tam": [0.6, 1.3]}
+  ]
+}

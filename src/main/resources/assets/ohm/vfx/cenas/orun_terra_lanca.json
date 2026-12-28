@@ -1,0 +1,12 @@
+{
+  "_leia": "k = até onde vai. As lajes se atiram para a frente como uma cunha que rasga o chão, e no fim tudo se parte.",
+  "regra": true,
+  "camadas": [
+    {"folha": "faixa", "mat": "fenda", "cor": "#FFFFFF", "vida": 60, "some": 0.7, "comp": [0, 1], "larg": 3.2, "y": 0.04, "abre": 3, "de": 0.4, "repete": [0, 0.18], "malha": [14, 1]},
+    {"corpo": "laje", "mat": "rocha", "cor": "$corpo", "n": [4, 1], "onde": "linha", "move": "irrompe", "vida": 26, "some": 0.9, "comp": [0, 1], "abre": 0.5, "onda": 5, "sobe": 2, "desce": 9, "alto": [1.2, 2.4], "largo": [1.5, 2.3], "inclina": [0.2, 0.6]},
+    {"corpo": "laje", "mat": "rocha", "cor": "$corpo", "n": 6, "onde": "coroa", "move": "irrompe", "vida": 36, "some": 0.92, "x": [-0.4, 1], "raio": 0.9, "espera": 5, "onda": 1, "sobe": 2, "desce": 10, "alto": [1.6, 2.9], "largo": [1.8, 2.6], "inclina": [0.35, 0.85]},
+    {"corpo": "pedaco", "mat": "rocha", "cor": "$corpo", "n": 12, "onde": "coroa", "move": "estilhaca", "vida": 44, "some": 0.8, "x": [-0.4, 1], "raio": 0.6, "espera": 5, "fora": [0.08, 0.24], "cima": [0.4, 0.8], "alto": [0.2, 0.55], "largo": [0.25, 0.6]},
+    {"jato": "bloco", "n": 9, "sai": "cone", "passos": 4, "comp": [0, 1], "onda": 5, "angulo": 40, "raio": 0.5, "vel": [3, 7]},
+    {"jato": "fumaca", "cor": ["$corpo", "#6E6052"], "n": 6, "sai": "cone", "passos": 4, "comp": [0, 1], "onda": 5, "angulo": 45, "raio": 0.6, "vel": [1.5, 4], "vida": [18, 32], "tam": [0.5, 1.0]}
+  ]
+}

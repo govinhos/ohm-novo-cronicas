@@ -1,0 +1,11 @@
+{
+  "_leia": "k = distância da parede. As paredes da sala são arrancadas para fora: blocos inteiros voam para longe do meio e a poeira corre pelo rodapé. O meio fica limpo para a câmera.",
+  "regra": true,
+  "camadas": [
+    {"corpo": "laje", "mat": "rocha", "cor": "#8C857C", "n": 16, "onde": "coroa", "move": "estilhaca", "vida": 70, "some": 0.8, "raio": [0, 1], "onda": 14, "fora": [0.16, 0.42], "cima": [0.5, 0.95], "alto": [1.6, 3.4], "largo": [1.8, 3.2]},
+    {"corpo": "pedaco", "mat": "rocha", "cor": "#6E6862", "n": 26, "onde": "coroa", "move": "estilhaca", "vida": 70, "some": 0.8, "raio": [0, 1], "onda": 16, "fora": [0.1, 0.5], "cima": [0.35, 1.1], "alto": [0.6, 1.5], "largo": [0.6, 1.6]},
+    {"folha": "onda_arco", "mat": "poeira", "cor": "$corpo", "vida": 46, "some": 0.4, "atraso": 6, "raio": [0, 1.12], "de": 0.9, "ang": 3.1416, "alto": 4.2, "tempo": 34, "repete": 16, "malha": [56, 4]},
+    {"jato": "fumaca", "cor": ["#A79E90", "#5E564C"], "n": 46, "sai": "anel", "atraso": 4, "durante": 16, "raio": [0, 1], "vel": [1, 4], "vida": [30, 56], "tam": [1.0, 2.2]},
+    {"jato": "bloco", "n": 40, "sai": "anel", "atraso": 2, "durante": 14, "raio": [0, 0.95], "vel": [2, 7]}
+  ]
+}
