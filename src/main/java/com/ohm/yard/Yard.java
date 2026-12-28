@@ -128,6 +128,8 @@ public final class Yard {
         /** 0.10.34: o chefe que está encerrando a luta, e há quantos ticks. */
         com.ohm.entity.Palco last;
         int lastAge;
+        /** O clipe próprio da queda está tocando: ele já traz o contato e o chão. */
+        boolean fated;
         boolean entered;
         /** Ticks desde que a ponte parou (0.10.32); −1 se ainda está inteira. */
         int bridge = -1;
@@ -925,9 +927,15 @@ public final class Yard {
             com.ohm.combat.Support.cancel(sp);
             s.last.finish(sp);
             PacketDistributor.sendToPlayer(sp, new Payloads.Cine("golpe:" + e.getId() + ":" + com.ohm.entity.Palco.END));
-            com.ohm.compat.EpicFightServer.playAnimation(sp, 0.1f, "BIPED_HIT_LONG", "BIPED_HIT_SHORT");
+            s.fated = false;
         }
-        if (t != com.ohm.entity.Palco.HIT) return;
+        if (t == 1) { // 0.10.41: o corpo vira para o chefe e o clipe da queda dele cobre a cena inteira, do susto ao chão
+            Vec3 to = e.position().subtract(sp.position());
+            com.ohm.compat.EpicFightServer.face(sp, (float) Math.toDegrees(Math.atan2(-to.x, to.z)), true);
+            s.fated = com.ohm.compat.EpicFightServer.playAnimation(sp, 0.1f, "ohm:biped/skill/final_" + s.last.fate());
+            if (!s.fated) com.ohm.compat.EpicFightServer.playAnimation(sp, 0.1f, "BIPED_HIT_LONG", "BIPED_HIT_SHORT");
+        }
+        if (t != com.ohm.entity.Palco.HIT || s.fated) return;
         com.ohm.compat.EpicFightServer.playAnimation(sp, 0, "BIPED_KNOCKDOWN", "BIPED_HIT_LONG");
         Vec3 k = sp.position().subtract(e.position()).multiply(1, 0, 1);
         k = k.lengthSqr() < 0.01 ? new Vec3(1, 0, 0) : k.normalize();

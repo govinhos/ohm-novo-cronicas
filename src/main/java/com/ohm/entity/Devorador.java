@@ -170,6 +170,9 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
         if (near != null) face(near.position(), a >= EMERGE ? 6f : 2f);
     }
 
+    @Override public String fate() { return "arrastado"; }
+    @Override public Entrance entrance() { return Entrance.CLAW; }
+
     @Override
     public void finish(ServerPlayer p) {
         getNavigation().stop();

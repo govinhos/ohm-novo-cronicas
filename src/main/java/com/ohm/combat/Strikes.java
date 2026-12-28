@@ -68,10 +68,19 @@ public final class Strikes {
 
     /** De frente para onde o golpe vem; o que cai em cima da pessoa vale de qualquer lado. */
     private static boolean facing(ServerPlayer p, Vec3 from) {
-        Vec3 to = from.subtract(p.position()).multiply(1, 0, 1);
-        if (to.lengthSqr() < 1e-4) return true;
-        return p.getLookAngle().multiply(1, 0, 1).normalize().dot(to.normalize()) > 0.35;
+        return ahead(p.position(), p.getLookAngle(), from);
     }
+
+    private static boolean ahead(Vec3 at, Vec3 look, Vec3 from) {
+        Vec3 to = from.subtract(at).multiply(1, 0, 1);
+        return to.lengthSqr() < 1e-4 || look.multiply(1, 0, 1).normalize().dot(to.normalize()) > 0.35;
+    }
+
+    /** 0.10.41: um toque de quem está em {@code at} alcança o golpe que vem de {@code from}? O servidor decide e o cliente avisa com esta conta. */
+    public static boolean meets(Vec3 at, Vec3 look, Vec3 from) { return at.subtract(from).horizontalDistance() <= 1.6 || ahead(at, look, from); }
+
+    /** Janela do aparo com a insistência descontada. Nunca menos de dois ticks. */
+    public static int window(int base, int spam) { return Math.max(2, base - 2 * Math.max(0, spam)); }
 
     /**
      * Ticks entre o toque que apara este contato e agora, ou −1 se nenhum apara. O toque vale mesmo que a guarda do Epic Fight ainda não tenha subido, já
@@ -80,9 +89,9 @@ public final class Strikes {
     private static int tap(ServerPlayer p, Vec3 from, int window) {
         boolean ef = com.ohm.compat.Compat.epicFight();
         if (Vigor.vulnerable(p) || Javelin.open(p) || Support.active(p) || (ef ? Arms.of(p.getMainHandItem()) == null && !Vigor.guarding(p) : !p.isBlocking())) return -1; // 0.10.27: a lança que voou não apara nada
-        if (from != null && p.position().subtract(from).horizontalDistance() > 1.6 && !facing(p, from)) return -1;
+        if (from != null && !meets(p.position(), p.getLookAngle(), from)) return -1;
         int press = ef ? Vigor.sinceTap(p) : p.getTicksUsingItem() - 5; // sem o Epic Fight o toque é o do escudo, que o jogo só ergue 5 ticks depois do clique
-        return press >= 0 && press <= Math.max(2, window - Vigor.spam(p)) ? press : -1;
+        return press >= 0 && press <= window(window, Vigor.spam(p)) ? press : -1;
     }
 
     private static Result met(ServerPlayer p, LivingEntity attacker, int press, float back) {
@@ -199,7 +208,7 @@ public final class Strikes {
         if (r == Result.PARRIED) { Counter.parried(p); Sample.parried(p); }
         if (azure && from != null) split(p, from);
         boolean clash = azure && Clash.meet(p, attacker, from); // 0.10.25: corpo, recuo e som do choque, uma vez, pelo mesmo resultado
-        if (r == Result.PARRIED || r == Result.PERFECT_DODGE) { SpellChain.guarded(p); Support.open(p, attacker); } // 0.8.0: a defesa certa abre o golpe de apoio
+        if (r == Result.PARRIED || r == Result.PERFECT_DODGE) { SpellChain.guarded(p); Support.open(p, attacker, Backup.Way.of(r)); } // 0.8.0: a defesa certa abre o golpe de apoio
         ServerLevel sl = p.serverLevel();
         Vec3 at = p.getEyePosition().add(p.getLookAngle().scale(0.8));
         switch (r) {

@@ -15,6 +15,7 @@ bash tools/blender/passada.sh
 | `gestos_foice.py` | 23 gestos da Foice |
 | `gestos_espada.py` | 22 gestos da Espada Grande |
 | `gestos_horizonte.py` | 24 gestos do Horizonte Partido |
+| `gestos_veu.py` | 24 gestos do Sabre do Véu e os cinco de base da campanha |
 | `gestos_lanca.py` | 23 gestos da Lança de Patrulha, e o arremesso e a retomada do Farol |
 | `gestos_punhos.py` | 23 gestos dos Punhos do Fundidor |
 | `gestos_poderes.py` | 22 gestos de Orun, Aethr e Nhar; quem golpeia é a mão livre (`Poder`) |

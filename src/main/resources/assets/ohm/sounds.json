@@ -5269,6 +5269,115 @@
   ],
   "subtitle": "ohm.som.arco37_exata"
  },
+ "golpe_sabre_veu": {
+  "sounds": [
+   {
+    "name": "ohm:golpe_sabre_veu"
+   }
+  ],
+  "subtitle": "ohm.som.golpe_sabre_veu"
+ },
+ "impacto_sabre_veu": {
+  "sounds": [
+   {
+    "name": "ohm:impacto_sabre_veu"
+   }
+  ],
+  "subtitle": "ohm.som.impacto_sabre_veu"
+ },
+ "veu38_ar": {
+  "sounds": [
+   {
+    "name": "ohm:veu38_ar"
+   },
+   {
+    "name": "ohm:veu38_ar_2"
+   },
+   {
+    "name": "ohm:veu38_ar_3"
+   },
+   {
+    "name": "ohm:veu38_ar_4"
+   }
+  ],
+  "subtitle": "ohm.som.veu38_ar"
+ },
+ "toque38_veu": {
+  "sounds": [
+   {
+    "name": "ohm:toque38_veu"
+   },
+   {
+    "name": "ohm:toque38_veu_2"
+   },
+   {
+    "name": "ohm:toque38_veu_3"
+   },
+   {
+    "name": "ohm:toque38_veu_4"
+   },
+   {
+    "name": "ohm:toque38_veu_5"
+   }
+  ],
+  "subtitle": "ohm.som.toque38_veu"
+ },
+ "toque38_veu_fim": {
+  "sounds": [
+   {
+    "name": "ohm:toque38_veu_fim"
+   }
+  ],
+  "subtitle": "ohm.som.toque38_veu_fim"
+ },
+ "veu38_fecha": {
+  "sounds": [
+   {
+    "name": "ohm:veu38_fecha"
+   }
+  ],
+  "subtitle": "ohm.som.veu38_fecha"
+ },
+ "ar8_arma_veu": {
+  "sounds": [
+   {
+    "name": "ohm:ar8_arma_veu"
+   }
+  ],
+  "subtitle": "ohm.som.ar8_arma_veu"
+ },
+ "ar8_desce_veu": {
+  "sounds": [
+   {
+    "name": "ohm:ar8_desce_veu"
+   }
+  ],
+  "subtitle": "ohm.som.ar8_desce_veu"
+ },
+ "ar5_pouso_veu": {
+  "sounds": [
+   {
+    "name": "ohm:ar5_pouso_veu"
+   }
+  ],
+  "subtitle": "ohm.som.ar5_pouso_veu"
+ },
+ "ar6_impacto_veu": {
+  "sounds": [
+   {
+    "name": "ohm:ar6_impacto_veu"
+   }
+  ],
+  "subtitle": "ohm.som.ar6_impacto_veu"
+ },
+ "desfecho38_veu": {
+  "sounds": [
+   {
+    "name": "ohm:desfecho38_veu"
+   }
+  ],
+  "subtitle": "ohm.som.desfecho38_veu"
+ },
  "ezran39_longe": {
   "sounds": [
    {

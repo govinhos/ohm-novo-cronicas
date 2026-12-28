@@ -15,6 +15,16 @@ public interface Palco {
     /** Ticks da entrada: o lugar se abre, o corpo vem, o impacto, o nome, a câmera começa a voltar ao ombro, e o fim. */
     record Marks(int rift, int fall, int slam, int name, int glide, int end) {}
 
+    /**
+     * 0.10.41: por onde ele vem. Cada chefe chega do jeito dele, e a câmera e a sala mudam com isso: {@code FALL} rompe o teto (Badalo); {@code WAKE} nada sob o
+     * chão e salta (Quebra-Rodas); {@code ROLL} vem enrolado, de parede em parede (Dorso); {@code WALK} sai andando da névoa (Iven); {@code GATHER} se junta no
+     * ar e desce flutuando (Ezran); {@code CLAW} se puxa para fora pela borda (Devorador).
+     */
+    enum Entrance { FALL, WAKE, ROLL, WALK, GATHER, CLAW }
+    default Entrance entrance() { return Entrance.FALL; }
+    /** Durante a entrada, onde o corpo está em relação ao lugar em que a luta começa, no mundo; {@code null} se ainda não apareceu. */
+    default net.minecraft.world.phys.Vec3 path(float pt) { double d = drop(pt); return d == GONE ? null : new net.minecraft.world.phys.Vec3(0, d, 0); }
+
     Marks marks();
     boolean entering();
     float entryAge(float pt);
@@ -37,6 +47,11 @@ public interface Palco {
     int fallTicks();
     int floored();
 
+    /**
+     * 0.10.41: como o corpo da pessoa cai neste golpe final. É o fim do nome do clipe {@code final_<queda>}, de {@code tools/anim/finais.py}: o contato dele
+     * está em {@link #HIT}. Chefe novo ganha a própria queda.
+     */
+    default String fate() { return "esmagado"; }
     /** Começa o golpe final sobre esta pessoa. */
     void finish(ServerPlayer p);
 }

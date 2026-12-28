@@ -27,6 +27,8 @@ public final class OhmItems {
     public static final DeferredItem<Item> FAROL_SUBMERSO = arm("farol_submerso", () -> com.ohm.combat.Arms.FAROL);
     public static final DeferredItem<Item> HORIZONTE_PARTIDO = arm("horizonte_partido", () -> com.ohm.combat.Arms.HORIZONTE);
     public static final DeferredItem<Item> FIO_VIGILIA = arm("fio_vigilia", () -> com.ohm.combat.Arms.VIGILIA);
+    /** 0.10.38: a arma que Iven deixa ({@code equip/Trophies}). */
+    public static final DeferredItem<Item> SABRE_VEU = arm("sabre_veu", () -> com.ohm.combat.Arms.SABRE);
     public static final DeferredItem<Item> COSTELA_ACUDE = arm("costela_acude", () -> com.ohm.combat.Arms.COSTELA);
     public static final DeferredItem<Item> LUA_COBRE = arm("lua_cobre", () -> com.ohm.combat.Arms.LUA);
     public static final DeferredItem<Item> PUNHOS_FUNDIDOR = arm("punhos_fundidor", () -> com.ohm.combat.Arms.PUNHOS);

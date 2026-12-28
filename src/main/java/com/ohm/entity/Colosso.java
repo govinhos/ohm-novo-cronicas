@@ -281,6 +281,15 @@ public abstract class Colosso extends Fera implements Palco {
     /** 0 ainda não entrou, 1 a caminho, 2 a sala já é dele. */
     private static final EntityDataAccessor<Integer> STAGE = SynchedEntityData.defineId(Colosso.class, EntityDataSerializers.INT);
     private boolean greeted;
+    /** Espaço livre em volta do lugar dele, medido na chegada: à direita, à esquerda e atrás. Quem vem andando ou rolando começa dentro da sala. */
+    private static final EntityDataAccessor<org.joml.Vector3f> ROOM = SynchedEntityData.defineId(Colosso.class, EntityDataSerializers.VECTOR3);
+    /** Lado de {@link #route}: 0 direita, 1 esquerda, 2 atrás. */
+    protected double room(int side) { org.joml.Vector3f r = entityData.get(ROOM); return side == 0 ? r.x : side == 1 ? r.y : r.z; }
+    private float free(Vec3 way) {
+        Vec3 from = position().add(0, 1.5, 0);
+        var h = level().clip(new net.minecraft.world.level.ClipContext(from, from.add(way.scale(18)), net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this));
+        return (float) Math.max(0, h.getLocation().distanceTo(from) - getBbWidth() / 2 - 0.3);
+    }
 
     @Override public Marks marks() { return new Marks(RIFT, FALL_AT, SLAM, NAME, glide(), end()); }
     @Override public boolean entering() { return state() == ENTERING; }
@@ -296,6 +305,8 @@ public abstract class Colosso extends Fera implements Palco {
     /** Entra em cena em vez de esperar parado. {@code brief}: quem luta já viu a entrada inteira nesta sala. */
     public void arrive(boolean brief) {
         entityData.set(STAGE, 1);
+        Vec3 f = Cue.dir(getYRot()), s = new Vec3(-f.z, 0, f.x);
+        entityData.set(ROOM, new org.joml.Vector3f(free(s), free(s.scale(-1)), free(f.scale(-1))));
         enter(ENTERING, brief ? 1 : NONE);
         if (brief) skipTo(SHORT);
         greeted = false;
@@ -313,10 +324,14 @@ public abstract class Colosso extends Fera implements Palco {
 
     private void slam() {
         entityData.set(STAGE, 2);
-        voice(debut().voice() + "_queda", 4f, 1);
+        touches();
         voice("badalo31_mundo", 3.4f, 1);
-        scene(rises() ? BossScene.BURST : BossScene.FALL, position(), Cue.dir(getYRot()), Mth.clamp(figure()[0] * 0.55, 2.4, 7));
         scene(BossScene.WORLD, position(), Cue.dir(getYRot()), 1);
+    }
+    /** O corpo encontra o lugar dele: por padrão, com o peso de quem caiu. */
+    protected void touches() {
+        voice(debut().voice() + "_queda", 4f, 1);
+        scene(BossScene.FALL, position(), Cue.dir(getYRot()), Mth.clamp(figure()[0] * 0.55, 2.4, 7));
         if (level() instanceof ServerLevel sl) splash(sl, position(), getBbWidth(), 90);
     }
 
@@ -329,8 +344,8 @@ public abstract class Colosso extends Fera implements Palco {
     protected String utterance() { return "badalo31_fala"; }
 
     private void tear() {
-        voice(debut().voice() + "_fenda", 3.4f, 1);
-        if (!rises()) scene(BossScene.RIFT, position(), Cue.dir(getYRot()), rift());
+        if (entrance() == Entrance.FALL || entrance() == Entrance.WAKE) voice(debut().voice() + "_fenda", 3.4f, 1);
+        if (entrance() == Entrance.FALL) scene(BossScene.RIFT, position(), Cue.dir(getYRot()), rift());
     }
     /** Altura do teto que se abre. */
     protected double rift() { return 14; }
@@ -350,7 +365,7 @@ public abstract class Colosso extends Fera implements Palco {
             if (t == SECOND_LINE) announce(debut().second());
             if (t == CALL) called();
         }
-        if (rises() && t >= RIFT && t < SLAM && level() instanceof ServerLevel sl && t % 2 == 0) splash(sl, position(), getBbWidth() * 0.5 * (t - RIFT + 12) / (SLAM - RIFT + 12), t < FALL_AT ? 8 : 26);
+        if (t >= RIFT && t < SLAM && level() instanceof ServerLevel sl) coming(sl, t);
         if (t >= SLAM && !landed()) slam();
         if (t == NAME) voice(debut().voice() + "_nome", 3f, 1);
         if (t < end()) return;
@@ -358,18 +373,36 @@ public abstract class Colosso extends Fera implements Palco {
         stateTime = 20; // percebe quem está perto no próximo décimo de tick, sem esperar de novo
         guard(24);
     }
+    /** A cada tick entre o primeiro sinal ({@link #RIFT}) e a chegada ({@link #SLAM}): o que ele deixa pelo caminho. */
+    protected void coming(ServerLevel sl, int t) {}
     /** O gesto da apresentação bate. */
     protected void called() {}
 
-    /** O corpo cai cada vez mais depressa, ou irrompe e perde força, e encosta no chão em {@link #SLAM}. */
+    /**
+     * Caminho da entrada no espaço dele: x para a direita, y acima do chão, z para a frente; {@code null} antes de aparecer. Em {@link #SLAM} está em zero. Por
+     * padrão o corpo cai cada vez mais depressa.
+     */
+    protected Vec3 route(float t) {
+        if (t < FALL_AT) return null;
+        double k = Math.min(1, (t - FALL_AT) / (SLAM - FALL_AT));
+        return new Vec3(0, debut().high() * (1 - k * k), 0);
+    }
     @Override
     public double drop(float pt) {
         if (state() != ENTERING) return 0;
-        float t = stateAge(pt);
-        if (t < FALL_AT) return GONE;
-        double k = Math.min(1, (t - FALL_AT) / (SLAM - FALL_AT));
-        return rises() ? -debut().high() * (1 - k) * (1 - k) : debut().high() * (1 - k * k);
+        Vec3 r = route(stateAge(pt));
+        return r == null ? GONE : r.y;
     }
+    @Override
+    public Vec3 path(float pt) {
+        if (state() != ENTERING) return Vec3.ZERO;
+        Vec3 r = route(stateAge(pt));
+        return r == null ? null : world(r);
+    }
+    /** Graus que o corpo está virado para a direita do rumo dele: quem vem de lado olha para onde vai. */
+    public float swerve(float pt) { return 0; }
+    /** Do espaço de {@link #route} para o mundo. */
+    protected Vec3 world(Vec3 r) { Vec3 f = Cue.dir(getYRot()); return new Vec3(-f.z * r.x + f.x * r.z, r.y, f.x * r.x + f.z * r.z); }
     /** Movimento da entrada: {golpe, 0 preparo, 1 contato ou 2 volta, parte de 0 a 1}, ou nulo para só respirar. */
     public float[] entry(float age) { return null; }
 
@@ -615,7 +648,7 @@ public abstract class Colosso extends Fera implements Palco {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
-        b.define(TEMPO, 0).define(DASH, 0).define(LAND, new org.joml.Vector3f()).define(HAIL, new net.minecraft.nbt.CompoundTag()).define(SPAN, 0).define(STAGE, 0).define(LATE, false).define(TURNED_AT, 1f).define(CROWD, 0).define(PERIL, 0).define(PERIL_A, new org.joml.Vector3f()).define(PERIL_B, new org.joml.Vector3f());
+        b.define(TEMPO, 0).define(DASH, 0).define(LAND, new org.joml.Vector3f()).define(HAIL, new net.minecraft.nbt.CompoundTag()).define(SPAN, 0).define(STAGE, 0).define(ROOM, new org.joml.Vector3f(12, 12, 6)).define(LATE, false).define(TURNED_AT, 1f).define(CROWD, 0).define(PERIL, 0).define(PERIL_A, new org.joml.Vector3f()).define(PERIL_B, new org.joml.Vector3f());
     }
 
     /** Abertura própria da espécie, com pose própria no modelo. */

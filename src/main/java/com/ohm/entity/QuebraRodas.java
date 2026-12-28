@@ -86,9 +86,44 @@ public class QuebraRodas extends Colosso {
     // 0.10.34: sobe da água do açude, com a roda girando
     private static final Debut DEBUT = new Debut(10.5, true, "roda34", null, null, null);
     @Override protected Debut debut() { return DEBUT; }
+    @Override public Entrance entrance() { return Entrance.WAKE; }
+    /** Tick em que ele rompe o chão. */
+    private static final int BREACH = 78;
+    /** 0.10.41: nada em volta por baixo do chão, cada vez mais perto; depois salta inteiro para fora e cai de peso. */
+    @Override
+    protected Vec3 route(float t) {
+        double high = DEBUT.high();
+        if (t < RIFT) return null;
+        if (t < BREACH) {
+            double u = (t - RIFT) / (double) (BREACH - RIFT), a = Math.PI * (0.5 + 2.6 * u), r = Math.min(7, Math.min(room(0), room(1))) * (1 - u * u);
+            return new Vec3(r * Math.cos(a), -high, r * Math.sin(a) * 0.8);
+        }
+        double k = Math.min(1, (t - BREACH) / (double) (SLAM - BREACH));
+        if (k < 0.35) return new Vec3(0, -high * (1 - k / 0.35), 0);
+        double u = (k - 0.35) / 0.65;
+        return new Vec3(0, 4.6 * 4 * u * (1 - u), 0);
+    }
+    @Override
+    protected void coming(ServerLevel sl, int t) {
+        Vec3 r = route(t);
+        if (r == null) return;
+        Vec3 at = position().add(world(new Vec3(r.x, 0, r.z)));
+        if (t < BREACH) {
+            sl.sendParticles(net.minecraft.core.particles.ParticleTypes.SPLASH, at.x, getY() + 0.2, at.z, 14, 0.9, 0.1, 0.9, 0.2);
+            if (t % 2 == 0) splash(sl, at, 0.8, 8);
+            if ((t - RIFT) % 9 == 0) sl.playSound(null, at.x, at.y, at.z, SoundEvents.PLAYER_SPLASH, getSoundSource(), 2.2f, 0.5f + 0.01f * (t - RIFT));
+            return;
+        }
+        if (t == BREACH + 4) {
+            scene(com.ohm.entity.BossScene.BURST, position(), Cue.dir(getYRot()), 5.5);
+            playSound(SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 3.4f, 0.5f);
+            sl.sendParticles(net.minecraft.core.particles.ParticleTypes.SPLASH, getX(), getY() + 1, getZ(), 160, 2.4, 1.4, 2.4, 0.6);
+        }
+    }
     @Override public float[] entry(float age) { return entry(age, POUNCE, EBB); }
     @Override protected void called() { playSound(SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 3f, 0.6f); voice("roda27_voz", 3f, 0.8f); if (level() instanceof ServerLevel sl) splash(sl, position(), getBbWidth(), 120); }
     @Override protected int verdict() { return CLAW; }
+    @Override public String fate() { return "rasgado"; }
     @Override protected double grip() { return 2.4; }
     @Override protected void ceased() { super.ceased(); still(); rolled.clear(); }
     @Override protected int counter() { return WHIP; }

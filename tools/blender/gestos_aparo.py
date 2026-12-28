@@ -55,6 +55,10 @@ desvia("espada_viagem", ESP, lambda s: dict(yaw=12 * s, cyaw=14 * s, az=20 + 6 *
 desvia("horizonte_partido", HOR, lambda s: dict(yaw=-10 * s, cyaw=-12 * s, lean=4, az=16, el=12, r=0.50, baz=-50 * s, bel=40, laz=-60, lel=-30),
        lambda s: dict(yaw=2 * s, cyaw=4 * s, lean=0, az=18 + 8 * s, el=8, r=0.46, baz=6 * s, bel=30, laz=-70, lel=-24),
        lambda s: dict(yaw=26 * s, cyaw=36 * s, lean=8, az=20 + 48 * s, el=-6, r=0.53, baz=104 * s, bel=8, laz=-96, lel=-12), fim=0.54, peso=0.6)
+# Sabre do Véu: a mão livre passa na frente e a pancada escorrega pelo lado de fora do braço, como num pano
+desvia("sabre_veu", HOR, lambda s: dict(yaw=-14 * s, cyaw=-16 * s, lean=6, az=18, el=10, r=0.46, baz=-40 * s, bel=52, laz=-10, lel=14),
+       lambda s: dict(yaw=0, cyaw=2 * s, lean=2, az=18 + 6 * s, el=10, r=0.40, baz=-10 * s, bel=48, laz=0, lel=18),
+       lambda s: dict(yaw=24 * s, cyaw=32 * s, lean=8, az=22 + 42 * s, el=0, r=0.44, baz=20 * s, bel=14, laz=-56, lel=8), fim=0.54, peso=0.6)
 # Fio da Vigília: duas mãos, a lâmina quase deitada sobre a cabeça como um telhado; a pancada escorre por ela
 desvia("fio_vigilia", VIG, lambda s: dict(yaw=10 * s, cyaw=8 * s, az=16, el=26, r=0.46, baz=70 * s, bel=14),
        lambda s: dict(yaw=2 * s, cyaw=2 * s, az=16, el=30, r=0.38, baz=74 * s, bel=18),

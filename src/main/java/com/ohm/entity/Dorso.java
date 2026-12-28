@@ -92,15 +92,42 @@ public class Dorso extends Colosso {
     private static final Debut DEBUT = new Debut(22, false, "dorso34", null, null, null);
     private static final int HOP = 13;
     @Override protected Debut debut() { return DEBUT; }
+    @Override public Entrance entrance() { return Entrance.ROLL; }
+    /** Ticks em que a bola bate de um lado, e do outro. */
+    private static final int LEFT = 62, RIGHT = 78;
+    /** 0.10.41: vem enrolado, atravessa a sala, volta aos quiques e só se abre no lugar da luta. O último pulo dele continua depois do impacto. */
     @Override
-    public double drop(float pt) {
-        float t = stateAge(pt) - SLAM;
-        if (state() != ENTERING || t <= 0 || t >= HOP) return super.drop(pt);
-        double k = t / HOP;
-        return 3.4 * 4 * k * (1 - k);
+    protected Vec3 route(float t) {
+        double r = Math.min(room(0), 14), l = Math.min(room(1), 14);
+        if (t < RIFT) return null;
+        if (t < LEFT) return new Vec3(Mth.lerp((t - RIFT) / (LEFT - RIFT), r, -l), 0, 0);
+        if (t < RIGHT) { double k = (t - LEFT) / (RIGHT - LEFT); return new Vec3(Mth.lerp(k, -l, r * 0.55), 2.2 * 4 * k * (1 - k), 0); }
+        if (t < SLAM) { double k = (t - RIGHT) / (SLAM - RIGHT); return new Vec3(r * 0.55 * (1 - k), 4.2 * 4 * k * (1 - k), 0); }
+        double k = Math.min(1, (t - SLAM) / HOP);
+        return new Vec3(0, 1.8 * 4 * k * (1 - k), 0);
+    }
+    @Override
+    public float swerve(float pt) {
+        float t = stateAge(pt);
+        if (state() != ENTERING || t >= SLAM) return 0;
+        return t < LEFT ? -90 : t < RIGHT ? 90 : -90 * Mth.clamp((SLAM - t) / 8, 0, 1);
+    }
+    @Override
+    protected void coming(ServerLevel sl, int t) {
+        Vec3 r = route(t);
+        if (r == null) return;
+        Vec3 at = position().add(world(new Vec3(r.x, 0, r.z)));
+        if (t % 2 == 0 && r.y < 0.6) splash(sl, at, 0.8, 9);
+        if (t == RIFT) voice("dorso26_ricochete", 3f, 0.7f);
+        if (t == LEFT || t == RIGHT) {
+            voice("dorso26_ricochete", 3.4f, t == LEFT ? 0.9f : 1.05f);
+            playSound(OhmSounds.GROUND_SLAM.get(), 2.2f, 0.9f);
+            scene(BossScene.PLATE, at, Cue.dir(getYRot()), 2.2);
+        }
     }
     @Override
     public float[] entry(float age) {
+        if (age < RIGHT) return new float[] {ROLL, 1, Math.max(0, age - RIFT) / 24 % 1}; // três voltas a cada 24 ticks, como no golpe
         if (age >= SLAM && age < SLAM + HOP) return new float[] {VAULT, 1, 0.5f};
         if (age >= SLAM + HOP && age < SLAM + 24) return new float[] {VAULT, 2, (age - SLAM - HOP) / 11};
         return entry(age, VAULT, BELL);
@@ -112,6 +139,7 @@ public class Dorso extends Colosso {
     }
     @Override protected void called() { playSound(OhmSounds.GROUND_SLAM.get(), 2.6f, 0.6f); voice("dorso27_voz", 3f, 0.8f); if (level() instanceof ServerLevel sl) splash(sl, position(), getBbWidth(), 60); }
     @Override protected int verdict() { return BROW; }
+    @Override public String fate() { return "cabeceado"; }
     @Override protected double grip() { return 1.2; }
     @Override protected int counter() { return chief() ? BRISTLE : NONE; }
     @Override protected int reward(int a) { return a == BROW ? OPEN_BROW : 0; }
@@ -276,7 +304,7 @@ public class Dorso extends Colosso {
             voice("dorso26_ricochete", 2.6f, 1.1f);
         }
         ram(sl, FORK);
-        Run r = charge(leg == 1 ? turnAt().subtract(position()).horizontalDistance() + gone() : endAt().subtract(position()).horizontalDistance() + gone(), PACE);
+        Run r = charge(leg == 1 ? turnAt().subtract(position()).horizontalDistance() + walked() : endAt().subtract(position()).horizontalDistance() + walked(), PACE);
         if (r == Run.ON) return;
         setDeltaMovement(Vec3.ZERO);
         if (leg == 2) { enter(RECOVER, FORK); return; }

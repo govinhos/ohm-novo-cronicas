@@ -53,11 +53,21 @@ public final class BossStage {
         var c = mc.gameRenderer.getMainCamera();
         homeAt = c.getPosition();
         homeLook = homeAt.add(new Vec3(c.getLookVector()).scale(8));
-        return cue == Cue.ENTRADA || boss(mc) != null;
+        Entity e = boss(mc);
+        if (cue == Cue.GOLPE && e != null && mc.player != null) { // o corpo encara quem o derruba: o clipe da queda conta as direções daí
+            Vec3 to = e.position().subtract(mc.player.position());
+            float yaw = (float) Math.toDegrees(Math.atan2(-to.x, to.z));
+            mc.player.setYRot(yaw);
+            mc.player.setXRot(0);
+            mc.player.yRotO = mc.player.yHeadRot = mc.player.yHeadRotO = mc.player.yBodyRot = mc.player.yBodyRotO = yaw;
+        }
+        return cue == Cue.ENTRADA || e != null;
     }
 
     private static Entity boss(Minecraft mc) { return mc.level == null ? null : mc.level.getEntity(id); }
     static boolean entering() { return cue == Cue.ENTRADA; }
+    /** O golpe final está em cena. */
+    public static boolean felling() { return cue == Cue.GOLPE && Cinema.scene() == Cinema.Scene.STAGE; }
 
     /** Verdadeiro quando a cena acabou. */
     static boolean done(Minecraft mc, int ticks) {
@@ -74,7 +84,7 @@ public final class BossStage {
         if (cue == Cue.ENTRADA ? !b.landed() : ticks < (cue == Cue.QUEDA ? b.floored() : Palco.HIT)) return 0;
         hit = true;
         float k = 0.6f + 0.4f * (float) scale(b);
-        return cue == Cue.ENTRADA && b.entryAge(0) >= b.marks().slam() + 8 ? 0 : (cue == Cue.QUEDA ? 1.3f : 1.6f) * k;
+        return cue == Cue.ENTRADA && (b.entryAge(0) >= b.marks().slam() + 8 || b.entrance() == Palco.Entrance.WALK || b.entrance() == Palco.Entrance.GATHER) ? 0 : (cue == Cue.QUEDA ? 1.3f : 1.6f) * k;
     }
 
     /** 1 no Badalo; os outros chegam mais perto da lente na proporção do corpo. */
@@ -99,6 +109,8 @@ public final class BossStage {
         Palco.Marks m = k.marks();
         double s = scale(k);
         boolean up = k.rises();
+        Vec3[] own = a < m.rift() ? null : coming(mc, k, b, me, dir, side, a, pt);
+        if (own != null) return own;
         if (a < m.rift()) { // o viajante pequeno, de baixo, com a sala ainda inteira na frente dele
             double u = a / m.rift();
             return new Vec3[] {me.subtract(dir.scale(3.4 - 0.5 * u)).add(side.scale(1.3)).add(0, up ? 2 : 0.8, 0), b.add(0, up ? 2.4 - 2 * smooth(u) : 5 + 11 * smooth(u), 0)};
@@ -112,9 +124,45 @@ public final class BossStage {
             double d = k.drop(pt), y = d == Palco.GONE ? up ? -3 * s : 16 * s : d < 0 ? Math.max(-4 * s, d * 0.4) : Math.min(16 * s, d * 0.75);
             return clear(mc, b, b.subtract(dir.scale(13 * s + 1.2 * (1 - s))).add(side.scale(9 * s)).add(0, 2.6 * s + 0.3 * (1 - s), 0), b.add(0, 6 * s + y, 0), s);
         }
-        double u = Mth.clamp((a - m.name()) / (m.glide() - m.name()), 0, 1), turn = Math.toRadians(35 - 60 * u), r = (15 - 1.5 * u) * s + 1.2 * (1 - s);
-        Vec3[] orbit = clear(mc, b, b.subtract(dir.scale(Math.cos(turn) * r)).add(side.scale(Math.sin(turn) * r)).add(0, (2 + 4.5 * smooth(u)) * s, 0), b.add(0, 7.4 * s, 0), s);
+        double u = Mth.clamp((a - m.name()) / (m.glide() - m.name()), 0, 1), from = 35, to = -25, near = 1, low = 2, high = 6.5; // o nome: cada chefe com a volta dele
+        switch (k.entrance()) {
+            case WAKE -> { from = -70; to = -20; low = 0.6; high = 3; near = 1.05; } // rente à água
+            case ROLL -> { from = 60; to = 10; low = 1; high = 2.5; near = 0.95; }
+            case WALK -> { from = 14; to = -6; low = 5; high = 6; near = 1.15 - 0.3 * u; } // quase de frente, chegando perto do rosto
+            case GATHER -> { from = -30; to = 25; low = 11; high = 3.5; } // de cima para baixo
+            case CLAW -> { from = 20; to = -45; low = 1; high = 4; }
+            default -> { }
+        }
+        double turn = Math.toRadians(from + (to - from) * u), r = ((15 - 1.5 * u) * s + 1.2 * (1 - s)) * near;
+        Vec3[] orbit = clear(mc, b, b.subtract(dir.scale(Math.cos(turn) * r)).add(side.scale(Math.sin(turn) * r)).add(0, (low + (high - low) * smooth(u)) * s, 0), b.add(0, 7.4 * s, 0), s);
         return a <= m.glide() ? orbit : blend(orbit, rest(p, pt), smooth((a - m.glide()) / (m.end() - m.glide() - 2.0)));
+    }
+
+    /** 0.10.41: do primeiro sinal até o nome, o plano segue o jeito de cada um chegar. Nulo usa o plano de quem cai do teto ou se puxa do chão. */
+    private static Vec3[] coming(Minecraft mc, Palco k, Vec3 b, Vec3 me, Vec3 dir, Vec3 side, float a, float pt) {
+        Palco.Marks m = k.marks();
+        if (a >= m.name()) return null;
+        double s = scale(k), tall = 13.4 * s;
+        Vec3 way = k.path(pt), at = way == null ? b : b.add(way);
+        double u = Mth.clamp((a - m.rift()) / (double) (m.slam() - m.rift()), 0, 1);
+        return switch (k.entrance()) {
+            case WAKE -> { // a lente quase na água, virando com a esteira; no salto ela fica embaixo dele
+                Vec3 look = way == null || way.y < -1 ? new Vec3(at.x, b.y + 0.4, at.z) : at.add(0, tall * 0.45, 0);
+                double calm = smooth((a - m.fall()) / 14);
+                yield clear(mc, b, b.subtract(dir.scale(9 * s + 3 + 2 * s * calm)).add(side.scale(2.5 - 5 * u)).add(0, 0.8 + 0.8 * calm, 0), b.add(0, 1, 0).lerp(look, 0.75 + 0.25 * calm), s);
+            }
+            case ROLL -> // parada no lugar da pessoa, a lente gira de um lado ao outro atrás da bola
+                clear(mc, b, b.subtract(dir.scale(11 * s + 2)).add(0, 1.3, 0), b.lerp(at, 0.85).add(0, tall * 0.35, 0), s);
+            case WALK -> { // de frente e baixo, recuando no passo dele; o rosto cresce no quadro
+                Vec3 head = at.add(0, tall * 0.78, 0);
+                yield clear(mc, at, at.subtract(dir.scale(5.2 - 2 * smooth(u))).add(side.scale(1.4 - 1.1 * u)).add(0, 0.7 + 0.9 * u, 0), head, s);
+            }
+            case GATHER -> { // de baixo, girando devagar com as quatro matérias; depois desce junto com ele
+                double turn = Math.toRadians(-40 + 70 * u), r = 8.5 - 2 * u, up = way == null ? 1.5 + 5 * u : way.y + tall * 0.5;
+                yield clear(mc, b, b.subtract(dir.scale(Math.cos(turn) * r)).add(side.scale(Math.sin(turn) * r)).add(0, way == null ? 0.9 : 0.9 + way.y * 0.35, 0), b.add(0, up, 0), s);
+            }
+            default -> null;
+        };
     }
 
     /** O ombro do jogador, com o olhar que ele já tinha. */
@@ -140,7 +188,8 @@ public final class BossStage {
         double s = scale(k), tall = 13.4 * s;
         if (t < Palco.HIT + 10) {
             double u = Mth.clamp(t / Palco.HIT, 0, 1), turn = Math.toRadians(25 + 45 * smooth(u)), r = 3.4 + 8 * s;
-            Vec3 look = me.add(0, 1, 0).lerp(b.add(0, tall * 0.55, 0), 0.5);
+            double thrown = smooth((t - Palco.HIT) / 6); // depois do contato a lente vai com quem voa
+            Vec3 look = me.add(0, 1, 0).lerp(b.add(0, tall * 0.55, 0), 0.5 - 0.35 * thrown);
             Vec3[] v = clear(mc, me, me.subtract(dir.scale(Math.cos(turn) * r)).add(side.scale(Math.sin(turn) * r)).add(0, 0.5 + 0.6 * s, 0), look, 0.26);
             return blend(new Vec3[] {homeAt, homeLook}, v, smooth(t / 9));
         }

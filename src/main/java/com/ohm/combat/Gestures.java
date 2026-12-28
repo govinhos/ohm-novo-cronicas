@@ -648,6 +648,7 @@ public final class Gestures {
         e.hurtMarked = true;
     }
 
+    static boolean foe(LivingEntity e) { return FOE.test(e); }
     private static final Predicate<LivingEntity> FOE = e -> e.isAlive() && !(e instanceof Survivor) && !(e instanceof com.ohm.entity.Manso);
 
     private static List<LivingEntity> near(ServerPlayer sp, Vec3 c, double r) {

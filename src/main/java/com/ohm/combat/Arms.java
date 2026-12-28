@@ -116,7 +116,7 @@ public final class Arms {
         /** O que segurar o G faz nesta arma, ou null: sem inscrição não há forma com Energia. */
         public String power() { return training() ? null : art.power(); }
         /** Arma que explica esta no guia: a de treino aponta para a original. */
-        public String guide() { for (Profile p : ALL) if (!p.training() && p.art == art) return p.id; return id; }
+        public String guide() { if (id.equals("sabre_veu")) return id; for (Profile p : ALL) if (!p.training() && p.art == art) return p.id; return id; }
         /** A técnica gasta cargas da inscrição (senão, só vigor e espera). */
         public boolean charges() { return costs.charges > 0; }
         /** Modelo do item, no lugar em que o jogo já procura: assets/&lt;ns&gt;/models/item/&lt;nome&gt;.json. */
@@ -170,6 +170,10 @@ public final class Arms {
     public static final Profile HORIZONTE = new Profile("horizonte_partido", Family.CURVA, Rarity.EPIC, OhmItems.HORIZONTE_PARTIDO, "ohm:horizonte_partido",
             new Stats(4.4, -2.2, 0.0, "horizonte_partido_alcance"), 8, new Costs(List.of(8f, 12f, 13f), own("horizonte_partido", 3), 25, 0, 70, 15), Art.OUTRA_MARGEM,
             new Aid(3.6, 0.45, 5f, 0.35, 12f, aid("horizonte_partido_apoio"), 7));
+    /** 0.10.38 (orientação 057): o que Iven deixa. Mesma família e mesma técnica do Horizonte; os golpes são os dele e o fecho deixa um fio ({@link Veil}). */
+    public static final Profile SABRE = new Profile("sabre_veu", Family.CURVA, Rarity.EPIC, OhmItems.SABRE_VEU, "ohm:sabre_veu",
+            new Stats(4.1, -2.1, 0.0, "sabre_veu_alcance"), 8, new Costs(List.of(8f, 10f, 13f), own("sabre_veu", 3), 25, 0, 70, 15), Art.OUTRA_MARGEM,
+            new Aid(3.8, 0.4, 5f, 0.3, 12f, aid("horizonte_partido_apoio"), 8));
     public static final Profile VIGILIA = new Profile("fio_vigilia", Family.ESPADA, Rarity.RARE, OhmItems.FIO_VIGILIA, "ohm:fio_vigilia",
             new Stats(4.8, -2.4, 0.2, "fio_vigilia_alcance"), 9, new Costs(List.of(9f, 11f, 14f), own("fio_vigilia", 3), 18, 0, 60, 15), Art.LUZ_DE_GUARDA,
             new Aid(3.4, 0.6, 4f, 0.35, 16f, aid("fio_vigilia_1"), 8, Trick.DEFLECT));
@@ -235,7 +239,7 @@ public final class Arms {
 
     /** Só acrescente no fim. */
     public static final List<Profile> ALL = List.of(SWORD, LANCE, PRACTICE, DENTES, BATIDA, FAROL, HORIZONTE, VIGILIA, COSTELA, LUA, PUNHOS, CAJADO, GRIMORIO, SINO,
-            ADAGAS, MARTELO, MONTANTE, LAMINA, FOICE, MANOPLAS, ARCO, BATIDA_COLOSSAL, COSTELA_COLOSSAL, LUA_COLOSSAL, MALHO, FOICE_ALTA);
+            ADAGAS, MARTELO, MONTANTE, LAMINA, FOICE, MANOPLAS, ARCO, BATIDA_COLOSSAL, COSTELA_COLOSSAL, LUA_COLOSSAL, MALHO, FOICE_ALTA, SABRE);
 
     /**
      * O que sai de circulação (0.10.7, doc 029 §2) e o que fica no lugar: havendo duas escalas da mesma arma, fica a grande. Os

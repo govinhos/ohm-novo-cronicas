@@ -225,7 +225,7 @@ public final class Encore {
     }
 
     private static String clip(Window w) {
-        String base = switch (w.arm.id()) { case "malho_treino" -> "decima_batida_colossal"; case "foice_alta_treino" -> "lua_cobre_colossal"; default -> w.arm.id(); };
+        String base = switch (w.arm.id()) { case "sabre_veu" -> "horizonte_partido"; case "malho_treino" -> "decima_batida_colossal"; case "foice_alta_treino" -> "lua_cobre_colossal"; default -> w.arm.id(); };
         return base + "_nova_g" + (w.stage + 2);
     }
 

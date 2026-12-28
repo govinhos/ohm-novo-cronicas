@@ -1,19 +1,25 @@
 package com.ohm.entity;
 
+import com.ohm.combat.Bow;
 import com.ohm.combat.Cue;
 import com.ohm.combat.Vigor;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.AbstractHurtingProjectile;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -47,9 +53,11 @@ final class Cacada {
     private final Map<UUID, Foe> foes = new HashMap<>();
     private int now, wary;
     /** Avanço ou desvio em curso. */
-    private int dash;
-    private Vec3 way = Vec3.ZERO;
-    private double speed;
+    private int dash, whole;
+    private Vec3 way = Vec3.ZERO, start = Vec3.ZERO;
+    private double length;
+    /** O passo em curso é um desvio de projétil: a espera longa só vale se ele levar o corpo mesmo. */
+    private boolean shy;
 
     /** Um tick, com todos os que estão na luta. Quem saiu é esquecido. */
     void follow(LivingEntity self, Collection<ServerPlayer> all) {
@@ -131,7 +139,10 @@ final class Cacada {
         for (double k = 1; k > 0.5; k -= 0.4) if (fits(self, d, blocks * k, heights)) {
             dash = Math.max(3, (int) Math.round(ticks * k));
             way = d;
-            speed = blocks * k / dash;
+            whole = dash;
+            length = blocks * k;
+            start = self.position();
+            shy = false;
             self.getNavigation().stop();
             return true;
         }
@@ -147,12 +158,20 @@ final class Cacada {
         return self.level().noCollision(self, box.move(d.scale(blocks)).move(0, self.maxUpStep() + 0.05, 0));
     }
 
-    /** Um tick do passo. Perde força no fim, então o corpo assenta em vez de parar seco. */
+    /** Um tick do passo, na curva de {@link Passo}: a soma é a distância conferida, nem mais nem menos. */
     void step(Mob self) {
         dash--;
-        double v = speed * (dash < 2 ? 0.6 : 1.15);
-        if (self.horizontalCollision || self.level().noCollision(self, self.getBoundingBox().move(way.scale(v)).move(0, -1.2, 0))) { dash = 0; self.setDeltaMovement(0, self.getDeltaMovement().y, 0); return; }
+        double v = length * Passo.slice(whole - dash, whole);
+        if (self.horizontalCollision || self.level().noCollision(self, self.getBoundingBox().move(way.scale(v)).move(0, -1.2, 0))) { dash = 0; self.setDeltaMovement(0, self.getDeltaMovement().y, 0); spend(self); return; }
         self.setDeltaMovement(way.x * v, self.getDeltaMovement().y, way.z * v);
+        if (dash <= 0) spend(self);
+    }
+
+    /** O desvio acabou: saiu do lugar, só volta a desviar daqui a três a cinco segundos; barrado no começo, tenta de novo em meio segundo. */
+    private void spend(Mob self) {
+        if (!shy) return;
+        shy = false;
+        wary = self.position().subtract(start).horizontalDistance() >= length * 0.5 ? 60 + Mth.floor(self.getRandom().nextFloat() * 40) : 10;
     }
 
     /** Para que lado o passo vai, visto por quem olha para onde ele olha: 1 frente, 2 trás, 3 direita, 4 esquerda; 0 parado. */
@@ -168,20 +187,22 @@ final class Cacada {
     private static final int SIGHT = 14, LEAST = 2;
 
     /**
-     * Flecha ou magia que vai mesmo acertar o corpo: sai para o lado mais curto e, sem espaço nele, para o outro. A espera longa só começa se ele se mexeu; sem
-     * saída ele volta a olhar em meio segundo.
+     * Flecha ou magia que vai mesmo acertar o corpo: sai para o lado mais curto e, sem espaço nele, para o outro. 0.10.41: a espera longa só começa no fim do
+     * desvio, se ele levou o corpo ({@link #spend}); sem saída ele volta a olhar em meio segundo. As flechas do Arco da Mata, que não são entidades, contam.
      */
     boolean evade(Mob self, double blocks, int ticks, double[] heights) {
         if (wary > 0) return false;
-        AABB body = self.getBoundingBox().inflate(0.3);
-        for (Projectile q : self.level().getEntitiesOfClass(Projectile.class, self.getBoundingBox().inflate(16, 8, 16))) {
-            if (!(q.getOwner() instanceof ServerPlayer) || !strikes(self, q, body)) continue;
-            Vec3 v = q.getDeltaMovement().multiply(1, 0, 1);
+        AABB near = self.getBoundingBox().inflate(16, 8, 16);
+        List<Bow.Flight> all = new ArrayList<>(Bow.flights(self.level(), near));
+        for (Projectile q : self.level().getEntitiesOfClass(Projectile.class, near)) if (q.getOwner() instanceof ServerPlayer) all.add(flight(q));
+        for (Bow.Flight q : all) {
+            if (!strikes(self, q)) continue;
+            Vec3 v = q.speed().multiply(1, 0, 1);
             if (v.lengthSqr() < 1e-4) continue;
             Vec3 aside = new Vec3(-v.z, 0, v.x).normalize();
-            if (aside.dot(self.position().subtract(q.position())) < 0) aside = aside.reverse(); // o lado de quem já está mais longe da linha
+            if (aside.dot(self.position().subtract(q.at())) < 0) aside = aside.reverse(); // o lado de quem já está mais longe da linha
             if (dash(self, aside, blocks, ticks, heights) || dash(self, aside.reverse(), blocks, ticks, heights)) {
-                wary = 60 + Mth.floor(self.getRandom().nextFloat() * 40);
+                shy = true;
                 return true;
             }
             wary = 10;
@@ -190,17 +211,30 @@ final class Cacada {
         return false;
     }
 
-    /** O voo inteiro, com queda e arrasto, encontra o corpo antes de uma parede? */
-    private static boolean strikes(Mob self, Projectile q, AABB body) {
-        Vec3 p = q.position(), v = q.getDeltaMovement();
+    /** O que cada família do jogo faz com a velocidade a cada tick, no ar e na água. */
+    private static Bow.Flight flight(Projectile q) {
+        boolean hurls = q instanceof AbstractHurtingProjectile;
+        return new Bow.Flight(q.position(), q.getDeltaMovement(), q.getGravity(), hurls ? 0.95 : 0.99,
+                q instanceof ThrownTrident ? 0.99 : q instanceof AbstractArrow ? 0.6 : 0.8, hurls ? ((AbstractHurtingProjectile) q).accelerationPower : 0);
+    }
+
+    /** O voo inteiro, com queda, arrasto e água, encontra o corpo, que também se move, antes de uma parede? */
+    private static boolean strikes(Mob self, Bow.Flight q) {
+        Vec3 p = q.at(), v = q.speed(), pace = new Vec3(self.getX() - self.xo, 0, self.getZ() - self.zo);
         if (v.lengthSqr() < 0.04) return false;
-        double fall = q.getGravity();
+        if (pace.lengthSqr() > 4) pace = Vec3.ZERO; // teletransporte não é passo
+        AABB body = self.getBoundingBox().inflate(0.3);
         for (int t = 1; t <= SIGHT; t++) {
             Vec3 next = p.add(v);
-            if (body.clip(p, next).isPresent() || body.contains(p))
-                return t >= LEAST && self.level().clip(new ClipContext(q.position(), next, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, q)).getType() == HitResult.Type.MISS;
+            var wall = self.level().clip(new ClipContext(p, next, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, self));
+            Vec3 end = wall.getType() == HitResult.Type.MISS ? next : wall.getLocation();
+            AABB then = body.move(pace.scale(Math.min(t, 6)));
+            if (then.contains(p) || then.clip(p, end).isPresent()) return t >= LEAST;
+            if (end != next) return false;
             p = next;
-            v = v.scale(0.99).add(0, -fall, 0);
+            boolean wet = self.level().getFluidState(net.minecraft.core.BlockPos.containing(p)).is(net.minecraft.tags.FluidTags.WATER);
+            if (q.push() > 0) v = v.add(v.normalize().scale(q.push()));
+            v = v.scale(wet ? q.wet() : q.dry()).add(0, -q.fall(), 0);
         }
         return false;
     }

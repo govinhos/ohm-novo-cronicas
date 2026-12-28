@@ -46,6 +46,7 @@ public final class Impact {
     private record Kin(int plate, Feel light, Feel firm, Feel close) {}
     private static final java.util.Map<String, Kin> FAMILIES = java.util.Map.of(
             "espada_viagem", new Kin(4, new Feel(30, 0.012f, Way.SIDE, 95, 22, false), new Feel(36, 0.018f, Way.SLANT, 110, 26, false), new Feel(46, 0.030f, Way.SLANT, 135, 32, true)),
+            "sabre_veu", new Kin(17, new Feel(24, 0.013f, Way.SIDE, 90, 22, false), new Feel(30, 0.022f, Way.BACK, 105, 26, false), new Feel(42, 0.034f, Way.SLANT, 135, 34, true)),
             "fio_vigilia", new Kin(7, new Feel(34, 0.016f, Way.SLANT, 115, 26, false), new Feel(42, 0.024f, Way.SLANT, 130, 30, false), new Feel(54, 0.040f, Way.SINK, 160, 38, true)),
             "farol_submerso", new Kin(8, new Feel(38, 0.022f, Way.BACK, 125, 28, false), new Feel(46, 0.030f, Way.BACK, 145, 32, false), new Feel(58, 0.046f, Way.SINK, 175, 40, true)));
     private static Kin kin(String clip) { int i = Math.max(clip.indexOf(Sample.MARK), clip.indexOf("_nova_")); return i < 0 ? null : FAMILIES.get(clip.substring(0, i)); }
@@ -356,7 +357,7 @@ public final class Impact {
         MultiBufferSource.BufferSource buf = Minecraft.getInstance().renderBuffers().bufferSource();
         Telegraph.Pen pen = new Telegraph.Pen(buf.getBuffer(RenderType.debugQuads()), pose.last().pose(), cam);
         boolean calm = Cinema.comfort() < 0.4f;
-        switch (plate) { case 1 -> crush(pen, o, u, v, n, k, calm); case 2 -> shut(pen, o, u, v, n, k, calm); case 3 -> split(pen, o, u, v, n, k, calm); case 4, 6, 7, 8 -> kindred(pen, o, u, v, n, k, calm); case 5 -> pierce(pen, o, u, v, n, k, calm); case 9 -> forge(pen, o, u, v, n, k, calm); case 10, 11, 12, 13, 14, 15 -> matter(pen, o, u, v, n, k, calm); case 16 -> lock(pen, o, u, v, n, k, calm); default -> incise(pen, o, u, v, n, k, calm); }
+        switch (plate) { case 1 -> crush(pen, o, u, v, n, k, calm); case 2 -> shut(pen, o, u, v, n, k, calm); case 3 -> split(pen, o, u, v, n, k, calm); case 4, 6, 7, 8, 17 -> kindred(pen, o, u, v, n, k, calm); case 5 -> pierce(pen, o, u, v, n, k, calm); case 9 -> forge(pen, o, u, v, n, k, calm); case 10, 11, 12, 13, 14, 15 -> matter(pen, o, u, v, n, k, calm); case 16 -> lock(pen, o, u, v, n, k, calm); default -> incise(pen, o, u, v, n, k, calm); }
         buf.endBatch(RenderType.debugQuads());
         pose.popPose();
     }
@@ -463,6 +464,11 @@ public final class Impact {
                 spindle(pen, front, u, v, 0.98 * big, 0.042 * big, 0xFFF4DA, al);
                 Vec3 up = new Vec3(0, 1, 0), side = n.cross(up).lengthSqr() < 1e-4 ? v : n.cross(up).normalize();
                 for (int i = shown.heavy ? -1 : 0; i <= (shown.heavy ? 1 : 0); i++) spindle(pen, front.add(side.scale(0.24 * i)).add(up.scale(0.10)), up, side, (i == 0 ? 0.52 : 0.34) * big * (0.7 + 0.3 * k), 0.035, 0xFFC860, al);
+            }
+            case 17 -> { // Sabre do Véu: duas dobras de pano fechadas, e o corte só aparece na fresta entre elas
+                double gap = (0.05 + 0.16 * k) * big;
+                for (int h = -1; h <= 1; h += 2) spindle(pen, behind.add(v.scale(h * gap)), u.add(v.scale(h * 0.10)).normalize(), v, 0.92 * big, 0.12 * big * (1 - 0.4 * k), 0x201C38, al * 0.85f);
+                if (!calm) spindle(pen, front, u, v, 1.02 * big * (0.6 + 0.4 * k), 0.030 * big, 0xF4F1E6, al);
             }
             default -> { // Farol: a mesma linha vista três vezes através do vidro, e as cores se separam
                 spindle(pen, behind, u, v, 1.0 * big, 0.17 * big, 0x12242A, al * 0.8f);

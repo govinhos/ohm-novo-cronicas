@@ -100,6 +100,8 @@ public final class Bow {
         boolean mass;
         /** Tiro rente da corrida ({@link Quiver}): prende o passo de quem recebe. */
         boolean snare;
+        /** Flecha do lado, no leque do F: fere, mas o apoio conta uma vez só. */
+        boolean extra;
         int id, turnAt = -1;
         boolean bent;
         Vec3 at, speed, to;
@@ -113,6 +115,14 @@ public final class Bow {
 
     private static final Map<UUID, Draw> draws = new HashMap<>();
     private static final List<Arrow> arrows = new ArrayList<>();
+    /** Algo em voo, para quem prevê o caminho: lugar, velocidade por tick, queda, o que sobra da velocidade no ar e na água, e o empurrão próprio. */
+    public record Flight(Vec3 at, Vec3 speed, double fall, double dry, double wet, double push) {}
+    /** 0.10.41: as flechas soltas por aqui não são entidades; os chefes perguntam por elas ({@code entity/Cacada}). */
+    public static List<Flight> flights(net.minecraft.world.level.Level lvl, net.minecraft.world.phys.AABB near) {
+        List<Flight> l = new ArrayList<>();
+        for (Arrow a : arrows) if (a.level == lvl && a.heldAt < 0 && near.contains(a.at)) l.add(new Flight(a.at, a.speed, a.gravity, 1, 1, 0));
+        return l;
+    }
     private static final Map<UUID, Integer> readyAt = new HashMap<>(), crackAt = new HashMap<>(), crackUntil = new HashMap<>();
     /** Uma flecha está ferindo agora: o golpe não é da arma que estiver na mão. */
     private static boolean landing;
@@ -490,7 +500,7 @@ public final class Bow {
         }
         if (in && a.crack && e.isAlive() && Arms.ARCO.is(sp.getMainHandItem())) Encore.open(sp, Arms.ARCO, on, 1, e.getId());
         if (in && !a.aid) { Aethr.landed(sp, on, a.axis && a.bent, a.mass); Manifest.touch(sp, on, e); Bond.hit(sp, e, a.bond); }
-        if (in && a.aid) {
+        if (in && a.aid && !a.extra) {
             com.ohm.campaign.Guild.supported(sp);
             com.ohm.yard.Yard.supported(sp);
             Arts.supported(sp, Family.ARCO, e);
@@ -498,9 +508,17 @@ public final class Bow {
     }
 
     // ------------------------------------------------------------------ F · Disparo de recuo
-    /** Chamado por {@link Support} no contato: flecha curta à frente e um passo para trás que respeita parede e beirada. */
-    static void support(ServerPlayer sp, Arms.Profile arm) {
-        launch(sp, 0.35, arm.aid().damage(), arm.aid().posture(), false, true, null);
+    /**
+     * Chamado por {@link Support} no contato. 0.10.41: no aparo, uma flecha cheia no centro do corpo de quem bateu, sem sair do lugar;
+     * na esquiva, três em leque e um passo para trás que respeita parede e beirada.
+     */
+    static void support(ServerPlayer sp, Arms.Profile arm, Backup.Way way, LivingEntity own) {
+        if (way == Backup.Way.PARRY) {
+            Vec3 d = own == null ? Spells.dir(sp) : own.getBoundingBox().getCenter().add(0, own.getBbHeight() * 0.15, 0).subtract(sp.getEyePosition()).normalize();
+            launch(sp, d, 0.85, arm.aid().damage() * 1.4, arm.aid().posture() * 2.4, false, true, null);
+            return;
+        }
+        for (int i = -1; i <= 1; i++) launch(sp, Spells.dir(sp).yRot((float) Math.toRadians(i * 11)), 0.35, arm.aid().damage() * (i == 0 ? 1 : 0.6), arm.aid().posture() * (i == 0 ? 1 : 0.5), false, true, null).extra = i != 0;
         Vec3 back = Vec3.directionFromRotation(0, sp.getYRot()).scale(-1);
         double far = room(sp, back, 1.8);
         if (far < 0.3) return;

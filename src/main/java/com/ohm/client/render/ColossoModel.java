@@ -135,6 +135,13 @@ public final class ColossoModel<T extends Colosso> extends HierarchicalModel<T> 
             p.xRot += 0.07f * wind * Mth.sin(age * 0.13f + i * 0.8f);
             p.zRot += 0.05f * wind * Mth.sin(age * 0.11f + i * 1.3f);
         }
+        // 0.10.41, vapor: a silhueta nunca está inteira. Cada pano some e volta no próprio tempo; a nuvem no lugar dele é de Ezran.tick
+        boolean mist = z.robe() == com.ohm.entity.Ezran.MIST && !limp && z.fallen() == 0;
+        for (int i = 0; i < HEMS.length; i++) part("barra_" + HEMS[i]).visible = !mist || Mth.sin(age * 0.09f + i * 2.3f) > 0.15f;
+        part("capa3").visible = !mist;
+        part("capuz_fim").visible = !mist || Mth.sin(age * 0.07f) > 0;
+        part("manga_d").visible = !mist || Mth.sin(age * 0.11f + 1) > 0;
+        part("manga_e").visible = !mist || Mth.sin(age * 0.11f + 3.4f) > 0;
         part("capa2").xRot += 0.05f * wind * Mth.sin(age * 0.12f - 0.8f);
         part("capa3").xRot += 0.09f * wind * Mth.sin(age * 0.12f - 1.7f);
         part("capuz_fim").xRot += 0.05f * wind * Mth.sin(age * 0.15f);
@@ -305,6 +312,11 @@ public final class ColossoModel<T extends Colosso> extends HierarchicalModel<T> 
         if (two != null && e.state() == Fera.TURNING) { at(m.breathe, age / 20f); turn(e, two, t); detail(e, age); return; }
         if (e.state() == Fera.ENTERING) {
             float[] go = e.entry(t);
+            if (e instanceof com.ohm.entity.Iven i && i.stroll(pt) > 0) { // chega andando
+                KeyframeAnimations.animate(this, m.breathe, (long) (age * 50), 0.2f, cache);
+                animateWalk(m.walk, i.strolled(pt) * 4, Math.min(1, i.stroll(pt) * 4), m.stride, 2.5f);
+                return;
+            }
             at(m.breathe, age / 20f);
             if (go != null) stroke(e, (int) go[0], (int) go[1], Mth.clamp(go[2], 0, 1));
             detail(e, age);

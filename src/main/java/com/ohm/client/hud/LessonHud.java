@@ -25,8 +25,6 @@ final class LessonHud {
     private static final int GOLD = 0xE8C060, INK = 0xF2E8D5, MUTED = 0xA8A49C, GREEN = 0x7FD6A0, BLUE = 0x93D6FF, RED = 0xFF9381;
     private static final int CARD_W = 182;
     private static final long DONE_MS = 2600, SAID_MS = 4200;
-    /** Ticks antes do contato em que a tecla do aparo acende: o reflexo de quem reage à luz cai dentro da janela. */
-    private static final int PARRY_LIT = 7;
 
     /** As três passagens, na ordem da estrada. */
     private enum Step {
@@ -172,7 +170,7 @@ final class LessonHud {
             default -> {
                 if (cue == null || cue.kind() != Cue.Kind.BLUE) return;
                 boolean back = (bits & Tutorial.STEP_BACK) != 0;
-                lit = cue.contact() - cue.age() <= PARRY_LIT;
+                lit = cue.contact() - cue.age() <= com.ohm.client.ParryClient.window(); // a mesma janela do servidor
                 close = Mth.clamp(cue.age() / cue.contact(), 0, 1);
                 key = back ? null : "{guarda}";
                 label = !lit ? "ohm.quadro.espere" : back ? "ohm.quadro.recue" : "ohm.quadro.agora";

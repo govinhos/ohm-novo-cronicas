@@ -86,7 +86,7 @@ public final class OhmSounds {
     static {
         for (String a : new String[] {"espada_viagem", "espada_treino", "lanca_patrulha", "dentes_vau", "decima_batida", "farol_submerso",
                 "horizonte_partido", "fio_vigilia", "costela_acude", "lua_cobre", "punhos_fundidor", "adagas_treino", "martelo_pratica", "montante_treino",
-                "lamina_treino", "foice_treino", "manoplas_treino", "decima_batida_colossal", "costela_acude_colossal", "lua_cobre_colossal", "arco_mata"}) {
+                "lamina_treino", "foice_treino", "manoplas_treino", "decima_batida_colossal", "costela_acude_colossal", "lua_cobre_colossal", "arco_mata", "sabre_veu"}) {
             ARMS.put("golpe_" + a, reg("golpe_" + a));
             ARMS.put("impacto_" + a, reg("impacto_" + a));
         }
@@ -149,6 +149,8 @@ public final class OhmSounds {
                 "g32_tempo", "g32_compasso", "g32_corda", "g32_roda", "g32_corrente", "g32_arranca", "g32_lente", "g32_margem", "g32_vela", "g32_represa", "g32_colheita", "g32_rasgo",
                 // 0.10.37 (orientação 056): Espada de Viagem, Fio da Vigília, Farol Submerso e o arco sem tensão
                 "via37_ar", "toque37_via", "toque37_via_fim", "ar8_arma_via", "ar8_desce_via", "ar5_pouso_via", "ar6_impacto_via", "desfecho37_via", "vela37_ar", "toque37_vela", "toque37_vela_fim", "ar8_arma_vela", "ar8_desce_vela", "ar5_pouso_vela", "ar6_impacto_vela", "desfecho37_vela", "farol37_ar", "toque37_farol", "toque37_farol_fim", "ar8_arma_farol", "ar8_desce_farol", "ar5_pouso_farol", "ar6_impacto_farol", "desfecho37_farol", "coronha37_ar", "toque37_coronha", "arco37_exata",
+                // 0.10.38 (orientação 057): Sabre do Véu
+                "veu38_ar", "toque38_veu", "toque38_veu_fim", "veu38_fecha", "ar8_arma_veu", "ar8_desce_veu", "ar5_pouso_veu", "ar6_impacto_veu", "desfecho38_veu",
                 // 0.10.31 (orientação 050): entrada do Último Badalo e a sala que muda
                 "badalo31_longe", "badalo31_fenda", "badalo31_queda", "badalo31_mundo", "badalo31_nome", "badalo31_fala", "badalo31_pilar",
                 // 0.10.34 (orientação 053): a entrada dos outros, a queda de todos e o golpe que encerra a luta

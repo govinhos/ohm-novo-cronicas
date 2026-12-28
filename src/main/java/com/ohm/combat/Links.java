@@ -192,7 +192,27 @@ final class Links {
             Map.entry("punhos_fundidor_novo_final", 32),
             Map.entry("punhos_fundidor_novo_lanca", 15),
             Map.entry("punhos_fundidor_novo_mergulho", 33),
-            Map.entry("punhos_fundidor_novo_pouso", 17));
+            Map.entry("punhos_fundidor_novo_pouso", 17),
+            Map.entry("sabre_veu_novo_1", 14),
+            Map.entry("sabre_veu_novo_2", 13),
+            Map.entry("sabre_veu_novo_3", 15),
+            Map.entry("sabre_veu_novo_4", 14),
+            Map.entry("sabre_veu_novo_5", 24),
+            Map.entry("sabre_veu_novo_aparo", 14),
+            Map.entry("sabre_veu_novo_ar", 15),
+            Map.entry("sabre_veu_novo_ar1", 13),
+            Map.entry("sabre_veu_novo_ar2", 12),
+            Map.entry("sabre_veu_novo_ar3", 13),
+            Map.entry("sabre_veu_novo_ar4", 13),
+            Map.entry("sabre_veu_novo_arremate", 23),
+            Map.entry("sabre_veu_novo_baixo", 14),
+            Map.entry("sabre_veu_novo_carregado", 19),
+            Map.entry("sabre_veu_novo_corrida", 15),
+            Map.entry("sabre_veu_novo_esquiva", 15),
+            Map.entry("sabre_veu_novo_final", 32),
+            Map.entry("sabre_veu_novo_lanca", 15),
+            Map.entry("sabre_veu_novo_mergulho", 32),
+            Map.entry("sabre_veu_novo_pouso", 17));
     private static final Map<String, Integer> CHAIN = Map.ofEntries(
             Map.entry("costela_acude_colossal", 54),
             Map.entry("decima_batida_colossal", 72),
@@ -203,7 +223,8 @@ final class Links {
             Map.entry("horizonte_partido", 50),
             Map.entry("lanca_patrulha", 38),
             Map.entry("lua_cobre_colossal", 37),
-            Map.entry("punhos_fundidor", 33));
+            Map.entry("punhos_fundidor", 33),
+            Map.entry("sabre_veu", 51));
 
     private Links() {}
 

@@ -24,7 +24,7 @@ final class Materias {
     private Materias() {}
 
     /** Um bloco centrado na origem, do tamanho pedido. */
-    private static void cube(BlockRenderDispatcher r, Block b, PoseStack pose, MultiBufferSource buf, int light, float x, float y, float z) {
+    static void cube(BlockRenderDispatcher r, Block b, PoseStack pose, MultiBufferSource buf, int light, float x, float y, float z) {
         pose.pushPose();
         pose.scale(x, y, z);
         pose.translate(-0.5, -0.5, -0.5);

@@ -38,7 +38,7 @@ public final class OhmArmor {
         return switch (id) {
             case "cais", "arquivo", "cacador_sulco", "manto_ezran" -> guard(1, 2, 2, 1);
             case "sineiro_bellmoor" -> guard(1, 4, 2, 1);
-            case "mergulhador_farol" -> guard(1, 3, 3, 1);
+            case "mergulhador_farol", "casca_ecos" -> guard(1, 3, 3, 1);
             case "guarda" -> guard(2, 4, 2, 1);
             case "haldrik" -> guard(2, 4, 3, 1);
             default -> guard(1, 3, 2, 1);
@@ -57,7 +57,8 @@ public final class OhmArmor {
             suit("cacador_sulco", SoundEvents.ARMOR_EQUIP_LEATHER), suit("sineiro_bellmoor", SoundEvents.ARMOR_EQUIP_GOLD),
             suit("mergulhador_farol", SoundEvents.ARMOR_EQUIP_IRON), suit("errante_constelacao", SoundEvents.ARMOR_EQUIP_ELYTRA),
             // 0.10.39: o que Ezran deixa (equip/Trophies)
-            suit("manto_ezran", SoundEvents.ARMOR_EQUIP_LEATHER));
+            suit("manto_ezran", SoundEvents.ARMOR_EQUIP_LEATHER),
+            suit("casca_ecos", SoundEvents.ARMOR_EQUIP_TURTLE)); // 0.10.38: o Devorador de Ecos deixa (equip/Trophies)
 
     private OhmArmor() {}
 

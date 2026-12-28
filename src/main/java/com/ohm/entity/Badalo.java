@@ -263,7 +263,7 @@ public class Badalo extends Colosso {
             case PENDULUM, RETURN -> swing(sl, attack);
             case BROKEN_TOLL -> {
                 if (stateTime <= WAVE) wave(sl, attack, stateTime, WAVE);
-                if (stateTime == SECOND - 8) voice("onda30_chega", 2.2f, 1.25f); // a segunda se anuncia no meio da primeira: é outro toque de guarda
+                if (stateTime == SECOND - 8 && !freed(LEFT)) voice("onda30_chega", 2.2f, 1.25f); // a segunda se anuncia no meio da primeira: é outro toque de guarda
                 if (stateTime == SECOND) { met.clear(); voice("badalo26_rachado", 3f, 0.84f); scene(BossScene.TOLL, position(), Cue.dir(getYRot()), 0.8); }
                 if (stateTime > SECOND) wave(sl, attack, stateTime - SECOND, WAVE);
             }

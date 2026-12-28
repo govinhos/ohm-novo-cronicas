@@ -1376,3 +1376,7 @@ Skills: ohm-combate, ohm-arte, ohm-engenharia, ohm-campanha, ohm-dialogo. Só re
 - `equip/Workshop` e `WorkshopScreen`: bigorna ou bancada; botão Oficina no Arsenal da Arena, com encaixes de teste sem custo.
 - Pendente: Primeira saída (pomar, muda, ninho, raízes e o gancho), botões do Bestiário, página do Guia, amortecedor de sela, uso da pena e do cristal.
 - Sem fonte na campanha até os encontros existirem: presa, lasca, cobre, fragmentos, eixo e bronze. A membrana cai em 25% até haver mudas.
+
+## 0.10.41-claude — orientação GPT 060 (consolidação do RPG)
+
+Dois espaços de arma (`equip/Loadout`), F por arma e defesa (`combat/Backup`), investida com curva única (`entity/Passo`), entradas e quedas por chefe (`entity/Palco`, `tools/anim/finais.py`), sinais de elemento (`client/render/Sinais`). Situação e limites: `GPT/08-REVISOES/ESTADO-0.10.41.md`. Skills usadas: ohm-combate, ohm-cena, ohm-animacao-3d, ohm-engenharia.

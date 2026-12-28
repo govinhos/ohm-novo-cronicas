@@ -143,7 +143,7 @@ public final class Clash {
     }
 
     /** Até onde o corpo pode ir nesta direção sem parede, sem perder o chão: o caminho é conferido aqui, a cada quarto de bloco. */
-    private static double clear(LivingEntity e, Vec3 way, double far) {
+    static double clear(LivingEntity e, Vec3 way, double far) {
         double at = 0;
         while (at < far) {
             double next = Math.min(far, at + 0.25);

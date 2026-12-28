@@ -1474,6 +1474,25 @@ NOVAS = {
 NEW.update(NOVAS)
 
 
+# 0.10.38 (orientação 057): Sabre do Véu. Aço fino e pano: a lâmina quase não soa ao passar, o tecido estala atrás dela, e o fio que ficou se fecha num som só.
+def pano(d, k=0): return junta((sopro(200 + 40 * k, 1900, d, d * 0.25, d * 0.5) * 0.9, 0), (crack(0.022, 320, 2600) * 0.5, d * 0.35))
+def veu_ar(k): return lambda: junta((sopro(1500 + 200 * k, 8400, 0.12, 0.06, 0.04) * 0.75, 0.02), (pano(0.22, k) * 0.55, 0.07))
+def veu_toque(k): return lambda: junta((crack(0.014, 2300 + 220 * k, 10400) * 0.95, 0), (thump(126 + 10 * k, 0.07, 0.5, 0.2) * 0.55, 0.001), (fio(0.22, 2050 + 130 * k) * 0.42, 0.006), (pano(0.18, k) * 0.5, 0.02))
+NOVAS = {
+    "golpe_sabre_veu": lambda: ar_arma(0.34, 1300, 7200, 0.42, 0, ((2540, 0.08),)),
+    "impacto_sabre_veu": lambda: toque(0.32, 176, ((2050, 0.18, 0.10), (3120, 0.11, 0.07), (4700, 0.05, 0.04)), (0.6, 1700, 7600), bate=0.003),
+    "veu38_ar": [veu_ar(k) for k in range(4)], "toque38_veu": [veu_toque(k) for k in range(5)],
+    "toque38_veu_fim": lambda: junta((crack(0.030, 1500, 9800) * 1.1, 0), (thump(84, 0.18, 0.45, 0.3) * 1.1, 0.001), (fio(0.6, 1640) * 0.6, 0.008), (pano(0.36, 1) * 0.8, 0.04)),
+    "veu38_fecha": lambda: junta((volta(sopro(1800, 9000, 0.12, 0.02, 0.08)) * 0.6, 0), (crack(0.020, 2600, 11000) * 1.0, 0.11), (fio(0.5, 2460) * 0.55, 0.112), (pano(0.24, 2) * 0.5, 0.13)),
+    "ar8_arma_veu": lambda: junta((pano(0.20, 1) * 0.8, 0), (fio(0.2, 2050) * 0.14, 0.06)),
+    "ar8_desce_veu": lambda: junta((sopro(700, 7800, 0.52, 0.42, 0.08) * 0.8, 0), (pano(0.46, 0) * 0.7, 0.03)),
+    "ar5_pouso_veu": lambda: G.reverb(junta((crack(0.028, 1300, 8200) * 1.0, 0), (thump(72, 0.26, 0.45, 0.3) * 1.1, 0.001), (terra(0.3, 104) * 0.5, 0.02), (pano(0.5, 1) * 0.8, 0.08)), 0.20, 0.08),
+    "ar6_impacto_veu": lambda: G.reverb(junta((crack(0.05, 900, 9200) * 1.15, 0), (thump(54, 0.5, 0.42, 0.3) * 1.35, 0), (fio(0.8, 1530) * 0.7, 0.012), (pano(0.6, 0) * 0.9, 0.10)), 0.28, 0.12),
+    "desfecho38_veu": lambda: junta((pano(0.3, 1) * 0.35, 0.24), (sopro(2600, 9200, 0.40, 0.2, 0.18) * 0.3, 0.60), (sopro(1100, 6800, 0.14, 0.08, 0.05) * 0.4, 0.94), (pano(0.34, 2) * 0.35, 1.18), (modos(0.14, ((820, 0.14, 0.03), (1260, 0.07, 0.02)), 0.001) * 0.7, 2.0)),
+}
+NEW.update(NOVAS)
+
+
 if __name__ == "__main__":
     path = G.OUT.parent / "sounds.json"
     js = json.loads(path.read_text(encoding="utf-8"))
