@@ -618,6 +618,7 @@ public class FichaScreen extends AbstractContainerScreen<InventoryMenu> {
                 key(out, "ohm.ficha.tecla.perspectiva", o.keyTogglePerspective, null);
                 group(out, "ohm.ficha.grupo.guilda");
                 key(out, "ohm.tecla.guia", com.ohm.client.ClientGuild.GUIDE, null);
+                key(out, "ohm.tecla.arvore", com.ohm.client.ClientGuild.TREE, null);
                 key(out, "ohm.tecla.montaria", com.ohm.client.ClientGuild.MOUNT, null);
                 key(out, "ohm.tecla.mapa", com.ohm.client.map.Tracker.MAP, null);
                 group(out, "ohm.ficha.grupo.conversa");

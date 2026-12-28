@@ -2,7 +2,7 @@
 
 Orientação [066](../09-DECISOES-APROVADAS/066/README.md). Ramo `claude/project-thread-xhs8l7`. Contém a 0.10.46.
 
-- **Compilada:** o Aethr sozinho, sobre a 0.10.45, compilou na 1ª. A junção com a 0.10.46 chegou depois e ainda não foi compilada.
+- **Compilada:** o Aethr sozinho, sobre a 0.10.45, compilou na 1ª. Chega ao jogo pela [0.10.49](ESTADO-0.10.49.md), que junta a 0.10.46 e a 0.10.48.
 - **Instalada:** não.
 - **Observada em jogo:** não. Código revisado por leitura. A lente foi vista só na prévia fora do jogo; as peças do Photon, não.
 

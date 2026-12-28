@@ -33,6 +33,12 @@ public final class ClientGuild {
     public static final KeyMapping GUIDE = new KeyMapping("ohm.tecla.guia", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, "ohm.tecla.categoria");
     public static final KeyMapping MOUNT = new KeyMapping("ohm.tecla.montaria", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_M, "ohm.tecla.categoria");
 
+    /** Árvore de habilidades (0.10.48). Se K já tem dono (a tela de técnicas do Epic Fight usa K), quem muda é esta: a tela sempre diz a tecla em uso. */
+    public static final KeyMapping TREE = new KeyMapping("ohm.tecla.arvore", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, "ohm.tecla.categoria");
+    /** A árvore existe agora? Na Arena de testes, sempre; fora dela, com uma Manifestação. */
+    public static boolean tree() { return inLab() || AethrKeys.on(); }
+    public static net.minecraft.network.chat.Component treeKey() { return TREE.isUnbound() ? net.minecraft.network.chat.Component.literal("-") : TREE.getTranslatedKeyMessage(); }
+
     private static Mastery mastery = new Mastery(new CompoundTag());
     private static CompoundTag guild = new CompoundTag(), yard = new CompoundTag(), bestiary = new CompoundTag();
     /** Último ganho de experiência e quando chegou (a HUD soma os que chegam juntos). */
@@ -118,7 +124,7 @@ public final class ClientGuild {
     public static void tick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || !ClientState.inCampaign()) {
-            while (GUIDE.consumeClick() || MOUNT.consumeClick()) { /* fora da campanha não fazem nada */ }
+            while (GUIDE.consumeClick() || MOUNT.consumeClick() || TREE.consumeClick()) { /* fora da campanha não fazem nada */ }
             return;
         }
         boolean free = !Cinema.active() && mc.screen == null && !InputGate.locked();
@@ -127,6 +133,7 @@ public final class ClientGuild {
             mc.setScreen(inYard() ? yard.contains("caminho") ? new PathScreen() : new YardScreen() : new GuideScreen(null));
             free = false;
         }
+        while (TREE.consumeClick()) if (free && tree()) { mc.setScreen(new com.ohm.client.yard.TrailScreen(null)); free = false; }
         while (MOUNT.consumeClick()) if (free && hasMount()) ask("montaria", 0);
         if (yardPending && free) {
             yardPending = false;

@@ -3,7 +3,7 @@
 Orientação [063](../09-DECISOES-APROVADAS/063/README.md). Ramo `claude/project-thread-8sbiws`. Contém a 0.10.43.
 
 - **Compilada:** sim, na 1ª. SHA-256 `12523fa43dd91055e1cfbe556e91538b8fdef30fc6e2b2770784812e870f2356`.
-- **Instalada:** não.
+- **Instalada:** sim, em 28/12/2026 (0.10.41 guardada em `versoes`).
 - **Observada em jogo:** não. Código só revisado por leitura; ícones vistos numa folha fora do jogo.
 
 ## Novo
