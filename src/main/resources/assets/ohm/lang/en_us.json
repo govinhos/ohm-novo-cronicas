@@ -4696,5 +4696,8 @@
  "ohm.som.aethr47_instante": "O tempo tropeça",
  "ohm.som.aethr47_engole": "A singularidade engole",
  "ohm.som.aethr47_desaba": "A singularidade desaba",
- "ohm.som.aethr47_solta": "O peso volta"
+ "ohm.som.aethr47_solta": "O peso volta",
+ "ohm.arena.golpe.ezran.20": "Repetir: a arena muda de elemento",
+ "ohm.luta.ezran.rajada": "Três rajadas vão cruzar a sala, no rumo das setas. Vire-se contra elas e segure {guarda}, ou abrigue-se atrás de uma coluna.",
+ "ohm.bestiario.ezran.dominio": "Sobe e troca a arena de elemento. O chão irrompe onde você está: mude de lugar. As rajadas que cruzam a sala se seguram com a guarda erguida, de frente para as setas."
 }
