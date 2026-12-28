@@ -140,6 +140,8 @@ public final class Journey {
             case "manifestacao" -> com.ohm.combat.Manifest.choose(sp, arg);
             case "manifestacao_inicial" -> com.ohm.combat.Manifest.begin(sp, arg);
             case "elar_tecla" -> com.ohm.combat.Manifest.equip(sp, arg);
+            case "elar_aprender" -> com.ohm.combat.Manifest.learn(sp, arg);
+            case "elar_refazer" -> com.ohm.combat.Manifest.respec(sp, arg);
             case "elar_config" -> com.ohm.combat.Manifest.setup(sp, arg);
             case "elar_conjunto" -> com.ohm.combat.Manifest.preset(sp, arg);
             case "elar_eco" -> com.ohm.combat.Pact.choose(sp, arg);

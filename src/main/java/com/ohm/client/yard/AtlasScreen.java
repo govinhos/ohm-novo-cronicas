@@ -180,7 +180,7 @@ public final class AtlasScreen extends Folio {
         boolean can = pick != null && !hidden(pick) && open() && !ClientGuild.lab(Lab.SIM);
         if (keys && pick != null && pick.skill()) { // qual tecla? cada botão diz o que sai dela
             boolean crown = Powers.crown(pick.power(), pick.k()), mine = AethrKeys.on() && AethrKeys.power() == pick.power();
-            int first = crown ? 3 : 0, count = crown ? 1 : Elar.SLOTS - 1, bw = (w - 16 - 54 - count * 3) / count, x = left + 8;
+            int count = crown ? 1 : Elar.SLOTS - 1, bw = (w - 16 - 54 - count * 3) / count, x = left + 8;
             for (int i = 0; i < Elar.SLOTS; i++) {
                 int slot = i;
                 if (crown != (i == Elar.CROWN_SLOT)) continue;
@@ -196,7 +196,7 @@ public final class AtlasScreen extends Folio {
         int n = 5;
         foot(4, n, "ohm.atlas.experimentar", this::attempt).active = can;
         Plate eq = foot(3, n, "ohm.atlas.equipar", this::take);
-        eq.active = can && lab() && !Powers.fruit(pick.power(), pick.k()) && !Powers.fresh(pick.power(), pick.k()) && pick.kind() != Kind.GRUPO && (pick.node() == null || !pick.node().free());
+        eq.active = can && lab() && (pick.power() == Power.NENHUMA || Elar.usable(pick.power(), pick.k())) && pick.kind() != Kind.GRUPO && (pick.node() == null || !pick.node().free());
         if (!lab() && open()) eq.setTooltip(Tooltip.create(Component.translatable("ohm.atlas.equipar.arena")));
         if (trial) foot(2, n, "ohm.atlas.restaurar", () -> ask("atlas_voltar", 0)).setTooltip(Tooltip.create(Component.translatable("ohm.atlas.restaurar.desc")));
         else foot(2, n, pick != null && Stars.has(pick.id()) ? "ohm.atlas.desfavoritar" : "ohm.atlas.favoritar", () -> { Stars.flip(pick.id()); sift(); rebuildWidgets(); }).active = pick != null;
@@ -307,6 +307,7 @@ public final class AtlasScreen extends Folio {
         if (e.node() != null) { var m = ClientGuild.mastery(); return m.has(e.node()) ? Status.EM_USO : lab() || m.canLearn(e.node()) ? Status.DISPONIVEL : Status.BLOQUEADA; }
         if (e.kind() == Kind.GRUPO) return lab() || open() ? Status.DISPONIVEL : Status.BLOQUEADA;
         if (AethrKeys.on() && AethrKeys.power() == e.power()) for (int k : AethrKeys.slots()) if (k == e.k() || Powers.fruit(e.power(), e.k()) && k == Powers.parent(e.power(), e.k())) return Status.EM_USO;
+        if (open() && !FreeScreen.on() && AethrKeys.on() && AethrKeys.power() == e.power() && !AethrKeys.learned(e.k())) return Status.BLOQUEADA; // fechada no Caminho
         return open() ? Status.DISPONIVEL : Status.BLOQUEADA;
     }
 
@@ -484,9 +485,9 @@ public final class AtlasScreen extends Folio {
 
     private static Component need(Power p, int k) {
         if (Powers.fruit(p, k)) return Component.translatable("ohm.atlas.requisito.fruto", PowerMark.skill(p, Powers.parent(p, k)));
-        if (Powers.fresh(p, k)) return Subtitles.keyed("ohm.atlas.requisito.novo");
         if (p.secret()) return Component.translatable("ohm.atlas.requisito.avesso");
-        return Component.translatable("ohm.atlas.requisito.nivel." + Powers.tier(k));
+        int n = com.ohm.progress.Caminho.place(p, k);
+        return n < 0 ? Component.translatable("ohm.caminho.fora") : Component.translatable("ohm.caminho.requisito", Component.translatable("ohm.caminho." + p.id() + "." + Powers.branch(n)), com.ohm.progress.Caminho.price(n));
     }
 
     private int weapon(GuiGraphics g, Entry e, int y) {

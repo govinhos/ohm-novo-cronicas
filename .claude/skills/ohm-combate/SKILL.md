@@ -230,3 +230,7 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 - Indicador na tela lê a mesma conta do servidor (janela, penalidade, área). Duas contas parecidas sempre se separam.
 - Investida: distância inteira e `entity/Passo`, nunca velocidade fixa por tick. Espera de um desvio só começa se o corpo saiu do lugar.
 - Elemento no corpo do chefe: `client/render/Sinais`, forma além da cor.
+
+## Regra 0.10.43: Caminhos e cinco teclas
+- Habilidade nova de Manifestação entra com um número em `progress/Caminho` (lugar, e com ele preço e pré-requisito). Sem lugar, só abre no Tudo livre.
+- São cinco teclas no máximo, sem páginas. O que está em cada uma vem de `Elar.slots`: não fixe habilidade por posição, procure pelo número dela.

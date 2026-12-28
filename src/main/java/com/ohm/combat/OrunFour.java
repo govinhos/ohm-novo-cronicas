@@ -35,7 +35,7 @@ final class OrunFour implements Manifest.Kit {
     /** Fase dos desenhos deste modo; as antigas são menores. */
     static final int SCENE = 10;
     private static final Power O = Power.ORUN;
-    static final int[] KEYS = {OrunNova.FIRE, OrunNova.WATER, OrunNova.EARTH, OrunNova.WIND, OrunNova.CYCLE, -1, -1};
+    static final int[] KEYS = {OrunNova.FIRE, OrunNova.WATER, OrunNova.EARTH, OrunNova.WIND, OrunNova.CYCLE};
 
     /** Suprema: raio, e em que tick cada elemento chega (água, ar, fogo, terra). O gesto e a cena seguem estes tempos. */
     private static final double WIDE = 6;

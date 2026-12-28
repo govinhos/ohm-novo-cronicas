@@ -387,7 +387,7 @@ public final class Sample {
     // ------------------------------------------------------------------ técnicas de corpo inteiro
     /** Toca o gesto desta técnica, se ela tem um na amostra. Devolve em quantos ticks o corpo solta o efeito, ou −1: vale o gesto de sempre. */
     static int body(ServerPlayer sp, Powers.Power power, int k, int side) {
-        if (Four.on(sp, Manifest.of(sp))) { // 0.10.13: estes gestos servem a qualquer arma, porque quem faz é a mão livre
+        if (Four.on(sp, Manifest.of(sp)) && Four.clip(power, k, side) != null) { // as antigas seguem para o gesto delas, abaixo · 0.10.13: estes gestos servem a qualquer arma, porque quem faz é a mão livre
             String own = Four.clip(power, k, side);
             if (own == null || !sp.onGround() || !sp.isAlive() || sp.getVehicle() != null || Arms.scripted(sp) && !Javelin.open(sp) || Bow.active(sp) || Spells.active(sp) || !EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/" + own)) return -1;
             State mine = st(sp);

@@ -20,19 +20,18 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * Teclas da Manifestação (0.10.4): 1 a 3 para as técnicas, 4 para a suprema e, desde a 0.10.7, uma segunda página de 1 a 3 com a tecla
- * {@link #PAGE} apertada (ou alternada, em config/ohm-controles.txt). Todas remapeáveis. Só existem enquanto há habilidade para usar, com arma da campanha na mão e
+ * Teclas da Manifestação (0.10.4): 1 a 4 para as técnicas e 5 para a suprema, sem segunda página desde a 0.10.43. Todas remapeáveis. Só existem enquanto há habilidade para usar, com arma da campanha na mão e
  * sem tela, conversa ou cena; fora disso os números continuam sendo da barra de itens.
  */
 @EventBusSubscriber(modid = OhmMod.MOD_ID, value = Dist.CLIENT)
 public final class AethrKeys {
-    public static final KeyMapping[] KEYS = {key("ohm.tecla.manifesta1", GLFW.GLFW_KEY_1), key("ohm.tecla.manifesta2", GLFW.GLFW_KEY_2), key("ohm.tecla.manifesta3", GLFW.GLFW_KEY_3), key("ohm.tecla.manifesta4", GLFW.GLFW_KEY_4)};
+    public static final KeyMapping[] KEYS = {key("ohm.tecla.manifesta1", GLFW.GLFW_KEY_1), key("ohm.tecla.manifesta2", GLFW.GLFW_KEY_2), key("ohm.tecla.manifesta3", GLFW.GLFW_KEY_3), key("ohm.tecla.manifesta4", GLFW.GLFW_KEY_4), key("ohm.tecla.manifesta5", GLFW.GLFW_KEY_5)};
 
-    public static final KeyMapping PAGE = key("ohm.tecla.pagina", GLFW.GLFW_KEY_X);
     /** Abre as escolhas do Tudo livre. Até a 0.10.29 colhia matéria para Orun, daí o nome. Era Y, dos emotes: {@link KeyCare}. */
     public static final KeyMapping GATHER = key("ohm.tecla.colher", GLFW.GLFW_KEY_U);
     private static int relic;
-    private static boolean flipped;
+    private static java.util.Set<Integer> learned = java.util.Set.of();
+    private static int points;
     /** Algo cortou a entrada com a tecla apertada: ela só volta a valer depois de solta. */
     private static boolean release;
 
@@ -64,6 +63,8 @@ public final class AethrKeys {
         int[] k = t.getIntArray("teclas");
         slots = k.length == Elar.SLOTS ? k : none();
         setup = t.getInt("config");
+        learned = java.util.Arrays.stream(t.getIntArray("abertas")).boxed().collect(java.util.stream.Collectors.toSet());
+        points = t.getInt("pontos");
         surge = t.getInt("impeto");
         echo = t.getInt("eco");
         heavy = t.getInt("heavy");
@@ -78,18 +79,18 @@ public final class AethrKeys {
     private static int[] four(int[] v) { return v.length == Elar.SLOTS ? v : new int[Elar.SLOTS]; }
     private static int[] none() { int[] a = new int[Elar.SLOTS]; java.util.Arrays.fill(a, -1); return a; }
 
-    /** Segunda página à vista agora. */
-    public static boolean page() { return Controls.pageToggle() ? flipped : PAGE.isDown(); }
-    /** Posição ({@link Elar#slots}) que a tecla {@code i} (0 a 3) usa nesta página. */
-    public static int place(int i, boolean second) { return i == Elar.CROWN_SLOT || !second ? i : Elar.CROWN_SLOT + 1 + i; }
-    /** Nome da combinação de uma posição: "1", "4" ou "X + 1". */
+    /** Habilidade já aberta num Caminho (ou tudo, no Tudo livre). */
+    public static boolean learned(int k) { return learned.contains(k); }
+    /** Pontos que sobram nesta Manifestação. */
+    public static int points() { return points; }
+    /** Nome da tecla de uma posição. */
     public static net.minecraft.network.chat.Component label(int slot) {
-        return slot <= Elar.CROWN_SLOT ? KEYS[slot].getTranslatedKeyMessage() : PAGE.getTranslatedKeyMessage().copy().append(" + ").append(KEYS[slot - Elar.CROWN_SLOT - 1].getTranslatedKeyMessage());
+        return KEYS[slot].getTranslatedKeyMessage();
     }
     /** Orun simples (0.10.13): cada tecla é um elemento, não há coleta. O servidor diz isso pelas próprias teclas. */
-    public static boolean four() { return power == Powers.Power.ORUN && slots[0] == 16 || slots[0] >= 0 && Powers.fresh(power, slots[0]); }
+    public static boolean four() { if (power == Powers.Power.ORUN) return true; for (int k : slots) if (k >= 0 && Powers.fresh(power, k)) return true; return false; }
     /** Nhar com a Forma Primordial no corpo: o ataque é do corpo, não da arma. O servidor confere de novo. */
-    public static boolean primal() { return power == Powers.Power.NHAR && slots[4] == 23 && open(4, 0) > 0; }
+    public static boolean primal() { if (power == Powers.Power.NHAR) for (int i = 0; i < slots.length; i++) if (slots[i] == 23) return open(i, 0) > 0; return false; }
     /** Configuração em uso (0 a 2). */
     public static int setup() { return setup; }
 
@@ -132,7 +133,6 @@ public final class AethrKeys {
     public static void tick(ClientTickEvent.Pre event) {
         Minecraft mc = Minecraft.getInstance();
         boolean live = live();
-        while (PAGE.consumeClick()) if (live && Controls.pageToggle()) flipped = !flipped;
         for (int i = 0; i < KEYS.length; i++) {
             boolean tap = false;
             while (KEYS[i].consumeClick()) tap = true;
@@ -142,7 +142,7 @@ public final class AethrKeys {
             if (Airborne.barred()) { Airborne.refused(); continue; } // o toque se perde: nada sai sozinho no pouso
             int side = mc.options.keyLeft.isDown() == mc.options.keyRight.isDown() ? 0 : mc.options.keyLeft.isDown() ? 1 : 2;
             SpellAim.now(mc);
-            PacketDistributor.sendToServer(new Payloads.Action("aethr", place(i, page()) + 1 | side << 3));
+            PacketDistributor.sendToServer(new Payloads.Action("aethr", i + 1 | side << 3));
         }
         // Tela, conversa, cena ou janela sem foco com a tecla apertada: ela só volta a valer depois de solta.
         if (!live || !mc.isWindowActive() || Airborne.barred()) release = true;
@@ -156,5 +156,5 @@ public final class AethrKeys {
     }
 
     @SubscribeEvent
-    public static void left(ClientPlayerNetworkEvent.LoggingOut event) { power = Powers.Power.NENHUMA; reserve = 0; form = 0; memory = false; cool = new int[Elar.SLOTS]; open = new int[Elar.SLOTS]; slots = none(); flipped = false; surge = echo = relic = 0; heavy = wait = 0; turning = false; }
+    public static void left(ClientPlayerNetworkEvent.LoggingOut event) { power = Powers.Power.NENHUMA; reserve = 0; form = 0; memory = false; cool = new int[Elar.SLOTS]; open = new int[Elar.SLOTS]; slots = none(); learned = java.util.Set.of(); points = 0; surge = echo = relic = 0; heavy = wait = 0; turning = false; }
 }

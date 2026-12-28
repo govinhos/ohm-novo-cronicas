@@ -6,8 +6,8 @@ import com.ohm.yard.Lab;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * O novo combate das Manifestações (Orun na 0.10.13, Aethr e Nhar na 0.10.14): quatro habilidades nas teclas 1 a 4 e a suprema na primeira
- * tecla da segunda página. Vale na Arena com {@link Lab#sample} ligado; desligado, voltam as técnicas antigas de Aethr e Nhar. Orun é sempre este (0.10.30).
+ * O novo combate das Manifestações (Orun na 0.10.13, Aethr e Nhar na 0.10.14): as habilidades com gesto de corpo inteiro.
+ * O que vai em cada tecla é escolha do jogador ({@link com.ohm.progress.Elar}, 0.10.43) e pode misturar as antigas. Vale na Arena com {@link Lab#sample} ligado; desligado, voltam as técnicas antigas de Aethr e Nhar. Orun é sempre este (0.10.30).
  *
  * <p>Aqui fica só o que os três dividem: que habilidade está em que tecla, que gesto a faz e em que tick ele solta o efeito. O efeito é do
  * {@link Manifest.Kit} de cada via ({@link OrunFour}, {@link AethrFour}, {@link NharFour}). Os gestos saem de
@@ -16,16 +16,15 @@ import net.minecraft.server.level.ServerPlayer;
 public final class Four {
     /** Fase dos desenhos deste modo; as das técnicas antigas são menores. */
     static final int SCENE = 10;
-    private static final int[] AETHR = {AethrFour.RUPTURE, AethrFour.WELL, AethrFour.INTERVAL, AethrFour.INVERT, AethrTrail.SKY, -1, -1};
-    private static final int[] NHAR = {NharFour.CLAWS, NharFour.BONES, NharFour.SHELL, NharFour.MARCH, NharFour.PRIMAL, -1, -1};
+    private static final int[] AETHR = {AethrFour.RUPTURE, AethrFour.WELL, AethrFour.INTERVAL, AethrFour.INVERT, AethrTrail.SKY};
+    private static final int[] NHAR = {NharFour.CLAWS, NharFour.BONES, NharFour.SHELL, NharFour.MARCH, NharFour.PRIMAL};
 
     private Four() {}
 
     static boolean on(ServerPlayer sp, State s) { return s != null && of(s.power) != null && (s.power == Power.ORUN || Lab.sample(sp)); }
     private static int[] of(Power p) { return switch (p) { case AETHR -> AETHR; case ORUN -> OrunFour.KEYS; case NHAR -> NHAR; default -> null; }; }
-    static int[] keys(Power p) { return of(p).clone(); }
 
-    /** Tecla em que esta habilidade está neste modo, ou −1: ela é das antigas. */
+    /** Posição desta habilidade na lista do novo combate, ou −1: ela é das antigas. */
     static int slot(Power p, int k) { int[] all = of(p); for (int i = 0; i < all.length; i++) if (all[i] == k) return i; return -1; }
 
     /** Gesto de corpo inteiro (biped/skill), ou null. {@code side}: 1 esquerda, 2 direita. */

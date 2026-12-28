@@ -156,16 +156,16 @@ public final class YardScreen extends Folio {
             b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("ohm.poder." + p.id() + ".frase")));
         }
         skills = cards + ch + 3;
-        int sw = (full - 16) / 5;
-        for (int i = 0; i < 4 && now != Powers.Power.NENHUMA; i++) {
-            int k = AethrKeys.on() && ClientGuild.inYard() ? AethrKeys.slot(i) : now.secret() ? -1 : i < 3 ? i : Powers.CROWN;
+        int sw = (full - 20) / 6, first[] = com.ohm.progress.Caminho.first(now);
+        for (int i = 0; i < AethrKeys.KEYS.length && now != Powers.Power.NENHUMA; i++) {
+            int k = AethrKeys.on() && ClientGuild.inYard() ? AethrKeys.slot(i) : now.secret() ? -1 : first[i];
             if (k < 0) continue;
             Plate b = plate(x + i * (sw + 4), skills, sw, 15, "", () -> minecraft.setScreen(AtlasScreen.at(this, now, k)));
             b.setMessage(Component.literal(AethrKeys.KEYS[i].getTranslatedKeyMessage().getString() + "  ").append(PowerMark.skill(now, k)));
             b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("ohm.poder." + now.id() + "." + (k + 1) + ".faz")));
         }
         if (now != Powers.Power.NENHUMA) {
-            Plate tree = plate(x + 4 * (sw + 4), skills, sw, 15, "ohm.lab.trilhas", () -> minecraft.setScreen(now.secret() || now == com.ohm.combat.Powers.Power.ORUN ? new AtlasScreen(this) : new TrailScreen(this)));
+            Plate tree = plate(x + 5 * (sw + 4), skills, sw, 15, "ohm.lab.trilhas", () -> minecraft.setScreen(now.secret() ? new AtlasScreen(this) : new TrailScreen(this)));
             tree.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("ohm.lab.trilhas.desc")));
             tree.active = in;
         }

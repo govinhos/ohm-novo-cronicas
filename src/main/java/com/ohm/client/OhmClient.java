@@ -75,7 +75,6 @@ public final class OhmClient {
             event.register(LockOn.NEXT);
             event.register(QuickSwap.SUPPORT); // 0.8.0: golpe de apoio
             for (KeyMapping k : AethrKeys.KEYS) event.register(k); // 0.10.4: Manifestação
-            event.register(AethrKeys.PAGE); // 0.10.7: segunda página de técnicas
             event.register(AethrKeys.GATHER); // e a colheita de Orun
             event.register(DRINK);
             event.register(com.ohm.client.hud.Subtitles.ADVANCE);

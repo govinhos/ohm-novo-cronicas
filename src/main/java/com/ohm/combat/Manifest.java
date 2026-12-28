@@ -165,7 +165,43 @@ public final class Manifest {
 
     private static java.util.List<Kit> kits(Power p) { return KITS.getOrDefault(p, java.util.List.of()); }
     private static Kit kit(Power p, int k) { return kits(p).get(p == Power.AVESSO || k < Powers.SIDE ? 0 : k < Powers.TREE ? 1 : Powers.fresh(p, k) && p != Power.ORUN ? 3 : 2); }
-    static Elar sheet(ServerPlayer sp) { return Yard.in(sp) ? sheets.computeIfAbsent(sp.getUUID(), x -> Elar.free()) : Elar.saved(sp); }
+    static Elar sheet(ServerPlayer sp) { return Yard.in(sp) ? sheets.computeIfAbsent(sp.getUUID(), x -> Elar.free(sp)).open(Lab.free(sp)) : Elar.saved(sp); }
+
+    /** As cinco teclas de agora. Com o combate antigo ligado na comparação da Arena, as técnicas do novo dão lugar aos fundamentos. */
+    private static int[] keys(ServerPlayer sp, State s) {
+        int[] out = sheet(sp).slots(s.power);
+        if (s.power == Power.ORUN || Four.on(sp, s)) return out;
+        for (int i = 0; i < out.length; i++) if (out[i] >= 0 && Powers.fresh(s.power, out[i])) {
+            int k = i == Elar.CROWN_SLOT ? Powers.CROWN : i < Powers.SIDE ? i : -1;
+            for (int v : out) if (v == k) k = -1;
+            out[i] = k;
+        }
+        return out;
+    }
+
+    /** Escolha própria da Arena: fica no personagem, menos durante uma demonstração ou no Tudo livre. */
+    private static void keep(ServerPlayer sp) { if (Yard.in(sp) && !Lab.free(sp) && !com.ohm.yard.Vitrine.showing(sp)) sheet(sp).keep(sp); }
+
+    /** Abre uma habilidade no Caminho dela ({@code poder << 8 | habilidade}). */
+    public static void learn(ServerPlayer sp, int arg) {
+        Power p = Power.byId(arg >> 8 & 15);
+        if (!here(sp)) { Journey.say(sp, 1, "", "ohm.lab.so_arena"); return; }
+        if (p == Power.NENHUMA || locked(sp)) return;
+        if (sheet(sp).learn(p, arg & 0xFF)) { com.ohm.yard.Vitrine.settle(sp); keep(sp); }
+        else Journey.say(sp, 1, "", Lab.free(sp) ? "ohm.caminho.livre" : "ohm.caminho.falta");
+        sync(sp);
+    }
+
+    /** Devolve os pontos desta Manifestação. Sem custo. */
+    public static void respec(ServerPlayer sp, int id) {
+        Power p = Power.byId(id);
+        if (!here(sp)) { Journey.say(sp, 1, "", "ohm.lab.so_arena"); return; }
+        if (p == Power.NENHUMA || locked(sp)) return;
+        sheet(sp).respec(p);
+        com.ohm.yard.Vitrine.settle(sp);
+        keep(sp);
+        sync(sp);
+    }
 
     /** Pedido da árvore e do Atlas ({@link Elar#pack}). Formato de outra versão é recusado inteiro, nunca lido pela metade. */
     public static void equip(ServerPlayer sp, int arg) {
@@ -173,7 +209,9 @@ public final class Manifest {
         Power p = Power.byId(arg >> 4 & 15);
         if (!here(sp)) { Journey.say(sp, 1, "", "ohm.lab.so_arena"); return; }
         if (locked(sp)) return;
-        if (sheet(sp).equip(p, arg & 15, arg >> 8 & 0xFF)) { com.ohm.yard.Vitrine.settle(sp); sync(sp); }
+        if (sheet(sp).equip(p, arg & 15, arg >> 8 & 0xFF)) { com.ohm.yard.Vitrine.settle(sp); keep(sp); }
+        else Journey.say(sp, 1, "", "ohm.caminho.fechada");
+        sync(sp);
     }
 
     /** Troca a configuração em uso ({@code poder << 4 | qual}). As recargas são da habilidade, não da tecla: trocar não as zera. */
@@ -181,18 +219,19 @@ public final class Manifest {
         if (!here(sp)) { Journey.say(sp, 1, "", "ohm.lab.so_arena"); return; }
         if (locked(sp)) return;
         sheet(sp).setup(Power.byId(arg >> 4 & 15), arg & 15);
+        keep(sp);
         sync(sp);
     }
 
-    /** Conjuntos sugeridos, um por poder: a primeira página é a da orientação 028 e a segunda traz as técnicas da 029. */
+    /** As teclas de início de cada poder, com o que já estiver aberto. */
     public static void preset(ServerPlayer sp, int id) {
         Power p = Power.byId(id);
         if (p == Power.NENHUMA || !here(sp) || locked(sp)) return;
-        int[] set = PRESETS[p.ordinal()];
+        int[] set = com.ohm.progress.Caminho.first(p);
         for (int i = 0; i < set.length; i++) sheet(sp).equip(p, i, set[i]);
+        keep(sp);
         sync(sp);
     }
-    private static final int[][] PRESETS = {{}, {0, 5, 2, 12, 15, 16, 17}, {15, 1, 2, 14, 0, 5, 8}, {4, 1, 2, 13, 15, 16, 17}, {15, 16, 17, 21, 18, 19, 20}};
 
     private Manifest() {}
 
@@ -296,29 +335,18 @@ public final class Manifest {
         }
     }
 
-    /** Deixa {@code k} pronta para usar e devolve a tecla (0 a 6). Suprema vem com o Ímpeto cheio. */
+    /** Deixa {@code k} pronta para usar e devolve a tecla (0 a 4). Suprema vem com o Ímpeto cheio. */
     public static int show(ServerPlayer sp, Power p, int k, int echo) {
         take(sp, p.ordinal());
         State s = of(sp);
         if (s == null) return -1;
         if (p != Power.ORUN && Powers.fresh(p, k)) Lab.anew(sp);
-        if (Four.on(sp, s)) {
-            int own = Four.slot(p, k);
-            if (own < 0 && p == Power.ORUN) { k = OrunNova.FIRE; own = 0; } // técnica que já não existe: mostra a primeira de agora
-            if (own < 0) Lab.old(sp); // técnica das antigas: para mostrá-la, a Arena volta a elas
-            else {
-                ready(sp, p)[k] = 0;
-                s.reserve = Powers.RESERVE;
-                if (Powers.crown(p, k)) s.surge = SURGE;
-                Pact.quietly(sp, echo);
-                sync(sp);
-                return own;
-            }
-        }
+        if (p == Power.ORUN && Four.slot(p, k) < 0) k = OrunNova.FIRE; // técnica que já não existe: mostra a primeira de agora
         if (Powers.fruit(p, k)) k = Powers.parent(p, k);
         Elar e = sheet(sp);
         int slot = java.util.Arrays.stream(e.slots(p)).boxed().toList().indexOf(k);
-        if (slot < 0) e.equip(p, slot = Powers.crown(p, k) ? 3 : p == Power.AVESSO && k >= Avesso.MARGIN ? 6 : 0, k); // o empréstimo precisa de uma regra ao lado
+        if (slot < 0) e.lend(p, k); // a demonstração mostra até o que ainda está fechado
+        if (slot < 0) e.equip(p, slot = Powers.crown(p, k) ? Elar.CROWN_SLOT : p == Power.AVESSO && k >= Avesso.MARGIN ? 3 : 0, k); // o empréstimo precisa de uma regra ao lado
         ready(sp, p)[k] = 0;
         s.reserve = Powers.RESERVE;
         if (Powers.crown(p, k)) s.surge = SURGE;
@@ -336,7 +364,7 @@ public final class Manifest {
         return own;
     }
 
-    /** Tecla pedida ({@code posição + 1}, até 7): seis técnicas em duas páginas e a suprema. Bits 3 e 4: lado pedido pela tecla de movimento (1 esquerda, 2 direita). */
+    /** Tecla pedida ({@code posição + 1}, até 5): quatro técnicas e a suprema. Bits 3 e 4: lado pedido pela tecla de movimento (1 esquerda, 2 direita). */
     public static void press(ServerPlayer sp, int arg) {
         State s = of(sp);
         int slot = (arg & 7) - 1, side = arg >> 3 & 3, n = now(sp);
@@ -344,7 +372,7 @@ public final class Manifest {
         if (s == null || slot < 0 || slot >= Elar.SLOTS || arm == null || !here(sp) || !sp.isAlive() || !Field.allowed(sp) || com.ohm.campaign.Talk.busy(sp) || Support.active(sp)) return;
         if (Sample.waiting(sp)) { want(s, arg, n); return; }
         boolean four = Four.on(sp, s); // 0.10.13 e 0.10.14: quatro teclas e a suprema
-        int k = four ? Four.keys(s.power)[slot] : sheet(sp).slots(s.power)[slot];
+        int k = keys(sp, s)[slot];
         if (k < 0) { Journey.say(sp, 1, "", "ohm.dica.poder.vazia"); return; }
         Kit kit = four && s.power == Power.ORUN ? OrunFour.KIT : kit(s.power, k);
         s.cast = k;
@@ -746,7 +774,7 @@ public final class Manifest {
         t.putInt("poder", s == null ? 0 : s.power.ordinal());
         if (s != null) {
             int n = now(sp);
-            int[] slots = Four.on(sp, s) ? Four.keys(s.power) : sheet(sp).slots(s.power), cool = new int[Elar.SLOTS], open = new int[Elar.SLOTS], ready = ready(sp, s.power);
+            int[] slots = keys(sp, s), cool = new int[Elar.SLOTS], open = new int[Elar.SLOTS], ready = ready(sp, s.power);
             for (int i = 0; i < Elar.SLOTS; i++) {
                 int k = slots[i];
                 if (k < 0) continue;
@@ -756,6 +784,8 @@ public final class Manifest {
             }
             t.putIntArray("teclas", slots);
             t.putInt("config", sheet(sp).setup(s.power));
+            t.putIntArray("abertas", sheet(sp).learned(s.power));
+            t.putInt("pontos", sheet(sp).points() - sheet(sp).spent(s.power));
             t.putFloat("impeto", Lab.surge(sp) ? SURGE : s.surge);
             t.putInt("eco", Pact.echo(sp));
             t.putIntArray("cool", cool);

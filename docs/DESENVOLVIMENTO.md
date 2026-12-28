@@ -1380,3 +1380,7 @@ Skills: ohm-combate, ohm-arte, ohm-engenharia, ohm-campanha, ohm-dialogo. Só re
 ## 0.10.41-claude — orientação GPT 060 (consolidação do RPG)
 
 Dois espaços de arma (`equip/Loadout`), F por arma e defesa (`combat/Backup`), investida com curva única (`entity/Passo`), entradas e quedas por chefe (`entity/Palco`, `tools/anim/finais.py`), sinais de elemento (`client/render/Sinais`). Situação e limites: `GPT/08-REVISOES/ESTADO-0.10.41.md`. Skills usadas: ohm-combate, ohm-cena, ohm-animacao-3d, ohm-engenharia.
+
+## 0.10.43-claude — orientação 062 (Caminhos das Manifestações)
+
+`progress/Caminho` é a tabela dos lugares; `Elar` guarda o que foi aberto e as cinco teclas; `client/yard/TrailScreen` desenha. Situação: `GPT/08-REVISOES/ESTADO-0.10.43.md`.

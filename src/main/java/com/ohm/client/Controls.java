@@ -16,7 +16,7 @@ import java.nio.file.Path;
  * 0.7.0 (doc 015 §1): o seletor de combate saiu. Com o Epic Fight, a campanha fica sempre em combate.
  */
 public final class Controls {
-    private static boolean loaded, rightShoulder = true, shoulderOn = true, guideIcon = true, pageToggle;
+    private static boolean loaded, rightShoulder = true, shoulderOn = true, guideIcon = true;
     private static int minimap, range = 96;
     /** Coleta de Orun (0.10.8): já saiu do Y antigo, e a tecla repetida que a pessoa resolveu manter. */
     private static boolean gatherMoved;
@@ -43,7 +43,6 @@ public final class Controls {
                 if (l.startsWith("icone_guia=")) guideIcon = !l.substring(11).trim().startsWith("n");
                 if (l.startsWith("coleta_revista=")) gatherMoved = l.substring(15).trim().startsWith("s");
                 if (l.startsWith("coleta_mantida=")) gatherKept = l.substring(15).trim();
-                if (l.startsWith("segunda_pagina=")) pageToggle = l.substring(15).trim().startsWith("a");
             }
         } catch (Exception e) {
             OhmMod.LOGGER.warn("[OHM] config de controles ilegível: {}", e.toString());
@@ -59,8 +58,6 @@ public final class Controls {
                     + "camera_ombro=" + (shoulderOn ? "sim" : "nao") + "\n"
                     + "# icone_guia: sim | nao (o livro ao lado do objetivo; a tecla do guia continua valendo)\n"
                     + "icone_guia=" + (guideIcon ? "sim" : "nao") + "\n"
-                    + "# segunda_pagina: segurar | alternar (a tecla da segunda página de técnicas)\n"
-                    + "segunda_pagina=" + (pageToggle ? "alternar" : "segurar") + "\n"
                     + "# coleta_revista: a tecla de colher já saiu do Y antigo · coleta_mantida: tecla repetida que você decidiu manter\n"
                     + "coleta_revista=" + (gatherMoved ? "sim" : "nao") + "\n"
                     + "coleta_mantida=" + gatherKept + "\n"
@@ -96,8 +93,6 @@ public final class Controls {
     }
 
     /** A tecla da segunda página alterna em vez de valer só enquanto está apertada. */
-    public static boolean pageToggle() { load(); return pageToggle; }
-    public static void flipPage() { load(); pageToggle = !pageToggle; save(); }
 
     public static boolean gatherMoved() { load(); return gatherMoved; }
     public static void gatherSettled() { load(); gatherMoved = true; save(); }

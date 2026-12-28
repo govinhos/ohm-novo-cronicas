@@ -579,19 +579,18 @@ public final class OhmHud {
     }
 
     /**
-     * Manifestação (0.10.9, doc 031 §III): três sinais, a suprema e o traço da página. Cada casa diz a tecla, a recarga pelo preenchimento e,
+     * Manifestação (0.10.9, doc 031 §III): quatro sinais e a suprema. Cada casa diz a tecla, a recarga pelo preenchimento e,
      * se houver segundo toque, um aviso só: o fio claro que se esgota em cima dela. Custo e segundos ficam no Atlas. Por baixo, o arco fino
      * da reserva própria (Modelo A; no B ela é a barra de Mana). Um traço cortando o sinal diz que falta reserva.
      */
     private static int manifest(GuiGraphics g, Font font, int right, int y, int keyY, float time, float pt) {
         var p = com.ohm.client.AethrKeys.power();
-        boolean second = com.ohm.client.AethrKeys.page();
-        int s = 18, x0 = right - 4 * (s + 5), tint = com.ohm.client.ui.PowerMark.tint(p);
+        int n = com.ohm.progress.Elar.SLOTS, s = 18, x0 = right - n * (s + 5), tint = com.ohm.client.ui.PowerMark.tint(p);
         float have = com.ohm.client.ClientGuild.lab(com.ohm.yard.Lab.RESERVE) && !com.ohm.client.ClientGuild.lab(com.ohm.yard.Lab.SIM) ? com.ohm.combat.Powers.RESERVE : com.ohm.client.AethrKeys.reserve();
         boolean freeSurge = com.ohm.client.ClientGuild.lab(com.ohm.yard.Lab.SURGE) && !com.ohm.client.ClientGuild.lab(com.ohm.yard.Lab.SIM);
         int surge = freeSurge ? 100 : com.ohm.client.AethrKeys.surge();
-        for (int i0 = 0; i0 < 4; i0++) { // três técnicas da página à vista e a suprema
-            int slot = com.ohm.client.AethrKeys.place(i0, second), k = com.ohm.client.AethrKeys.slot(slot), x = x0 + i0 * (s + 5), cx = x + s / 2, cy = y + s / 2;
+        for (int i0 = 0; i0 < n; i0++) { // quatro técnicas e a suprema
+            int slot = i0, k = com.ohm.client.AethrKeys.slot(slot), x = x0 + i0 * (s + 5), cx = x + s / 2, cy = y + s / 2;
             String cap = com.ohm.client.AethrKeys.KEYS[i0].getTranslatedKeyMessage().getString();
             if (k < 0) { // tecla sem habilidade
                 g.fill(x, y, x + s, y + s, 0x900C141E);
@@ -621,24 +620,12 @@ public final class OhmHud {
             keyCap(g, font, cap, cx - keyCapW(font, cap) / 2, keyY);
         }
         boolean rests = com.ohm.client.AethrKeys.wait(pt) > 0; // gasto recente: a reserva ainda não começou a voltar
-        int wide = 3 * s + 10;
+        int wide = 4 * s + 15;
         if (!manaIsReserve()) for (int i = 0; i < wide; i++) { // o arco cede no meio, como uma corda
             double u = i / (double) (wide - 1) * 2 - 1;
             int ay = y + s + 1 + (int) Math.round(2 * (1 - u * u));
             g.fill(x0 + i, ay, x0 + i + 1, ay + 1, i < wide * have / com.ohm.combat.Powers.RESERVE ? rests && i % 3 == 2 ? 0xFF2E3848 : 0xFF000000 | tint : 0xFF2E3848);
         }
-        // O traço da página: em cima a primeira, embaixo a segunda. A que não está à vista ganha cor quando já tem técnica pronta.
-        String hint = com.ohm.client.AethrKeys.PAGE.getTranslatedKeyMessage().getString();
-        boolean ready = false;
-        for (int i0 = 0; i0 < 3; i0++) {
-            int o = com.ohm.client.AethrKeys.place(i0, !second);
-            ready |= com.ohm.client.AethrKeys.slot(o) >= 0 && com.ohm.client.AethrKeys.cool(o, pt) <= 0;
-        }
-        for (int i = 0; i < 2 && (second || hasOther(false)); i++) {
-            boolean here = second == (i == 1);
-            g.fill(x0 - (here ? 7 : 6), y + 1 + i * 9, x0 - 4, y + 8 + i * 9, here ? 0xFFF8F0DE : ready ? 0xFF000000 | tint : 0xFF2E3848);
-        }
-        if (hasOther(second)) keyCap(g, font, hint, x0 - 6 - keyCapW(font, hint), keyY);
         // O que está fora do normal fica à vista: resultado com recurso infinito não se compara.
         int bits = com.ohm.client.ClientGuild.lab();
         if ((bits & com.ohm.yard.Lab.SIM) == 0 && (bits & 15) != 0) {
@@ -648,12 +635,8 @@ public final class OhmHud {
             else for (int i = 0; i < 4; i++) if ((bits >> i & 1) != 0) b.append(b.length() > 0 ? " \u00B7 " : "").append(Component.translatable("ohm.lab.hud." + names[i]).getString());
             g.drawString(font, b.toString(), x0 + wide - font.width(b.toString()), y - 21, 0xFFE8C878, true);
         }
-        int out = x0 - (hasOther(second) ? 10 + keyCapW(font, hint) : 14);
-        return out;
+        return x0 - 14;
     }
-
-    /** A outra página tem alguma técnica? */
-    private static boolean hasOther(boolean second) { for (int i = 0; i < 3; i++) if (com.ohm.client.AethrKeys.slot(com.ohm.client.AethrKeys.place(i, !second)) >= 0) return true; return false; }
 
     /** Modelo B da Arena: a barra de Mana mostra a reserva das habilidades. Com o Foco na mão ela segue sendo a Energia dele. */
     private static boolean manaIsReserve() {
