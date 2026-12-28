@@ -274,7 +274,7 @@ public final class ShoulderCam {
         if (boss != null) {
             double high = tall(boss), gap = Math.max(0, boss.getPosition(partial).subtract(mc.player.getPosition(partial)).horizontalDistance() - boss.getBbWidth() * 0.5);
             double need = high * 1.25 / (2 * Math.tan(Math.toRadians(fovDeg) / 2)); // de onde ele cabe inteiro
-            var cue = ((com.ohm.combat.Cue.Source) boss).cue(partial);
+            var cue = ((com.ohm.combat.Cue.Source) boss).cue(com.ohm.combat.Lei.part(boss, partial));
             want = Mth.clamp(need - gap * 0.75 - BACK, 0, MOST) + 0.7 + (cue != null && cue.age() < cue.contact() + 4 ? 0.9 : 0);
             up = Mth.clamp((high - 2.5) * 0.14, 0, 1.3);
             double vx = boss.getX() - boss.xOld, vz = boss.getZ() - boss.zOld;

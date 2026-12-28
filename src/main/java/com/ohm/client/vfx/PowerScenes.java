@@ -196,7 +196,7 @@ final class PowerScenes {
         Stage c = Stage.at(at).id(m.id());
         if ((phase == 16 || phase == 17) && power <= 3 && k >= 16 && !(power == 3 && k == 23)) BondScenes.play(c, power, k, phase == 17, d, life, e);
         else if (power == 2 && k >= 16 && phase >= 10) OrunScenes.play(c, k, phase - 10, at, b, d, a, life, m.id());
-        else if (power == 1 && k >= 19) AethrScenes.play(c, k, phase - 10, at, b, d, a, life, e);
+        else if (power == 1 && k >= 19) AethrScenes.play(c, k, phase - 10, at, b, d, a, life, e, m.id());
         else if (power == 3 && k >= 19) NharScenes.play(c, k, phase - 10, at, b, d, a, life, e);
         else if (power == 1) aethr(c, m, k, phase, b, d, a, life, e);
         else if (power == 2) orun(c, m, k, phase, at, b, d, a, life, e);
@@ -212,7 +212,8 @@ final class PowerScenes {
         double top = 9;
         Vec3 up = new Vec3(0, top, 0), f = new Vec3(1, 0, 0.2).normalize(), s = new Vec3(-0.2, 0, 1).normalize();
         if (phase == 6) {
-            c.sheet("dobra", Mode.WARP, 0xFFFFFF, 14, 0.4f, 40, 5, 3, 0, Geo.dome(Vec3.ZERO, 0.6, a * 1.8, 6, 0.02, 1.45)).sheet("pressao", Mode.VEIL, IVORY, 12, 0.35f, 40, 4, 3, 0, Geo.dome(Vec3.ZERO, 0.4, a * 1.25, 5, 0.02, 1.35));
+            com.ohm.client.render.Lente.wave(at, a * 2.6, 0, 18, 1);
+            c.sheet("pressao", Mode.VEIL, IVORY, 12, 0.35f, 40, 4, 3, 0, Geo.dome(Vec3.ZERO, 0.4, a * 1.25, 5, 0.02, 1.35));
             for (int i = 0; i < 3; i++) c.sheet("onda", i == 1 ? Mode.VOID : Mode.GLOW, i == 0 ? IVORY : i == 1 ? NIGHT : VIOLET, 14 + 3 * i, 0.4f, 48, 3, 5, 1.5f * i, Geo.ring(0.08 + 0.05 * i, 0.4, a * (1.0 + 0.35 * i), 1.1, 6 + i, 0.8 - 0.2 * i));
             c.sheet("estalo", Mode.GLOW, IVORY, 6, 0.3f, 48, 2, 6, 0, Geo.ring(0.15, 0.3, a * 1.1, 0.8, 4, 0.3)).sheet("cerda_larga", Mode.VOID, 0x120C22, 12, 0.35f, 36, 5, 3, 0, Geo.tube(Vec3.ZERO, a * 0.8, a * 0.2, 6, 2, 1.5)).sheet("fio_quente", Mode.GLOW, IVORY, 7, 0.3f, 36, 3, 5, 0, Geo.tube(Vec3.ZERO, a * 0.5, a * 0.1, 8, 2, -1.2));
             for (int i = 0; i < (c.has(1) ? 9 : 5); i++) { // o céu quebra no chão: as placas saltam para fora e caem
@@ -227,7 +228,8 @@ final class PowerScenes {
         float fall = life - 6; // o servidor fere aqui
         c.sheet("onda", Mode.VEIL, IVORY, fall + 2, 0.92f, 48, 1, 8, 0, Geo.ring(0.06, a * 0.5, a, 0.14, 8, 0)).sheet("dobra", Mode.VOID, NIGHT, fall + 2, 0.9f, 44, 3, 4, 2, Geo.ring(0.05, 0.3, a * 0.96, a * 0.9, 26, 0));
         // o céu: um poço escuro com a borda acesa, girando em aros que não se fecham
-        c.sheet("dobra", Mode.WARP, 0xFFFFFF, fall, 0.88f, 44, 4, 3, 4, Geo.ring(top - 0.2, 0.2, a * 1.35, a, 20, 0)).sheet("dobra", Mode.VOID, 0x120C22, fall - 2, 0.9f, 48, 4, 4, 5, Geo.ring(top, 0.1, a * 1.1, a * 1.1, 20, 0)).sheet("onda", Mode.GLOW, IVORY, fall - 2, 0.9f, 52, 2, 6, 6, Geo.ring(top - 0.05, 0.1, a * 1.12, 0.22, 20, 0));
+        com.ohm.client.render.Lente.weight(0, at, a, fall, false); // enquanto o céu se abre, o que está embaixo perde o peso
+        c.sheet("dobra", Mode.VOID, 0x120C22, fall - 2, 0.9f, 48, 4, 4, 5, Geo.ring(top, 0.1, a * 1.1, a * 1.1, 20, 0)).sheet("onda", Mode.GLOW, IVORY, fall - 2, 0.9f, 52, 2, 6, 6, Geo.ring(top - 0.05, 0.1, a * 1.12, 0.22, 20, 0));
         // a abóbada: seis setores de céu se descolam do centro para fora e mostram o que há por trás
         for (int i = 0; i < 6; i++) {
             double t0 = i * Math.PI / 3, away = a * (0.35 + 0.12 * (i % 2));
@@ -238,7 +240,7 @@ final class PowerScenes {
         }
         c.sheet("fio_quente", Mode.GLOW, IVORY, fall - 5, 0.9f, 54, 1, 6, 6, Geo.ring(top + 0.4, 0.2, a * 0.62, 0.16, 16, 0));
         // a área é comprimida logo antes do impacto: o ar e o pó correm para o centro
-        c.sheet("dobra", Mode.WARP, 0xFFFFFF, 8, 0.7f, 44, 4, 4, fall - 8, Geo.dome(Vec3.ZERO, a * 1.35, a * 0.4, 8, 0.02, 1.3)).sheet("cerda", Mode.VOID, 0x120C22, 8, 0.6f, 48, 3, 4, fall - 8, Geo.ring(0.1, a * 1.25, a * 0.3, 0.9, 8, 0.15));
+        c.sheet("cerda", Mode.VOID, 0x120C22, 8, 0.6f, 48, 3, 4, fall - 8, Geo.ring(0.1, a * 1.25, a * 0.3, 0.9, 8, 0.15));
         for (int i = 0; i < 3; i++) c.sheet("fio_quente", i == 1 ? Mode.GLOW : Mode.BODY, i == 1 ? IVORY : VIOLET, fall - 8, 0.85f, 40, 1, 1, 8 + 3 * i, Geo.arc(up.add(0, 0.35 * (i + 1), 0), f, s, a * (0.75 + 0.3 * i), 0.35, i * 2.1, i * 2.1 + 4.4, 16, 0));
         // o que liga o chão a ele: fios que sobem e pedras arrancadas que esperam no alto
         for (int i = 0; i < 5; i++) c.sheet("tendao", i % 2 == 0 ? Mode.GLOW : Mode.VEIL, i % 2 == 0 ? IVORY : VIOLET, fall - 6, 0.7f, 34, 2, 3, 3 + 2 * i, Geo.helix(new Vec3(0, 0.1, 0), a * 0.95, a * 0.35, top - 0.4, 0.8, 0.16, 18, i * 1.257));

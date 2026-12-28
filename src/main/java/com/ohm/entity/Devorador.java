@@ -96,6 +96,14 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
     @Override public void stagger(boolean on) { getNavigation().stop(); if (on && state() == RECOVER) setState(CHASE, NONE); }
     @Override public void guard(int ticks) { cooldown = Math.max(cooldown, ticks); }
     @Override public void aloft(boolean up) { if (committed()) return; getNavigation().stop(); if (up && state() != INTRO && state() != WAIT) setState(CHASE, NONE); else cooldown = Math.max(cooldown, 16); }
+    /** 0.10.47: o peso do Aethr (combat/Lei) tira dele o golpe que ainda preparava, e a queda o deixa aberto. */
+    @Override public boolean uproot() {
+        if (state() == INTRO || state() == WAIT || state() == ACTIVE || state() == FINISHING || turning() || buried()) return false;
+        getNavigation().stop();
+        setState(CHASE, NONE);
+        return true;
+    }
+    @Override public void land(int ticks) { if (turning() || state() == FINISHING) return; cooldown = Math.max(cooldown, ticks + 8); breakPosture(ticks); }
     /** 0.10.26 (045): do aviso ao último contato ele termina o golpe. De miniboss, só os golpes com sinal. */
     @Override public boolean committed() { int s = state(); return (s == WINDUP || s == ACTIVE) && (rank() == com.ohm.creature.Rank.BOSS || attack() != CLAW) || s == FINISHING || turning(); }
     /** Transformação da segunda boca: {@link #SHIFT} ticks, a única virada que segura a vida. */
@@ -493,7 +501,7 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
         hailing(sl);
         if (lashRest > 0) lashRest--;
         if (state() == FINISHING) { finishing(sl, stateTick()); return; }
-        if (!committed() && com.ohm.combat.Control.holds(this) || com.ohm.combat.Juggle.held(this)) { getNavigation().stop(); return; } // a inteligência dele mora aqui, fora do alcance de setNoAi
+        if (!committed() && com.ohm.combat.Control.holds(this) || com.ohm.combat.Juggle.held(this) || com.ohm.combat.Lei.held(this)) { getNavigation().stop(); return; } // a inteligência dele mora aqui, fora do alcance de setNoAi
         fight(sl);
         // Passos pesados enquanto anda (seis patas: um baque a cada tripé).
         if (!getNavigation().isDone() && tickCount % 13 == 0 && state() != ACTIVE) sound(OhmSounds.DEVOURER_STEP.get(), 2.2f, 0.9f + random.nextFloat() * 0.15f);

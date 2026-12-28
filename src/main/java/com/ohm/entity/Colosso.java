@@ -671,6 +671,14 @@ public abstract class Colosso extends Fera implements Palco {
         enter(STUNNED, attack());
     }
 
+    /** 0.10.47: o peso do Aethr o devolveu ao chão. A quebra que esperava vem agora; senão, ele fica aberto. */
+    @Override
+    public void land(int ticks) {
+        if (!firm()) { super.land(ticks); return; }
+        if (state() == TURNING || state() == BROKEN) return; // a virada chegou enquanto ele caía
+        if (cracked()) collapse(); else if (ticks > 0) open(ticks); else enter(STALK, NONE);
+    }
+
     /** Ticks da abertura em curso; 0 se ela veio de um aparo. */
     public int span() { return entityData.get(SPAN); }
     /** 0.10.30: um chefe aparado fica aberto tempo de responder e emendar; o dos outros é a recuperação do golpe. */

@@ -108,6 +108,7 @@ public final class Telegraph {
     }
 
     private static Cue read(Shot s, float pt) {
+        pt = com.ohm.combat.Lei.part(s.who, pt);
         if (s.loose == 0) return s.source.cue(pt);
         for (Cue c : s.source.extra(pt)) if (c.id() == s.loose) return c;
         return null;
