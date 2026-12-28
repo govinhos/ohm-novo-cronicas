@@ -1,6 +1,8 @@
 # OHM — Direção narrativa e artística
 
-**Prioridade atual · [062 — OHM 0.10.43 · Caminhos das Manifestações](09-DECISOES-APROVADAS/062/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.43.md)
+**Prioridade atual · [063 — OHM 0.10.44 · Árvore clara e ícones que dizem o golpe](09-DECISOES-APROVADAS/063/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.44.md)
+
+**[062 — OHM 0.10.43 · Caminhos das Manifestações](09-DECISOES-APROVADAS/062/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.43.md)
 
 **[061 — OHM 0.10.42 · Efeitos em matéria, piloto Ezran](09-DECISOES-APROVADAS/061/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.42.md) · [Como escrever uma cena](../tools/vfx/README.md)
 

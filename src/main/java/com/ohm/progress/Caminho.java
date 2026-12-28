@@ -46,5 +46,22 @@ public final class Caminho {
         };
     }
 
+    /** O lugar que ainda falta logo abaixo deste, ou −1 se ele já pode ser aberto. */
+    private static int below(Power p, int n, IntPredicate learned) {
+        if (reached(p, n, learned)) return -1;
+        int b = Powers.branch(n), side = Powers.SIDE + 2 * b, tier = Powers.tier(n);
+        if (tier == 3) return skill(p, Powers.MASTER + b) >= 0 ? Powers.MASTER + b : below(p, Powers.MASTER + b, learned);
+        return tier == 2 && skill(p, side) >= 0 ? side : tier == 2 && skill(p, side + 1) >= 0 ? side + 1 : b;
+    }
+
+    /** O trajeto mais curto até {@code n}, do primeiro lugar a abrir até ele mesmo. Vazio se ele já está aberto. */
+    public static java.util.List<Integer> route(Power p, int n, IntPredicate learned) {
+        java.util.List<Integer> out = new java.util.ArrayList<>();
+        if (skill(p, n) < 0 || open(p, n, learned)) return out;
+        for (int x = n; x >= 0; x = below(p, x, learned)) out.add(0, x);
+        return out;
+    }
+    public static int price(java.util.List<Integer> route) { int c = 0; for (int n : route) c += price(n); return c; }
+
     private static boolean open(Power p, int n, IntPredicate learned) { int k = skill(p, n); return k >= 0 && learned.test(k); }
 }

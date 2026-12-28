@@ -182,13 +182,19 @@ public final class Manifest {
     /** Escolha própria da Arena: fica no personagem, menos durante uma demonstração ou no Tudo livre. */
     private static void keep(ServerPlayer sp) { if (Yard.in(sp) && !Lab.free(sp) && !com.ohm.yard.Vitrine.showing(sp)) sheet(sp).keep(sp); }
 
-    /** Abre uma habilidade no Caminho dela ({@code poder << 8 | habilidade}). */
+    /** Abre uma habilidade no Caminho dela, com o trajeto que faltar ({@code poder << 8 | habilidade}): tudo ou nada. */
     public static void learn(ServerPlayer sp, int arg) {
         Power p = Power.byId(arg >> 8 & 15);
         if (!here(sp)) { Journey.say(sp, 1, "", "ohm.lab.so_arena"); return; }
         if (p == Power.NENHUMA || locked(sp)) return;
-        if (sheet(sp).learn(p, arg & 0xFF)) { com.ohm.yard.Vitrine.settle(sp); keep(sp); }
-        else Journey.say(sp, 1, "", Lab.free(sp) ? "ohm.caminho.livre" : "ohm.caminho.falta");
+        Elar e = sheet(sp);
+        int place = com.ohm.progress.Caminho.place(p, arg & 0xFF);
+        var route = place < 0 || Lab.free(sp) ? java.util.List.<Integer>of() : com.ohm.progress.Caminho.route(p, place, k -> e.has(p, k));
+        if (!route.isEmpty() && com.ohm.progress.Caminho.price(route) <= e.points() - e.spent(p)) {
+            boolean some = false;
+            for (int n : route) some |= e.learn(p, com.ohm.progress.Caminho.skill(p, n));
+            if (some) { com.ohm.yard.Vitrine.settle(sp); keep(sp); }
+        } else Journey.say(sp, 1, "", Lab.free(sp) ? "ohm.caminho.livre" : "ohm.caminho.falta");
         sync(sp);
     }
 

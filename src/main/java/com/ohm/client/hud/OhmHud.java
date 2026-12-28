@@ -606,7 +606,7 @@ public final class OhmHud {
             if (com.ohm.client.Airborne.barred()) { waits = true; again = held = false; } // no ar nenhuma sai: todas apagadas
             boolean can = cool <= 0 && !poor && !waits;
             g.fill(x, y, x + s, y + s, 0xC00C141E);
-            com.ohm.client.ui.PowerMark.draw(g, p, k, cx, cy + (held ? 2 : 0), again || held ? 0xF8F0DE : can ? tint : 0x6B6880, 1);
+            com.ohm.client.ui.PowerMark.icon(g, p, k, cx, cy + (held ? 2 : 0), 16, again || held ? 0xF8F0DE : tint, again || held || can ? 1 : 0.42f);
             if (cool > 0 && !again) g.fill(x + 1, y + 1, x + s - 1, y + 1 + Math.round((s - 2) * Math.min(1, cool / all)), 0xB0101820);
             if (crown && surge < 100) g.fill(x + 1, y + 1 + Math.round((s - 2) * (1 - surge / 100f)), x + s - 1, y + s - 1, 0x50000000 | tint);
             else if (crown && can) g.renderOutline(x - 2, y - 2, s + 4, s + 4, 0xC0F8F0DE); // pronta

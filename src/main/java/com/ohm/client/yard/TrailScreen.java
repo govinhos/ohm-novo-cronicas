@@ -3,10 +3,13 @@ package com.ohm.client.yard;
 import com.ohm.client.AethrKeys;
 import com.ohm.client.ClientGuild;
 import com.ohm.client.hud.Subtitles;
+import com.ohm.client.render.Rehearsal;
 import com.ohm.client.ui.Folio;
 import com.ohm.client.ui.Ink;
 import com.ohm.client.ui.Plate;
 import com.ohm.client.ui.PowerMark;
+import com.ohm.combat.Arms;
+import com.ohm.combat.Codex;
 import com.ohm.combat.Powers;
 import com.ohm.combat.Powers.Power;
 import com.ohm.progress.Caminho;
@@ -21,15 +24,16 @@ import org.lwjgl.glfw.GLFW;
 
 /**
  * A árvore dos Caminhos (0.10.43, foto do criador): a Manifestação no centro e três troncos a 120°, cada um da sua cor, com ramos de ícones
- * redondos e um emblema na ponta. À direita, o que a habilidade escolhida faz e o único passo possível: abrir ou pôr numa tecla. O que
- * está em cada lugar vem de {@link Caminho}; esta tela não conhece habilidade nenhuma pelo nome.
+ * redondos e um emblema na ponta. À direita, a prévia animada, o que a habilidade faz e o único passo possível: abrir o trajeto ou pôr numa
+ * tecla. O que veio de outros RPGs (0.10.44) está na orientação 063: ver antes de gastar, trajeto com preço, testar. O que está em cada
+ * lugar vem de {@link Caminho}; esta tela não conhece habilidade nenhuma pelo nome.
  */
 public final class TrailScreen extends Folio {
     private static final int[] TINTS = {0x8FB4E0, 0x86C49A, 0xE09A84};
     /** Direção dos troncos: em cima, embaixo à esquerda, embaixo à direita. */
     private static final double[] TURN = {-Math.PI / 2, Math.PI * 5 / 6, Math.PI / 6};
     private static int pick;
-    private int tw, areaY, keysY, dx, dw, foot;
+    private int tw, areaY, keysY, dx, dw;
     private float cx, cy, reach, node;
     private final float[] nx = new float[Powers.TREE], ny = new float[Powers.TREE];
 
@@ -48,11 +52,44 @@ public final class TrailScreen extends Folio {
     // ------------------------------------------------------------------ situação de cada lugar
     private static boolean learned(int n) { int k = Caminho.skill(power(), n); return k >= 0 && on() && AethrKeys.learned(k); }
     private static boolean reached(int n) { return on() && Caminho.reached(power(), n, AethrKeys::learned); }
+    private static java.util.List<Integer> route(int n) { return on() ? Caminho.route(power(), n, AethrKeys::learned) : java.util.List.of(); }
     private static boolean buy(int n) { return on() && Caminho.skill(power(), n) >= 0 && !learned(n) && reached(n) && Caminho.price(n) <= AethrKeys.points(); }
+
+    // Prévia: a mesma do Atlas, com a arma da mão. Só neste computador.
+    private Rehearsal play;
+    private String staged = "";
+    private int ph;
+
+    private void stage(int k) {
+        Codex.Entry e = k < 0 ? null : Codex.at(Codex.index(power(), k));
+        Arms.Profile held = Arms.of(minecraft.player.getMainHandItem()), a = e == null ? null : held != null && Arms.PLAYABLE.contains(held) ? held : Codex.show(e);
+        String key = a == null ? "" : e.id() + '|' + a.id();
+        if (!key.equals(staged)) { play = a == null ? null : Rehearsal.of(e, a, Math.max(0, Math.min(Rehearsal.start(e), Rehearsal.versions(e, a).size() - 1))); staged = key; }
+        int room = keysY - areaY;
+        ph = play == null || room < 130 ? 0 : Mth.clamp(room * 42 / 100, 50, 100);
+    }
+
+    @Override public void removed() { super.removed(); Rehearsal.forget(); }
+
+    /** O instante em que cada lugar abriu, para o clarão. */
+    private final long[] flash = new long[Powers.TREE];
+    private final boolean[] had = new boolean[Powers.TREE];
+    private Power seen;
+    private void watch() {
+        Power p = on() ? power() : null;
+        for (int n = 0; n < Powers.TREE; n++) {
+            boolean now = p != null && learned(n);
+            if (now && !had[n] && seen == p) flash[n] = net.minecraft.Util.getMillis();
+            had[n] = now;
+        }
+        if (seen != p) java.util.Arrays.fill(flash, 0);
+        seen = p;
+    }
 
     @Override
     protected void init() {
         super.init();
+        watch();
         boolean in = ClientGuild.inLab();
         Power p = power();
         int bw = Math.min(64, (w - 150) / 4);
@@ -64,11 +101,14 @@ public final class TrailScreen extends Folio {
         dx = left + tw + 14;
         dw = left + w - 12 - dx;
         int k = Caminho.skill(p, pick);
-        foot = keysY + 2;
+        stage(k);
         if (k >= 0 && !learned(pick)) {
-            Plate a = plate(dx, keysY + 1, dw, 17, "", () -> ask("elar_aprender", p.ordinal() << 8 | k)).chosen(buy(pick));
-            a.setMessage(Component.translatable(!on() ? "ohm.trilha.escolha" : !reached(pick) ? "ohm.caminho.antes" : buy(pick) ? "ohm.caminho.abrir" : "ohm.caminho.pouco", Caminho.price(pick)));
-            a.active = in && buy(pick);
+            Plate a = plate(dx, keysY + 1, dw, 17, "", () -> ask("elar_aprender", p.ordinal() << 8 | k)).chosen(true);
+            var way = route(pick);
+            int cost = Caminho.price(way);
+            boolean can = on() && cost <= AethrKeys.points();
+            a.setMessage(Component.translatable(!on() ? "ohm.trilha.escolha" : !can ? "ohm.caminho.pouco" : way.size() > 1 ? "ohm.caminho.trajeto" : "ohm.caminho.abrir", cost, way.size()));
+            a.active = in && can;
         } else if (k >= 0) { // em que tecla fica
             boolean crown = Powers.crown(p, k);
             int count = crown ? 1 : Elar.CROWN_SLOT, each = (dw - (count - 1) * 3) / count, x = dx;
@@ -90,7 +130,14 @@ public final class TrailScreen extends Folio {
             a.setTooltip(Tooltip.create(Component.translatable("ohm.trilha.config", i + 1)));
             a.active = in && on();
         }
-        int n = 5;
+        int n = 6;
+        Plate test = foot(5, n, "ohm.atlas.experimentar", () -> {
+            Arms.Profile held = Arms.of(minecraft.player.getMainHandItem());
+            ask("atlas", Codex.index(p, k) | (held != null && Arms.PLAYABLE.contains(held) ? Arms.ALL.indexOf(held) + 1 : 0) << 12);
+            minecraft.setScreen(null);
+        });
+        test.setTooltip(Tooltip.create(Component.translatable("ohm.caminho.testar")));
+        test.active = in && k >= 0 && !ClientGuild.lab(Lab.SIM) && ClientGuild.guild().getBoolean("criador");
         Plate again = foot(4, n, "ohm.caminho.refazer", () -> ask("elar_refazer", p.ordinal()));
         again.setTooltip(Tooltip.create(Component.translatable("ohm.caminho.refazer.desc")));
         again.active = in && on();
@@ -109,7 +156,7 @@ public final class TrailScreen extends Folio {
     private void layout() {
         float tall = keysY - 6 - areaY;
         reach = Math.min((tall - 44) / 1.5f, (tw / 2f - 18) / 0.87f);
-        node = Mth.clamp(reach * 0.085f, 7, 10);
+        node = Mth.clamp(reach * 0.098f, 7.5f, 12);
         cx = left + 8 + tw / 2f;
         cy = areaY + 22 + reach + Math.max(0, (tall - 44 - reach * 1.5f) / 2);
         for (int n = 0; n < Powers.TREE; n++) {
@@ -120,7 +167,7 @@ public final class TrailScreen extends Folio {
         }
     }
 
-    private float size(int n) { return Powers.tier(n) == 3 ? node * 1.7f : Powers.tier(n) == 0 ? node * 1.15f : node; }
+    private float size(int n) { return Powers.tier(n) == 3 ? node * 1.6f : Powers.tier(n) == 0 ? node * 1.15f : node; }
 
     private boolean freeSurge;
     /** O pedido do Ímpeto livre volta por outra mensagem: a tela se refaz quando ela muda. */
@@ -166,18 +213,9 @@ public final class TrailScreen extends Folio {
         g.pose().popPose();
     }
 
-    /** Sinal ampliado. */
-    private static void mark(GuiGraphics g, Power p, int k, float x, float y, float z, int rgb, float alpha) {
-        g.pose().pushPose();
-        g.pose().translate(x, y, 0);
-        g.pose().scale(z, z, 1);
-        g.pose().translate(-0.5f, -0.5f, 0);
-        PowerMark.draw(g, p, k, 0, 0, rgb, alpha);
-        g.pose().popPose();
-    }
-
-    private void link(GuiGraphics g, int a, int b, int rgb) {
-        boolean lit = learned(b), near = learned(a);
+    private void link(GuiGraphics g, int a, int b, int rgb, java.util.List<Integer> way) {
+        boolean lit = learned(b) && learned(a), near = learned(a);
+        if (way.contains(b) && (near || way.contains(a))) line(g, nx[a], ny[a], nx[b], ny[b], 2.6f, 0xD0F2E8D5); // o trajeto até o lugar sob o mouse
         if (lit) line(g, nx[a], ny[a], nx[b], ny[b], 4, 0x30000000 | rgb);
         line(g, nx[a], ny[a], nx[b], ny[b], lit ? 1.6f : 1, (lit ? 0xF0000000 : near ? 0x90000000 : 0x48000000) | rgb);
     }
@@ -186,6 +224,7 @@ public final class TrailScreen extends Folio {
         Power p = power();
         float beat = 0.5f + 0.5f * Mth.sin(net.minecraft.Util.getMillis() / 600f);
         int over = at(mx, my), core = PowerMark.tint(p);
+        var way = route(over >= 0 ? over : pick);
         g.enableScissor(left + 4, areaY, left + 8 + tw, keysY - 3);
         Ink.ring(g, cx, cy, reach * 0.985f, reach * 0.985f + 1, 1, 0x38000000 | core);
         Ink.ring(g, cx, cy, reach * 0.985f + 4, reach * 0.985f + 5, 1, 0x24000000 | core);
@@ -197,12 +236,18 @@ public final class TrailScreen extends Folio {
             line(g, cx, cy, ex, ey, 7, 0x20000000 | rgb);
             line(g, cx, cy, ex, ey, 3.5f, 0x48000000 | rgb);
             line(g, cx, cy, ex, ey, 1.4f, 0xF0000000 | rgb);
-            for (int i = 0; i < 2; i++) { link(g, b, Powers.SIDE + 2 * b + i, rgb); link(g, Powers.SIDE + 2 * b + i, Powers.MASTER + b, rgb); }
+            for (int i = 0; i < 2; i++) { link(g, b, Powers.SIDE + 2 * b + i, rgb, way); link(g, Powers.SIDE + 2 * b + i, Powers.MASTER + b, rgb, way); }
+            if (way.contains(end)) line(g, nx[Powers.MASTER + b], ny[Powers.MASTER + b], nx[end], ny[end], 2.6f, 0xD0F2E8D5);
         }
         Ink.disc(g, cx, cy, node * 1.75f, 0xFF0C121B);
         Ink.ring(g, cx, cy, node * 1.55f, node * 1.75f, 1, 0xFF000000 | core);
         Ink.ring(g, cx, cy, node * 2.0f, node * 2.08f, 1, 0x90000000 | core);
-        mark(g, p, p == Power.NHAR ? 2 : 0, cx, cy, node / 6.5f, core, 1);
+        g.pose().pushPose();
+        g.pose().translate(cx, cy, 0);
+        g.pose().scale(node / 6.5f, node / 6.5f, 1);
+        g.pose().translate(-0.5f, -0.5f, 0);
+        PowerMark.emblem(g, p, 0, 0, 1);
+        g.pose().popPose();
         for (int n = 0; n < Powers.TREE; n++) {
             int k = Caminho.skill(p, n), rgb = TINTS[Powers.branch(n)];
             boolean own = learned(n), buy = buy(n), big = Powers.tier(n) == 3;
@@ -212,8 +257,10 @@ public final class TrailScreen extends Folio {
             Ink.ring(g, x, y, r - (big ? 1.6f : 1.1f), r, 1, (own ? 0xFF000000 : buy ? 0xC0000000 : 0x60000000) | rgb);
             if (n == pick) Ink.ring(g, x, y, r + 1.4f, r + 2.6f, 1, INK);
             else if (n == over) Ink.ring(g, x, y, r + 1.4f, r + 2.2f, 1, 0x90F2E8D5);
-            if (k >= 0) mark(g, p, k, x, y, big ? r / 8f : r / 8.6f, own ? 0xF2E8D5 : rgb, own ? 1 : buy ? 0.8f : 0.4f);
+            if (k >= 0) PowerMark.icon(g, p, k, x, y, r * 1.5f, own ? 0xF2E8D5 : rgb, own ? 1 : buy || way.contains(n) ? 0.75f : 0.38f);
             else g.fill((int) x - 1, (int) y - 1, (int) x + 1, (int) y + 1, 0x60000000 | rgb); // reservado
+            float since = (net.minecraft.Util.getMillis() - flash[n]) / 700f;
+            if (flash[n] > 0 && since < 1) { Ink.ring(g, x, y, r + since * 26, r + since * 26 + 2.5f * (1 - since) + 0.5f, 1, (int) (230 * (1 - since)) << 24 | 0xF2E8D5); Ink.disc(g, x, y, r, (int) (170 * (1 - since)) << 24 | 0xFFFFFF); }
             if (buy) badge(g, "+", x + r * 0.75f, y - r * 0.75f, 0xFFD9B25F);
             else if (own) for (int i = 0; i < Elar.SLOTS; i++) if (slot(i) == k) badge(g, AethrKeys.label(i).getString(), x + r * 0.75f, y - r * 0.75f, 0xFF000000 | rgb);
         }
@@ -243,13 +290,15 @@ public final class TrailScreen extends Folio {
         g.fill(left + tw + 9, areaY + 4, left + tw + 10, keysY + 18, RULE);
         tree(g, mx, my);
         // O que o lugar escolhido faz.
-        int k = Caminho.skill(p, pick), b = Powers.branch(pick), tint = 0xFF000000 | TINTS[b], a = areaY + 5, end = foot - 5, y = a - scroll;
+        int k = Caminho.skill(p, pick), b = Powers.branch(pick), tint = 0xFF000000 | TINTS[b], a = areaY + 5 + (ph > 0 ? ph + 4 : 0), end = keysY - 3, y = a - scroll;
         String path = "ohm.caminho." + p.id() + "." + b;
+        if (ph > 0) play.draw(g, dx, areaY + 3, dw, ph, RULE);
         g.enableScissor(dx - 2, a, left + w - 4, end);
-        if (k >= 0) PowerMark.draw(g, p, k, dx + 6, y + 6, TINTS[b], 1);
-        y = para(g, k >= 0 ? PowerMark.skill(p, k) : Component.translatable("ohm.caminho.reservado"), dx + 17, y + 2, dw - 17, tint) + 3;
-        y = para(g, Component.translatable("ohm.trilha.nivel." + Powers.tier(pick)).append(" · ").append(Component.translatable(path)), dx, y, dw, GOLD) + 2;
+        if (k >= 0) PowerMark.icon(g, p, k, dx + 8, y + 7, 18, TINTS[b], 1);
+        y = para(g, k >= 0 ? PowerMark.skill(p, k) : Component.translatable("ohm.caminho.reservado"), dx + 21, y + 3, dw - 21, tint) + 4;
+        y = para(g, Component.translatable("ohm.trilha.nivel." + Powers.tier(pick)).append(" · ").append(Component.translatable(path)).append(k < 0 ? Component.empty() : Component.literal(" · ").append(role(p, k))), dx, y, dw, GOLD) + 2;
         if (k >= 0) {
+            y = para(g, brief(p, k), dx, y, dw, tint) + 2;
             y = para(g, Subtitles.keyed("ohm.poder." + p.id() + "." + (k + 1) + ".faz"), dx, y, dw, INK) + 3;
             String cool = Powers.cool(p, k) / 20 + " s";
             y = para(g, Powers.crown(p, k) ? Component.translatable("ohm.trilha.custo.suprema", cool) : Component.translatable("ohm.trilha.custo", Powers.cost(p, k), cool), dx, y, dw, MUTED) + 3;
@@ -266,7 +315,7 @@ public final class TrailScreen extends Folio {
             g.fill(x, keysY, x + kw - 3, keysY + 19, 0xB0101722);
             g.renderOutline(x, keysY, kw - 3, 19, s >= 0 ? 0xFF000000 | c : RULE);
             g.drawString(font, AethrKeys.label(i), x + 4, keysY + 6, GOLD, false);
-            if (s >= 0) PowerMark.draw(g, p, s, x + kw - 13, keysY + 9, c, 1);
+            if (s >= 0) PowerMark.icon(g, p, s, x + kw - 14, keysY + 9.5f, 17, c, 1);
         }
     }
 
@@ -274,6 +323,19 @@ public final class TrailScreen extends Folio {
     public void render(GuiGraphics g, int mx, int my, float pt) {
         super.render(g, mx, my, pt);
         int n = at(mx, my), k = n < 0 ? -1 : Caminho.skill(power(), n);
-        if (n >= 0) g.renderTooltip(font, k >= 0 ? PowerMark.skill(power(), k) : Component.translatable("ohm.caminho.reservado"), mx, my);
+        if (n < 0) return;
+        if (k < 0) { g.renderTooltip(font, Component.translatable("ohm.caminho.reservado"), mx, my); return; }
+        Power p = power();
+        java.util.List<Component> tip = new java.util.ArrayList<>();
+        tip.add(PowerMark.skill(p, k).copy().withStyle(st -> st.withColor(TINTS[Powers.branch(n)])));
+        tip.add(brief(p, k));
+        int cost = Caminho.price(route(n));
+        var state = learned(n) ? Component.translatable("ohm.caminho.aberta") : Component.translatable("ohm.caminho.custa", cost);
+        tip.add(role(p, k).copy().append(" · ").append(state).withStyle(net.minecraft.ChatFormatting.GRAY));
+        g.renderComponentTooltip(font, tip, mx, my);
     }
+
+    /** O que ela faz em poucas palavras, as mesmas que o ícone desenha. */
+    private static Component brief(Power p, int k) { return Component.translatable("ohm.caminho.resumo." + p.id() + "." + (k + 1)); }
+    private static Component role(Power p, int k) { Codex.Entry e = Codex.at(Codex.index(p, k)); return Component.translatable("ohm.atlas.funcao." + e.role().id()); }
 }

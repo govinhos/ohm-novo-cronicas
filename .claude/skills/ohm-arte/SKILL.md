@@ -59,3 +59,7 @@ Consulte GPT/03-DIRECAO-ARTISTICA/IDENTIDADE.md e a prancha necessária em GPT/1
 
 ## Lição 0.10.19: arma longe da mão
 - Sintoma: a Foice flutuava ao lado do corpo. Causa: haste desenhada em x = 13 e exibição calculada para x = 8. Regra: arma com haste fora do centro passa `eixo` a `exibe` (`tools/bb/cria024.py`); a de duas mãos fica reta, sem os 10 graus. Confira por conta que punho e topo da haste caem em (0, ~0, z) na mão.
+
+## Regra 0.10.44: ícone de habilidade é uma frase
+- Sintoma: o criador não sabia o que a habilidade faria pelo sinal de 11 × 11. Regra: o ícone mostra quem faz, a quem e para onde. Marfim é o jogador, cinza-azulado é o inimigo, a cor é o efeito e a seta é o movimento. Uma ideia só, silhueta própria, sem depender da cor.
+- Escreva antes o resumo de poucas palavras (`ohm.caminho.resumo.*`); o ícone desenha esse resumo. Pinte em `tools/gen_poderes.py` (64 × 64), registre em `PowerMark.PAINTED` e confira na folha a 18 px, o tamanho da HUD.

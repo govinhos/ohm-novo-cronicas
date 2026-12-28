@@ -413,7 +413,7 @@ public final class AtlasScreen extends Folio {
         g.pose().translate(cx, cy, 0);
         g.pose().scale(s, s, 1);
         if (e.kind() == Kind.GRUPO) { Ink.ring(g, -2.5f, 0, 2.5f, 4, 1, 0xFF000000 | tint(e)); Ink.ring(g, 2.5f, 0, 2.5f, 4, 1, 0xFFD9B25F); }
-        else if (e.skill()) PowerMark.draw(g, e.power(), e.k(), 0, 0, tint(e), 1);
+        else if (e.skill()) PowerMark.icon(g, e.power(), e.k(), 0, 0, 15, tint(e), 1);
         else if (e.arm() != null) { g.pose().scale(0.8f, 0.8f, 1); g.renderItem(Codex.stack(e.arm()), -8, -8); }
         else Serif.diamond(g, 0, 0, e.kind() == Kind.PASSIVA ? 3 : 4, 0xFF000000 | tint(e));
         g.pose().popPose();

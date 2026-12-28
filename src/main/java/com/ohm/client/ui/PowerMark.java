@@ -93,6 +93,33 @@ public final class PowerMark {
         }
     }
 
+    /** Habilidades com ícone pintado ({@code tools/gen_poderes.py}, 0.10.44), por poder. As outras seguem no traço. */
+    private static final java.util.List<java.util.Set<Integer>> PAINTED = java.util.List.of(java.util.Set.of(), java.util.Set.of(20, 21, 19, 22, 17, 2, 15, 0, 4, 10, 7, 16, 13, 14, 12),
+            java.util.Set.of(16, 17, 18, 19, 26), java.util.Set.of(20, 19, 3, 22, 17, 21, 2, 7, 0, 15, 16, 9, 18, 23, 12), java.util.Set.of());
+
+    /**
+     * Ícone da habilidade, centrado, com {@code size} de lado: a cena pintada ou, sem ela, o traço ampliado na cor {@code rgb}.
+     * @param light 1 aceso; menos, apagado (não pode usar agora, ou ainda fechada)
+     */
+    public static void icon(GuiGraphics g, Power p, int k, float cx, float cy, float size, int rgb, float light) {
+        boolean art = PAINTED.get(p.ordinal()).contains(k);
+        g.pose().pushPose();
+        g.pose().translate(cx, cy, 0);
+        if (art) {
+            g.pose().scale(size / 64f, size / 64f, 1);
+            com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+            com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
+            g.setColor(light, light, light, 1);
+            g.blit(com.ohm.OhmMod.id("textures/gui/poder/" + p.id() + "_" + k + ".png"), -32, -32, 64, 64, 0f, 0f, 64, 64, 64, 64);
+            g.setColor(1, 1, 1, 1);
+        } else {
+            g.pose().scale(size / 13f, size / 13f, 1);
+            g.pose().translate(-0.5f, -0.5f, 0);
+            draw(g, p, k, 0, 0, rgb, light);
+        }
+        g.pose().popPose();
+    }
+
     /** Emblema do poder: a primeira habilidade para Aethr e Orun, a muda para Nhar, a folha riscada para o Avesso. */
     public static void emblem(GuiGraphics g, Power p, int cx, int cy, float alpha) { draw(g, p, p == Power.NHAR ? 2 : p == Power.AVESSO ? 15 : 0, cx, cy, tint(p), alpha); }
 }
