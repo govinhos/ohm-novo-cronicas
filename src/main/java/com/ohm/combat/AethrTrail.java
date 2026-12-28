@@ -88,7 +88,8 @@ final class AethrTrail implements Manifest.Kit {
                 Manifest.draw(sp, s, k, film ? 5 : 0, sky, sky, 4, Sample.SKY_FALL + 6, false);
                 if (film) {
                     Manifest.sound(sp, sky.add(0, 6, 0), "aethr5_ceu", 1.2f, 1f);
-                    Sample.later(sp, Sample.SKY_FALL, () -> { Manifest.draw(sp, s, k, 6, sky, sky, 4, 30, false); Manifest.sound(sp, sky, "aethr5_firmamento", 1.4f, 1f); });
+                    Sample.later(sp, Sample.SKY_FALL, () -> { Manifest.draw(sp, s, k, 6, sky, sky, 4, 30, false); Manifest.sound(sp, sky, "aethr5_firmamento", 1.4f, 1f);
+                        for (LivingEntity e : Spells.near(sp, sky, 4)) if (Spells.heavy(e) && e.position().subtract(sky).horizontalDistance() <= 4 + e.getBbWidth() / 2) Lei.fell(e, 46); }); // 0.10.47: o céu inteiro em cima dele: o chefe ajoelha
                 }
             }
             default -> {

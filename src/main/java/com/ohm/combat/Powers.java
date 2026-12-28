@@ -110,8 +110,8 @@ public final class Powers {
             new Extra(Power.AVESSO, "emprestimo_margem", 'M', 6, 8, 0, false, -1), new Extra(Power.AVESSO, "emprestimo_brasa", 'D', 6, 8, 0, false, -1),
             new Extra(Power.AVESSO, "emprestimo_osso", 'G', 6, 8, 60, false, -1),
             // 0.10.14: o novo combate de Aethr e de Nhar, uma tecla para cada uma (Four). A suprema de Aethr é a Queda do Firmamento, da árvore
-            new Extra(Power.AETHR, "ruptura", 'M', 10, 6, 44, false, FRESH), new Extra(Power.AETHR, "singularidade", 'C', 12, 9, 52, false, FRESH),
-            new Extra(Power.AETHR, "intervalo", 'C', 12, 11, 80, false, FRESH), new Extra(Power.AETHR, "inversao", 'D', 12, 9, 36, false, FRESH),
+            new Extra(Power.AETHR, "ruptura", 'M', 10, 6, 44, false, FRESH), new Extra(Power.AETHR, "singularidade", 'C', 12, 9, 100, false, FRESH),
+            new Extra(Power.AETHR, "intervalo", 'C', 12, 11, 100, false, FRESH), new Extra(Power.AETHR, "inversao", 'D', 12, 9, 52, false, FRESH),
             new Extra(Power.NHAR, "abismo", 'D', 10, 6, 100, false, FRESH), new Extra(Power.NHAR, "profana", 'D', 13, 11, 160, false, FRESH),
             new Extra(Power.NHAR, "viva", 'G', 11, 10, 120, false, FRESH), new Extra(Power.NHAR, "procissao", 'D', 12, 9, 52, false, FRESH),
             new Extra(Power.NHAR, "primordial", 'D', 0, 50, 260, true, FRESH)

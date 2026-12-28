@@ -9,6 +9,10 @@ displayName = "${mod_name}"
 authors = "${mod_authors}"
 description = '''${mod_description}'''
 
+# 0.10.47: um só, no desenho das entidades (com.ohm.mixin.PassoMixin)
+[[mixins]]
+config = "ohm.mixins.json"
+
 [[dependencies.${mod_id}]]
 modId = "neoforge"
 type = "required"

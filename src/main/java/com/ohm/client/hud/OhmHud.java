@@ -595,6 +595,7 @@ public final class OhmHud {
             if (k < 0) { // tecla sem habilidade
                 g.fill(x, y, x + s, y + s, 0x900C141E);
                 g.renderOutline(x, y, s, s, 0xFF2E3848);
+                if (com.ohm.client.ClientGuild.inLab()) { g.fill(cx - 3, cy, cx + 4, cy + 1, 0xFF8C94A2); g.fill(cx, cy - 3, cx + 1, cy + 4, 0xFF8C94A2); } // vazia: enche-se na árvore
                 keyCap(g, font, cap, cx - keyCapW(font, cap) / 2, keyY);
                 continue;
             }
@@ -619,6 +620,10 @@ public final class OhmHud {
             }
             keyCap(g, font, cap, cx - keyCapW(font, cap) / 2, keyY);
         }
+        // Pontos parados: a tecla da árvore, sem piscar e nunca com inimigo por perto.
+        var me = Minecraft.getInstance().player;
+        if (com.ohm.client.ClientGuild.inLab() && com.ohm.client.AethrKeys.points() > 0 && com.ohm.progress.Caminho.has(p) && !com.ohm.client.yard.FreeScreen.on() && me != null && !foes(me)[1])
+            g.drawString(font, Component.translatable("ohm.hud.arvore", com.ohm.client.ClientGuild.treeKey(), com.ohm.client.AethrKeys.points()), x0, y - 12, 0xFFD9B25F, true);
         boolean rests = com.ohm.client.AethrKeys.wait(pt) > 0; // gasto recente: a reserva ainda não começou a voltar
         int wide = 4 * s + 15;
         if (!manaIsReserve()) for (int i = 0; i < wide; i++) { // o arco cede no meio, como uma corda

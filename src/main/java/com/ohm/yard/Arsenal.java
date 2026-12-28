@@ -129,12 +129,12 @@ public final class Arsenal {
         Yard.ownArms(sp);
     }
 
-    /** Bolsa do mundo da Arena: todas as armas no cinto e as armaduras logo depois. */
+    /** Bolsa do mundo da Arena: só as armas (0.10.48). As armaduras ficam na aba Equipamento, e a vestida continua no corpo. */
     static void stock(ServerPlayer sp) {
         Inventory inv = sp.getInventory();
-        inv.clearContent();
+        for (int i = 0; i < inv.items.size(); i++) inv.items.set(i, ItemStack.EMPTY);
+        inv.offhand.set(0, ItemStack.EMPTY);
         List<ItemStack> all = weapons();
-        for (Suit s : suits()) if (all.size() + s.pieces.size() <= inv.items.size()) all.addAll(s.pieces); // o resto está na aba Arsenal
         for (int i = 0; i < all.size() && i < inv.items.size(); i++) inv.items.set(i, all.get(i));
         inv.selected = 0;
         sp.connection.send(new ClientboundSetCarriedItemPacket(0));

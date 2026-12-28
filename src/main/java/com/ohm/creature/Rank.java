@@ -41,6 +41,10 @@ public enum Rank {
         default boolean committed() { return false; }
         /** O combate aéreo tirou esta criatura do chão, ou a devolveu: o golpe em curso se perde e o relógio dela para enquanto isso. */
         default void aloft(boolean up) {}
+        /** 0.10.47 (combat/Lei): o peso dela mudou. Larga o que ainda preparava e fica parada até {@link #land}. Falso se o golpe já saiu. */
+        default boolean uproot() { if (committed()) return false; aloft(true); return true; }
+        /** O peso voltou. {@code open}: ticks em que ela fica sem se defender. */
+        default void land(int open) { aloft(false); if (open > 0) guard(open); }
         /** 0.10.17: um golpe sólido a segura (o que ela preparava se perde) ou a solta para agir. Postura quebrada fica como está. */
         default void stagger(boolean on) {}
         /** Nenhum golpe novo começa antes de {@code ticks}. */

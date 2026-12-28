@@ -165,6 +165,19 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
         clock(up);
     }
 
+    /** 0.10.47: o peso tira do chefe o golpe que ele ainda preparava. O que já saiu, a virada, a entrada e o golpe final seguem. */
+    @Override
+    public boolean uproot() {
+        int s = state();
+        if (!firm()) { if (committed()) return false; aloft(true); return true; }
+        if (s == ACTIVE || s >= BROKEN || !isAlive()) return false;
+        getNavigation().stop();
+        setDeltaMovement(Vec3.ZERO);
+        if (s != RECOVER || attack() != NONE) enter(RECOVER, NONE);
+        clock(true);
+        return true;
+    }
+
     /** 0.10.17: presa por um golpe sólido, ou solta para agir. */
     @Override
     public void stagger(boolean on) {

@@ -151,3 +151,9 @@ Molde único de Aethr, Orun e Nhar no novo combate: 1 a 4 e a suprema em Página
 - Volume vem de malha fechada com normal, relevo e contorno. Brilho é a mesma malha outra vez, com vida mais curta.
 - Ganho alto somado em várias camadas vira mancha branca: escureça primeiro o halo do chão, depois a lava, e só então tire peças.
 - Lugar seguro se lê pelo desenho, sem depender de cor, e nada brilhante entra nele.
+
+## Regra 0.10.47: poder que o chefe sente
+- Sintoma: habilidade sem efeito em chefe. Causa: recuo, puxão e prisão morrem na resistência a recuo. Regra: use `combat/Lei` (`slow` para o tempo, `pull`, `raise`, `drop` e `fell` para o peso), nunca `setDeltaMovement` nele. Só o preparo se cancela, nunca o golpe que já saiu.
+- Quem lê o relógio de uma criatura no cliente passa por `Lei.part(e, pt)`.
+- Distorção de tela é da `client/render/Lente`. O modo WARP do Photon não se usa. Espécie nova: um caso no sombreador, um em `put`, um em `tools/vfx/lente/roteiro.js`, e olhe a prévia antes de compilar.
+- Quando a segunda tecla decide o fim, a cena e o som do fim são separados dos da abertura.

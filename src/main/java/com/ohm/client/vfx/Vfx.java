@@ -184,6 +184,7 @@ public final class Vfx {
 
     /** O servidor apagou o desenho com este número. */
     public static void end(int id) {
+        com.ohm.client.render.Lente.end(id);
         if (ready != Boolean.TRUE) return;
         try { Stage.end(id); } catch (Throwable t) { broke("fim", t); }
     }

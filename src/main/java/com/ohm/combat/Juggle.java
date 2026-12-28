@@ -68,7 +68,7 @@ public final class Juggle {
 
     private static final ResourceLocation LIGHT = ResourceLocation.fromNamespaceAndPath(OhmMod.MOD_ID, "combate_suspenso");
     /** Marca no corpo de quem está suspenso: se o mundo fechar nessa hora, ele volta a pensar ao ser lido. */
-    private static final String HELD = "ohm_suspenso";
+    static final String HELD = "ohm_suspenso";
 
     private enum Phase { RISE, AIR, FINISH }
 

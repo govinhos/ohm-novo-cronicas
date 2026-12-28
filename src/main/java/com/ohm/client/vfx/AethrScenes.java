@@ -1,6 +1,8 @@
 package com.ohm.client.vfx;
 
+import com.ohm.client.render.Lente;
 import com.ohm.client.vfx.Mats.Mode;
+import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
@@ -11,32 +13,60 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p>0.10.15: Aethr concentra a luz antes de soltá-la. O claro só cresce no instante do golpe; até lá quem ocupa a cena é o escuro, com fio
  * aceso na beira, e pedaços do lugar soltos no ar ({@link #plate}). Os planos do rasgo e do céu são texturas próprias: costura e abobada.</p>
+ *
+ * <p>0.10.47: o espaço curvo, a cor que some e o mostrador são da {@link Lente}; aqui fica a matéria (pedra, pó, rachadura, corte) e, sem a lente, uma forma
+ * simples no lugar dela. Singularidade e Inversão têm duas cenas, porque quem decide a hora do fim é o jogador. Nada aqui usa distorção do Photon.</p>
  */
 final class AethrScenes {
     private static final int IVORY = 0xF8F0DE, VIOLET = 0xB79AF0, NIGHT = 0x2C2050, DEEP = 0x120C22, STONE = 0x9A8E80, WHITE = 0xFFFFFF;
     private static final Vec3 Y = new Vec3(0, 0.07, 0), MID = new Vec3(0, 1.1, 0), O = Vec3.ZERO;
     // os mesmos ticks do servidor
-    private static final int SCAR = 14, FALL = 46, LIFT = 1, TURN = 25, GROUND = 30;
+    private static final int SCAR = 14, FALL = 3, LIFT = 1, GROUND = 4;
 
     private AethrScenes() {}
 
-    static void play(Stage c, int k, int phase, Vec3 at, Vec3 b, Vec3 d, double a, float life, Entity e) {
+    static void play(Stage c, int k, int phase, Vec3 at, Vec3 b, Vec3 d, double a, float life, Entity e, int id) {
         c.rule();
+        lens(k, phase, at, b, a, life, e, id);
         if (phase == 9) omen(c, d, k, life, e);
         else switch (k) {
-            case 19 -> rupture(c, at, b, d, a, life, phase == 1);
-            case 20 -> well(c, at, a, life);
+            case 19 -> { if (phase == 2) stumble(c, a); else rupture(c, at, b, d, a, life, phase == 1); }
+            case 20 -> { if (phase == 0) well(c, at, a, life); else collapse(c, at, a); }
             case 21 -> { if (phase == 0) bubble(c, at, a, life); else if (phase == 3) shatter(c, at, a); else cut(c, d, phase == 1 ? (int) a : 0, phase == 1 ? 0 : (float) a, life, phase == 2); }
-            default -> invert(c, at, a, life);
+            default -> { if (phase == 0) invert(c, at, a, life); else slam(c, at, a, life); }
         }
         c.play();
+    }
+
+    /** O que a lente faz em cada cena. As medidas dela estão em client/render/Lente. */
+    private static void lens(int k, int phase, Vec3 at, Vec3 b, double a, float life, Entity e, int id) {
+        switch (k * 10 + phase) {
+            case 190, 191 -> {
+                Lente.rift(id, at.add(MID), at.add(b).add(MID), phase == 0 ? 0.75 : 0.5, phase == 0 ? SCAR + 3 : 9, phase == 0 ? life : 16);
+                if (e != null && e == Minecraft.getInstance().player) Lente.pass(at.add(b.scale(2.2)).add(MID));
+            }
+            case 192 -> { Lente.bubble(0, at, a, life, false); Lente.wave(at.add(0, 1, 0), a, 0, 12, 0.6); }
+            case 200 -> Lente.well(id, at, a, life);
+            case 201 -> Lente.collapse(at, a, Geo.clamp(b.length() - 0.2));
+            case 210 -> Lente.bubble(id, at, a, life, true);
+            case 213 -> { Lente.bubble(0, at, a * 1.25, 9, false); Lente.wave(at, a * 1.5, 0, 14, 0.7); }
+            case 220 -> Lente.weight(id, at, a, life, false);
+            case 221 -> { Lente.weight(0, at, a, GROUND + 1, true); Lente.wave(at, a * 1.7, GROUND, 14, 0.9); }
+            default -> { }
+        }
+    }
+
+    /** O golpe ficou para trás e o tempo tropeçou: pó parado no ar, em volta de tudo. */
+    private static void stumble(Stage c, double a) {
+        c.jet(Stage.motes(IVORY, VIOLET, 46).from(MID).ball(a * 0.6).speed(0, 0.05f).fall(0).life(18, 28).size(0.05f, 0.13f)).light(IVORY, 5, 9, 8);
+        if (!Lente.on()) c.sheet("onda", Mode.GLOW, IVORY, 14, 0.4f, 60, 1, 14, 0, Geo.ring(0.1, 0.4, a, 0.4, 8, 0.2));
     }
 
     /** Preparo: a luz em volta é recolhida até caber num ponto da mão. Quanto mais perto de sair, menor e mais forte. */
     private static void omen(Stage c, Vec3 d, int k, float life, Entity e) {
         if (e != null) c.follow(e, O);
         Vec3 h = d.scale(0.55).add(0, 1.3, 0), s = Geo.side(d);
-        c.sheet("lua_sombra", Mode.VOID, DEEP, life, 0.8f, 20, 8, 1, 0, Geo.dome(h, 0.7, 0.16, life, -1.5, 1.5)).sheet("dobra", Mode.WARP, WHITE, life, 0.8f, 28, 3, 3, 0, Geo.gate(h, d, 1.7, 0.15, 0.7, life));
+        c.sheet("lua_sombra", Mode.VOID, DEEP, life, 0.8f, 20, 8, 1, 0, Geo.dome(h, 0.7, 0.16, life, -1.5, 1.5));
         for (int i = 0; i < 5; i++) { double t = i * 1.257 + 0.4; c.sheet("fio_quente", i % 2 == 0 ? Mode.GLOW : Mode.BODY, i % 2 == 0 ? IVORY : VIOLET, life, 0.7f, 14, 1, 1, 0.5f * i, drain(h, s.scale(Math.cos(t)).add(0, Math.sin(t), 0).add(d.scale(0.35)), 1.7, 0.07, life - 0.5f * i)); }
         c.sheet("lua_corpo", Mode.GLOW, WHITE, 3, 0.7f, 14, 6, 1, Math.max(0, life - 3), Geo.dome(h, 0.05, 0.13, 2, -1.5, 1.5));
         if (k == 22) c.sheet("cerda", Mode.VOID, NIGHT, life, 0.7f, 40, 2, 3, 0, Geo.ring(0.07, 1.9, 0.5, 0.5, life, 0.1));
@@ -49,16 +79,15 @@ final class AethrScenes {
         double far = Math.max(1, b.length()), h = back ? 1.5 : 2.3;
         Vec3 s = Geo.side(d), up = Geo.UP.add(s.scale(back ? -0.7 : 0.35)).normalize();
         float shut = back ? 9 : SCAR;
-        c.sheet("costura", Mode.VOID, DEEP, back ? 12 : life, 0.9f, 36, 5, 1, 0, seam(MID, d, up, far, h, shut, 0)) // o vão
+        if (!Lente.on()) c.sheet("costura", Mode.VOID, DEEP, back ? 12 : life, 0.9f, 36, 5, 1, 0, seam(MID, d, up, far, h, shut, 0)) // o vão
                 .sheet("costura", Mode.GLOW, IVORY, back ? 11 : life, 0.85f, 36, 4, 1, 0.6f, seam(MID.add(s.scale(0.03)), d, up, far, h * 0.86, shut, 0.10)) // a beira que o segura aberto
-                .sheet("fio_quente", Mode.GLOW, VIOLET, back ? 11 : life, 0.85f, 36, 1, 1, 0, seam(MID.subtract(s.scale(0.05)), d, up, far, 0.16, 400, 0.18))
-                .sheet("dobra", Mode.WARP, WHITE, back ? 14 : life, 0.75f, 34, 4, 3, 0, seam(MID, d, up, far, h * 1.9, shut + 4, 0));
+                .sheet("fio_quente", Mode.GLOW, VIOLET, back ? 11 : life, 0.85f, 36, 1, 1, 0, seam(MID.subtract(s.scale(0.05)), d, up, far, 0.16, 400, 0.18));
         for (int i = 0; i < (c.has(1) ? 8 : 4); i++) { // pedaços do lugar, parados nas beiras; quando a costura fecha, são puxados para ela
             double u = 0.1 + 0.8 * Geo.rnd(7, i), off = (i % 2 == 0 ? 1 : -1) * (0.7 + 0.6 * Geo.rnd(8, i));
             Vec3 rest = MID.add(d.scale(far * u)).add(up.scale(off));
             c.sheet("abobada", i % 3 == 0 ? Mode.BODY : Mode.VOID, i % 3 == 0 ? STONE : NIGHT, back ? 14 : shut + 6, 0.8f, 2, 2, 1, 0.3f * i, plate(t -> rest.subtract(up.scale(off * Geo.smooth((t - shut + 3) / 4))).add(s.scale(0.12 * Math.sin(t * 0.12 + u * 9))), 0.22 + 0.26 * Geo.rnd(9, i), i, 0.05));
         }
-        for (int i = 0; i < 2; i++) { // as duas portas: por onde entrou e por onde saiu
+        if (!Lente.on()) for (int i = 0; i < 2; i++) { // as duas portas: por onde entrou e por onde saiu
             Vec3 g = MID.add(i == 0 ? O : d.scale(far));
             float t = 2.5f * i, l = back ? 14 : i == 0 ? life : 16;
             c.sheet("dobra", Mode.VOID, NIGHT, l, 0.7f, 32, 2, 3, t, Geo.gate(g, d, 0.2, 1.25, 0.8, 5)).sheet("onda", Mode.GLOW, i == 0 ? VIOLET : IVORY, l, 0.7f, 36, 1, 5, t, Geo.gate(g, d, 0.2, 1.35, 0.16, 5));
@@ -72,46 +101,44 @@ final class AethrScenes {
             Vec3 w = s.scale(i % 2 == 0 ? 1 : -1).add(0, 0.9, 0).normalize();
             c.sheet("cerda", Mode.VOID, DEEP, 13, 0.4f, 24, 3, 1, SCAR + 0.8f + 0.5f * i, Geo.blade(g.subtract(w.scale(a * 1.4)), w, d, a * 2.8, 0.6, 3)).sheet("estalo", Mode.GLOW, i % 2 == 0 ? IVORY : VIOLET, 6, 0.3f, 22, 2, 1, SCAR + 0.5f * i, Geo.blade(g.subtract(w.scale(a * 1.3)), w, d, a * 2.6, 0.34, 2));
         }
-        c.sheet("dobra", Mode.WARP, WHITE, 12, 0.3f, 34, 3, 3, SCAR, Geo.blade(MID, d, s, far, a * 2.4, 3)).jet(Stage.sparks(IVORY, VIOLET, 30).from(MID.add(d.scale(far * 0.5))).ball(far * 0.4).delay(SCAR).speed(3, 8));
+        c.jet(Stage.sparks(IVORY, VIOLET, 30).from(MID.add(d.scale(far * 0.5))).ball(far * 0.4).delay(SCAR).speed(3, 8));
     }
 
     // ------------------------------------------------------------------ 2. Singularidade
-    /** Um miolo sem luz, o disco que roda para dentro, pedras que sobem pela borda; dois apertos e o desabamento, que se espalha em aro. */
+    /** Pedras e pó que se curvam para o centro enquanto ela durar, e o chão rachando em volta. O miolo e o disco são da lente. */
     private static void well(Stage c, Vec3 at, double a, float life) {
-        Vec3 m = new Vec3(0, 1.7, 0), tilt = new Vec3(1, 0.18, 0).normalize(), z = new Vec3(0, 0.12, 1).normalize();
-        c.sheet("lua_sombra", Mode.VOID, 0x05030C, FALL, 0.94f, 30, 12, 1, 0, Geo.dome(m, 0.05, 0.62, 10, -1.55, 1.55))
-                .sheet("dobra", Mode.WARP, WHITE, FALL, 0.94f, 40, 6, 3, 0, Geo.dome(m, 0.2, 1.7, 10, -1.5, 1.5))
-                .sheet("onda", Mode.GLOW, IVORY, FALL, 0.92f, 48, 1, 8, 2, spin(m, tilt, z, 0.95, 0.13, 0.5));
-        c.sheet("cerda_larga", Mode.VOID, NIGHT, FALL, 0.9f, 48, 4, 1, 0, inward(m, tilt, z, a * 0.95, 0.7, 0.75, 0)).sheet("cerda", Mode.BODY, STONE, FALL, 0.9f, 48, 3, 1, 1, inward(m, tilt, z, a * 0.8, 0.7, 0.36, 2.1)) // o que cai: escuro e pó, sem brilho
-                .sheet("fio_quente", Mode.GLOW, VIOLET, FALL, 0.9f, 48, 1, 1, 2, inward(m, tilt, z, a * 0.62, 0.62, 0.12, 4.2)).sheet("fio_quente", Mode.GLOW, IVORY, FALL, 0.9f, 48, 1, 1, 2, inward(m, tilt, z, a * 0.5, 0.62, 0.09, 1.0));
-        for (int i = 0; i < (c.has(1) ? 10 : 5); i++) { // fragmentos que se curvam em volta do centro e se perdem nele antes do desabamento
-            double t0 = i * 0.628 + Geo.rnd(21, i), r0 = a * (0.55 + 0.4 * Geo.rnd(22, i)), y0 = 0.4 + 2.2 * Geo.rnd(23, i);
-            float born = 3 * (i % 4), span = FALL - born - 2;
-            c.sheet("abobada", i % 3 == 0 ? Mode.VOID : Mode.BODY, i % 3 == 0 ? NIGHT : STONE, span, 0.96f, 2, 2, 1, born, plate(t -> {
-                double g = Geo.clamp(t / span), q = r0 * (1 - g * g) + 0.1, w = t0 + 0.05 * t + 4.5 * g * g * g;
-                return new Vec3(Math.cos(w) * q, y0 + (m.y - y0) * Geo.smooth(g), Math.sin(w) * q);
-            }, 0.24 + 0.34 * Geo.rnd(24, i), 30 + i, 0.16));
+        Vec3 m = new Vec3(0, 2, 0), tilt = new Vec3(1, 0.18, 0).normalize(), z = new Vec3(0, 0.12, 1).normalize();
+        if (!Lente.on()) c.sheet("lua_sombra", Mode.VOID, 0x05030C, life, 0.94f, 30, 12, 1, 0, Geo.dome(m, 0.05, 0.9, 10, -1.55, 1.55)).sheet("onda", Mode.GLOW, IVORY, life, 0.92f, 48, 1, 8, 2, spin(m, tilt, z, 1.2, 0.13, 0.5))
+                .sheet("cerda_larga", Mode.VOID, NIGHT, life, 0.9f, 48, 4, 1, 0, inward(m, tilt, z, a * 0.95, 0.7, 0.75, 0)).sheet("onda", Mode.VEIL, VIOLET, life, 0.92f, 60, 1, 14, 0, Geo.ring(0.07, a * 0.5, a, 0.14, 8, 0));
+        int many = c.has(1) ? 14 : 6;
+        for (int i = 0; i < many; i++) { // cada pedaço dá a volta, encolhe a órbita e some no centro; o seguinte já saiu do chão
+            double t0 = i * 2.399 + Geo.rnd(21, i), r0 = a * (0.55 + 0.4 * Geo.rnd(22, i)), y0 = 0.1 + 0.8 * Geo.rnd(23, i), span = 30 + 16 * Geo.rnd(25, i);
+            float born = life * 0.72f * i / many;
+            if (life - born < 12) continue;
+            c.sheet("abobada", i % 3 == 0 ? Mode.VOID : Mode.BODY, i % 3 == 0 ? NIGHT : STONE, (float) Math.min(span, life - born), 0.96f, 2, 2, 1, born, plate(t -> {
+                double g = Geo.clamp(t / span), q = r0 * (1 - g * g) + 0.1, w = t0 + 0.05 * t + 5.5 * g * g * g;
+                return new Vec3(Math.cos(w) * q, y0 + (m.y - y0) * Geo.smooth(g * 1.2), Math.sin(w) * q);
+            }, 0.22 + 0.32 * Geo.rnd(24, i), 30 + i, 0.16));
         }
-        c.sheet("onda", Mode.VEIL, VIOLET, FALL, 0.92f, 60, 1, 14, 0, Geo.ring(0.07, a * 0.5, a, 0.14, 8, 0)); // a área
-        for (int i = 0; i < 7; i++) c.sheet("rachadura", Mode.VOID, DEEP, FALL + 14, 0.85f, 14, 2, 1, 2 + i % 3, radial(i * 0.9, a * 0.9, 0.5, i % 2 == 0));
-        for (int i = 0; i < 2; i++) c.sheet("onda", Mode.GLOW, IVORY, 10, 0.4f, 48, 1, 8, 12 + 14 * i, Geo.ring(0.12, a, 0.5, 0.35, 7, 0.4)).sheet("dobra", Mode.WARP, WHITE, 10, 0.4f, 44, 3, 4, 12 + 14 * i, Geo.dome(m, a * 0.9, 0.5, 7, -0.4, 1.4)); // cada aperto recolhe
-        c.jet(Stage.chunks(at, 20).ring(a * 0.8).speed(0.3f, 1).fall(-0.45f).swirl(1.4f).over(26).life(20, 34)).jet(Stage.motes(IVORY, VIOLET, 40).from(m).ball(a * 0.7).swirl(4).over(36).life(10, 18)).light(VIOLET, 5, 9, FALL);
-        // um instante sem luz nenhuma: tudo cabe no ponto
-        c.sheet("lua_sombra", Mode.VOID, 0x05030C, 5, 0.8f, 28, 10, 1, FALL - 4, Geo.dome(m, a * 0.55, 0.06, 4, -1.5, 1.5)).sheet("dobra", Mode.WARP, WHITE, 5, 0.6f, 36, 4, 4, FALL - 4, Geo.dome(m, a * 1.1, 0.2, 4, -0.8, 1.5));
-        // o desabamento
-        c.sheet("lua_corpo", Mode.GLOW, IVORY, 7, 0.2f, 24, 8, 1, FALL, Geo.dome(m, 0.7, 0.05, 5, -1.5, 1.5))
-                .sheet("estalo", Mode.GLOW, IVORY, 8, 0.3f, 54, 2, 5, FALL + 1.5f, Geo.ring(1.2, 0.3, a * 1.05, 0.7, 5, 0.3)).sheet("cerda_larga", Mode.VOID, DEEP, 16, 0.4f, 54, 3, 4, FALL + 2.5f, Geo.ring(1.1, 0.3, a * 1.02, 1.3, 7, 0.5))
-                .sheet("dobra", Mode.VOID, NIGHT, 18, 0.4f, 48, 4, 4, FALL + 2, Geo.ring(0.08, 0.3, a, 1.6, 7, 1.5))
-                .sheet("dobra", Mode.WARP, WHITE, 14, 0.4f, 44, 5, 3, FALL + 2, Geo.dome(m, 0.3, a * 1.1, 7, -0.6, 1.5));
-        for (int i = 0; i < 6; i++) c.sheet("lasca", Mode.BODY, i % 2 == 0 ? STONE : NIGHT, 16, 0.4f, 12, 2, 1, FALL + 2, spike(i * 1.047 + 0.3, a * 0.75, 1.5));
-        c.jet(Stage.shards(IVORY, NIGHT, 34).from(m).ball(0.4).delay(FALL + 1).speed(5, 12).drag(1.6f).fall(0.5f)).jet(Stage.smoke(Soil.dust(at), NIGHT, 16).ring(a * 0.6).delay(FALL + 3).speed(1, 3));
+        for (int i = 0; i < 7; i++) c.sheet("rachadura", Mode.VOID, DEEP, life, 0.9f, 14, 2, 1, 2 + i % 3, radial(i * 0.9, a * 0.9, 0.5, i % 2 == 0));
+        c.jet(Stage.chunks(at, 34).ring(a * 0.8).speed(0.3f, 1).fall(-0.45f).swirl(1.4f).over((int) life - 14).life(18, 30)).jet(Stage.motes(IVORY, VIOLET, 50).from(m).ball(a * 0.7).swirl(4).over((int) life - 8).life(10, 18)).light(VIOLET, 5, 9, (int) life);
+    }
+
+    /** Um instante sem luz nenhuma, e tudo o que caiu nela volta de uma vez. */
+    private static void collapse(Stage c, Vec3 at, double a) {
+        Vec3 m = new Vec3(0, 2, 0);
+        c.sheet("lua_corpo", Mode.GLOW, IVORY, 5, 0.2f, 24, 8, 1, FALL, Geo.dome(m, 0.7, 0.05, 4, -1.5, 1.5)).sheet("cerda_larga", Mode.VOID, DEEP, 14, 0.4f, 54, 3, 4, FALL + 1, Geo.ring(1.1, 0.3, a * 1.02, 1.3, 7, 0.5));
+        if (!Lente.on()) c.sheet("estalo", Mode.GLOW, IVORY, 8, 0.3f, 54, 2, 5, FALL + 0.5f, Geo.ring(1.2, 0.3, a * 1.05, 0.7, 5, 0.3));
+        c.sheet("rachadura", Mode.VOID, DEEP, 28, 0.7f, 2, 2, 1, FALL, Geo.ground(Y, new Vec3(0, 0, 1), a * 0.9, 2));
+        for (int i = 0; i < 7; i++) c.sheet("lasca", Mode.BODY, i % 2 == 0 ? STONE : NIGHT, 20, 0.5f, 12, 2, 1, FALL + 1, spike(i * 0.898 + 0.3, a * (i % 2 == 0 ? 0.55 : 0.8), 1.6));
+        c.jet(Stage.shards(IVORY, NIGHT, 26).from(m).ball(0.4).delay(FALL).speed(5, 12).drag(1.6f).fall(0.5f)).jet(Stage.chunks(at, 30).from(m).ball(0.8).delay(FALL).speed(4, 9).fall(1.5f)).jet(Stage.smoke(Soil.dust(at), NIGHT, 16).ring(a * 0.6).delay(FALL + 1).speed(1, 3)).light(IVORY, 9, (float) a + 7, 8);
     }
 
     // ------------------------------------------------------------------ 3. Intervalo
     /** A bolha: casca quase transparente, dois ponteiros grandes que mal andam e o pó parado no ar. */
     private static void bubble(Stage c, Vec3 at, double a, float life) {
-        c.sheet("dobra", Mode.WARP, WHITE, life, 0.95f, 48, 6, 4, 0, Geo.dome(O, 0.4, a, 7, 0.02, 1.5))
-                .sheet("onda", Mode.VEIL, VIOLET, life, 0.95f, 48, 3, 6, 1, Geo.dome(O, 0.4, a * 0.985, 7, 0.02, 0.38))
+        if (!Lente.on()) { // sem a lente, a casca e o mostrador são malhas
+        c.sheet("onda", Mode.VEIL, VIOLET, life, 0.95f, 48, 3, 6, 1, Geo.dome(O, 0.4, a * 0.985, 7, 0.02, 0.38))
                 .sheet("onda", Mode.GLOW, IVORY, life, 0.95f, 72, 1, 24, 1, Geo.ring(0.07, 0.4, a, 0.18, 7, 0));
         for (int i = 0; i < 12; i++) { // as marcas do mostrador
             boolean big = i % 3 == 0;
@@ -119,6 +146,7 @@ final class AethrScenes {
         }
         c.sheet("corte_peso", Mode.VOID, DEEP, life, 0.94f, 12, 2, 1, 6, tick(0.4, 0.2, a * 0.72, 0.42, 0.012)).sheet("corte_luz", Mode.GLOW, IVORY, life, 0.94f, 12, 1, 1, 6, tick(2.3, 0.2, a * 0.86, 0.20, 0.05));
         for (int i = 0; i < 2; i++) { Vec3 f = new Vec3(1, 0.3 - 0.7 * i, 0.2).normalize(); c.sheet("onda", Mode.GLOW, i == 0 ? IVORY : VIOLET, life, 0.92f, 60, 1, 18, 4 + 2 * i, spin(MID, f, Geo.side(f), a * (0.55 + 0.2 * i), 0.10, i == 0 ? 0.02 : -0.03)); }
+        }
         c.jet(Stage.motes(IVORY, VIOLET, 50).from(MID).ball(a * 0.8).speed(0, 0.06f).fall(0).over(20).life(30, 60).size(0.05f, 0.14f)).jet(Stage.chunks(at, 12).ring(a * 0.6).speed(0.2f, 0.9f).fall(-0.2f).drag(1.4f).life(50, 70)).light(IVORY, 4, 8, 16);
     }
 
@@ -136,41 +164,39 @@ final class AethrScenes {
         // o tempo volta: o risco se recolhe das pontas para o meio e só então corta
         float snap = Math.max(1, wait);
         c.sheet("cerda", Mode.VOID, DEEP, snap + 2, 0.9f, 24, 3, 1, 0, (u, v, age, o) -> hung(w, d, 1.35 * (1 - 0.9 * Geo.smooth(age / snap)), 0.5, 0).at(u, v, 9, o))
-                .sheet("estalo", Mode.GLOW, IVORY, 6, 0.3f, 24, 2, 1, snap, Geo.blade(w.scale(-1.9), w, d, 3.8, 0.42, 1.6f)).sheet("cerda", Mode.VOID, NIGHT, 11, 0.4f, 24, 3, 1, snap + 0.8f, Geo.blade(w.scale(-2.1), w, d, 4.2, 0.62, 2.2f))
-                .sheet("dobra", Mode.WARP, WHITE, 9, 0.3f, 28, 2, 3, snap, Geo.gate(O, d, 0.2, 1.6, 0.7, 5)).jet(Stage.sparks(IVORY, VIOLET, 10).from(d.scale(0.6)).cone(w, 24, 0.2).delay(snap).speed(4, 9));
+                .sheet("estalo", Mode.GLOW, IVORY, 6, 0.3f, 24, 2, 1, snap, Geo.blade(w.scale(-1.9), w, d, 3.8, 0.42, 1.6f)).sheet("cerda", Mode.VOID, NIGHT, 11, 0.4f, 24, 3, 1, snap + 0.8f, Geo.blade(w.scale(-2.1), w, d, 4.2, 0.62, 2.2f)).jet(Stage.sparks(IVORY, VIOLET, 10).from(d.scale(0.6)).cone(w, 24, 0.2).delay(snap).speed(4, 9));
     }
 
     /** A bolha quebra: a casca corre para fora em pedaços e o mostrador se apaga do centro para a borda. */
     private static void shatter(Stage c, Vec3 at, double a) {
-        c.sheet("dobra", Mode.WARP, WHITE, 12, 0.3f, 44, 5, 4, 0, Geo.dome(O, a * 0.95, a * 1.25, 8, 0.02, 1.5)).sheet("rachadura", Mode.GLOW, IVORY, 13, 0.35f, 40, 6, 5, 0, Geo.dome(O, a * 0.95, a * 1.1, 8, 0.02, 1.4))
+        c.sheet("rachadura", Mode.GLOW, IVORY, 13, 0.35f, 40, 6, 5, 0, Geo.dome(O, a * 0.95, a * 1.1, 8, 0.02, 1.4))
                 .sheet("onda", Mode.GLOW, VIOLET, 16, 0.3f, 60, 2, 10, 0, Geo.ring(0.09, 0.4, a * 1.05, 0.8, 8, 0.3)).jet(Stage.shards(IVORY, VIOLET, 44).from(MID).ball(a * 0.85).speed(1.5f, 4).fall(0.7f).size(0.1f, 0.28f).life(14, 26)).light(IVORY, 7, 10, 10);
     }
 
     // ------------------------------------------------------------------ 4. Inversão
-    /** O chão solta placas que sobem com todo mundo; lá em cima um segundo chão se forma, vira, e devolve tudo de uma vez. */
+    /** O chão solta placas que sobem com todo mundo e ficam lá em cima, virando devagar, enquanto o jogador quiser. */
     private static void invert(Stage c, Vec3 at, double a, float life) {
-        double top = 4.6;
-        c.sheet("onda", Mode.GLOW, VIOLET, GROUND, 0.92f, 60, 1, 14, 0, Geo.ring(0.07, 0.4, a, 0.16, 6, 0)).sheet("dobra", Mode.VOID, NIGHT, GROUND, 0.9f, 48, 3, 4, 0, Geo.ring(0.05, 0.2, a, a * 0.75, 7, 0));
-        for (int i = 0; i < 4; i++) c.sheet("onda", Mode.GLOW, i % 2 == 0 ? IVORY : VIOLET, 15, 0.4f, 48, 1, 8, LIFT + 5 * i, rise(a * (0.95 - 0.12 * i), 0.2, top, 14)); // aros que sobem: a queda ao contrário
-        for (int i = 0; i < 3; i++) c.sheet("dobra", i == 1 ? Mode.WARP : Mode.VEIL, i == 1 ? WHITE : VIOLET, GROUND - 4, 0.8f, 26, 4, 2, 1, Geo.tube(Y, a * (0.9 - 0.2 * i), a * (0.7 - 0.15 * i), top, 12, i % 2 == 0 ? 1.2 : -1.2));
-        c.sheet("corte_peso", Mode.VOID, DEEP, GROUND - 6, 0.9f, 54, 4, 5, 6, disc(top, a, 10)).sheet("abobada", Mode.BODY, STONE, GROUND - 6, 0.9f, 54, 4, 5, 7, disc(top - 0.10, a * 0.95, 9)); // o teto: o mesmo chão, de cabeça para baixo
-        for (int i = 0; i < (c.has(1) ? 9 : 4); i++) { // placas do chão que sobem, esperam e viram no tick em que o peso troca de lado
-            double t0 = i * 0.698, r0 = a * (0.35 + 0.5 * Geo.rnd(41, i)), hang = 2.2 + 1.8 * Geo.rnd(42, i);
-            c.sheet("abobada", i % 4 == 0 ? Mode.VOID : Mode.BODY, i % 4 == 0 ? NIGHT : STONE, GROUND, 0.97f, 2, 2, 1, LIFT, plate(t -> {
-                double y = t < TURN ? hang * Geo.ease(t / 14) + 0.10 * Math.sin(t * 0.3 + t0) : hang * (1 - Geo.clamp((t - TURN) / (GROUND - TURN - 1.0)) * Geo.clamp((t - TURN) / (GROUND - TURN - 1.0)));
-                return new Vec3(Math.cos(t0) * r0, 0.12 + y, Math.sin(t0) * r0);
-            }, 0.45 + 0.4 * Geo.rnd(43, i), 60 + i, 0.05));
+        if (!Lente.on()) { c.sheet("onda", Mode.GLOW, VIOLET, life, 0.92f, 60, 1, 14, 0, Geo.ring(0.07, 0.4, a, 0.16, 6, 0)); for (int i = 0; i < 4; i++) c.sheet("onda", Mode.GLOW, i % 2 == 0 ? IVORY : VIOLET, 15, 0.4f, 48, 1, 8, LIFT + 5 * i, rise(a * (0.95 - 0.12 * i), 0.2, 4.6, 14)); }
+        c.sheet("dobra", Mode.VOID, NIGHT, life, 0.9f, 48, 3, 4, 0, Geo.ring(0.05, 0.2, a, a * 0.75, 7, 0));
+        for (int i = 0; i < (c.has(1) ? 13 : 6); i++) {
+            double t0 = i * 2.399, r0 = a * (0.3 + 0.6 * Geo.rnd(41, i)), hang = 1.2 + 2.9 * Geo.rnd(42, i);
+            c.sheet("abobada", i % 4 == 0 ? Mode.VOID : Mode.BODY, i % 4 == 0 ? NIGHT : STONE, life, 0.97f, 2, 2, 1, LIFT + i % 3, plate(t -> new Vec3(Math.cos(t0 + t * 0.004) * r0, 0.12 + hang * Geo.ease(t / 16) + 0.10 * Math.sin(t * 0.18 + t0), Math.sin(t0 + t * 0.004) * r0), 0.4 + 0.42 * Geo.rnd(43, i), 60 + i, 0.045));
         }
-        c.jet(Stage.chunks(at, 34).ring(a * 0.8).speed(0.6f, 1.6f).fall(-0.9f).drag(1.2f).over(10).life(18, 26)).jet(Stage.motes(IVORY, VIOLET, 34).ring(a * 0.7).fall(-0.6f).over(20).life(14, 22)).light(VIOLET, 5, 10, GROUND);
-        // vira: um clarão fino no alto e a sombra do que vai cair, que cresce no chão até o contato
-        c.sheet("lua_sombra", Mode.VOID, DEEP, GROUND - TURN + 2, 0.8f, 48, 4, 1, TURN - 1, (u, v, age, o) -> { double t = u * Math.PI * 2, q = a * v * (0.35 + 0.65 * Geo.clamp(age / (GROUND - TURN + 1))); o[0] = Math.cos(t) * q; o[1] = 0.09; o[2] = Math.sin(t) * q; })
-                .sheet("fio_quente", Mode.GLOW, IVORY, 5, 0.4f, 54, 1, 3, TURN - 1, disc(top - 0.12, a, 2));
-        c.sheet("onda", Mode.GLOW, IVORY, 8, 0.3f, 48, 2, 6, TURN, disc(top, a, 3)).sheet("dobra", Mode.VOID, NIGHT, 10, 0.5f, 44, 5, 3, TURN, drop(a * 0.95, top, GROUND - TURN)).sheet("cerda_larga", Mode.VOID, DEEP, 9, 0.5f, 44, 4, 5, TURN, drop(a * 0.7, top, GROUND - TURN)).sheet("fio_quente", Mode.GLOW, IVORY, 8, 0.5f, 44, 1, 8, TURN, drop(a * 0.5, top * 0.6, GROUND - TURN));
-        // e o chão recebe
-        c.sheet("rachadura", Mode.VOID, DEEP, life - GROUND + 14, 0.7f, 2, 2, 1, GROUND, Geo.ground(Y, new Vec3(0, 0, 1), a * 1.05, 2)).sheet("estalo", Mode.GLOW, IVORY, 7, 0.3f, 54, 2, 6, GROUND, Geo.ring(0.12, 0.3, a * 1.1, 0.7, 4, 0.2)).sheet("coroa", Mode.BODY, Soil.dust(at), 16, 0.45f, 52, 3, 6, GROUND + 0.5f, Geo.ring(0.05, 0.4, a, 0.9, 6, 0.8))
-                .sheet("dobra", Mode.WARP, WHITE, 12, 0.35f, 44, 4, 4, GROUND, Geo.ring(0.3, 0.3, a * 1.2, 1.6, 6, 1.4));
-        for (int i = 0; i < 8; i++) c.sheet("lasca", Mode.BODY, i % 3 == 0 ? NIGHT : STONE, 20, 0.55f, 12, 2, 1, GROUND + 0.4f * (i % 3), spike(i * 0.785, a * (i % 2 == 0 ? 0.55 : 0.85), 1.1 + 0.4 * (i % 3)));
-        c.jet(Stage.chunks(at, 26).ring(a * 0.6).delay(GROUND).speed(2, 6).fall(1.6f)).jet(Stage.smoke(Soil.dust(at), STONE, 18).ring(a * 0.7).delay(GROUND + 1).speed(1, 3));
+        for (int i = 0; i < 6; i++) c.sheet("rachadura", Mode.VOID, DEEP, life, 0.9f, 14, 2, 1, i % 3, radial(i * 1.05 + 0.2, a * 0.85, 0.45, i % 2 == 0));
+        c.jet(Stage.chunks(at, 46).ring(a * 0.8).speed(0.6f, 1.6f).fall(-0.9f).drag(1.2f).over((int) life - 16).life(18, 26)).jet(Stage.motes(IVORY, VIOLET, 40).ring(a * 0.7).fall(-0.6f).over((int) life - 12).life(14, 22)).light(VIOLET, 5, 10, (int) life);
+    }
+
+    /** O peso volta: a sombra do que cai cresce no chão, as placas despencam e o terreno se levanta em volta. */
+    private static void slam(Stage c, Vec3 at, double a, float life) {
+        c.sheet("lua_sombra", Mode.VOID, DEEP, GROUND + 2, 0.8f, 48, 4, 1, 0, (u, v, age, o) -> { double t = u * Math.PI * 2, q = a * v * (0.35 + 0.65 * Geo.clamp(age / (GROUND + 1))); o[0] = Math.cos(t) * q; o[1] = 0.09; o[2] = Math.sin(t) * q; });
+        for (int i = 0; i < (c.has(1) ? 13 : 6); i++) { // as mesmas placas de cima
+            double t0 = i * 2.399 + 0.2, r0 = a * (0.3 + 0.6 * Geo.rnd(41, i)), hang = 1.2 + 2.9 * Geo.rnd(42, i);
+            c.sheet("abobada", i % 4 == 0 ? Mode.VOID : Mode.BODY, i % 4 == 0 ? NIGHT : STONE, GROUND + 6, 0.7f, 2, 2, 1, 0, plate(t -> { double g = Geo.clamp(t / GROUND); return new Vec3(Math.cos(t0) * r0, 0.12 + hang * (1 - g * g), Math.sin(t0) * r0); }, 0.4 + 0.42 * Geo.rnd(43, i), 60 + i, 0.045));
+        }
+        c.sheet("rachadura", Mode.VOID, DEEP, life - GROUND + 10, 0.7f, 2, 2, 1, GROUND, Geo.ground(Y, new Vec3(0, 0, 1), a * 1.05, 2)).sheet("coroa", Mode.BODY, Soil.dust(at), 16, 0.45f, 52, 3, 6, GROUND + 0.5f, Geo.ring(0.05, 0.4, a, 0.9, 6, 0.8));
+        if (!Lente.on()) c.sheet("estalo", Mode.GLOW, IVORY, 7, 0.3f, 54, 2, 6, GROUND, Geo.ring(0.12, 0.3, a * 1.1, 0.7, 4, 0.2)).sheet("cerda_larga", Mode.VOID, DEEP, 9, 0.5f, 44, 4, 5, 0, drop(a * 0.7, 4.6, GROUND));
+        for (int i = 0; i < 9; i++) c.sheet("lasca", Mode.BODY, i % 3 == 0 ? NIGHT : STONE, 22, 0.55f, 12, 2, 1, GROUND + 0.4f * (i % 3), spike(i * 0.698, a * (i % 2 == 0 ? 0.55 : 0.85), 1.2 + 0.45 * (i % 3)));
+        c.jet(Stage.chunks(at, 34).ring(a * 0.6).delay(GROUND).speed(2, 6).fall(1.6f)).jet(Stage.smoke(Soil.dust(at), STONE, 18).ring(a * 0.7).delay(GROUND + 1).speed(1, 3)).light(IVORY, 8, (float) a + 6, GROUND + 6);
     }
 
     // ------------------------------------------------------------------ formas
@@ -233,11 +259,6 @@ final class AethrScenes {
     /** Aro que sobe do chão até {@code h}. */
     private static Geo.Form rise(double r, double from, double h, float ticks) {
         return (u, v, age, o) -> { double t = u * Math.PI * 2, y = from + (h - from) * Geo.ease(age / ticks), q = r - 0.2 * v; o[0] = Math.cos(t) * q; o[1] = y; o[2] = Math.sin(t) * q; };
-    }
-
-    /** Disco deitado no alto, aberto no miolo, com a borda irregular. */
-    private static Geo.Form disc(double h, double r, float ticks) {
-        return (u, v, age, o) -> { double t = u * Math.PI * 2, q = r * Geo.ease((age + 1) / ticks) * (0.3 + 0.7 * v) * (1 + 0.05 * Math.sin(t * 7)); o[0] = Math.cos(t) * q; o[1] = h + 0.14 * Math.sin(t * 5 + age * 0.1); o[2] = Math.sin(t) * q; };
     }
 
     /** Cortina que despenca do teto. */
