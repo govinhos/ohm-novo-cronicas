@@ -414,7 +414,7 @@ public final class Yard {
         Lesson.replay(sp, s.spec.lessons);
         if (s.spec.mode == Mode.APOIO && s.step == 0) Lesson.replay(sp, Lesson.SUPPORT_SEEN); // o cartão abre de novo no primeiro aparo
         Vec3 c = s.centre();
-        sp.teleportTo(sp.serverLevel(), c.x - 7, c.y, c.z, Set.of(), -90, 0);
+        sp.teleportTo(sp.serverLevel(), c.x - (s.spec.mode == Mode.ARENA && s.setup().creature() == Arena.Creature.EZRAN && s.setup().terrain() == Arena.Terrain.SANTUARIO ? 17 : 7), c.y, c.z, Set.of(), -90, 0);
         lamp(sp.serverLevel(), c, s.flameStage);
         Arena.gate(sp.serverLevel(), c, s.spec.mode == Mode.ARENA && s.setup().creature() == Arena.Creature.JAVALI);
         Arena.shut(sp.serverLevel(), c, s.setup().terrain());
@@ -595,6 +595,7 @@ public final class Yard {
         if (s.over || s.idle) return;
         // Um cartão de lição aberto para este exercício inteiro, inclusive o relógio.
         for (LivingEntity f : s.foes) if (Lesson.holds(f)) return;
+        if (s.clock == -1 && Arena.dormant(sp, s, guests(sp))) { if (sp.tickCount % 20 == 0) hud(sp, s); return; } // o relógio espera quem ainda não chegou ao meio
         s.clock++;
         Arena.tick(sp.serverLevel(), s);
         if (s.clock == 0) spawn(sp, s);
@@ -753,6 +754,7 @@ public final class Yard {
         t.putInt("energia", s.report.energy);
         if (s.preview != null) t.putInt("no", s.preview.ordinal());
         if (s.idle) t.putBoolean("livre", true);
+        if (s.clock == -1 && s.ruin != null) t.putBoolean("dorme", true);
         if (Vitrine.showing(sp)) t.putBoolean("vitrine", true);
         if (s.spec.mode == Mode.APOIO) t.putInt("passo", s.step);
         if (!s.contacts.isEmpty()) t.putString("contatos", String.join(";", s.contacts));

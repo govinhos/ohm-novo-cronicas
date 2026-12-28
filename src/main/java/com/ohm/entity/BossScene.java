@@ -21,7 +21,12 @@ public final class BossScene {
              */
             ARENA = 51, GUST_WARN = 52, GUST = 53, GEYSER = 54,
             /** 0.10.46: a sala que se desfaz para fora quando o lugar se abre (tamanho: meia largura), e a sombra de quem vem de cima. */
-            WALLS = 55, SHADE = 56;
+            WALLS = 55, SHADE = 56,
+            /**
+             * 0.10.50: antes de Ezran. WAKE é um monólito que acorda e AURA o que ele solta enquanto espera (tamanho: quantos já ardem). STREAM leva a energia do alto
+             * do monólito até onde ele se forma (direção: rumo do meio; tamanho: distância). CORE é o nó no ar. O elemento vem na altura da direção.
+             */
+            WAKE = 57, AURA = 58, STREAM = 59, CORE = 60;
 
     private BossScene() {}
 }

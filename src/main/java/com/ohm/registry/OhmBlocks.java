@@ -104,10 +104,31 @@ public final class OhmBlocks {
     public static final DeferredBlock<Facing> DEVOURER_PLATE = BLOCKS.registerBlock("devourer_plate", Facing::new,
             stone().noOcclusion().noCollission().strength(-1f, 3_600_000f)); // 0.6.1: sem colisão (só sinal da fase 2)
 
+    /** 0.10.50: uma fileira dos monólitos de Ezran ({@code tools/gen_monolitos.py}); quem monta, acende e quebra é {@code yard/Santuario}. */
+    public static final DeferredBlock<Monolito> MONOLITO = BLOCKS.registerBlock("monolito", Monolito::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(-1f, 3_600_000f).sound(SoundType.DEEPSLATE).noOcclusion().noLootTable().lightLevel(s -> s.getValue(Monolito.ACESO) ? 11 : 0));
+
     private OhmBlocks() {}
 
     public static void init(IEventBus bus) {
         BLOCKS.register(bus);
+    }
+
+    /** O desenho passa do bloco: três por três, centrado nele. A colisão das oito colunas em volta é de barreiras. */
+    public static final class Monolito extends Block {
+        public static final int ALTO = 9;
+        public static final net.minecraft.world.level.block.state.properties.IntegerProperty ELEMENTO = net.minecraft.world.level.block.state.properties.IntegerProperty.create("elemento", 0, 3),
+                FILA = net.minecraft.world.level.block.state.properties.IntegerProperty.create("fila", 1, ALTO);
+        public static final net.minecraft.world.level.block.state.properties.BooleanProperty ACESO = net.minecraft.world.level.block.state.properties.BooleanProperty.create("aceso"),
+                QUEBRADO = net.minecraft.world.level.block.state.properties.BooleanProperty.create("quebrado");
+
+        public Monolito(BlockBehaviour.Properties p) {
+            super(p);
+            registerDefaultState(stateDefinition.any().setValue(ELEMENTO, 0).setValue(FILA, 1).setValue(ACESO, false).setValue(QUEBRADO, false));
+        }
+
+        @Override
+        protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> b) { b.add(ELEMENTO, FILA, ACESO, QUEBRADO); }
     }
 
     /** Flor luminescente da mata de Eldhollow (lume). Planta baixa, sem colisão. */
