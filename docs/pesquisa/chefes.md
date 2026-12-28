@@ -1,5 +1,7 @@
 # Chefes em lugar aberto
 
+Completa o estudo da orientação 064 (`GPT/09-DECISOES-APROVADAS/064/Estudo-chefes.md`, a partir da 0.10.45), que tem os tempos da entrada e as regras já aplicadas no Ezran. Aqui estão golpes, medidas, cenário e o que vale para os outros chefes.
+
 ## O que cada luta ensina
 | Luta | Como funciona | O que serve ao OHM |
 |---|---|---|
@@ -26,7 +28,7 @@
 6. **Distância não é defesa.** Cataclysm corta o dano de longe a partir de uns 14 blocos e o zera perto de 21. No OHM já existem `Way.hail` e `Way.leap`; prefira-os a anular a flecha.
 
 ### Medidas
-- Hoje as salas de chefe têm meia largura de 20 a 24 blocos (a ponte do Iven, 12 por 9) e parede com barreira. Pela altura delas e pelo muro, continuam parecendo sala mesmo sem teto.
+- Fora o Ezran, que ganhou horizonte na 0.10.45, as salas de chefe têm meia largura de 20 a 24 blocos (a ponte do Iven, 12 por 9) e parede com barreira. Pela altura delas e pelo muro, continuam parecendo sala mesmo sem teto.
 - Proposta: miolo livre de 24, faixa de perigo até 29, barreira em 31. Para gente (Iven), 16, 20 e 22.
 - Cabe no mundo atual: as salas ficam a 96 blocos uma da outra em z, então a meia largura não passa de 44. A dimensão é plana, com mata em volta: basta não erguer muro.
 - Tempo de fuga é sempre `Fuga.ticks`: 5 blocos pedem 30 ticks, 7 pedem 38. Os anéis de Void Blossom (7 blocos, 30 ticks) seriam curtos pela regra do criador: use anel de 5, ou 38 ticks.
@@ -43,7 +45,7 @@ Uma luta boa tem as quatro, mas nunca duas no mesmo segundo.
 ## Cada chefe do OHM ao ar livre (proposta)
 | Chefe | Lugar | Ele usa | A pessoa usa | O lugar ataca |
 |---|---|---|---|---|
-| Ezran | Cratera de vulcão extinto; cada elemento troca a borda: lava, nevasca, rocha suspensa, tempestade | Arranca colunas | A coluna do elemento oposto protege | Erupção, nevasca, desabamento ou raio, conforme a roupa |
+| Ezran | Feito na 0.10.45: a arena muda com o elemento e tem horizonte | Arranca colunas | A coluna do elemento oposto protege | Erupção, nevasca, desabamento ou raio, conforme a roupa |
 | Último Badalo | Adro de Bellmoor, com a torre partida atrás | Derruba sinos menores | Bater num sino caído devolve a onda | O dobre faz cair pedra da torre |
 | Quebra-Rodas | Açude seco com a barragem ao fundo | Vira carroças afundadas | A comporta o faz bater e abre o eixo (já existe) | A água sobe e deixa só as pedras altas |
 | Dorso de Cobre | Pedreira a céu aberto, em degraus baixos | Ricocheteia nos paredões | Pilar de minério o para de costas (já existe) | Pedra rola dos degraus onde ele bateu |
@@ -58,4 +60,4 @@ Cuidado com o cânone: o Devorador guarda investida, pulso e o órgão que inter
 - Sempre dá para pular, e nunca se repete inteira depois de uma derrota.
 
 ## Ordem sugerida
-1. Ezran, que já está sendo refeito. 2. Badalo, com o pedido do criador sobre a entrada e a finalização. 3. Quebra-Rodas e Dorso, que já têm o cenário como resposta. 4. Devorador e Iven.
+1. Badalo, com o pedido do criador sobre a entrada e a finalização. 2. Quebra-Rodas e Dorso, que já têm o cenário como resposta. 3. Devorador e Iven. O Ezran espera o que o criador achar da 0.10.45.
