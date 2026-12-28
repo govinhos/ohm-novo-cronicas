@@ -51,9 +51,24 @@ final class Shapes {
                 x = Math.cos(g) * r;
                 z = Math.sin(g) * r;
             }
+            case "leque" -> { // como o setor, mas acende de um lado ao outro
+                double g = ((i + 1) * GOLD % 1 * 2 - 1) * l.num("ang", 0.78), r0 = l.val("r0", 0), r = r0 + (l.val("r1", 0) - r0) * Math.sqrt((i + 0.5) / n);
+                a = g + (rnd(seed, i, 0) - 0.5) * 0.8;
+                x = Math.cos(g) * r;
+                z = Math.sin(g) * r;
+                q = 0.5 + 0.5 * g / l.num("ang", 0.78);
+            }
+            case "campo" -> { // o disco inteiro, do meio para fora
+                double r0 = l.val("r0", 0);
+                q = Math.sqrt((i + 0.5) / n);
+                double r = r0 + (l.val("r1", 0) - r0) * q;
+                a = (i + 1) * GOLD * TURN;
+                x = Math.cos(a) * r;
+                z = Math.sin(a) * r;
+            }
             default -> { }
         }
-        return new double[] {x, 0, z, a, wave < 0 ? -wave * (1 - q) : wave * q};
+        return new double[] {x, 0, z, a, l.val("espera", 0) + (wave < 0 ? -wave * (1 - q) : wave * q)};
     }
 
     private static double[][] places(Recipe.Layer l, int n, int seed) { double[][] p = new double[n][]; for (int i = 0; i < n; i++) p[i] = place(l, i, n, seed); return p; }
@@ -98,10 +113,29 @@ final class Shapes {
                 return (i, u, v, age, o) -> { double r = r0 + (r1 - r0) * Geo.ease(age / opens), a = u * TURN, e = 1.2 * (1 - v); o[0] = Math.cos(a) * Math.cos(e) * r; o[1] = Math.sin(e) * r; o[2] = Math.sin(a) * Math.cos(e) * r; };
             }
             case "onda_arco": {
-                double r1 = l.val("raio", 1), from = l.num("de", 0), h = l.num("alto", 1);
+                double r1 = l.val("raio", 1), from = l.num("de", 0), h = l.num("alto", 1), over = l.num("tempo", 0);
                 return (i, u, v, age, o) -> {
-                    double g = Geo.ease(age / opens), r = r1 * (from + (1 - from) * g) + 0.9 * v * v, a = (u * 2 - 1) * ang;
+                    double g = over > 0 ? Geo.clamp(age / over) : Geo.ease(age / opens), r = r1 * (from + (1 - from) * g) + 0.9 * v * v, a = (u * 2 - 1) * ang;
                     o[0] = Math.cos(a) * r; o[1] = v * h * (0.75 + 0.25 * Math.sin(u * 23)) * Math.sin(Math.PI * Geo.clamp(0.15 + 0.85 * g)); o[2] = Math.sin(a) * r;
+                };
+            }
+            case "jorro": { // tubo deitado, para a frente
+                double c = l.val("comp", 1), r0 = l.num("r0", 0.2), r1 = l.num("r1", 1), twist = l.num("torce", 0);
+                return (i, u, v, age, o) -> { double a = u * TURN + twist * v + age * 0.2, r = (r0 + (r1 - r0) * v) * (1 + 0.14 * Math.sin(3 * a + v * 5 - age * 0.5)); o[0] = c * v * Geo.ease((age + 1) / opens); o[1] = y + Math.sin(a) * r; o[2] = Math.cos(a) * r; };
+            }
+            case "argola": { // anel em pé, de frente, que avança
+                double c = l.val("comp", 1), r1 = l.val("raio", 1);
+                return (i, u, v, age, o) -> { double g = Geo.ease((age + 1) / opens), a = u * TURN, r = Math.max(0, r1 * (0.35 + 0.65 * g) - wide * (1 - v)); o[0] = c * g; o[1] = y + Math.sin(a) * r; o[2] = Math.cos(a) * r; };
+            }
+            case "helice": {
+                double h = l.val("alto", 1), r0 = l.num("r0", 1), r1 = l.num("r1", 1), turns = l.num("voltas", 1), spin = l.num("rola", 0);
+                return (i, u, v, age, o) -> { double g = Geo.ease((age + 1) / opens), q = u * g, a = (q * turns + i / (double) n) * TURN + age * spin, r = r0 + (r1 - r0) * q; o[0] = Math.cos(a) * r; o[1] = y + h * q + (v - 0.5) * wide * Math.sin(Math.PI * u); o[2] = Math.sin(a) * r; };
+            }
+            case "muro": { // frente que cruza a sala: a base anda na velocidade do servidor, a crista se debruça
+                double x0 = l.val("de", 0), c = l.val("comp", 1), over = l.num("tempo", 20), half = l.val("meia", 4), h = l.num("alto", 3), f = Geo.rnd(seed, 3) * TURN;
+                return (i, u, v, age, o) -> {
+                    double z = (u * 2 - 1) * half, w = 0.72 + 0.28 * Math.sin(z * 0.9 + f + age * 0.35) * Math.cos(z * 0.37 - age * 0.2);
+                    o[0] = x0 + c * age / over + 1.5 * v * v - 0.4 * Math.sin(z * 0.6 + f); o[1] = y + v * h * w * Math.min(1, (age + 2) / 5); o[2] = z;
                 };
             }
             case "lingua": {
@@ -157,6 +191,9 @@ final class Shapes {
             case "lingua" -> (u, v) -> Math.pow(1 - v, 0.7) * Geo.smooth(v / 0.08);
             case "tubo" -> (u, v) -> (1 - v) * (1 - v * 0.4);
             case "onda_arco" -> (u, v) -> (1 - v) * edge(u, 0.1);
+            case "jorro" -> (u, v) -> (1 - v) * Geo.smooth(v / 0.1);
+            case "helice" -> (u, v) -> edge(u, 0.25);
+            case "muro" -> (u, v) -> Math.pow(1 - v, 0.45) * edge(u, 0.04);
             case "cauda" -> (u, v) -> 1 - u;
             case "setor" -> (u, v) -> edge(u, 0.08) * Geo.smooth((1 - v) / 0.08) * Geo.smooth(v / 0.1);
             case "risco" -> (u, v) -> 1 - 0.8 * u * u;

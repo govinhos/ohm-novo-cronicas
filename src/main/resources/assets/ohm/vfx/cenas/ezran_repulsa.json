@@ -1,0 +1,12 @@
+{
+  "_leia": "k = alcance do anel. Tocada uma vez por matéria do manto. O anel anda por igual em 5 ticks, com o dano.",
+  "luz": {"cor": "$corpo", "forca": 8, "alcance": 10, "vida": 8},
+  "camadas": [
+    {"folha": "onda_arco", "mat": "fogo", "cor": "$corpo", "vida": 11, "some": 0.45, "raio": [0, 1], "de": 0.12, "ang": 3.1416, "alto": 2.8, "tempo": 5, "malha": [40, 4], "repete": 8},
+    {"folha": "arco", "mat": "arco", "cor": "$gume", "vida": 10, "some": 0.5, "raio": 1, "fecha": [0, 1.05], "tempo": 5, "ang": 3.1416, "larg": 0.8, "y": 0.12, "malha": [40, 1]},
+    {"folha": "chao", "mat": "halo", "cor": "$corpo", "vida": 14, "some": 0.1, "raio": [0, 1.2], "y": 0.06, "malha": [1, 1]},
+    {"folha": "cupula", "mat": "onda", "vida": 11, "some": 0.45, "r0": 0.6, "r1": [0, 1.2], "abre": 7, "malha": [28, 4]},
+    {"jato": "faisca", "cor": ["$gume", "$corpo"], "n": 22, "y": 0.8, "sai": "anel", "raio": 1.2, "vel": [8, 17], "vida": [6, 14], "cai": 0.6},
+    {"jato": "fumaca", "cor": ["$gume", "$corpo"], "n": 8, "sai": "anel", "raio": 1.4, "vel": [3, 7], "vida": [14, 26], "tam": [0.4, 0.9]}
+  ]
+}

@@ -98,6 +98,8 @@ final class SalaViva {
     private double front = -1;
     private boolean sinking;
     private Vec3 from = Vec3.ZERO;
+    /** 0.10.45: o reino que a sala veste, ou −1 enquanto ela é a de {@link #plan}. Matéria e forma em {@link Reinos}. */
+    private int robe = -1;
 
     private SalaViva(Arena.Terrain t, Plan plan) {
         this.t = t;
@@ -116,9 +118,11 @@ final class SalaViva {
 
     /** Só numa sala recém-criada por {@link #of}: desfaz o que a luta anterior deixou, se deixou. */
     void reset(ServerLevel lvl, Vec3 c) {
+        robe = -1;
         if (!lvl.getBlockState(mark(c)).is(MARK)) return;
         for (int i = 0; i < plan.spots.length; i++) pillars(lvl, c, i, false);
         for (int dx = -hx; dx <= hx; dx++) for (int dz = -hz; dz <= hz; dz++) column(lvl, c, dx, dz);
+        if (t == Arena.Terrain.SANTUARIO) around(dx -> dz -> outside(lvl, c, dx, dz));
         pillars(lvl, c, 0, true);
         put(lvl, mark(c), Blocks.DEEPSLATE.defaultBlockState()); // por último: um recomeço interrompido se refaz
     }
@@ -144,8 +148,37 @@ final class SalaViva {
         else if (e.isAlive() && stage > 0 && plan.rest[stage] > 0) shift(lvl, c, b);
     }
 
+    /**
+     * 0.10.45: a arena inteira passa a ser de outro elemento, num anel que nasce em {@code who}. Vale até a próxima troca ou o recomeço.
+     * @param robe o mesmo número do manto de Ezran: 0 a 3, um elemento; 4 a 7, dois; 8, os quatro
+     */
+    void wear(int robe, Vec3 who) {
+        if (this.robe == robe) return;
+        this.robe = robe;
+        stage = Math.max(1, stage);
+        from = who;
+        front = 0;
+    }
+
+    private static void around(java.util.function.IntFunction<java.util.function.IntConsumer> each) {
+        int n = Arena.Terrain.SANTUARIO.hx + 1, far = n + Reinos.WIDE;
+        for (int dx = -far; dx <= far; dx++) for (int dz = -far; dz <= far; dz++) if (Math.abs(dx) > n || Math.abs(dz) > n) each.apply(dx).accept(dz);
+    }
+
+    /** Uma coluna fora da parede: o mar e os montes do reino, ou o chão raso de sempre. */
+    private void outside(ServerLevel lvl, Vec3 c, int dx, int dz) {
+        put(lvl, at(c, dx, 0, dz), robe < 0 ? Blocks.DIRT.defaultBlockState() : Reinos.sea(robe, dx, dz));
+        double far = Reinos.mount(dx, dz);
+        for (int k = 1, top = far <= 0 ? 1 : (int) (far * 1.2) + 2; k <= top; k++) put(lvl, at(c, dx, k, dz), robe < 0 ? Blocks.AIR.defaultBlockState() : Reinos.rise(robe, dx, dz, k));
+    }
+
     private void sweep(ServerLevel lvl, Vec3 c) {
         double lo = front, hi = front + SWEEP;
+        put(lvl, mark(c), MARK.defaultBlockState());
+        if (robe >= 0) around(dx -> dz -> {
+            double r = Math.hypot(c.x + dx - from.x, c.z + dz - from.z);
+            if (r >= lo && r < hi) outside(lvl, c, dx, dz);
+        });
         for (int dx = -hx; dx <= hx; dx++) for (int dz = -hz; dz <= hz; dz++) {
             double r = Math.hypot(c.x + dx - from.x, c.z + dz - from.z);
             if (r >= lo && r < hi) column(lvl, c, dx, dz);
@@ -156,7 +189,7 @@ final class SalaViva {
             BlockState b = lvl.getBlockState(BlockPos.containing(x, G, z));
             if (!b.isAir()) lvl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, b), x, G + 1.2, z, 5, 0.4, 0.2, 0.4, 0.15);
         }
-        front = hi > Math.hypot(hx, hz) + 20 ? -1 : hi;
+        front = hi > Math.hypot(hx, hz) + (robe >= 0 ? 20 + Reinos.WIDE * 1.5 : 20) ? -1 : hi;
     }
 
     /** Onde ele vai aparecer: uma fenda no teto, em folha, ou o chão que escurece e incha sob quem sobe. */
@@ -272,7 +305,7 @@ final class SalaViva {
         put(lvl, at(c, dx, h + 1, dz), stage > 0 ? Blocks.BARRIER.defaultBlockState() : (dx % 6 == 0 || dz % 6 == 0 ? Blocks.DARK_OAK_PLANKS : Blocks.DEEPSLATE_TILES).defaultBlockState());
         if (wall) {
             int crown = rib ? h - 1 : h * 3 / 5 + hash(dx, dz) % 5; // sem teto a parede acaba rasgada; o que falta é invisível, mas ainda segura
-            for (int k = door ? 5 : 1; k <= h; k++) if (!fixed(dx, dz, k)) put(lvl, at(c, dx, k, dz), side(dx, dz, k, rib, crown).defaultBlockState());
+            for (int k = door ? 5 : 1; k <= h; k++) if (!fixed(dx, dz, k)) put(lvl, at(c, dx, k, dz), robe >= 0 ? Reinos.wall(robe, dx, dz, k, door) : side(dx, dz, k, rib, crown).defaultBlockState());
             return;
         }
         if (lantern(dx, dz)) {
@@ -299,6 +332,7 @@ final class SalaViva {
 
     BlockState floor(int dx, int dz) {
         if (stage == 0) return Arena.floor(t, dx, dz).defaultBlockState();
+        if (robe >= 0) return Reinos.floor(robe, dx, dz);
         Tone n = plan.tones[stage];
         double r = Math.hypot(dx, dz);
         boolean gx = dx % 8 == 0, gz = dz % 8 == 0;

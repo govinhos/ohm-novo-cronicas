@@ -75,7 +75,7 @@ public final class BossStage {
         if (cue == Cue.QUEDA) return e == null || ticks >= length;
         if (cue != Cue.ENTRADA) return e == null || !e.isAlive() || ticks >= length;
         if (e == null) return ticks > LOST;
-        return !(e instanceof Palco b) || !e.isAlive() || ticks > 260 || ticks > 5 && !b.entering();
+        return !(e instanceof Palco b) || !e.isAlive() || ticks > 360 || ticks > 5 && !b.entering();
     }
 
     /** Força do tremor deste tick: o impacto da entrada, o do corpo que tomba e o do golpe final. */
@@ -135,7 +135,16 @@ public final class BossStage {
         }
         double turn = Math.toRadians(from + (to - from) * u), r = ((15 - 1.5 * u) * s + 1.2 * (1 - s)) * near;
         Vec3[] orbit = clear(mc, b, b.subtract(dir.scale(Math.cos(turn) * r)).add(side.scale(Math.sin(turn) * r)).add(0, (low + (high - low) * smooth(u)) * s, 0), b.add(0, 7.4 * s, 0), s);
+        if (k.entrance() == Palco.Entrance.GATHER && a < m.name() + OPEN + 24) orbit = blend(crater(b, dir, side, a, m), orbit, smooth((a - m.name() - OPEN) / 24));
         return a <= m.glide() ? orbit : blend(orbit, rest(p, pt), smooth((a - m.glide()) / (m.end() - m.glide() - 2.0)));
+    }
+
+    /** 0.10.45: ticks do nome com a arena aberta no quadro, antes de voltar para perto dele. */
+    private static final int OPEN = 26;
+    /** A lente sobe e recua até passar da borda da sala: embaixo a arena que ele tomou, em volta o mar que nasceu com ela. Não encosta em paredes, porque passa por cima. */
+    private static Vec3[] crater(Vec3 b, Vec3 dir, Vec3 side, float a, Palco.Marks m) {
+        double u = smooth((a - m.slam() - 4) / (m.name() + OPEN - m.slam() - 4)), turn = Math.toRadians(30 - 55 * u), r = 6.5 + 16.5 * u;
+        return new Vec3[] {b.subtract(dir.scale(Math.cos(turn) * r)).add(side.scale(Math.sin(turn) * r)).add(0, 2 + 9.5 * u * u, 0), b.add(dir.scale(5 * u)).add(0, 2.4 - 1.4 * u, 0)};
     }
 
     /** 0.10.41: do primeiro sinal até o nome, o plano segue o jeito de cada um chegar. Nulo usa o plano de quem cai do teto ou se puxa do chão. */
@@ -159,7 +168,8 @@ public final class BossStage {
             }
             case GATHER -> { // de baixo, girando devagar com as quatro matérias; depois desce junto com ele
                 double turn = Math.toRadians(-40 + 70 * u), r = 8.5 - 2 * u, up = way == null ? 1.5 + 5 * u : way.y + tall * 0.5;
-                yield clear(mc, b, b.subtract(dir.scale(Math.cos(turn) * r)).add(side.scale(Math.sin(turn) * r)).add(0, way == null ? 0.9 : 0.9 + way.y * 0.35, 0), b.add(0, up, 0), s);
+                Vec3[] low = clear(mc, b, b.subtract(dir.scale(Math.cos(turn) * r)).add(side.scale(Math.sin(turn) * r)).add(0, way == null ? 0.9 : 0.9 + way.y * 0.35, 0), b.add(0, up, 0), s);
+                yield a < m.slam() + 4 ? low : blend(low, crater(b, dir, side, a, m), smooth((a - m.slam() - 4) / 12.0));
             }
             default -> null;
         };
@@ -299,7 +309,8 @@ public final class BossStage {
             if (mc.isPaused()) return;
             for (Entity e : mc.level.entitiesForRendering()) if (e instanceof Palco k && k.landed()) {
                 d = 1;
-                if (k.act() >= 2) v = 1;
+                if (k.act() >= 2 || e instanceof com.ohm.entity.Ezran) v = 1; // a arena dele já nasce com a cor do manto
+                if (e instanceof com.ohm.entity.Ezran z) com.ohm.client.vfx.EzranScenes.ambient(z);
                 tint = switch (e) {
                     case com.ohm.entity.QuebraRodas q -> WATER;
                     case com.ohm.entity.Dorso q -> FORGE;

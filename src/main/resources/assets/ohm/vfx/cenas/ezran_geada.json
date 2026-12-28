@@ -1,0 +1,13 @@
+{
+  "_leia": "k = alcance do leque. O sopro abre em 5 ticks e o chão fica branco; os cristais crescem atrás dele.",
+  "luz": {"cor": "#A9D8FF", "forca": 7, "alcance": 10, "vida": 9, "x": [0, 0.5]},
+  "camadas": [
+    {"folha": "setor", "mat": "chao_gelo", "cor": "#CFEBFF", "vida": 56, "some": 0.5, "r0": 0.8, "r1": [0, 1], "ang": 0.78, "y": 0.06, "ladrilho": 6, "malha": [12, 6]},
+    {"folha": "setor", "mat": "halo", "cor": "#2A6288", "vida": 16, "some": 0.1, "r0": 0.5, "r1": [0, 1.03], "ang": 0.8, "y": 0.05, "malha": [12, 4]},
+    {"folha": "onda_arco", "mat": "geada", "cor": "#E4F5FF", "vida": 12, "some": 0.45, "raio": [0, 1.05], "de": 0.1, "ang": 0.78, "alto": 2.6, "abre": 7, "malha": [24, 4], "repete": 3},
+    {"folha": "onda_arco", "mat": "bafo", "cor": "#8CCBF2", "vida": 14, "some": 0.4, "raio": [0, 0.9], "de": 0.1, "ang": 0.76, "alto": 3.2, "abre": 8, "malha": [24, 4], "repete": 2},
+    {"corpo": "cristal", "mat": "gelo", "cor": "#D6EEFF", "n": 18, "onde": "setor", "r0": 1.4, "r1": [0, 0.96], "onda": 6, "move": "irrompe", "sobe": 4, "desce": 9, "alto": [0.7, 2.1], "largo": [1.4, 3.0], "inclina": [0.2, 0.8], "vida": 42, "some": 0.86, "brilho": {"mat": "veia", "cor": "#8FC4F0", "vida": 16, "some": 0.2}},
+    {"jato": "fumaca", "cor": ["#F4FBFF", "#A9CFE6"], "n": 26, "x": 0.6, "y": 1.2, "sai": "frente", "angulo": 44, "raio": 0.5, "vel": [6, 15], "vida": [14, 28], "tam": [0.5, 1.1]},
+    {"jato": "brilho", "cor": ["#FFFFFF", "#A8D8FF"], "n": 34, "x": 0.6, "y": 1.1, "durante": 4, "sai": "frente", "angulo": 42, "raio": 0.5, "vel": [6, 17], "vida": [12, 26], "cai": 0.15}
+  ]
+}

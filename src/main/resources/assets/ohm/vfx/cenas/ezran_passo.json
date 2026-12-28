@@ -1,0 +1,13 @@
+{
+  "_leia": "k = comprimento. O rastro de quem atravessou a sala: o ar rasgado e a descarga ao longo dele.",
+  "luz": {"cor": "#CDBBFF", "forca": 8, "alcance": 11, "vida": 8, "x": [0, 0.5]},
+  "camadas": [
+    {"folha": "jorro", "mat": "onda", "vida": 14, "some": 0.4, "y": 1.5, "comp": [0, 1], "r0": 1.1, "r1": 1.9, "abre": 9, "malha": [20, 8]},
+    {"folha": "jorro", "mat": "bafo", "cor": "#8E6CFF", "vida": 16, "some": 0.35, "y": 1.5, "comp": [0, 1], "r0": 1.5, "r1": 0.5, "abre": 10, "torce": 3, "malha": [18, 10], "repete": 2},
+    {"folha": "faixa", "mat": "raio", "cor": "#FFFFFF", "vida": 12, "some": 0.5, "comp": [0, 1], "larg": 1.6, "y": 1.4, "abre": 10, "malha": [14, 1], "repete": [0, 0.15]},
+    {"folha": "faixa", "mat": "raio", "cor": "#9C7CFF", "vida": 22, "some": 0.4, "comp": [0, 1], "larg": 2.6, "y": 0.08, "abre": 10, "malha": [14, 1], "repete": [0, 0.12]},
+    {"folha": "argola", "mat": "arco", "cor": "#E8DEFF", "vida": 12, "some": 0.3, "y": 1.5, "comp": [0, 1], "raio": 2.2, "larg": 0.8, "abre": 11, "malha": [28, 1]},
+    {"jato": "faisca", "cor": ["#FFFFFF", "#A78BFF"], "n": 8, "passos": 5, "comp": [0, 1], "onda": 9, "y": 1.2, "sai": "bola", "raio": 0.8, "vel": [4, 12], "vida": [5, 13], "cai": 0.4},
+    {"jato": "fumaca", "cor": ["#B8AED8", "#5C5478"], "n": 5, "passos": 4, "comp": [0, 1], "onda": 9, "sai": "anel", "raio": 0.6, "vel": [1, 3], "vida": [14, 26], "tam": [0.4, 0.9]}
+  ]
+}

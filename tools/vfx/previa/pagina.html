@@ -1,5 +1,5 @@
-<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Ezran: Magma, Nevasca e Conjunção</title>
-<meta name="claude:search" content="Prévia em três dimensões de três golpes de um chefe feiticeiro: Magma, Nevasca e Conjunção. A pessoa escolhe o golpe, pausa, desacelera, percorre o tempo e gira a câmera com o dedo. Sala escura de blocos com rocha incandescente, cristais de gelo, fogo e raios.">
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Ezran: entrada, arena viva e golpes</title>
+<meta name="claude:search" content="Prévia em três dimensões da luta de um chefe feiticeiro: a entrada, a arena que muda de elemento e cada golpe. A pessoa escolhe a cena, pausa, desacelera, percorre o tempo e gira a câmera com o dedo.">
 <style>
 :root{--fundo:#090b12;--papel:#141824;--traco:#2b3247;--texto:#e9e4d8;--fraco:#a3a7b5;--acento:#f0a24a}
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--fundo);color:var(--texto);font:400 16px/1.45 Georgia,"Times New Roman",serif}
@@ -10,14 +10,14 @@ body{display:flex;flex-direction:column;height:100dvh}
 .linha{display:flex;gap:8px;align-items:center;margin-bottom:8px}
 button{font:600 15px/1 system-ui,sans-serif;color:var(--texto);background:transparent;border:1px solid var(--traco);border-radius:6px;min-height:44px;padding:0 13px;cursor:pointer}
 button[aria-pressed=true]{background:var(--acento);border-color:var(--acento);color:#1b1206}
-button:focus-visible,input:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
-.hab button{flex:1}#play{min-width:88px}input[type=range]{flex:1;min-width:60px;accent-color:var(--acento);height:44px;margin:0}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+select{flex:1;min-width:0;min-height:44px;font:600 16px/1 system-ui,sans-serif;color:var(--texto);background:var(--fundo);border:1px solid var(--traco);border-radius:6px;padding:0 10px}#nome{position:absolute;left:0;right:0;bottom:12%;text-align:center;pointer-events:none;opacity:0;font-size:clamp(28px,7vw,56px);letter-spacing:.22em;text-shadow:0 2px 14px #000}#nome span{display:block;font-size:.36em;letter-spacing:.08em;color:#cfc4ae;margin-top:.5em}#play{min-width:88px}input[type=range]{flex:1;min-width:60px;accent-color:var(--acento);height:44px;margin:0}
 #relogio{font:500 14px system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--fraco);min-width:46px;text-align:right}
 #texto{margin:0;font-size:15px;min-height:4.4em;text-wrap:pretty}small{display:block;color:var(--fraco);font:400 13px/1.4 system-ui,sans-serif;margin-top:6px}
 @media(min-width:800px){#texto{min-height:0}}@media(max-height:560px){#texto,small{display:none}.linha{margin-bottom:4px}}
-</style></head><body><div id="palco"><canvas id="tela" aria-label="Prévia em três dimensões. Arraste para girar."></canvas></div>
-<div id="mesa"><div><div class="linha hab"><button data-h="magma">Magma</button><button data-h="nevasca">Nevasca</button><button data-h="conjuncao">Conjunção</button></div>
+</style></head><body><div id="palco"><canvas id="tela" aria-label="Prévia em três dimensões. Arraste para girar."></canvas><div id="nome" aria-hidden="true">EZRAN<span>o que veste os quatro elementos</span></div></div>
+<div id="mesa"><div><div class="linha hab"><button id="antes" aria-label="Cena anterior">‹</button><select id="golpe" aria-label="Cena"></select><button id="depois" aria-label="Próxima cena">›</button></div>
 <div class="linha"><button id="play">Pausar</button><input id="linha" type="range" min="0" max="1000" value="0" aria-label="Momento do golpe"><span id="relogio"></span></div>
 <div class="linha"><button id="vel" aria-label="Velocidade">1×</button><button id="sinais" aria-pressed="true">Sinais do chão</button><button id="leve" aria-pressed="false">Leve</button></div>
-<p id="texto"></p><small>Arraste para girar, use dois dedos para aproximar. As receitas, malhas e texturas são as do mod. O desenho aqui não é o do Minecraft, então a luz e o brilho podem mudar no jogo.</small></div></div>
+<p id="texto"></p><small>Arraste para girar, use dois dedos para aproximar. Os efeitos usam as receitas, malhas e texturas do mod; os blocos da arena são aproximados. Não é o desenho do Minecraft: luz e brilho podem mudar no jogo.</small></div></div>
 <script>/*DADOS*/</script><script>/*MOTOR*/</script></body></html>

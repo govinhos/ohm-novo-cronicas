@@ -1,0 +1,12 @@
+{
+  "_leia": "k = tamanho. Fogo por dentro, gelo por fora, e o corpo some na nuvem.",
+  "luz": {"cor": "#E8F2F4", "forca": 6, "alcance": 8, "vida": 8},
+  "camadas": [
+    {"folha": "tubo", "mat": "bafo", "cor": "#8FA2A8", "vida": 22, "some": 0.4, "r0": 1.0, "r1": 2.3, "alto": 4.4, "abre": 6, "torce": 1.5, "malha": [22, 6], "repete": 2},
+    {"folha": "tubo", "mat": "fogo", "cor": "#FFB55C", "vida": 10, "some": 0.35, "r0": 0.9, "r1": 0.4, "alto": 3.8, "abre": 4, "torce": 2, "malha": [18, 6], "repete": 2},
+    {"folha": "cupula", "mat": "onda", "vida": 12, "some": 0.4, "r0": 0.6, "r1": [0, 3.6], "abre": 7, "malha": [24, 4]},
+    {"corpo": "caco", "mat": "gelo", "cor": "#FFFFFF", "n": 12, "onde": "coroa", "raio": 0.7, "move": "estilhaca", "fora": [0.06, 0.18], "cima": [0.3, 0.6], "freio": 0.06, "alto": [0.2, 0.6], "largo": [0.4, 0.9], "vida": 26, "some": 0.7},
+    {"jato": "fumaca", "cor": ["#F0F6F6", "#A8B6BA"], "n": 34, "y": 1.2, "durante": 7, "sai": "anel", "raio": 1.0, "vel": [1, 4.5], "vida": [18, 36], "tam": [0.7, 1.6], "cai": -0.05},
+    {"jato": "faisca", "cor": ["#FFF0C8", "#FF8A2A"], "n": 14, "y": 1, "sai": "bola", "raio": 0.5, "vel": [3, 9], "vida": [8, 16], "cai": 0.3}
+  ]
+}

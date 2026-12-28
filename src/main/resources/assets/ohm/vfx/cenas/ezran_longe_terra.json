@@ -1,0 +1,8 @@
+{
+  "_leia": "k = 1. Pedaços da mesa se soltam, sobem e caem. Só ambiente.",
+  "camadas": [
+    {"corpo": "laje", "mat": "rocha", "cor": "#F2D3A0", "n": 5, "onde": "coroa", "raio": 2.2, "onda": 8, "move": "suspende", "sobe": 18, "sobeAte": [4, 10], "solta": 34, "alto": [1.2, 3], "largo": [1.6, 3.2], "vida": 66, "some": 0.92},
+    {"jato": "bloco", "n": 26, "durante": 14, "sai": "cone", "angulo": 40, "raio": 2, "vel": [5, 12]},
+    {"jato": "fumaca", "cor": ["#A68E68", "#6E5C42"], "n": 20, "durante": 24, "sai": "anel", "raio": 2.6, "vel": [2, 5], "vida": [36, 60], "tam": [1.4, 2.8]}
+  ]
+}

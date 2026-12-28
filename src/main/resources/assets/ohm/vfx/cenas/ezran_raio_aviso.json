@@ -1,0 +1,9 @@
+{
+  "_leia": "t = pavio. O raio não cai: a carga se junta no chão, o anel fecha no centro em t e fios sobem.",
+  "camadas": [
+    {"folha": "arco", "mat": "raio", "cor": "#C6B4FF", "vida": [0, 0, 1], "some": 0.96, "raio": [0, 1.7], "fecha": [0, 0.12], "tempo": 24, "ang": 3.1416, "larg": 0.55, "y": 0.09, "malha": [36, 1], "repete": 5},
+    {"folha": "tubo", "mat": "bafo", "cor": "#7E62E0", "vida": [0, 0, 1], "some": 0.92, "r0": 0.9, "r1": 0.35, "alto": 9, "abre": 22, "torce": 1, "malha": [16, 6]},
+    {"folha": "raio", "mat": "raio", "cor": "#A78BFF", "vida": [0, 0, 1], "some": 0.95, "copias": 2, "alto": 9, "larg": 0.28, "treme": 0.5, "troca": 3, "malha": [10, 1]},
+    {"jato": "brilho", "cor": ["#FFFFFF", "#A78BFF"], "n": 20, "durante": 20, "sai": "anel", "raio": [0, 0.9], "vel": [1, 3], "vida": [8, 18], "cai": -0.5}
+  ]
+}

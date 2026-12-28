@@ -161,7 +161,7 @@ public final class Creatures {
                 Blow.of("folego", Blow.Sign.RED, 24, 11, 0, 16, 20, 22))));
         // Ezran, o Manto de Orun (0.10.39). Três golpes por elemento, na ordem fogo, gelo, terra, raio; o empurrão que responde a quem insiste; as quatro junções; elementais
         // e a conjunção. Movimentos do Blender desenhados com estes ticks.
-        put(m, new Species(EZRAN, EZRAN, 680, 330, 0.3, 34, List.of(0.5f), Species.Access.SEEN, List.of(), List.of(
+        put(m, new Species(EZRAN, EZRAN, 1050, 360, 0.3, 34, List.of(0.5f), Species.Access.SEEN, List.of(), List.of(
                 Blow.of("lingua", Blow.Sign.FAN, 8, 11, 90, 24, 12, 20),
                 Blow.of("brasas", Blow.Sign.SPOT, 1.9, 9, 160, 22, 30, 16),
                 Blow.of("punho_brasa", Blow.Sign.BLUE, 2.6, 11, 60, 20, 4, 20),
@@ -180,7 +180,8 @@ public final class Creatures {
                 Blow.of("nevasca", Blow.Sign.SPOT, 2, 10, 230, 26, 56, 30),
                 Blow.of("rochedos", Blow.Sign.COMMON, 22, 12, 200, 28, 44, 34),
                 Blow.of("elementais", Blow.Sign.COMMON, 6, 0, 420, 26, 6, 20),
-                Blow.of("conjuncao", Blow.Sign.SPOT, 17, 16, 0, 40, 170, 20))));
+                Blow.of("conjuncao", Blow.Sign.SPOT, 17, 16, 0, 40, 170, 20),
+                Blow.of("dominio", Blow.Sign.SPOT, 2.1, 10, 0, 40, 170, 20)))); // 0.10.45: troca a arena de elemento; mesmos ticks da conjunção, porque usa o movimento dela
         // O que ele chama: fora do bestiário e do painel, porque não existe sem ele.
         put(m, new Species(ELEMENTAL, EZRAN, 34, 30, 0.27, 40, List.of(), Species.Access.SEEN, List.of(), List.of(Blow.of("bote", Blow.Sign.COMMON, 2.2, 5, 40, 16, 4, 20))));
         return Map.copyOf(m);

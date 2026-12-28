@@ -1,0 +1,8 @@
+{
+  "_leia": "k = 1. Um sopro de neve sobe entre os montes de gelo. Só ambiente.",
+  "camadas": [
+    {"folha": "tubo", "mat": "bafo", "cor": "#BFE4FF", "vida": 56, "some": 0.4, "r0": 2.6, "r1": 4.2, "alto": 10, "abre": 24, "torce": 2.4, "malha": [20, 6], "repete": 2},
+    {"jato": "fumaca", "cor": ["#F4FBFF", "#A9CFE6"], "n": 18, "durante": 30, "y": 1, "sai": "anel", "raio": 2.6, "vel": [1, 4], "vida": [36, 64], "tam": [1.4, 2.8], "cai": -0.04},
+    {"jato": "brilho", "cor": ["#FFFFFF", "#A8D8FF"], "n": 34, "durante": 34, "sai": "anel", "raio": 3, "vel": [2, 6], "vida": [30, 56], "cai": -0.1}
+  ]
+}

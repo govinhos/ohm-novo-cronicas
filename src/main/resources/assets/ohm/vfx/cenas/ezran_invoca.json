@@ -1,0 +1,12 @@
+{
+  "_leia": "k = 1, na cor do elemental. O selo abre, a matéria gira para dentro e o corpo se forma.",
+  "luz": {"cor": "$corpo", "forca": 8, "alcance": 8, "vida": 16},
+  "camadas": [
+    {"folha": "chao", "mat": "selo", "cor": "$gume", "vida": 34, "some": 0.5, "raio": 2.2, "abre": 7, "y": 0.08, "rola": 0.06, "malha": [1, 1]},
+    {"folha": "helice", "mat": "fogo", "cor": "$corpo", "vida": 26, "some": 0.4, "copias": 2, "r0": 2.4, "r1": 0.3, "alto": 2.4, "voltas": 1.6, "rola": 0.16, "larg": 0.9, "abre": 12, "malha": [26, 3], "repete": 3},
+    {"folha": "tubo", "mat": "fogo", "cor": "$corpo", "vida": 24, "some": 0.4, "r0": 1.1, "r1": 0.6, "alto": 3.0, "abre": 10, "torce": 1.6, "malha": [20, 6], "repete": 2},
+    {"corpo": "pedaco", "mat": "rocha", "cor": "$corpo", "n": 9, "onde": "coroa", "raio": 1.5, "onda": 5, "move": "orbita", "sobe": 9, "sobeAte": [0.4, 2.0], "volta": 0.14, "alto": [0.25, 0.55], "largo": [0.25, 0.55], "vida": 28, "some": 0.8, "brilho": {"mat": "brasa", "cor": "$corpo", "vida": 28, "some": 0.7}},
+    {"jato": "brilho", "cor": ["$gume", "$corpo"], "n": 26, "durante": 16, "sai": "anel", "raio": 1.5, "vel": [1, 3], "vida": [12, 24], "cai": -0.4},
+    {"jato": "faisca", "cor": ["$gume", "$corpo"], "n": 16, "atraso": 12, "sai": "cone", "angulo": 70, "raio": 0.4, "vel": [4, 10], "vida": [6, 14], "cai": 0.5}
+  ]
+}

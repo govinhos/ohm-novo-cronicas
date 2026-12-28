@@ -132,8 +132,10 @@ final class Recipe {
         if (l.has("cor")) { JsonArray q = l.o.getAsJsonArray("cor"); a = colour(q.get(0).getAsString(), body, edge); b = colour(q.get(1).getAsString(), body, edge); }
         float n = (float) l.num("n", 8);
         double len = l.val("comp", 0), r = l.val("raio", 0.2);
-        for (int i = 0; i < steps; i++) {
-            double u = steps > 1 ? (i + 0.6) / steps : 0;
+        int lanes = (int) l.num("lados", 1);
+        double half = l.val("meia", 0);
+        for (int i = 0; i < steps * lanes; i++) {
+            double u = steps > 1 ? (i / lanes + 0.6) / steps : 0;
             Stage.Jet j = switch (l.str("jato", "")) {
                 case "faisca" -> Stage.sparks(a, b, n);
                 case "fumaca" -> Stage.smoke(a, b, n);
@@ -142,8 +144,8 @@ final class Recipe {
                 case "bloco" -> Stage.chunks(at, n);
                 default -> throw new IllegalArgumentException("jato desconhecido: " + l.str("jato", ""));
             };
-            switch (l.str("sai", "bola")) { case "cone" -> j.cone(Geo.UP, l.num("angulo", 25), r); case "anel" -> j.ring(r); default -> j.ball(r); }
-            j.from(f.at(len * u, 0.1, 0)).delay(late + (float) (l.num("onda", 0) * u)).over((float) l.num("durante", 0));
+            switch (l.str("sai", "bola")) { case "cone" -> j.cone(Geo.UP, l.num("angulo", 25), r); case "anel" -> j.ring(r); case "frente" -> j.cone(new Vec3(f.fx, 0.08, f.fz), l.num("angulo", 25), r); default -> j.ball(r); }
+            j.from(f.at(len * u, l.num("y", 0.1), lanes > 1 ? half * (2.0 * (i % lanes) / (lanes - 1) - 1) : 0)).delay(late + (float) (l.num("onda", 0) * u)).over((float) l.num("durante", 0));
             if (l.has("vel")) { double[] q = l.pair("vel"); j.speed((float) q[0], (float) q[1]); }
             if (l.has("vida")) { double[] q = l.pair("vida"); j.life((float) q[0], (float) q[1]); }
             if (l.has("tam")) { double[] q = l.pair("tam"); j.size((float) q[0], (float) q[1]); }

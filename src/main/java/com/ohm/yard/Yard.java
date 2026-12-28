@@ -762,7 +762,12 @@ public final class Yard {
     /** Imunidade do modo criador: o golpe é resolvido e medido, mas não fere. */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void immune(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {
-        if (open.isEmpty() || !(event.getEntity() instanceof ServerPlayer sp) || !in(sp)) return;
+        if (open.isEmpty()) return;
+        if (event.getSource().is(net.minecraft.world.damagesource.DamageTypes.HOT_FLOOR) && event.getEntity().getX() > ROOM_X - 64) { // 0.10.45: a caldeira é o chão da luta
+            Session at = event.getEntity() instanceof ServerPlayer p ? session(p) : null;
+            if (at == null || at.ruin != null && !at.ruin.burns(event.getEntity().getOnPos())) { event.setCanceled(true); return; }
+        }
+        if (!(event.getEntity() instanceof ServerPlayer sp) || !in(sp)) return;
         if (event.getSource().getEntity() instanceof ServerPlayer o && o != sp) { event.setCanceled(true); return; } // aqui dentro os dois são aliados
         if (hushed(session(sp)) && !event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) { event.setCanceled(true); return; }
         if (!session(sp).setup().immune()) return;

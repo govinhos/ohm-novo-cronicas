@@ -1,0 +1,15 @@
+{
+  "_leia": "k = alcance da onda. Ela anda por igual durante 14 ticks, no passo do dano: a crista é o lugar exato em que fere.",
+  "regra": true,
+  "luz": {"cor": "#F0C878", "forca": 8, "alcance": 16, "vida": 14},
+  "camadas": [
+    {"folha": "onda_arco", "mat": "lava", "cor": "#E8B868", "vida": 16, "some": 0.85, "raio": [0, 1], "de": 0.06, "ang": 3.1416, "alto": 1.5, "tempo": 14, "malha": [56, 4], "repete": 14},
+    {"folha": "onda_arco", "mat": "bafo", "cor": "#C8A468", "vida": 18, "some": 0.8, "raio": [0, 0.97], "de": 0.05, "ang": 3.1416, "alto": 2.8, "tempo": 14, "malha": [48, 3], "repete": 9},
+    {"folha": "risco", "mat": "fenda", "vida": 70, "some": 0.7, "copias": 11, "raio": [0, 0.95], "larg": 1.1, "treme": 1.6, "troca": 99, "y": 0.05, "malha": [14, 1]},
+    {"corpo": "laje", "mat": "rocha", "cor": "#F2D3A0", "n": 9, "onde": "coroa", "raio": [0, 0.3], "espera": 3, "onda": 1.5, "move": "irrompe", "sobe": 3, "desce": 9, "alto": [1.2, 2.6], "largo": [1.8, 3.2], "inclina": [0.3, 0.75], "vida": 28, "some": 0.92},
+    {"corpo": "laje", "mat": "rocha", "cor": "#F2D3A0", "n": 15, "onde": "coroa", "raio": [0, 0.6], "espera": 7, "onda": 1.5, "move": "irrompe", "sobe": 3, "desce": 9, "alto": [1.2, 2.6], "largo": [1.8, 3.2], "inclina": [0.3, 0.75], "vida": 32, "some": 0.92},
+    {"corpo": "laje", "mat": "rocha", "cor": "#F2D3A0", "n": 20, "onde": "coroa", "raio": [0, 0.9], "espera": 12, "onda": 1.5, "move": "irrompe", "sobe": 3, "desce": 9, "alto": [1.2, 2.6], "largo": [1.8, 3.2], "inclina": [0.3, 0.75], "vida": 37, "some": 0.92},
+    {"jato": "bloco", "n": 34, "durante": 12, "sai": "anel", "raio": [0, 0.7], "vel": [4, 9]},
+    {"jato": "fumaca", "cor": ["#A68E68", "#6E5C42"], "n": 30, "durante": 13, "sai": "anel", "raio": [0, 0.8], "vel": [2, 5], "vida": [22, 40], "tam": [0.8, 1.6]}
+  ]
+}

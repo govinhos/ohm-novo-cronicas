@@ -223,6 +223,15 @@ public final class Santuario {
         if (any) lvl.playSound(null, BlockPos.containing(at), OhmSounds.extra("ezran_terra"), SoundSource.BLOCKS, 2f, 0.65f);
     }
 
+    /** 0.10.45: a arena toda toma a matéria deste manto, em anel, a partir de quem o veste. O que os golpes deixaram no chão some quando o anel passa. */
+    public void wear(int robe, Vec3 from) {
+        live.wear(robe, from);
+        pits = 0; // o anel fecha as crateras
+    }
+
+    /** O bloco quente sob este pé foi posto por um golpe? As rachaduras do reino de fogo são desenho: só queima o que acabou de irromper. */
+    boolean burns(BlockPos p) { return brief.containsKey(p); }
+
     /** A virada: as quatro colunas racham, as paredes abrem e o chão cede em volta do meio. */
     public void ruin() {
         for (int q = 0; q < 4; q++) {

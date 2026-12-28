@@ -50,7 +50,7 @@ public final class ColossoModel<T extends Colosso> extends HierarchicalModel<T> 
         pose(e, limb, limbAmt, age, yawHead, pitch);
         int fell = e.fallen();
         boolean blow = fell == 0 && (e.state() == Fera.PREP || e.state() == Fera.ACTIVE || e.state() == Fera.RECOVER);
-        blend.pass(e.getId(), fell > 0 ? e.firm() && fell < Colosso.REEL ? -94 : -99 : e.state() == Fera.FINISHING ? e.finale(e.stateAge(age - e.tickCount)) == null ? -92 : -93 : blow ? e.attack() : e.exposed() ? -98 : e.state() == Fera.TURNING ? -97 : e.state() == Fera.ENTERING ? -95 : e instanceof com.ohm.entity.Iven i && i.flick(age - e.tickCount) >= 0 || e instanceof com.ohm.entity.Ezran z && z.changing(age - e.tickCount) >= 0 ? -96 : -1,
+        blend.pass(e.getId(), fell > 0 ? e.firm() && fell < Colosso.REEL ? -94 : -99 : e.state() == Fera.FINISHING ? e.finale(e.stateAge(age - e.tickCount)) == null ? -92 : -93 : blow ? e.attack() : e.exposed() ? -98 : e.state() == Fera.TURNING ? -97 : e.state() == Fera.ENTERING ? -95 : e instanceof com.ohm.entity.Iven i && i.flick(age - e.tickCount) >= 0 ? -96 : -1,
                 !blow || e.state() == Fera.PREP ? Blend.PREP : e.state() == Fera.ACTIVE ? Blend.ACTIVE : Blend.RECOVER, age, e.state() == Fera.ACTIVE ? 1 : 4);
         if (fell > 0) return;
         float pt = age - e.tickCount, ahead = e.leanAhead(pt), aside = e.leanSide(pt);
@@ -351,7 +351,6 @@ public final class ColossoModel<T extends Colosso> extends HierarchicalModel<T> 
         }
         if (e.posed()) { // corpo inteiro em cada movimento: um cede lugar ao outro, sem somar
             float flick = e instanceof com.ohm.entity.Iven i ? i.flick(pt) : -1, gait = Math.min(limbAmt * 2.5f, 1);
-            if (e instanceof com.ohm.entity.Ezran z && z.changing(pt) >= 0) { at(com.ohm.client.render.bb.EzranChefe.MUDA, z.changing(pt) / 20f); return; }
             if (flick >= 0) { at(com.ohm.client.render.bb.IvenChefe.CORTA, flick / 20f); return; }
             KeyframeAnimations.animate(this, e.late() && two != null && two.stance != null ? two.stance : m.breathe, (long) (age * 50), 1 - gait, cache);
             animateWalk(m.walk, limb, limbAmt, m.stride, 2.5f);

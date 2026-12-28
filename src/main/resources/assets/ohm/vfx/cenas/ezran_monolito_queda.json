@@ -1,0 +1,9 @@
+{
+  "_leia": "t = pavio. Um bloco de pedra desce inteiro; a poeira do chão já se levanta embaixo.",
+  "camadas": [
+    {"corpo": "laje", "mat": "rocha", "cor": "#F2D3A0", "semente": 1, "n": 1, "onde": "ponto", "move": "cai", "de": 19, "desvio": 0.6, "alto": [5.2, 5.2], "largo": [4.6, 4.6], "vida": [1, 0, 1], "some": 0.98},
+    {"folha": "cauda", "mat": "halo", "cor": "#A8803C", "semente": 1, "vida": [1, 0, 1], "some": 0.95, "de": 19, "desvio": 0.6, "base": 2.4, "alto": 9, "larg": 3.0, "copias": 2, "malha": [8, 1]},
+    {"folha": "arco", "mat": "halo", "cor": "#D8A850", "vida": [0, 0, 1], "some": 0.95, "raio": [0, 1.6], "fecha": [0, 0.3], "tempo": 26, "ang": 3.1416, "larg": 0.9, "y": 0.08, "malha": [32, 1]},
+    {"jato": "fumaca", "cor": ["#A68E68", "#6E5C42"], "n": 14, "durante": 22, "sai": "anel", "raio": [0, 0.8], "vel": [0.6, 2], "vida": [14, 24], "tam": [0.3, 0.7]}
+  ]
+}

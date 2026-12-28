@@ -14,10 +14,10 @@ No Java: `Recipe.play(nome, lugar, frente, k, t, id, cor do corpo, cor do gume)`
 ## Escrever uma receita
 - Referencial: x = frente, y = cima, z = lado, em blocos; tempo em ticks. Valor pode ser `3` ou `[a, b, c]` = a + b·k + c·t. Faixas sorteadas (`alto`, `largo`, `inclina`, `fora`, `cima`, `sobeAte`, `vel`, `vida` e `tam` de jato, `alto` e `larg` de `lingua`) são sempre `[mínimo, máximo]`.
 - Cor: `#RRGGBB`, `$corpo` ou `$gume` (dados por quem chama; assim a receita serve a qualquer elemento).
-- `corpo`: família da malha (`laje`, `pedaco`, `cristal`, `lanca`, `caco`, `veio`), `n` peças, `onde` (`ponto`, `fenda`, `linha`, `coroa`, `setor`), `move` (`irrompe`, `estilhaca`, `suspende`, `orbita`, `cai`). `brilho` desenha a mesma malha outra vez só com o que arde.
-- `folha`: `faixa`, `arco`, `setor`, `chao`, `tubo`, `cupula`, `onda_arco`, `lingua`, `raio`, `risco`, `cauda`.
-- `jato`: `faisca`, `brilho`, `fumaca`, `lasca`, `bloco`. `luz`: um clarão curto no lugar.
+- `corpo`: família da malha (`laje`, `pedaco`, `cristal`, `lanca`, `caco`, `veio`), `n` peças, `onde` (`ponto`, `fenda`, `linha`, `coroa`, `setor`, `leque` que acende de um lado ao outro, `campo` que é o disco inteiro), `espera` atrasa todas, `move` (`irrompe`, `estilhaca`, `suspende`, `orbita`, `cai`). `brilho` desenha a mesma malha outra vez só com o que arde.
+- `folha`: `faixa`, `arco`, `setor`, `chao`, `tubo`, `cupula`, `onda_arco`, `lingua`, `raio`, `risco`, `cauda`, `jorro` (tubo deitado para a frente), `argola` (anel em pé que avança), `helice`, `muro` (frente que cruza a sala: `de` + `comp` em `tempo` ticks).
+- `jato`: `faisca`, `brilho`, `fumaca`, `lasca`, `bloco`; `sai`: `cone`, `anel`, `frente`, `bola`; `lados` e `meia` repetem o jato pela largura. `luz`: um clarão curto no lugar.
 - `regra: true` só para cena que diz área ou prazo: nunca é cortada.
 
 ## Prévia fora do jogo
-`PREVIA_NODE=<pasta com three e esbuild> node tools/vfx/previa/monta.mjs saida.html`. Para outro golpe, acrescente um roteiro em `previa/pagina.js`. `motor.js` é o espelho de `Shapes`, `Body` e `Recipe`: quem mudar um muda o outro. A prévia não é o Photon: serve para forma, tempo e cor, não para aprovar o visual no jogo.
+`PREVIA_NODE=<pasta com three e esbuild> node tools/vfx/previa/monta.mjs saida.html`. Para outro golpe, acrescente um roteiro em `previa/pagina.js`. `motor.js` é o espelho de `Shapes`, `Body` e `Recipe`: quem mudar um muda o outro. `arena.js` espelha `yard/Reinos`. A prévia não é o Photon: serve para forma, tempo e cor, não para aprovar o visual no jogo.

@@ -1,0 +1,10 @@
+{
+  "_leia": "k = força. Tocada quatro vezes, uma para cada quarto da sala, na entrada e na virada. Não é golpe, e as quatro se somam: por isso cada uma é fraca.",
+  "luz": {"cor": "$corpo", "forca": 6, "alcance": 14, "vida": 12},
+  "camadas": [
+    {"folha": "onda_arco", "mat": "fogo", "cor": "$corpo", "vida": 20, "some": 0.3, "raio": [0, 11], "de": 0.3, "ang": 0.74, "alto": 2.4, "abre": 14, "malha": [24, 5], "repete": 4},
+    {"folha": "helice", "mat": "fogo", "cor": "$corpo", "vida": 28, "some": 0.4, "r0": 3.4, "r1": 0.8, "alto": 6.5, "voltas": 1.4, "rola": 0.07, "larg": 0.8, "abre": 14, "malha": [30, 3], "repete": 4},
+    {"folha": "helice", "mat": "bafo", "cor": "$corpo", "vida": 24, "some": 0.4, "r0": 3.5, "r1": 0.8, "alto": 6.8, "voltas": 1.5, "rola": 0.08, "larg": 0.5, "abre": 12, "malha": [30, 1]},
+    {"jato": "brilho", "cor": ["$gume", "$corpo"], "n": 16, "x": 2, "durante": 12, "sai": "anel", "raio": 2.4, "vel": [1, 4], "vida": [18, 40], "cai": -0.35}
+  ]
+}

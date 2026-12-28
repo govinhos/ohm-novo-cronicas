@@ -1,0 +1,13 @@
+{
+  "_leia": "k = comprimento da faixa. Dano na faixa inteira no tick 0: o gelo do chão nasce inteiro; as lanças correm por 5 ticks.",
+  "luz": {"cor": "#A9D8FF", "forca": 7, "alcance": 11, "vida": 10, "x": [0, 0.4]},
+  "camadas": [
+    {"folha": "faixa", "mat": "geada", "cor": "#CDEBFF", "vida": 60, "some": 0.6, "comp": [0, 1], "larg": 3.4, "y": 0.05, "malha": [14, 1], "repete": [0, 0.2]},
+    {"folha": "faixa", "mat": "halo", "cor": "#2F6E96", "vida": 16, "some": 0.1, "comp": [0, 1], "larg": 4.4, "y": 0.04, "malha": [8, 1]},
+    {"corpo": "cristal", "mat": "gelo", "cor": "#CBE8FF", "n": [4, 1.5], "onde": "linha", "comp": [0, 1], "abre": 0.75, "onda": 5, "move": "irrompe", "sobe": 2.5, "desce": 10, "alto": [1.8, 4.6], "largo": [2.2, 4.2], "inclina": [0.05, 0.5], "vida": 42, "some": 0.86, "brilho": {"mat": "veia", "cor": "#8FC4F0", "vida": 16, "some": 0.2}},
+    {"corpo": "cristal", "mat": "gelo", "cor": "#EAF7FF", "n": [4, 1], "onde": "fenda", "comp": [0, 1], "abre": 1.15, "onda": 6, "move": "irrompe", "sobe": 3, "desce": 8, "alto": [0.8, 1.9], "largo": [1.6, 2.8], "inclina": [0.4, 0.9], "vida": 38, "some": 0.86},
+    {"corpo": "caco", "mat": "gelo", "cor": "#FFFFFF", "n": [6, 0.8], "onde": "linha", "comp": [0, 1], "abre": 0.6, "onda": 5, "move": "estilhaca", "fora": [0.06, 0.2], "cima": [0.25, 0.55], "freio": 0.06, "alto": [0.25, 0.7], "largo": [0.5, 1.1], "vida": 30, "some": 0.7},
+    {"jato": "fumaca", "cor": ["#F4FBFF", "#A9CFE6"], "n": 7, "passos": 4, "comp": [0, 1], "onda": 5, "sai": "anel", "raio": 0.9, "vel": [1.5, 4], "vida": [18, 32], "tam": [0.4, 0.9]},
+    {"jato": "brilho", "cor": ["#FFFFFF", "#A8D8FF"], "n": 9, "passos": 4, "comp": [0, 1], "onda": 5, "sai": "cone", "angulo": 40, "raio": 0.6, "vel": [2, 7], "vida": [14, 30], "cai": 0.15}
+  ]
+}

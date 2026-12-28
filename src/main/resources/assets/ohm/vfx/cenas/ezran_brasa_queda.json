@@ -1,0 +1,8 @@
+{
+  "_leia": "t = pavio da marca. Uma rocha em brasa desce com a cauda atrás e encosta no centro exatamente em t.",
+  "camadas": [
+    {"corpo": "pedaco", "mat": "rocha", "cor": "#6E5650", "semente": 1, "n": 1, "onde": "ponto", "move": "cai", "de": 20, "desvio": 7, "alto": [1.7, 1.7], "largo": [1.5, 1.5], "vida": [1, 0, 1], "some": 0.97, "brilho": {"mat": "brasa", "cor": "#FFC080", "vida": [1, 0, 1], "some": 0.97}},
+    {"folha": "cauda", "mat": "fogo", "cor": "#FFB55C", "semente": 1, "vida": [1, 0, 1], "some": 0.95, "de": 20, "desvio": 7, "base": 0.2, "alto": 7, "larg": 2.2, "copias": 2, "malha": [10, 3]},
+    {"folha": "cauda", "mat": "halo", "cor": "#FF7A20", "semente": 1, "vida": [1, 0, 1], "some": 0.95, "de": 20, "desvio": 7, "base": -0.6, "alto": 9, "larg": 3.0, "copias": 2, "malha": [8, 1]}
+  ]
+}

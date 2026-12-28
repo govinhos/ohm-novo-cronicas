@@ -1,0 +1,13 @@
+{
+  "_leia": "A rocha sobe de baixo. k = raio da marca.",
+  "luz": {"cor": "#F0C878", "forca": 6, "alcance": 9, "vida": 8},
+  "camadas": [
+    {"folha": "risco", "mat": "fenda", "vida": 56, "some": 0.7, "copias": 7, "raio": [0, 1.6], "larg": 0.9, "treme": 0.9, "troca": 99, "y": 0.05, "malha": [10, 1]},
+    {"corpo": "laje", "mat": "rocha", "cor": "#FFE6BC", "n": 4, "onde": "coroa", "raio": [0, 0.25], "move": "irrompe", "sobe": 2.5, "desce": 12, "alto": [2.6, 4.6], "largo": [2.4, 3.8], "inclina": [0.02, 0.3], "vida": 40, "some": 0.92},
+    {"corpo": "laje", "mat": "rocha", "cor": "#F2D3A0", "n": 10, "onde": "coroa", "raio": [0, 0.8], "onda": 2, "move": "irrompe", "sobe": 2.5, "desce": 12, "alto": [1.0, 2.4], "largo": [1.4, 2.6], "inclina": [0.5, 1.0], "vida": 40, "some": 0.92},
+    {"corpo": "pedaco", "mat": "rocha", "cor": "#FFE6BC", "n": 14, "onde": "coroa", "raio": 0.6, "move": "estilhaca", "fora": [0.07, 0.24], "cima": [0.4, 0.85], "alto": [0.25, 0.7], "largo": [0.25, 0.7], "vida": 44, "some": 0.8},
+    {"jato": "bloco", "n": 20, "sai": "cone", "angulo": 45, "raio": 0.9, "vel": [5, 12]},
+    {"jato": "fumaca", "cor": ["#A68E68", "#6E5C42"], "n": 14, "sai": "anel", "raio": 1.1, "vel": [2, 6], "vida": [22, 40], "tam": [0.7, 1.4]},
+    {"folha": "cupula", "mat": "onda", "vida": 9, "some": 0.4, "r0": 0.4, "r1": [0, 1.9], "abre": 6, "malha": [24, 3]}
+  ]
+}
