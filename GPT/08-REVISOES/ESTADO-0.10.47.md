@@ -16,7 +16,7 @@ As quatro habilidades, seus textos e as durações (Singularidade 52 para 100 ti
 Avanço e retorno da tecla 1, custos, cenas da suprema fora da distorção, Orun, Nhar, armas, golpes dos chefes.
 
 ## Junção
-A 0.10.46 tinha perdido três textos da 0.10.45 (`ohm.arena.golpe.ezran.20`, `ohm.luta.ezran.rajada`, `ohm.bestiario.ezran.dominio`). Voltaram.
+A 0.10.46 tinha perdido três textos da 0.10.45 (`ohm.arena.golpe.ezran.20`, `ohm.luta.ezran.rajada`, `ohm.bestiario.ezran.dominio`). Voltaram na 0.10.49.
 
 ## Limites
 - Sons e cenas de Photon do chefe correm no tempo normal enquanto o corpo dele está lento.
