@@ -1,0 +1,15 @@
+{
+  "_leia": "k = comprimento do rastro. A terra se abre e cospe colunas de lava, a última a maior.",
+  "regra": true,
+  "luz": {"cor": "#FF8A2C", "forca": 11, "alcance": 12, "vida": 14, "x": [0, 0.6]},
+  "camadas": [
+    {"folha": "faixa", "mat": "fenda", "cor": "#FFFFFF", "vida": 64, "some": 0.65, "comp": [0, 1], "larg": 3.8, "y": 0.04, "abre": 2, "de": 0.6, "repete": [0, 0.2], "malha": [14, 1]},
+    {"folha": "faixa", "mat": "lava", "cor": "#FFFFFF", "vida": 40, "some": 0.35, "comp": [0, 1], "larg": 2.8, "y": 0.08, "abre": 2, "de": 0.5, "repete": [0, 0.2], "malha": [14, 1]},
+    {"corpo": "laje", "mat": "rocha", "cor": "$corpo", "n": [2, 1.1], "onde": "fenda", "move": "irrompe", "vida": 42, "some": 0.92, "comp": [0, 1], "abre": 1.1, "onda": 4, "sobe": 2, "desce": 10, "alto": [0.8, 2.0], "largo": [1.0, 1.8], "inclina": [0.3, 0.8], "brilho": {"mat": "brasa", "vida": 36, "some": 0.25}},
+    {"folha": "lingua", "mat": "fogo", "cor": "#FFC070", "vida": 24, "some": 0.3, "copias": [2, 0.9], "onde": "linha", "comp": [0, 1], "abre": 0.3, "onda": 4, "sobe": 3, "alto": [2.4, 4.6], "larg": [0.6, 1.1], "malha": [9, 9]},
+    {"folha": "tubo", "mat": "lava", "cor": "#FFC070", "vida": 18, "some": 0.45, "atraso": 4, "x": [-0.5, 1], "r0": 0.8, "r1": 0.35, "alto": 4.6, "abre": 3, "torce": 1.5, "repete": 2, "malha": [18, 7]},
+    {"corpo": "pedaco", "mat": "rocha", "cor": "$corpo", "n": [4, 1], "onde": "linha", "move": "estilhaca", "vida": 42, "some": 0.8, "comp": [0, 1], "abre": 0.5, "onda": 4, "fora": [0.04, 0.16], "cima": [0.45, 0.85], "alto": [0.18, 0.45], "largo": [0.2, 0.5], "brilho": {"mat": "brasa", "vida": 34, "some": 0.5}},
+    {"jato": "faisca", "cor": ["#FFF0C8", "#FF8A2A"], "n": 14, "sai": "cone", "passos": 4, "comp": [0, 1], "onda": 4, "angulo": 30, "raio": 0.4, "vel": [8, 17], "vida": [10, 22], "cai": 0.9},
+    {"jato": "fumaca", "cor": ["#3A2E2A", "#1C1614"], "n": 5, "sai": "cone", "passos": 3, "comp": [0, 1], "onda": 5, "angulo": 40, "raio": 0.5, "vel": [1, 3], "vida": [22, 38], "tam": [0.5, 0.9]}
+  ]
+}

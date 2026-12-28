@@ -66,7 +66,7 @@ final class Bichos {
         event.registerEntityRenderer(OhmEntities.EZRAN.get(), c -> new Grande<com.ohm.entity.Ezran>(c, EZRAN, 0.7f, new ColossoModel.Moves(
                 EzranChefe.VIGILIA, EzranChefe.ANDA, EzranChefe.QUEBRADA, EzranChefe.CAIDO, EzranChefe.MORTE, 2.2f, new ColossoModel.Second(EzranChefe.VIRADA, EzranChefe.JUNCAO, EzranChefe.QUEBRADA),
                 EzranChefe.LINGUA, EzranChefe.BRASAS, EzranChefe.PUNHO_BRASA, EzranChefe.ESPINHAL, EzranChefe.LANCAS, EzranChefe.GEADA, EzranChefe.MONOLITO, EzranChefe.SISMO, EzranChefe.PUNHO_PEDRA, EzranChefe.RAIOS,
-                EzranChefe.PASSO, EzranChefe.PALMA, EzranChefe.REPULSA, EzranChefe.VAPOR, EzranChefe.MAGMA, EzranChefe.NEVASCA, EzranChefe.ROCHEDOS, EzranChefe.ELEMENTAIS, EzranChefe.CONJUNCAO))
+                EzranChefe.PASSO, EzranChefe.PALMA, EzranChefe.REPULSA, EzranChefe.VAPOR, EzranChefe.MAGMA, EzranChefe.NEVASCA, EzranChefe.ROCHEDOS, EzranChefe.ELEMENTAIS, EzranChefe.CONJUNCAO, EzranChefe.CONJUNCAO))
                 .robed(com.ohm.entity.Ezran::robe, com.ohm.entity.Ezran::wasRobe, com.ohm.entity.Ezran::dyed, i -> "ezran_" + com.ohm.entity.Ezran.robeName(i), com.ohm.entity.Ezran.ROBES));
         event.registerEntityRenderer(OhmEntities.MULA.get(), c -> new Calmo(c, MULA, MulaMalha.RESPIRA, MulaMalha.ANDA));
         event.registerEntityRenderer(OhmEntities.CABRA.get(), c -> new Calmo(c, CABRA, CabraMalha.RESPIRA, CabraMalha.ANDA));

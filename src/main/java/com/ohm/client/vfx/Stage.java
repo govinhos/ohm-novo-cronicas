@@ -90,7 +90,7 @@ final class Stage {
 
     // ------------------------------------------------------------------ folhas
     Stage sheet(String brush, Mats.Mode mode, int rgb, float life, float hold, int along, int across, int repeat, float delay, Geo.Form form) {
-        if (mode == Mats.Mode.WARP && !has(1)) return this;
+        if (mode == Mats.Mode.WARP) return this; // 0.10.46: o fundo sai multiplicado pelo cinza do pincel, e sem a cópia da tela sobra uma casca branca em volta do corpo
         if (tier == 0 && mode == Mats.Mode.VEIL && !rule && !objects.isEmpty()) return this; // reduzido: a forma principal e as regras
         int n = tier == 0 ? Math.max(6, along / 2) : along;
         ParticleConfig c = base(brush, mode, Math.max(2, life), delay);

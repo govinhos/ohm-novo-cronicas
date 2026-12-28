@@ -1,0 +1,14 @@
+{
+  "_leia": "k = raio da marca. A pedra crava: lajes levantam em volta, a rachadura corre.",
+  "luz": {"cor": "#F0C878", "forca": 6, "alcance": 9, "vida": 8},
+  "camadas": [
+    {"folha": "risco", "mat": "fenda", "vida": 64, "some": 0.75, "copias": 8, "raio": [0, 1.9], "larg": 0.9, "treme": 0.9, "troca": 99, "y": 0.05, "malha": [10, 1]},
+    {"folha": "chao", "mat": "ponto", "cor": "#C89A50", "vida": 8, "some": 0.1, "raio": [0, 1.8], "y": 0.08, "malha": [1, 1]},
+    {"folha": "onda_arco", "mat": "bafo", "cor": "#C8A468", "vida": 13, "some": 0.35, "raio": [0, 1.7], "de": 0.25, "ang": 3.1416, "alto": 2.0, "abre": 8, "malha": [32, 3], "repete": 6},
+    {"corpo": "laje", "mat": "rocha", "cor": "#F2D3A0", "n": 11, "onde": "coroa", "raio": [0, 0.85], "onda": 2, "move": "irrompe", "sobe": 2.5, "desce": 12, "alto": [1.2, 2.8], "largo": [1.4, 2.6], "inclina": [0.45, 0.95], "vida": 50, "some": 0.9},
+    {"corpo": "pedaco", "mat": "rocha", "cor": "#FFE6BC", "n": 14, "onde": "coroa", "raio": [0, 0.5], "move": "estilhaca", "fora": [0.08, 0.26], "cima": [0.3, 0.75], "alto": [0.25, 0.7], "largo": [0.25, 0.7], "vida": 44, "some": 0.8},
+    {"jato": "fumaca", "cor": ["#A68E68", "#6E5C42"], "n": 18, "sai": "anel", "raio": [0, 0.6], "vel": [3, 8], "vida": [22, 42], "tam": [0.7, 1.5]},
+    {"jato": "bloco", "n": 22, "sai": "cone", "angulo": 58, "raio": 1, "vel": [5, 11]},
+    {"folha": "cupula", "mat": "onda", "vida": 10, "some": 0.4, "r0": 0.5, "r1": [0, 1.9], "abre": 6, "malha": [24, 3]}
+  ]
+}

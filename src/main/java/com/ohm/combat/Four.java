@@ -48,7 +48,7 @@ public final class Four {
         return switch (p) {
             case ORUN -> OrunFour.wait(k);
             case AETHR -> switch (k) { case AethrFour.RUPTURE -> 3; case AethrTrail.SKY -> 4; default -> 5; };
-            case NHAR -> switch (k) { case NharFour.CLAWS -> 3; case NharFour.BONES -> 6; case NharFour.PRIMAL -> 16; default -> 5; };
+            case NHAR -> switch (k) { case NharFour.CLAWS -> 3; case NharFour.BONES -> 6; case NharFour.PRIMAL -> 30; default -> 5; };
             default -> 0;
         };
     }

@@ -94,13 +94,13 @@ public class Dorso extends Colosso {
     @Override protected Debut debut() { return DEBUT; }
     @Override public Entrance entrance() { return Entrance.ROLL; }
     /** Ticks em que a bola bate de um lado, e do outro. */
-    private static final int LEFT = 62, RIGHT = 78;
+    private static final int LEFT = 128, RIGHT = 144;
     /** 0.10.41: vem enrolado, atravessa a sala, volta aos quiques e só se abre no lugar da luta. O último pulo dele continua depois do impacto. */
     @Override
     protected Vec3 route(float t) {
         double r = Math.min(room(0), 14), l = Math.min(room(1), 14);
-        if (t < RIFT) return null;
-        if (t < LEFT) return new Vec3(Mth.lerp((t - RIFT) / (LEFT - RIFT), r, -l), 0, 0);
+        if (t < SIGN) return null;
+        if (t < LEFT) return new Vec3(Mth.lerp((t - SIGN) / (LEFT - SIGN), r, -l), 0, 0);
         if (t < RIGHT) { double k = (t - LEFT) / (RIGHT - LEFT); return new Vec3(Mth.lerp(k, -l, r * 0.55), 2.2 * 4 * k * (1 - k), 0); }
         if (t < SLAM) { double k = (t - RIGHT) / (SLAM - RIGHT); return new Vec3(r * 0.55 * (1 - k), 4.2 * 4 * k * (1 - k), 0); }
         double k = Math.min(1, (t - SLAM) / HOP);
@@ -118,16 +118,27 @@ public class Dorso extends Colosso {
         if (r == null) return;
         Vec3 at = position().add(world(new Vec3(r.x, 0, r.z)));
         if (t % 2 == 0 && r.y < 0.6) splash(sl, at, 0.8, 9);
-        if (t == RIFT) voice("dorso26_ricochete", 3f, 0.7f);
+        if (t == SIGN) voice("dorso26_ricochete", 3f, 0.7f);
         if (t == LEFT || t == RIGHT) {
             voice("dorso26_ricochete", 3.4f, t == LEFT ? 0.9f : 1.05f);
             playSound(OhmSounds.GROUND_SLAM.get(), 2.2f, 0.9f);
             scene(BossScene.PLATE, at, Cue.dir(getYRot()), 2.2);
         }
     }
+    /** 0.10.46: a mina perde o teto e vira pedreira. Lá em cima algo pesado bate de degrau em degrau, descendo. */
+    @Override
+    protected void hush(ServerLevel sl, int t) {
+        if (t == 64) voice("dorso34_longe", 3f, 0.9f);
+        if (t != 80 && t != 91 && t != 100) return;
+        double r = Math.min(room(0), 14);
+        Vec3 at = position().add(world(new Vec3(r, 0, (t - 91) * -0.5)));
+        voice("dorso26_ricochete", 2.2f + (t - 80) * 0.05f, 0.55f + (t - 80) * 0.01f);
+        splash(sl, at, 0.9, 24);
+        scene(BossScene.PLATE, at, Cue.dir(getYRot()), 1.6);
+    }
     @Override
     public float[] entry(float age) {
-        if (age < RIGHT) return new float[] {ROLL, 1, Math.max(0, age - RIFT) / 24 % 1}; // três voltas a cada 24 ticks, como no golpe
+        if (age < RIGHT) return new float[] {ROLL, 1, Math.max(0, age - SIGN) / 24 % 1}; // três voltas a cada 24 ticks, como no golpe
         if (age >= SLAM && age < SLAM + HOP) return new float[] {VAULT, 1, 0.5f};
         if (age >= SLAM + HOP && age < SLAM + 24) return new float[] {VAULT, 2, (age - SLAM - HOP) / 11};
         return entry(age, VAULT, BELL);

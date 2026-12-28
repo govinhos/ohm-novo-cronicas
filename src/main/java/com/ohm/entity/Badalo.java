@@ -116,6 +116,12 @@ public class Badalo extends Colosso {
     private static final Debut DEBUT = new Debut(34, false, "badalo31", "badalo", "chega", "turno");
     @Override protected Debut debut() { return DEBUT; }
     @Override protected double rift() { return 20; }
+    /** 0.10.46: três badaladas ao longe, cada uma mais perto. Na segunda a torre cede e o adro se abre; na terceira a poeira do chão pula. */
+    @Override
+    protected void hush(ServerLevel sl, int t) {
+        if (t == RIFT - 2 || t == 86) voice("badalo31_longe", 3.6f, t == 86 ? 1.12f : 1.05f);
+        if (t == 88) { scene(BossScene.TOLL, position(), Cue.dir(getYRot()), 0.7); splash(sl, position(), getBbWidth() * 1.4, 60); }
+    }
     @Override public float[] entry(float age) { return entry(age, LEAP, TOLL); }
     @Override protected void called() { voice("badalo26_rachado", 3f, 0.8f); scene(BossScene.TOLL, position(), Cue.dir(getYRot()), 1); }
     @Override protected int verdict() { return WEIGHT; }

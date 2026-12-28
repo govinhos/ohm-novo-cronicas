@@ -1,0 +1,9 @@
+{
+  "_leia": "t = preparo. Acompanha o corpo: o chão seca em volta e a sombra corre rente para os pés.",
+  "regra": true,
+  "camadas": [
+    {"folha": "chao", "mat": "fenda", "cor": "#FFFFFF", "vida": [8, 0, 1], "some": 0.7, "raio": 1.5, "abre": 8, "y": 0.04, "malha": [1, 1]},
+    {"folha": "onda_arco", "mat": "sombra", "cor": "#FFFFFF", "vida": [2, 0, 1], "some": 0.6, "raio": 0.5, "de": 4.2, "ang": 3.1416, "alto": 0.6, "tempo": 10, "repete": 6, "malha": [32, 3]},
+    {"jato": "lasca", "cor": ["#F1E6CC", "#8C7760"], "n": 8, "sai": "anel", "raio": 1.2, "durante": 8, "vel": [-3, -1], "vida": [6, 10], "cai": -0.4}
+  ]
+}

@@ -14,7 +14,14 @@ public final class BossScene {
             RIFT = 27, WORLD = 28,
             /** 0.10.39: Ezran. Troca de manto (o tamanho é o número do manto), uma cena por golpe e as junções. */
             ROBE = 29, TONGUE = 30, EMBER = 31, EMBER_FIST = 32, SPIKES = 33, FROST = 34, MONOLITH = 35, QUAKE = 36, STONE_FIST = 37, BOLT = 38, WIND_STEP = 39, PALM = 40, REPULSE = 41,
-            STEAM_CLOAK = 42, MAGMA = 43, BLIZZARD = 44, BOULDER = 45, SUMMON = 46, SAFE = 47, PILLAR = 48, UNION = 49, WINGS = 50;
+            STEAM_CLOAK = 42, MAGMA = 43, BLIZZARD = 44, BOULDER = 45, SUMMON = 46, SAFE = 47, PILLAR = 48, UNION = 49, WINGS = 50,
+            /**
+             * 0.10.45: a arena que muda e ataca. ARENA leva o número do manto no tamanho. Rajada: a direção traz o elemento na altura; o tamanho, a meia largura
+             * da sala. GEYSER é a pancada marcada da arena, com o elemento na altura da direção.
+             */
+            ARENA = 51, GUST_WARN = 52, GUST = 53, GEYSER = 54,
+            /** 0.10.46: a sala que se desfaz para fora quando o lugar se abre (tamanho: meia largura), e a sombra de quem vem de cima. */
+            WALLS = 55, SHADE = 56;
 
     private BossScene() {}
 }

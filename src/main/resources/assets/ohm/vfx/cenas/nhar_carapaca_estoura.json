@@ -1,0 +1,17 @@
+{
+  "_leia": "k = raio, maior quanto mais ela guardou. A casca se parte e espinhas correm pelo chão até a borda.",
+  "regra": true,
+  "luz": {"cor": "#D8674E", "forca": 10, "alcance": 12, "vida": 12},
+  "camadas": [
+    {"folha": "chao", "mat": "fenda", "cor": "#FFFFFF", "vida": 54, "some": 0.65, "raio": [0, 1.05], "abre": 3, "y": 0.04, "malha": [1, 1]},
+    {"folha": "chao", "mat": "brasa", "cor": "#FF9A78", "vida": 20, "some": 0.3, "raio": [0, 0.8], "abre": 3, "y": 0.06, "malha": [1, 1]},
+    {"corpo": "presa", "mat": "osso", "cor": "#F1E6CC", "n": 6, "onde": "coroa", "move": "irrompe", "vida": 24, "some": 0.92, "raio": [0, 0.35], "espera": 0, "onda": 2, "sobe": 3, "desce": 8, "alto": [1.2, 1.9], "largo": [1.2, 1.8], "inclina": [0.15, 0.55], "fixa": 1},
+    {"corpo": "presa", "mat": "osso", "cor": "#F1E6CC", "n": 9, "onde": "coroa", "move": "irrompe", "vida": 26, "some": 0.92, "raio": [0, 0.65], "espera": 1, "onda": 2, "sobe": 3, "desce": 8, "alto": [1.5, 2.4], "largo": [1.4, 2.0], "inclina": [0.15, 0.55], "fixa": 1},
+    {"corpo": "presa", "mat": "osso", "cor": "#F1E6CC", "n": 13, "onde": "coroa", "move": "irrompe", "vida": 30, "some": 0.92, "raio": [0, 0.97], "espera": 3, "onda": 2, "sobe": 3, "desce": 8, "alto": [1.7, 3.0], "largo": [1.5, 2.3], "inclina": [0.35, 0.85], "fixa": 1},
+    {"folha": "onda_arco", "mat": "sombra", "cor": "#FFFFFF", "vida": 22, "some": 0.4, "raio": [0, 1.05], "de": 0.2, "ang": 3.1416, "alto": 1.8, "abre": 7, "repete": 9, "malha": [48, 4]},
+    {"corpo": "presa", "mat": "osso", "cor": "#F1E6CC", "n": 20, "onde": "coroa", "move": "estilhaca", "vida": 34, "some": 0.75, "raio": 0.5, "espera": 0, "fora": [0.14, 0.42], "cima": [0.3, 0.75], "freio": 0.05, "alto": [0.25, 0.6], "largo": [0.5, 0.9]},
+    {"jato": "lasca", "cor": ["#F1E6CC", "#8C7760"], "n": 22, "sai": "bola", "y": 1.1, "raio": 0.6, "vel": [6, 13], "vida": [10, 22]},
+    {"jato": "bloco", "n": 24, "sai": "anel", "raio": [0, 0.5], "vel": [3, 8]},
+    {"jato": "fumaca", "cor": ["$corpo", "#6E6052"], "n": 16, "sai": "anel", "raio": [0, 0.6], "atraso": 0, "vel": [1.5, 4], "vida": [16, 30], "tam": [0.5, 1.1]}
+  ]
+}

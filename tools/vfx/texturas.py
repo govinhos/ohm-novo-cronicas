@@ -199,7 +199,33 @@ def reflexos():
     grava("reflexo_gelo", rampa(np.clip(luz, 0, 1), [(0, "#020710"), (.2, "#123a5c"), (.6, "#8fd0ee"), (1, "#ffffff")]))
 
 
+def corpos():
+    """0.10.46, efeitos do jogador: água, vento, osso, sombra e o corte de garra. Sorteio próprio, para as de cima não mudarem."""
+    global rng
+    rng = np.random.default_rng(1046)
+    n = 512; d = (nuvem(n, n, 2), nuvem(n, n, 2))
+    f1, f2, q = celas(n, n, 34, d, .16); fio = nuvem(n, n, 1.7, 2, (.55, 2.2))
+    crista = np.exp(-((f2 - f1) / .022) ** 2) * suave(.30, .62, fio); fundo = nuvem(n, n, 1.8, 2, (.6, 1.8))
+    c = np.clip(.16 + .42 * fundo + .80 * crista + .22 * suave(.62, .8, fio), 0, 1)
+    grava("agua", rampa(c, [(0, "#0e3a44"), (.35, "#2f7f88"), (.62, "#7cc4c4"), (.85, "#dff4ee"), (1, "#ffffff")]), np.clip(.62 + .5 * c, 0, 1))
+    grava("espuma", rampa(crista, [(0, "#3f9aa0"), (1, "#ffffff")]), suave(.12, .75, crista + .3 * suave(.6, .85, fio)))
+    r = nuvem(256, n, 1.25, 1, (.9, 7)); s = nuvem(256, n, 1.7, 2, (1, 2))       # riscos longos de ar, com vão entre eles
+    e = suave(.52, .86, r) * suave(.34, .62, s)
+    grava("vento", np.ones((256, n)), e)
+    estria = nuvem(n, n, 1.4, 3, (.5, 5)); poro = suave(.70, .82, nuvem(n, n, .8, 16)); g1, g2, _ = celas(n, n, 40, d, .2)
+    c = .70 + .34 * (estria - .5) - .34 * poro - .42 * np.exp(-((g2 - g1) / .006) ** 2) + .16 * (fundo - .5)
+    grava("osso", rampa(np.clip(c, 0, 1), [(0, "#2e1f1c"), (.35, "#8a735c"), (.7, "#d8c7a4"), (1, "#fbf3df")]))
+    a, b = nuvem(n, n, 1.9, 2, (1.5, .8)), nuvem(n, n, 1.4, 4, (1.6, .7)); e = suave(.34, .78, .7 * a + .4 * b)
+    grava("sombra", rampa(np.clip(b * .8, 0, 1), [(0, "#0a0508"), (.6, "#24121c"), (1, "#4a2530")]), e)
+    h, w = 128, 1024; v = (np.arange(h) / (h - 1) * 2 - 1)[:, None]; u = np.arange(w) / w
+    beira = .62 + quebrado(w, 40, .20) + quebrado(w, 120, .10); corpo = np.sin(np.pi * np.clip(u, 0, 1)) ** .55
+    k = np.clip(1 - (v + 1) / 2 / np.maximum(beira * corpo, .02), 0, 1)                # gume liso em v = 0, rasgo solto do outro lado
+    grava("garra", rampa(k, [(0, "#5a1a16"), (.45, "#d8674e"), (.8, "#ffd9b0"), (1, "#ffffff")]), suave(.02, .55, k) * suave(-1, -.93, v))
+
+
 if __name__ == "__main__":
-    for f in (pedra, fissura, gelo, fogo, raio, geada, marcas, claroes, reflexos): f()
+    import sys
+    todas = (pedra, fissura, gelo, fogo, raio, geada, marcas, claroes, reflexos, corpos)
+    for f in todas if len(sys.argv) < 2 else [f for f in todas if f.__name__ in sys.argv[1:]]: f()                  # com nomes: só essas
     from pathlib import Path
     print({p.name: p.stat().st_size // 1024 for p in Path(FORA).glob("vfx_*.png")})

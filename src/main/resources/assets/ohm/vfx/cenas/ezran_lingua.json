@@ -1,0 +1,13 @@
+{
+  "_leia": "k = alcance do leque. O dano varre da esquerda para a direita em 12 ticks: as línguas acendem na mesma ordem.",
+  "luz": {"cor": "#FF8A2C", "forca": 9, "alcance": 11, "vida": 14, "x": [0, 0.5]},
+  "camadas": [
+    {"folha": "setor", "mat": "halo", "cor": "#8A360A", "vida": 22, "some": 0.2, "r0": 0.5, "r1": [0, 1.02], "ang": 1.05, "y": 0.05, "malha": [14, 4]},
+    {"folha": "setor", "mat": "brasa", "cor": "#C8875A", "vida": 46, "some": 0.25, "r0": 0.8, "r1": [0, 0.98], "ang": 1.02, "y": 0.06, "ladrilho": 4, "malha": [14, 6]},
+    {"folha": "lingua", "mat": "fogo", "cor": "#FFB55C", "vida": 28, "some": 0.35, "copias": 20, "onde": "leque", "ang": 1.0, "r0": 1.2, "r1": [0, 0.95], "onda": 11, "sobe": 4, "alto": [1.8, 4.2], "larg": [0.7, 1.4], "malha": [9, 9]},
+    {"folha": "onda_arco", "mat": "fogo", "cor": "#FFE0A8", "vida": 14, "some": 0.4, "raio": [0, 1], "de": 0.12, "ang": 1.05, "alto": 2.0, "abre": 10, "malha": [24, 4], "repete": 4},
+    {"corpo": "pedaco", "mat": "rocha", "cor": "#5B5250", "n": 9, "onde": "leque", "ang": 1.0, "r0": 1, "r1": [0, 0.9], "onda": 11, "move": "estilhaca", "fora": [0.05, 0.16], "cima": [0.25, 0.55], "alto": [0.15, 0.4], "largo": [0.18, 0.4], "vida": 42, "some": 0.75, "brilho": {"mat": "brasa", "vida": 34, "some": 0.5}},
+    {"jato": "faisca", "cor": ["#FFF0C8", "#FF8A2A"], "n": 34, "x": [0, 0.45], "durante": 11, "sai": "anel", "raio": [0, 0.4], "vel": [5, 14], "vida": [10, 22], "cai": 0.6},
+    {"jato": "fumaca", "cor": ["#40302A", "#1C1614"], "n": 10, "x": [0, 0.5], "atraso": 5, "durante": 10, "sai": "anel", "raio": [0, 0.4], "vel": [1, 3], "vida": [22, 38], "tam": [0.5, 1.1], "cai": -0.08}
+  ]
+}

@@ -82,9 +82,14 @@ final class Recipe {
      * @param k tamanho dado pelo golpe, em blocos @param t prazo em ticks, para o que precisa chegar na hora @param body cor da forma @param edge cor do gume
      * @return falso se a cena não coube, ou se a receita está quebrada
      */
-    static boolean play(String name, Vec3 at, Vec3 front, double k, double t, int id, int body, int edge) {
+    static boolean play(String name, Vec3 at, Vec3 front, double k, double t, int id, int body, int edge) { return play(name, at, front, k, t, id, body, edge, null); }
+    /** @param who 0.10.46: a cena anda com este corpo; nulo fica onde nasceu */
+    static boolean play(String name, Vec3 at, Vec3 front, double k, double t, int id, int body, int edge, net.minecraft.world.entity.Entity who) {
         if (broken.contains(name)) return false;
-        try { return build(name, at, front, k, t, id, body, edge).play(); }
+        try {
+            Stage c = build(name, at, front, k, t, id, body, edge);
+            return (who == null ? c : c.follow(who, Vec3.ZERO)).play();
+        }
         catch (RuntimeException e) { broke(name, e); return false; }
     }
 
@@ -112,7 +117,7 @@ final class Recipe {
                 }
             } else if (l.has("folha")) {
                 String kind = l.str("folha", ""), mat = l.str("mat", "halo");
-                if (Mats.warps(mat) && !c.has(1)) { order++; continue; }
+                if (Mats.warps(mat)) { order++; continue; } // 0.10.46: película branca, como em Stage.sheet
                 JsonArray g = l.o.getAsJsonArray("malha");
                 int copies = (int) Math.max(1, Math.round(l.val("copias", 1) * (kind.equals("lingua") ? many : 1)));
                 Shapes.Form form = Shapes.form(kind, l, seed, life, copies);
@@ -132,8 +137,10 @@ final class Recipe {
         if (l.has("cor")) { JsonArray q = l.o.getAsJsonArray("cor"); a = colour(q.get(0).getAsString(), body, edge); b = colour(q.get(1).getAsString(), body, edge); }
         float n = (float) l.num("n", 8);
         double len = l.val("comp", 0), r = l.val("raio", 0.2);
-        for (int i = 0; i < steps; i++) {
-            double u = steps > 1 ? (i + 0.6) / steps : 0;
+        int lanes = (int) l.num("lados", 1);
+        double half = l.val("meia", 0);
+        for (int i = 0; i < steps * lanes; i++) {
+            double u = steps > 1 ? (i / lanes + 0.6) / steps : 0;
             Stage.Jet j = switch (l.str("jato", "")) {
                 case "faisca" -> Stage.sparks(a, b, n);
                 case "fumaca" -> Stage.smoke(a, b, n);
@@ -142,8 +149,8 @@ final class Recipe {
                 case "bloco" -> Stage.chunks(at, n);
                 default -> throw new IllegalArgumentException("jato desconhecido: " + l.str("jato", ""));
             };
-            switch (l.str("sai", "bola")) { case "cone" -> j.cone(Geo.UP, l.num("angulo", 25), r); case "anel" -> j.ring(r); default -> j.ball(r); }
-            j.from(f.at(len * u, 0.1, 0)).delay(late + (float) (l.num("onda", 0) * u)).over((float) l.num("durante", 0));
+            switch (l.str("sai", "bola")) { case "cone" -> j.cone(Geo.UP, l.num("angulo", 25), r); case "anel" -> j.ring(r); case "frente" -> j.cone(new Vec3(f.fx, 0.08, f.fz), l.num("angulo", 25), r); default -> j.ball(r); }
+            j.from(f.at(len * u, l.num("y", 0.1), lanes > 1 ? half * (2.0 * (i % lanes) / (lanes - 1) - 1) : 0)).delay(late + (float) (l.num("onda", 0) * u)).over((float) l.num("durante", 0));
             if (l.has("vel")) { double[] q = l.pair("vel"); j.speed((float) q[0], (float) q[1]); }
             if (l.has("vida")) { double[] q = l.pair("vida"); j.life((float) q[0], (float) q[1]); }
             if (l.has("tam")) { double[] q = l.pair("tam"); j.size((float) q[0], (float) q[1]); }

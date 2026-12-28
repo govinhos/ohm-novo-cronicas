@@ -26,6 +26,9 @@ public interface Palco {
     default net.minecraft.world.phys.Vec3 path(float pt) { double d = drop(pt); return d == GONE ? null : new net.minecraft.world.phys.Vec3(0, d, 0); }
 
     Marks marks();
+    /** 0.10.46: tick em que o lugar se abre em volta de quem espera, e o do primeiro sinal do corpo. O lugar muda antes de ele aparecer. */
+    default int opens() { return marks().slam(); }
+    default int sign() { return marks().rift(); }
     boolean entering();
     float entryAge(float pt);
     /** O impacto da entrada já aconteceu: a sala e o céu seguem este valor. */

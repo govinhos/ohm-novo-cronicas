@@ -211,7 +211,7 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 - Resposta especial (flecha, gole, insistência) nasce do que o mundo mostra: projétil, uso do item, golpe recebido. Dê sempre uma brecha à mesma arma.
 
 ## Regra 0.10.30: aparo e passo rápido
-- Substitui "a guarda não segura área" da 0.8.0: área continua sem guarda, mas se apara. Use `Strikes.swell` uma vez por pulso e por pessoa, `Strikes.feedback(..., from)` e o sinal `AMBER_SPOT` de quem vai receber. Só o vermelho não se apara.
+- Substitui "a guarda não segura área" da 0.8.0: área não se segura inteira, mas se apara (0.10.45: a guarda erguida tira parte do dano). Use `Strikes.swell` uma vez por pulso e por pessoa, `Strikes.feedback(..., from)` e o sinal `AMBER_SPOT` de quem vai receber. Só o vermelho não se apara.
 - Sintoma: chefe largo nunca usava o passo rápido. Causa: a distância livre exigida somava a folga duas vezes e passava do que era medido. Regra: medida e exigência saem da mesma conta (`Cacada.dash`).
 
 ## Lição 0.10.31: o número que o jogo usa
@@ -234,3 +234,9 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 ## Regra 0.10.43: Caminhos e cinco teclas
 - Habilidade nova de Manifestação entra com um número em `progress/Caminho` (lugar, e com ele preço e pré-requisito). Sem lugar, só abre no Tudo livre.
 - São cinco teclas no máximo, sem páginas. O que está em cada uma vem de `Elar.slots`: não fixe habilidade por posição, procure pelo número dela.
+
+## Regra 0.10.45: defender vale, e o lugar luta junto
+- Sintoma: o criador quase não achava momento de só defender. Causa: fora do golpe comum, guarda erguida valia o mesmo que tomar de frente. Regra: `Strikes.brace` guarda a parte e `mercy` a aplica; nunca descontar de novo em quem chama. Todo chefe novo tem ao menos um ataque que se segura.
+- Ataque de lugar que pede guarda: `Strikes.gale`, com setas no chão no rumo dele e 30 ticks ou mais de aviso. Alterne com marcas de desviar; na primeira fase, nunca os dois juntos.
+- Entrada com tempo próprio: devolva um `Colosso.Pace`. Lugar que muda: `Santuario.wear` e um reino em `yard/Reinos`, com parede baixa e horizonte. O criador quer quase todos os chefes em lugar aberto.
+- Antes de julgar retorno sobre efeito, confira no log do jogo qual JAR estava aberto: ele jogava a 0.10.41 e falava da 0.10.42.

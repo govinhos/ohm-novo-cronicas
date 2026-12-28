@@ -1,0 +1,11 @@
+{
+  "_leia": "Acompanha o corpo. Garra larga da Forma Primordial: fere no tick 5.",
+  "regra": true,
+  "camadas": [
+    {"folha": "talho", "mat": "rasgo", "cor": "#1C0A10", "vida": 14, "some": 0.35, "raio": 4.5200000000000005, "larg": 1.615, "lado": 1, "inclina": 0.35, "copias": 3, "atraso": 3, "abre": 3, "passo": 0.16, "onda": 0.3, "y": 1.3, "malha": [28, 2]},
+    {"folha": "talho", "mat": "garra", "cor": "#FFD9B0", "vida": 10, "some": 0.35, "raio": 4.4, "larg": 0.95, "lado": 1, "inclina": 0.35, "copias": 3, "atraso": 3, "abre": 3, "passo": 0.16, "onda": 0.3, "y": 1.3, "malha": [28, 2]},
+    {"folha": "talho", "mat": "fenda", "cor": "#FFFFFF", "vida": 30, "some": 0.6, "atraso": 5, "raio": 3.5, "larg": 0.6, "lado": 1, "inclina": 0, "copias": 3, "passo": 0.12, "y": 0.05, "abre": 2, "malha": [24, 1]},
+    {"jato": "bloco", "n": 12, "sai": "frente", "atraso": 5, "x": 1.6, "angulo": 60, "raio": 1, "vel": [2, 6]},
+    {"jato": "faisca", "cor": ["#FFE2C0", "#D8674E"], "n": 10, "sai": "frente", "atraso": 5, "y": 1.2, "angulo": 70, "raio": 0.8, "vel": [5, 12], "vida": [5, 10]}
+  ]
+}

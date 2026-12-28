@@ -1,0 +1,18 @@
+{
+  "_leia": "k = raio, maior quanto mais a Forma caçou. O corpo emprestado é arrancado de uma vez: três voltas de costelas correm até a borda.",
+  "regra": true,
+  "luz": {"cor": "#D8674E", "forca": 13, "alcance": 16, "vida": 18},
+  "camadas": [
+    {"folha": "chao", "mat": "fenda", "cor": "#FFFFFF", "vida": 80, "some": 0.7, "raio": [0, 1.08], "abre": 4, "y": 0.05, "malha": [1, 1]},
+    {"folha": "chao", "mat": "brasa", "cor": "#FF8A68", "vida": 30, "some": 0.3, "raio": [0, 0.9], "abre": 4, "y": 0.07, "malha": [1, 1]},
+    {"corpo": "presa", "mat": "osso", "cor": "#F1E6CC", "n": 7, "onde": "coroa", "move": "irrompe", "vida": 30, "some": 0.92, "raio": [0, 0.3], "espera": 0, "onda": 2, "sobe": 3, "desce": 8, "alto": [2.0, 3.2], "largo": [1.8, 2.5], "inclina": [0.15, 0.55], "fixa": 1},
+    {"corpo": "presa", "mat": "osso", "cor": "#F1E6CC", "n": 11, "onde": "coroa", "move": "irrompe", "vida": 34, "some": 0.92, "raio": [0, 0.62], "espera": 2, "onda": 2, "sobe": 3, "desce": 8, "alto": [2.4, 3.8], "largo": [2.0, 2.8], "inclina": [0.3, 0.7], "fixa": 1},
+    {"corpo": "presa", "mat": "osso", "cor": "#F1E6CC", "n": 16, "onde": "coroa", "move": "irrompe", "vida": 40, "some": 0.92, "raio": [0, 0.97], "espera": 5, "onda": 2, "sobe": 3, "desce": 8, "alto": [2.6, 4.4], "largo": [2.2, 3.0], "inclina": [0.4, 0.95], "fixa": 1},
+    {"folha": "tubo", "mat": "sombra", "cor": "#FFFFFF", "vida": 18, "some": 0.4, "r0": 1.4, "r1": 0.5, "alto": 6, "abre": 4, "torce": 2, "repete": 3, "malha": [24, 6]},
+    {"folha": "onda_arco", "mat": "sombra", "cor": "#FFFFFF", "vida": 24, "some": 0.4, "raio": [0, 1.1], "de": 0.12, "ang": 3.1416, "alto": 2.8, "abre": 9, "repete": 11, "malha": [56, 5]},
+    {"corpo": "presa", "mat": "osso", "cor": "#F1E6CC", "n": 28, "onde": "coroa", "move": "estilhaca", "vida": 34, "some": 0.75, "raio": 0.8, "espera": 0, "fora": [0.18, 0.5], "cima": [0.45, 1.0], "freio": 0.05, "alto": [0.25, 0.6], "largo": [0.5, 0.9]},
+    {"jato": "lasca", "cor": ["#F1E6CC", "#8C7760"], "n": 30, "sai": "bola", "y": 1.4, "raio": 0.8, "vel": [7, 15], "vida": [12, 26]},
+    {"jato": "bloco", "n": 34, "sai": "anel", "raio": [0, 0.4], "vel": [5, 10]},
+    {"jato": "fumaca", "cor": ["$corpo", "#6E6052"], "n": 24, "sai": "anel", "raio": [0, 0.6], "atraso": 0, "vel": [3, 8], "vida": [16, 30], "tam": [0.7, 1.5]}
+  ]
+}

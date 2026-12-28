@@ -20,7 +20,7 @@ import org.joml.Vector3f;
  *
  * <p>0.10.30 (orientação 049), regra de todo golpe: <b>comum</b> aceita guarda e aparo; <b>azul</b> pede o aparo; <b>vermelho</b> atravessa os dois e só a
  * esquiva ou a saída resolve. Onda, pisão, queda e pancada no chão são aparáveis no instante em que alcançam a pessoa ({@link #swell}); guarda segurada não
- * as apara. O aparo é um toque novo até {@link #PARRY} ticks antes do contato, com a mesma janela para tudo.</p>
+ * as apara, mas desde a 0.10.45 tira parte do dano ({@link #brace}). O aparo é um toque novo até {@link #PARRY} ticks antes do contato, com a mesma janela para tudo.</p>
  */
 @net.neoforged.fml.common.EventBusSubscriber(modid = OhmMod.MOD_ID)
 public final class Strikes {
@@ -112,13 +112,53 @@ public final class Strikes {
         if (dodge >= 0 && dodge <= IFRAMES) return dodge <= 5 ? Result.PERFECT_DODGE : Result.DODGED;
         int press = tap(p, from, PARRY);
         if (press >= 0) return met(p, attacker, press, SWELL_BACK);
-        if (Vigor.guarding(p) && p.server.getTickCount() - hinted.getOrDefault(p.getUUID(), -1000) > 400) { // quem segura a guarda descobre por quê não adiantou
+        brace(p, attacker, from, HALF);
+        if (shut(p, from) && p.server.getTickCount() - hinted.getOrDefault(p.getUUID(), -1000) > 400) { // quem segura a guarda descobre por quê não adiantou
             hinted.put(p.getUUID(), p.server.getTickCount());
             com.ohm.campaign.Journey.say(p, 1, "", "ohm.dica.onda.segurou");
         }
         return Result.HIT;
     }
     private static final java.util.Map<java.util.UUID, Integer> hinted = new java.util.HashMap<>();
+
+    /**
+     * 0.10.45: rajada que se defende. Quem está de guarda erguida e de frente a segura inteira, pagando vigor; aparo e esquiva também valem. Sem vigor a guarda
+     * quebra e a pessoa leva a parte de quem estava defendendo. Quem chama decide uma vez por rajada e por pessoa.
+     */
+    public static Result gale(ServerPlayer p, LivingEntity attacker, Vec3 from) {
+        contacts.remove(p.getUUID());
+        Spells.resolved(p, true);
+        int dodge = Vigor.sinceDodge(p);
+        if (dodge >= 0 && dodge <= IFRAMES) return dodge <= 5 ? Result.PERFECT_DODGE : Result.DODGED;
+        int press = tap(p, from, PARRY);
+        if (press >= 0) return met(p, attacker, press, COMMON_BACK);
+        if (!shut(p, from)) return Result.HIT;
+        if (Vigor.spend(p, com.ohm.equip.Suits.guardCost(p) * 0.6f)) return Result.BLOCKED;
+        Vigor.breakGuard(p);
+        note(p, attacker, HALF);
+        return Result.BROKEN;
+    }
+
+    // ------------------------------------------------------------------ guarda segurada (0.10.45, pedido do criador)
+    /** Parte do dano que ainda passa pela guarda segurada: de onda, queda e azul, e de golpe vermelho. Nunca o golpe inteiro. */
+    public static final float HALF = 0.5f, THROUGH = 0.7f;
+    /** Contato que a guarda amorteceu: {atacante, tick, parte em milésimos}. O dano deste mesmo tick lê daqui, uma vez. */
+    private static final java.util.Map<java.util.UUID, int[]> braced = new java.util.HashMap<>();
+
+    /** A guarda está erguida e virada para {@code from} (nulo: vale de qualquer lado). */
+    private static boolean shut(ServerPlayer p, Vec3 from) {
+        return (com.ohm.compat.Compat.epicFight() ? Vigor.guarding(p) : p.isBlocking()) && !Vigor.vulnerable(p) && !Javelin.open(p) && (from == null || meets(p.position(), p.getLookAngle(), from));
+    }
+
+    private static void note(ServerPlayer p, LivingEntity attacker, float part) { braced.put(p.getUUID(), new int[] {attacker.getId(), p.server.getTickCount(), Math.round(part * 1000)}); }
+
+    /** Guarda errada para este golpe, mas erguida: custa vigor e o golpe chega menor. */
+    private static void brace(ServerPlayer p, LivingEntity attacker, Vec3 from, float part) {
+        if (!shut(p, from)) return;
+        if (!Vigor.spend(p, com.ohm.equip.Suits.guardCost(p))) Vigor.breakGuard(p);
+        note(p, attacker, part);
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 1f, 0.6f);
+    }
 
     /** Este golpe pertence ao chão ou ao ar em volta: o aparo dele não interrompe quem o fez. */
     public static boolean spared(Result r) { return r == Result.DODGED || r == Result.PERFECT_DODGE || r == Result.PARRIED || r == Result.BLOCKED; }
@@ -143,6 +183,7 @@ public final class Strikes {
             // 0.8.0: o erro é deste golpe. Um rolamento de antes do aviso (outro inimigo, outro encontro) não conta.
             int warned = attacker instanceof Lesson.Attacker a ? Math.min(MISTIME, a.sinceWindup()) : MISTIME;
             boolean tried = dodge >= 0 && dodge <= warned || Vigor.sinceDodgeStart(p) <= warned || Vigor.guarding(p) || p.isBlocking();
+            if (shut(p, attacker.position())) brace(p, attacker, attacker.position(), THROUGH / MISSED);
             return tried ? Result.MISTIMED : Result.HIT;
         }
         if (dodge >= 0 && dodge <= IFRAMES) return dodge <= perfectDodge ? Result.PERFECT_DODGE : Result.DODGED;
@@ -159,17 +200,19 @@ public final class Strikes {
     /**
      * 0.7.2 (doc 017, tabela de respostas): cobra o que o erro custa e devolve o multiplicador de dano, uma vez por
      * golpe. 0.10.30: azul na guarda segurada custa uma pancada e meia de vigor e fere 40% menos (só quebra a guarda sem saldo); de peito aberto fere
-     * inteiro e tira pouco vigor, em vez de zerá-lo. Vermelho com defesa errada fere 10% mais.
+     * inteiro e tira pouco vigor, em vez de zerá-lo. Vermelho com a esquiva errada fere 10% mais; 0.10.45: com a guarda erguida, 30% menos ({@link #THROUGH}).
      */
     public static float penalty(ServerPlayer p, Result r, boolean blue) {
         return switch (r) {
-            case HELD -> { if (!Vigor.spend(p, com.ohm.equip.Suits.guardCost(p) * 1.5f)) Vigor.breakGuard(p); yield 0.6f; }
-            case BROKEN -> 0.6f;
-            case MISTIMED -> 1.1f;
+            case HELD -> { if (!Vigor.spend(p, com.ohm.equip.Suits.guardCost(p) * 1.5f)) Vigor.breakGuard(p); yield HALF; }
+            case BROKEN -> braced.containsKey(p.getUUID()) ? 1 : 0.6f; // a rajada já deixou a parte dela anotada
+            case MISTIMED -> MISSED;
             case HIT -> { if (blue) Vigor.spend(p, 10); yield 1f; }
             default -> 0f;
         };
     }
+
+    private static final float MISSED = 1.1f;
 
     /** 0.10.3 (doc 025 §3): aparo perfeito de um golpe azul devolve isto (escala 100), uma vez por contato, no lugar dos valores de cada criatura. */
     public static final float PARRY_BACK = 30;
@@ -253,7 +296,10 @@ public final class Strikes {
     @net.neoforged.bus.api.SubscribeEvent
     public static void mercy(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer p) || !event.getSource().is(PIERCING) && !event.getSource().is(AREA) || event.getSource().getEntity() instanceof ServerPlayer) return;
-        float dmg = Math.min(event.getAmount(), p.getMaxHealth() * MOST);
+        float dmg = event.getAmount();
+        int[] b = braced.remove(p.getUUID());
+        if (b != null && b[1] == p.server.getTickCount() && event.getSource().getEntity() != null && b[0] == event.getSource().getEntity().getId()) dmg *= b[2] / 1000f; // 0.10.45
+        dmg = Math.min(dmg, p.getMaxHealth() * MOST);
         if (p.server.getTickCount() - wounded.getOrDefault(p.getUUID(), -1000) <= MERCY) dmg *= SECOND;
         event.setAmount(dmg);
     }
@@ -267,6 +313,6 @@ public final class Strikes {
     @net.neoforged.bus.api.SubscribeEvent
     public static void logout(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
         java.util.UUID id = event.getEntity().getUUID();
-        contacts.remove(id); paid.remove(id); hinted.remove(id); wounded.remove(id);
+        contacts.remove(id); paid.remove(id); hinted.remove(id); wounded.remove(id); braced.remove(id);
     }
 }

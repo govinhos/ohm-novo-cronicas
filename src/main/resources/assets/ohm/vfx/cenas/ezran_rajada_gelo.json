@@ -1,0 +1,13 @@
+{
+  "_leia": "Vento de geada, com lascas que saem do chão atrás dele. k = meia largura da sala. A base da frente está onde o servidor fere: de -k a +k a 1,7 bloco por tick.",
+  "regra": true,
+  "camadas": [
+    {"folha": "muro", "mat": "geada", "cor": "#F0FAFF", "vida": 26, "some": 0.92, "alto": 6.4, "malha": [44, 6], "repete": 10, "de": [0, -1], "comp": [0, 2], "tempo": 24.7, "meia": [0, 0.97]},
+    {"folha": "muro", "mat": "bafo", "cor": "#8CCBF2", "vida": 26, "some": 0.92, "alto": 8.5, "malha": [36, 5], "repete": 6, "de": [-1.2, -1], "comp": [0, 2], "tempo": 24.7, "meia": [0, 0.97]},
+    {"folha": "muro", "mat": "onda", "vida": 26, "some": 0.9, "alto": 5, "malha": [30, 4], "de": [0.8, -1], "comp": [0, 2], "tempo": 24.7, "meia": [0, 0.97]},
+    {"folha": "muro", "mat": "halo", "cor": "#6FB6EA", "vida": 26, "some": 0.9, "alto": 2.2, "malha": [30, 2], "repete": 4, "de": [0.5, -1], "comp": [0, 2], "tempo": 24.7, "meia": [0, 0.97]},
+    {"corpo": "cristal", "mat": "gelo", "cor": "#CBE8FF", "n": 26, "move": "irrompe", "sobe": 2, "desce": 8, "alto": [0.8, 2.4], "largo": [1.6, 3.2], "inclina": [0.3, 0.8], "x": [0, -1], "onde": "linha", "comp": [0, 2], "abre": [0, 0.9], "onda": 24.7, "vida": 44, "some": 0.9},
+    {"jato": "brilho", "cor": ["#FFFFFF", "#A8D8FF"], "n": 6, "y": 1.2, "sai": "frente", "angulo": 30, "raio": 2, "vel": [10, 22], "vida": [10, 20], "x": [0, -1], "comp": [0, 2], "passos": 6, "lados": 3, "meia": [0, 0.66], "onda": 24.7},
+    {"jato": "fumaca", "cor": ["#F4FBFF", "#A9CFE6"], "n": 3, "y": 1, "sai": "frente", "angulo": 30, "raio": 2, "vel": [5, 12], "vida": [14, 28], "tam": [0.8, 1.6], "x": [0, -1], "comp": [0, 2], "passos": 6, "lados": 3, "meia": [0, 0.66], "onda": 24.7}
+  ]
+}

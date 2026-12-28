@@ -63,10 +63,17 @@ public final class AvatarHooks {
             h *= grown;
             event.getPoseStack().pushPose();
             event.getPoseStack().scale(w, h, w);
+            // 0.10.46: o Epic Fight lê o item da mão dentro deste desenho. Mão vazia só aqui; o inventário volta antes de qualquer outra leitura.
+            var bag = pl.getInventory();
+            boolean bare = pl == Minecraft.getInstance().player && com.ohm.client.cinema.BossStage.disarmed();
+            var held = bare ? bag.items.get(bag.selected) : null;
+            var other = bare ? bag.offhand.get(0) : null;
+            if (bare) { bag.items.set(bag.selected, net.minecraft.world.item.ItemStack.EMPTY); bag.offhand.set(0, net.minecraft.world.item.ItemStack.EMPTY); }
             try {
                 float yaw = Mth.lerp(event.getPartialTick(), pl.yRotO, pl.getYRot());
                 renderer.render(pl, yaw, event.getPartialTick(), event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight());
             } finally {
+                if (bare) { bag.items.set(bag.selected, held); bag.offhand.set(0, other); }
                 event.getPoseStack().popPose();
                 inside = false;
             }

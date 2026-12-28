@@ -100,6 +100,9 @@ public final class Manifest {
         int dueAt = -1, gapAt = -1000, beatAt = -1000;
         /** Forma Primordial (NharFour): golpe da vez, tick em que ele pode sair e tick em que a postura volta. */
         int blow, freeAt = -1000, poseAt = -1;
+        /** 0.10.46: até quando a caça pode esticar a Forma, desde quando a tecla a sacrifica, e se ela acaba assim. */
+        int wildEnd, wildAt = -1000;
+        boolean offer;
         /** Lugares e rumos guardados: ações do Horizonte, cascas do Cortejo. */
         final java.util.List<Vec3[]> kept = new java.util.ArrayList<>();
         /** Gesto do último derrubado (NharNova) e a carta aberta pela Cláusula (Avesso). */

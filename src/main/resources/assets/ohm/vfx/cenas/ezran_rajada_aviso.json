@@ -1,0 +1,18 @@
+{
+  "_leia": "k = meia largura da sala; a frente é o rumo da rajada. As setas dizem para onde ela vai: é preciso ficar de guarda, virado contra elas.",
+  "regra": true,
+  "camadas": [
+    {"folha": "chao", "mat": "seta", "cor": "$gume", "vida": 36, "some": 0.94, "x": -12, "z": -12, "raio": 2.3, "abre": 6, "y": 0.12, "vai": 1.2, "malha": [1, 1]},
+    {"folha": "chao", "mat": "seta", "cor": "$gume", "vida": 36, "some": 0.94, "x": -12, "z": 0, "raio": 2.3, "abre": 6, "y": 0.12, "vai": 1.2, "malha": [1, 1]},
+    {"folha": "chao", "mat": "seta", "cor": "$gume", "vida": 36, "some": 0.94, "x": -12, "z": 12, "raio": 2.3, "abre": 6, "y": 0.12, "vai": 1.2, "malha": [1, 1]},
+    {"folha": "chao", "mat": "seta", "cor": "$gume", "vida": 36, "some": 0.94, "x": 0, "z": -12, "raio": 2.3, "abre": 6, "y": 0.12, "vai": 1.2, "malha": [1, 1]},
+    {"folha": "chao", "mat": "seta", "cor": "$gume", "vida": 36, "some": 0.94, "x": 0, "z": 0, "raio": 2.3, "abre": 6, "y": 0.12, "vai": 1.2, "malha": [1, 1]},
+    {"folha": "chao", "mat": "seta", "cor": "$gume", "vida": 36, "some": 0.94, "x": 0, "z": 12, "raio": 2.3, "abre": 6, "y": 0.12, "vai": 1.2, "malha": [1, 1]},
+    {"folha": "chao", "mat": "seta", "cor": "$gume", "vida": 36, "some": 0.94, "x": 12, "z": -12, "raio": 2.3, "abre": 6, "y": 0.12, "vai": 1.2, "malha": [1, 1]},
+    {"folha": "chao", "mat": "seta", "cor": "$gume", "vida": 36, "some": 0.94, "x": 12, "z": 0, "raio": 2.3, "abre": 6, "y": 0.12, "vai": 1.2, "malha": [1, 1]},
+    {"folha": "chao", "mat": "seta", "cor": "$gume", "vida": 36, "some": 0.94, "x": 12, "z": 12, "raio": 2.3, "abre": 6, "y": 0.12, "vai": 1.2, "malha": [1, 1]},
+    {"folha": "muro", "mat": "bafo", "cor": "$corpo", "vida": 36, "some": 0.95, "de": [0.4, -1], "comp": 1.5, "tempo": 36, "meia": [0, 0.95], "alto": 6, "malha": [24, 4], "repete": 4},
+    {"folha": "muro", "mat": "raio", "cor": "$gume", "vida": 36, "some": 0.95, "de": [0.4, -1], "comp": 1.5, "tempo": 36, "meia": [0, 0.95], "alto": 1.6, "malha": [24, 2], "repete": 6},
+    {"jato": "brilho", "cor": ["$gume", "$corpo"], "n": 20, "x": [0, -0.95], "lados": 5, "meia": [0, 0.85], "durante": 30, "sai": "bola", "raio": 1.4, "vel": [0.5, 2], "vida": [14, 26], "cai": -0.3}
+  ]
+}

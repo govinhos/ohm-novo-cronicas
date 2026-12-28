@@ -1,0 +1,12 @@
+{
+  "_leia": "k = caminho. A cova se abre, o morto anda do tick 13 ao 33 arrastando um sulco.",
+  "regra": true,
+  "camadas": [
+    {"folha": "chao", "mat": "fenda", "cor": "#FFFFFF", "vida": 40, "some": 0.7, "raio": 1.2, "abre": 4, "y": 0.04, "malha": [1, 1]},
+    {"corpo": "presa", "mat": "osso", "cor": "#F1E6CC", "n": 5, "onde": "coroa", "move": "irrompe", "vida": 22, "some": 0.92, "raio": 0.65, "espera": 0, "onda": 2, "sobe": 3, "desce": 8, "alto": [0.5, 1.0], "largo": [0.8, 1.2], "inclina": [0.15, 0.55], "fixa": 1},
+    {"folha": "tubo", "mat": "sombra", "cor": "#FFFFFF", "vida": 16, "some": 0.5, "r0": 0.8, "r1": 0.4, "alto": 1.9, "abre": 5, "torce": 1.4, "repete": 2, "malha": [18, 5]},
+    {"folha": "faixa", "mat": "fenda", "cor": "#FFFFFF", "vida": 40, "some": 0.6, "atraso": 13, "comp": [0, 1], "larg": 0.9, "y": 0.04, "abre": 20, "repete": [0, 0.3], "malha": [14, 1]},
+    {"jato": "bloco", "n": 8, "sai": "cone", "angulo": 40, "raio": 0.4, "vel": [2, 5]},
+    {"jato": "fumaca", "cor": ["$corpo", "#3A2C30"], "n": 3, "sai": "anel", "passos": 5, "comp": [0, 1], "atraso": 13, "onda": 20, "raio": 0.3, "vel": [0.4, 1.2], "vida": [16, 28], "tam": [0.35, 0.7]}
+  ]
+}

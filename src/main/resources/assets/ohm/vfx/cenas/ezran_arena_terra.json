@@ -1,0 +1,15 @@
+{
+  "_leia": "O chão se levanta e assenta outra vez. A frente anda com a troca dos blocos (1,7 por tick, a mesma conta de SalaViva).",
+  "regra": true,
+  "luz": {"cor": "#C89A50", "forca": 13, "alcance": 16, "vida": 20},
+  "camadas": [
+    {"folha": "onda_arco", "mat": "lava", "cor": "#E8B868", "vida": 23, "some": 0.75, "raio": 34, "de": 0.03, "ang": 3.1416, "alto": 5.5, "tempo": 20, "malha": [72, 5], "repete": 22},
+    {"folha": "onda_arco", "mat": "bafo", "cor": "#C89A50", "vida": 25, "some": 0.75, "raio": 33, "de": 0.03, "ang": 3.1416, "alto": 8, "tempo": 20, "malha": [56, 4], "repete": 10},
+    {"folha": "chao", "mat": "halo", "cor": "#5A4218", "vida": 26, "some": 0.1, "raio": 26, "abre": 14, "y": 0.09, "malha": [1, 1]},
+    {"folha": "cupula", "mat": "onda", "vida": 16, "some": 0.5, "r0": 1, "r1": 22, "abre": 14, "malha": [36, 4]},
+    {"corpo": "laje", "mat": "rocha", "cor": "#F2D3A0", "n": 36, "onde": "campo", "r0": 3, "r1": 20, "onda": 11, "move": "irrompe", "sobe": 3, "desce": 14, "alto": [1.8, 5], "largo": [2.4, 4.6], "inclina": [0.15, 0.7], "vida": 48, "some": 0.92},
+    {"corpo": "pedaco", "mat": "rocha", "cor": "#FFE6BC", "n": 26, "onde": "campo", "r0": 2, "r1": 19, "onda": 11, "move": "suspende", "sobe": 9, "sobeAte": [2.5, 7], "solta": 26, "alto": [0.6, 1.8], "largo": [0.6, 1.7], "vida": 60, "some": 0.9, "brilho": {"mat": "brasa", "cor": "#FFD98A", "vida": 36, "some": 0.5}},
+    {"jato": "bloco", "n": 60, "durante": 12, "sai": "anel", "raio": 17, "vel": [5, 12]},
+    {"jato": "fumaca", "cor": ["#A68E68", "#6E5C42"], "n": 60, "durante": 18, "sai": "anel", "raio": 18, "vel": [2, 6], "vida": [34, 58], "tam": [1.2, 2.6]}
+  ]
+}

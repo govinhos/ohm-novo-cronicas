@@ -1,0 +1,11 @@
+{
+  "_leia": "k = 1. Longe da luta, no mar de lava: uma erupção lenta. Só ambiente.",
+  "luz": {"cor": "#FF7A20", "forca": 8, "alcance": 16, "vida": 30},
+  "camadas": [
+    {"folha": "tubo", "mat": "lava", "cor": "#FFB868", "vida": 44, "some": 0.45, "r0": 1.5, "r1": 0.8, "alto": 10, "abre": 14, "torce": 1.2, "malha": [18, 7], "repete": 2},
+    {"folha": "tubo", "mat": "fogo", "cor": "#FF9A40", "vida": 50, "some": 0.4, "r0": 2.6, "r1": 1.6, "alto": 13, "abre": 16, "torce": 1.8, "malha": [20, 7], "repete": 2},
+    {"corpo": "pedaco", "mat": "rocha", "cor": "#5B5250", "n": 8, "onde": "coroa", "raio": 1, "onda": 10, "move": "estilhaca", "fora": [0.04, 0.16], "cima": [0.8, 1.3], "alto": [0.4, 1.1], "largo": [0.4, 1.1], "vida": 60, "some": 0.85, "brilho": {"mat": "brasa", "vida": 58, "some": 0.7}},
+    {"jato": "faisca", "cor": ["#FFF0C8", "#FF8A2A"], "n": 34, "durante": 24, "sai": "cone", "angulo": 20, "raio": 1, "vel": [12, 24], "vida": [18, 34], "cai": 0.9},
+    {"jato": "fumaca", "cor": ["#40302A", "#1C1614"], "n": 12, "durante": 30, "y": 6, "sai": "anel", "raio": 1.6, "vel": [1, 3], "vida": [40, 70], "tam": [1.6, 3.2], "cai": -0.15}
+  ]
+}

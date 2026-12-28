@@ -1,0 +1,18 @@
+{
+  "_leia": "k = raio. Os quatro braços no chão, no tick 9.",
+  "regra": true,
+  "camadas": [
+    {"folha": "chao", "mat": "fenda", "cor": "#FFFFFF", "vida": 62, "some": 0.7, "atraso": 9, "raio": [0, 1.08], "abre": 2, "y": 0.05, "malha": [1, 1]},
+    {"folha": "chao", "mat": "brasa", "cor": "#FF8A68", "vida": 20, "some": 0.3, "atraso": 9, "raio": [0, 0.75], "abre": 2, "y": 0.07, "malha": [1, 1]},
+    {"folha": "talho", "mat": "rasgo", "cor": "#1C0A10", "vida": 13, "some": 0.35, "raio": 3.12, "larg": 1.36, "lado": 1, "inclina": 1.25, "copias": 2, "atraso": 6, "abre": 3, "passo": 0.13, "onda": 0.3, "y": 1.5, "x": -2.4, "malha": [28, 2]},
+    {"folha": "talho", "mat": "garra", "cor": "#FFD9B0", "vida": 9, "some": 0.35, "raio": 3.0, "larg": 0.8, "lado": 1, "inclina": 1.25, "copias": 2, "atraso": 6, "abre": 3, "passo": 0.13, "onda": 0.3, "y": 1.5, "x": -2.4, "malha": [28, 2]},
+    {"folha": "talho", "mat": "rasgo", "cor": "#1C0A10", "vida": 13, "some": 0.35, "raio": 3.12, "larg": 1.36, "lado": -1, "inclina": 1.25, "copias": 2, "atraso": 6, "abre": 3, "passo": 0.13, "onda": 0.3, "y": 1.5, "x": -2.4, "malha": [28, 2]},
+    {"folha": "talho", "mat": "garra", "cor": "#FFD9B0", "vida": 9, "some": 0.35, "raio": 3.0, "larg": 0.8, "lado": -1, "inclina": 1.25, "copias": 2, "atraso": 6, "abre": 3, "passo": 0.13, "onda": 0.3, "y": 1.5, "x": -2.4, "malha": [28, 2]},
+    {"corpo": "presa", "mat": "osso", "cor": "#F1E6CC", "n": 6, "onde": "coroa", "move": "irrompe", "vida": 39, "some": 0.92, "raio": [0, 0.45], "espera": 9, "onda": 2, "sobe": 3, "desce": 8, "alto": [1.3, 2.1], "largo": [1.3, 1.9], "inclina": [0.15, 0.55], "fixa": 1},
+    {"corpo": "presa", "mat": "osso", "cor": "#F1E6CC", "n": 11, "onde": "coroa", "move": "irrompe", "vida": 43, "some": 0.92, "raio": [0, 0.92], "espera": 10, "onda": 2, "sobe": 3, "desce": 8, "alto": [1.7, 3.0], "largo": [1.6, 2.4], "inclina": [0.35, 0.85], "fixa": 1},
+    {"folha": "onda_arco", "mat": "sombra", "cor": "#FFFFFF", "vida": 20, "some": 0.4, "atraso": 9, "raio": [0, 1.1], "de": 0.2, "ang": 3.1416, "alto": 1.6, "abre": 6, "repete": 9, "malha": [48, 4]},
+    {"corpo": "presa", "mat": "osso", "cor": "#F1E6CC", "n": 12, "onde": "coroa", "move": "estilhaca", "vida": 43, "some": 0.75, "raio": 0.6, "espera": 9, "fora": [0.12, 0.34], "cima": [0.35, 0.75], "freio": 0.05, "alto": [0.25, 0.6], "largo": [0.5, 0.9]},
+    {"jato": "bloco", "n": 28, "sai": "anel", "atraso": 9, "raio": [0, 0.5], "vel": [4, 9]},
+    {"jato": "fumaca", "cor": ["$corpo", "#6E6052"], "n": 14, "sai": "anel", "raio": [0, 0.6], "atraso": 9, "vel": [2, 6], "vida": [16, 30], "tam": [0.5, 1.1]}
+  ]
+}

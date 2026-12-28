@@ -1,0 +1,17 @@
+{
+  "_leia": "A tempestade entra pela sala: descargas do meio para fora. A frente anda com a troca dos blocos (1,7 por tick, a mesma conta de SalaViva).",
+  "regra": true,
+  "luz": {"cor": "#8E6CFF", "forca": 13, "alcance": 16, "vida": 20},
+  "camadas": [
+    {"folha": "onda_arco", "mat": "raio", "cor": "#E4DBFF", "vida": 23, "some": 0.75, "raio": 34, "de": 0.03, "ang": 3.1416, "alto": 5.5, "tempo": 20, "malha": [72, 5], "repete": 22},
+    {"folha": "onda_arco", "mat": "bafo", "cor": "#8E6CFF", "vida": 25, "some": 0.75, "raio": 33, "de": 0.03, "ang": 3.1416, "alto": 8, "tempo": 20, "malha": [56, 4], "repete": 10},
+    {"folha": "chao", "mat": "halo", "cor": "#3A2A78", "vida": 26, "some": 0.1, "raio": 26, "abre": 14, "y": 0.09, "malha": [1, 1]},
+    {"folha": "cupula", "mat": "onda", "vida": 16, "some": 0.5, "r0": 1, "r1": 22, "abre": 14, "malha": [36, 4]},
+    {"folha": "raio", "mat": "raio", "vida": 12, "some": 0.6, "copias": 9, "onde": "campo", "r0": 4, "r1": 20, "alto": 24, "larg": 1.6, "treme": 2.4, "troca": 2, "malha": [14, 1]},
+    {"folha": "raio", "mat": "raio", "cor": "#B79CFF", "vida": 14, "some": 0.5, "atraso": 9, "copias": 8, "semente": 40, "onde": "campo", "r0": 8, "r1": 24, "alto": 26, "larg": 1.8, "treme": 3, "troca": 2, "malha": [14, 1]},
+    {"folha": "risco", "mat": "raio", "vida": 26, "some": 0.6, "copias": 14, "raio": 22, "larg": 1.2, "treme": 2.4, "troca": 2, "y": 0.14, "malha": [16, 1]},
+    {"corpo": "pedaco", "mat": "rocha", "cor": "#6E6A86", "n": 26, "onde": "campo", "r0": 2, "r1": 19, "onda": 11, "move": "suspende", "sobe": 10, "sobeAte": [2, 7], "solta": 30, "alto": [0.4, 1.3], "largo": [0.4, 1.2], "vida": 60, "some": 0.9, "brilho": {"mat": "veia", "cor": "#A78BFF", "vida": 50, "some": 0.6}},
+    {"jato": "faisca", "cor": ["#FFFFFF", "#A78BFF"], "n": 90, "durante": 18, "sai": "anel", "raio": 17, "vel": [6, 18], "vida": [6, 16], "cai": 0.4},
+    {"jato": "brilho", "cor": ["#FFFFFF", "#A78BFF"], "n": 60, "durante": 50, "sai": "anel", "raio": 19, "vel": [0.5, 2.5], "vida": [24, 50], "cai": -0.15}
+  ]
+}

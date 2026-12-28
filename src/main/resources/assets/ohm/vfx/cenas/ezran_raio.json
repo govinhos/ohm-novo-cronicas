@@ -1,0 +1,14 @@
+{
+  "_leia": "k = raio da marca. A descarga inteira no primeiro instante, e muito breve.",
+  "luz": {"cor": "#CDBBFF", "forca": 12, "alcance": 13, "vida": 6},
+  "camadas": [
+    {"folha": "chao", "mat": "ponto", "cor": "#E4DBFF", "vida": 6, "some": 0.1, "raio": [0, 1.7], "y": 0.07, "malha": [1, 1]},
+    {"folha": "raio", "mat": "raio", "vida": 6, "some": 0.55, "copias": 3, "alto": 17, "larg": 1.7, "treme": 1.4, "troca": 2, "malha": [14, 1]},
+    {"folha": "raio", "mat": "raio", "cor": "#9C7CFF", "vida": 9, "some": 0.4, "copias": 1, "semente": 30, "alto": 17, "larg": 2.2, "treme": 2.0, "troca": 2, "malha": [14, 1]},
+    {"folha": "risco", "mat": "raio", "cor": "#D8CCFF", "vida": 11, "some": 0.5, "copias": 8, "raio": [0, 1.9], "larg": 0.8, "treme": 1.0, "troca": 2, "y": 0.12, "malha": [10, 1]},
+    {"folha": "risco", "mat": "fenda", "vida": 50, "some": 0.6, "copias": 5, "raio": [0, 1.1], "larg": 0.55, "treme": 0.8, "troca": 99, "y": 0.05, "malha": [8, 1]},
+    {"folha": "onda_arco", "mat": "bafo", "cor": "#A78BFF", "vida": 8, "some": 0.3, "raio": [0, 1.6], "de": 0.2, "ang": 3.1416, "alto": 1.0, "abre": 6, "malha": [24, 2], "repete": 4},
+    {"corpo": "pedaco", "mat": "rocha", "cor": "#6E6A86", "n": 7, "onde": "coroa", "raio": 0.3, "move": "estilhaca", "fora": [0.06, 0.2], "cima": [0.3, 0.6], "alto": [0.15, 0.4], "largo": [0.15, 0.4], "vida": 30, "some": 0.75, "brilho": {"mat": "veia", "cor": "#CDBBFF", "vida": 18, "some": 0.3}},
+    {"jato": "faisca", "cor": ["#FFFFFF", "#A78BFF"], "n": 26, "sai": "cone", "angulo": 74, "raio": 0.3, "vel": [8, 20], "vida": [4, 11], "cai": 0.7}
+  ]
+}

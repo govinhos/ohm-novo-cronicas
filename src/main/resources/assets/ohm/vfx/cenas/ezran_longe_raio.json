@@ -1,0 +1,10 @@
+{
+  "_leia": "k = 1. Um raio cai no mar escuro. Só ambiente.",
+  "luz": {"cor": "#CDBBFF", "forca": 12, "alcance": 26, "vida": 7},
+  "camadas": [
+    {"folha": "raio", "mat": "raio", "vida": 9, "some": 0.5, "copias": 2, "alto": 32, "larg": 2.4, "treme": 4, "troca": 2, "malha": [16, 1]},
+    {"folha": "raio", "mat": "raio", "cor": "#9C7CFF", "vida": 14, "some": 0.35, "copias": 1, "semente": 30, "alto": 32, "larg": 4.5, "treme": 5, "troca": 3, "malha": [16, 1]},
+    {"folha": "chao", "mat": "ponto", "cor": "#CDBBFF", "vida": 8, "some": 0.1, "raio": 8, "y": 0.3, "malha": [1, 1]},
+    {"jato": "faisca", "cor": ["#FFFFFF", "#A78BFF"], "n": 24, "sai": "cone", "angulo": 70, "raio": 0.6, "vel": [8, 20], "vida": [6, 16], "cai": 0.5}
+  ]
+}

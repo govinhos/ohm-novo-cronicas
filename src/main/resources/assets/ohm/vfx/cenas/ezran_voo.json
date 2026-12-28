@@ -1,0 +1,12 @@
+{
+  "_leia": "k = força. O vento que o levanta: gira em volta dele e varre a poeira para fora.",
+  "luz": {"cor": "#E8E4F4", "forca": 5, "alcance": 9, "vida": 12},
+  "camadas": [
+    {"folha": "tubo", "mat": "onda", "vida": 20, "some": 0.5, "r0": 2.6, "r1": 1.0, "alto": 5.5, "abre": 10, "torce": 1.2, "malha": [24, 5]},
+    {"folha": "tubo", "mat": "bafo", "cor": "#C8D0E8", "vida": 24, "some": 0.4, "r0": 2.9, "r1": 0.9, "alto": 6, "abre": 10, "torce": 2.4, "malha": [24, 6], "repete": 2},
+    {"folha": "helice", "mat": "arco", "cor": "#F0F2FF", "vida": 26, "some": 0.45, "copias": 3, "r0": 2.6, "r1": 0.8, "alto": 5.6, "voltas": 1.2, "rola": 0.16, "larg": 0.45, "abre": 11, "malha": [28, 1]},
+    {"folha": "onda_arco", "mat": "bafo", "cor": "#B8BCCC", "vida": 16, "some": 0.35, "raio": [0, 5], "de": 0.2, "ang": 3.1416, "alto": 1.2, "abre": 10, "malha": [32, 3], "repete": 6},
+    {"jato": "fumaca", "cor": ["#C8C4C0", "#77716C"], "n": 18, "sai": "anel", "raio": 1.5, "vel": [3, 7], "vida": [16, 30], "tam": [0.5, 1.0]},
+    {"jato": "brilho", "cor": ["#FFFFFF", "#C8CCE8"], "n": 20, "durante": 16, "sai": "anel", "raio": 1.8, "vel": [1, 3], "vida": [14, 26], "cai": -0.6}
+  ]
+}

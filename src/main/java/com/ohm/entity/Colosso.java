@@ -264,11 +264,19 @@ public abstract class Colosso extends Fera implements Palco {
     }
 
     // ------------------------------------------------------------------ entrada (0.10.31, orientação 050; de todos os chefes desde a 0.10.34)
-    /** Ticks da entrada. A curta, nas repetições da mesma sala, começa em {@link #SHORT}: sem falas, da fenda aberta para o impacto. */
-    public static final int RIFT = 44, FALL_AT = 74, SLAM = 92, NAME = 104, SHORT = 62;
-    private static final int FIRST_LINE = 14, SECOND_LINE = 122;
+    /** Ticks da entrada. A curta, nas repetições da mesma sala, começa em {@link #SHORT}: sem falas, com o lugar já se abrindo. */
+    public static final int RIFT = 44, SIGN = 110, FALL_AT = 140, SLAM = 158, NAME = 184, SHORT = 108; // 0.10.46: catorze segundos (eram oito e meio); o lugar se abre em RIFT, o corpo dá o primeiro sinal em SIGN
+    private static final int FIRST_LINE = 78, SECOND_LINE = 204;
     /** O gesto em que ele se apresenta, depois do nome. */
-    protected static final int CALL = 144;
+    protected static final int CALL = 222;
+    /**
+     * 0.10.45: o tempo da entrada, em ticks. Cada chefe pode ter o seu; quem não diz nada fica com {@link #COMMON_PACE}. A entrada curta pula para {@code brief} e
+     * devolve a câmera em {@code quick}. Todo o resto (câmera, som, falas, pose e salto) lê daqui.
+     * @param line e {@code reply}, as duas falas; @param call o gesto da apresentação bate; @param back ticks da câmera voltando ao ombro
+     */
+    protected record Pace(int line, int rift, int fall, int slam, int name, int reply, int call, int glide, int brief, int quick, int back) {}
+    protected static final Pace COMMON_PACE = new Pace(FIRST_LINE, RIFT, FALL_AT, SLAM, NAME, SECOND_LINE, CALL, 252, SHORT, 200, 28);
+    protected Pace pace() { return COMMON_PACE; }
     /**
      * O que a espécie põe na entrada.
      * @param high blocos de que o corpo cai, ou de que sobe se {@code rises}
@@ -291,7 +299,18 @@ public abstract class Colosso extends Fera implements Palco {
         return (float) Math.max(0, h.getLocation().distanceTo(from) - getBbWidth() / 2 - 0.3);
     }
 
-    @Override public Marks marks() { return new Marks(RIFT, FALL_AT, SLAM, NAME, glide(), end()); }
+    @Override public Marks marks() { return new Marks(pace().rift, pace().fall, pace().slam, pace().name, glide(), end()); }
+    @Override public int opens() { return pace().rift; }
+    @Override public int sign() { return SIGN; }
+    private boolean opened;
+    /** O lugar se desfaz em volta: paredes para fora, horizonte, e só depois quem mora ali. */
+    private void unfold() {
+        if (opened) return;
+        opened = true;
+        voice("badalo31_mundo", 3.4f, 1);
+        scene(BossScene.WORLD, position(), Cue.dir(getYRot()), 1);
+        scene(BossScene.WALLS, position(), Cue.dir(getYRot()), 20);
+    }
     @Override public boolean entering() { return state() == ENTERING; }
     @Override public float entryAge(float pt) { return stateAge(pt); }
     @Override public boolean landed() { return entityData.get(STAGE) == 2; }
@@ -299,8 +318,8 @@ public abstract class Colosso extends Fera implements Palco {
     @Override public int act() { return !landed() ? 0 : late() ? 2 : 1; }
     @Override public boolean busy() { return state() == PREP || state() == ACTIVE; }
     public boolean briefly() { return attack() != NONE; }
-    private int glide() { return briefly() ? 118 : 150; }
-    private int end() { return glide() + 26; }
+    private int glide() { return briefly() ? pace().quick : pace().glide; }
+    private int end() { return glide() + pace().back; }
 
     /** Entra em cena em vez de esperar parado. {@code brief}: quem luta já viu a entrada inteira nesta sala. */
     public void arrive(boolean brief) {
@@ -308,8 +327,8 @@ public abstract class Colosso extends Fera implements Palco {
         Vec3 f = Cue.dir(getYRot()), s = new Vec3(-f.z, 0, f.x);
         entityData.set(ROOM, new org.joml.Vector3f(free(s), free(s.scale(-1)), free(f.scale(-1))));
         enter(ENTERING, brief ? 1 : NONE);
-        if (brief) skipTo(SHORT);
-        greeted = false;
+        if (brief) skipTo(pace().brief);
+        greeted = opened = false;
     }
     /** Luta que já começa na segunda fase: sem entrada, com a sala dele desde o início. */
     public void staged() { entityData.set(STAGE, 2); }
@@ -325,6 +344,8 @@ public abstract class Colosso extends Fera implements Palco {
     private void slam() {
         entityData.set(STAGE, 2);
         touches();
+        if (opened) return;
+        opened = true; // quem pulou a entrada, ou quem só muda o lugar ao pousar
         voice("badalo31_mundo", 3.4f, 1);
         scene(BossScene.WORLD, position(), Cue.dir(getYRot()), 1);
     }
@@ -344,7 +365,7 @@ public abstract class Colosso extends Fera implements Palco {
     protected String utterance() { return "badalo31_fala"; }
 
     private void tear() {
-        if (entrance() == Entrance.FALL || entrance() == Entrance.WAKE) voice(debut().voice() + "_fenda", 3.4f, 1);
+        if (entrance() == Entrance.FALL) voice(debut().voice() + "_fenda", 3.4f, 1);
         if (entrance() == Entrance.FALL) scene(BossScene.RIFT, position(), Cue.dir(getYRot()), rift());
     }
     /** Altura do teto que se abre. */
@@ -360,21 +381,29 @@ public abstract class Colosso extends Fera implements Palco {
         }
         if (!briefly()) {
             if (t == 6) voice(debut().voice() + "_longe", 3f, 1);
-            if (t == FIRST_LINE) announce(debut().first());
-            if (t == RIFT) tear();
-            if (t == SECOND_LINE) announce(debut().second());
-            if (t == CALL) called();
+            if (t == pace().line) announce(debut().first());
+            if (t == pace().rift) tear();
+            if (t == pace().reply) announce(debut().second());
+            if (t == pace().call) called();
+            if (t < sign() && level() instanceof ServerLevel sl) hush(sl, t);
         }
-        if (t >= RIFT && t < SLAM && level() instanceof ServerLevel sl) coming(sl, t);
-        if (t >= SLAM && !landed()) slam();
-        if (t == NAME) voice(debut().voice() + "_nome", 3f, 1);
+        if (t >= opens() && t < pace().slam) unfold();
+        if (t == sign() && entrance() == Entrance.FALL) scene(BossScene.SHADE, position(), Cue.dir(getYRot()), Mth.clamp(figure()[0] * 0.5, 2.4, 6)); // a sombra dele cresce no chão antes do corpo
+        if (t == sign() && entrance() == Entrance.WAKE) voice(debut().voice() + "_fenda", 3.4f, 1);
+        if (t >= pace().rift && t < pace().slam && level() instanceof ServerLevel sl) coming(sl, t);
+        if (t >= pace().slam && !landed()) slam();
+        if (landed()) after(t);
+        if (t == pace().name) voice(debut().voice() + "_nome", 3f, 1);
         if (t < end()) return;
         enter(IDLE, NONE);
         stateTime = 20; // percebe quem está perto no próximo décimo de tick, sem esperar de novo
         guard(24);
     }
-    /** A cada tick entre o primeiro sinal ({@link #RIFT}) e a chegada ({@link #SLAM}): o que ele deixa pelo caminho. */
+    /** A cada tick entre o primeiro sinal ({@link #sign()}) e a chegada ({@link #SLAM}): o que ele deixa pelo caminho. */
     protected void coming(ServerLevel sl, int t) {}
+    /** 0.10.45: o lugar antes do primeiro sinal dele (na entrada inteira), e o lugar depois que ele o tomou. */
+    protected void hush(ServerLevel sl, int t) {}
+    protected void after(int t) {}
     /** O gesto da apresentação bate. */
     protected void called() {}
 
@@ -383,8 +412,8 @@ public abstract class Colosso extends Fera implements Palco {
      * padrão o corpo cai cada vez mais depressa.
      */
     protected Vec3 route(float t) {
-        if (t < FALL_AT) return null;
-        double k = Math.min(1, (t - FALL_AT) / (SLAM - FALL_AT));
+        if (t < pace().fall) return null;
+        double k = Math.min(1, (t - pace().fall) / (double) (pace().slam - pace().fall));
         return new Vec3(0, debut().high() * (1 - k * k), 0);
     }
     @Override
@@ -408,10 +437,11 @@ public abstract class Colosso extends Fera implements Palco {
 
     /** Vem com o golpe {@code fly} no ar e o termina no chão; depois do nome mostra o golpe {@code show}. */
     protected float[] entry(float age, int fly, int show) {
-        if (age < SLAM) return new float[] {fly, 1, 0.5f};
-        if (age < SLAM + 20) return new float[] {fly, 2, (age - SLAM) / 20};
-        if (briefly() || age < SLAM + 24) return null;
-        return age < CALL ? new float[] {show, 0, (age - SLAM - 24) / (CALL - SLAM - 24)} : age < CALL + 6 ? new float[] {show, 1, (age - CALL) / 6} : new float[] {show, 2, Math.min(1, (age - CALL - 6) / 24)};
+        int slam = pace().slam, call = pace().call, from = Math.max(slam + 24, call - 28); // arma o gesto pouco antes dele: numa entrada longa, respira até lá
+        if (age < slam) return new float[] {fly, 1, 0.5f};
+        if (age < slam + 20) return new float[] {fly, 2, (age - slam) / 20};
+        if (briefly() || age < from) return null;
+        return age < call ? new float[] {show, 0, (age - from) / (call - from)} : age < call + 6 ? new float[] {show, 1, (age - call) / 6} : new float[] {show, 2, Math.min(1, (age - call - 6) / 24)};
     }
 
     // ------------------------------------------------------------------ golpe final (0.10.34)
