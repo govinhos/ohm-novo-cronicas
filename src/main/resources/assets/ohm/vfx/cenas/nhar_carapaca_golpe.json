@@ -1,0 +1,10 @@
+{
+  "_leia": "Acompanha o corpo; frente = de onde veio o golpe. Lascas e brasa saem da placa que segurou.",
+  "regra": true,
+  "luz": {"cor": "#D8674E", "forca": 5, "alcance": 6, "vida": 5},
+  "camadas": [
+    {"corpo": "presa", "mat": "osso", "cor": "#F1E6CC", "n": 6, "onde": "leque", "move": "estilhaca", "vida": 20, "some": 0.7, "x": 0.6, "ang": 0.7, "r0": 0.1, "r1": 0.4, "fora": [0.08, 0.2], "cima": [0.35, 0.55], "alto": [0.2, 0.4], "largo": [0.4, 0.8]},
+    {"folha": "argola", "mat": "garra", "cor": "#D8674E", "vida": 7, "some": 0.3, "comp": 0.7, "raio": 1.0, "larg": 0.35, "y": 1.1, "abre": 3, "malha": [26, 1]},
+    {"jato": "faisca", "cor": ["#FFE2C0", "#D8674E"], "n": 14, "sai": "frente", "x": 0.6, "y": 1.1, "angulo": 60, "raio": 0.3, "vel": [5, 11], "vida": [5, 10]}
+  ]
+}

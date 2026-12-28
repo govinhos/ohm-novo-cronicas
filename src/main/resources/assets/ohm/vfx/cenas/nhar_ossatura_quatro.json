@@ -1,0 +1,16 @@
+{
+  "_leia": "No alvo: os quatro braços fecham no mesmo ponto no tick 5 e o chão responde.",
+  "regra": true,
+  "luz": {"cor": "#D8674E", "forca": 7, "alcance": 9, "vida": 10},
+  "camadas": [
+    {"folha": "talho", "mat": "rasgo", "cor": "#1C0A10", "vida": 14, "some": 0.35, "raio": 2.62, "larg": 1.02, "lado": 1, "inclina": 1.0, "copias": 3, "atraso": 3, "abre": 3, "passo": 0.13, "onda": 0.3, "y": 1.1, "x": -1.2, "malha": [28, 2]},
+    {"folha": "talho", "mat": "garra", "cor": "#FFD9B0", "vida": 10, "some": 0.35, "raio": 2.5, "larg": 0.6, "lado": 1, "inclina": 1.0, "copias": 3, "atraso": 3, "abre": 3, "passo": 0.13, "onda": 0.3, "y": 1.1, "x": -1.2, "malha": [28, 2]},
+    {"folha": "talho", "mat": "rasgo", "cor": "#1C0A10", "vida": 14, "some": 0.35, "raio": 2.62, "larg": 1.02, "lado": -1, "inclina": 1.0, "copias": 3, "atraso": 3, "abre": 3, "passo": 0.13, "onda": 0.3, "y": 1.1, "x": -1.2, "malha": [28, 2]},
+    {"folha": "talho", "mat": "garra", "cor": "#FFD9B0", "vida": 10, "some": 0.35, "raio": 2.5, "larg": 0.6, "lado": -1, "inclina": 1.0, "copias": 3, "atraso": 3, "abre": 3, "passo": 0.13, "onda": 0.3, "y": 1.1, "x": -1.2, "malha": [28, 2]},
+    {"folha": "chao", "mat": "fenda", "cor": "#FFFFFF", "vida": 44, "some": 0.65, "atraso": 5, "raio": 2.9, "abre": 2, "y": 0.05, "malha": [1, 1]},
+    {"corpo": "presa", "mat": "osso", "cor": "#F1E6CC", "n": 8, "onde": "coroa", "move": "irrompe", "vida": 28, "some": 0.92, "raio": 1.8, "espera": 5, "onda": 1, "sobe": 3, "desce": 8, "alto": [1.0, 1.9], "largo": [1.1, 1.7], "inclina": [0.15, 0.55], "fixa": 1},
+    {"corpo": "presa", "mat": "osso", "cor": "#F1E6CC", "n": 8, "onde": "coroa", "move": "estilhaca", "vida": 39, "some": 0.75, "raio": 0.4, "espera": 5, "fora": [0.08, 0.28], "cima": [0.25, 0.6], "freio": 0.05, "alto": [0.25, 0.6], "largo": [0.5, 0.9]},
+    {"jato": "bloco", "n": 18, "sai": "anel", "atraso": 5, "raio": 1.1, "vel": [3, 7]},
+    {"jato": "fumaca", "cor": ["$corpo", "#6E6052"], "n": 8, "sai": "anel", "raio": 1.3, "atraso": 5, "vel": [1.5, 4], "vida": [16, 30], "tam": [0.35, 0.8]}
+  ]
+}

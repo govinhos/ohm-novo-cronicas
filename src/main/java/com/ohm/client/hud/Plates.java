@@ -103,6 +103,7 @@ public final class Plates {
         LocalPlayer p = mc.player;
         boolean on = p != null && mc.level != null && ClientState.inCampaign();
         foreign(on);
+        outline();
         if (!on) { clear(); return; }
         if (mc.isPaused()) return;
         time++;
@@ -343,6 +344,21 @@ public final class Plates {
         } catch (ReflectiveOperationException | RuntimeException ex) {
             barsMissing = true;
             OhmMod.LOGGER.warn("[OHM] barra de vida do Epic Fight fora de alcance: {}", ex.toString());
+        }
+    }
+
+    private static java.lang.reflect.Field guide;
+    private static boolean guideMissing;
+
+    /** 0.10.46, pedido do criador: o Epic Fight não contorna de vermelho quem está na mira. A escolha é relida a cada recarga da configuração dele, então aqui também. */
+    private static void outline() {
+        if (guideMissing || !Compat.epicFight() || time % 20 != 0 && guide != null) return;
+        try {
+            if (guide == null) guide = Class.forName("yesman.epicfight.config.ClientConfig").getField("enableTargetEntityGuide");
+            if (guide.getBoolean(null)) guide.setBoolean(null, false);
+        } catch (ReflectiveOperationException | RuntimeException ex) {
+            guideMissing = true;
+            OhmMod.LOGGER.warn("[OHM] contorno de alvo do Epic Fight fora de alcance: {}", ex.toString());
         }
     }
 

@@ -1,0 +1,9 @@
+{
+  "_leia": "Acompanha o corpo. O que ele pegou volta para a terra: osso que solta, cai e some.",
+  "regra": true,
+  "camadas": [
+    {"folha": "onda_arco", "mat": "sombra", "cor": "#FFFFFF", "vida": 20, "some": 0.4, "raio": 2.8, "de": 0.2, "ang": 3.1416, "alto": 1.1, "abre": 9, "repete": 6, "malha": [36, 4]},
+    {"corpo": "presa", "mat": "osso", "cor": "#F1E6CC", "n": 12, "onde": "coroa", "move": "suspende", "vida": 30, "some": 0.75, "raio": 0.8, "sobe": 2, "solta": 2, "sobeAte": [0.8, 2.2], "alto": [0.3, 0.8], "largo": [0.5, 1.0]},
+    {"jato": "fumaca", "cor": ["$corpo", "#6E6052"], "n": 9, "sai": "anel", "raio": 1, "atraso": 0, "vel": [1.5, 4], "vida": [16, 30], "tam": [0.35, 0.8]}
+  ]
+}

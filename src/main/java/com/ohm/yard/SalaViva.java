@@ -20,7 +20,7 @@ import java.util.Map;
 
 /**
  * A sala que acompanha a luta (0.10.31 no campanário; de todos os chefes desde a 0.10.34, orientações 050 e 053). 0 é a sala de sempre; 1, sem teto e com o
- * chão escuro, vem com o impacto da entrada; cada fase seguinte traz outra matéria e muda os abrigos de lugar.
+ * chão escuro, vem durante a entrada, antes do chefe, e desde a 0.10.46 troca as paredes pelo lugar aberto de {@link Paisagens}; cada fase seguinte traz outra matéria e muda os abrigos de lugar.
  *
  * <p>A mudança corre em anel a partir de quem a causou, uma faixa de colunas por tick. Uma marca sob o piso diz que a sala foi mexida: todo recomeço a desfaz,
  * mesmo depois de uma queda do jogo. Porta, manivela, comportas e teto invisível continuam onde estavam. Sala nova é uma linha em {@link #PLANS}.</p>
@@ -122,7 +122,7 @@ final class SalaViva {
         if (!lvl.getBlockState(mark(c)).is(MARK)) return;
         for (int i = 0; i < plan.spots.length; i++) pillars(lvl, c, i, false);
         for (int dx = -hx; dx <= hx; dx++) for (int dz = -hz; dz <= hz; dz++) column(lvl, c, dx, dz);
-        if (t == Arena.Terrain.SANTUARIO) around(dx -> dz -> outside(lvl, c, dx, dz));
+        if (t == Arena.Terrain.SANTUARIO || Paisagens.has(t)) around(dx -> dz -> outside(lvl, c, dx, dz));
         pillars(lvl, c, 0, true);
         put(lvl, mark(c), Blocks.DEEPSLATE.defaultBlockState()); // por último: um recomeço interrompido se refaz
     }
@@ -136,8 +136,10 @@ final class SalaViva {
     // ------------------------------------------------------------------ durante a luta
     void tick(ServerLevel lvl, Vec3 c, LivingEntity e, Palco b) {
         float age = b.entryAge(0);
-        if (b.entering() && !b.landed() && age >= b.marks().rift()) tear(lvl, c, e.position(), Math.min(1, (age - b.marks().rift()) / 16), b.entrance());
-        int want = Math.min(b.act(), plan.tones.length - 1);
+        boolean below = b.entrance() == Palco.Entrance.WAKE || b.entrance() == Palco.Entrance.CLAW;
+        float torn = below ? b.sign() : b.marks().rift();
+        if (b.entering() && !b.landed() && age >= torn) tear(lvl, c, e.position(), Math.min(1, (age - torn) / 16), b.entrance());
+        int want = Math.min(Math.max(b.act(), b.entering() && age >= b.opens() ? 1 : 0), plan.tones.length - 1); // 0.10.46: o lugar se abre antes de ele chegar
         if (want > stage && front < 0) {
             stage = want;
             from = e.position();
@@ -160,13 +162,18 @@ final class SalaViva {
         front = 0;
     }
 
-    private static void around(java.util.function.IntFunction<java.util.function.IntConsumer> each) {
-        int n = Arena.Terrain.SANTUARIO.hx + 1, far = n + Reinos.WIDE;
-        for (int dx = -far; dx <= far; dx++) for (int dz = -far; dz <= far; dz++) if (Math.abs(dx) > n || Math.abs(dz) > n) each.apply(dx).accept(dz);
+    private void around(java.util.function.IntFunction<java.util.function.IntConsumer> each) {
+        int farX = hx + Reinos.WIDE, farZ = hz + Reinos.WIDE;
+        for (int dx = -farX; dx <= farX; dx++) for (int dz = -farZ; dz <= farZ; dz++) if (Math.abs(dx) > hx || Math.abs(dz) > hz) each.apply(dx).accept(dz);
     }
 
     /** Uma coluna fora da parede: o mar e os montes do reino, ou o chão raso de sempre. */
     private void outside(ServerLevel lvl, Vec3 c, int dx, int dz) {
+        if (Paisagens.has(t)) {
+            put(lvl, at(c, dx, 0, dz), stage > 0 ? Paisagens.ground(t, dx, dz) : Blocks.DIRT.defaultBlockState());
+            for (int k = 1, top = Math.max(1, Paisagens.top(t, dx, dz)); k <= top; k++) put(lvl, at(c, dx, k, dz), stage > 0 ? Paisagens.rise(t, dx, dz, k) : Blocks.AIR.defaultBlockState());
+            return;
+        }
         put(lvl, at(c, dx, 0, dz), robe < 0 ? Blocks.DIRT.defaultBlockState() : Reinos.sea(robe, dx, dz));
         double far = Reinos.mount(dx, dz);
         for (int k = 1, top = far <= 0 ? 1 : (int) (far * 1.2) + 2; k <= top; k++) put(lvl, at(c, dx, k, dz), robe < 0 ? Blocks.AIR.defaultBlockState() : Reinos.rise(robe, dx, dz, k));
@@ -175,7 +182,8 @@ final class SalaViva {
     private void sweep(ServerLevel lvl, Vec3 c) {
         double lo = front, hi = front + SWEEP;
         put(lvl, mark(c), MARK.defaultBlockState());
-        if (robe >= 0) around(dx -> dz -> {
+        boolean open = robe >= 0 || stage == 1 && Paisagens.has(t); // o lugar de fora nasce uma vez e fica até o recomeço
+        if (open) around(dx -> dz -> {
             double r = Math.hypot(c.x + dx - from.x, c.z + dz - from.z);
             if (r >= lo && r < hi) outside(lvl, c, dx, dz);
         });
@@ -189,7 +197,7 @@ final class SalaViva {
             BlockState b = lvl.getBlockState(BlockPos.containing(x, G, z));
             if (!b.isAir()) lvl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, b), x, G + 1.2, z, 5, 0.4, 0.2, 0.4, 0.15);
         }
-        front = hi > Math.hypot(hx, hz) + (robe >= 0 ? 20 + Reinos.WIDE * 1.5 : 20) ? -1 : hi;
+        front = hi > Math.hypot(hx, hz) + (open ? 20 + Reinos.WIDE * 1.5 : 20) ? -1 : hi;
     }
 
     /** Onde ele vai aparecer: uma fenda no teto, em folha, ou o chão que escurece e incha sob quem sobe. */
@@ -305,7 +313,7 @@ final class SalaViva {
         put(lvl, at(c, dx, h + 1, dz), stage > 0 ? Blocks.BARRIER.defaultBlockState() : (dx % 6 == 0 || dz % 6 == 0 ? Blocks.DARK_OAK_PLANKS : Blocks.DEEPSLATE_TILES).defaultBlockState());
         if (wall) {
             int crown = rib ? h - 1 : h * 3 / 5 + hash(dx, dz) % 5; // sem teto a parede acaba rasgada; o que falta é invisível, mas ainda segura
-            for (int k = door ? 5 : 1; k <= h; k++) if (!fixed(dx, dz, k)) put(lvl, at(c, dx, k, dz), robe >= 0 ? Reinos.wall(robe, dx, dz, k, door) : side(dx, dz, k, rib, crown).defaultBlockState());
+            for (int k = door ? 5 : 1; k <= h; k++) if (!fixed(dx, dz, k)) put(lvl, at(c, dx, k, dz), robe >= 0 ? Reinos.wall(robe, dx, dz, k, door) : stage > 0 && Paisagens.has(t) ? Paisagens.wall(t, dx, dz, k, door, stump(), rubble()) : side(dx, dz, k, rib, crown).defaultBlockState());
             return;
         }
         if (lantern(dx, dz)) {
@@ -322,6 +330,9 @@ final class SalaViva {
         for (int i = 0; i < now.length; i += 2) if ((down & 1 << i / 2) == 0 && dx >= now[i] + plan.lo && dx <= now[i] + plan.hi && dz >= now[i + 1] + plan.lo && dz <= now[i + 1] + plan.hi)
             for (int k = 1; k <= plan.tall; k++) put(lvl, at(c, dx, k, dz), shaft(k == plan.tall));
     }
+
+    private Block stump() { Tone n = plan.tones[stage]; return n.rib == null ? Blocks.CHISELED_STONE_BRICKS : n.rib; }
+    private Block rubble() { Tone n = plan.tones[stage]; return n.wall == null ? Blocks.STONE_BRICKS : n.wall; }
 
     private Block side(int dx, int dz, int k, boolean rib, int crown) {
         Tone n = plan.tones[stage];

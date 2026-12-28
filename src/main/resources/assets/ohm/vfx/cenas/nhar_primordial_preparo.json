@@ -1,0 +1,23 @@
+{
+  "_leia": "Transformação, 30 ticks: a sombra é puxada para os pés (0), e cada espasmo do gesto (8, 15 e 22) racha mais o chão, levanta uma roda de costelas mais alta e solta um anel; aos 26 tudo para no ar, até o rugido. Nada cobre o peito nem o rosto.",
+  "regra": true,
+  "luz": {"cor": "#D8674E", "forca": 6, "alcance": 10, "vida": 32},
+  "camadas": [
+    {"folha": "chao", "mat": "fenda", "cor": "#FFFFFF", "vida": 28, "some": 0.7, "atraso": 8, "raio": 2.2, "abre": 3, "y": 0.04, "malha": [1, 1]},
+    {"folha": "chao", "mat": "fenda", "cor": "#FFFFFF", "vida": 70, "some": 0.8, "atraso": 15, "raio": 3.6, "abre": 3, "y": 0.045, "malha": [1, 1]},
+    {"folha": "chao", "mat": "fenda", "cor": "#FFFFFF", "vida": 70, "some": 0.8, "atraso": 22, "raio": 5.2, "abre": 3, "y": 0.05, "malha": [1, 1]},
+    {"folha": "chao", "mat": "brasa", "cor": "#FF7A58", "vida": 22, "some": 0.6, "atraso": 10, "raio": 3.6, "abre": 20, "y": 0.06, "malha": [1, 1]},
+    {"folha": "onda_arco", "mat": "sombra", "cor": "#FFFFFF", "vida": 14, "some": 0.7, "raio": 0.8, "de": 7, "ang": 3.1416, "alto": 1.0, "tempo": 12, "repete": 9, "malha": [48, 4]},
+    {"folha": "onda_arco", "mat": "sombra", "cor": "#FFFFFF", "vida": 10, "some": 0.4, "atraso": 8, "raio": 2.4, "de": 0.3, "ang": 3.1416, "alto": 0.6, "tempo": 8, "repete": 9, "malha": [48, 4]},
+    {"folha": "onda_arco", "mat": "sombra", "cor": "#FFFFFF", "vida": 11, "some": 0.4, "atraso": 15, "raio": 3.6, "de": 0.3, "ang": 3.1416, "alto": 0.9, "tempo": 9, "repete": 9, "malha": [48, 4]},
+    {"folha": "onda_arco", "mat": "sombra", "cor": "#FFFFFF", "vida": 12, "some": 0.4, "atraso": 22, "raio": 5.0, "de": 0.3, "ang": 3.1416, "alto": 1.3, "tempo": 9, "repete": 9, "malha": [48, 4]},
+    {"corpo": "presa", "mat": "osso", "cor": "#F1E6CC", "n": 6, "onde": "coroa", "move": "irrompe", "vida": 34, "some": 0.92, "raio": 3.9, "espera": 8, "onda": 3, "sobe": 3, "desce": 5, "alto": [1.0, 1.6], "largo": [1.3, 1.8], "inclina": [-0.5, -0.25], "fixa": -1},
+    {"corpo": "presa", "mat": "osso", "cor": "#F1E6CC", "n": 7, "onde": "coroa", "move": "irrompe", "vida": 28, "some": 0.92, "raio": 3.1, "espera": 15, "onda": 3, "sobe": 3, "desce": 4, "alto": [1.8, 2.6], "largo": [1.6, 2.2], "inclina": [-0.45, -0.25], "fixa": -1},
+    {"corpo": "presa", "mat": "osso", "cor": "#F1E6CC", "n": 8, "onde": "coroa", "move": "irrompe", "vida": 20, "some": 0.92, "raio": 2.3, "espera": 22, "onda": 3, "sobe": 3, "desce": 3, "alto": [2.8, 3.8], "largo": [1.9, 2.6], "inclina": [-0.45, -0.25], "fixa": -1},
+    {"corpo": "pedaco", "mat": "rocha", "cor": "$corpo", "n": 14, "onde": "coroa", "move": "suspende", "vida": 34, "some": 0.85, "raio": 2.7, "onda": 16, "sobe": 9, "solta": 25, "sobeAte": [0.6, 2.6], "alto": [0.15, 0.4], "largo": [0.15, 0.45]},
+    {"jato": "fumaca", "cor": ["#2A161E", "#0E070B"], "n": 12, "sai": "anel", "raio": 3, "durante": 22, "vel": [-4, -2], "vida": [10, 16], "tam": [0.4, 0.8]},
+    {"jato": "bloco", "n": 8, "sai": "anel", "atraso": 8, "raio": 1.6, "vel": [1, 4]},
+    {"jato": "bloco", "n": 12, "sai": "anel", "atraso": 15, "raio": 2, "vel": [2, 5]},
+    {"jato": "bloco", "n": 18, "sai": "anel", "atraso": 22, "raio": 2.4, "vel": [2, 7]}
+  ]
+}

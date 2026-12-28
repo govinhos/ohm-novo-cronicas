@@ -68,7 +68,7 @@ public class DevoradorModel extends HierarchicalModel<Devorador> {
         boolean blow = atk > 0 && atk <= BLOWS.length && (st == Devorador.WINDUP || st == Devorador.ACTIVE || st == Devorador.RECOVER);
         int key = -st, stage = 0;
         if (st == Devorador.INTRO) {
-            at(DevoradorChefe.EMERSAO, e.age() + pt);
+            at(DevoradorChefe.EMERSAO, Math.max(0, e.age() + pt));
             if (e.age() >= 150) animateWalk(DevoradorChefe.ANDA, limb, limbAmt, STRIDE, 2.5f);
         } else if (st == Devorador.FINISHING) { // 0.10.34: o golpe que encerra a luta
             finish(e, t);

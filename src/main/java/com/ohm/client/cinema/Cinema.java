@@ -79,6 +79,8 @@ public final class Cinema {
 
     private static Scene scene = Scene.NONE;
     private static int ticks, prevTicks, step = 1;
+    /** Relógio da cena em curso. */
+    static int ticks() { return ticks; }
 
     /** O relógio da cena passou por {@code n} neste tick (vale com passos maiores que 1). */
     private static boolean cross(int n) {

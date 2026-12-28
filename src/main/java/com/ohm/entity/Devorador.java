@@ -118,28 +118,32 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
 
     // ------------------------------------------------------------------ cenas da Arena (0.10.34, orientação 053)
     /** Fim da emersão na Arena: a mesma do prólogo, e a câmera ainda volta ao ombro. */
-    private static final int WILD_END = 184, BRIEF = 78;
+    private static final int WILD_END = 206, BRIEF = 44;
+    /** 0.10.46: ticks antes da emersão em que só a clareira se abre e a terra dá sinal: a idade começa negativa, e todo o resto conta como antes. */
+    private static final int LEAD = 66, OPENS = 44;
     private static final EntityDataAccessor<Boolean> STAGED = SynchedEntityData.defineId(Devorador.class, EntityDataSerializers.BOOLEAN);
     private Vec3 stand = Vec3.ZERO;
     /** Sala dele e luta inteira: emerge em vez de já estar de pé. {@code brief}: quem luta já viu a emersão nesta sala. */
     public void arrive(boolean brief) {
         entityData.set(STAGED, true);
-        entityData.set(AGE, brief ? BRIEF : 0);
+        entityData.set(AGE, brief ? BRIEF : -LEAD);
         setState(INTRO, NONE);
         setInvulnerable(true);
         shown = false;
     }
     private boolean shown;
     public void staged() { entityData.set(STAGED, true); }
-    @Override public Marks marks() { return new Marks(HOOK_A, HOOKS_END, EMERGE, 134, 158, WILD_END); }
+    @Override public Marks marks() { return new Marks(OPENS, HOOKS_END + LEAD, EMERGE + LEAD, 140 + LEAD, 178 + LEAD, WILD_END + LEAD); }
+    @Override public int opens() { return OPENS; }
+    @Override public int sign() { return HOOK_A + LEAD; }
     @Override public boolean entering() { return state() == INTRO; }
-    @Override public float entryAge(float pt) { return age() + pt; }
+    @Override public float entryAge(float pt) { return age() + LEAD + pt; }
     @Override public boolean landed() { return entityData.get(STAGED) && (state() != INTRO || age() >= EMERGE); }
     /** Quem o esconde sob o chão é o próprio desenho, com a conta que os ganchos seguem. */
     @Override public double drop(float pt) { return 0; }
     @Override public boolean rises() { return true; }
     @Override public double[] figure() { return new double[] {7.2, 5.4}; }
-    @Override public void skipEntrance() { if (wild() && state() == INTRO && age() < marks().glide()) entityData.set(AGE, marks().glide()); }
+    @Override public void skipEntrance() { if (wild() && state() == INTRO && age() + LEAD < marks().glide()) entityData.set(AGE, marks().glide() - LEAD); }
     @Override public int act() { return landed() ? 1 + stage() : 0; }
     @Override public boolean busy() { return state() == WINDUP || state() == ACTIVE; }
     @Override public int fallTicks() { return wild() ? 108 : FALL; }
@@ -151,11 +155,25 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
     /** Tick do movimento de queda; 0 com ele vivo. */
     public float fallen(float pt) { int d = Math.max(deathTime, hidden); return d == 0 ? 0 : !wild() ? d + pt : Math.max(1, d - REEL + pt); }
 
+    /** A sala vira a clareira de Eldhollow, antes de qualquer parte dele aparecer. */
+    private void unfold(ServerLevel sl) {
+        sound(OhmSounds.extra("badalo31_mundo"), 3.4f, 0.9f);
+        com.ohm.combat.WeaponFx.boss(sl, BossScene.WORLD, position(), com.ohm.combat.Cue.dir(getYRot()), 1);
+        com.ohm.combat.WeaponFx.boss(sl, BossScene.WALLS, position(), com.ohm.combat.Cue.dir(getYRot()), 18);
+    }
+
     /** A emersão do prólogo sem mexer no chão: aqui quem muda a sala é {@code yard/SalaViva}. */
     private void emerge(ServerLevel sl, int a) {
         getNavigation().stop();
         setDeltaMovement(0, Math.min(0, getDeltaMovement().y), 0);
-        if (!shown) { shown = true; cine(sl, "entrada:" + getId()); }
+        if (!shown) {
+            shown = true;
+            cine(sl, "entrada:" + getId());
+            if (a > OPENS - LEAD) unfold(sl);
+        }
+        if (a == OPENS - LEAD) unfold(sl);
+        if (a == 8 - LEAD || a == 74 - LEAD) sound(OhmSounds.QUAKE.get(), 1.2f, a < OPENS - LEAD ? 0.35f : 0.5f);
+        if (a == 26 - LEAD || a == 84 - LEAD || a == 95 - LEAD) sound(OhmSounds.ROOT_SNAP.get(), 2.2f, 0.7f);
         BlockParticleOption soil = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ROOTED_DIRT.defaultBlockState());
         if (a == 3) sound(OhmSounds.QUAKE.get(), 1.6f, 0.4f);
         if (a == 16 || a == 26 || a == 36) sound(OhmSounds.ROOT_SNAP.get(), 2.6f, 0.9f + (a - 16) / 80f);
@@ -170,9 +188,7 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
         if (a == ROAR_AT - 25) sound(OhmSounds.ROAR_FULL.get(), 4.0f, 1.0f);
         if (a == EMERGE) {
             sound(OhmSounds.DEVOURER_STEP.get(), 3.5f, 0.65f);
-            sound(OhmSounds.extra("badalo31_mundo"), 3.4f, 0.9f);
             com.ohm.combat.WeaponFx.boss(sl, BossScene.BURST, position(), com.ohm.combat.Cue.dir(getYRot()), 4.2);
-            com.ohm.combat.WeaponFx.boss(sl, BossScene.WORLD, position(), com.ohm.combat.Cue.dir(getYRot()), 1);
         }
         Player near = level().getNearestPlayer(this, 64);
         if (near != null) face(near.position(), a >= EMERGE ? 6f : 2f);

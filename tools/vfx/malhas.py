@@ -97,6 +97,21 @@ def veio(s):
     return b
 
 
+def presa(s):
+    """0.10.46: presa ou costela que se curva para +x, com quinas de osso: grossa na raiz, ponta fina."""
+    r = random.Random(s); lados, n = 6, 9; b = bmesh.new(); antes = None; curva = r.uniform(.34, .52); gordo = r.uniform(.105, .135)
+    fora = [r.uniform(.86, 1.14) for _ in range(lados)]
+    for i in range(n + 1):
+        q = i / n; z = -.12 + 1.12 * math.sin(q * 1.42) / math.sin(1.42); x = curva * (q ** 2.1); k = gordo * (1 - q) ** .72 * (1 + .10 * math.sin(q * 17 + s)) + .004
+        t = .95 * q
+        anel = [b.verts.new((x + math.cos(a) * k * fora[j] * math.cos(t), math.sin(a) * k * .82 * fora[j], z - math.cos(a) * k * math.sin(t))) for j in range(lados) for a in [j * math.tau / lados]]
+        if antes:
+            for j in range(lados): b.faces.new((antes[j], antes[(j + 1) % lados], anel[(j + 1) % lados], anel[j]))
+        antes = anel
+    b.faces.new(antes)
+    return b
+
+
 def tira(b, escala, sombra):
     """Triângulos soltos, normal de face e mapa de caixa. O Blender tem z para cima: aqui y sobe."""
     bmesh.ops.recalc_face_normals(b, faces=b.faces[:]); bmesh.ops.triangulate(b, faces=b.faces[:]); b.normal_update(); o = []
@@ -112,6 +127,7 @@ def tira(b, escala, sombra):
 
 def pedra_luz(c, n): return max(.30, min(1, .42 + .62 * max(0, c.z))) * (.86 + .14 * noise.noise(c * 5))
 def gelo_luz(c, n): return .72 + .28 * min(1, max(0, c.z))
+def osso_luz(c, n): return .46 + .54 * min(1, max(0, c.z)) ** .7
 def cheia(c, n): return 1.0
 
 
@@ -121,7 +137,10 @@ if __name__ == "__main__":
          "cristal": [tira(cristal(71 + i), .9, gelo_luz) for i in range(6)],
          "lanca": [tira(lanca(101 + i), .8, gelo_luz) for i in range(3)],
          "caco": [tira(caco(131 + i), .8, cheia) for i in range(4)],
-         "veio": [tira(veio(151 + i), 1, cheia) for i in range(3)]}
+         "veio": [tira(veio(151 + i), 1, cheia) for i in range(3)],
+         "presa": [tira(presa(171 + i), 1.6, osso_luz) for i in range(5)]}
+    import sys
+    if len(sys.argv) > 1: velhas = json.load(open(FORA)); velhas.update({k: m[k] for k in sys.argv[1:]}); m = velhas  # com nomes: só essas famílias mudam
     os.makedirs(os.path.dirname(FORA), exist_ok=True)
     json.dump(m, open(FORA, "w"), separators=(",", ":"))
     print({k: [len(v) // 27 for v in x] for k, x in m.items()}, os.path.getsize(FORA) // 1024, "KB")

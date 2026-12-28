@@ -1,6 +1,10 @@
 # OHM — Direção narrativa e artística
 
-**Prioridade atual · [064 — OHM 0.10.45 · Ezran: arena viva e defesa que protege](09-DECISOES-APROVADAS/064/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.45.md) · [Estudo de chefes](09-DECISOES-APROVADAS/064/Estudo-chefes.md)
+**Prioridade atual · [066 — OHM 0.10.47 · Aethr que os chefes sentem](09-DECISOES-APROVADAS/066/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.47.md)
+
+**[065 — OHM 0.10.46 · Chefes ao ar livre, câmera livre e a Forma que se caça](09-DECISOES-APROVADAS/065/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.46.md)
+
+**[064 — OHM 0.10.45 · Ezran: arena viva e defesa que protege](09-DECISOES-APROVADAS/064/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.45.md) · [Estudo de chefes](09-DECISOES-APROVADAS/064/Estudo-chefes.md)
 
 **[063 — OHM 0.10.44 · Árvore clara e ícones que dizem o golpe](09-DECISOES-APROVADAS/063/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.44.md)
 

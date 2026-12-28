@@ -18,5 +18,13 @@
   "selo": {"tex": "selo", "soma": true, "ganho": 1.0, "prende": true},
   "halo": {"tex": "halo", "soma": true, "ganho": 1.0, "prende": true},
   "ponto": {"tex": "ponto", "soma": true, "ganho": 1.0, "prende": true},
+  "agua": {"tex": "agua", "alfa": 0.92, "corre": [0.10, 0.55], "torce": [3, 0.05, 0.8], "borda": [2.4, 0.8, "#DFF6EE", 0.7]},
+  "espuma": {"tex": "espuma", "soma": true, "ganho": 0.8, "corre": [0.16, 0.7], "torce": [4, 0.06, 1.0]},
+  "vento": {"tex": "vento", "soma": true, "ganho": 0.6, "corre": [1.6, 0], "torce": [3, 0.04, 0.4]},
+  "poeira": {"tex": "vento", "alfa": 0.8, "mundo": true, "corre": [1.1, 0], "torce": [4, 0.08, 0.6]},
+  "osso": {"tex": "osso", "normal": "pedra_n", "relevo": 0.45, "fundo": 0.46, "mundo": true, "escreve": true, "borda": [3.2, 0.5, "#B8503C", 0.5]},
+  "sombra": {"tex": "sombra", "alfa": 0.95, "corre": [0.06, 0.8], "torce": [3, 0.10, 0.9]},
+  "garra": {"tex": "garra", "soma": true, "ganho": 1.35, "prende": true},
+  "rasgo": {"tex": "garra", "alfa": 0.95, "prende": true},
   "onda": {"torcao": 0.035}
 }

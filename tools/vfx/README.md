@@ -19,5 +19,14 @@ No Java: `Recipe.play(nome, lugar, frente, k, t, id, cor do corpo, cor do gume)`
 - `jato`: `faisca`, `brilho`, `fumaca`, `lasca`, `bloco`; `sai`: `cone`, `anel`, `frente`, `bola`; `lados` e `meia` repetem o jato pela largura. `luz`: um clarão curto no lugar.
 - `regra: true` só para cena que diz área ou prazo: nunca é cortada.
 
+## Acréscimos da 0.10.46
+- `folha: talho`: cortes paralelos de garra num plano inclinado (`raio`, `larg`, `lado`, `inclina`, `copias`, `passo`, `onda`, `abre`). `corpo: presa` com `fixa` 1 (curva para fora) ou -1 (para dentro).
+- Matérias novas: `agua`, `espuma`, `vento`, `poeira`, `osso`, `sombra`, `garra`, `rasgo`.
+- `Recipe.play(..., Entity who)`: a cena acompanha quem a fez. `atraso`, `de`, `y`, `ang` e `tempo` são número simples.
+- `texturas.py` e `malhas.py` aceitam nomes: refazem só o que foi pedido.
+
 ## Prévia fora do jogo
 `PREVIA_NODE=<pasta com three e esbuild> node tools/vfx/previa/monta.mjs saida.html`. Para outro golpe, acrescente um roteiro em `previa/pagina.js`. `motor.js` é o espelho de `Shapes`, `Body` e `Recipe`: quem mudar um muda o outro. `arena.js` espelha `yard/Reinos`. A prévia não é o Photon: serve para forma, tempo e cor, não para aprovar o visual no jogo.
+
+## A lente do Aethr
+Não é receita do Photon: é um sombreador de tela (`shaders/core/lente`, chamado por `client/render/Lente`). Prévia com o mesmo sombreador: `cd tools/vfx/lente && node ver.js <pasta> singularidade@20,60`. Os números de `roteiro.js` e de `Lente.put` são os mesmos.

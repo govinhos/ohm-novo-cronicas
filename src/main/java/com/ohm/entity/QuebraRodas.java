@@ -88,14 +88,14 @@ public class QuebraRodas extends Colosso {
     @Override protected Debut debut() { return DEBUT; }
     @Override public Entrance entrance() { return Entrance.WAKE; }
     /** Tick em que ele rompe o chão. */
-    private static final int BREACH = 78;
+    private static final int BREACH = 144;
     /** 0.10.41: nada em volta por baixo do chão, cada vez mais perto; depois salta inteiro para fora e cai de peso. */
     @Override
     protected Vec3 route(float t) {
         double high = DEBUT.high();
-        if (t < RIFT) return null;
+        if (t < SIGN) return null;
         if (t < BREACH) {
-            double u = (t - RIFT) / (double) (BREACH - RIFT), a = Math.PI * (0.5 + 2.6 * u), r = Math.min(7, Math.min(room(0), room(1))) * (1 - u * u);
+            double u = (t - SIGN) / (double) (BREACH - SIGN), a = Math.PI * (0.5 + 2.6 * u), r = Math.min(7, Math.min(room(0), room(1))) * (1 - u * u);
             return new Vec3(r * Math.cos(a), -high, r * Math.sin(a) * 0.8);
         }
         double k = Math.min(1, (t - BREACH) / (double) (SLAM - BREACH));
@@ -111,7 +111,7 @@ public class QuebraRodas extends Colosso {
         if (t < BREACH) {
             sl.sendParticles(net.minecraft.core.particles.ParticleTypes.SPLASH, at.x, getY() + 0.2, at.z, 14, 0.9, 0.1, 0.9, 0.2);
             if (t % 2 == 0) splash(sl, at, 0.8, 8);
-            if ((t - RIFT) % 9 == 0) sl.playSound(null, at.x, at.y, at.z, SoundEvents.PLAYER_SPLASH, getSoundSource(), 2.2f, 0.5f + 0.01f * (t - RIFT));
+            if ((t - SIGN) % 9 == 0) sl.playSound(null, at.x, at.y, at.z, SoundEvents.PLAYER_SPLASH, getSoundSource(), 2.2f, 0.5f + 0.01f * (t - SIGN));
             return;
         }
         if (t == BREACH + 4) {
@@ -119,6 +119,17 @@ public class QuebraRodas extends Colosso {
             playSound(SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 3.4f, 0.5f);
             sl.sendParticles(net.minecraft.core.particles.ParticleTypes.SPLASH, getX(), getY() + 1, getZ(), 160, 2.4, 1.4, 2.4, 0.6);
         }
+    }
+    /** 0.10.46: o açude seco se abre, e a água volta antes dele: poças que brotam da lama, cada vez mais perto do meio. */
+    @Override
+    protected void hush(ServerLevel sl, int t) {
+        if (t == 66 || t == 92) voice("roda34_longe", 3f, t == 66 ? 0.85f : 1.05f);
+        if (t < RIFT + 12 || t % 3 != 0) return;
+        double u = (t - RIFT) / (double) (SIGN - RIFT), a = t * 2.4, r = 15 - 9 * u;
+        Vec3 at = position().add(Math.cos(a) * r, 0.2, Math.sin(a) * r);
+        sl.sendParticles(net.minecraft.core.particles.ParticleTypes.SPLASH, at.x, at.y, at.z, 26, 1.1, 0.05, 1.1, 0.15);
+        sl.sendParticles(net.minecraft.core.particles.ParticleTypes.BUBBLE_POP, at.x, at.y, at.z, 8, 0.9, 0.05, 0.9, 0.02);
+        if (t % 9 == 0) sl.playSound(null, at.x, at.y, at.z, SoundEvents.PLAYER_SPLASH, getSoundSource(), 1.2f, 0.7f);
     }
     @Override public float[] entry(float age) { return entry(age, POUNCE, EBB); }
     @Override protected void called() { playSound(SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 3f, 0.6f); voice("roda27_voz", 3f, 0.8f); if (level() instanceof ServerLevel sl) splash(sl, position(), getBbWidth(), 120); }

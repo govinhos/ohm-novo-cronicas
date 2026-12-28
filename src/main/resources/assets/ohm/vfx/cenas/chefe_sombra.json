@@ -1,0 +1,10 @@
+{
+  "_leia": "k = raio do corpo, t = até ele bater. A sombra cresce no chão e a poeira é empurrada para fora, cada vez mais.",
+  "regra": true,
+  "camadas": [
+    {"folha": "chao", "mat": "sombra", "cor": "#FFFFFF", "vida": [4, 0, 1], "some": 0.95, "raio": [0, 1.25], "abre": 46, "y": 0.05, "malha": [1, 1]},
+    {"folha": "onda_arco", "mat": "poeira", "cor": "$corpo", "vida": 18, "some": 0.4, "atraso": 14, "raio": [0, 1.8], "de": 0.3, "ang": 3.1416, "alto": 0.5, "tempo": 16, "repete": 8, "malha": [40, 3]},
+    {"folha": "onda_arco", "mat": "poeira", "cor": "$corpo", "vida": 16, "some": 0.4, "atraso": 32, "raio": [0, 2.2], "de": 0.3, "ang": 3.1416, "alto": 0.9, "tempo": 13, "repete": 8, "malha": [40, 3]},
+    {"jato": "fumaca", "cor": ["$corpo", "#6E6052"], "n": 18, "sai": "anel", "atraso": 16, "durante": 30, "raio": [0, 0.9], "vel": [2, 5], "vida": [12, 22], "tam": [0.4, 0.9]}
+  ]
+}

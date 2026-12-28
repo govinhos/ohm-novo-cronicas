@@ -127,6 +127,13 @@ final class Shapes {
                 double c = l.val("comp", 1), r1 = l.val("raio", 1);
                 return (i, u, v, age, o) -> { double g = Geo.ease((age + 1) / opens), a = u * TURN, r = Math.max(0, r1 * (0.35 + 0.65 * g) - wide * (1 - v)); o[0] = c * g; o[1] = y + Math.sin(a) * r; o[2] = Math.cos(a) * r; };
             }
+            case "talho": { // 0.10.46: cortes paralelos num plano inclinado em volta de quem golpeia; lado −1 espelha
+                double r1 = l.val("raio", 2), from = l.num("de", 1.35), to = l.num("ate", -1.25), roll = l.num("inclina", 0), gap = l.num("passo", 0.14), c = Math.cos(roll) * l.num("lado", 1), s = Math.sin(roll), wait = l.num("onda", 0), goes = l.num("vai", 0);
+                return (i, u, v, age, o) -> {
+                    double T = age - wait * i, head = T < 0 ? 0 : Geo.ease((T + 0.6) / opens), a = from + (to - from) * head * u, q = r1 * (1 - gap * i) - wide * (1 - v) * Math.sin(Math.PI * Geo.clamp(0.04 + 0.92 * u)), z = Math.sin(a) * q;
+                    o[0] = Math.cos(a) * q + goes * Math.max(0, T); o[1] = y + z * s + 0.05 * i; o[2] = z * c;
+                };
+            }
             case "helice": {
                 double h = l.val("alto", 1), r0 = l.num("r0", 1), r1 = l.num("r1", 1), turns = l.num("voltas", 1), spin = l.num("rola", 0);
                 return (i, u, v, age, o) -> { double g = Geo.ease((age + 1) / opens), q = u * g, a = (q * turns + i / (double) n) * TURN + age * spin, r = r0 + (r1 - r0) * q; o[0] = Math.cos(a) * r; o[1] = y + h * q + (v - 0.5) * wide * Math.sin(Math.PI * u); o[2] = Math.sin(a) * r; };

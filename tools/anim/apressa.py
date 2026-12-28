@@ -1,4 +1,4 @@
-"""Conjuração mais curta (0.10.30): encurta o preparo dos gestos de poder já exportados, sem refazê-los no Blender.
+"""Conjuração mais curta (0.10.30): muda o tempo do preparo dos gestos de poder já exportados, sem refazê-los no Blender.
 
 Só o trecho antes do efeito é comprimido; dali em diante cada pose guarda a distância que tinha do contato, então o que vem depois continua no tick de
 sempre. A suprema de Orun é a exceção: a cadeia inteira corre a 62%. Rodar depois de gestos_poderes.py; clipe que já passou por aqui é deixado como está.
@@ -15,7 +15,7 @@ CLIPES = {
     "orun4_ar": (1.00, 6, 3, 0.06), "orun4_ar_esq": (1.00, 6, 3, 0.06), "orun4_ar_dir": (1.00, 6, 3, 0.06),
     "aethr4_ruptura": (0.98, 6, 3, 0.04), "aethr4_singularidade": (1.16, 8, 5, 0.10), "aethr4_intervalo": (1.14, 8, 5, 0.10), "aethr4_inversao": (2.34, 8, 5, 0.10),
     "nhar4_garras": (1.42, 4, 3, 0.04), "nhar4_ossatura": (1.36, 12, 6, 0.08), "nhar4_carapaca": (0.98, 8, 5, 0.04), "nhar4_procissao": (1.48, 8, 5, 0.10),
-    "nhar4_primordial": (2.10, 24, 16, 0.08),
+    "nhar4_primordial": (2.10, 24, 30, 0.08),  # 0.10.46: a transformação é o espetáculo, e fica mais longa que o gesto original
 }
 INTEIROS = {"orun4_quatro": (3.10, 0.62)}
 
