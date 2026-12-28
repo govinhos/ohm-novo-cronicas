@@ -133,7 +133,7 @@ public final class Journey {
             }
             case "technique" -> Technique.use(sp, (arg & 1) != 0, (arg & 2) != 0 ? -1 : (arg & 4) != 0 ? 1 : 0); // bit 1: canalizado (G segurado 0,35 s); bits 2 e 4: flanco esquerdo ou direito
             case "magia" -> com.ohm.combat.Spells.key(sp, arg == 1); // doc 024: a tecla da técnica desceu (1) ou subiu (0)
-            case "guarda" -> com.ohm.combat.Vigor.touch(sp); // 0.10.27: toque de guarda de verdade
+            case "guarda" -> { if (arg != 0) com.ohm.combat.Vigor.touch(sp); com.ohm.combat.Vigor.held(sp, arg != 0); } // 0.10.27: toque de guarda de verdade
             case "arco" -> com.ohm.combat.Bow.key(sp, arg); // 0.10.4: 1 desceu, 0 subiu, 2 a guarda desfez
             case "amostra" -> com.ohm.combat.Sample.key(sp, arg); // 0.10.11: ataque da Espada de Viagem nova, só na Arena
             case "aethr" -> com.ohm.combat.Manifest.press(sp, arg);

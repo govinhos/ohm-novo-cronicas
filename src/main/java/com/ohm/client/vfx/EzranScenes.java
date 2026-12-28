@@ -74,6 +74,13 @@ public final class EzranScenes {
             case BossScene.GUST_WARN -> play("rajada_aviso", at, f, k, 0, id, q);
             case BossScene.GUST -> play("rajada_" + q.name, at, f, k, 0, id, q);
             case BossScene.GEYSER -> play("geiser_" + q.name, at, f, k, 0, id, q);
+            // 0.10.50 (068): o despertar dos monólitos e os golpes de ritmo
+            case BossScene.WAKE -> { com.ohm.client.cinema.BossStage.omen((int) k); play("desperta_" + q.name, at, f, k, 0, id, q); }
+            case BossScene.AURA -> { com.ohm.client.cinema.BossStage.omen((int) k); play("aura_" + q.name, at, f, k, 0, id, q); }
+            case BossScene.STREAM -> { com.ohm.client.cinema.BossStage.omen(4); play("fio", at, f, k, 0, id, q); }
+            case BossScene.CORE -> { com.ohm.client.cinema.BossStage.omen(4); if (k > 1.5) play("nasce", at, f, 1, 0, id, STEAM); else each("nucleo", ROBE[Ezran.ALL], at, 1, id); }
+            case BossScene.BEAT -> { Matter[] r = robe(d.y); play(d.x > 1.5 ? "compasso_longe" : "compasso_perto", at, f, k, 0, id, r[id % r.length]); }
+            case BossScene.WHEEL -> { int w = (int) Math.round(d.y); Matter[] r = robe(w % 10); play((w / 10 % 2 == 0 ? "roda" : "roda_volta") + (w >= 20 ? "_quatro" : ""), at, f, k, 0, id, r[id % r.length]); }
             default -> { }
         }
     }

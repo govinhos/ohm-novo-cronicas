@@ -26,7 +26,9 @@ public final class BossScene {
              * 0.10.50: antes de Ezran. WAKE é um monólito que acorda e AURA o que ele solta enquanto espera (tamanho: quantos já ardem). STREAM leva a energia do alto
              * do monólito até onde ele se forma (direção: rumo do meio; tamanho: distância). CORE é o nó no ar. O elemento vem na altura da direção.
              */
-            WAKE = 57, AURA = 58, STREAM = 59, CORE = 60;
+            WAKE = 57, AURA = 58, STREAM = 59, CORE = 60,
+            /** 0.10.50: uma batida do compasso (direção: manto na altura, x = 1 perto ou 2 longe; tamanho: raio) e as paredes que giram (altura da direção: manto, mais 10 se giram ao contrário, mais 20 se são quatro; tamanho: alcance). */
+            BEAT = 61, WHEEL = 62;
 
     private BossScene() {}
 }

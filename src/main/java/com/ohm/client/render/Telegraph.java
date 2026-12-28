@@ -39,6 +39,9 @@ import java.util.List;
  *   <li><b>0.10.27, chefes ({@link Cue.Source#veiled}):</b> nada de contorno nem de enchimento durante o preparo. Desde a 0.10.29 há uma marca
  *       miúda aos pés do chefe, que diz a forma e o rumo do golpe e escurece quando a direção trava. Nos últimos ticks, uma fissura curta, uma sombra ou um
  *       brilho pequeno no aço, em cores apagadas. O dano, o alcance e o tempo são os mesmos.</li>
+ *   <li><b>0.10.50, aviso cheio ({@link Cue.Source#vivid}, Ezran primeiro):</b> a forma toda desde o começo, na cor da resposta: âmbar sai ou apara, vermelho só sai,
+ *       azul apara. O miolo enche até a borda no instante do contato, então o tempo se lê no chão; perto da hora clareia, e no contato estoura. Lugar seguro
+ *       dentro de um anel tem borda clara tracejada.</li>
  * </ul>
  */
 @EventBusSubscriber(modid = OhmMod.MOD_ID, value = Dist.CLIENT)
@@ -133,6 +136,7 @@ public final class Telegraph {
             if (!s.who.isAlive() || s.who.isRemoved()) continue;
             Cue c = read(s, pt);
             if (c == null || c.age() < 0 || c.age() > c.until()) continue;
+            if (s.source.vivid()) { vivid(pen, mc.level, s, c, pt); continue; }
             if (s.source.veiled()) { veiled(pen, mc.level, s, c, pt); continue; }
             switch (c.kind()) {
                 case BLUE -> { blue(pen, s, c, pt); reach(pen, mc.level, s, c); }
@@ -192,6 +196,95 @@ public final class Telegraph {
     }
     /** Ticks em que o anel dos pés aparece antes do contato. */
     private static final float CREST = 14;
+
+    // ------------------------------------------------------------------ aviso cheio (0.10.50)
+    private static final float SOON = 7;
+    private static void vivid(Pen pen, Level lvl, Shot s, Cue c, float pt) {
+        float left = c.contact() - c.age(), u = Mth.clamp(c.age() / Math.max(1, c.contact()), 0, 1), in = Mth.clamp(c.age() / 4, 0, 1);
+        float gone = left > 0 ? 0 : Mth.clamp(-left / Math.max(1, c.until() - c.contact()), 0, 1);
+        boolean soon = left <= SOON, hit = left <= 0;
+        int col = soon ? AMBER_HOT : AMBER;
+        float wide = (0.09f + 0.07f * u) * in * (1 - gone), full = hit ? 0.55f * (1 - gone) : (0.10f + (soon ? 0.12f : 0)) * in, core = hit ? 0 : 0.22f * in, line = 0.95f * in * (1 - gone);
+        Vec3 o = c.origin();
+        double base = s.who.getY();
+        switch (c.kind()) {
+            case RED -> { red(pen, lvl, s, c, pt); return; }
+            case RED_SPOT -> { spot(pen, lvl, c); return; }
+            case BLUE -> { reach(pen, lvl, s, c); veiled(pen, lvl, s, c, pt); return; }
+            case AMBER_SPOT -> {
+                base = o.y;
+                final int n = 28;
+                double r = c.reach();
+                for (int i = 0; i < n; i++) {
+                    double a0 = i * Mth.TWO_PI / n, a1 = (i + 1) * Mth.TWO_PI / n;
+                    slab(pen, lvl, o, base, a0, a1, 0, 0, r, r, col, full);
+                    slab(pen, lvl, o, base, a0, a1, 0, 0, r * u, r * u, col, core);
+                    arc(pen, lvl, o, base, a0, a1, r, wide, col, line, true, false);
+                }
+            }
+            case AMBER_RING -> {
+                if (s.ringFree == null) return;
+                double safe = c.inner(), front = safe + (c.reach() - safe) * gone;
+                boolean runs = c.until() - c.contact() > SOON; // onda que anda depois do contato: a frente é o golpe
+                for (int i = 0; i < RING_STEPS; i++) {
+                    double a0 = i * Mth.TWO_PI / RING_STEPS, a1 = (i + 1) * Mth.TWO_PI / RING_STEPS, r0 = s.ringFree[i], r1 = s.ringFree[i + 1];
+                    if (Math.min(r0, r1) <= safe) continue;
+                    if (hit && runs) {
+                        slab(pen, lvl, o, base, a0, a1, Math.min(front, r0), Math.min(front, r1), r0, r1, col, 0.14f);
+                        if (Math.min(r0, r1) >= front) arc(pen, lvl, o, base, a0, a1, front, 0.22, AMBER_HOT, 0.9f, true, c.low());
+                        continue;
+                    }
+                    slab(pen, lvl, o, base, a0, a1, safe, safe, r0, r1, col, full);
+                    slab(pen, lvl, o, base, a0, a1, safe, safe, safe + (r0 - safe) * u, safe + (r1 - safe) * u, col, core);
+                    arc(pen, lvl, o, base, a0, a1, Math.min(r0, r1), wide, col, line, true, false);
+                    if (safe > 0.5 && i % 2 == 0) arc(pen, lvl, o, base, a0, a1, safe, 0.09, BONE, line, true, false); // daqui para dentro é abrigo
+                }
+            }
+            case AMBER_FAN -> {
+                if (s.fanFree == null) return;
+                final int sub = 4, n = (Cue.FAN_RAYS - 1) * sub;
+                double safe = Math.max(c.inner(), 0.5), was = 0, wasA = 0;
+                for (int i = 0; i <= n; i++) {
+                    int k = Math.min(Cue.FAN_RAYS - 2, i / sub);
+                    double r = Math.max(safe, i % sub == 0 ? s.fanFree[i / sub] : Math.min(s.fanFree[k], s.fanFree[k + 1])), a = Math.toRadians(c.yaw() + 90 + (i / (double) n * 2 - 1) * c.half());
+                    if (i > 0) {
+                        slab(pen, lvl, o, base, wasA, a, safe, safe, was, r, col, full);
+                        slab(pen, lvl, o, base, wasA, a, safe, safe, safe + (was - safe) * u, safe + (r - safe) * u, col, core);
+                        if (c.locked() || i % 2 == 0) arc(pen, lvl, o, base, wasA, a, Math.min(was, r), wide, col, line, true, false);
+                    }
+                    if (i == 0 || i == n) for (double t = safe; t < r - 0.05; t += 1.5) {
+                        Vec3 p = floor(lvl, o, base, a, t), q = floor(lvl, o, base, a, Math.min(r, t + (c.locked() ? 1.5 : 0.9))), out = new Vec3(-Math.sin(a), 0, Math.cos(a));
+                        pen.strip(p, q, out, wide * 1.8, DARK, line * 0.6f, 0.035);
+                        pen.strip(p, q, out, wide, col, line, 0.05);
+                    }
+                    was = r;
+                    wasA = a;
+                }
+            }
+            case AMBER_LINE -> { // parede: enche no preparo e fica acesa enquanto fere
+                float lit = hit ? 1 : u, off = hit ? Mth.clamp((c.until() - c.age()) / 5, 0, 1) : in;
+                Vec3 d = Cue.dir(c.yaw()), side = new Vec3(-d.z, 0, d.x), pl = null, pr = null;
+                for (double t = 1; t <= c.reach() + 1e-3; t += (c.reach() - 1) / 10) {
+                    Vec3 l = o.add(d.scale(t)).add(side.scale(-c.half())), r = o.add(d.scale(t)).add(side.scale(c.half()));
+                    l = at(l, ground(lvl, l, o.y));
+                    r = at(r, ground(lvl, r, o.y));
+                    if (pl != null) {
+                        pen.quad(up(pl, 0.03), up(pr, 0.03), up(r, 0.03), up(l, 0.03), hit ? AMBER_HOT : AMBER, (0.12f + 0.3f * lit * (t <= 1 + (c.reach() - 1) * lit ? 1 : 0)) * off);
+                        pen.strip(pl, l, side, 0.07, hit ? AMBER_HOT : AMBER, 0.95f * off, 0.05);
+                        pen.strip(pr, r, side, 0.07, hit ? AMBER_HOT : AMBER, 0.95f * off, 0.05);
+                    }
+                    pl = l;
+                    pr = r;
+                }
+            }
+        }
+    }
+
+    /** Fatia pintada no chão, entre dois ângulos e dois raios por lado. */
+    private static void slab(Pen pen, Level lvl, Vec3 o, double base, double a0, double a1, double in0, double in1, double out0, double out1, int col, float alpha) {
+        if (alpha <= 0.004f || Math.max(out0 - in0, out1 - in1) < 0.05) return;
+        pen.quad(up(floor(lvl, o, base, a0, in0), 0.028), up(floor(lvl, o, base, a1, in1), 0.028), up(floor(lvl, o, base, a1, out1), 0.028), up(floor(lvl, o, base, a0, out0), 0.028), col, alpha);
+    }
 
     // ------------------------------------------------------------------ chefes
     private static void veiled(Pen pen, Level lvl, Shot s, Cue c, float pt) {
