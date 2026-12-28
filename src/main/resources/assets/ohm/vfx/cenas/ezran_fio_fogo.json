@@ -1,0 +1,9 @@
+{
+  "_leia": "A energia do monólito corre até o nó no ar: fita em espiral, um fio de luz no meio e runas que a seguem. k = distância.",
+  "regra": true,
+  "camadas": [
+    {"folha": "fio", "mat": "fogo", "cor": "$corpo", "vida": 44, "some": 0.8, "copias": 4, "comp": [0, 1], "y": 0, "ate": 1.4, "arco": 2.2, "voltas": 1.6, "trilha": 0.75, "rola": -0.12, "larg": 0.6, "abre": 18, "solta": 20, "malha": [34, 2], "repete": 8},
+    {"folha": "fio", "mat": "bafo", "cor": "$corpo", "vida": 44, "some": 0.8, "copias": 2, "comp": [0, 1], "y": 0, "ate": 1.4, "arco": 2.2, "voltas": 1, "trilha": 0.12, "larg": 0.9, "abre": 18, "solta": 20, "malha": [26, 2]},
+    {"corpo": "glifo_fogo", "mat": "glifo", "cor": "$corpo", "n": 12, "move": "segue", "sobe": 24, "onde": "linha", "onda": 16, "comp": [0, 1], "y": 0, "ate": 1.4, "arco": 2.2, "voltas": 1.6, "trilha": 0.9, "alto": [0.4, 0.8], "largo": [0.4, 0.8], "vida": 46, "some": 0.95}
+  ]
+}

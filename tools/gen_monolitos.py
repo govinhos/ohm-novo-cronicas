@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""0.10.50 (orientação 069): os quatro monólitos de Ezran. Cada fileira é um modelo de três por três blocos, centrado na coluna do meio.
+"""0.10.50 (orientação 068): os quatro monólitos de Ezran. Cada fileira é um modelo de três por três blocos, centrado na coluna do meio.
 
 corpo   sempre; pedra própria de cada elemento e runas entalhadas, apagadas
 brilho  quando aceso: as mesmas runas, fendas e núcleo, com luz própria e animados

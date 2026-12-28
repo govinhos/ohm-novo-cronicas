@@ -1,0 +1,14 @@
+{
+  "_leia": "Um monólito acorda: as runas saem da pedra e sobem em volta dele. k = quantos já ardem (de 1 a 4).",
+  "regra": true,
+  "luz": {"cor": "$gume", "forca": 12, "alcance": 16, "vida": 26},
+  "camadas": [
+    {"folha": "tubo", "mat": "bafo", "cor": "$corpo", "vida": 56, "some": 0.6, "r0": 2.5, "r1": 1.4, "alto": 13, "abre": 16, "torce": 0.7, "malha": [20, 6]},
+    {"folha": "onda_arco", "mat": "corrente", "cor": "$corpo", "vida": 16, "some": 0.4, "raio": 7, "de": 0.25, "ang": 3.1416, "alto": 1.6, "tempo": 13, "malha": [40, 3], "repete": 8},
+    {"folha": "chao", "mat": "selo", "cor": "$gume", "vida": 64, "some": 0.7, "raio": 4.2, "abre": 8, "y": 0.1, "rola": 0.02, "malha": [1, 1]},
+    {"corpo": "glifo_gelo", "mat": "glifo", "cor": "$corpo", "n": 12, "onde": "coroa", "raio": 2.6, "onda": 18, "move": "orbita", "sobe": 26, "sobeAte": [2, 9.5], "volta": 0.06, "alto": [0.6, 1.1], "largo": [0.6, 1.1], "vida": 70, "some": 0.75},
+    {"corpo": "cristal", "mat": "gelo", "cor": "#CFEFFF", "n": 11, "onde": "coroa", "raio": 2.6, "onda": 9, "move": "irrompe", "sobe": 5, "desce": 14, "alto": [1.2, 3.4], "largo": [0.7, 1.2], "inclina": [0.3, 0.6], "vida": 70, "some": 0.9, "brilho": {"mat": "veia", "cor": "$corpo", "vida": 60, "some": 0.6}},
+    {"folha": "chao", "mat": "geada", "cor": "$gume", "vida": 70, "some": 0.6, "raio": 5, "abre": 16, "y": 0.08, "malha": [1, 1]},
+    {"jato": "brilho", "cor": ["#FFFFFF", "#9ED8F5"], "n": 44, "durante": 30, "y": 7, "sai": "anel", "raio": 2.2, "vel": [0.6, 2], "vida": [26, 50], "cai": 0.18}
+  ]
+}

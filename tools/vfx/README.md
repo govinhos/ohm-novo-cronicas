@@ -30,3 +30,10 @@ No Java: `Recipe.play(nome, lugar, frente, k, t, id, cor do corpo, cor do gume)`
 
 ## A lente do Aethr
 Não é receita do Photon: é um sombreador de tela (`shaders/core/lente`, chamado por `client/render/Lente`). Prévia com o mesmo sombreador: `cd tools/vfx/lente && node ver.js <pasta> singularidade@20,60`. Os números de `roteiro.js` e de `Lente.put` são os mesmos.
+
+## 0.10.50
+- `folha: fio`: faixas que correm por uma curva da origem até o alvo da cena. `folha: roda`: paredes em pé, presas ao meio, que giram (`rola` em radianos por tick, `comp`, `solta` é o tick em que baixam).
+- `move: segue`: corpos (como as runas de `glifos.py`) que correm pela mesma curva do `fio`.
+- Matérias `glifo` (runas) e `corrente` (energia sem cara de chama; use em gelo, terra e raio).
+- `python3 tools/vfx/confere.py` confere todas as receitas contra o leitor Java. Rode antes de compilar.
+- `python3 tools/vfx/previa/ezran.py` refaz o corpo do Ezran da prévia a partir da malha do jogo.

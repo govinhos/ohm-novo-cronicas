@@ -1,6 +1,8 @@
 # OHM — Direção narrativa e artística
 
-**Prioridade atual · OHM 0.10.49, que junta as três versões abaixo** · [Estado da versão](08-REVISOES/ESTADO-0.10.49.md)
+**Prioridade atual · [068 — OHM 0.10.50 · Ezran nasce dos monólitos](09-DECISOES-APROVADAS/068/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.50.md)
+
+**OHM 0.10.49, que junta as três versões abaixo** · [Estado da versão](08-REVISOES/ESTADO-0.10.49.md)
 
 **[067 — OHM 0.10.48 · Menu da Arena e acesso à árvore](09-DECISOES-APROVADAS/067/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.48.md)
 

@@ -204,6 +204,35 @@ def monta(manto, brilho):
         o(f"nucleo_{e}", q, "aro", (45, 0, 45))
         c(f"nucleo_{e}", tuple(v - 1.5 for v in q), (3, 3, 3), nucleo(e, False))
         c(f"nucleo_{e}", tuple(v - 2.5 for v in q), (5, 5, 5), nucleo(e, True))
+    # ---- 0.10.50: retoque. Vem no fim para as peças de antes guardarem a mesma semente, então o mesmo pano.
+    # diadema na beira do capuz, com a pedra da testa
+    c("cabeca", (-5, 52.6, -5.9), (10, 1, 1), metal(), 0.1)
+    for x, h in ((-4, 2), (-2, 3), (1, 3), (3, 2)): c("cabeca", (x, 53.4, -5.8), (1, h, 1), metal(), 0.05)
+    c("cabeca", (-1, 53, -6.3), (2, 3, 1), luz(), 0.05)
+    # gola alta: duas lâminas de pano abertas atrás da cabeça
+    for s, l in ((1, "d"), (-1, "e")):
+        o(f"gola_{l}", (5 * s, 44, 3), "manto", (12, -24 * s, 13 * s))
+        c(f"gola_{l}", (5 * s - 2.5, 44, 2.6), (5, 10, 1), pano(s))
+        c(f"gola_{l}", (5 * s - 0.5 + 2.2 * s, 47, 2.3), (1, 9, 1), metal(s))
+        # ombreira: segunda camada, espigões e lascas acesas soltas em volta
+        o(f"placa_{l}", (10 * s, 43, 0), f"ombreira_{l}", (0, 0, 24 * s))
+        c(f"placa_{l}", (10 * s - 2.5, 40.6, -4), (5, 2, 8), metal(s))
+        for z, h in ((-3.4, 4), (2.4, 5)): c(f"placa_{l}", (10 * s - 0.5 + 1.4 * s, 41.6, z), (1, h, 1), metal(s))
+        for k, (dx, y, z, h) in enumerate(((14, 47, -3.5, 4), (15.5, 42, 1, 5), (13.5, 51, 2.5, 3))):
+            o(f"lasca_{l}{k}", (dx * s, y, z), "manto", (14 * (k - 1), 30 * k, (18 + 9 * k) * s))
+            c(f"lasca_{l}{k}", (dx * s - 0.5, y - h / 2, z - 0.5), (1, h, 1), luz(s))
+            c(f"lasca_{l}{k}", (dx * s - 1, y - h / 2 + 1, z - 1), (2, h - 2, 2), metal(s))
+        # braceletes acesos e a corrente que cruza o peito
+        c(f"antebraco_{l}", (7.5 * s - 3, 27, -3), (6, 1, 6), luz(s), 0.05)
+        o(f"corrente_{l}", (0, 41, -4.6), "tronco", (0, 0, 52 * s)); c(f"corrente_{l}", (-0.5, 41, -4.9), (1, 8, 1), metal(s))
+        # pingentes do cinto
+        c("corpo", (4 * s - 0.5, 20, -5), (1, 6, 1), metal(s)); c("corpo", (4 * s - 1, 18, -5.5), (2, 2, 2), luz(s))
+    # núcleo do peito: a pedra acesa salta da moldura
+    o("peito", (0, 40, -4.8), "tronco", (0, 0, 45)); c("peito", (-1.5, 38.5, -5.6), (3, 3, 2), luz()); c("peito", (-2.5, 37.5, -5.2), (5, 5, 1), metal())
+    # raios do aro, por dentro, um para cada elemento
+    for k in range(4):
+        o(f"raio_{k}", (0, 47, 10), "aro", (0, 0, 90 * k))
+        c(f"raio_{k}", (-0.5, 54, 9.6), (1, 6, 1), metal(0, False, k)); c(f"raio_{k}", (-1, 60, 9.2), (2, 1, 2), luz(0, k))
     return p
 
 

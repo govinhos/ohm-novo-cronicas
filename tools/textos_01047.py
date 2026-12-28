@@ -1,6 +1,5 @@
-# 0.10.47 (066): Aethr que os chefes sentem e a segunda ordem de cada tecla. Uso: python3 tools/textos_01047.py
-import pathlib, re, json
-T = {
+# 0.10.47 (066): Aethr que os chefes sentem e a segunda ordem de cada tecla. Entra por tools/gen_lang.py.
+L.update({
  "ohm.poder.aethr.20.faz": "Você atravessa o espaço por uma fenda e corta quem está no caminho, na passagem e de novo quando a cicatriz estoura. Atravessar no último instante de um golpe faz o tempo do inimigo tropeçar por um segundo, chefe também, e a fenda volta mais cedo.",
  "ohm.poder.aethr.20.segunda": "Volta pela mesma fenda, cortando outra vez, enquanto ela estiver aberta. Voltar no último instante também conta.",
  "ohm.poder.aethr.21.faz": "Um centro sem luz arrasta todos, chefe inclusive, e engole o que atirarem em você. Quanto mais dura, mais pesa. No fim desaba: dano alto, postura, e o chefe de joelhos se ela já pesava pelo menos a metade.",
@@ -50,11 +49,4 @@ T = {
  "ohm.som.aethr47_engole": "A singularidade engole",
  "ohm.som.aethr47_desaba": "A singularidade desaba",
  "ohm.som.aethr47_solta": "O peso volta",
-}
-for f in ("pt_br", "en_us"):
-    p = pathlib.Path(f"src/main/resources/assets/ohm/lang/{f}.json"); s = p.read_text(encoding="utf-8")
-    for k, v in T.items():
-        line = f' "{k}": {json.dumps(v, ensure_ascii=False)}'
-        s, n = re.subn(r'(?m)^ "' + re.escape(k) + r'": ".*"(?=,?$)', lambda m: line, s)
-        if not n: s = s.rstrip().removesuffix("}").rstrip() + ",\n" + line + "\n}\n"
-    json.loads(s); p.write_text(s, encoding="utf-8")
+})

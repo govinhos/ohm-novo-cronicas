@@ -18,9 +18,20 @@ function monte(x, z) {
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const h = hash(cx + i + 71, cz + j - 37); if (h % 5 === 0) continue; const X = (cx + i) * 10 + 2 + h % 7, Z = (cz + j) * 10 + 2 + (h >> 4) % 7, f = max(abs(X), abs(Z)), r = 2.6 + (h >> 8) % 100 / 45; if (f < 25) continue; b = max(b, (6 + (f - 25) * 0.8 + (h >> 12) % 5) * (1 - hypot(x - X, z - Z) / r) + hash(x, z) % 3 - 1); }
   return min(PICO, b);
 }
+/** O campo antes de Ezran: capim, círculo de pedra gasta e os quatro monólitos (aqui só a silhueta; no jogo são modelos de tools/gen_monolitos.py). */
+const LADO = [[-1, 1], [-1, -1], [1, -1], [1, 1]], PEDRA = [0x463530, 0x5d9dc0, 0x7a6742, 0x454070], VEIO = [0xff9c34, 0xa5e4ff, 0xd4dc6a, 0xb69cff];
+function campo() {
+  const o = [], F = H + 1 + LARGO;
+  for (let x = -F; x <= F; x++) for (let z = -F; z <= F; z++) { const g = max(abs(x), abs(z)), d = hypot(x, z), h = hash(x, z), t = g > H + 2 ? floor(ruido(x, z, 11, 4) * min(9, (g - H) * 0.7)) : 0, trilho = abs(abs(x) - abs(z)) < 1.3 && d > 5 && d < 17 && h % 4;
+    o.push([x, z, -1, t, d < 5.4 && h % 5 || trilho ? [0x7d7f78, 0x6c7068, 0x868a7c][h % 3] : [0x5f8a3c, 0x568035, 0x6a9444][h % 3], 0]); if (g <= H && d > 6 && !trilho && h % 6 === 0) o.push([x + 0.1, z, t, t + 0.35, 0x74a04a, 0]); }
+  LADO.forEach(([a, b], q) => { const X = a * 13, Z = b * 13, p = (x, z, y0, y1, l) => { o.push([X + x, Z + z, y0, y1, PEDRA[q], 0]); if (l) o.push([X + x * 1.12, Z + z * 1.12, y0 + 0.6, y1 - 0.4, VEIO[q], 0.5]); };
+    if (q === 0) { p(0, 0, 0, 9, 1); p(-0.8, 0.3, 0, 5.5, 1); p(0.7, -0.5, 0, 6.8, 1); p(0.2, 0.9, 0, 3.6, 0); } else if (q === 1) { p(0, 0, 0, 8.4, 1); p(0.9, 0.4, 0, 6, 1); p(-0.8, -0.5, 0, 4.4, 1); p(-0.3, 0.9, 0, 2.6, 0); }
+    else if (q === 2) { for (let k = 0; k < 4; k++) for (const [x, z] of [[-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]]) p(x * (k % 2 ? 0.8 : 1.15), z * (k % 2 ? 0.8 : 1.15), k * 2.2, k * 2.2 + 2, k % 2); } else { p(-0.4, -0.4, 0, 4, 1); p(0.5, 0.4, 0, 3.4, 1); p(0, 0, 5.4, 9, 1); p(0, 0, 4.4, 5, 1); } });
+  return o;
+}
 /** Colunas do reino: x, z, topo, base, cor, brilho. */
 function colunas(r) {
-  const o = [], F = H + 1 + LARGO, bota = (x, z, y0, y1, [c, b]) => o.push([x, z, y0, y1, c, b]);
+  if (r === 9) return campo(); const o = [], F = H + 1 + LARGO, bota = (x, z, y0, y1, [c, b]) => o.push([x, z, y0, y1, c, b]);
   for (let x = -F; x <= F; x++) for (let z = -F; z <= F; z++) {
     const n = manda(r, x, z), g = max(abs(x), abs(z));
     if (g <= H) { const m = ruido(x, z, 5, 2); bota(x, z, -1, 0, fenda(x, z, n === R[0] ? 0.035 : 0.02) ? n.veia : m > 0.62 ? n.gasto : hash(x, z) % 13 === 0 ? n.lasca : n.base); continue; }
@@ -31,7 +42,7 @@ function colunas(r) {
   }
   return o;
 }
-const NEVOA = [[.16, .06, .025], [.045, .10, .16], [.12, .09, .05], [.08, .055, .16], [.11, .10, .10], [.15, .07, .03], [.07, .09, .18], [.11, .08, .11], [.10, .09, .11]];
+const NEVOA = [[.16, .06, .025], [.045, .10, .16], [.12, .09, .05], [.08, .055, .16], [.11, .10, .10], [.15, .07, .03], [.07, .09, .18], [.11, .08, .11], [.10, .09, .11], [.42, .52, .60]];
 export class Arena {
   constructor(scene, luz, PONTOS) { this.scene = scene; this.luz = luz; this.P = PONTOS; this.feitas = {}; this.agora = {}; }
   malha(r) {
