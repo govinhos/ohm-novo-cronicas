@@ -1381,6 +1381,10 @@ Skills: ohm-combate, ohm-arte, ohm-engenharia, ohm-campanha, ohm-dialogo. Só re
 
 Dois espaços de arma (`equip/Loadout`), F por arma e defesa (`combat/Backup`), investida com curva única (`entity/Passo`), entradas e quedas por chefe (`entity/Palco`, `tools/anim/finais.py`), sinais de elemento (`client/render/Sinais`). Situação e limites: `GPT/08-REVISOES/ESTADO-0.10.41.md`. Skills usadas: ohm-combate, ohm-cena, ohm-animacao-3d, ohm-engenharia.
 
+## 0.10.48-claude — orientação 067 (menu da Arena e árvore à vista)
+
+`YardScreen` tem as mesmas abas em todas as páginas; `home` é o Início e `settings` são os Ajustes. `Plate.tab()` e `Plate.main()` são o jeito comum de aba e de ação principal. `ClientGuild.TREE` é a tecla da árvore. Skill usada: ohm-arte. Situação: `GPT/08-REVISOES/ESTADO-0.10.48.md`.
+
 ## 0.10.44-claude — orientação 063 (ícones e leitura dos Caminhos)
 
 `tools/gen_poderes.py` pinta os ícones; `PowerMark.icon` é o único lugar que os desenha (HUD, Atlas, árvore e teclas). `Caminho.route` dá o trajeto e o preço até um lugar fechado. Skill usada: ohm-arte. Situação: `GPT/08-REVISOES/ESTADO-0.10.44.md`.

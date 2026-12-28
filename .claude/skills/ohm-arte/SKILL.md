@@ -63,3 +63,7 @@ Consulte GPT/03-DIRECAO-ARTISTICA/IDENTIDADE.md e a prancha necessária em GPT/1
 ## Regra 0.10.44: ícone de habilidade é uma frase
 - Sintoma: o criador não sabia o que a habilidade faria pelo sinal de 11 × 11. Regra: o ícone mostra quem faz, a quem e para onde. Marfim é o jogador, cinza-azulado é o inimigo, a cor é o efeito e a seta é o movimento. Uma ideia só, silhueta própria, sem depender da cor.
 - Escreva antes o resumo de poucas palavras (`ohm.caminho.resumo.*`); o ícone desenha esse resumo. Pinte em `tools/gen_poderes.py` (64 × 64), registre em `PowerMark.PAINTED` e confira na folha a 18 px, o tamanho da HUD.
+
+## Lição 0.10.48: função que o criador não encontra
+- Sintoma: ele não achou a árvore de habilidades. Causa: um botão pequeno entre seis iguais, com nome poético ("Caminhos"), que sumia sem Manifestação escolhida. Regra: função importante tem nome comum, lugar fixo que nunca some, tecla própria e a tecla escrita no botão.
+- Tela com muitas funções: as mesmas abas em todas as páginas (`Plate.tab`), uma só ação em dourado cheio por assunto (`Plate.main`) e ajustes técnicos em página separada.
