@@ -2,7 +2,7 @@
 
 Orientação [064](../09-DECISOES-APROVADAS/064/README.md). Ramo `claude/project-thread-96cvam`. Contém a 0.10.44.
 
-- **Compilada:** ainda não. A 1ª tentativa parou em dois erros, corrigidos; a 2ª espera a resposta do criador.
+- **Compilada:** sim, na 2ª, autorizada por cartão só para esta versão. SHA-256 `0cbb9e8d8eaaa8674c68ffc6a3461703bb2f59e3930fb38ff9ba2e90c9ea49b7`.
 - **Instalada:** não.
 - **Observada em jogo:** não. Código revisado por leitura. Os efeitos, a arena e a entrada foram vistos só na prévia fora do jogo.
 
