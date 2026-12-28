@@ -1,0 +1,22 @@
+{
+  "_leia": "Matéria: como a superfície pega a luz. tex e normal são textures/fx/vfx_<nome>.png. soma = luz que se soma ao fundo. ganho acima de 1 floresce. corre = ladrilhos por segundo em u e v. torce = [escala do ruído, força, velocidade em v]. borda = [potência, escala, cor, ganho] acende o contorno. apaga = [potência, escala] some no contorno e dá volume a fogo e luz. mundo = recebe a luz do lugar. escreve = tapa o que está atrás. alfa abaixo de 1 deixa ver por dentro.",
+  "rocha": {"tex": "pedra", "normal": "pedra_n", "relevo": 1.2, "fundo": 0.34, "mundo": true, "escreve": true},
+  "brasa": {"tex": "brasa", "soma": true, "ganho": 1.9},
+  "lava": {"tex": "lava", "soma": true, "ganho": 0.95, "corre": [0.05, 0], "torce": [3, 0.012, 0.4], "prende": true},
+  "fenda": {"tex": "fenda", "prende": true},
+  "gelo": {"tex": "gelo", "normal": "gelo_n", "relevo": 0.8, "fundo": 0.5, "alfa": 0.93, "reflexo": ["reflexo_gelo", 0.75], "borda": [2.6, 0.9, "#BFEAFF", 0.9], "escreve": true},
+  "veia": {"tex": "gelo_veia", "soma": true, "ganho": 2.0, "torce": [6, 0.02, 1.2]},
+  "nucleo": {"tex": "halo", "soma": true, "ganho": 1.8},
+  "fogo": {"tex": "fogo", "soma": true, "ganho": 0.95, "corre": [0.05, 1.5], "torce": [4, 0.10, 1.4], "apaga": [1.3, 1.1]},
+  "bafo": {"tex": "halo", "soma": true, "ganho": 0.55, "apaga": [1.2, 1]},
+  "raio": {"tex": "raio", "soma": true, "ganho": 1.7, "prende": true},
+  "geada": {"tex": "geada", "soma": true, "ganho": 0.95, "prende": true},
+  "chao_gelo": {"tex": "gelo", "soma": true, "ganho": 0.5},
+  "arco": {"tex": "arco", "soma": true, "ganho": 0.95, "prende": true},
+  "seta": {"tex": "seta", "soma": true, "ganho": 1.0, "prende": true},
+  "xis": {"tex": "xis", "soma": true, "ganho": 0.75, "prende": true},
+  "selo": {"tex": "selo", "soma": true, "ganho": 1.0, "prende": true},
+  "halo": {"tex": "halo", "soma": true, "ganho": 1.0, "prende": true},
+  "ponto": {"tex": "ponto", "soma": true, "ganho": 1.0, "prende": true},
+  "onda": {"torcao": 0.035}
+}

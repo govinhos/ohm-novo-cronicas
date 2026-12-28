@@ -1,6 +1,8 @@
 # OHM — Direção narrativa e artística
 
-**Prioridade atual · [060 — OHM 0.10.41 · Consolidação do RPG](09-DECISOES-APROVADAS/060/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.41.md) · [Planejamento](09-DECISOES-APROVADAS/060/Planejamento.md)
+**Prioridade atual · [061 — OHM 0.10.42 · Efeitos em matéria, piloto Ezran](09-DECISOES-APROVADAS/061/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.42.md) · [Como escrever uma cena](../tools/vfx/README.md)
+
+**[060 — OHM 0.10.41 · Consolidação do RPG](09-DECISOES-APROVADAS/060/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.41.md) · [Planejamento](09-DECISOES-APROVADAS/060/Planejamento.md)
 
 **[059 — OHM 0.10.40 · Ezran e a peça de cada chefe, juntos](09-DECISOES-APROVADAS/059/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.40.md)
 

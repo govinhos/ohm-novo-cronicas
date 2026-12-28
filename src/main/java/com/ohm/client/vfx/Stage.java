@@ -61,6 +61,7 @@ final class Stage {
     private Entity follow;
     private Vec3 offset = Vec3.ZERO;
     private boolean rule;
+    private String recipe;
     private java.util.function.BooleanSupplier while_;
     private float ends;
     private FXRuntime runtime;
@@ -82,6 +83,8 @@ final class Stage {
     Stage rule() { rule = true; return this; }
     /** Número do desenho no servidor: o fim dele encerra a cena. */
     Stage id(int id) { this.id = id; return this; }
+    /** Veio de um arquivo: um erro dela cala só ela. */
+    Stage recipe(String name) { recipe = name; return this; }
     /** Anda com este corpo; some se ele morrer ou sair. */
     Stage follow(Entity e, Vec3 offset) { follow = e; this.offset = offset; return this; }
 
@@ -100,6 +103,26 @@ final class Stage {
         c.colorOverLifetime.setColor(fade(hold, mode == Mats.Mode.WARP ? 0.9f : 1));
         due = due < 0 ? delay : Math.min(due, delay);
         model(c, new Sheet(this, form, n, across, repeat, Vfx.time + delay + 0.5f));
+        return add(c, life + delay);
+    }
+
+    /** Fração de peças das receitas: o perfil muda a quantidade, nunca a área nem as marcas. */
+    double share() { return tier == 0 ? 0.5 : away > FAR[tier] * 0.6 ? 0.6 : tier == 2 ? 1.25 : 1; }
+
+    /** Malha viva com matéria própria ({@link Body}, {@link Fold}). {@code order}: quem vem depois cobre quem veio antes. */
+    Stage mesh(com.lowdragmc.photon.client.gameobject.emitter.data.material.kila.KilaMaterial material, int rgb, float life, float hold, float delay, int order, Living mesh) {
+        ParticleConfig c = base(material, Math.max(2, life), delay);
+        c.setStartColor(NumberFunction.color(0xFF000000 | rgb));
+        c.setStartSize(new NumberFunction3(1, 1, 1));
+        c.setStartSpeed(NumberFunction.constant(0));
+        c.shape.setShape(new Dot());
+        c.emission.getBursts().add(burst(delay, NumberFunction.constant(1)));
+        c.colorOverLifetime.setEnable(true);
+        c.colorOverLifetime.setColor(fade(hold, 1));
+        c.renderer.setOrderInLayer(order);
+        due = due < 0 ? delay : Math.min(due, delay);
+        model(c, mesh);
+        c.renderer.setShade(true); // o claro pintado em cada canto da malha
         return add(c, life + delay);
     }
 
@@ -199,13 +222,15 @@ final class Stage {
     }
 
     /** Clarão curto no mundo, nunca na tela. */
-    Stage light(int rgb, float power, float range, int ticks) {
-        if (has(1)) PhotonLights.flash(new DynamicLight().at(at.x, at.y + 0.4, at.z).color((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f).intensity(power).range(range).shadows(tier == 2), ticks);
+    Stage light(int rgb, float power, float range, int ticks) { return light(rgb, power, range, ticks, Vec3.ZERO); }
+    Stage light(int rgb, float power, float range, int ticks, Vec3 off) {
+        if (has(1)) PhotonLights.flash(new DynamicLight().at(at.x + off.x, at.y + 0.4 + off.y, at.z + off.z).color((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f).intensity(power).range(range).shadows(tier == 2), ticks);
         return this;
     }
 
     // ------------------------------------------------------------------ peças comuns
-    private static ParticleConfig base(String brush, Mats.Mode mode, float life, float extra) {
+    private static ParticleConfig base(String brush, Mats.Mode mode, float life, float extra) { return base(Mats.of(brush, mode), life, extra); }
+    private static ParticleConfig base(com.lowdragmc.photon.client.gameobject.emitter.data.material.IMaterial material, float life, float extra) {
         ParticleConfig c = new ParticleConfig();
         c.setLooping(false);
         c.setDuration(Math.max(1, Math.round(extra) + 2));
@@ -214,7 +239,7 @@ final class Stage {
         c.setMaxParticles(1);
         c.emission.setEmissionRate(NumberFunction.constant(0));
         c.renderer.getMaterials().clear();
-        c.renderer.getMaterials().add(new MaterialSetting(Mats.of(brush, mode)));
+        c.renderer.getMaterials().add(new MaterialSetting(material));
         c.renderer.setMaxParticleSize(0);
         return c;
     }
@@ -281,7 +306,7 @@ final class Stage {
     private boolean no(String why) { if (trace != null) trace.at(Vfx.Step.RECUSADA, why); return false; }
     /** Uma folha desta cena foi para o desenho. */
     void drawn() { if (!seen) { seen = true; Vfx.seen(trace); } }
-    void failed(Throwable t) { Vfx.broke(trace == null ? "forma" : trace.key, t); if (trace != null) trace.at(Vfx.Step.FALHOU, "erro"); }
+    void failed(Throwable t) { if (recipe != null) Recipe.broke(recipe, t); else Vfx.broke(trace == null ? "forma" : trace.key, t); if (trace != null) trace.at(Vfx.Step.FALHOU, "erro"); }
 
     private void place(float pt) {
         Vec3 p = follow == null ? at : follow.getPosition(pt).add(offset);

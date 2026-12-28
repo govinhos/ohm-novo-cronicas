@@ -49,7 +49,11 @@ final class EzranScenes {
                 c.sheet("dobra", Mode.WARP, WHITE, 18, 0.5f, 40, 3, 3, 0, Geo.arc(y, f, s, k, k * 0.5, -1.1, 1.1, 11, 0.2)).sheet("cerda_larga", Mode.VOID, FIRE.deep, 44, 0.6f, 40, 2, 2, 2, Geo.arc(new Vec3(0, 0.06, 0), f, s, k * 0.95, k * 0.35, -1.1, 1.1, 11, 0));
                 loose(c, FIRE, at, 26, f, 58, 1);
             }
-            case BossScene.EMBER -> falling(c, (int) Math.round(d.y), k, id);
+            case BossScene.EMBER -> {
+                double fuse = d.x > 1 ? d.x : 25; // o prazo da marca, dito pelo servidor
+                if (Math.round(d.y) == 3) { Recipe.play("ezran_nevasca_queda", at, f, k, fuse, id, ICE.body, ICE.edge); return; }
+                falling(c, (int) Math.round(d.y), k, id, fuse);
+            }
             case BossScene.EMBER_FIST -> {
                 for (int i = 0; i < 2; i++) c.sheet("chama", Mode.GLOW, i == 0 ? FIRE.body : FIRE.edge, 12, 0.4f, 34, 3, 3, i, Geo.gate(f.scale(1.2 + 0.6 * i), f, 0.2, k * (0.8 - 0.25 * i), 0.8, 6));
                 c.sheet("corte_luz", Mode.GLOW, FIRE.edge, 7, 0.35f, 24, 1, 1, 0, Geo.blade(Vec3.ZERO, f, Geo.UP, k * 1.5, 0.5, 2)).sheet("onda", Mode.WARP, WHITE, 10, 0.45f, 32, 2, 3, 0, Geo.gate(f.scale(1.4), f, 0.3, k * 1.1, 0.9, 6));
@@ -118,19 +122,9 @@ final class EzranScenes {
                 c.sheet("onda", Mode.WARP, WHITE, 18, 0.55f, 28, 4, 3, 0, Geo.tube(Vec3.ZERO, 0.8, 1.8 * k, 3.8, 10, 0.7)).sheet("chama", Mode.GLOW, FIRE.body, 10, 0.4f, 28, 3, 3, 0, Geo.tube(Vec3.ZERO, 0.7, 0.2, 3.2, 8, 1.2)).sheet("gelo", Mode.VEIL, ICE.edge, 14, 0.45f, 30, 3, 3, 0, Geo.tube(Vec3.ZERO, 0.9, 1.5 * k, 3.4, 9, -0.9));
                 c.jet(Stage.smoke(0xF2F6F6, 0xA8B6BA, 26).from(new Vec3(0, 1.2, 0)).ring(0.9).over(7).speed(1, 3).size(0.5f, 1.1f));
             }
-            case BossScene.MAGMA -> { // a terra abre e o fogo sobe por ela
-                c.sheet("rachadura", Mode.VOID, 0x1C0E0A, 90, 0.75f, 44, 2, 2, 0, Geo.lane(Vec3.ZERO, f, k, 2.4, 8, 0.05)).sheet("fio_quente", Mode.GLOW, 0xF09038, 70, 0.6f, 44, 1, 2, 1, Geo.lane(Vec3.ZERO, f, k, 0.9, 8, 0.09));
-                for (int h = -1; h <= 1; h += 2) c.sheet("lua_corpo", Mode.BODY, h < 0 ? dust : EARTH.body, 22, 0.5f, 40, 4, 6, 0, Geo.wall(s.scale(0.8 * h), f, k, 1.3, 8, 0.9 * h, id + h));
-                c.sheet("chama", Mode.GLOW, FIRE.body, 20, 0.45f, 40, 4, 5, 2, Geo.wall(Vec3.ZERO, f, k, 2.7, 8, 0, id + 5)).sheet("chama", Mode.GLOW, FIRE.edge, 14, 0.4f, 40, 3, 5, 3, Geo.wall(Vec3.ZERO, f, k, 1.5, 8, 0, id + 9));
-                for (int i = 1; i <= 3; i++) c.jet(Stage.chunks(at, 7).from(f.scale(k * i / 3.5)).cone(Geo.UP, 42, 0.5).delay(i * 2)).jet(Stage.sparks(FIRE.edge, FIRE.body, 9).from(f.scale(k * i / 3.5)).cone(Geo.UP, 40, 0.5).delay(i * 2));
-                c.light(FIRE.body, 8, 11, 14);
-            }
-            case BossScene.BLIZZARD -> { // uma lança de gelo com raio dentro
-                bolt(c, id, Vec3.ZERO, 9, 0.22);
-                for (int i = 0; i < 5; i++) { Vec3 out = turned(i * Math.PI * 2 / 5 + Geo.rnd(id, i)); c.sheet("gelo", Mode.BODY, i % 2 == 0 ? ICE.edge : ICE.body, 24, 0.6f, 10, 3, 1, 0, Geo.blade(out.scale(0.3), out.add(0, 1.4, 0).normalize(), Geo.side(out), k * 0.95, 0.6, 2)); }
-                c.sheet("coroa", Mode.GLOW, ICE.body, 10, 0.4f, 36, 2, 4, 0, Geo.ring(0.06, 0.3, k * 1.1, 0.5, 5, 0.4));
-                loose(c, ICE, at, 9, null, 0, k * 0.4);
-            }
+            // 0.10.42 (061): Magma, Nevasca e Conjunção vêm de assets/ohm/vfx/cenas. O servidor manda a cena no tick do dano.
+            case BossScene.MAGMA -> { Recipe.play("ezran_magma", at, f, k, 0, id, FIRE.body, FIRE.edge); return; }
+            case BossScene.BLIZZARD -> { Recipe.play("ezran_nevasca_impacto", at, f, k, 0, id, ICE.body, ICE.edge); return; }
             case BossScene.BOULDER -> {
                 boolean ember = d.y < -0.9;
                 heavy(c, m, dust, k, ember ? FIRE : EARTH);
@@ -143,19 +137,13 @@ final class EzranScenes {
                 loose(c, q, at, 16, Geo.UP, 60, 0.9);
                 c.light(q.body, 7, 7, 14);
             }
-            case BossScene.SAFE -> { // o quadrante que fica inteiro: um véu calmo no chão, da cor da coluna dele
-                Matter q = of(d.y);
-                c.rule();
-                c.sheet("cerda_larga", Mode.VEIL, q.body, 48, 0.8f, 44, 5, 3, 0, Geo.arc(new Vec3(0, 0.09, 0), f, s, k, k * 0.98, -0.78, 0.78, 8, 0));
-                for (int h = -1; h <= 1; h += 2) c.sheet("fio_quente", Mode.GLOW, q.edge, 48, 0.8f, 40, 1, 1, 0, Geo.lane(Vec3.ZERO, f.add(s.scale(h)).normalize(), k, 0.3, 8, 0.12));
-                c.jet(Stage.motes(q.edge, q.body, 30).from(f.scale(k * 0.55)).ring(k * 0.3).over(40).fall(-0.12f));
+            case BossScene.SAFE -> { Matter q = of(d.y); Recipe.play("ezran_conjuncao_abrigo", at, f, k, 0, id, q.body, q.edge); return; }
+            case BossScene.PILLAR -> { Matter q = of(d.y); Recipe.play("ezran_conjuncao_coluna", at, f, k, 0, id, q.body, q.edge); return; }
+            case BossScene.UNION -> {
+                if (d.horizontalDistanceSqr() < 0.01) { cross(c, k, at, id); break; }
+                Recipe.play("ezran_conjuncao_" + new String[] {"fogo", "gelo", "terra", "raio"}[(int) Math.clamp(Math.round(d.y), 0, 3)], at, f, k, 0, id, of(d.y).body, of(d.y).edge);
+                return;
             }
-            case BossScene.PILLAR -> {
-                Matter q = of(d.y);
-                c.rule();
-                c.sheet(q.brush, Mode.GLOW, q.body, 46, 0.7f, 36, 4, 3, 0, Geo.tube(Vec3.ZERO, 2.3, 1.7, k + 5, 9, 0.8)).sheet("corte_luz", Mode.GLOW, q.edge, 46, 0.7f, 60, 1, 2, 0, Geo.helix(Vec3.ZERO, 2.5, 2, k + 5, 2, 0.3, 12, 0)).light(q.edge, 11, 14, 44);
-            }
-            case BossScene.UNION -> union(c, d, f, s, k, at, id);
             case BossScene.WINGS -> { // o vento que o levanta
                 c.sheet("onda", Mode.WARP, WHITE, 18, 0.5f, 36, 3, 4, 0, Geo.tube(Vec3.ZERO, 2.2 * k, 0.9, 4.5, 12, 1.2)).sheet("coroa", Mode.BODY, dust, 16, 0.45f, 44, 3, 5, 0, Geo.ring(0.05, 0.5, 4 * k, 0.8, 8, 0.7));
                 for (int i = 0; i < 4; i++) c.sheet("corte_luz", Mode.GLOW, OF[i].body, 22, 0.45f, 50, 1, 2, i, Geo.helix(Vec3.ZERO, 1.9 * k, 0.9, 4.4, 1.2, 0.26, 14, i * Math.PI / 2));
@@ -166,25 +154,26 @@ final class EzranScenes {
         c.play();
     }
 
-    /** O que desce do alto enquanto a marca do chão conta: brasa, monólito, faísca que chama o raio, ou lança da nevasca. */
-    private static void falling(Stage c, int what, double r, int id) {
-        Matter q = OF[what == 0 ? 0 : what == 1 ? 2 : what == 2 ? 3 : 1];
-        double lean = what == 0 ? 5 : what == 3 ? 3 : 0, from = 17, len = what == 1 ? 4.2 : what == 0 ? 3.4 : 2.6, wide = what == 1 ? 2.3 : what == 0 ? 1.4 : 0.6;
+    /** O que desce do alto enquanto a marca do chão conta: brasa, monólito ou faísca que chama o raio. A lança da nevasca é receita. */
+    private static void falling(Stage c, int what, double r, int id, double fuse) {
+        Matter q = OF[what == 0 ? 0 : what == 1 ? 2 : 3];
+        float life = (float) fuse + 1;
+        double lean = what == 0 ? 5 : 0, from = 17, len = what == 1 ? 4.2 : 3.4, wide = what == 1 ? 2.3 : 1.4;
         Vec3 off = turned(Geo.rnd(id, 1) * Math.PI * 2).scale(lean);
         if (what == 2) { // o raio não cai: junta-se em cima e risca o ar até o chão
-            c.sheet("estalo", Mode.GLOW, q.body, 26, 0.7f, 30, 2, 3, 0, (u, v, age, o) -> { double t = u * Math.PI * 2 + age * 0.3, w = 1.5 - 0.045 * age + (v - 0.5) * 0.4; o[0] = Math.cos(t) * w; o[1] = 9; o[2] = Math.sin(t) * w; });
-            c.sheet("corte_luz", Mode.GLOW, q.edge, 26, 0.8f, 16, 1, 1, 0, (u, v, age, o) -> { o[0] = (v - 0.5) * 0.07; o[1] = 9 * (1 - u * Geo.smooth(age / 24.0)); o[2] = 0; });
+            c.sheet("estalo", Mode.GLOW, q.body, life, 0.7f, 30, 2, 3, 0, (u, v, age, o) -> { double t = u * Math.PI * 2 + age * 0.3, w = 1.5 - 0.045 * age + (v - 0.5) * 0.4; o[0] = Math.cos(t) * w; o[1] = 9; o[2] = Math.sin(t) * w; });
+            c.sheet("corte_luz", Mode.GLOW, q.edge, life, 0.8f, 16, 1, 1, 0, (u, v, age, o) -> { o[0] = (v - 0.5) * 0.07; o[1] = 9 * (1 - u * Geo.smooth(age / fuse)); o[2] = 0; });
             return;
         }
         for (int i = 0; i < 2; i++) {
             int turn = i;
             Geo.Form body = (u, v, age, o) -> {
-                double t = Geo.clamp(age / 25.0), g = 1 - t * t, y = from * g + len * u, w = (v - 0.5) * wide * Math.sin(Math.PI * Geo.clamp(0.1 + 0.8 * (1 - u) + 0.05)), back = g + len * u / from;
+                double t = Geo.clamp(age / fuse), g = 1 - t * t, y = from * g + len * u, w = (v - 0.5) * wide * Math.sin(Math.PI * Geo.clamp(0.1 + 0.8 * (1 - u) + 0.05)), back = g + len * u / from;
                 o[0] = off.x * back + (turn == 0 ? w : 0);
                 o[1] = y;
                 o[2] = off.z * back + (turn == 0 ? 0 : w);
             };
-            c.sheet(what == 1 ? "lua_corpo" : q.brush, what == 1 ? Mode.BODY : Mode.GLOW, i == 0 ? q.body : q.edge, 25, 0.9f, 14, 4, what == 0 ? 3 : 1, 0, body);
+            c.sheet(what == 1 ? "lua_corpo" : q.brush, what == 1 ? Mode.BODY : Mode.GLOW, i == 0 ? q.body : q.edge, life, 0.95f, 14, 4, what == 0 ? 3 : 1, 0, body);
         }
     }
 
@@ -210,25 +199,14 @@ final class EzranScenes {
         c.jet(Stage.chunks(m.at(1), (float) (6 + 4 * r)).ring(r * 0.5).speed(3, 7)).jet(Stage.smoke(dust, dust, (float) (4 + 2 * r)).ring(r * 0.6).speed(1.2f, 3.4f));
     }
 
-    /** Com direção, a matéria toma um quadrante inteiro. Sem direção, as quatro se abrem em cruz em volta dele. */
-    private static void union(Stage c, Vec3 d, Vec3 f, Vec3 s, double k, Vec3 at, int id) {
+    /** O chamado das quatro matérias, na entrada e na virada: abrem-se em cruz em volta dele. Não é golpe. */
+    private static void cross(Stage c, double k, Vec3 at, int id) {
         c.rule();
-        if (d.horizontalDistanceSqr() < 0.01) {
-            for (int i = 0; i < 4; i++) {
-                Vec3 out = turned(Math.toRadians(135 + 90 * i));
-                c.sheet(OF[i].brush, Mode.GLOW, OF[i].body, 24, 0.5f, 44, 4, 4, i, Geo.wall(new Vec3(0, 0.1, 0), out, 9 * k, 3.4 * k, 9, 0.4, id + i)).sheet("corte_luz", Mode.GLOW, OF[i].edge, 28, 0.5f, 60, 1, 2, i, Geo.helix(Vec3.ZERO, 3 * k, 0.6, 5, 1.5, 0.3, 16, i * Math.PI / 2));
-                loose(c, OF[i], at, 10, out, 30, 0.6);
-            }
-            c.sheet("onda", Mode.WARP, WHITE, 18, 0.5f, 48, 3, 4, 0, Geo.dome(new Vec3(0, 1.4, 0), 0.6, 9 * k, 12, -0.3, 1.2)).light(STORM.edge, 10, 14, 16);
-            return;
+        for (int i = 0; i < 4; i++) {
+            Vec3 out = turned(Math.toRadians(135 + 90 * i));
+            c.sheet(OF[i].brush, Mode.GLOW, OF[i].body, 24, 0.5f, 44, 4, 4, i, Geo.wall(new Vec3(0, 0.1, 0), out, 9 * k, 3.4 * k, 9, 0.4, id + i)).sheet("corte_luz", Mode.GLOW, OF[i].edge, 28, 0.5f, 60, 1, 2, i, Geo.helix(Vec3.ZERO, 3 * k, 0.6, 5, 1.5, 0.3, 16, i * Math.PI / 2));
+            loose(c, OF[i], at, 10, out, 30, 0.6);
         }
-        Matter q = of(d.y);
-        for (int i = 0; i < 3; i++) c.sheet(q.brush, i == 2 ? Mode.GLOW : Mode.BODY, i == 0 ? q.deep : i == 1 ? q.body : q.edge, 22 - 3 * i, 0.45f, 56, 4, 6, i, Geo.arc(new Vec3(0, 0.5 + 0.7 * i, 0), f, s, k * (1 - 0.08 * i), k * (0.95 - 0.25 * i), -0.78, 0.78, 6, 0.1 + 0.1 * i));
-        for (int i = 0; i < 5; i++) {
-            Vec3 foot = f.yRot((float) ((Geo.rnd(id, i) - 0.5) * 1.3)).scale(k * (0.25 + 0.15 * i));
-            c.sheet(q.brush, Mode.GLOW, i % 2 == 0 ? q.body : q.edge, 20, 0.5f, 16, 4, 2, i, Geo.blade(foot, Geo.UP, i % 2 == 0 ? s : f, 4.5 + 2 * Geo.rnd(id, i + 5), 2.2, 4));
-        }
-        loose(c, q, at.add(f.scale(k * 0.5)), 26, f, 40, 3);
-        c.jet(Stage.chunks(at.add(f.scale(k * 0.5)), 26).from(f.scale(k * 0.5)).ring(k * 0.35).speed(4, 9)).light(q.body, 11, 16, 9);
+        c.sheet("onda", Mode.WARP, WHITE, 18, 0.5f, 48, 3, 4, 0, Geo.dome(new Vec3(0, 1.4, 0), 0.6, 9 * k, 12, -0.3, 1.2)).light(STORM.edge, 10, 14, 16);
     }
 }

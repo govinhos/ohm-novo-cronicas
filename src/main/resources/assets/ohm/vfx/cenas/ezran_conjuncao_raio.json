@@ -1,0 +1,15 @@
+{
+  "_leia": "k = alcance do quadrante. Raio: colunas quebradas e ramos no chão, todos muito breves, que trocam de desenho a cada 2 ticks.",
+  "regra": true,
+  "luz": {"cor": "#CDBBFF", "forca": 12, "alcance": 20, "vida": 6, "x": [0, 0.5]},
+  "camadas": [
+    {"folha": "setor", "mat": "veia", "cor": "#C6B4FF", "vida": 26, "some": 0.25, "r0": 1, "r1": [0, 0.98], "ang": 0.74, "y": 0.06, "ladrilho": 6, "malha": [12, 6]},
+    {"folha": "setor", "mat": "halo", "cor": "#35246E", "vida": 12, "some": 0.1, "r0": 0.5, "r1": [0, 1], "ang": 0.76, "y": 0.05, "malha": [12, 4]},
+    {"folha": "raio", "mat": "raio", "vida": 9, "some": 0.6, "copias": 8, "onde": "setor", "r0": 3, "r1": [0, 0.92], "alto": 13, "larg": 1.15, "treme": 1.8, "troca": 2, "malha": [12, 1]},
+    {"folha": "raio", "mat": "raio", "cor": "#B79CFF", "vida": 8, "some": 0.5, "atraso": 5, "copias": 6, "semente": 40, "onde": "setor", "r0": 3, "r1": [0, 0.92], "alto": 10, "larg": 0.9, "treme": 2.2, "troca": 2, "malha": [12, 1]},
+    {"folha": "risco", "mat": "raio", "vida": 16, "some": 0.6, "copias": 9, "raio": [0, 0.95], "ang": 0.7, "larg": 0.9, "treme": 1.8, "troca": 2, "y": 0.14, "malha": [14, 1]},
+    {"corpo": "pedaco", "mat": "rocha", "cor": "#6E6A86", "n": 12, "onde": "setor", "r0": 2, "r1": [0, 0.9], "move": "estilhaca", "fora": [0.04, 0.18], "cima": [0.3, 0.6], "alto": [0.25, 0.6], "largo": [0.3, 0.6], "vida": 34, "some": 0.8, "brilho": {"mat": "veia", "vida": 20, "some": 0.3}},
+    {"jato": "faisca", "cor": ["#FFFFFF", "#A78BFF"], "n": 50, "x": [0, 0.5], "sai": "anel", "raio": [0, 0.38], "vel": [6, 16], "vida": [6, 14], "cai": 0.6},
+    {"jato": "brilho", "cor": ["#E8DEFF", "#8E6CFF"], "n": 30, "x": [0, 0.5], "sai": "anel", "raio": [0, 0.38], "vel": [0.5, 2.5], "vida": [14, 30], "cai": -0.06}
+  ]
+}

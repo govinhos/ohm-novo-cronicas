@@ -1,0 +1,23 @@
+# Efeitos em matéria (0.10.42)
+
+Uma cena de golpe é um arquivo, não código. O jogo e a prévia leem os mesmos:
+
+| O quê | Onde | Quem gera |
+|---|---|---|
+| Receita da cena | `assets/ohm/vfx/cenas/<nome>.json` | à mão |
+| Matéria (textura, relevo, reflexo, ganho) | `assets/ohm/vfx/materias.json` | à mão |
+| Malhas sólidas | `assets/ohm/vfx/malhas.json` | `malhas.py` (Blender) |
+| Texturas `vfx_*` | `assets/ohm/textures/fx` | `texturas.py` |
+
+No Java: `Recipe.play(nome, lugar, frente, k, t, id, cor do corpo, cor do gume)`. `k` é o tamanho que o servidor deu (alcance, raio), `t` o prazo em ticks. F3+T relê os arquivos no jogo, sem compilar.
+
+## Escrever uma receita
+- Referencial: x = frente, y = cima, z = lado, em blocos; tempo em ticks. Valor pode ser `3` ou `[a, b, c]` = a + b·k + c·t. Faixas sorteadas (`alto`, `largo`, `inclina`, `fora`, `cima`, `sobeAte`, `vel`, `vida` e `tam` de jato, `alto` e `larg` de `lingua`) são sempre `[mínimo, máximo]`.
+- Cor: `#RRGGBB`, `$corpo` ou `$gume` (dados por quem chama; assim a receita serve a qualquer elemento).
+- `corpo`: família da malha (`laje`, `pedaco`, `cristal`, `lanca`, `caco`, `veio`), `n` peças, `onde` (`ponto`, `fenda`, `linha`, `coroa`, `setor`), `move` (`irrompe`, `estilhaca`, `suspende`, `orbita`, `cai`). `brilho` desenha a mesma malha outra vez só com o que arde.
+- `folha`: `faixa`, `arco`, `setor`, `chao`, `tubo`, `cupula`, `onda_arco`, `lingua`, `raio`, `risco`, `cauda`.
+- `jato`: `faisca`, `brilho`, `fumaca`, `lasca`, `bloco`. `luz`: um clarão curto no lugar.
+- `regra: true` só para cena que diz área ou prazo: nunca é cortada.
+
+## Prévia fora do jogo
+`PREVIA_NODE=<pasta com three e esbuild> node tools/vfx/previa/monta.mjs saida.html`. Para outro golpe, acrescente um roteiro em `previa/pagina.js`. `motor.js` é o espelho de `Shapes`, `Body` e `Recipe`: quem mudar um muda o outro. A prévia não é o Photon: serve para forma, tempo e cor, não para aprovar o visual no jogo.

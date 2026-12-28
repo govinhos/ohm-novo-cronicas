@@ -1,0 +1,13 @@
+{
+  "_leia": "k = altura da coluna da sala. Ela arde na cor do manto enquanto a volta conta: é o segundo lugar onde o abrigo se lê, de longe.",
+  "regra": true,
+  "luz": {"cor": "$gume", "forca": 11, "alcance": 14, "vida": 46},
+  "camadas": [
+    {"folha": "tubo", "mat": "fogo", "cor": "$corpo", "vida": 50, "some": 0.85, "r0": 2.6, "r1": 1.7, "alto": [4, 1], "abre": 9, "torce": 0.8, "malha": [24, 8], "repete": 2},
+    {"folha": "tubo", "mat": "bafo", "cor": "$gume", "vida": 50, "some": 0.85, "r0": 2.0, "r1": 1.9, "alto": [9, 1], "abre": 12, "malha": [20, 6]},
+    {"folha": "chao", "mat": "selo", "cor": "$gume", "vida": 50, "some": 0.9, "raio": 3.4, "abre": 6, "y": 0.10, "rola": -0.02, "malha": [1, 1]},
+    {"corpo": "pedaco", "mat": "rocha", "cor": "$corpo", "n": 9, "onde": "coroa", "raio": 2.7, "onda": 8, "move": "orbita", "sobe": 9, "sobeAte": [1.2, 7.5], "volta": 0.05, "alto": [0.4, 0.9], "largo": [0.4, 0.8], "vida": 50, "some": 0.9,
+      "brilho": {"mat": "brasa", "cor": "$corpo", "vida": 50, "some": 0.8}},
+    {"jato": "brilho", "cor": ["$gume", "$corpo"], "n": 34, "durante": 40, "sai": "anel", "raio": 2.2, "vel": [0.6, 2], "vida": [18, 34], "cai": -0.25}
+  ]
+}

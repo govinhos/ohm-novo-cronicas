@@ -106,6 +106,9 @@ public final class Vfx {
     public static void panel(boolean on) { panel = on; }
     public static int age() { return age; }
 
+    /** Os recursos foram relidos: as receitas em arquivo podem ter mudado. */
+    public static void reload() { if (ready == Boolean.TRUE) Recipe.forget(); }
+
     private static void clear() {
         age++;
         if (ready == Boolean.TRUE) try { Stage.clear(); Blades.clear(); } catch (Throwable t) { OhmMod.LOGGER.warn("[OHM] cenas do Photon não puderam ser desfeitas", t); }

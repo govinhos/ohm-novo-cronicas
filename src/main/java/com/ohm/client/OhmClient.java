@@ -61,6 +61,12 @@ public final class OhmClient {
     public static final class ModBus {
         private ModBus() {}
 
+        /** 0.10.42: as receitas de efeito em arquivo são relidas com os recursos (F3+T). */
+        @SubscribeEvent
+        public static void recipes(net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent event) {
+            event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) m -> com.ohm.client.vfx.Vfx.reload());
+        }
+
         @SubscribeEvent
         public static void keys(RegisterKeyMappingsEvent event) {
             event.register(TECHNIQUE);

@@ -518,7 +518,7 @@ public class Ezran extends Colosso implements Arremesso.Alvo {
     @Override
     protected void marked(int a, Vec3 at, double r, int fuse) {
         int what = a == MONOLITH ? 1 : a == BOLTS ? 2 : a == BLIZZARD ? 3 : 0;
-        scene(BossScene.EMBER, at, new Vec3(0, what, 0), r); // o que vem do alto, já caindo, no tempo do pavio
+        scene(BossScene.EMBER, at, new Vec3(fuse, what, 0), r); // o que vem do alto, já caindo; o desenho encosta no chão neste pavio
     }
 
     @Override

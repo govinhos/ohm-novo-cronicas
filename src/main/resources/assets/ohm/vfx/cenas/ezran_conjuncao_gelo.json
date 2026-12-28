@@ -1,0 +1,13 @@
+{
+  "_leia": "k = alcance do quadrante. Gelo: facetas que fecham o setor, de fora para dentro.",
+  "regra": true,
+  "luz": {"cor": "#A9D8FF", "forca": 6, "alcance": 18, "vida": 10, "x": [0, 0.5]},
+  "camadas": [
+    {"folha": "setor", "mat": "chao_gelo", "cor": "#BFE6FF", "vida": 40, "some": 0.35, "r0": 1, "r1": [0, 0.98], "ang": 0.74, "y": 0.06, "ladrilho": 7, "malha": [12, 6]},
+    {"folha": "setor", "mat": "halo", "cor": "#24506E", "vida": 14, "some": 0.1, "r0": 0.5, "r1": [0, 1], "ang": 0.76, "y": 0.05, "malha": [12, 4]},
+    {"corpo": "cristal", "mat": "gelo", "cor": "#CBE8FF", "n": 30, "onde": "setor", "r0": 2, "r1": [0, 0.94], "onda": -4, "move": "irrompe", "sobe": 3, "desce": 10, "alto": [1.4, 5.2], "largo": [2.6, 5.4], "inclina": [0.05, 0.55], "vida": 38, "some": 0.85, "brilho": {"mat": "veia", "cor": "#5E86B8", "vida": 14, "some": 0.2}},
+    {"corpo": "caco", "mat": "gelo", "cor": "#FFFFFF", "n": 26, "onde": "setor", "r0": 2, "r1": [0, 0.9], "move": "estilhaca", "fora": [0.08, 0.26], "cima": [0.25, 0.6], "freio": 0.05, "alto": [0.4, 1.1], "largo": [0.8, 1.6], "vida": 36, "some": 0.75},
+    {"jato": "fumaca", "cor": ["#F4FBFF", "#A9CFE6"], "n": 20, "x": [0, 0.5], "sai": "anel", "raio": [0, 0.35], "vel": [1.5, 4], "vida": [18, 34], "tam": [0.6, 1.2]},
+    {"jato": "brilho", "cor": ["#FFFFFF", "#A8D8FF"], "n": 44, "x": [0, 0.5], "sai": "anel", "raio": [0, 0.35], "vel": [1, 5], "vida": [18, 38], "cai": 0.08}
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "_leia": "k = alcance do quadrante. Terra: o chão se parte em lajes, os pedaços ficam suspensos e caem de volta.",
+  "regra": true,
+  "luz": {"cor": "#F0C878", "forca": 8, "alcance": 16, "vida": 10, "x": [0, 0.5]},
+  "camadas": [
+    {"folha": "setor", "mat": "brasa", "cor": "#E8C27A", "vida": 36, "some": 0.2, "r0": 1, "r1": [0, 0.98], "ang": 0.74, "y": 0.06, "ladrilho": 6, "malha": [12, 6]},
+    {"folha": "setor", "mat": "halo", "cor": "#4F3A1A", "vida": 14, "some": 0.1, "r0": 0.5, "r1": [0, 1], "ang": 0.76, "y": 0.05, "malha": [12, 4]},
+    {"corpo": "laje", "mat": "rocha", "cor": "#B79A6C", "n": 16, "onde": "setor", "r0": 2, "r1": [0, 0.92], "onda": 4, "move": "irrompe", "sobe": 3, "desce": 11, "alto": [1.5, 4.0], "largo": [2.2, 4.0], "inclina": [0.15, 0.65], "vida": 40, "some": 0.88},
+    {"corpo": "pedaco", "mat": "rocha", "cor": "#C4A878", "n": 18, "onde": "setor", "r0": 2, "r1": [0, 0.92], "onda": 4, "move": "suspende", "sobe": 8, "sobeAte": [2.2, 5.6], "solta": 22, "alto": [0.6, 1.6], "largo": [0.6, 1.5], "vida": 40, "some": 0.88, "brilho": {"mat": "brasa", "cor": "#FFD98A", "vida": 24, "some": 0.5}},
+    {"jato": "fumaca", "cor": ["#A68E68", "#6E5C42"], "n": 26, "x": [0, 0.5], "sai": "anel", "raio": [0, 0.38], "vel": [1.5, 5], "vida": [20, 38], "tam": [0.7, 1.5]},
+    {"jato": "bloco", "n": 30, "x": [0, 0.5], "sai": "anel", "raio": [0, 0.35], "vel": [4, 9]}
+  ]
+}

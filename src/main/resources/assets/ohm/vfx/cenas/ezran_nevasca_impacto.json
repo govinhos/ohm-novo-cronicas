@@ -1,0 +1,19 @@
+{
+  "_leia": "k = raio da marca. A descarga dura 2 ticks e só existe aqui: nunca na queda, para haver uma por impacto.",
+  "luz": {"cor": "#BBD8FF", "forca": 9, "alcance": 10, "vida": 6},
+  "camadas": [
+    {"folha": "chao", "mat": "ponto", "cor": "#CFE6FF", "vida": 9, "some": 0.1, "raio": [0, 1.7], "y": 0.06, "malha": [1, 1]},
+    {"folha": "chao", "mat": "geada", "cor": "#CDEBFF", "vida": 40, "some": 0.35, "raio": [0, 1.15], "abre": 4, "y": 0.05, "malha": [1, 1]},
+    {"folha": "raio", "mat": "raio", "vida": 4, "some": 0.55, "copias": 3, "de": 0, "alto": 6.5, "larg": 1.0, "treme": 0.9, "troca": 1, "malha": [10, 1]},
+    {"folha": "risco", "mat": "raio", "cor": "#D8CCFF", "vida": 6, "some": 0.5, "copias": 6, "raio": [0, 1.35], "larg": 0.7, "treme": 0.5, "troca": 2, "y": 0.12, "malha": [8, 1]},
+    {"corpo": "cristal", "mat": "gelo", "cor": "#D6EEFF", "n": 10, "onde": "coroa", "raio": [0, 0.40], "onda": 1.5, "move": "irrompe", "sobe": 3, "desce": 9, "alto": [0.9, 2.5], "largo": [1.5, 2.6], "inclina": [0.30, 0.95], "vida": 34, "some": 0.85,
+      "brilho": {"mat": "veia", "cor": "#CDBBFF", "vida": 16, "some": 0.2}},
+    {"corpo": "cristal", "mat": "gelo", "cor": "#F0FAFF", "n": 3, "onde": "coroa", "raio": 0.25, "move": "irrompe", "sobe": 2, "desce": 9, "alto": [2.2, 3.2], "largo": [2.2, 3.0], "inclina": [0.05, 0.30], "vida": 32, "some": 0.85,
+      "brilho": {"mat": "veia", "cor": "#CDBBFF", "vida": 18, "some": 0.2}},
+    {"corpo": "caco", "mat": "gelo", "cor": "#FFFFFF", "n": 18, "onde": "coroa", "raio": 0.3, "move": "estilhaca", "fora": [0.10, 0.30], "cima": [0.18, 0.46], "freio": 0.07, "alto": [0.25, 0.7], "largo": [0.5, 1.0], "vida": 30, "some": 0.7},
+    {"jato": "fumaca", "cor": ["#F4FBFF", "#A9CFE6"], "n": 8, "sai": "anel", "raio": 0.7, "vel": [1.5, 4], "vida": [14, 26], "tam": [0.3, 0.6]},
+    {"jato": "brilho", "cor": ["#FFFFFF", "#A8D8FF"], "n": 16, "sai": "bola", "raio": 0.6, "vel": [2, 6], "vida": [14, 30], "cai": 0.15},
+    {"jato": "faisca", "cor": ["#FFFFFF", "#A78BFF"], "n": 10, "sai": "cone", "angulo": 70, "raio": 0.3, "vel": [7, 15], "vida": [4, 8]},
+    {"folha": "cupula", "mat": "onda", "vida": 9, "some": 0.4, "r0": 0.4, "r1": [0, 1.7], "abre": 5, "malha": [24, 3]}
+  ]
+}

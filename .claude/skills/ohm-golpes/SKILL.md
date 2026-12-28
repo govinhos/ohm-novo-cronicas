@@ -144,3 +144,10 @@ Molde único de Aethr, Orun e Nhar no novo combate: 1 a 4 e a suprema em Página
 - Mesma `Arms.Art`: dê um caso em `Profile.guide`, em `Powers.root` (poderes) e em `Encore.clip` (segundo tempo do G); sem eles a arma lê o guia ou procura clipes que não existem.
 - Golpe com mais de um contato: reduza `Sample.worth`, que vale por contato. Efeito que fecha depois do corpo: `Sample.later` duas vezes (contato e prazo) e `Technique.echo`, que fere sem abrir o segundo tempo.
 - Peça de chefe: uma linha em `equip/Trophies.OF`.
+
+## Regra 0.10.42: efeito em matéria (piloto Ezran)
+- Cena nova de peso nasce como receita (`tools/vfx/README.md`), não como folhas no Java. Reaproveite matéria e malha antes de criar outra.
+- A camada de contato aparece inteira no tick do dano; só o enfeite pode correr depois. O que cai recebe o prazo do servidor, nunca um número suposto no desenho.
+- Volume vem de malha fechada com normal, relevo e contorno. Brilho é a mesma malha outra vez, com vida mais curta.
+- Ganho alto somado em várias camadas vira mancha branca: escureça primeiro o halo do chão, depois a lava, e só então tire peças.
+- Lugar seguro se lê pelo desenho, sem depender de cor, e nada brilhante entra nele.
