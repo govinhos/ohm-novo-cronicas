@@ -4,7 +4,6 @@
   "luz": {"cor": "#FFFFFF", "forca": 11, "alcance": 18, "vida": 14},
   "camadas": [
     {"folha": "cupula", "mat": "bafo", "cor": "#8A7C66", "vida": 14, "some": 0.15, "r0": 0.4, "r1": 4.5, "abre": 10, "malha": [28, 5]},
-    {"folha": "cupula", "mat": "onda", "vida": 14, "some": 0.4, "r0": 0.6, "r1": 10, "abre": 10, "malha": [28, 4]},
     {"folha": "arco", "mat": "arco", "cor": "#FFFFFF", "vida": 18, "some": 0.4, "raio": 1, "fecha": 11, "tempo": 12, "ang": 3.1416, "larg": 0.5, "y": 0.2, "malha": [48, 1]},
     {"corpo": "glifo_fogo", "mat": "glifo", "cor": "#FFB55C", "n": 6, "onde": "coroa", "raio": 0.8, "move": "estilhaca", "fora": [0.12, 0.34], "cima": [0.2, 0.7], "alto": [0.4, 0.8], "largo": [0.4, 0.8], "vida": 40, "some": 0.5},
     {"corpo": "glifo_gelo", "mat": "glifo", "cor": "#BFEAFF", "n": 6, "onde": "coroa", "raio": 0.8, "move": "estilhaca", "fora": [0.12, 0.34], "cima": [0.2, 0.7], "alto": [0.4, 0.8], "largo": [0.4, 0.8], "vida": 40, "some": 0.5},

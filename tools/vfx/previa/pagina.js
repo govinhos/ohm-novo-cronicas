@@ -74,7 +74,7 @@ const some = (x, hold) => x < hold ? 1 : 1 - (x - hold) / max(0.02, 1 - hold);
 // ------------------------------------------------------------------ cena viva
 class Cena {
   constructor(nome, op) {
-    this.t0 = op.t0; this.g = new T.Group(); this.g.position.set(...op.at); this.g.rotation.y = -(op.ang || 0); this.parts = []; this.end = 0;
+    this.t0 = op.t0; this.g = new T.Group(); this.g.position.set(...op.at); this.g.rotation.order = 'YZX'; this.g.rotation.y = -(op.ang || 0); this.g.rotation.z = op.sobe || 0; this.parts = []; this.end = 0;
     const r = D.cenas[nome]; this.r = r; this.op = op; if (r.luz) this.luz = { ...r.luz, cor: new T.Color(op.tint?.[r.luz.cor] || r.luz.cor), x: r.luz.x ? r.luz.x[0] + r.luz.x[1] * op.k : 0 };
     for (const c of open(r, D.malhas, { ...op, scale: leve ? 0.5 : 1 })) {
       if (op.so && c.kind !== op.so) continue; if (op.cores) c.cores = [op.cores.$gume, op.cores.$corpo];
@@ -109,7 +109,7 @@ class Cena {
       geo.attributes.position.needsUpdate = geo.attributes.normal.needsUpdate = true;
     });
   }
-  frame(now) { const age = now - this.t0; this.g.visible = age >= 0 && age <= this.end; if (this.g.visible) for (const p of this.parts) p(age); }
+  frame(now) { const age = now - this.t0; if (this.op.voa) this.g.position.set(...this.op.voa(age)); if (this.op.ate !== undefined && age > this.op.ate) { this.g.visible = false; return; } this.g.visible = age >= 0 && age <= this.end; if (this.g.visible) for (const p of this.parts) p(age); }
   brilho(now) { const a = now - this.t0; return this.luz && a >= 0 && a < this.luz.vida ? 1 - a / this.luz.vida : 0; }
   fim() { scene.remove(this.g); this.g.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); }
 }
@@ -174,8 +174,12 @@ const VERM = '#E03038', AMB = '#E8A640', Q = i => Math.atan2(LADO[i][1], LADO[i]
 const poe = (nome, t0, k, x = {}) => vivos.push(new Cena('ezran_' + nome, { t0, at: [0, 0, 0], k, id: 11 + vivos.length * 17, ...x }));
 /** Pancada marcada: sinal no chão, o que vem e o que bate. */
 const cai = (t, at, k, vem, bate, x = {}, pavio = 26) => { vivos.push(sinal('mancha', { x: at[0], z: at[2], k, cor: AMB, de: t, ate: t + pavio })); poe(vem, t, k, { at, t: pavio, ...x }); poe(bate, t + pavio, k, { at, ...x }); };
+/** 0.10.52: a matéria que se junta enquanto ele arma; no jogo nasce no cliente, para todo golpe com preparo. */
+const carga = (m, prep, t0 = 0, x = {}) => poe('carga_' + NOMES[m], t0, 1, { t: prep, ate: prep, tint: CORES[m], ...x });
+/** Projétil: anda de um ponto a outro e some ao bater. */
+const voo = (nome, t0, de, para, vel, m) => { const d = Math.hypot(...de.map((v, i) => para[i] - v)), n = d / vel; poe(nome + '_voo', t0, 1, { at: de, ang: Math.atan2(para[2] - de[2], para[0] - de[0]), sobe: Math.atan2(para[1] - de[1], Math.hypot(para[0] - de[0], para[2] - de[2])), ate: n, tint: CORES[m], voa: a => de.map((v, i) => v + (para[i] - v) * a / n) }); return t0 + n; };
 const roda = (i, n, r0, r1) => { const a = ((i * 0.755 + 0.2) % 1) * 2.7 - 1.35, d = r0 + (r1 - r0) * ((i * 0.57 + 0.3) % 1); return [cos(a) * d + 1, 0, sin(a) * d]; };
-const simples = (nome, clipe, manto, prep, dura, cam, texto, monta, x = {}) => ({ nome, clipe, dur: dura, fim: dura + 40, cam, manto: () => manto, arena: manto, texto, monta() { monta(prep); }, ...x });
+const simples = (nome, clipe, manto, prep, dura, cam, texto, monta, x = {}) => ({ nome, clipe, dur: dura, fim: dura + 40, cam, manto: () => manto, arena: manto, texto, monta() { if (manto < 4) carga(manto, prep); monta(prep); }, ...x });
 const PERTO = [-0.7, 0.34, 11, 3, 1.6], MEIO = [-0.8, 0.42, 15, 5, 1.4], ALTO = [-0.75, 0.55, 22, 4, 1];
 const eleva = (sobe, desce) => ({ voa: t => 4.2 * smooth(t / 24) * (1 - smooth((t - desce) / 12)) });
 const RAJ = 21, VIRA = 40;
@@ -205,7 +209,7 @@ const ROTEIRO = {
   brasas: simples('Chuva de brasas', 'brasas', 0, 22, 68, MEIO, 'Rochas em brasa caem em cada marca e estouram.', p => { for (let i = 0; i < 6; i++) cai(p + i * 5, roda(i, 6, 4, 11), 1.9, 'brasa_queda', 'brasa_impacto'); }),
   punho_brasa: simples('Punho em brasa', 'punho_brasa', 0, 20, 44, PERTO, 'O golpe azul de perto: o jorro sai da mão.', p => poe('punho_brasa', p, 2.6, { at: [1, 1.3, 0] })),
   espinhal: simples('Espinhal', 'espinhal', 1, 26, 54, MEIO, 'A faixa inteira fere no primeiro instante; as lanças sobem logo depois.', p => { vivos.push(sinal('faixa', { k: 16, cor: VERM, de: 0, ate: p })); poe('espinhal', p, 16); }),
-  lancas: simples('Lanças de gelo', 'lancas', 1, 20, 62, PERTO, 'Três projéteis; aqui só aparece onde cada um se parte.', p => { for (const [t, z] of [[6, 1], [13, -1], [28, 0]]) poe('lasca', p + t, 1, { at: [8, 1.2, z], ang: PI }); }),
+  lancas: simples('Lanças de gelo', 'lancas', 1, 20, 62, PERTO, 'Duas lanças e, depois de uma espera, a terceira: no jogo ela é azul e, aparada, volta.', p => { for (const [t, z, v] of [[2, 0.7, 1.05], [9, -0.7, 1.05], [24, 0, 1.2]]) poe('lasca', voo('lanca', p + t, [1.2, 2.1, z], [11, 1.2, 0], v, 1), 1, { at: [11, 1.2, 0], ang: PI }); }),
   geada: simples('Geada', 'geada', 1, 26, 53, PERTO, 'O sopro abre em leque e o chão fica branco.', p => { vivos.push(sinal('leque', { k: 9, cor: AMB, de: 0, ate: p })); poe('geada', p, 9); }),
   monolito: simples('Monólitos', 'monolito', 2, 26, 78, MEIO, 'Blocos inteiros cravam no chão. No jogo eles ficam de pé e servem de abrigo.', p => { for (let i = 0; i < 3; i++) cai(p + i * 10, roda(i + 2, 3, 5, 11), 3.4, 'monolito_queda', 'monolito'); }),
   sismo: simples('Sismo', 'sismo', 2, 32, 70, ALTO, 'A crista anda no passo do dano: o que se vê é onde ela fere.', p => poe('sismo', p, 16)),
@@ -213,12 +217,14 @@ const ROTEIRO = {
   raios: simples('Raios', 'raios', 3, 18, 74, MEIO, 'O anel fecha no centro e a descarga vem inteira.', p => { for (let i = 0; i < 8; i++) cai(p + i * 5, roda(i, 8, 4, 11), 1.7, 'raio_aviso', 'raio'); }),
   passo: simples('Passo do vento', 'passo', 3, 20, 45, MEIO, 'O rastro de quem atravessou a sala.', p => { vivos.push(sinal('faixa', { k: 13, cor: VERM, meia: 1.1, de: 0, ate: p })); poe('passo', p, 13); }, { anda: t => 13 * clamp((t - 20) / 11) }),
   palma: simples('Palma', 'palma', 3, 16, 38, PERTO, 'Curta e rápida: um anel de pressão e a descarga no meio.', p => poe('palma', p, 2.4, { at: [1, 1.4, 0], tint: CORES[3] })),
-  repulsa: simples('Repulsa', 'repulsa', 0, 10, 31, PERTO, 'Responde a quem não para de bater. A cor é a do manto.', p => poe('repulsa', p, 5.2, { tint: CORES[0] })),
+  repulsa: simples('Repulsa', 'repulsa', 0, 10, 31, PERTO, 'Responde a quem não para de bater. A matéria é a do manto.', p => poe('repulsa_fogo', p, 5.2, { tint: CORES[0] })),
   vapor: simples('Vapor', 'vapor', 4, 30, 56, PERTO, 'Fogo e gelo: ele some na nuvem e volta por trás.', p => { poe('vapor', 8, 1); poe('vapor', 13, 0.7, { at: [6, 0, 0] }); poe('palma', p, 2.6, { at: [5, 1.4, 0], ang: PI, tint: { $corpo: '#DCE8EA', $gume: '#FFFFFF' } }); }, { some: t => t >= 8 && t < 13, anda: t => t < 13 ? 0 : 6, gira: t => t < 13 ? 0 : PI }),
   magma: { nome: 'Magma', clipe: 'magma', dur: 58, fim: 132, cam: [-0.75, 0.42, 15, 6, 1.4], manto: () => 5, arena: 5, texto: 'O dano pega a faixa inteira no primeiro instante, então a fenda acende de ponta a ponta na mesma hora. Só lajes e fogo correm depois.',
     monta() { for (const a of [0, PI / 6, -PI / 6]) { vivos.push(sinal('faixa', { ang: a, k: 16, cor: VERM, de: 0, ate: 28, some: 30 })); poe('magma', 28, 16, { ang: a }); } } },
   nevasca: { nome: 'Nevasca', clipe: 'nevasca', dur: 112, fim: 140, cam: [-0.9, 0.36, 17, 4, 2.6], manto: () => 6, arena: 6, ...eleva(24, 84), texto: 'Cada lança recebe o pavio da própria marca. A ponta encosta no centro no instante do dano e a descarga só acontece ali.', monta() { for (let i = 0; i < 12; i++) cai(8 + i * 5.2, roda(i, 12, 4, 11.5), 2, 'nevasca_queda', 'nevasca_impacto'); } },
-  rochedos: { nome: 'Rochedos', clipe: 'rochedos', dur: 106, fim: 130, cam: [-0.8, 0.4, 16, 5, 1.6], manto: () => 7, arena: 7, ...eleva(24, 78), texto: 'Pedra carregada: bate e descarrega. Aqui só aparece o impacto.', monta() { poe('voo', 1, 1); for (const [t, z] of [[44, 2], [58, -3], [78, 0]]) poe('rochedo', t, 2.2, { at: [9, 0, z] }); } },
+  rochedos: { nome: 'Rochedos', clipe: 'rochedos', dur: 106, fim: 130, cam: [-0.8, 0.4, 16, 5, 1.6], manto: () => 7, arena: 7, ...eleva(24, 78), texto: 'Pedra carregada pela tempestade: bate e descarrega.', monta() { poe('voo', 1, 1); for (const [t, a, z, v] of [[30, 1.2, 2, 0.72], [44, -1.2, -3, 0.72], [62, 0, 0, 0.85]]) poe('rochedo', voo('rochedo', t, [1.2, 5.2, a], [11, 0.6, z], v, 3), 2.2, { at: [11, 0, z] }); } },
+  queda: { nome: 'Queda', clipe: 'repulsa', dur: 190, fim: 200, cam: [-0.45, 0.4, 24, 0, 2.6], manto: () => 0, arena: 9, antes: 0, vira: 134, texto: 'Vencido, a energia larga o manto e volta a cada monólito. Depois o campo volta, em anel, a partir dele. No jogo o corpo tomba; aqui ele só fica parado.',
+    monta() { for (let q = 0; q < 4; q++) { poe('volta_' + NOMES[q], 76 + q * 11, 18.4, { ang: Q(q), tint: CORES[q] }); poe('aura_' + NOMES[q], 100 + q * 11, 4, { at: [LADO[q][0] * 13, 0, LADO[q][1] * 13], tint: CORES[q] }); } } },
   elementais: simples('Elementais', 'elementais', 4, 26, 60, PERTO, 'Dois selos abrem e a matéria toma corpo.', p => { poe('invoca', p, 1, { at: [2, 0, 3], tint: CORES[0] }); poe('invoca', p, 1, { at: [2, 0, -3], tint: CORES[1] }); }),
   conjuncao: { nome: 'Conjunção', clipe: 'conjuncao', dur: 230, fim: 250, cam: [-0.12, 0.66, 31, 0, 1.0], manto: t => t < 40 ? 8 : VOLTAS[min(2, floor((t - 40) / 54))], arena: 8, antes: 5, vira: 40, voa: t => 3 * smooth((t - 10) / 30) * (1 - smooth((t - 202) / 14)), texto: 'A arena mostra os quatro elementos, um em cada quarto. Em cada volta, manto, coluna e chão mostram o mesmo quarto a salvo.',
     monta() { for (let i = 0; i < 4; i++) poe('arena_' + NOMES[i], 40, 1, { ang: i * 1.7, tint: CORES[i] }); VOLTAS.forEach((k, r) => { const t = 40 + r * 54; poe('conjuncao_abrigo', t + 1, 17, { ang: Q(k), tint: CORES[k] }); poe('conjuncao_coluna', t + 1, 7, { at: [LADO[k][0] * 13, 0, LADO[k][1] * 13], ang: Q(k), tint: CORES[k] });

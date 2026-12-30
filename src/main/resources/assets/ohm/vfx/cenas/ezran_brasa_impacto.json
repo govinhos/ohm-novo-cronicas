@@ -8,7 +8,6 @@
     {"folha": "lingua", "mat": "fogo", "cor": "#FFB55C", "vida": 22, "some": 0.3, "copias": 6, "onde": "coroa", "raio": [0, 0.45], "sobe": 3, "alto": [1.6, 3.8], "larg": [0.6, 1.1], "malha": [9, 8]},
     {"corpo": "pedaco", "mat": "rocha", "cor": "#5B4A44", "n": 12, "onde": "coroa", "raio": [0, 0.3], "move": "estilhaca", "fora": [0.07, 0.24], "cima": [0.3, 0.7], "alto": [0.2, 0.55], "largo": [0.2, 0.55], "vida": 42, "some": 0.75, "brilho": {"mat": "brasa", "vida": 36, "some": 0.5}},
     {"jato": "faisca", "cor": ["#FFF0C8", "#FF8A2A"], "n": 24, "sai": "cone", "angulo": 62, "raio": 0.4, "vel": [7, 16], "vida": [8, 18], "cai": 0.8},
-    {"jato": "fumaca", "cor": ["#40302A", "#1C1614"], "n": 9, "sai": "anel", "raio": 0.8, "vel": [1.5, 4], "vida": [24, 42], "tam": [0.5, 1.1], "cai": -0.06},
-    {"folha": "cupula", "mat": "onda", "vida": 9, "some": 0.4, "r0": 0.4, "r1": [0, 2], "abre": 6, "malha": [24, 3]}
+    {"jato": "fumaca", "cor": ["#40302A", "#1C1614"], "n": 9, "sai": "anel", "raio": 0.8, "vel": [1.5, 4], "vida": [24, 42], "tam": [0.5, 1.1], "cai": -0.06}
   ]
 }

@@ -362,7 +362,8 @@ public final class BossStage {
                     case com.ohm.entity.Ezran q -> ROBES[q.robe()]; // o horizonte veste a mesma cor dele
                     default -> COPPER;
                 };
-            } else if (e instanceof com.ohm.entity.Iven i && i.isAlive() && i.late()) d = 1;
+            } else if (e instanceof com.ohm.entity.Orbe o) com.ohm.client.vfx.EzranScenes.flight(o);
+            else if (e instanceof com.ohm.entity.Iven i && i.isAlive() && i.late()) d = 1;
         }
         if (omenLeft > 0) omenLeft--; else omen = 0;
         if (omen > d) { d = omen; tint = ROBES[8]; v = Math.max(v, 0.6f); }

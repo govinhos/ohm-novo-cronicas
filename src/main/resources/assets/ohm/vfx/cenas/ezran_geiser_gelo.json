@@ -7,7 +7,6 @@
     {"corpo": "cristal", "mat": "gelo", "cor": "#CBE8FF", "n": 13, "onde": "coroa", "raio": [0, 0.65], "onda": 1.5, "move": "irrompe", "sobe": 2.5, "desce": 10, "alto": [1.3, 3.2], "largo": [1.8, 3.4], "inclina": [0.35, 0.9], "vida": 36, "some": 0.88, "brilho": {"mat": "veia", "cor": "#8FC4F0", "vida": 16, "some": 0.2}},
     {"corpo": "caco", "mat": "gelo", "cor": "#FFFFFF", "n": 14, "onde": "coroa", "raio": 0.4, "move": "estilhaca", "fora": [0.08, 0.24], "cima": [0.3, 0.7], "freio": 0.05, "alto": [0.25, 0.7], "largo": [0.5, 1.1], "vida": 32, "some": 0.7},
     {"jato": "fumaca", "cor": ["#F4FBFF", "#A9CFE6"], "n": 14, "sai": "anel", "raio": 0.9, "vel": [2, 6], "vida": [18, 32], "tam": [0.5, 1.0]},
-    {"jato": "brilho", "cor": ["#FFFFFF", "#A8D8FF"], "n": 26, "sai": "cone", "angulo": 50, "raio": 0.6, "vel": [4, 11], "vida": [14, 28], "cai": 0.2},
-    {"folha": "cupula", "mat": "onda", "vida": 9, "some": 0.4, "r0": 0.4, "r1": [0, 1.9], "abre": 6, "malha": [24, 3]}
+    {"jato": "brilho", "cor": ["#FFFFFF", "#A8D8FF"], "n": 26, "sai": "cone", "angulo": 50, "raio": 0.6, "vel": [4, 11], "vida": [14, 28], "cai": 0.2}
   ]
 }

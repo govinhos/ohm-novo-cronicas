@@ -39,7 +39,7 @@ export function piece(L, i, n, seed, k, t, age, life, o) {
   const h = pick(L.alto, r(0)), w = pick(L.largo, r(1)); let s = T < 0 ? 0 : 1, x = p.x, y = p.y, z = p.z, tilt = 0, a = p.a, spin = L.fixa ? -p.a + (L.fixa < 0 ? PI : 0) : r(2) * PI * 2, tumble = 0;
   const v = max(T, 0), up = val(L.sobe, k, t, 4), end = smooth((age - life * (L.some ?? 0.8)) / (life * (1 - (L.some ?? 0.8)) + 0.01));
   switch (L.move) {
-    case 'irrompe': { const g = back(v / up), sink = smooth((age - (life - val(L.desce, k, t, 10))) / val(L.desce, k, t, 10)); tilt = pick(L.inclina, r(3)) * (0.35 + 0.65 * g); y = -h * 1.05 * (1 - g) - h * 0.8 * sink; break; }
+    case 'irrompe': { const g = back(v / up), fim = val(L.desce, k, t, 10), sink = L.dura ? 1.4375 * smooth((v - L.dura) / fim) : smooth((age - (life - fim)) / fim); tilt = pick(L.inclina, r(3)) * (0.35 + 0.65 * g); y = -h * 1.05 * (1 - g) - h * 0.8 * sink; break; }
     case 'estilhaca': {
       const G = 0.06, u = pick(L.cima, r(3)), f = pick(L.fora, r(4)), land = 2 * u / G, e = min(v, land), dr = L.freio || 0, run = dr ? (1 - exp(-dr * e)) / dr : e;
       x += cos(a) * f * run; z += sin(a) * f * run; y = u * e - G * e * e / 2 + h * 0.2 * (1 - e / land); tumble = (0.15 + 0.35 * r(5)) * e; s *= 1 - end; break; }
@@ -48,6 +48,7 @@ export function piece(L, i, n, seed, k, t, age, life, o) {
       tumble = 0.06 * min(v, off + sqrt(H / 0.05)); s *= smooth(v / 4) * (1 - end); break; }
     case 'orbita': { const H = pick(L.sobeAte, r(3)), q = val(L.raio, k, t) * (0.8 + 0.35 * rnd(seed, i * 16 + 1)); a += L.volta * age * (0.8 + 0.4 * r(5)); x = cos(a) * q; z = sin(a) * q; y = H * ease(v / up) + 0.2 * sin(v * 0.12 + spin); tumble = 0.05 * v; s *= smooth(v / 5) * (1 - end); break; }
     case 'segue': { const g = clamp(v / up), c = [0, 0, 0]; along(L, k, t, g, r(3) * PI * 2 + g * (L.voltas ?? 1) * PI * 2, (L.trilha ?? 0.5) * (0.6 + 0.8 * r(4)), c); [x, y, z] = c; tumble = 0.12 * v * (r(5) + 0.4); s *= smooth(v / 4) * (1 - smooth((g - 0.86) / 0.14)); break; }
+    case 'voa': tilt = PI / 2; a = PI; spin = age * 0.42; y = L.y || 0; break; // só na prévia: no jogo é o próprio projétil
     case 'cai': {
       const A = rnd(seed, 1) * PI * 2, m = L.desvio, H = L.de, g = 1 - Math.pow(clamp(age / t), 1.7); x += cos(A) * m * g; z += sin(A) * m * g; y = H * g; a = A; tilt = Math.atan2(m, H); spin += 0.32 * min(age, t); s *= smooth(age / 3); break; }
   }
@@ -73,6 +74,8 @@ export const SHAPES = {
   fio: (L, k, t, seed, life, n) => (i, u, v, age, o) => { const g = ease((age + 1) / L.abre), b = min(L.solta ? smooth((age - L.solta) / L.abre) : 0, g), q = b + (g - b) * u, w = (v - 0.5) * L.larg * (0.25 + 0.75 * sin(PI * u)); along(L, k, t, q, (i >> 1) / max(1, n / 2) * PI * 2 + q * (L.voltas ?? 1) * PI * 2 + age * (L.rola || 0), L.trilha ?? 0.5, o); o[i & 1 ? 2 : 1] += w; },
   roda: (L, k, t, seed, life, n) => { const c = val(L.comp, k, t), f = rnd(seed, 3) * PI * 2; return (i, u, v, age, o) => { const a = i * PI * 2 / n + (L.rola || 0) * age, r = 1 + (c - 1) * u * ease((age + 1) / L.abre), y = L.larg * v * v * sin(u * 7 - age * 0.45 + f), h = L.solta ? 1 - smooth((age - L.solta) / 6) : 1; o[0] = cos(a) * r - sin(a) * y; o[1] = (L.y || 0) + v * L.alto * h * (0.7 + 0.3 * sin(u * 11 + age * 0.5 + f)); o[2] = sin(a) * r + cos(a) * y; }; },
   muro: (L, k, t, seed) => { const x0 = val(L.de, k, t), c = val(L.comp, k, t), M = val(L.meia, k, t), f = rnd(seed, 3) * PI * 2; return (i, u, v, age, o) => { const z = (u * 2 - 1) * M, w = 0.72 + 0.28 * sin(z * 0.9 + f + age * 0.35) * cos(z * 0.37 - age * 0.2); o[0] = x0 + c * age / L.tempo + 1.5 * v * v - 0.4 * sin(z * 0.6 + f); o[1] = (L.y || 0) + v * L.alto * w * min(1, (age + 2) / 5); o[2] = z; }; },
+  garfo: (L, k, t, seed, life, n) => { const c = val(L.comp, k, t, 1); return (i, u, v, age, o) => { const a = (i + rnd(seed, i) * 0.8) / n * PI * 2, th = (L.ang ?? 0.78) * sqrt(0.15 + 0.85 * rnd(seed, i + 50)), far = c * (0.6 + 0.4 * rnd(seed, i + 90)) * u * ease((age + 1) / max(1, L.abre || 0)), j = seed + i * 31 + floor(age / (L.troca || 2)) * 7, m = min(8, floor(u * 9)), q = u * 9 - m, w = (v - 0.5) * L.larg * (1 - 0.6 * u), S = L.treme ?? 0.5, at = (e, d) => e === 0 ? 0 : rnd(j, e * 2 + d) - 0.5, z = d => (at(m, d) + (at(m + 1, d) - at(m, d)) * q) * S;
+    o[0] = cos(th) * far; o[1] = (L.y || 0) + sin(th) * cos(a) * far + z(0) + (i % 2 ? 0 : w); o[2] = sin(th) * sin(a) * far + z(1) + (i % 2 ? w : 0); }; },
   lingua: (L, k, t, seed, life, n) => { const P = [...Array(n)].map((_, i) => place(L, i, n, seed, k, t)); return (i, u, v, age, o) => {
     const p = P[i], T = max(0, age - p.d), h = pick(L.alto, rnd(seed, i * 16 + 4)), w = pick(L.larg, rnd(seed, i * 16 + 5)), f = rnd(seed, i * 16 + 6) * 6.28, g = (age < p.d ? 0 : 1) * ease(T / L.sobe) * (1 - 0.7 * smooth((T - life * 0.3) / (life * 0.7)));
     const a = u * PI * 2, r = w * Math.pow(1 - v, 0.8) * (0.7 + 1.3 * v) * (0.4 + 0.6 * g) * (1 + 0.28 * sin(3 * a + f + v * 4 - T * 0.35)), e = v * v * w * 1.1;
@@ -87,7 +90,7 @@ export const SHAPES = {
     const g = 1 - Math.pow(clamp(age / t), 1.7), b = L.base + L.alto * u * smooth(age / 6), w = (v - 0.5) * L.larg * (1 - 0.7 * u); o[0] = (m * cos(A)) * g + dx * b + (i ? w : 0); o[1] = H * g + dy * b; o[2] = (m * sin(A)) * g + dz * b + (i ? 0 : w); }; }
 };
 const edge = (x, a) => smooth(min(x, 1 - x) / a);
-export const LUZ = { fio: (u, v) => edge(u, 0.12), roda: (u, v) => Math.pow(1 - v, 0.45) * smooth((1 - u) / 0.12), lingua: (u, v) => Math.pow(1 - v, 0.7) * smooth(v / 0.08), tubo: (u, v) => (1 - v) * (1 - v * 0.4), onda_arco: (u, v) => (1 - v) * edge(u, 0.1), jorro: (u, v) => (1 - v) * smooth(v / 0.1), helice: u => edge(u, 0.25), muro: (u, v) => Math.pow(1 - v, 0.45) * edge(u, 0.04), cauda: (u, v) => 1 - u, setor: (u, v) => edge(u, 0.08) * smooth((1 - v) / 0.08) * smooth(v / 0.1), risco: (u, v) => 1 - 0.8 * u * u, raio: () => 1 };
+export const LUZ = { fio: (u, v) => edge(u, 0.12), roda: (u, v) => Math.pow(1 - v, 0.45) * smooth((1 - u) / 0.12), lingua: (u, v) => Math.pow(1 - v, 0.7) * smooth(v / 0.08), tubo: (u, v) => (1 - v) * (1 - v * 0.4), onda_arco: (u, v) => (1 - v) * edge(u, 0.1), jorro: (u, v) => (1 - v) * smooth(v / 0.1), helice: u => edge(u, 0.25), muro: (u, v) => Math.pow(1 - v, 0.45) * edge(u, 0.04), cauda: (u, v) => 1 - u, setor: (u, v) => edge(u, 0.08) * smooth((1 - v) / 0.08) * smooth(v / 0.1), risco: (u, v) => 1 - 0.8 * u * u, garfo: (u, v) => 1 - 0.8 * u * u, raio: () => 1 };
 
 /** Desdobra a receita em camadas prontas: corpos, folhas e jatos, já com números. */
 export function open(recipe, meshes, { k, t = 26, id = 1, tint = {}, scale = 1 }) {

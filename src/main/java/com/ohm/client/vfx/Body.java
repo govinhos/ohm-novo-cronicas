@@ -15,6 +15,8 @@ final class Body extends Living {
     private final double t, life, hold, up, down, lifts, drag, from, lean, turn;
     private final String move;
     private final double[] way;
+    /** 0.10.52: cada peça que irrompe afunda sozinha tantos ticks depois de subir; 0 espera o fim da cena. É o que faz uma crista de pedra andar. */
+    private final double stays;
     private final double coil, trail;
     /** 0.10.46: a peça mostra a curva dela para fora (1) ou para dentro (−1), em vez de girar ao acaso no próprio eixo. */
     private final double fixed;
@@ -37,6 +39,7 @@ final class Body extends Living {
         up = l.val("sobe", 4);
         down = l.val("desce", 10);
         lifts = l.val("solta", 20);
+        stays = l.num("dura", 0);
         drag = l.num("freio", 0);
         from = l.num("de", 17);
         lean = l.num("desvio", 0);
@@ -71,7 +74,7 @@ final class Body extends Living {
                     double g = Geo.clamp(late / up) - 1;
                     g = 1 + 2.4 * g * g * g + 1.4 * g * g;
                     bend = Shapes.pick(tilt, rnd(i, 3)) * (0.35 + 0.65 * g);
-                    y = -h * 1.05 * (1 - g) - h * 0.8 * Geo.smooth((age - (life - down)) / down);
+                    y = -h * 1.05 * (1 - g) - (stays > 0 ? h * 1.15 * Geo.smooth((late - stays) / down) : h * 0.8 * Geo.smooth((age - (life - down)) / down));
                 }
                 case "estilhaca" -> { // parábola com freio, até encostar no chão
                     double G = 0.06, u = Shapes.pick(high, rnd(i, 3)), f = Shapes.pick(out, rnd(i, 4)), land = 2 * u / G, e = Math.min(late, land), run = drag > 0 ? (1 - Math.exp(-drag * e)) / drag : e;

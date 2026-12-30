@@ -1,0 +1,8 @@
+{
+  "_leia": "Rastro da lança de gelo; anda com ela. O corpo sólido é o próprio projétil: a camada \"previa\" só existe fora do jogo.",
+  "camadas": [
+    {"previa": 1, "corpo": "lanca", "mat": "gelo", "cor": "#D6EEFF", "n": 1, "move": "voa", "alto": [1.7, 1.7], "largo": [1.5, 1.5], "vida": 70, "some": 0.98, "brilho": {"mat": "veia", "cor": "#BFE4FF", "vida": 70, "some": 0.98}},
+    {"folha": "garfo", "mat": "corrente", "cor": "$corpo", "vida": 70, "some": 0.95, "inclina": 1, "copias": 4, "comp": -4.2, "ang": 0.05, "larg": 0.75, "treme": 0.06, "troca": 3, "abre": 5, "malha": [12, 2]},
+    {"folha": "garfo", "mat": "raio", "cor": "$gume", "vida": 70, "some": 0.95, "inclina": 1, "copias": 2, "comp": -2.6, "ang": 0.03, "larg": 0.3, "treme": 0.04, "troca": 3, "abre": 4, "malha": [8, 1]}
+  ]
+}

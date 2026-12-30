@@ -161,6 +161,17 @@ final class Shapes {
                     o[0] = x0 + c * age / over + 1.5 * v * v - 0.4 * Math.sin(z * 0.6 + f); o[1] = y + v * h * w * Math.min(1, (age + 2) / 5); o[2] = z;
                 };
             }
+            case "garfo": { // 0.10.52: descarga que se abre para a frente, em traços quebrados que nascem na mão
+                double c = l.val("comp", 1), shake = l.num("treme", 0.5), swap = Math.max(1, l.num("troca", 2));
+                return (i, u, v, age, o) -> {
+                    double a = (i + Geo.rnd(seed, i) * 0.8) / n * TURN, th = ang * Math.sqrt(0.15 + 0.85 * Geo.rnd(seed, i + 50)), far = c * (0.6 + 0.4 * Geo.rnd(seed, i + 90)) * u * Geo.ease((age + 1) / Math.max(1, opens));
+                    int j = seed + i * 31 + (int) (age / swap) * 7, m = Math.min(8, (int) (u * 9));
+                    double q = u * 9 - m, w = (v - 0.5) * wide * (1 - 0.6 * u);
+                    o[0] = Math.cos(th) * far;
+                    o[1] = y + Math.sin(th) * Math.cos(a) * far + (kink(j, m, 0) + (kink(j, m + 1, 0) - kink(j, m, 0)) * q) * shake + (i % 2 == 0 ? w : 0);
+                    o[2] = Math.sin(th) * Math.sin(a) * far + (kink(j, m, 1) + (kink(j, m + 1, 1) - kink(j, m, 1)) * q) * shake + (i % 2 == 0 ? 0 : w);
+                };
+            }
             case "lingua": {
                 double[][] at = places(l, n, seed);
                 double[] tall = l.pair("alto"), fat = l.pair("larg");
@@ -229,7 +240,7 @@ final class Shapes {
             case "muro" -> (u, v) -> Math.pow(1 - v, 0.45) * edge(u, 0.04);
             case "cauda" -> (u, v) -> 1 - u;
             case "setor" -> (u, v) -> edge(u, 0.08) * Geo.smooth((1 - v) / 0.08) * Geo.smooth(v / 0.1);
-            case "risco" -> (u, v) -> 1 - 0.8 * u * u;
+            case "risco", "garfo" -> (u, v) -> 1 - 0.8 * u * u;
             default -> (u, v) -> 1;
         };
     }
