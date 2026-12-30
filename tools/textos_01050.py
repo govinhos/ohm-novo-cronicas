@@ -1,0 +1,20 @@
+# 0.10.50 (orientação 068): Ezran nasce dos quatro monólitos, golpes de ritmo e a guarda durante a esquiva
+L.update({
+    "block.ohm.monolito": "Monólito de Orun",
+    "ohm.hud.patio.monolitos": "Os monólitos dormem. Caminhe até o centro.",
+    "ohm.arena.golpe.ezran.21": "Repetir: compasso, perto e longe",
+    "ohm.arena.golpe.ezran.22": "Repetir: tabuleiro",
+    "ohm.arena.golpe.ezran.23": "Repetir: roda dos elementos",
+    "ohm.luta.ezran.compasso": "Três batidas: perto dele, longe dele e perto outra vez. A área pintada é a que bate; quando ela enche, você já deve estar do outro lado do anel.",
+    "ohm.luta.ezran.tabuleiro": "Metade do chão irrompe, depois a outra metade. Fique no quadro apagado e troque quando o seu acender.",
+    "ohm.luta.ezran.roda": "As paredes giram em volta dele. Ande no mesmo sentido, atravesse com {esquiva}, ou segure {guarda} se uma for alcançar você.",
+    "ohm.luta.ezran.uniao": "Os quatro de uma vez: vá para o monólito aceso, o da cor que o manto tomar.",
+    "ohm.luta.ezran.quadrante": "Só fica inteiro o lado do monólito aceso.",
+    "ohm.bestiario.ezran.habitat": "Um campo aberto com quatro monólitos adormecidos. Quem chega ao centro os acorda. Por enquanto, só na Arena.",
+    "ohm.bestiario.ezran.compasso": "Três batidas alternadas: junto dele, longe dele, junto dele. Cruze o anel a cada batida, ou apare na hora.",
+    "ohm.bestiario.ezran.tabuleiro": "O chão irrompe em quadros alternados, duas vezes. O quadro que acabou de estourar é o seguro.",
+    "ohm.bestiario.ezran.roda": "Três paredes giram com ele, quatro na segunda fase. Acompanhe o giro e bata nele entre uma e outra.",
+    "ohm.bestiario.ezran.conjuncao": "Os quatro elementos, três vezes. Vá para o monólito aceso, o da cor do manto.",
+    "ohm.dica.rolar": "Role com {esquiva}. A esquiva gasta vigor e só protege por um instante. Você pode segurar {guarda} enquanto rola: o golpe que passar da esquiva cai na guarda.",
+    "ohm.guia.combate.usar": "Ataque sem medo e guarde o fôlego para defender. A guarda também vale durante a esquiva: segure {guarda} enquanto rola para reduzir o golpe, ou toque na hora do contato para aparar. Aparar ou esquivar no tempo certo abre {apoio}: a arma reserva entra com um golpe só, por 15 de vigor.",
+})

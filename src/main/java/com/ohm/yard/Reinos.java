@@ -30,7 +30,53 @@ final class Reinos {
             new Realm(Blocks.PACKED_MUD, Blocks.COARSE_DIRT, Blocks.MUD_BRICKS, Blocks.OCHRE_FROGLIGHT, Blocks.PACKED_MUD, Blocks.DRIPSTONE_BLOCK, Blocks.MUD, Blocks.COARSE_DIRT, Blocks.DRIPSTONE_BLOCK, Blocks.BROWN_TERRACOTTA, 0.8),
             new Realm(Blocks.DEEPSLATE_TILES, Blocks.OBSIDIAN, Blocks.CRACKED_DEEPSLATE_TILES, Blocks.PEARLESCENT_FROGLIGHT, Blocks.CRYING_OBSIDIAN, Blocks.AMETHYST_BLOCK, Blocks.AMETHYST_BLOCK, Blocks.OBSIDIAN, Blocks.OBSIDIAN, Blocks.AMETHYST_BLOCK, 1.2)};
 
+    /** 0.10.50: o que o lugar era antes dele: campo aberto, com um caminho antigo do meio até cada monólito. */
+    static final int FIELD = 9;
+
     private Reinos() {}
+
+    private static BlockState field(int dx, int dz) {
+        int h = hash(dx, dz), far = Math.max(Math.abs(dx), Math.abs(dz));
+        double r = Math.hypot(dx, dz), blot = noise(dx, dz, 6, 2);
+        boolean way = Math.abs(Math.abs(dx) - Math.abs(dz)) <= 1 && far < 13;
+        if (r < 4.5) return (r > 3.4 ? h % 4 == 0 ? Blocks.MOSSY_COBBLESTONE : Blocks.MOSSY_STONE_BRICKS : h % 3 == 0 ? Blocks.CRACKED_STONE_BRICKS : h % 5 == 0 ? Blocks.MOSS_BLOCK : Blocks.STONE_BRICKS).defaultBlockState();
+        if (way && h % 5 != 0) return (h % 3 == 0 ? Blocks.MOSSY_COBBLESTONE : h % 3 == 1 ? Blocks.COARSE_DIRT : Blocks.GRAVEL).defaultBlockState();
+        return (blot > 0.7 ? Blocks.MOSS_BLOCK : blot < 0.24 ? Blocks.COARSE_DIRT : Blocks.GRASS_BLOCK).defaultBlockState();
+    }
+
+    /** Capim e flor sobre o campo, ou nulo. */
+    static BlockState tuft(int dx, int dz) {
+        if (!field(dx, dz).is(Blocks.GRASS_BLOCK)) return null;
+        int h = hash(dx * 5 + 3, dz * 7 - 1) % 23;
+        return h < 6 ? Blocks.SHORT_GRASS.defaultBlockState() : h == 6 ? Blocks.FERN.defaultBlockState() : h == 7 ? Blocks.OXEYE_DAISY.defaultBlockState() : h == 8 ? Blocks.CORNFLOWER.defaultBlockState() : null;
+    }
+
+    private static int past(int dx, int dz) { return Math.max(Math.abs(dx), Math.abs(dz)) - 21; }
+    /** Colinas baixas, que sobem para longe. */
+    private static int hill(int dx, int dz) { int d = past(dx, dz); return d < 3 ? 0 : (int) Math.max(0, (d - 2) * 0.55 * noise(dx, dz, 9, 4) + noise(dx, dz, 5, 6) * 2 - 1); }
+
+    /** {pé da árvore, altura do tronco, distância em x e em z}, ou nulo: uma por quadra de nove, com quadras vazias. */
+    private static int[] oak(int dx, int dz) {
+        int cx = Math.floorDiv(dx, 9), cz = Math.floorDiv(dz, 9), h = hash(cx + 5, cz - 11), x = cx * 9 + 3 + h % 3, z = cz * 9 + 3 + (h >> 3) % 3;
+        return h % 5 < 2 || past(x, z) < 5 ? null : new int[] {hill(x, z), 4 + (h >> 6) % 3, dx - x, dz - z};
+    }
+
+    /** O mais alto que esta coluna chega no campo. */
+    static int wild(int dx, int dz) { int[] o = oak(dx, dz); return o == null ? hill(dx, dz) + 1 : Math.max(hill(dx, dz) + 1, o[0] + o[1] + 3); }
+
+    private static BlockState wood(int dx, int dz, int k) {
+        int g = hill(dx, dz);
+        if (k <= g) return (k == g ? Blocks.GRASS_BLOCK : Blocks.DIRT).defaultBlockState();
+        int[] o = oak(dx, dz);
+        if (o != null) {
+            int up = k - o[0], leaf = up - o[1];
+            if (o[2] == 0 && o[3] == 0 && up <= o[1]) return Blocks.OAK_LOG.defaultBlockState();
+            if (o[2] * o[2] + o[3] * o[3] + leaf * leaf * 1.3 <= 6.6 + hash(dx + k, dz) % 3 * 0.5 && leaf >= -2) return Blocks.OAK_LEAVES.defaultBlockState().setValue(BlockStateProperties.PERSISTENT, true);
+        }
+        if (k == g + 1 && g == 0 && dx % 6 == 0 && dz % 6 == 0) return Blocks.LIGHT.defaultBlockState().setValue(BlockStateProperties.LEVEL, 12);
+        BlockState t = k == g + 1 ? tuft(dx, dz) : null;
+        return t == null ? Blocks.AIR.defaultBlockState() : t;
+    }
 
     /** Que reino manda nesta coluna. */
     private static Realm at(int robe, int dx, int dz) {
@@ -40,6 +86,7 @@ final class Reinos {
     }
 
     static BlockState floor(int robe, int dx, int dz) {
+        if (robe == FIELD) return field(dx, dz);
         Realm n = at(robe, dx, dz);
         if (crack(dx, dz, n.vein == Blocks.MAGMA_BLOCK ? 0.035 : 0.02)) return n.vein.defaultBlockState();
         double blot = noise(dx, dz, 5, 2);
@@ -48,6 +95,7 @@ final class Reinos {
 
     /** A parede: um parapeito baixo e rasgado, com um espigão a cada seis; o que falta é invisível. */
     static BlockState wall(int robe, int dx, int dz, int k, boolean door) {
+        if (robe == FIELD) return (!door && (dx + dz) % 7 == 0 && k <= 1 + hash(dx, dz) % 2 ? Blocks.MOSSY_COBBLESTONE : Blocks.BARRIER).defaultBlockState(); // marcos velhos onde o limite passa
         Realm n = at(robe, dx, dz);
         boolean rib = (dx + dz) % 6 == 0;
         int top = door ? 0 : rib ? 4 + hash(dx, dz) % 5 : hash(dx, dz) % 3;
@@ -57,12 +105,15 @@ final class Reinos {
 
     /** O mar em volta, no nível do piso. */
     static BlockState sea(int robe, int dx, int dz) {
+        if (robe == FIELD) return hill(dx, dz) > 0 ? Blocks.DIRT.defaultBlockState() : field(dx, dz);
         Realm n = at(robe, dx, dz);
-        return (mount(dx, dz) * n.tall >= 1 ? n.mount : crack(dx, dz, n.sea == Blocks.LAVA ? 0.2 : 0.09) ? n.sea : n.crust == Blocks.MAGMA_BLOCK && hash(dx, dz) % 3 != 0 ? Blocks.BLACKSTONE : n.crust).defaultBlockState();
+        if (n.sea == Blocks.LAVA && past(dx, dz) <= 4 && mount(dx, dz) * n.tall < 1) return (hash(dx, dz) % 11 == 0 ? Blocks.MAGMA_BLOCK : Blocks.LAVA).defaultBlockState(); // 0.10.50: um fosso de lava fecha a arena
+        return (mount(dx, dz) * n.tall >= 1 ? n.mount : crack(dx, dz, n.sea == Blocks.LAVA ? 0.36 : 0.09) ? n.sea : n.crust == Blocks.MAGMA_BLOCK && hash(dx, dz) % 3 != 0 ? Blocks.BLACKSTONE : n.crust).defaultBlockState();
     }
 
     /** O que se ergue do mar, na altura {@code k}. */
     static BlockState rise(int robe, int dx, int dz, int k) {
+        if (robe == FIELD) return wood(dx, dz, k);
         Realm n = at(robe, dx, dz);
         int top = (int) (mount(dx, dz) * n.tall);
         if (n.sea != Blocks.LAVA && top <= 0 && k == 1 && dx % 6 == 0 && dz % 6 == 0) return Blocks.LIGHT.defaultBlockState().setValue(BlockStateProperties.LEVEL, 11); // sem lava, os montes ainda se leem

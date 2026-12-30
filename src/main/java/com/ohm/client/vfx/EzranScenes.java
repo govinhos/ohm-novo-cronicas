@@ -24,6 +24,8 @@ public final class EzranScenes {
 
     private static Matter of(double y) { return OF[(int) Math.clamp(Math.round(y), 0, OF.length - 1)]; }
     private static Matter[] robe(double y) { return ROBE[(int) Math.clamp(Math.round(y), 0, ROBE.length - 1)]; }
+    /** Uma das matérias do manto, sorteada pela cena. */
+    private static Matter one(double y, int id) { Matter[] r = robe(y); return r[Math.floorMod(id, r.length)]; }
     private static Vec3 turned(double a) { return new Vec3(Math.cos(a), 0, Math.sin(a)); }
     private static void play(String name, Vec3 at, Vec3 front, double k, double t, int id, Matter m) { Recipe.play("ezran_" + name, at, front, k, t, id, m.body, m.edge); }
     /** Uma vez por matéria do manto, cada uma virada para um lado. */
@@ -74,6 +76,13 @@ public final class EzranScenes {
             case BossScene.GUST_WARN -> play("rajada_aviso", at, f, k, 0, id, q);
             case BossScene.GUST -> play("rajada_" + q.name, at, f, k, 0, id, q);
             case BossScene.GEYSER -> play("geiser_" + q.name, at, f, k, 0, id, q);
+            // 0.10.50 (068): o despertar dos monólitos e os golpes de ritmo
+            case BossScene.WAKE -> { com.ohm.client.cinema.BossStage.omen((int) k); play("desperta_" + q.name, at, f, k, 0, id, q); }
+            case BossScene.AURA -> { com.ohm.client.cinema.BossStage.omen((int) k); play("aura_" + q.name, at, f, k, 0, id, q); }
+            case BossScene.STREAM -> { com.ohm.client.cinema.BossStage.omen(4); play("fio_" + q.name, at, f, k, 0, id, q); }
+            case BossScene.CORE -> { com.ohm.client.cinema.BossStage.omen(4); if (k > 1.5) play("nasce", at, f, 1, 0, id, STEAM); else for (int i = 0; i < 4; i++) play("nucleo_" + OF[i].name, at, turned(i * Math.PI / 2), 1, 0, id + i * 13, OF[i]); }
+            case BossScene.BEAT -> { Matter o = one(d.y, id); play((d.x > 1.5 ? "compasso_longe" : "compasso_perto") + (o == FIRE ? "_fogo" : ""), at, f, k, 0, id, o); }
+            case BossScene.WHEEL -> { int w = (int) Math.round(d.y); Matter o = one(w % 10, id); play((w / 10 % 2 == 0 ? "roda" : "roda_volta") + (w >= 20 ? "_quatro" : "") + (o == FIRE ? "_fogo" : ""), at, f, k, 0, id, o); }
             default -> { }
         }
     }

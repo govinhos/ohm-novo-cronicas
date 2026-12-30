@@ -1,0 +1,9 @@
+{
+  "_leia": "O que o monólito aceso solta enquanto espera; volta a cada 30 ticks.",
+  "camadas": [
+    {"folha": "risco", "mat": "raio", "cor": "$corpo", "vida": 34, "some": 0.7, "copias": 4, "raio": 3.6, "treme": 1.4, "troca": 3, "larg": 0.24, "y": 0.14, "malha": [9, 1]},
+    {"folha": "raio", "mat": "raio", "cor": "$gume", "vida": 7, "some": 0.4, "atraso": 9, "copias": 1, "onde": "coroa", "raio": 1.9, "alto": 9, "treme": 1.6, "troca": 2, "larg": 0.3, "malha": [8, 1]},
+    {"jato": "faisca", "cor": ["#FFFFFF", "#A68CF0"], "n": 14, "durante": 28, "y": 5, "sai": "anel", "raio": 1.8, "vel": [3, 9], "vida": [5, 12], "cai": 0.3},
+    {"corpo": "glifo_raio", "mat": "glifo", "cor": "$corpo", "n": 3, "onde": "coroa", "raio": 2.4, "onda": 12, "move": "orbita", "sobe": 26, "sobeAte": [2, 8.5], "volta": 0.05, "alto": [0.5, 0.8], "largo": [0.5, 0.8], "vida": 40, "some": 0.7}
+  ]
+}

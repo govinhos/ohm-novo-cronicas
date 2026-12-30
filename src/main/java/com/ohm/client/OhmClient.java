@@ -81,6 +81,7 @@ public final class OhmClient {
             event.register(ShoulderCam.SWAP);
             event.register(ClientGuild.GUIDE); // 0.9.0
             event.register(ClientGuild.MOUNT);
+            event.register(ClientGuild.TREE); // 0.10.48
             event.register(SampleInput.COMPARE); // 0.10.11: amostra ou versão atual, na Arena
             event.register(com.ohm.client.map.Tracker.MAP); // 0.9.1
         }
@@ -187,7 +188,7 @@ public final class OhmClient {
         private static void freeOhmKeys(Minecraft mc) {
             boolean changed = false;
             // 0.9.0: guia e montaria chegaram depois. Se a tecla delas já tem dono, quem muda são elas, nunca o outro comando.
-            for (KeyMapping mine : new KeyMapping[] {ClientGuild.GUIDE, ClientGuild.MOUNT, com.ohm.client.map.Tracker.MAP}) {
+            for (KeyMapping mine : new KeyMapping[] {ClientGuild.GUIDE, ClientGuild.MOUNT, ClientGuild.TREE, com.ohm.client.map.Tracker.MAP}) {
                 if (mine.isUnbound() || !mine.isDefault()) continue;
                 for (KeyMapping k : mc.options.keyMappings) {
                     if (k == mine || k.isUnbound() || !k.same(mine)) continue;

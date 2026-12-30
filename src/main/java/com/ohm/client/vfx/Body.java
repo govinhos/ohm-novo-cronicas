@@ -14,6 +14,8 @@ final class Body extends Living {
     private final int seed;
     private final double t, life, hold, up, down, lifts, drag, from, lean, turn;
     private final String move;
+    private final double[] way;
+    private final double coil, trail;
     /** 0.10.46: a peça mostra a curva dela para fora (1) ou para dentro (−1), em vez de girar ao acaso no próprio eixo. */
     private final double fixed;
     private final double[] tall, fat, tilt, out, high, rise;
@@ -40,6 +42,7 @@ final class Body extends Living {
         lean = l.num("desvio", 0);
         turn = l.num("volta", 0);
         tall = l.pair("alto"); fat = l.pair("largo"); tilt = l.pair("inclina"); out = l.pair("fora"); high = l.pair("cima"); rise = l.pair("sobeAte");
+        way = Shapes.path(l); coil = l.num("voltas", 1); trail = l.num("trilha", 0.5);
         at = new double[parts.length][];
         for (int i = 0; i < at.length; i++) at[i] = Shapes.place(l, i, at.length, seed);
         pose();
@@ -92,6 +95,13 @@ final class Body extends Living {
                     y = H * Geo.ease(late / up) + 0.2 * Math.sin(late * 0.12 + spin);
                     tumble = 0.05 * late;
                     size *= Geo.smooth(late / 5) * (1 - end);
+                }
+                case "segue" -> { // 0.10.50: corre pelo mesmo caminho da folha "fio", uma atrás da outra, e some ao chegar
+                    double g = Geo.clamp(late / up);
+                    Shapes.along(way, g, rnd(i, 3) * Math.PI * 2 + g * coil * Math.PI * 2, trail * (0.6 + 0.8 * rnd(i, 4)), p);
+                    x = p[0]; y = p[1]; z = p[2];
+                    tumble = 0.12 * late * (rnd(i, 5) + 0.4);
+                    size *= Geo.smooth(late / 4) * (1 - Geo.smooth((g - 0.86) / 0.14));
                 }
                 case "cai" -> { // a ponta (origem da malha) encosta no centro exatamente no pavio
                     double A = Geo.rnd(seed, 1) * Math.PI * 2, g = 1 - Math.pow(Geo.clamp(age / t), 1.7);

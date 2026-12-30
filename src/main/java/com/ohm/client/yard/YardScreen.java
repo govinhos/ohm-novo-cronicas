@@ -33,8 +33,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import java.util.List;
 
 /**
- * Na Arena do criador a primeira página é a tela inicial (0.10.5, orientação 027): poder, personagem, equipamento e encontro, cada um
- * numa linha; o resto fica uma página adiante.
+ * Arena de testes (0.10.48, orientação 067): as mesmas abas em todas as páginas. No Início, quem luta à esquerda, contra quem à direita e,
+ * no meio, a Manifestação com a árvore de habilidades. Custos e modos ficam em Ajustes. Os exercícios do Pátio não aparecem no mundo da Arena.
  *
  * Pátio da Lanterna: Aprender (um golpe por vez), Duelo (a luta de verdade) e Montar encontro (Arena do Criador, 0.9.1).
  * Garrick abre esta tela; dentro do pátio ela volta na tecla do guia. Só aparecem as opções que mudam o exercício.
@@ -42,8 +42,8 @@ import java.util.List;
 public final class YardScreen extends Folio {
     private static final List<Yard.Mode> LEARN = List.of(Yard.Mode.DUMMY, Yard.Mode.BLUE, Yard.Mode.RED, Yard.Mode.APOIO),
             DUEL = List.of(Yard.Mode.PAIR, Yard.Mode.BOSS_FULL, Yard.Mode.BOSS_P1, Yard.Mode.BOSS_P2, Yard.Mode.BOSS_P3, Yard.Mode.LANTERN, Yard.Mode.POSTURE, Yard.Mode.SURVIVE);
-    private static final int HOME = -1;
-    private static final String[] TABS = {"aprender", "duelo", "encontro", "arsenal", "corpo"};
+    private static final int HOME = -1, SETTINGS = 5, TREE = 9;
+    private static final String[] TABS = {"aprender", "duelo", "encontro", "arsenal", "corpo", "ajustes"};
     /** Golpes do Devorador que o pátio sabe repetir, na ordem do número do golpe (1 a 5). */
     private static final int REPEATS = 13;
     private static int tab;
@@ -60,7 +60,7 @@ public final class YardScreen extends Folio {
     private int rx, rw, oy, column;
     private LivingEntity portrait;
 
-    public YardScreen() { super(Component.translatable(creator() ? "ohm.lab.titulo" : "ohm.patio.titulo"), null, 420, 240); }
+    public YardScreen() { super(Component.translatable(creator() ? "ohm.lab.titulo" : "ohm.patio.titulo"), null, creator() ? 460 : 420, creator() ? 254 : 240); }
 
     /** Dentro do pátio o exercício espera enquanto a tela está aberta (mundo de um jogador). */
     @Override public boolean isPauseScreen() { return ClientGuild.inYard() && System.currentTimeMillis() > waiting; }
@@ -99,18 +99,21 @@ public final class YardScreen extends Folio {
         if (guided()) { lesson(); return; }
         if (creator() && !welcomed) { welcomed = true; tab = HOME; }
         if (!open() && tab >= 0 && tab < 2 || (tab >= 3 || tab == HOME) && !creator() || tab == 4 && !ClientGuild.inYard()) tab = creator() ? HOME : 2;
+        if (testWorld() && (tab == 0 || tab == 1)) tab = HOME;
         icons.clear();
         colors.clear();
-        if (tab == HOME) { home(); return; }
-        // O criador vê Arena, Exercícios (aprender e duelo), Encontro, Arsenal e Aparência; quem treina com Garrick, as três de sempre.
-        int[] cells = creator() ? new int[] {HOME, 0, 2, 3, 4} : new int[] {0, 1, 2};
+        int[] cells = !creator() ? new int[] {0, 1, 2} : testWorld() ? new int[] {HOME, TREE, 2, 3, 4, SETTINGS} : new int[] {HOME, TREE, 0, 2, 3, 4, SETTINGS};
         int tabs = cells.length, tw = (w - 16 - (tabs - 1) * 4) / tabs;
         for (int i = 0; i < tabs; i++) {
             int k = cells[i];
             boolean on = tab == k || creator() && k == 0 && tab == 1;
-            Plate p = plate(left + 8 + i * (tw + 4), top + 28, tw, 15, k == HOME ? "ohm.lab.inicio" : creator() && k == 0 ? "ohm.lab.exercicios" : "ohm.patio.aba." + TABS[k], () -> { tab = k; rebuildWidgets(); }).chosen(on);
-            p.active = k == HOME || (k == 4 ? ClientGuild.inYard() : k >= 2 || open());
+            String name = k == HOME ? "ohm.lab.inicio" : k == TREE ? "ohm.lab.aba.arvore" : creator() ? k == 0 ? "ohm.lab.exercicios" : "ohm.lab.aba." + TABS[k] : "ohm.patio.aba." + TABS[k];
+            Plate p = plate(left + 8 + i * (tw + 4), top + 28, tw, 15, name, k == TREE ? () -> branches(-1) : () -> go(k)).chosen(on);
+            if (creator()) p.tab();
+            p.active = k == HOME || k == TREE || (k == 4 ? ClientGuild.inYard() : k >= 2 || open());
         }
+        if (tab == HOME) { home(); return; }
+        if (tab == SETTINGS) { settings(); return; }
         int lw = Math.min(150, w * 2 / 5);
         rx = left + lw + 18;
         rw = left + w - 10 - rx;
@@ -129,110 +132,153 @@ public final class YardScreen extends Folio {
     }
     private void go(int to) { tab = to; rebuildWidgets(); }
 
-    private int cards, skills, phrase, lines;
-    /** Largura de cada placa de Manifestação. */
-    private int card() { int n = Powers.Power.values().length; return (w - 20 - (n - 1) * 4) / n; }
+    /** A árvore de habilidades; o Avesso não tem uma, e mostra a lista dele. */
+    private void branches(int k) { minecraft.setScreen(power().secret() ? k < 0 ? new AtlasScreen(this) : AtlasScreen.at(this, power(), k) : TrailScreen.at(this, power(), k)); }
+
+    private static net.minecraft.client.gui.components.Tooltip tip(String key) { return net.minecraft.client.gui.components.Tooltip.create(Component.translatable(key)); }
+
+    // Início: três colunas. Os lados são retratos; o meio é a Manifestação.
+    private int side, midX, midW, areaA, areaB, cards, cardH, phrase, treeY, treeH, skills, skillH;
 
     private void home() {
-        boolean in = ClientGuild.inLab(), sim = ClientGuild.lab(Lab.SIM), tight = h < 222;
-        plate(left + w - 88, top + 7, 78, 15, "ohm.lab.como", () -> minecraft.setScreen(new com.ohm.client.hud.GuideScreen(this)));
-        plate(left + w - 206, top + 7, 114, 15, "ohm.atlas.abrir", () -> minecraft.setScreen(new AtlasScreen(this))).setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("ohm.atlas.abrir.desc")));
-        int x = left + 10, full = w - 20, y = top + 30;
-        Plate mode = plate(x + full - 150, y, 150, 14, sim ? "ohm.lab.para_livre" : "ohm.lab.para_simulacao", () -> live("bancada", Lab.SIM));
-        boolean free = FreeScreen.on();
-        mode.active = in && !free;
-        Plate all = plate(x + full - 150 - 4 - 96, y, 96, 14, free ? "ohm.livre.desligar" : "ohm.livre.ligar", () -> live("tudo_livre", 0)).chosen(free);
-        all.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("ohm.livre.desc")));
-        cards = y + 17;
-        int cw = card(), ch = tight ? 26 : 32;
+        portrait = Figure.of(setup.creature());
+        areaA = top + 49;
+        areaB = top + h - 30;
+        side = Math.max(62, Math.min(108, w * 23 / 100));
+        midX = left + 8 + side + 8;
+        midW = w - 32 - 2 * side;
+        int room = areaB - areaA;
+        boolean tight = room < 150;
+        plate(left + 8, areaB - 16, side, 16, "ohm.lab.trocar_equipamento", () -> go(3));
+        plate(left + w - 8 - side, areaB - 16, side, 16, "ohm.lab.trocar_inimigo", () -> go(2));
         Powers.Power now = power();
+        cards = areaA + 11;
+        cardH = tight ? 24 : 36;
+        int n = Powers.Power.values().length, cw = (midW - (n - 1) * 3) / n;
         for (Powers.Power p : Powers.Power.values()) {
-            Plate b = plate(x + p.ordinal() * (cw + 4), cards, cw, ch, "", () -> {
+            Plate b = plate(midX + p.ordinal() * (cw + 3), cards, cw, cardH, "", () -> {
                 wish = p;
                 if (ClientGuild.inYard()) live("manifestacao", p.ordinal());
                 rebuildWidgets();
             }).chosen(p == now);
             b.setMessage(Component.empty());
-            b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("ohm.poder." + p.id() + ".frase")));
+            b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.empty().append(PowerMark.name(p)).append(": ").append(Component.translatable("ohm.poder." + p.id() + ".frase"))));
         }
-        skills = cards + ch + 3;
-        int sw = (full - 20) / 6, first[] = com.ohm.progress.Caminho.first(now);
-        for (int i = 0; i < AethrKeys.KEYS.length && now != Powers.Power.NENHUMA; i++) {
-            int k = AethrKeys.on() && ClientGuild.inYard() ? AethrKeys.slot(i) : now.secret() ? -1 : first[i];
-            if (k < 0) continue;
-            Plate b = plate(x + i * (sw + 4), skills, sw, 15, "", () -> minecraft.setScreen(AtlasScreen.at(this, now, k)));
-            b.setMessage(Component.literal(AethrKeys.KEYS[i].getTranslatedKeyMessage().getString() + "  ").append(PowerMark.skill(now, k)));
-            b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("ohm.poder." + now.id() + "." + (k + 1) + ".faz")));
+        phrase = cards + cardH + 4;
+        treeY = phrase + (tight ? 11 : 23);
+        treeH = tight ? 18 : 24;
+        // A árvore: o maior botão da página, sempre à vista.
+        int points = AethrKeys.on() && AethrKeys.power() == now && !FreeScreen.on() ? AethrKeys.points() : 0;
+        Plate tree = plate(midX, treeY, midW, treeH, "", () -> branches(-1)).main();
+        Component key = ClientGuild.treeKey();
+        tree.setMessage(now.secret() ? Component.translatable("ohm.lab.avesso_lista") : points > 0 ? Component.translatable("ohm.lab.arvore.pontos", key, points) : Component.translatable("ohm.lab.arvore", key));
+        tree.setTooltip(tip("ohm.lab.arvore.desc"));
+        skills = treeY + treeH + 5;
+        skillH = Math.max(18, Math.min(34, areaB - 16 - 5 - skills));
+        int sw = (midW - 12) / 5;
+        for (int i = 0; i < AethrKeys.KEYS.length; i++) {
+            int k = skill(i);
+            Plate b = plate(midX + i * (sw + 3), skills, sw, skillH, "", () -> branches(k));
+            b.setMessage(Component.empty());
+            b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(k < 0 ? Component.translatable("ohm.lab.tecla_vazia") : Component.empty().append(PowerMark.skill(now, k)).append(": ").append(Component.translatable("ohm.poder." + now.id() + "." + (k + 1) + ".faz"))));
+            b.active = now != Powers.Power.NENHUMA;
         }
-        if (now != Powers.Power.NENHUMA) {
-            Plate tree = plate(x + 5 * (sw + 4), skills, sw, 15, "ohm.lab.trilhas", () -> minecraft.setScreen(now.secret() ? new AtlasScreen(this) : new TrailScreen(this)));
-            tree.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("ohm.lab.trilhas.desc")));
-            tree.active = in;
-        }
-        phrase = skills + 19;
-        lines = phrase + (tight ? 12 : 22);
-        int row = tight ? 16 : 18, lx = x + 76, bw = (full - 76 - 4) / 2;
-        Plate look = plate(lx, lines, bw, row - 2, "ohm.lab.aparencia", () -> go(4));
-        look.active = ClientGuild.inYard();
-        plate(lx + bw + 4, lines, bw, row - 2, "ohm.lab.habilidades", () -> tree(true)).active = in;
-        plate(lx, lines + row, bw, row - 2, "ohm.lab.arsenal", () -> go(3));
-        plate(lx + bw + 4, lines + row, bw, row - 2, "ohm.lab.maestrias", () -> tree(false)).active = in;
-        plate(lx, lines + 2 * row, bw, row - 2, "ohm.arena.criatura." + setup.creature().id(), () -> go(2));
-        boolean photon = com.ohm.client.vfx.Vfx.installed();
-        var shown = com.ohm.client.vfx.Vfx.look();
-        Plate vfx = plate(lx + bw + 4, lines + 2 * row, bw, row - 2, !photon ? "ohm.efeitos.sem" : shown == com.ohm.client.vfx.Vfx.Look.NORMAL ? "ohm.efeitos.abrir" : "ohm.efeitos.abrir." + shown.id(), () -> minecraft.setScreen(new EffectsScreen(this)));
-        vfx.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable(photon ? "ohm.efeitos.abrir.desc" : "ohm.efeitos.sem.desc")));
-        // Recursos: três controles que não dependem um do outro, e o modelo em comparação.
+        plate(midX, areaB - 16, midW, 16, FreeScreen.on() ? "ohm.lab.modo.tudo" : ClientGuild.lab(Lab.SIM) ? "ohm.lab.modo.simulacao" : "ohm.lab.modo.livre", () -> go(SETTINGS));
+        Plate fight = foot(0, 3, "ohm.lab.lutar", this::invoke).main();
+        Plate trial = foot(1, 3, "", () -> send("poder_provar", (now == Powers.Power.NENHUMA ? Powers.Power.AETHR : now).ordinal()));
+        trial.setMessage(Component.translatable("ohm.lab.experimentar", PowerMark.name(now == Powers.Power.NENHUMA ? Powers.Power.AETHR : now)));
+        trial.setTooltip(tip("ohm.lab.experimentar.desc"));
+        foot(2, 3, quitKey(), YardScreen::quit);
+        setInitialFocus(fight);
+    }
+
+    /** O que está na tecla {@code i}: o que o servidor disse ou, antes de entrar, a escolha de fábrica. */
+    private static int skill(int i) {
+        Powers.Power now = power();
+        if (AethrKeys.on() && ClientGuild.inYard()) return AethrKeys.slot(i);
+        if (now == Powers.Power.NENHUMA || now.secret()) return -1;
+        int[] first = com.ohm.progress.Caminho.first(now);
+        return i < first.length ? first[i] : -1;
+    }
+
+    // Ajustes: custos à esquerda, modo e consultas à direita.
+    private int setW;
+    private void settings() {
+        boolean in = ClientGuild.inLab(), sim = ClientGuild.lab(Lab.SIM), free = FreeScreen.on();
+        int row = Math.min(20, (h - 30 - 62) / 6), y = top + 62, x = left + 10;
+        setW = (w - 28) / 2;
         String[] names = {"mana", "vigor", "reserva", "recarga"};
-        int rw5 = (full - 76 - 16) / 5;
         for (int i = 0; i < 4; i++) {
             int bit = 1 << i;
             boolean on = ClientGuild.lab(bit) && !sim;
-            Plate b = plate(lx + i * (rw5 + 4), lines + 3 * row, rw5, row - 2, "ohm.lab." + names[i] + (on ? ".livre" : ".normal"), () -> live("bancada", bit)).chosen(on);
-            b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("ohm.lab." + names[i] + ".desc")));
+            Plate b = plate(x, y + i * row, setW, row - 3, "ohm.lab." + names[i] + (on ? ".livre" : ".normal"), () -> live("bancada", bit)).left().chosen(on);
+            b.setTooltip(tip("ohm.lab." + names[i] + ".desc"));
             b.active = in && !sim && !free;
         }
-        Plate model = plate(lx + 4 * (rw5 + 4), lines + 3 * row, rw5, row - 2, ClientGuild.lab(Lab.MODEL_B) ? "ohm.lab.modelo.b" : "ohm.lab.modelo.a", () -> live("bancada", Lab.MODEL_B));
-        model.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("ohm.lab.modelo.desc")));
+        Plate model = plate(x, y + 4 * row, setW, row - 3, ClientGuild.lab(Lab.MODEL_B) ? "ohm.lab.modelo.b" : "ohm.lab.modelo.a", () -> live("bancada", Lab.MODEL_B)).left();
+        model.setTooltip(tip("ohm.lab.modelo.desc"));
         model.active = in;
-        int n = 3;
-        Plate start = foot(2, n, "", () -> {
-            Powers.Power p = now == Powers.Power.NENHUMA ? Powers.Power.AETHR : now;
-            send("poder_provar", p.ordinal());
-        });
-        start.setMessage(Component.translatable("ohm.lab.experimentar", PowerMark.name(now == Powers.Power.NENHUMA ? Powers.Power.AETHR : now)));
-        foot(1, n, "ohm.lab.iniciar", this::invoke);
-        foot(0, n, quitKey(), YardScreen::quit);
-        setInitialFocus(start);
+        int rx = x + setW + 8;
+        Plate all = plate(rx, y, setW, row - 3, free ? "ohm.livre.desligar" : "ohm.livre.ligar", () -> live("tudo_livre", 0)).left().chosen(free);
+        all.setTooltip(tip("ohm.livre.desc"));
+        plate(rx, y + row, setW, row - 3, sim ? "ohm.lab.para_livre" : "ohm.lab.para_simulacao", () -> live("bancada", Lab.SIM)).left().chosen(sim).active = in && !free;
+        plate(rx, y + 2 * row, setW, row - 3, "ohm.atlas.abrir", () -> minecraft.setScreen(new AtlasScreen(this))).left().setTooltip(tip("ohm.atlas.abrir.desc"));
+        int half = (setW - 4) / 2;
+        plate(rx, y + 3 * row, half, row - 3, "ohm.lab.habilidades", () -> tree(true)).left().active = in;
+        plate(rx + half + 4, y + 3 * row, half, row - 3, "ohm.lab.maestrias", () -> tree(false)).left().active = in;
+        boolean photon = com.ohm.client.vfx.Vfx.installed();
+        var shown = com.ohm.client.vfx.Vfx.look();
+        plate(rx, y + 4 * row, setW, row - 3, !photon ? "ohm.efeitos.sem" : shown == com.ohm.client.vfx.Vfx.Look.NORMAL ? "ohm.efeitos.abrir" : "ohm.efeitos.abrir." + shown.id(), () -> minecraft.setScreen(new EffectsScreen(this)))
+                .left().setTooltip(tip(photon ? "ohm.efeitos.abrir.desc" : "ohm.efeitos.sem.desc"));
+        foot(0, 3, "ohm.lab.lutar", this::invoke).main();
+        foot(1, 3, "ohm.lab.como", () -> minecraft.setScreen(new com.ohm.client.hud.GuideScreen(this)));
+        foot(2, 3, quitKey(), YardScreen::quit);
     }
 
     private void invoke() { send("patio", new Yard.Spec(Yard.Mode.ARENA, 0, pace, blow, loan, lessons, setup.pack()).pack()); ClientGuild.ask("manifestacao_inicial", power().ordinal()); } // o servidor só a aplica se a sala abriu
 
     private void tree(boolean traveller) { minecraft.setScreen(com.ohm.client.ficha.FichaScreen.techniques(minecraft.player, traveller)); }
 
-    private void homeText(GuiGraphics g, int mx, int my) {
-        int x = left + 10, full = w - 20, cw = card(), ch = skills - 3 - cards;
-        boolean sim = ClientGuild.lab(Lab.SIM);
-        g.drawString(font, Component.translatable(FreeScreen.on() ? "ohm.livre.titulo" : sim ? "ohm.lab.simulacao" : "ohm.lab.livre"), x, top + 33, sim ? VIOLET : JADE, false);
-        String[] rows = {"personagem", "equipamento", "encontro", "recursos"};
-        int row = h < 222 ? 16 : 18;
-        for (int i = 0; i < 4; i++) g.drawString(font, Component.translatable("ohm.lab.linha." + rows[i]), x, lines + i * row + (row - 10) / 2, GOLD, false);
-        Component say = Component.translatable("ohm.poder." + power().id() + ".frase");
-        for (int i = 0; i < Powers.Power.values().length; i++) if (mx >= x + i * (cw + 4) && mx < x + i * (cw + 4) + cw && my >= cards && my < cards + ch) say = Component.translatable("ohm.poder." + Powers.Power.values()[i].id() + ".frase");
-        int y = phrase;
-        for (var s : font.split(say, full)) { if (y + 9 > lines) break; g.drawString(font, s, x, y, MUTED, false); y += 10; }
+    /** Texto encolhido para caber, no meio de {@code cx}. */
+    private void fit(GuiGraphics g, Component c, int cx, int y, int room, int color) {
+        float k = Math.min(1, room / (float) Math.max(1, font.width(c)));
+        g.pose().pushPose();
+        g.pose().translate(cx - font.width(c) * k / 2f, y + (1 - k) * 4, 0);
+        g.pose().scale(k, k, 1);
+        g.drawString(font, c, 0, 0, color, false);
+        g.pose().popPose();
     }
 
-    /** Sinal e nome por cima das placas dos poderes: a escolhida tem contorno e losango. */
+    private void homeText(GuiGraphics g) {
+        int ex = left + w - 8 - side, end = areaB - 16 - 14;
+        g.drawString(font, Component.translatable("ohm.lab.linha.personagem"), left + 8, areaA, GOLD, false);
+        g.drawString(font, Component.translatable("ohm.lab.linha.manifestacao"), midX, areaA, GOLD, false);
+        g.drawString(font, Component.translatable("ohm.lab.linha.encontro"), ex, areaA, GOLD, false);
+        Figure.draw(g, portrait, ex, areaA + 11, side, end - areaA - 11, RULE);
+        fit(g, Component.empty().append(setup.count() > 1 ? setup.count() + " \u00D7 " : "").append(Component.translatable("ohm.arena.criatura." + setup.creature().id())), ex + side / 2, end + 3, side, INK);
+        int y = phrase;
+        for (var line : font.split(Component.translatable("ohm.poder." + power().id() + ".frase"), midW)) { if (y + 9 > treeY) break; g.drawString(font, line, midX, y, MUTED, false); y += 10; }
+    }
+
+    /** Por cima das placas: emblemas, ícones das cinco teclas e o viajante. */
     private void homeCards(GuiGraphics g) {
-        int x = left + 10, cw = card(), ch = skills - 3 - cards;
+        ItemStack arm = minecraft.player.getMainHandItem();
+        fit(g, arm.isEmpty() ? Component.translatable("ohm.lab.sem_arma") : arm.getHoverName(), left + 8 + side / 2, areaB - 16 - 11, side, INK);
+        int n = Powers.Power.values().length, cw = (midW - (n - 1) * 3) / n;
         for (Powers.Power p : Powers.Power.values()) {
-            int cx = x + p.ordinal() * (cw + 4) + cw / 2;
+            int cx = midX + p.ordinal() * (cw + 3) + cw / 2;
             boolean on = p == power();
-            PowerMark.emblem(g, p, cx, cards + ch / 2 - 5, on ? 1 : 0.6f);
-            Component c = PowerMark.name(p);
-            g.drawString(font, c, cx - font.width(c) / 2, cards + ch - 10, on ? INK : MUTED, false);
-            if (on) com.ohm.client.ui.Serif.diamond(g, cx - cw / 2 + 6, cards + 6, 3, 0xFFD9B25F);
+            PowerMark.emblem(g, p, cx, cards + (cardH - 10) / 2 + 1, on ? 1 : 0.6f);
+            fit(g, PowerMark.name(p), cx, cards + cardH - 10, cw - 4, on ? INK : MUTED);
+        }
+        Powers.Power now = power();
+        int sw = (midW - 12) / 5, size = Math.min(20, Math.min(sw - 14, skillH - 2));
+        for (int i = 0; i < AethrKeys.KEYS.length; i++) {
+            int k = skill(i), x = midX + i * (sw + 3);
+            g.drawString(font, AethrKeys.label(i), x + 3, skills + 3, now == Powers.Power.NENHUMA ? DIM : GOLD, false);
+            float cx = x + sw / 2f + 3, cy = skills + skillH / 2f;
+            if (k >= 0) PowerMark.icon(g, now, k, cx, cy, size, PowerMark.tint(now), 1);
+            else if (now != Powers.Power.NENHUMA) g.drawCenteredString(font, "+", Math.round(cx), Math.round(cy) - 4, MUTED);
         }
     }
 
@@ -330,7 +376,7 @@ public final class YardScreen extends Folio {
     @Override
     public void tick() {
         super.tick();
-        if (tab >= 3 && !guided() && worn() != wearing) rebuildWidgets();
+        if ((tab == 3 || tab == 4) && !guided() && worn() != wearing) rebuildWidgets();
     }
 
     private void arsenal() {
@@ -443,9 +489,25 @@ public final class YardScreen extends Folio {
         dress(Arsenal.SUIT + (at + 1) % suits.size());
     }
 
+    /** Quadro do viajante nesta página: x, y, largura e altura; nulo onde ele não aparece. */
+    private int[] frame() {
+        if (guided()) return null;
+        if (tab == HOME) return new int[] {left + 8, areaA + 11, side, areaB - 16 - 14 - areaA - 11};
+        if (tab != 3 && tab != 4) return null;
+        int body = Math.min(96, w / 4);
+        return new int[] {left + w - 8 - body, top + 50, body, h - 78};
+    }
+
     private boolean overBody(double mx, double my) {
-        int frame = Math.min(96, w / 4), x = left + w - 8 - frame;
-        return tab >= 3 && !guided() && mx >= x && mx < x + frame && my >= top + 50 && my < top + h - 28;
+        int[] f = frame();
+        return f != null && mx >= f[0] && mx < f[0] + f[2] && my >= f[1] && my < f[1] + f[3];
+    }
+
+    /** A tecla da árvore também vale daqui. */
+    @Override
+    public boolean keyPressed(int key, int scan, int mods) {
+        if (creator() && !guided() && ClientGuild.TREE.matches(key, scan)) { branches(-1); return true; }
+        return super.keyPressed(key, scan, mods);
     }
 
     @Override
@@ -466,17 +528,16 @@ public final class YardScreen extends Folio {
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
         super.render(g, mx, my, pt);
-        if (tab == HOME && !guided()) homeCards(g);
-        if (tab < 3 || guided()) return;
+        int[] f = frame();
+        if (f == null) return;
+        if (tab == HOME) homeCards(g);
         for (Color c : colors) {
             g.fill(c.x, c.y, c.x + 14, c.y + c.h, 0xFF000000);
             g.fill(c.x + 1, c.y + 1, c.x + 13, c.y + c.h - 1, c.argb | 0xFF000000);
         }
         for (Icon i : icons) g.renderItem(i.stack, i.x, i.y);
-        int body = Math.min(96, w / 4), x = left + w - 8 - body, y = top + 50, b = top + h - 28;
-        Figure.traveller(g, minecraft.player, x, y, body, b - y, turn, RULE);
-        Component tip = Component.translatable("ohm.corpo.girar");
-        g.drawString(font, tip, x + (body - font.width(tip)) / 2, y + 3, DIM, false);
+        Figure.traveller(g, minecraft.player, f[0], f[1], f[2], f[3], turn, RULE);
+        if (tab != HOME) fit(g, Component.translatable("ohm.corpo.girar"), f[0] + f[2] / 2, f[1] + 3, f[2] - 4, DIM);
         for (Icon i : icons) if (mx >= i.x - 1 && mx < i.x + 17 && my >= i.y - 1 && my < i.y + 17) g.renderTooltip(font, i.stack, mx, my);
     }
 
@@ -577,7 +638,12 @@ public final class YardScreen extends Folio {
             para(g, Component.translatable("ohm.patio.regra"), rx, y, rw, DIM);
             return;
         }
-        if (tab == HOME) { homeText(g, mx, my); return; }
+        if (tab == HOME) { homeText(g); return; }
+        if (tab == SETTINGS) {
+            g.drawString(font, Component.translatable("ohm.lab.linha.recursos"), left + 10, top + 50, GOLD, false);
+            g.drawString(font, Component.translatable("ohm.lab.linha.modo"), left + 18 + setW, top + 50, GOLD, false);
+            return;
+        }
         if (tab == 2) { summary(g); return; }
         if (tab == 3) {
             g.drawString(font, Component.translatable("ohm.arsenal.armas"), left + 10, top + 50, GOLD, false);

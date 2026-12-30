@@ -55,6 +55,8 @@ public abstract class Arremesso extends Projectile {
     protected void burst(ServerLevel sl, LivingEntity who) { sl.sendParticles(ParticleTypes.CRIT, getX(), getY(), getZ(), 5, 0.05, 0.05, 0.05, 0.15); }
 
     @Override protected void defineSynchedData(SynchedEntityData.Builder b) { b.define(BLUE, false); }
+    /** Foi aparado e volta para quem o atirou. */
+    public boolean returned() { return returned; }
     public boolean blue() { return entityData.get(BLUE); }
 
     @Override

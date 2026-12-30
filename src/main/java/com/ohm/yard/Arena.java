@@ -220,7 +220,7 @@ public final class Arena {
                 }
                 case DORSO, DORSO_CHEFE, RODA, BADALO, IVEN, EZRAN -> {
                     EntityType<? extends Colosso> t = a.creature == Creature.DORSO || a.creature == Creature.DORSO_CHEFE ? OhmEntities.DORSO.get() : a.creature == Creature.RODA ? OhmEntities.RODA.get() : a.creature == Creature.IVEN ? OhmEntities.IVEN.get() : a.creature == Creature.EZRAN ? OhmEntities.EZRAN.get() : OhmEntities.BADALO.get();
-                    Colosso k = Yard.<Colosso>foe(s, t.create(lvl), a.creature == Creature.RODA || a.creature == Creature.BADALO || a.creature == Creature.DORSO_CHEFE && a.terrain == Terrain.MINA ? 12 : x, z);
+                    Colosso k = Yard.<Colosso>foe(s, t.create(lvl), a.creature == Creature.RODA || a.creature == Creature.BADALO || a.creature == Creature.DORSO_CHEFE && a.terrain == Terrain.MINA ? 12 : a.creature == Creature.EZRAN && staged(s) ? 0 : x, z);
                     if (k == null) return;
                     if (a.creature == Creature.DORSO_CHEFE && k instanceof com.ohm.entity.Dorso d) d.asChief();
                     k.asTrial(hit, a.passive, a.phase);
@@ -259,6 +259,17 @@ public final class Arena {
     /** Luta inteira, na sala do próprio chefe: tem entrada, sala viva e queda em cena. Treino de um golpe só, alvo parado e outra sala continuam diretos. */
     /** Luta inteira contra um chefe, na sala dele e sem ajuda de criador: a que rende a peça dele (equip/Trophies). */
     static String prize(Yard.Session s) { return staged(s) && s.setup().phase == 0 && !s.setup().creatorOnly() ? s.setup().creature.species().id() : null; }
+
+    /** 0.10.50: Ezran só passa a existir quando alguém chega ao meio dos monólitos. Verdadeiro enquanto a luta ainda espera. */
+    static boolean dormant(ServerPlayer sp, Yard.Session s, java.util.List<ServerPlayer> with) {
+        Setup a = s.setup();
+        if (s.ruin == null || a.creature != Creature.EZRAN || !staged(s)) return false;
+        if (s.entered || a.phase > 1) { s.ruin.awake(); return false; }
+        java.util.List<Vec3> at = new java.util.ArrayList<>();
+        at.add(sp.position());
+        for (ServerPlayer o : with) at.add(o.position());
+        return !s.ruin.approach(at);
+    }
 
     private static boolean staged(Yard.Session s) {
         Setup a = s.setup();

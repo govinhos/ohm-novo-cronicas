@@ -1,0 +1,11 @@
+{
+  "_leia": "Compasso, batida de perto: o disco em volta dele. k = raio.",
+  "luz": {"cor": "$corpo", "forca": 12, "alcance": 14, "vida": 10},
+  "camadas": [
+    {"folha": "lingua", "mat": "corrente", "cor": "$corpo", "vida": 18, "some": 0.3, "copias": 12, "onde": "campo", "r0": 0.4, "r1": [0, 0.86], "sobe": 3, "alto": [2.0, 4.6], "larg": [0.6, 1.2], "malha": [8, 6]},
+    {"folha": "onda_arco", "mat": "corrente", "cor": "$corpo", "vida": 12, "some": 0.45, "raio": [0, 0.95], "de": 0.05, "ang": 3.1416, "alto": 2.4, "tempo": 5, "malha": [44, 3], "repete": 9},
+    {"folha": "arco", "mat": "arco", "cor": "$gume", "vida": 12, "some": 0.4, "raio": [0, 0.95], "ang": 3.1416, "larg": 0.7, "y": 0.12, "malha": [48, 1]},
+    {"corpo": "pedaco", "mat": "rocha", "cor": "$corpo", "n": 10, "onde": "campo", "r0": 0.4, "r1": [0, 0.86], "move": "estilhaca", "fora": [0.03, 0.14], "cima": [0.4, 0.8], "alto": [0.25, 0.6], "largo": [0.25, 0.6], "vida": 36, "some": 0.7},
+    {"jato": "faisca", "cor": ["$gume", "$corpo"], "n": 26, "sai": "anel", "raio": 2.4, "vel": [8, 18], "vida": [8, 18], "cai": 0.8}
+  ]
+}

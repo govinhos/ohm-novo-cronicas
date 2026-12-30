@@ -46,3 +46,8 @@ Em Cinema e WorldFx procure o trecho da cena e seu gatilho em Journey. Abra apen
 ## Lição 0.10.46: golpe final e entrada
 - Sintoma: algo tapava a câmera na finalização. Causa provável, por medida e ainda não vista em jogo: a lente ia para cima da pessoa, e o corpo do chefe grande passa por ali; a mão solta girava a arma. Regra: depois do contato a lente fica do lado oposto ao chefe; o lado se escolhe uma vez por cena, com raios nos ângulos que vão à tela (`BossStage.choose`); a arma some do desenho (`BossStage.disarmed`, `AvatarHooks`).
 - Entrada: o lugar se abre antes do primeiro sinal do corpo (`Palco.opens`, `Palco.sign`). Entre os dois, sinais do chefe sem mostrá-lo (`Colosso.hush`).
+
+## Lição 0.10.50: efeito que não aparece e chefe que acorda
+- Sintoma: a cena do jogo não era a da prévia. Causa confirmada no log: o leitor Java recusava um campo que o da prévia aceitava, e a cena inteira se desligava. Regra: rode `python3 tools/vfx/confere.py` depois de mexer em receita; camada ruim não pode derrubar as outras.
+- Chefe que nasce do lugar: o encontro dorme até o jogador andar para o centro (`Yard`, marca `dorme`), os pontos acordam um a um e a energia corre deles até um nó no ar (`folha: fio`, `move: segue`). O corpo só aparece quando o nó estoura.
+- Som e luz de runa: use `$corpo`, não `$gume`. Somadas, cores claras viram mancha branca.

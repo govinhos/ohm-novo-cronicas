@@ -38,6 +38,12 @@ public final class TrailScreen extends Folio {
     private final float[] nx = new float[Powers.TREE], ny = new float[Powers.TREE];
 
     public TrailScreen(Screen back) { super(Component.translatable("ohm.caminho.titulo"), back, 540, 320); }
+    /** Já com esta habilidade escolhida (−1: a última que se olhava). */
+    static TrailScreen at(Screen back, Power p, int k) {
+        int n = k < 0 ? -1 : Caminho.place(p, k);
+        if (n >= 0) pick = n;
+        return new TrailScreen(back);
+    }
 
     /** A sala continua andando: a resposta do servidor precisa chegar. */
     @Override public boolean isPauseScreen() { return false; }
@@ -197,6 +203,7 @@ public final class TrailScreen extends Folio {
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
         if (key == GLFW.GLFW_KEY_RIGHT || key == GLFW.GLFW_KEY_LEFT) { choose(Math.floorMod(pick + (key == GLFW.GLFW_KEY_RIGHT ? 1 : -1), Powers.TREE)); return true; }
+        if (ClientGuild.TREE.matches(key, scan)) { onClose(); return true; } // a mesma tecla abre e fecha
         return super.keyPressed(key, scan, mods);
     }
 

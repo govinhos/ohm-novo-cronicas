@@ -116,15 +116,20 @@ final class SalaViva {
     /** Põe os abrigos da sala comum: quem monta a sala chama uma vez. */
     void build(ServerLevel lvl, Vec3 c) { pillars(lvl, c, 0, true); }
 
+    /** O reino que a sala veste agora; o santuário, antes de alguém o tomar, é campo ({@link Reinos#FIELD}). */
+    private int worn() { return robe < 0 && t == Arena.Terrain.SANTUARIO ? Reinos.FIELD : robe; }
+    /** Marca de sala limpa. A do santuário é outra desde a 0.10.50: quem ainda tem a sala de pedra a refaz no primeiro recomeço. */
+    private BlockState clean() { return (t == Arena.Terrain.SANTUARIO ? Blocks.MOSSY_COBBLESTONE : Blocks.DEEPSLATE).defaultBlockState(); }
+
     /** Só numa sala recém-criada por {@link #of}: desfaz o que a luta anterior deixou, se deixou. */
     void reset(ServerLevel lvl, Vec3 c) {
         robe = -1;
-        if (!lvl.getBlockState(mark(c)).is(MARK)) return;
+        if (!lvl.getBlockState(mark(c)).is(MARK) && (t != Arena.Terrain.SANTUARIO || lvl.getBlockState(mark(c)) == clean())) return;
         for (int i = 0; i < plan.spots.length; i++) pillars(lvl, c, i, false);
         for (int dx = -hx; dx <= hx; dx++) for (int dz = -hz; dz <= hz; dz++) column(lvl, c, dx, dz);
         if (t == Arena.Terrain.SANTUARIO || Paisagens.has(t)) around(dx -> dz -> outside(lvl, c, dx, dz));
         pillars(lvl, c, 0, true);
-        put(lvl, mark(c), Blocks.DEEPSLATE.defaultBlockState()); // por último: um recomeço interrompido se refaz
+        put(lvl, mark(c), clean()); // por último: um recomeço interrompido se refaz
     }
 
     private void pillars(ServerLevel lvl, Vec3 c, int which, boolean stone) {
@@ -174,9 +179,9 @@ final class SalaViva {
             for (int k = 1, top = Math.max(1, Paisagens.top(t, dx, dz)); k <= top; k++) put(lvl, at(c, dx, k, dz), stage > 0 ? Paisagens.rise(t, dx, dz, k) : Blocks.AIR.defaultBlockState());
             return;
         }
-        put(lvl, at(c, dx, 0, dz), robe < 0 ? Blocks.DIRT.defaultBlockState() : Reinos.sea(robe, dx, dz));
+        put(lvl, at(c, dx, 0, dz), worn() < 0 ? Blocks.DIRT.defaultBlockState() : Reinos.sea(worn(), dx, dz));
         double far = Reinos.mount(dx, dz);
-        for (int k = 1, top = far <= 0 ? 1 : (int) (far * 1.2) + 2; k <= top; k++) put(lvl, at(c, dx, k, dz), robe < 0 ? Blocks.AIR.defaultBlockState() : Reinos.rise(robe, dx, dz, k));
+        for (int k = 1, top = Math.max(Reinos.wild(dx, dz), far <= 0 ? 1 : (int) (far * 1.2) + 2); k <= top; k++) put(lvl, at(c, dx, k, dz), worn() < 0 ? Blocks.AIR.defaultBlockState() : Reinos.rise(worn(), dx, dz, k));
     }
 
     private void sweep(ServerLevel lvl, Vec3 c) {
@@ -310,14 +315,15 @@ final class SalaViva {
     private void column(ServerLevel lvl, Vec3 c, int dx, int dz) {
         boolean wall = Math.abs(dx) == hx || Math.abs(dz) == hz, door = dx == -hx && Math.abs(dz) <= 2, rib = (dx + dz) % 6 == 0;
         if (!door && !fixed(dx, dz, 0)) put(lvl, at(c, dx, 0, dz), floor(dx, dz));
-        put(lvl, at(c, dx, h + 1, dz), stage > 0 ? Blocks.BARRIER.defaultBlockState() : (dx % 6 == 0 || dz % 6 == 0 ? Blocks.DARK_OAK_PLANKS : Blocks.DEEPSLATE_TILES).defaultBlockState());
+        put(lvl, at(c, dx, h + 1, dz), stage > 0 || worn() >= 0 ? Blocks.BARRIER.defaultBlockState() : (dx % 6 == 0 || dz % 6 == 0 ? Blocks.DARK_OAK_PLANKS : Blocks.DEEPSLATE_TILES).defaultBlockState());
         if (wall) {
             int crown = rib ? h - 1 : h * 3 / 5 + hash(dx, dz) % 5; // sem teto a parede acaba rasgada; o que falta é invisível, mas ainda segura
-            for (int k = door ? 5 : 1; k <= h; k++) if (!fixed(dx, dz, k)) put(lvl, at(c, dx, k, dz), robe >= 0 ? Reinos.wall(robe, dx, dz, k, door) : stage > 0 && Paisagens.has(t) ? Paisagens.wall(t, dx, dz, k, door, stump(), rubble()) : side(dx, dz, k, rib, crown).defaultBlockState());
+            for (int k = door ? 5 : 1; k <= h; k++) if (!fixed(dx, dz, k)) put(lvl, at(c, dx, k, dz), worn() >= 0 ? Reinos.wall(worn(), dx, dz, k, door) : stage > 0 && Paisagens.has(t) ? Paisagens.wall(t, dx, dz, k, door, stump(), rubble()) : side(dx, dz, k, rib, crown).defaultBlockState());
             return;
         }
+        if (t == Arena.Terrain.SANTUARIO && lvl.getBlockState(at(c, dx, 1, dz)).getBlock() instanceof net.minecraft.world.level.block.BushBlock) put(lvl, at(c, dx, 1, dz), Blocks.AIR.defaultBlockState()); // o capim arde com o campo
         if (lantern(dx, dz)) {
-            put(lvl, at(c, dx, h, dz), stage > 0 ? Blocks.AIR.defaultBlockState() : Blocks.LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true));
+            put(lvl, at(c, dx, h, dz), stage > 0 || worn() >= 0 ? Blocks.AIR.defaultBlockState() : Blocks.LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true));
             for (int k = 4; k < h; k += 7) if (lvl.getBlockState(at(c, dx, k, dz)).is(Blocks.LIGHT)) put(lvl, at(c, dx, k, dz), glow(k));
         }
         recolour(lvl, c, dx, dz);
@@ -342,8 +348,8 @@ final class SalaViva {
     }
 
     BlockState floor(int dx, int dz) {
+        if (worn() >= 0) return Reinos.floor(worn(), dx, dz);
         if (stage == 0) return Arena.floor(t, dx, dz).defaultBlockState();
-        if (robe >= 0) return Reinos.floor(robe, dx, dz);
         Tone n = plan.tones[stage];
         double r = Math.hypot(dx, dz);
         boolean gx = dx % 8 == 0, gz = dz % 8 == 0;

@@ -118,6 +118,10 @@ public final class BossStage {
         boolean up = k.rises();
         Vec3[] own = a < k.sign() ? null : coming(mc, k, b, me, dir, side, a, pt);
         if (own != null) return own;
+        if (a < k.sign() && k.entrance() == Palco.Entrance.GATHER) { // 0.10.50: de trás da pessoa, com os monólitos em volta, a lente sobe com os fios até o nó no ar
+            double u = smooth(a / k.sign()), turn = Math.toRadians(24 - 64 * u), r = Mth.lerp(u, me.distanceTo(b) + 4.5, 12);
+            return new Vec3[] {b.subtract(dir.scale(Math.cos(turn) * r)).add(side.scale(Math.sin(turn) * r)).add(0, 2.4 - 1.3 * u, 0), b.add(0, 2.2 + 4.4 * u, 0)};
+        }
         double first = Math.min(k.opens(), k.sign());
         if (a < first) { // o viajante pequeno, de baixo, com a sala ainda inteira na frente dele
             double u = a / first;
@@ -179,7 +183,7 @@ public final class BossStage {
                 yield clear(mc, at, at.subtract(dir.scale(5.2 - 2 * smooth(u))).add(side.scale(1.4 - 1.1 * u)).add(0, 0.7 + 0.9 * u, 0), head, s);
             }
             case GATHER -> { // de baixo, girando devagar com as quatro matérias; depois desce junto com ele
-                double turn = Math.toRadians(-40 + 70 * u), r = 8.5 - 2 * u, up = way == null ? 1.5 + 5 * u : way.y + tall * 0.5;
+                double turn = Math.toRadians(-40 + 70 * u), r = 12 - 5.5 * u, up = way == null ? 6.6 + 2 * smooth(u * 2) : way.y + tall * 0.5;
                 Vec3[] low = clear(mc, b, b.subtract(dir.scale(Math.cos(turn) * r)).add(side.scale(Math.sin(turn) * r)).add(0, way == null ? 0.9 : 0.9 + way.y * 0.35, 0), b.add(0, up, 0), s);
                 yield a < m.slam() + 4 ? low : blend(low, crater(b, dir, side, a, m), smooth((a - m.slam() - 4) / 12.0));
             }
@@ -334,6 +338,10 @@ public final class BossStage {
     private static Tint dusk(double r, double g, double b) { return new Tint(new Vec3(r, g, b), new Vec3(r * 0.2, g * 0.2, b * 0.2)); }
     private static Tint tint = COPPER;
     private static float dark, late, darkWas;
+    /** 0.10.50: o presságio. Cada monólito aceso escurece o céu um pouco, antes de haver chefe; apaga-se sozinho se ninguém o renova. */
+    private static float omen;
+    private static int omenLeft;
+    public static void omen(int lit) { omen = Mth.clamp(lit, 0, 4) * 0.19f; omenLeft = 60; }
 
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) {
@@ -356,6 +364,8 @@ public final class BossStage {
                 };
             } else if (e instanceof com.ohm.entity.Iven i && i.isAlive() && i.late()) d = 1;
         }
+        if (omenLeft > 0) omenLeft--; else omen = 0;
+        if (omen > d) { d = omen; tint = ROBES[8]; v = Math.max(v, 0.6f); }
         dark += Mth.clamp(d - dark, -0.05f, 0.06f);
         late += Mth.clamp(v - late, -0.05f, 0.04f);
     }

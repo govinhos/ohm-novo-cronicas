@@ -51,7 +51,7 @@ public final class SampleInput {
         if (ClientState.inCampaign() && com.ohm.compat.Compat.epicFight()) { // 0.10.27: com qualquer arma, o toque de guarda de verdade é dito ao servidor; 0.10.30: na campanha também
             KeyMapping g = com.ohm.client.hud.Subtitles.efMapping("guard");
             boolean up = g != null ? g.isDown() : mc.options.keyUse.isDown();
-            if (up && !shield) PacketDistributor.sendToServer(new Payloads.Action("guarda", 1));
+            if (up != shield) PacketDistributor.sendToServer(new Payloads.Action("guarda", up ? 1 : 0)); // 0.10.50: soltar também conta, para a guarda que atravessa a esquiva
             shield = up;
         }
         boolean free = mc.screen == null && !com.ohm.client.cinema.Cinema.active() && !InputGate.locked() && !mc.isPaused();

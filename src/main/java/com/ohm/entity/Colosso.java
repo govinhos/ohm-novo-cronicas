@@ -687,6 +687,14 @@ public abstract class Colosso extends Fera implements Palco {
         enter(STUNNED, attack());
     }
 
+    /** 0.10.47: o peso do Aethr o devolveu ao chão. A quebra que esperava vem agora; senão, ele fica aberto. */
+    @Override
+    public void land(int ticks) {
+        if (!firm()) { super.land(ticks); return; }
+        if (state() == TURNING || state() == BROKEN) return; // a virada chegou enquanto ele caía
+        if (cracked()) collapse(); else if (ticks > 0) open(ticks); else enter(STALK, NONE);
+    }
+
     /** Ticks da abertura em curso; 0 se ela veio de um aparo. */
     public int span() { return entityData.get(SPAN); }
     /** 0.10.30: um chefe aparado fica aberto tempo de responder e emendar; o dos outros é a recuperação do golpe. */
@@ -1218,7 +1226,7 @@ public abstract class Colosso extends Fera implements Palco {
         int next = follow(attack);
         // Encadeia cada vez mais conforme a vida cai: até dois golpes a mais no começo da segunda fase, três perto do fim. A sequência sempre termina em respiro.
         // 0.10.31: a primeira fase também emenda um golpe, e o seguinte costuma pedir outra resposta.
-        if (next == NONE && only == 0 && firm() && !pending() && prey != null && links < (!late() ? 1 : heat() > 0.5f ? 3 : 2) && random.nextFloat() < (late() ? 0.55f + 0.3f * heat() : 0.35f)) {
+        if (next == NONE && only == 0 && firm() && !pending() && prey != null && links < (!late() ? 1 : heat() > 0.5f ? 3 : 2) + fervor() && random.nextFloat() < (late() ? 0.55f + 0.3f * heat() : 0.35f) + 0.22f * fervor()) {
             next = link(attack);
             if (next != NONE) links++;
         }
@@ -1229,12 +1237,15 @@ public abstract class Colosso extends Fera implements Palco {
         boolean strung = links > 0;
         links = 0;
         refocus();
-        if (strung) { signs = 0; pause = late() ? 16 : 20; return; }
+        if (strung) { signs = 0; pause = (late() ? 16 : 20) - 5 * fervor(); return; }
         signs = sign(attack) == Blow.Sign.COMMON ? 0 : signs + 1;
         if (signs < 2) return;
         signs = 0;
-        pause = firm() ? late() ? 4 : 11 : REST;
+        pause = firm() ? Math.max(3, (late() ? 4 : 11) - 5 * fervor()) : REST;
     }
+
+    /** 0.10.50: quanto a luta desta espécie é mais acesa: golpes a mais por sequência, emenda mais provável e respiro menor. Os avisos continuam inteiros. */
+    protected int fervor() { return 0; }
 
     /** Um golpe emendado não espera o próprio intervalo. O anel vem de qualquer distância, para a cadência não falhar. */
     private boolean chained(int a) {
