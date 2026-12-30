@@ -3,7 +3,7 @@
 Orientação [065](../09-DECISOES-APROVADAS/065/README.md). Ramo `claude/project-thread-nyyztc`. Contém a 0.10.45. Não contém o Aethr novo (0.10.47).
 
 - **Compilada:** sim, na 1ª. SHA-256 `d4daecbf20f23582a779eaee34444c150d11fe15129429708887f2394c1b09ad`.
-- **Instalada:** ver o fim deste arquivo.
+- **Instalada:** não, e não deve ser instalada sozinha. Quase todas as receitas de efeito (`vfx/cenas`) falham ao carregar, defeito que vem da 0.10.45: a cor em lista dos jatos derruba a cena inteira. Conserto no commit 766da48 (`claude/project-thread-96cvam`); chega ao jogo na 0.10.49, que junta tudo.
 - **Observada em jogo:** não. Tudo só revisado por leitura.
 
 ## Novo
