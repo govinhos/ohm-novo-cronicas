@@ -75,7 +75,7 @@ public final class WeaponMarks {
     private WeaponMarks() {}
 
     /** Quantos números cada tipo pede, na ordem de {@link WeaponFx}. */
-    private static final int[] SIZE = {5, 11, 8, 7, 4, 7, 7, 10, 5, 2, 9, 6, 7, 8, 6, 4, 6, 6, 2, 4, 6, 3, 5, 6, 3, 8, 7, 3, 0, 11, 12, 5, 8, 8, 5, 12, 8, 7, 11, 7, 8, 9, 9, 11, 14, 8, 14, 13, 3, 7};
+    private static final int[] SIZE = {5, 11, 8, 7, 4, 7, 7, 10, 5, 2, 9, 6, 7, 8, 6, 4, 6, 6, 2, 4, 6, 3, 5, 6, 3, 8, 7, 3, 0, 11, 12, 5, 8, 8, 5, 12, 8, 7, 11, 7, 8, 9, 9, 11, 14, 8, 14, 13, 3, 7, 10};
 
     /** Mensagem "arma" do servidor. */
     public static void receive(CompoundTag t) {
@@ -92,6 +92,7 @@ public final class WeaponMarks {
         Arms.Profile arm = a < 0 || a >= Arms.ALL.size() ? null : Arms.ALL.get(a);
         if (kind == WeaponFx.CLASH) Clashes.receive(v, arm);
         if (kind == WeaponFx.HIT) meet(v, arm);
+        if (kind == WeaponFx.BREACH) BreachMark.receive(v);
         if (kind == WeaponFx.SWING) {
             Track k = tracks.computeIfAbsent((int) v[0], x -> new Track());
             k.act = (int) v[1];

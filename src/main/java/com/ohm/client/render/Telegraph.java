@@ -122,7 +122,7 @@ public final class Telegraph {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
         Minecraft mc = Minecraft.getInstance();
         Entity locked = mc.level == null ? null : LockMark.target();
-        if (shots.isEmpty() && locked == null && !Chains.any() || mc.level == null) return;
+        if (shots.isEmpty() && locked == null && !Chains.any() && !BreachMark.any() || mc.level == null) return;
         float pt = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         Vec3 cam = event.getCamera().getPosition();
         PoseStack pose = event.getPoseStack();
@@ -132,6 +132,7 @@ public final class Telegraph {
         RenderType type = RenderType.debugQuads();
         Pen pen = new Pen(buf.getBuffer(type), pose.last().pose(), cam);
         Chains.draw(pen);
+        BreachMark.draw(pen, pt);
         for (Shot s : shots) {
             if (!s.who.isAlive() || s.who.isRemoved()) continue;
             Cue c = read(s, pt);

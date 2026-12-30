@@ -1505,6 +1505,16 @@ NOVAS = {
 NEW.update(NOVAS)
 
 
+# 0.10.51 (orientação 069): brechas. A ruptura abre e só depois desaba; no embate as duas forças param uma na outra; o flanco é um talho rente; retomar vida é quase um fôlego.
+NOVAS = {
+    "ruptura51": lambda: G.reverb(junta((volta(sopro(300, 5200, 0.14, 0.02, 0.10)) * 0.6, 0), (crack(0.06, 700, 10400) * 1.3, 0.10), (thump(46, 0.5, 0.45, 0.4) * 1.5, 0.10), (crack(0.10, 220, 5200) * 1.1, 0.34), (thump(30, 1.2, 0.4, 0.35) * 1.8, 0.34), (graos(0.9, 60, 160, 2400, 0.7, 511) * 0.8, 0.37), (fio(1.1, 740) * 0.35, 0.36)), 0.3, 0.18),
+    "embate51": lambda: G.reverb(junta((crack(0.035, 1600, 11200) * 1.3, 0), (thump(62, 0.45, 0.45, 0.35) * 1.5, 0.001), (fio(1.2, 880) * 0.7, 0.006), (fio(1.0, 1174) * 0.4, 0.012), (volta(sopro(200, 3600, 0.30, 0.04, 0.22)) * 0.5, 0.14)), 0.32, 0.18),
+    "flanco51": lambda: junta((sopro(1200, 8200, 0.16, 0.05, 0.08) * 0.8, 0), (crack(0.020, 1700, 9800) * 1.0, 0.04), (thump(92, 0.16, 0.45, 0.3) * 0.9, 0.041), (fio(0.35, 1560) * 0.4, 0.05)),
+    "retoma51": lambda: junta((sobe(330, 494, 0.22, 0.08, 0.10) * 0.35, 0), (sopro(500, 2600, 0.24, 0.08, 0.14) * 0.35, 0)),
+}
+NEW.update(NOVAS)
+
+
 if __name__ == "__main__":
     path = G.OUT.parent / "sounds.json"
     js = json.loads(path.read_text(encoding="utf-8"))

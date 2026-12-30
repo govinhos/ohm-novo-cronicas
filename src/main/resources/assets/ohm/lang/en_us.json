@@ -961,8 +961,8 @@
  "ohm.guia.controles.usar": "{ataque} ataca. {guarda} defende. {esquiva} esquiva. {alvo} trava o alvo. {tecnica} solta a técnica da arma. {troca} troca de arma. {apoio} chama a reserva. {pocao} bebe uma dose. {mapa} abre o mapa. {ombro} troca o lado da câmera. {ficha} abre a ficha.",
  "ohm.guia.controles.falha": "Se duas ações dividirem a mesma tecla, o jogo avisa. A lista completa fica na aba Teclas da ficha.",
  "ohm.guia.combate": "Combate",
- "ohm.guia.combate.faz": "O vigor é o fôlego da defesa: esquivar e bloquear gastam, atacar quase não gasta. Acertar golpes e aparar devolvem vigor.",
- "ohm.guia.combate.usar": "Ataque sem medo e guarde o fôlego para defender. A guarda também vale durante a esquiva: segure {guarda} enquanto rola para reduzir o golpe, ou toque na hora do contato para aparar. Aparar ou esquivar no tempo certo abre {apoio}: a arma reserva entra com um golpe só, por 15 de vigor.",
+ "ohm.guia.combate.faz": "O vigor é o fôlego da defesa: esquivar e bloquear gastam, atacar quase não gasta. Acertar golpes e aparar devolvem vigor. Na Arena, a vida que passou pela guarda fica listrada na barra: acerte golpes para retomá-la antes que ela suma. Um golpe sem defesa a apaga.",
+ "ohm.guia.combate.usar": "Ataque sem medo e guarde o fôlego para defender. A guarda também vale durante a esquiva: segure {guarda} enquanto rola para reduzir o golpe, ou toque na hora do contato para aparar. Aparar ou esquivar no tempo certo abre {apoio}: a arma reserva entra com um golpe só, por 15 de vigor. Na Arena, a carga cheia faz mais. Ruptura: com a postura quebrada, segure o ataque e solte na marca partida. Embate: acerte o inimigo no fim do preparo e o golpe dele se perde; no vermelho não funciona. Flanco: atravesse o vermelho com {esquiva} e ataque em seguida.",
  "ohm.guia.combate.falha": "Bloquear custa 14 e esquivar custa 11. Sem o bastante, a guarda quebra. Aparar não custa nada, mesmo sem vigor.",
  "ohm.guia.combate.praticar": "No pátio, comece por um Rastejante e olhe o vigor por golpe no relatório.",
  "ohm.guia.ataques": "Azul, vermelho e âmbar",
@@ -4710,5 +4710,11 @@
  "ohm.luta.ezran.roda": "As paredes giram em volta dele. Ande no mesmo sentido, atravesse com {esquiva}, ou segure {guarda} se uma for alcançar você.",
  "ohm.bestiario.ezran.compasso": "Três batidas alternadas: junto dele, longe dele, junto dele. Cruze o anel a cada batida, ou apare na hora.",
  "ohm.bestiario.ezran.tabuleiro": "O chão irrompe em quadros alternados, duas vezes. O quadro que acabou de estourar é o seguro.",
- "ohm.bestiario.ezran.roda": "Três paredes giram com ele, quatro na segunda fase. Acompanhe o giro e bata nele entre uma e outra."
+ "ohm.bestiario.ezran.roda": "Três paredes giram com ele, quatro na segunda fase. Acompanhe o giro e bata nele entre uma e outra.",
+ "ohm.dica.brecha.ruptura": "Postura quebrada. Segure o ataque diante dele até a carga encher e solte: a Ruptura vale uma vez por quebra.",
+ "ohm.dica.brecha.flanco": "Você atravessou o vermelho. Ataque agora: o golpe entra pelo flanco.",
+ "ohm.som.ruptura51": "Uma defesa se rompe",
+ "ohm.som.embate51": "Dois golpes se encontram",
+ "ohm.som.flanco51": "Um corte pelo flanco",
+ "ohm.som.retoma51": "O fôlego volta"
 }

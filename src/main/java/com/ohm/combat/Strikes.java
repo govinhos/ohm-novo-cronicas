@@ -153,7 +153,10 @@ public final class Strikes {
         return (com.ohm.compat.Compat.epicFight() ? Vigor.guarding(p) : p.isBlocking()) && !Vigor.vulnerable(p) && !Javelin.open(p) && (from == null || meets(p.position(), p.getLookAngle(), from));
     }
 
-    private static void note(ServerPlayer p, LivingEntity attacker, float part) { braced.put(p.getUUID(), new int[] {attacker.getId(), p.server.getTickCount(), Math.round(part * 1000)}); }
+    private static void note(ServerPlayer p, LivingEntity attacker, float part) {
+        braced.put(p.getUUID(), new int[] {attacker.getId(), p.server.getTickCount(), Math.round(part * 1000)});
+        Regain.guarded(p); // 0.10.51: o que passar daqui ainda se retoma
+    }
 
     /** Guarda errada para este golpe, mas erguida: custa vigor e o golpe chega menor. */
     private static void brace(ServerPlayer p, LivingEntity attacker, Vec3 from, float part) {
@@ -182,7 +185,7 @@ public final class Strikes {
         // os primeiros ticks dão o bônus de precisão. Fora da janela o contato real é resolvido (guarda ou acerto).
         int dodge = Vigor.sinceDodge(p);
         if (red) {
-            if (dodge >= RED_FROM && dodge <= RED_TO) return Result.PERFECT_DODGE;
+            if (dodge >= RED_FROM && dodge <= RED_TO) { Breach.slipped(p, attacker); return Result.PERFECT_DODGE; }
             // 0.8.0: o erro é deste golpe. Um rolamento de antes do aviso (outro inimigo, outro encontro) não conta.
             int warned = attacker instanceof Lesson.Attacker a ? Math.min(MISTIME, a.sinceWindup()) : MISTIME;
             boolean tried = dodge >= 0 && dodge <= warned || Vigor.sinceDodgeStart(p) <= warned || Vigor.guarding(p) || p.isBlocking();
@@ -207,6 +210,7 @@ public final class Strikes {
      * inteiro e tira pouco vigor, em vez de zerá-lo. Vermelho com a esquiva errada fere 10% mais; 0.10.45: com a guarda erguida, 30% menos ({@link #THROUGH}).
      */
     public static float penalty(ServerPlayer p, Result r, boolean blue) {
+        if (r == Result.HELD || r == Result.BROKEN) Regain.guarded(p);
         return switch (r) {
             case HELD -> { if (!Vigor.spend(p, com.ohm.equip.Suits.guardCost(p) * 1.5f)) Vigor.breakGuard(p); yield HALF; }
             case BROKEN -> braced.containsKey(p.getUUID()) ? 1 : 0.6f; // a rajada já deixou a parte dela anotada

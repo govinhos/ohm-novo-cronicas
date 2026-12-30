@@ -423,6 +423,14 @@ public abstract class Fera extends PathfinderMob implements Lesson.Attacker, Cue
         level().playSound(null, blockPosition(), OhmSounds.POSTURE_BREAK.get(), SoundSource.HOSTILE, 1.6f, 1.0f);
         getPersistentData().putBoolean(com.ohm.equip.Spoils.BROKE, true);
         enter(BROKEN, NONE);
+        com.ohm.combat.Breach.opened(this);
+    }
+
+    /** 0.10.51: em quantos ticks sai o golpe em preparo, ou −1 se não há um que a arma encontre. O vermelho nunca se encontra. */
+    public int brink() {
+        if (state() != PREP || species().blow(attack()) == null || species().blow(attack()).sign() == Blow.Sign.RED) return -1;
+        Cue c = cue(1);
+        return c != null && c.kind().fled() ? -1 : beat(attack()).prep() - stateTime;
     }
 
     /** O golpe leve em preparo se perde; o vermelho não para. Sem golpe na recuperação, o corpo só volta à calma. */

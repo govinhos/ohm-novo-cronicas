@@ -333,6 +333,11 @@ public final class Cinema {
             com.ohm.client.QuickSwap.opening(Integer.parseInt(p[1]), p.length > 2 && p[2].equals("1") ? com.ohm.combat.Backup.Way.DODGE : com.ohm.combat.Backup.Way.PARRY);
             return;
         }
+        if (name.startsWith("retoma:")) { // 0.10.51: a vida que ainda se retoma batendo, e há quantos ticks
+            String[] p = name.split(":");
+            com.ohm.client.hud.OhmHud.regain(Float.parseFloat(p[1]), Integer.parseInt(p[2]));
+            return;
+        }
         if (name.startsWith("replica:")) { // 0.9.0: o próximo corte sai mais barato (Réplica)
             if (mc.player != null) com.ohm.client.CombatIntent.replyUntil = mc.player.tickCount + Integer.parseInt(name.substring(8));
             return;

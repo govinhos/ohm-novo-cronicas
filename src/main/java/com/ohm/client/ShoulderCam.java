@@ -168,7 +168,7 @@ public final class ShoulderCam {
         float s = (side + 1) / 2;
         double eased = (s * s * (3 - 2 * s)) * 2 - 1;
         coda = Mth.clamp(coda + (codaOn(mc) && Cinema.comfort() >= 0.05f ? dt * 1.6f : -dt * 3.5f), 0, 1);
-        double close = smooth(coda);
+        double close = Math.max(smooth(coda), 0.8 * com.ohm.client.render.BreachMark.close(partial)); // 0.10.51: a ruptura e o embate aproximam a lente do mesmo jeito, por um instante
         if (close > 0) { Vec3 low = pivot.add(0, -0.45 * close, 0); pivot = pivot.lerp(low, clip(mc, pivot, low)); }
         double wantBack = (BACK + wide - 0.85 * close) * scale;
         double aspect = mc.getWindow().getHeight() == 0 ? 16 / 9.0 : mc.getWindow().getWidth() / (double) mc.getWindow().getHeight();

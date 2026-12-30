@@ -73,7 +73,8 @@ public final class WeaponFx {
             CHANT = 47,  // 0.10.35: forma grande dos golpes de catalisador (client/vfx/SpellScenes): quem, lugar xyz, frente xyz, qual, medida, quantos, outro lugar xyz
             SIP = 48,    // 0.10.36: alguém bebe a poção (client/render/Flask): quem, ticks do gole, 0 bebendo ou 1 interrompido
             SLIP = 49,   // 0.10.37: esquiva na hora certa (client/vfx/Grand, client/render/Shunpo): quem, lugar xyz, frente xyz
-            LAST = SLIP;
+            BREACH = 50, // 0.10.51: brecha aberta (combat/Breach): quem, inimigo, lugar xyz, do jogador para o inimigo xyz, fase, matéria do inimigo
+            LAST = BREACH;
 
     private static final double RANGE = 48;
 
