@@ -245,3 +245,7 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 - Sintoma: avisos fracos e luta parada. Regra: a área que bate aparece inteira desde o começo e o preenchimento encosta na borda no contato (`Cue.Source.vivid`). O tempo se lê pelo preenchimento, e a borda tracejada diz onde é seguro.
 - Golpe de ritmo: o lugar seguro troca de lado a cada batida, com intervalo fixo (compasso, tabuleiro, roda). Faz o jogador andar sem encher a tela. `Colosso.fervor` encurta as pausas.
 - Guarda vale durante a esquiva no jogo inteiro. Pergunte a `Vigor.guarding()`, nunca só ao Epic Fight. Toque novo na hora do contato vira aparo antes de contar como esquiva.
+
+## Regra 0.10.52: preparo com matéria e lugar que se desfaz
+- Todo golpe com preparo pode juntar a matéria dele no corpo do chefe pelo cliente (`EzranScenes.charge`), encerrada no contato ou na interrupção. O aviso do chão continua sendo quem diz onde e quando.
+- Lugar transformado pela luta volta ao que era na queda, dentro de `falling`, antes de o corpo sair; o encerramento da arena espera por ele.

@@ -37,3 +37,9 @@ Não é receita do Photon: é um sombreador de tela (`shaders/core/lente`, chama
 - Matérias `glifo` (runas) e `corrente` (energia sem cara de chama; use em gelo, terra e raio).
 - `python3 tools/vfx/confere.py` confere todas as receitas contra o leitor Java. Rode antes de compilar.
 - `python3 tools/vfx/previa/ezran.py` refaz o corpo do Ezran da prévia a partir da malha do jogo.
+
+## 0.10.52
+- `garfo`: raio em leque para a frente (`comp`, `ang`, `larg`, `treme`, `troca`, `abre`, `copias`). Com `comp` negativo, `ang` pequeno e pouco `treme`, serve de rastro.
+- `dura` em peças que `irrompe`m: cada uma volta ao chão esses ticks depois de subir. Com `onda`, faz uma crista que anda.
+- `"inclina": 1`: a camada sobe ou desce com a direção de quem voa.
+- `"previa": 1`: camada só da prévia; no jogo aquele corpo é a própria criatura ou projétil, desenhado por `client/vfx/Solid`.

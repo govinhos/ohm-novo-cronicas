@@ -38,6 +38,8 @@ import java.util.List;
  * Na primeira fase ele percorre fogo, gelo, terra e raio, sempre nessa ordem. Na segunda veste dois de uma vez: usa os golpes dos dois e o que nasce da junção.
  * 0.10.45: ao trocar de elemento ele sobe, a arena inteira troca com ele e ela mesma ataca: ora pancadas de que se desvia, ora rajadas que se defendem.
  * 0.10.50: nasce da energia dos monólitos; golpes de ritmo (compasso, tabuleiro e roda) e avisos cheios no chão.
+ * 0.10.52: bebe dos monólitos antes de trocar de elemento e antes da conjunção; depois da primeira conjunção troca de manto a cada poucos golpes; e a queda devolve a
+ * energia aos quatro, e o campo, ao lugar.
  * Escolha, defesa e passo rápido são do {@link Colosso}; o que fica quebrado na sala é de {@link Santuario}.
  */
 public class Ezran extends Colosso implements Arremesso.Alvo {
@@ -52,7 +54,9 @@ public class Ezran extends Colosso implements Arremesso.Alvo {
     static final String[] MATTER = {"fogo", "gelo", "terra", "raio"};
     private static final String[] ROBE_NAMES = {"fogo", "gelo", "terra", "raio", "vapor", "magma", "nevasca", "rochedo", "todos"};
     /** Golpes com o mesmo manto antes de trocar. 0.10.45: eram 4; cada elemento dura perto do dobro. */
-    private static final int SPELL = 7;
+    private static final int SPELL = 7, FRAY = 4;
+    /** 0.10.52: a primeira conjunção já passou. Daí até o fim o manto não para quieto. */
+    private boolean frayed;
     /** Aberturas, em ticks: aparo final, pouso da nevasca, projétil devolvido, fim da conjunção. */
     private static final int PARRIED = 46, WINDED = 60, STUNG = 70, SPENT = 100;
     /** Altura do voo e ticks até chegar lá. */
@@ -273,7 +277,7 @@ public class Ezran extends Colosso implements Arremesso.Alvo {
             start(UNION);
             return;
         }
-        if (only == 0 && spent >= SPELL && !pending() && prey != null) { change(); return; }
+        if (only == 0 && spent >= (frayed ? FRAY : SPELL) && !pending() && prey != null) { change(); return; }
         super.stalk();
         // Feiticeiro mantém distância: chega até onde os golpes alcançam e fica de frente, pairando.
         if (state() == STALK && prey != null && only == 0 && !hunt.dashing() && distanceTo(prey) < 6) { getNavigation().stop(); face(prey.position()); }
@@ -327,6 +331,7 @@ public class Ezran extends Colosso implements Arremesso.Alvo {
         super.windup(a, left);
         if (state() != PREP || attack() != a || Lesson.holds(this)) return;
         if (flies(a)) soar(left);
+        if (a == DOMAIN || a == UNION) drink(a);
         if (a != STEAM || prey == null) return;
         if (stateTime == FADE) { voice("ezran_vapor", 2.4f, 0.8f); scene(BossScene.STEAM_CLOAK, position(), Vec3.ZERO, 1); }
         if (stateTime == BACK) {
@@ -336,6 +341,14 @@ public class Ezran extends Colosso implements Arremesso.Alvo {
             voice("ezran_vapor", 1.8f, 1.3f);
             scene(BossScene.STEAM_CLOAK, position(), Vec3.ZERO, 0.7);
         }
+    }
+
+    /** 0.10.52: a energia sai do monólito e entra no aro dele: quem olha em volta sabe que elemento vem antes de o manto mudar. */
+    private void drink(int a) {
+        if (stateTime % 6 != 2) return;
+        int i = stateTime / 6;
+        if (a == UNION) { if (i < 4) stream(i); return; }
+        if (next < 4 ? i == 0 || i == 2 : i < 2) stream(next < 4 ? next : PAIR[Math.min(next, 7) - 4][i]);
     }
 
     /** Onde o vapor se junta: atrás da pessoa; se não couber, de um lado dela. */
@@ -505,7 +518,7 @@ public class Ezran extends Colosso implements Arremesso.Alvo {
     /** Compasso: raio que separa perto de longe, ticks entre uma batida e a seguinte, e quantas são. */
     private static final double SPLIT = 5.5;
     private static final int TEMPO = 26, TIMES = 3;
-    @Override protected int fervor() { return 1; }
+    @Override protected int fervor() { return frayed ? 2 : 1; }
 
     /** Perto, longe, perto: quem ficou perto da borda só dá dois passos de cada vez. Coluna e monólito abrigam. */
     private void beats() {
@@ -582,7 +595,7 @@ public class Ezran extends Colosso implements Arremesso.Alvo {
     /** Três voltas: o manto toma a cor de um elemento e só o quadrante da coluna dele fica inteiro. */
     private void union() {
         int t = (stateTime - 1) % ROUND + 1, r = round(stateTime);
-        if (r >= ROUNDS) { entityData.set(SAFE, 0); if (stateTime >= beat(UNION).active()) { fala.say("cede", 1, 1); spent = SPELL; open(SPENT); } return; }
+        if (r >= ROUNDS) { entityData.set(SAFE, 0); if (stateTime >= beat(UNION).active()) { fala.say("cede", 1, 1); spent = SPELL; frayed = true; open(SPENT); } return; }
         if (t == 1) {
             int k;
             do k = random.nextInt(4); while (k == robe());
@@ -707,7 +720,7 @@ public class Ezran extends Colosso implements Arremesso.Alvo {
 
     /** Entre um golpe e outro a arena não descansa: de tempos em tempos o chão se abre sob quem parou. */
     private void restless() {
-        if (only != 0 || prey == null || !landed() || room() == null || state() != STALK && state() != ACTIVE && state() != PREP || aloft() || ++restless < (late() ? 90 : 130)) return;
+        if (only != 0 || prey == null || !landed() || room() == null || state() != STALK && state() != ACTIVE && state() != PREP || aloft() || ++restless < (frayed ? 70 : late() ? 90 : 130)) return;
         restless = 0;
         erupting = matter(random.nextInt(2));
         Vec3 p = prey.position(), d = turned(random.nextDouble() * Math.PI * 2);
@@ -895,6 +908,36 @@ public class Ezran extends Colosso implements Arremesso.Alvo {
         if (!level().isClientSide && !dead) { fala.hold(0); fala.speak("ohm.fala.ezran.paga"); tell("ohm.luta.ezran.desfaz"); }
         super.die(source);
     }
+
+    /**
+     * 0.10.52: a queda desfaz o que a entrada fez. O corpo cede; a energia larga o manto e volta a cada monólito, na ordem em que ele os vestiu; então o campo
+     * volta, em anel, a partir dele, e os quatro dormem outra vez.
+     */
+    private static final int LEAVES = 76, EVERY = 11, FIELD_BACK = 134;
+    @Override public int fallTicks() { return 176; }
+    @Override
+    protected void falling(int t) {
+        super.falling(t);
+        Santuario s = room();
+        if (s == null) return;
+        if (t == 2) s.glow(-1);
+        int i = t - LEAVES;
+        if (i >= 0 && i % EVERY == 0 && i / EVERY < 4) {
+            int q = i / EVERY;
+            Vec3 to = s.pillar(q).subtract(position()).multiply(1, 0, 1);
+            scene(BossScene.RETURN, at(), to.normalize().add(0, q, 0), to.length());
+            voice("ezran_" + MATTER[q] + "_arma", 2.4f, 0.8f - 0.06f * q);
+        }
+        i -= 24; // a energia chega
+        if (i >= 0 && i % EVERY == 0 && i / EVERY < 4) { s.kindle(i / EVERY); voice("ezran_uniao", 1.4f, 0.9f - 0.1f * i / EVERY); }
+        if (t == FIELD_BACK) { s.rest(at()); voice("ezran_voo", 3f, 0.6f); }
+    }
+
+    // ------------------------------------------------------------------ o que o cliente desenha em volta dele
+    /** 0.10.52: ticks do golpe que ele está armando, ou 0; e o elemento dele. Troca de arena, conjunção e vapor têm cena própria. */
+    public int arming() { int a = attack(); return state() == PREP && a != NONE && !flies(a) && a != STEAM && a != SUMMON ? beat(a).prep() : 0; }
+    public int armingId() { return cueId(); }
+    public int armed() { return root(attack()); }
 
     // ------------------------------------------------------------------ rede
     @Override

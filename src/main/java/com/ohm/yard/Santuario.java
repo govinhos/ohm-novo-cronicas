@@ -94,6 +94,16 @@ public final class Santuario {
     /** Só os monólitos dos elementos que mandam agora ficam acesos: de longe se lê de quem é a arena. */
     public void glow(int robe) { for (int q = 0; q < 4; q++) light(q, com.ohm.entity.Ezran.holds(robe, q)); }
 
+    /** 0.10.52: um monólito recebe de volta o que é dele. */
+    public void kindle(int q) { light(q, true); }
+    /** 0.10.52: ninguém mais veste a arena: o campo volta em anel a partir de {@code from}, com o capim, e os quatro dormem. */
+    public void rest(Vec3 from) {
+        glow(-1);
+        live.wear(Reinos.FIELD, from);
+        pits = 0;
+        for (BlockPos p : List.copyOf(brief.keySet())) undo(p);
+    }
+
     // ------------------------------------------------------------------ o despertar (0.10.50)
     /** Distância do meio em que cada monólito acorda, a de onde ele se forma, e o menor tempo entre um sinal e outro. */
     private static final double FIRST = 15.5, APART = 2, HEART = 7.5;

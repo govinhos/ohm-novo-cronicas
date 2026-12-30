@@ -15,7 +15,7 @@ public final class EzranScenes {
     /** @param name como a matéria se chama nas receitas @param edge gume claro @param body corpo da forma */
     private record Matter(String name, int edge, int body) {}
     private static final Matter FIRE = new Matter("fogo", 0xFFE2A8, 0xE07A2C), ICE = new Matter("gelo", 0xF2FCFF, 0x8FC6E8), EARTH = new Matter("terra", 0xF0DCA6, 0x94744A),
-            STORM = new Matter("raio", 0xF6EEFF, 0xA68CF0), STEAM = new Matter("vapor", 0xFFFFFF, 0xDCE8EA);
+            STORM = new Matter("raio", 0xF6EEFF, 0xA68CF0), STEAM = new Matter("vapor", 0xEAF2F2, 0xA9BCC2);
     private static final Matter[] OF = {FIRE, ICE, EARTH, STORM, STEAM};
     /** As matérias de cada manto, na ordem de {@code Ezran}. */
     private static final Matter[][] ROBE = {{FIRE}, {ICE}, {EARTH}, {STORM}, {FIRE, ICE}, {EARTH, FIRE}, {ICE, STORM}, {STORM, EARTH}, {FIRE, ICE, EARTH, STORM}};
@@ -58,7 +58,7 @@ public final class EzranScenes {
             case BossScene.BOLT -> play("raio", at, f, k, 0, id, STORM);
             case BossScene.WIND_STEP -> play("passo", at, f, k, 0, id, STORM);
             case BossScene.PALM -> play("palma", at, f, k, 0, id, q);
-            case BossScene.REPULSE -> each("repulsa", robe(d.y), at, k, id);
+            case BossScene.REPULSE -> { Matter[] r = robe(d.y); for (int i = 0; i < r.length; i++) play(r[i] == FIRE ? "repulsa_fogo" : "repulsa", at, turned(i * Math.PI * 2 / r.length), k, 0, id + i * 13, r[i]); }
             case BossScene.STEAM_CLOAK -> play("vapor", at, f, k, 0, id, STEAM);
             // 0.10.42 (061): o servidor manda a cena no tick do dano
             case BossScene.MAGMA -> play("magma", at, f, k, 0, id, FIRE);
@@ -83,6 +83,7 @@ public final class EzranScenes {
             case BossScene.CORE -> { com.ohm.client.cinema.BossStage.omen(4); if (k > 1.5) play("nasce", at, f, 1, 0, id, STEAM); else for (int i = 0; i < 4; i++) play("nucleo_" + OF[i].name, at, turned(i * Math.PI / 2), 1, 0, id + i * 13, OF[i]); }
             case BossScene.BEAT -> { Matter o = one(d.y, id); play((d.x > 1.5 ? "compasso_longe" : "compasso_perto") + (o == FIRE ? "_fogo" : ""), at, f, k, 0, id, o); }
             case BossScene.WHEEL -> { int w = (int) Math.round(d.y); Matter o = one(w % 10, id); play((w / 10 % 2 == 0 ? "roda" : "roda_volta") + (w >= 20 ? "_quatro" : "") + (o == FIRE ? "_fogo" : ""), at, f, k, 0, id, o); }
+            case BossScene.RETURN -> play("volta_" + q.name, at, f, k, 0, id, q);
             default -> { }
         }
     }
@@ -92,8 +93,33 @@ public final class EzranScenes {
     private static final int CALM = 17;
     private static final double NEAR = 25, FAR = 34;
 
+    /** 0.10.52: número do último preparo já desenhado, por corpo; e o rumo com que cada projétil foi visto. */
+    private static final java.util.Map<net.minecraft.world.entity.Entity, Integer> armed = new java.util.WeakHashMap<>();
+    private static final java.util.Map<net.minecraft.world.entity.Entity, Vec3> flying = new java.util.WeakHashMap<>();
+
+    /** 0.10.52: a matéria se junta em volta dele enquanto arma. Nasce no cliente: não há pacote novo. */
+    private static void charge(Ezran e) {
+        int t = e.arming(), n = e.armingId() * 31 + 7 & 0x7FFFFFFF;
+        if (t == 0) { Integer was = armed.remove(e); if (was != null) Stage.end(was); return; } // bateu, ou foi interrompido: nada fica juntando
+        if (Integer.valueOf(n).equals(armed.put(e, n))) return;
+        Matter m = OF[Math.clamp(e.armed(), 0, 3)];
+        Recipe.play("ezran_carga_" + m.name, e.position(), Vec3.directionFromRotation(0, e.getYRot()), 1, t, n, m.body, m.edge, e);
+    }
+
+    /** 0.10.52: o rastro do que ele atira. Se foi aparado e deu meia-volta, o rastro vira com ele. */
+    public static void flight(com.ohm.entity.Orbe o) {
+        Vec3 v = o.getDeltaMovement(), was = flying.get(o);
+        if (v.horizontalDistanceSqr() < 1e-3 || was != null && was.dot(v) > 0) return;
+        flying.put(o, v);
+        int id = o.getId() * 197 + 7;
+        if (was != null) Stage.end(id);
+        Matter m = o.rock() ? STORM : ICE;
+        Recipe.play(o.rock() ? "ezran_rochedo_voo" : "ezran_lanca_voo", o.position(), v, 1, 0, id, m.body, m.edge, o, o.getBbHeight() / 2);
+    }
+
     /** 0.10.45: a cada tick, enquanto a arena é dele: o mar em volta continua vivo com a matéria do manto. Só desenho, nada fere. */
     public static void ambient(Ezran e) {
+        if (e.isAlive()) charge(e);
         Vec3 c = e.hearth();
         if (c == null || !e.isAlive() || e.tickCount % CALM != 0) return;
         Matter[] r = robe(e.robe());

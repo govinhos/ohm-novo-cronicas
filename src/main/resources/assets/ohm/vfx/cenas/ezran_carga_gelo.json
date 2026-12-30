@@ -1,0 +1,9 @@
+{
+  "_leia": "A matéria se junta em volta dele enquanto arma o golpe; as runas dizem o elemento. Anda com o corpo. t = ticks do preparo.",
+  "camadas": [
+    {"corpo": "glifo_gelo", "mat": "glifo", "cor": "$corpo", "n": 4, "onde": "coroa", "raio": 1.35, "onda": 4, "move": "orbita", "sobe": 8, "sobeAte": [1.0, 2.6], "volta": 0.13, "alto": [0.32, 0.5], "largo": [0.32, 0.5], "vida": [0, 0, 1], "some": 0.9},
+    {"corpo": "cristal", "mat": "gelo", "cor": "#D6EEFF", "n": 6, "onde": "coroa", "raio": 1.15, "onda": 7, "move": "orbita", "sobe": 10, "sobeAte": [0.7, 2.2], "volta": -0.09, "alto": [0.35, 0.75], "largo": [0.7, 1.2], "vida": [0, 0, 1], "some": 0.92, "brilho": {"mat": "veia", "cor": "#BFE4FF", "vida": [0, 0, 1], "some": 0.8}},
+    {"folha": "chao", "mat": "geada", "cor": "#CDEBFF", "vida": [0, 0, 1], "some": 0.85, "raio": 1.9, "abre": 14, "y": 0.05, "malha": [1, 1]},
+    {"jato": "fumaca", "cor": ["#F4FBFF", "#A9CFE6"], "n": 5, "durante": 14, "sai": "anel", "raio": 1.2, "vel": [0.3, 0.9], "vida": [14, 24], "tam": [0.25, 0.5], "cai": 0.05}
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "_leia": "A matéria se junta em volta dele enquanto arma o golpe; as runas dizem o elemento. Anda com o corpo. t = ticks do preparo.",
+  "camadas": [
+    {"corpo": "glifo_fogo", "mat": "glifo", "cor": "$corpo", "n": 4, "onde": "coroa", "raio": 1.35, "onda": 4, "move": "orbita", "sobe": 8, "sobeAte": [1.0, 2.6], "volta": 0.13, "alto": [0.32, 0.5], "largo": [0.32, 0.5], "vida": [0, 0, 1], "some": 0.9},
+    {"folha": "helice", "mat": "fogo", "cor": "$corpo", "vida": [0, 0, 1], "some": 0.85, "copias": 2, "r0": 1.5, "r1": 0.55, "alto": 2.7, "voltas": 0.9, "rola": 0.2, "larg": 0.55, "abre": 12, "malha": [26, 2], "repete": 4},
+    {"corpo": "pedaco", "mat": "rocha", "cor": "#5B4A44", "n": 5, "onde": "coroa", "raio": 1.1, "onda": 6, "move": "suspende", "sobe": 12, "sobeAte": [0.5, 1.9], "solta": [-3, 0, 1], "alto": [0.16, 0.32], "largo": [0.16, 0.32], "vida": [0, 0, 1], "some": 0.9, "brilho": {"mat": "brasa", "vida": [0, 0, 1], "some": 0.9}},
+    {"jato": "brilho", "cor": ["$gume", "$corpo"], "n": 14, "durante": 16, "sai": "anel", "raio": 1.4, "vel": [0.5, 1.6], "vida": [10, 20], "cai": -0.6}
+  ]
+}

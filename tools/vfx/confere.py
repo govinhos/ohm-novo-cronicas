@@ -12,6 +12,7 @@ cor = lambda c: isinstance(c, str) and bool(re.fullmatch(r"#[0-9A-Fa-f]{6}|\$cor
 for f in sorted((V / "cenas").glob("*.json")):
     d = json.loads(f.read_text(encoding="utf-8")); luz = [{**d["luz"], "_luz": 1}] if "luz" in d else []
     for i, l in enumerate(luz + d["camadas"]):
+        if "previa" in l: continue  # corpo que o jogo desenha por conta própria
         e = lambda t: erros.append(f"{f.name} camada {i}: {t}")
         c = l.get("cor", "#FFFFFF")
         if "jato" in l:

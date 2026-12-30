@@ -6,7 +6,6 @@
     {"folha": "onda_arco", "mat": "raio", "cor": "#E4DBFF", "vida": 23, "some": 0.75, "raio": 34, "de": 0.03, "ang": 3.1416, "alto": 5.5, "tempo": 20, "malha": [72, 5], "repete": 22},
     {"folha": "onda_arco", "mat": "bafo", "cor": "#8E6CFF", "vida": 25, "some": 0.75, "raio": 33, "de": 0.03, "ang": 3.1416, "alto": 8, "tempo": 20, "malha": [56, 4], "repete": 10},
     {"folha": "chao", "mat": "halo", "cor": "#3A2A78", "vida": 26, "some": 0.1, "raio": 26, "abre": 14, "y": 0.09, "malha": [1, 1]},
-    {"folha": "cupula", "mat": "onda", "vida": 16, "some": 0.5, "r0": 1, "r1": 22, "abre": 14, "malha": [36, 4]},
     {"folha": "raio", "mat": "raio", "vida": 12, "some": 0.6, "copias": 9, "onde": "campo", "r0": 4, "r1": 20, "alto": 24, "larg": 1.6, "treme": 2.4, "troca": 2, "malha": [14, 1]},
     {"folha": "raio", "mat": "raio", "cor": "#B79CFF", "vida": 14, "some": 0.5, "atraso": 9, "copias": 8, "semente": 40, "onde": "campo", "r0": 8, "r1": 24, "alto": 26, "larg": 1.8, "treme": 3, "troca": 2, "malha": [14, 1]},
     {"folha": "risco", "mat": "raio", "vida": 26, "some": 0.6, "copias": 14, "raio": 22, "larg": 1.2, "treme": 2.4, "troca": 2, "y": 0.14, "malha": [16, 1]},

@@ -1,13 +1,12 @@
 {
   "_leia": "k = alcance. Nasce na mão. O fogo sai em jorro para a frente e abre.",
-  "luz": {"cor": "#FF9A3C", "forca": 9, "alcance": 9, "vida": 7, "x": [0, 0.6]},
+  "luz": {"cor": "#FF9A3C", "forca": 6, "alcance": 9, "vida": 7, "x": [0, 0.6]},
   "camadas": [
-    {"folha": "jorro", "mat": "fogo", "cor": "#FFC070", "vida": 15, "some": 0.4, "comp": [0.4, 1.35], "r0": 0.25, "r1": 1.35, "abre": 5, "torce": 1.5, "malha": [18, 8], "repete": 2},
-    {"folha": "jorro", "mat": "fogo", "cor": "#FFF0CC", "vida": 9, "some": 0.4, "comp": [0.2, 1.1], "r0": 0.18, "r1": 0.6, "abre": 4, "torce": -2, "malha": [14, 6]},
-    {"folha": "argola", "mat": "arco", "cor": "#FFB860", "vida": 9, "some": 0.35, "comp": [0, 0.8], "raio": 1.7, "larg": 0.8, "abre": 5, "malha": [28, 1]},
-    {"folha": "jorro", "mat": "onda", "vida": 9, "some": 0.4, "comp": [0.4, 1.5], "r0": 0.4, "r1": 1.9, "abre": 5, "malha": [18, 4]},
-    {"jato": "faisca", "cor": ["#FFF0C8", "#FF8A2A"], "n": 30, "x": 0.5, "y": 0, "sai": "frente", "angulo": 30, "raio": 0.3, "vel": [8, 20], "vida": [6, 14], "cai": 0.5},
-    {"jato": "brilho", "cor": ["#FFC060", "#E8601A"], "n": 14, "x": [0, 0.6], "y": 0, "sai": "bola", "raio": 0.6, "vel": [1, 4], "vida": [12, 26], "cai": 0.2},
+    {"folha": "jorro", "mat": "fogo", "cor": "#E07A2C", "vida": 17, "some": 0.4, "comp": [0.4, 1.35], "r0": 0.4, "r1": 1.7, "abre": 5, "torce": 1.5, "malha": [18, 8], "repete": 2},
+    {"folha": "jorro", "mat": "fogo", "cor": "#FFB45C", "vida": 9, "some": 0.4, "comp": [0.3, 1.1], "r0": 0.3, "r1": 0.6, "abre": 4, "torce": -2, "malha": [14, 6]},
+    {"corpo": "pedaco", "mat": "rocha", "cor": "#5B4A44", "n": 9, "x": [0, 0.5], "onde": "setor", "r0": 0.2, "r1": [0, 0.5], "move": "estilhaca", "fora": [0.1, 0.26], "cima": [0.12, 0.36], "alto": [0.16, 0.4], "largo": [0.16, 0.4], "vida": 26, "some": 0.7, "brilho": {"mat": "brasa", "vida": 24, "some": 0.5}},
+    {"jato": "faisca", "cor": ["#FFF0C8", "#FF8A2A"], "n": 18, "x": 0.5, "y": 0, "sai": "frente", "angulo": 30, "raio": 0.6, "vel": [8, 20], "vida": [6, 14], "cai": 0.5},
+    {"jato": "brilho", "cor": ["#FFC060", "#E8601A"], "n": 8, "x": [0, 0.6], "y": 0, "sai": "bola", "raio": 1.0, "vel": [1, 4], "vida": [12, 26], "cai": 0.2},
     {"jato": "fumaca", "cor": ["#40302A", "#1C1614"], "n": 6, "x": [0, 0.8], "y": 0, "atraso": 3, "sai": "bola", "raio": 0.5, "vel": [0.6, 2], "vida": [16, 28], "tam": [0.4, 0.8], "cai": -0.1}
   ]
 }

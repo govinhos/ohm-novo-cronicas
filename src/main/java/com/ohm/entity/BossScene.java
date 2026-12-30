@@ -28,7 +28,9 @@ public final class BossScene {
              */
             WAKE = 57, AURA = 58, STREAM = 59, CORE = 60,
             /** 0.10.50: uma batida do compasso (direção: manto na altura, x = 1 perto ou 2 longe; tamanho: raio) e as paredes que giram (altura da direção: manto, mais 10 se giram ao contrário, mais 20 se são quatro; tamanho: alcance). */
-            BEAT = 61, WHEEL = 62;
+            BEAT = 61, WHEEL = 62,
+            /** 0.10.52: Ezran cai e a energia volta ao monólito (direção: rumo dele, com o elemento na altura; tamanho: distância). */
+            RETURN = 63;
 
     private BossScene() {}
 }
