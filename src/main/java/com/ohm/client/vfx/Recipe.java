@@ -49,15 +49,16 @@ final class Recipe {
     }
 
     /** Frente e lado da cena no mundo, já girados, e o deslocamento da camada. */
-    /** @param tilt 0.10.52: quanto sobe por bloco à frente, para o rastro de quem voa inclinado */
-    record Frame(double fx, double fz, double sx, double sz, double x, double z, double tilt) {
+    /** @param tilt 0.10.52: quanto sobe por bloco à frente, para o rastro de quem voa inclinado @param cant 0.10.54: quanto sobe por bloco para o lado, para o corte em diagonal */
+    record Frame(double fx, double fz, double sx, double sz, double x, double z, double tilt, double cant) {
         static Frame of(Vec3 front, double turn, double x, double z) {
             Vec3 f = Geo.flat(front), s = Geo.side(f), g = f.scale(Math.cos(turn)).add(s.scale(Math.sin(turn))), h = Geo.side(g);
-            return new Frame(g.x, g.z, h.x, h.z, x, z, 0);
+            return new Frame(g.x, g.z, h.x, h.z, x, z, 0, 0);
         }
-        Frame tilted(Vec3 way) { return new Frame(fx, fz, sx, sz, x, z, Math.clamp(way.y / Math.max(0.2, way.horizontalDistance()), -2, 2)); }
-        Vec3 at(double a, double y, double b) { a += x; b += z; return new Vec3(fx * a + sx * b, y + a * tilt, fz * a + sz * b); }
-        void point(double[] p, float[] o, int k) { double a = p[0] + x, b = p[2] + z; o[k] = (float) (fx * a + sx * b); o[k + 1] = (float) (p[1] + a * tilt); o[k + 2] = (float) (fz * a + sz * b); }
+        Frame tilted(Vec3 way) { return new Frame(fx, fz, sx, sz, x, z, Math.clamp(way.y / Math.max(0.2, way.horizontalDistance()), -2, 2), cant); }
+        Frame canted(double k) { return new Frame(fx, fz, sx, sz, x, z, tilt, k); }
+        Vec3 at(double a, double y, double b) { a += x; b += z; return new Vec3(fx * a + sx * b, y + a * tilt + b * cant, fz * a + sz * b); }
+        void point(double[] p, float[] o, int k) { double a = p[0] + x, b = p[2] + z; o[k] = (float) (fx * a + sx * b); o[k + 1] = (float) (p[1] + a * tilt + b * cant); o[k + 2] = (float) (fz * a + sz * b); }
         void way(Vector3f v, float[] o, int k) { o[k] = (float) (fx * v.x + sx * v.z); o[k + 1] = v.y; o[k + 2] = (float) (fz * v.x + sz * v.z); }
     }
 
@@ -121,7 +122,7 @@ final class Recipe {
     private static void layer(Stage c, Layer l, Vec3 at, Vec3 front, int id, int body, int edge, int order, float now, double many) {
         int seed = id + (int) l.num("semente", order) * 97, rgb = colour(l.o, "cor", body, edge);
         float life = (float) l.val("vida", 20), late = (float) l.num("atraso", 0);
-        Frame flat = Frame.of(front, l.num("gira", 0), l.val("x", 0), l.val("z", 0)), f = l.has("inclina") ? flat.tilted(front) : flat;
+        Frame flat = Frame.of(front, l.num("gira", 0), l.val("x", 0), l.val("z", 0)), f = l.has("aderna") ? flat.canted(-front.y) : l.has("acompanha") ? flat.tilted(front) : flat;
         if (l.has("corpo")) {
             float[][] all = mesh(l.str("corpo", ""));
             float[][] parts = new float[(int) Math.max(1, Math.round(l.val("n", 1) * many))][];

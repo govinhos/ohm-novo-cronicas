@@ -101,6 +101,7 @@ export function open(recipe, meshes, { k, t = 26, id = 1, tint = {}, scale = 1 }
       const N = max(1, round(val(L.n, k, t, 1) * scale)), set = meshes[L.corpo], of = [...Array(N)].map((_, i) => set[floor(rnd(seed, i * 16 + 15) * set.length)]);
       out.push({ ...base, kind: 'corpo', n: N, of, life, mat: L.mat, cor: col(L.cor), some: L.some ?? 0.8, glow: L.brilho && { mat: L.brilho.mat, cor: col(L.brilho.cor), life: val(L.brilho.vida, k, t), some: L.brilho.some ?? 0.4 }, pose: (i, age, o) => piece(L, i, N, seed, k, t, age, life, o) });
     } else if (L.folha) {
+      if (L.folha !== 'lingua') { L = { ...L }; for (const c of ['r0', 'r1', 'y', 'larg']) if (Array.isArray(L[c])) L[c] = val(L[c], k, t); } // no jogo todo número aceita [a, b, c]
       const N = max(1, round(val(L.copias, k, t, 1) * (N0(L) ? scale : 1))), form = SHAPES[L.folha](L, k, t, seed, life, N), P = L.folha === 'raio' ? N * 2 : N;
       out.push({ ...base, kind: 'folha', patches: P, form, luz: LUZ[L.folha] || (() => 1), grid: L.malha, repeat: max(1, round(val(L.repete, k, t, 1))), tile: L.ladrilho, life, mat: L.mat, cor: col(L.cor), some: L.some ?? 0.5 });
     } else if (L.jato) {

@@ -1,0 +1,11 @@
+{
+  "_leia": "O dobre: três argolas de bronze saem deitadas, o chão salta em pé atrás delas. k = força (1 = o dobre inteiro).",
+  "luz": {"cor": "#FFC878", "forca": 8, "alcance": 14, "vida": 7},
+  "camadas": [
+    {"folha": "onda_arco", "mat": "vento", "cor": "#F0C080", "vida": 20, "some": 0.35, "raio": [0, 9], "de": 0.25, "ang": 3.1416, "alto": 3.4, "abre": 14, "malha": [36, 3], "repete": 7},
+    {"folha": "onda_arco", "mat": "bafo", "cor": "#FFD08A", "vida": 16, "some": 0.35, "raio": [0, 8.4], "de": 0.25, "ang": 3.1416, "alto": 1.2, "abre": 12, "malha": [36, 3], "repete": 7},
+    {"folha": "arco", "mat": "arco", "cor": "#FFC878", "vida": 18, "some": 0.3, "raio": [0, 9], "fecha": [0, 1.5], "tempo": 14, "ang": 3.1416, "larg": 0.7, "y": 0.1, "malha": [48, 1]},
+    {"corpo": "pedaco", "mat": "pedra", "cor": "#CFC4B4", "n": 44, "onde": "campo", "r0": 1, "r1": [0, 8.5], "onda": 13, "move": "irrompe", "sobe": 2, "desce": 6, "dura": 4, "alto": [1.3, 2.7], "largo": [1.2, 2.3], "inclina": [0.1, 0.6], "vida": 34, "some": 0.95},
+    {"jato": "fumaca", "cor": ["#A79E90", "#5E564C"], "n": 22, "sai": "anel", "raio": [0, 4], "vel": [3, 8], "vida": [18, 34], "tam": [0.6, 1.3]}
+  ]
+}

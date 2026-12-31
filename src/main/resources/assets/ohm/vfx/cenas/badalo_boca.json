@@ -1,0 +1,10 @@
+{
+  "_leia": "A boca de bronze fecha: duas arcadas de presas de metal e o hálito quente para a frente. k = tamanho.",
+  "luz": {"cor": "#FFC878", "forca": 8, "alcance": 9, "vida": 6},
+  "camadas": [
+    {"corpo": "presa", "mat": "metal", "cor": "#E0A85C", "n": 9, "onde": "setor", "move": "irrompe", "alto": [1.8, 3], "largo": [1.4, 2.2], "vida": 18, "some": 0.7, "r0": [0, 0.9], "r1": [0, 1.4], "ang": 1.2, "sobe": 2, "desce": 5, "inclina": [0.1, 0.3], "fixa": -1},
+    {"folha": "jorro", "mat": "vento", "cor": "#F0B870", "vida": 14, "some": 0.4, "comp": [0, 2.6], "r0": 0.7, "r1": [0, 1.1], "abre": 5, "torce": 1.5, "malha": [16, 6], "repete": 2},
+    {"folha": "argola", "mat": "arco", "cor": "#FFC878", "vida": 10, "some": 0.4, "comp": [0, 1.6], "raio": [0, 1.3], "larg": 0.5, "abre": 6, "malha": [32, 1]},
+    {"jato": "faisca", "cor": ["#FFE6B0", "#E08A34"], "n": 24, "sai": "frente", "raio": 0.6, "vel": [8, 20], "vida": [6, 15], "cai": 0.7, "angulo": 36}
+  ]
+}

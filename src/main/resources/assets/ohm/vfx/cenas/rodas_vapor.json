@@ -1,0 +1,8 @@
+{
+  "_leia": "A água apaga a roda quente. k = tamanho.",
+  "camadas": [
+    {"jato": "fumaca", "cor": ["#F2F7F6", "#9FB0B4"], "n": 26, "sai": "anel", "raio": 0.8, "vel": [1, 4], "vida": [20, 38], "tam": [0.5, 1.3], "durante": 16, "cai": -0.2},
+    {"folha": "tubo", "mat": "espuma", "cor": "#EAF6F4", "vida": 22, "some": 0.4, "r0": 0.7, "r1": 1.5, "alto": 3.6, "abre": 12, "torce": 2, "malha": [18, 6], "repete": 2},
+    {"jato": "brilho", "cor": ["#EAF6F4", "#8FB4BC"], "n": 20, "sai": "cone", "angulo": 50, "raio": 0.6, "vel": [3, 8], "vida": [10, 20], "cai": 0.9}
+  ]
+}

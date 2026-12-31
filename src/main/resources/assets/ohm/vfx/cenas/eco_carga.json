@@ -1,0 +1,9 @@
+{
+  "_leia": "Enquanto arma: sílex e osso se erguem do chão e giram devagar; a terra respira para dentro. k = largura, t = preparo.",
+  "camadas": [
+    {"corpo": "caco", "mat": "osso", "cor": "#FFF6E6", "n": 7, "onde": "coroa", "move": "orbita", "alto": [0.25, 0.7], "largo": [0.25, 0.7], "vida": [0, 0, 1], "some": 0.93, "raio": [0, 0.75], "onda": 8, "sobe": 12, "sobeAte": [0.4, 1.9], "volta": 0.05},
+    {"folha": "risco", "mat": "fenda", "vida": [0, 0, 1], "some": 0.95, "copias": 6, "raio": [0, 0.8], "larg": 0.5, "treme": 0.8, "troca": 99, "y": 0.05, "abre": 16, "malha": [8, 1]},
+    {"jato": "fumaca", "cor": ["#6E6256", "#2E2822"], "n": 10, "sai": "anel", "raio": [0, 0.8], "vel": [0.3, 1.2], "vida": [14, 26], "tam": [0.3, 0.7], "durante": 18, "cai": -0.05},
+    {"corpo": "pedaco", "mat": "pedra", "cor": "#A89E92", "n": 6, "onde": "coroa", "move": "orbita", "alto": [0.3, 0.8], "largo": [0.3, 0.8], "vida": [0, 0, 1], "some": 0.93, "raio": [0, 0.95], "onda": 10, "sobe": 14, "sobeAte": [0.2, 1.3], "volta": -0.04}
+  ]
+}

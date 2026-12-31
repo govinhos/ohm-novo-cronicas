@@ -249,3 +249,7 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 ## Regra 0.10.52: preparo com matéria e lugar que se desfaz
 - Todo golpe com preparo pode juntar a matéria dele no corpo do chefe pelo cliente (`EzranScenes.charge`), encerrada no contato ou na interrupção. O aviso do chão continua sendo quem diz onde e quando.
 - Lugar transformado pela luta volta ao que era na queda, dentro de `falling`, antes de o corpo sair; o encerramento da arena espera por ele.
+
+## Regra 0.10.54: o lugar responde ao golpe
+- Perigo de cenário nasce de um golpe que se viu (dobre, bote, batida), nunca de relógio: `if (calm(p)) answer(golpe, lugar, raio, prazo)` em `Colosso`. Um por vez, com passagem, e desenho em `marked`/`dropped`.
+- Matéria em volta do corpo só em preparo longo que não se apara. No azul o corpo fica limpo. No Iven, nada.

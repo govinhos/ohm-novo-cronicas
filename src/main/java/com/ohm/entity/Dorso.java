@@ -12,6 +12,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
@@ -202,9 +203,22 @@ public class Dorso extends Colosso {
         }
         if (++crashes >= CRASHES || prey == null || pending()) {
             teach(1, "ohm.luta.dorso.virado");
+            quarry();
             open(firm() ? MOLT_DIZZY : DIZZY);
         } else start(BOUNCE);
     }
+    /** 0.10.54: a última batida solta a pedreira: a pedra corre em linha do paredão até a pessoa. Ele fica no chão, mas é preciso sair da linha para chegar nele. */
+    private void quarry() {
+        ServerPlayer p = prey;
+        if (!calm(p)) return;
+        double r = species().reach(SLIVERS) * 1.2, step = r * 2 + 0.6;
+        Vec3 d = p.position().subtract(position()).multiply(1, 0, 1), way = d.length() < 0.5 ? Cue.dir(getYRot()).reverse() : d.normalize();
+        int n = Mth.clamp((int) Math.ceil(d.length() / step), 2, late() ? 6 : 4);
+        for (int i = 1; i <= n; i++) answer(SLIVERS, position().add(way.scale(i * step)), r, 26 + 7 * i);
+        voice("mina34_pilar", 2.2f, 0.8f);
+    }
+    @Override protected void marked(int a, Vec3 at, double r, int fuse) { scene(BossScene.OMEN, at, new Vec3(fuse, BossScene.QUARRY, 0), r); }
+    @Override protected void dropped(int a, Vec3 at, double r) { scene(BossScene.HIT, at, new Vec3(0, BossScene.QUARRY, 0), r); }
     @Override protected ParticleOptions debris() { return new BlockParticleOption(ParticleTypes.BLOCK, Blocks.OXIDIZED_COPPER.defaultBlockState()); }
     @Override protected SoundEvent warning(int a) { return a == VAULT || a == SLIVERS || a == DRILL ? OhmSounds.extra("dorso27_voz") : a == BELL ? OhmSounds.CRAWLER_RUMBLE.get() : a == ARC ? OhmSounds.extra("dorso26_vibra") : a == BROW ? OhmSounds.CRAWLER_CRACK.get() : a >= ROLL ? SoundEvents.COPPER_PLACE : OhmSounds.CRAWLER_SCRATCH.get(); }
     @Override protected SoundEvent impact(int a) { return a == SLIVERS || a == BRISTLE ? OhmSounds.extra("dorso26_tomba") : a == BELL ? OhmSounds.GROUND_SLAM.get() : a == ARC ? OhmSounds.extra("dorso26_arco") : a == BROW ? OhmSounds.extra("dorso26_testa") : a >= ROLL ? SoundEvents.RAVAGER_ATTACK : OhmSounds.CLAW_WHOOSH.get(); }

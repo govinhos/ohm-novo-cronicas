@@ -93,17 +93,15 @@ public final class EzranScenes {
     private static final int CALM = 17;
     private static final double NEAR = 25, FAR = 34;
 
-    /** 0.10.52: número do último preparo já desenhado, por corpo; e o rumo com que cada projétil foi visto. */
-    private static final java.util.Map<net.minecraft.world.entity.Entity, Integer> armed = new java.util.WeakHashMap<>();
+    /** 0.10.52: o rumo com que cada projétil foi visto. */
     private static final java.util.Map<net.minecraft.world.entity.Entity, Vec3> flying = new java.util.WeakHashMap<>();
 
     /** 0.10.52: a matéria se junta em volta dele enquanto arma. Nasce no cliente: não há pacote novo. */
-    private static void charge(Ezran e) {
-        int t = e.arming(), n = e.armingId() * 31 + 7 & 0x7FFFFFFF;
-        if (t == 0) { Integer was = armed.remove(e); if (was != null) Stage.end(was); return; } // bateu, ou foi interrompido: nada fica juntando
-        if (Integer.valueOf(n).equals(armed.put(e, n))) return;
+    static void charge(Ezran e, java.util.Map<net.minecraft.world.entity.Entity, Integer> armed) {
+        int t = e.arming(), id = BossScenes.begins(armed, e, t);
+        if (id == 0) return;
         Matter m = OF[Math.clamp(e.armed(), 0, 3)];
-        Recipe.play("ezran_carga_" + m.name, e.position(), Vec3.directionFromRotation(0, e.getYRot()), 1, t, n, m.body, m.edge, e);
+        Recipe.play("ezran_carga_" + m.name, e.position(), Vec3.directionFromRotation(0, e.getYRot()), 1, t, id, m.body, m.edge, e);
     }
 
     /** 0.10.52: o rastro do que ele atira. Se foi aparado e deu meia-volta, o rastro vira com ele. */
@@ -119,7 +117,6 @@ public final class EzranScenes {
 
     /** 0.10.45: a cada tick, enquanto a arena é dele: o mar em volta continua vivo com a matéria do manto. Só desenho, nada fere. */
     public static void ambient(Ezran e) {
-        if (e.isAlive()) charge(e);
         Vec3 c = e.hearth();
         if (c == null || !e.isAlive() || e.tickCount % CALM != 0) return;
         Matter[] r = robe(e.robe());

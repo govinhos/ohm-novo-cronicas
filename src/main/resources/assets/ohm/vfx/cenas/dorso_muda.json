@@ -1,0 +1,12 @@
+{
+  "_leia": "A couraça salta, no tick 8: placas de cobre e zinabre abrem para os dois lados. k = tamanho.",
+  "luz": {"cor": "#FFB070", "forca": 9, "alcance": 11, "vida": 14},
+  "camadas": [
+    {"corpo": "laje", "mat": "metal", "cor": "#E89A62", "n": 12, "onde": "coroa", "move": "estilhaca", "alto": [0.8, 1.8], "largo": [1, 2], "vida": 60, "some": 0.8, "raio": [0, 0.5], "fora": [0.1, 0.3], "cima": [0.4, 0.9], "espera": 8},
+    {"corpo": "laje", "mat": "metal", "cor": "#8CC8B0", "n": 8, "onde": "coroa", "move": "estilhaca", "alto": [0.6, 1.4], "largo": [0.8, 1.6], "vida": 60, "some": 0.8, "raio": [0, 0.5], "fora": [0.12, 0.34], "cima": [0.3, 0.8], "espera": 8},
+    {"folha": "garfo", "mat": "raio", "cor": "#FFC890", "vida": 18, "some": 0.5, "atraso": 8, "copias": 9, "comp": 4.5, "ang": 3.1, "larg": 0.7, "treme": 0.8, "troca": 3, "abre": 4, "y": 1.2, "malha": [16, 1]},
+    {"folha": "onda_arco", "mat": "poeira", "cor": "#C8A890", "vida": 16, "some": 0.35, "raio": 4.6, "de": 0.25, "ang": 3.1416, "alto": 2, "abre": 9, "malha": [36, 3], "repete": 7, "atraso": 8},
+    {"jato": "faisca", "cor": ["#FFF4D8", "#F0904A"], "n": 34, "sai": "bola", "raio": 1, "vel": [7, 18], "vida": [6, 15], "cai": 0.7, "atraso": 8, "y": 1.2},
+    {"jato": "fumaca", "cor": ["#A89888", "#54483E"], "n": 14, "sai": "anel", "raio": 1.6, "vel": [2, 6], "vida": [20, 38], "tam": [0.6, 1.3], "atraso": 8}
+  ]
+}

@@ -297,10 +297,27 @@ public class Badalo extends Colosso {
         Vec3 f = Cue.dir(getYRot());
         if (attack == PENDULUM && level() instanceof ServerLevel sl) free = laneFree(sl, attack);
         if (attack == SHAKE || attack == WHIRL) scene(BossScene.TOLL, position(), f, attack == WHIRL ? 1.1 : 0.6);
+        if (attack == TOLL || attack == BROKEN_TOLL) tower(attack == TOLL ? 34 : 54);
         if (attack == PENDULUM || attack == RETURN) scene(BossScene.PENDULUM, position().add(f.scale(attack == RETURN ? free : 0)), attack == RETURN ? f.reverse() : f, free > 0 ? free : species().reach(attack));
-        else if (attack == BROKEN_TOLL || attack == TOLL) scene(BossScene.TOLL, position(), f, 1);
+        else if (attack == BROKEN_TOLL || attack == TOLL) scene(BossScene.TOLL, position(), f, species().reach(attack) / 9);
         else if (attack == MOUTH) scene(BossScene.MOUTH, position().add(f.scale(getBbWidth() / 2 + 1)).add(0, 2, 0), f, 1.4);
     }
+
+
+    // ------------------------------------------------------------------ o lugar responde (0.10.54)
+    /** O dobre sacode a torre partida: depois que os aros passam, pedra cai onde a pessoa estava e dos lados dela. Na primeira fase são duas. */
+    private void tower(int fuse) {
+        ServerPlayer p = prey;
+        if (!calm(p)) return;
+        Vec3 at = p.position(), s = Cue.dir(random.nextFloat() * 360);
+        double r = species().reach(SHRAPNEL) * 1.15;
+        answer(SHRAPNEL, at, r, fuse);
+        answer(SHRAPNEL, at.add(s.scale(r * 2 + 2.2)), r, fuse + 7);
+        if (late()) answer(SHRAPNEL, at.subtract(s.scale(r * 2 + 2.2)), r, fuse + 14);
+        voice("mina34_pilar", 1.6f, 0.7f);
+    }
+    @Override protected void marked(int a, Vec3 at, double r, int fuse) { scene(BossScene.OMEN, at, new Vec3(fuse, BossScene.TOWER, 0), r); }
+    @Override protected void dropped(int a, Vec3 at, double r) { scene(BossScene.HIT, at, new Vec3(0, BossScene.TOWER, 0), r); }
 
     /** O segundo aro nasce com o primeiro: tracejado, dezoito ticks atrás. */
     @Override

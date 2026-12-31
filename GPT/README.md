@@ -1,5 +1,7 @@
 # OHM — Direção narrativa e artística
 
+**[073 — OHM 0.10.54 · Chefes: o lugar responde ao golpe, matéria própria](09-DECISOES-APROVADAS/073/README.md)** · [Estudo](09-DECISOES-APROVADAS/073/Estudo.md)
+
 **Prioridade atual · OHM 0.10.53, que junta as duas versões abaixo** · [Estado da versão](08-REVISOES/ESTADO-0.10.53.md)
 
 **[070 — OHM 0.10.52 · Ezran: matéria antes do golpe, corpo nos projéteis, queda](09-DECISOES-APROVADAS/070/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.52.md)

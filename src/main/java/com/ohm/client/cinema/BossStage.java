@@ -353,6 +353,7 @@ public final class BossStage {
             for (Entity e : mc.level.entitiesForRendering()) if (e instanceof Palco k && (k.landed() || k.entering() && k.entryAge(0) >= k.opens())) {
                 d = 1;
                 v = k.act() >= 2 || e instanceof com.ohm.entity.Ezran ? 1 : 0.5f; // 0.10.46: ao ar livre o horizonte já tem meia cor do lugar; a arena do Ezran nasce com a cor inteira do manto
+                com.ohm.client.vfx.BossScenes.charge(e);
                 if (e instanceof com.ohm.entity.Ezran z) com.ohm.client.vfx.EzranScenes.ambient(z);
                 tint = switch (e) {
                     case com.ohm.entity.QuebraRodas q -> WATER;

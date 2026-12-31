@@ -10,6 +10,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
@@ -170,6 +171,35 @@ public class QuebraRodas extends Colosso {
         open(gate ? DRENCHED : DAZED);
     }
 
+    // ------------------------------------------------------------------ o lugar responde (0.10.54)
+    /** As marcas de agora são água que sobe, e não cascalho que cai. */
+    private boolean gushing;
+
+    /** O peso do salto dele empurra a água do açude para cima: ela rompe em roda, longe do corpo, e uma vez onde a pessoa está. */
+    @Override
+    protected void enter(int state, int attack) {
+        boolean fell = !level().isClientSide && state == RECOVER && attack == POUNCE && state() == ACTIVE;
+        super.enter(state, attack);
+        ServerPlayer p = prey;
+        if (!fell || !calm(p)) return;
+        gushing = true;
+        double r = species().reach(GRAVEL) * 1.1, wide = species().reach(POUNCE) + r + 1.6;
+        int n = late() ? 5 : 3;
+        float turn = random.nextFloat() * 360;
+        answer(GRAVEL, p.position(), r, 34);
+        for (int i = 0; i < n; i++) {
+            Vec3 at = position().add(Cue.dir(turn + i * 360f / n).scale(wide));
+            if (at.distanceTo(p.position()) > r * 2 + 1.4) answer(GRAVEL, at, r, 40 + 4 * i); // entre uma e outra sempre se passa
+        }
+        voice("roda27_voz", 1.6f, 1.3f);
+    }
+    @Override protected void marked(int a, Vec3 at, double r, int fuse) { scene(BossScene.OMEN, at, new Vec3(fuse, gushing ? BossScene.POOL : BossScene.GRIT, 0), r); }
+    @Override
+    protected void dropped(int a, Vec3 at, double r) {
+        scene(BossScene.HIT, at, new Vec3(0, gushing ? BossScene.POOL : BossScene.GRIT, 0), r);
+        if (gushing) playSound(SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 1.6f, 0.7f);
+    }
+
     // ------------------------------------------------------------------ o eixo partido
     /** Onde a roda está no mundo, ou nulo com ela no braço. A mesma conta vale para o desenho e para o dano. */
     public Vec3 loose(float pt) {
@@ -206,6 +236,7 @@ public class QuebraRodas extends Colosso {
     protected void release(int attack) {
         super.release(attack);
         Vec3 f = Cue.dir(getYRot());
+        if (attack == GRAVEL) gushing = false;
         if (attack == AXLE) { aligned = false; scene(BossScene.AXLE, position().add(f.scale(getBbWidth() / 2 + 1)).add(0, 1.6, 0), f, 1.3); }
         if (attack != GROOVE || !(level() instanceof ServerLevel sl)) return;
         rolled.clear();

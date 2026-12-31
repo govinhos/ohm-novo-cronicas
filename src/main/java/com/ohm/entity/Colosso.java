@@ -7,6 +7,7 @@ import com.ohm.combat.Lunge;
 import com.ohm.combat.Strikes;
 import com.ohm.creature.Blow;
 import com.ohm.registry.OhmSounds;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -1041,6 +1042,23 @@ public abstract class Colosso extends Fera implements Palco {
         at = new Vec3(at.x, floor(), at.z);
         hail.mark(at, r, fuse, a);
         marked(a, at, r, fuse);
+    }
+    /**
+     * 0.10.54: o lugar responde ao golpe dele. Vale só na luta inteira e um perigo por vez: enquanto houver marca no chão, nada mais é acrescentado. O que cai é
+     * sempre consequência de algo que se viu (o dobre, o salto, a batida no paredão), nunca de um relógio.
+     */
+    protected boolean calm(ServerPlayer p) { return firm() && only == 0 && p != null && landed() && !hail.any() && !pending(); }
+    /** Marca do lugar; o que cairia dentro de parede ou no vazio não conta. */
+    protected void answer(int a, Vec3 at, double r, int fuse) {
+        BlockPos b = BlockPos.containing(at.x, floor() + 0.5, at.z);
+        if (level().getBlockState(b).getCollisionShape(level(), b).isEmpty() && !level().getBlockState(b.below()).getCollisionShape(level(), b.below()).isEmpty()) mark(a, at, r, fuse);
+    }
+    /** Preparo longo e que não se apara: no golpe azul a mão tem de ficar limpa. */
+    @Override public int arming() {
+        int a = attack();
+        if (state() != PREP || a == NONE || sign(a) == Blow.Sign.BLUE) return 0;
+        int t = beat(a).prep();
+        return t >= 22 ? t : 0;
     }
     /** 0.10.39: altura do chão sob ele. Quem voa responde outra coisa que a própria altura. */
     protected double floor() { return getY(); }

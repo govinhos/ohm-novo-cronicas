@@ -36,4 +36,6 @@ for f in sorted((V / "cenas").glob("*.json")):
 pedidas = set(re.findall(r'(?<!Recipe\.)play\("(\w+)"', (J / "EzranScenes.java").read_text(encoding="utf-8")))
 for p in sorted(pedidas):
     if not list((V / "cenas").glob(f"ezran_{p}*.json")): erros.append(f"EzranScenes pede ezran_{p}, que não existe")
+for p in sorted(set(re.findall(r'"((?:badalo|rodas|dorso|eco|iven|chefe)_\w+)"', (J / "BossScenes.java").read_text(encoding="utf-8")))):
+    if not (V / "cenas" / f"{p}.json").exists(): erros.append(f"BossScenes pede {p}, que não existe")
 print("\n".join(erros) or f"{len(list((V / 'cenas').glob('*.json')))} receitas conferem"); sys.exit(bool(erros))

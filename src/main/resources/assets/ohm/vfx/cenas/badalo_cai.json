@@ -1,0 +1,9 @@
+{
+  "_leia": "Pedra da torre partida, solta pelo dobre. t = pavio.",
+  "camadas": [
+    {"corpo": "laje", "mat": "pedra", "cor": "#CFC4B4", "semente": 1, "n": 1, "onde": "ponto", "move": "cai", "de": 24, "desvio": 1.5, "alto": [2.2, 2.2], "largo": [2.6, 2.6], "vida": [1, 0, 1], "some": 0.98},
+    {"folha": "cauda", "mat": "poeira", "cor": "#8C857C", "semente": 1, "vida": [1, 0, 1], "some": 0.95, "de": 24, "desvio": 1.5, "base": 1, "alto": 5, "larg": 1.5, "copias": 2, "malha": [8, 1]},
+    {"folha": "arco", "mat": "halo", "cor": "#3A2C22", "vida": [0, 0, 1], "some": 0.95, "raio": [0, 1.4], "fecha": [0, 0.3], "tempo": 26, "ang": 3.1416, "larg": 0.8, "y": 0.07, "malha": [32, 1]},
+    {"jato": "fumaca", "cor": ["#A79E90", "#5E564C"], "n": 8, "sai": "anel", "raio": [0, 0.7], "vel": [0.4, 1.4], "vida": [14, 24], "tam": [0.3, 0.6], "durante": 20}
+  ]
+}
