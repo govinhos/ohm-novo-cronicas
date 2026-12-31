@@ -249,3 +249,9 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 ## Regra 0.10.52: preparo com matéria e lugar que se desfaz
 - Todo golpe com preparo pode juntar a matéria dele no corpo do chefe pelo cliente (`EzranScenes.charge`), encerrada no contato ou na interrupção. O aviso do chão continua sendo quem diz onde e quando.
 - Lugar transformado pela luta volta ao que era na queda, dentro de `falling`, antes de o corpo sair; o encerramento da arena espera por ele.
+
+## Passivas da árvore (0.10.54)
+- Passiva responde a algo que a pessoa fez bem (aparo, esquiva no último instante, postura aberta, troca de elemento) e mostra o efeito. Nada de porcentagem.
+- O que ela faz fica em `combat/Passive`; o lugar e o nome, em `progress/Caminho`. O golpe dela usa `Bond.burst` ou `Bond.open`, que já têm desenho e som.
+- Quem percorre a árvore usa `Caminho.PLACES`, `tier` e `branch`, nunca os de `Powers`: código de passiva não é habilidade e quebra as tabelas de custo.
+- Ainda não vista em jogo.

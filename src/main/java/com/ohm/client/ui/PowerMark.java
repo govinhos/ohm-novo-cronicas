@@ -102,7 +102,7 @@ public final class PowerMark {
      * @param light 1 aceso; menos, apagado (não pode usar agora, ou ainda fechada)
      */
     public static void icon(GuiGraphics g, Power p, int k, float cx, float cy, float size, int rgb, float light) {
-        boolean art = PAINTED.get(p.ordinal()).contains(k);
+        boolean art = PAINTED.get(p.ordinal()).contains(k) || com.ohm.progress.Caminho.passive(k); // as passivas são todas pintadas
         g.pose().pushPose();
         g.pose().translate(cx, cy, 0);
         if (art) {
