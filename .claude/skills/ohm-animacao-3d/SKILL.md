@@ -109,3 +109,6 @@ Em client/render procure DevoradorModel, RastejanteModel ou art/CarriageModel. L
 ## Lição 0.10.41: queda do jogador em golpe final
 - `tools/anim/finais.py` gera um clipe por jeito de morrer, com contato em 2,1 s, e mantém corpo e lâmina acima do chão. Chefe novo escolhe um em `Palco.fate`.
 - O gerador regrava `item_skins/sabre_veu.json`: desfaça esse arquivo depois de rodar.
+
+## Regra 0.10.54: medir gesto do Blender
+- `tools/blender/confere.py <sufixo>` mede pé, mão, lâmina no corpo e lâmina no chão sem gravar. Pé que solta mais de 0,25 pede um passo intermediário antes.

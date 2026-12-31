@@ -1,8 +1,12 @@
 # OHM — Direção narrativa e artística
 
+**Prioridade atual · OHM 0.10.54, que junta 071, 072 e 073** · [Estado da versão](08-REVISOES/ESTADO-0.10.54.md)
+
+**[071 — OHM 0.10.54 · Uma Ruptura por arma](09-DECISOES-APROVADAS/071/README.md)** · [Estudo](09-DECISOES-APROVADAS/071/Estudo.md)
+
 **[073 — OHM 0.10.54 · Chefes: o lugar responde ao golpe, matéria própria](09-DECISOES-APROVADAS/073/README.md)** · [Estudo](09-DECISOES-APROVADAS/073/Estudo.md)
 
-**Prioridade atual · OHM 0.10.53, que junta as duas versões abaixo** · [Estado da versão](08-REVISOES/ESTADO-0.10.53.md)
+**OHM 0.10.53, que junta as duas versões abaixo** · [Estado da versão](08-REVISOES/ESTADO-0.10.53.md)
 
 **[072 — OHM 0.10.54 · Passivas da árvore](09-DECISOES-APROVADAS/072/README.md)** · [Estado da árvore](08-REVISOES/ESTADO-0.10.54-ARVORE.md)
 

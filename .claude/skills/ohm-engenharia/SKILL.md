@@ -77,3 +77,6 @@ Comece pelo sintoma e localize a menor cadeia de chamadas que o explica. Siga de
 ## Lição 0.10.30
 - Os dois verificadores têm muitos avisos falsos. Rode-os também num `git worktree` do HEAD, tire os números de linha e compare: só a linha nova importa.
 - Escolhas do encontro da Arena ocupam 17 bits; bit novo entra no fim, para pedido antigo abrir igual.
+
+## Lição 0.10.54
+- Sintoma: a compilação única parou em classe sem importação e em variável com nome de parâmetro, e a checagem não avisou. Regra: em `tools/membros.py`, FORA e REPETE sempre são erro; leia-os além dos outros avisos.

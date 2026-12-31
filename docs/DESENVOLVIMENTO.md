@@ -1400,3 +1400,7 @@ Dois espaços de arma (`equip/Loadout`), F por arma e defesa (`combat/Backup`), 
 ## 0.10.43-claude — orientação 062 (Caminhos das Manifestações)
 
 `progress/Caminho` é a tabela dos lugares; `Elar` guarda o que foi aberto e as cinco teclas; `client/yard/TrailScreen` desenha. Situação: `GPT/08-REVISOES/ESTADO-0.10.43.md`.
+
+## 0.10.54 (armas e junção) — orientação 071
+
+Uma Ruptura por arma: gestos no Blender, consequências em `combat/Breach`, cenas em `client/vfx/BreachScenes`. Skills usadas: ohm-golpes, ohm-animacao-3d, ohm-combate, ohm-engenharia. Situação: `GPT/08-REVISOES/ESTADO-0.10.54.md`.

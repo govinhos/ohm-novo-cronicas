@@ -81,3 +81,21 @@ for c,(b,ms) in C.items():
                 for q2,a2,p in ms.get(k,[]):
                     if T(a)==T(a2) and 'private' in q2: print('TAPA',os.path.relpath(p,R),c+'.'+k[0],'esconde',b)
         b=C[b][0]
+
+# 0.10.54: classe do projeto usada sem importação (outro pacote), e variável com o nome de um parâmetro do mesmo método
+PAC={}
+for p in src: PAC.setdefault(p.split('/')[-1][:-5],set()).add(p.split('/')[-2])
+for p in src:
+    s=src[p];eu=p.split('/')[-1][:-5];pk=p.split('/')[-2]
+    sabe=set(re.findall(r'^import (?:static )?[\w.]*?(\w+);',s,re.M))|set(re.findall(r'\b(?:class|interface|enum|record) (\w+)',s))
+    todos={i.split('.')[-1] for i in re.findall(r'^import (com\.ohm[\w.]*)\.\*;',s,re.M)}
+    for x in re.finditer(r'(?<![\w.])([A-Z]\w*)\s*\.\s*\w',re.sub(r'^import[^\n]*','',s,flags=re.M)):
+        c=x[1]
+        if c in PAC and c!=eu and c not in sabe and pk not in PAC[c] and not PAC[c]&todos:
+            sabe.add(c);print('FORA',os.path.relpath(p,R),c)
+    for x in re.finditer(r'\b\w[\w.<>\[\]?, ]*\s+(\w+)\(([^()]*)\)\s*(?:throws [\w., ]+)?\{',s):
+        if x[1] in('if','for','while','switch','catch','synchronized'):continue
+        nomes=set(re.findall(r'(\w+)\s*(?:,|$)',x[2].strip()));d=1;j=x.end()
+        while d and j<len(s): d+=(s[j]=='{')-(s[j]=='}');j+=1
+        for y in re.finditer(r'(?<=[;{}(])\s*(?:final )?(?!return\b|new\b|throw\b|else\b|yield\b|case\b)[A-Za-z][\w.]*(?:<[^;=()]*>)?(?:\[\])* (\w+)\s*(?:=(?!=)|;|:)',s[x.end():j]):
+            if y[1] in nomes:print('REPETE',os.path.relpath(p,R)+':'+str(s[:x.end()+y.start()].count('\n')+2),y[1])

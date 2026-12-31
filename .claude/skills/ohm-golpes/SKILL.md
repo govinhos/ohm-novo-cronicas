@@ -157,3 +157,6 @@ Molde único de Aethr, Orun e Nhar no novo combate: 1 a 4 e a suprema em Página
 - Quem lê o relógio de uma criatura no cliente passa por `Lei.part(e, pt)`.
 - Distorção de tela é da `client/render/Lente`. O modo WARP do Photon não se usa. Espécie nova: um caso no sombreador, um em `put`, um em `tools/vfx/lente/roteiro.js`, e olhe a prévia antes de compilar.
 - Quando a segunda tecla decide o fim, a cena e o som do fim são separados dos da abertura.
+
+## Regra 0.10.54: Ruptura de cada arma
+- Arma nova pede o clipe `<arma>_novo_ruptura` (`tools/blender/gestos_ruptura.py`), nascido da pose de carga, uma linha em `Breach.trail` e `Breach.voice` e uma cena em `BreachScenes.own`. O último contato é o que rompe; `Links.last` diz quando.

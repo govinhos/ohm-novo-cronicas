@@ -6,6 +6,7 @@ import com.ohm.creature.Matter;
 import com.ohm.creature.Rank;
 import com.ohm.entity.Fera;
 import com.ohm.registry.OhmSounds;
+import com.ohm.yard.Lab;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -197,9 +198,9 @@ public final class Breach {
             String clip = Sample.style(sp).clip();
             claims.remove(sp.getUUID());
             tear(sp, e, voice(clip));
-            float full = amount * 1.6f + e.getMaxHealth() * 0.03f;
-            leave(sp, e, trail(clip), clip, full);
-            return full;
+            float torn = amount * 1.6f + e.getMaxHealth() * 0.03f;
+            leave(sp, e, trail(clip), clip, torn);
+            return torn;
         }
         if (full && step.equals("carregado")) {
             if (gapes(e)) {
