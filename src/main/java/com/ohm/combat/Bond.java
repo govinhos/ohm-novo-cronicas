@@ -25,6 +25,8 @@ import java.util.List;
 final class Bond {
     /** Ticks, contados do efeito da habilidade, para o golpe acertar. */
     static final int WINDOW = 60;
+    /** Contatos mais juntos que isto são do mesmo golpe. */
+    private static final int SWING = 4;
     /** Fases do desenho em client/vfx/BondScenes: o golpe que leva a matéria, e a arma à espera dele. */
     private static final int STRUCK = Four.SCENE + 6, READY = Four.SCENE + 7;
 
@@ -77,6 +79,7 @@ final class Bond {
         s.bondId = ++serial;
         s.bondDim = sp.level().dimension();
         s.bondAt = Manifest.now(sp) + WINDOW;
+        s.bondLeft = Passive.threads(sp, s);
         draw(sp, s, k, READY, mark(sp), sp.position(), Forms.flat(Spells.dir(sp)), WINDOW, sp.getId());
     }
 
@@ -94,7 +97,18 @@ final class Bond {
         int k = s.bond;
         Tie t = of(s.power, k);
         if (t == null || !t.rooted && !e.isAlive()) return; // este golpe já o derrubou: a matéria espera o próximo inimigo, não troca de alvo
-        end(sp, s);
+        int n = Manifest.now(sp);
+        if (n - s.bondHit < SWING) return; // o segundo contato que o Fio Contínuo dá é de outro golpe, não de outro inimigo neste
+        s.bondHit = n;
+        if (--s.bondLeft > 0) s.bondAt = n + WINDOW; else end(sp, s);
+        burst(sp, s, k, e);
+        if (s.bond == k && s.bondLeft > 0) draw(sp, s, k, READY, mark(sp), sp.position(), Forms.flat(Spells.dir(sp)), WINDOW, sp.getId());
+    }
+
+    /** A matéria de {@code k} bate neste inimigo agora, com ou sem carga na arma. As passivas da árvore também entram por aqui (0.10.54). */
+    static void burst(ServerPlayer sp, State s, int k, LivingEntity e) {
+        Tie t = of(s.power, k);
+        if (t == null || !t.rooted && !e.isAlive() || e instanceof net.minecraft.world.entity.player.Player || e.isAlliedTo(sp) || e.level() != sp.level()) return;
         Vec3 mid = e.getBoundingBox().getCenter(), d = Forms.flat(Spells.dir(sp)), floor = Forms.ground(sp, e.position()), at = t.rooted ? floor.add(0, 0.85, 0) : mid;
         Forms.Cast c = Forms.run(sp, s.power, k, floor, d, 1 / Powers.Grip.scale(Arms.of(sp.getMainHandItem())), t.beats);
         c.quiet = c.bare = true;

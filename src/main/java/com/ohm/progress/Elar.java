@@ -110,6 +110,7 @@ public final class Elar {
     public static boolean usable(Power p, int k) { return Powers.exists(p, k) && !Powers.fruit(p, k) && (p != Power.ORUN || Powers.fresh(p, k)); }
 
     public boolean has(Power p, int k) {
+        if (Caminho.passive(k)) return Caminho.has(p) && (open || names("nos").contains(Caminho.id(p, k)));
         if (!usable(p, k)) return false;
         if (open || free && !Caminho.has(p)) return true;
         String id = Powers.id(p, k);
@@ -128,14 +129,15 @@ public final class Elar {
     }
 
     /** Pontos postos nesta Manifestação. O Tudo livre não conta como gasto. */
-    public int spent(Power p) { Set<String> own = names("nos"); int n = 0; for (int i = Powers.SIDE; i < Powers.TREE; i++) { int k = Caminho.skill(p, i); if (k >= 0 && own.contains(Powers.id(p, k))) n += Caminho.price(i); } return n; }
+    public int spent(Power p) { Set<String> own = names("nos"); int n = 0; for (int i = Powers.SIDE; i < Caminho.PLACES; i++) { int k = Caminho.skill(p, i); if (k >= 0 && own.contains(Caminho.id(p, k))) n += Caminho.price(i); } return n; }
 
     /** Abre uma habilidade com os pontos do personagem; se houver tecla vazia para ela, já a põe lá. */
     public boolean learn(Power p, int k) {
-        if (open || p == Power.NENHUMA || has(p, k) && !names("emprestado").contains(Powers.id(p, k)) || lacks(p, k) != 0) return false;
+        if (open || p == Power.NENHUMA || has(p, k) && !names("emprestado").contains(Caminho.id(p, k)) || lacks(p, k) != 0) return false;
         Set<String> nodes = names("nos");
-        nodes.add(Powers.id(p, k));
+        nodes.add(Caminho.id(p, k));
         put("nos", nodes);
+        if (Caminho.passive(k)) return true; // vale sozinha, sem tecla
         int[] now = slots(p);
         for (int i = 0; i < SLOTS; i++) if (now[i] == k) return true;
         for (int i = 0; i < SLOTS; i++) if (now[i] < 0 && equip(p, i, k)) break;
@@ -150,8 +152,8 @@ public final class Elar {
         for (int i = 0; i < SETUPS; i++) tag.remove(keys(p, i));
     }
 
-    /** Habilidades abertas deste poder, para a tela. */
-    public int[] learned(Power p) { return Powers.list(p).stream().filter(k -> has(p, k)).mapToInt(Integer::intValue).toArray(); }
+    /** Habilidades e passivas abertas deste poder, para a tela. */
+    public int[] learned(Power p) { return java.util.stream.Stream.concat(Powers.list(p).stream(), java.util.stream.IntStream.range(Caminho.PASSIVE, Caminho.PASSIVE + 6).boxed()).filter(k -> has(p, k)).mapToInt(Integer::intValue).toArray(); }
 
     // ------------------------------------------------------------------ teclas
     private static String keys(Power p, int setup) { return "teclas_" + p.id() + (setup == 0 ? "" : "_" + (setup + 1)); }
@@ -174,7 +176,7 @@ public final class Elar {
 
     /** Põe {@code k} na tecla (0 a 4). A técnica que já estava em outra tecla troca de lugar: não há repetição. */
     public boolean equip(Power p, int slot, int k) {
-        if (p == Power.NENHUMA || slot < 0 || slot >= SLOTS || !has(p, k) || Powers.crown(p, k) != (slot == CROWN_SLOT)) return false;
+        if (p == Power.NENHUMA || slot < 0 || slot >= SLOTS || Caminho.passive(k) || !has(p, k) || Powers.crown(p, k) != (slot == CROWN_SLOT)) return false;
         int[] now = slots(p);
         for (int i = 0; i < SLOTS; i++) if (i != slot && now[i] == k) now[i] = now[slot];
         now[slot] = k;

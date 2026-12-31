@@ -1311,6 +1311,10 @@ O criador pediu as três coisas feitas no Blockbench, sem dizer quais. Escolha d
 
 **Observar:** 1. O golpe pega dentro do desenho no chão e só nele? 2. O corpo bate no mesmo instante do sinal? 3. Os pés deslizam ao andar? 4. Os chefes prendem nos pilares? 5. Você fica sentado na cabra e no cervo, sem flutuar?
 
+## 0.10.54 (árvore) — orientação 072
+
+`progress/Caminho` ganhou seis lugares de passiva por Manifestação; `combat/Passive` diz o que cada uma faz; `Bond.burst` dá o golpe delas; `TrailScreen` as desenha em losango; `tools/gen_poderes.py` pinta os ícones 100 a 105. Skills usadas: ohm-combate, ohm-arte. Situação: `GPT/08-REVISOES/ESTADO-0.10.54-ARVORE.md`.
+
 ## 0.10.0-claude — Golpes e poderes por arma (pedido do criador, 23/12/2026)
 
 Skills usadas: ohm-combate, ohm-animacao-3d, ohm-engenharia.

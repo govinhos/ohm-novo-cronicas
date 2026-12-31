@@ -58,7 +58,9 @@ public final class Manifest {
         double brace;
         int braceAt = -1000;
         /** Enlace (0.10.23): a habilidade cuja matéria o próximo golpe da arma leva, ou −1, e até quando. */
-        int bond = -1, bondAt = -1000, bondId;
+        int bond = -1, bondAt = -1000, bondId, bondLeft, bondHit = -1000;
+        /** O que as passivas da árvore guardam (0.10.54). */
+        final Passive.Own own = new Passive.Own();
         ResourceKey<Level> bondDim;
         /** Ímpeto (0 a 100): quando cada categoria pagou, e o que entrou nos últimos cinco segundos. */
         float surge;
@@ -454,6 +456,7 @@ public final class Manifest {
         if (k >= Powers.SIDE) sound(sp, "manifesta30_solta", Powers.crown(s.power, k) ? 1.1f : 0.7f, 1f); // o peso comum às três vias, por baixo da voz de cada uma
         kit.start(sp, s, k, side);
         Bond.open(sp, s, k);
+        Passive.cast(sp, s, k);
     }
 
     /** A Arena trocou entre o novo combate e o antigo: as teclas e as cargas de Orun mudam com ele. */
@@ -504,6 +507,12 @@ public final class Manifest {
     }
     /** A recarga desta habilidade acaba em {@code ticks}, se ainda faltava mais. */
     static void soon(ServerPlayer sp, int k, int ticks) { State s = of(sp); if (s != null) { int[] r = ready(sp, s.power); r[k] = Math.min(r[k], now(sp) + ticks); } }
+    /** Adianta em {@code ticks} as recargas que correm, menos a de {@code skip} e a das supremas. */
+    static void hasten(ServerPlayer sp, State s, int skip, int ticks) {
+        int[] r = ready(sp, s.power);
+        int n = now(sp);
+        for (int k : Powers.list(s.power)) if (k != skip && !Powers.crown(s.power, k) && r[k] > n) r[k] = Math.max(n, r[k] - ticks);
+    }
     /** Ímpeto fora das categorias, sem passar do cheio. */
     static void light(ServerPlayer sp, State s, float add) {
         if (s.surge >= SURGE) return;
@@ -609,7 +618,7 @@ public final class Manifest {
         if (s == null) return;
         if (e != null) s.foughtAt = now(sp);
         for (Kit k : kits(s.power)) k.contact(sp, s, at, e);
-        if (e != null) { s.hitAt = now(sp); s.hitOn = at; s.prey = e; feed(sp, s, now(sp)); }
+        if (e != null) { s.hitAt = now(sp); s.hitOn = at; s.prey = e; Passive.contact(sp, s, e); feed(sp, s, now(sp)); }
     }
 
     @SubscribeEvent
@@ -621,7 +630,9 @@ public final class Manifest {
 
     static void marked(ServerPlayer sp, Forms.Cast c, LivingEntity e) {
         State s = of(sp);
-        if (s != null && s.power == c.power) for (Kit k : kits(s.power)) k.marked(sp, s, c.k, e);
+        if (s == null || s.power != c.power) return;
+        for (Kit k : kits(s.power)) k.marked(sp, s, c.k, e);
+        Passive.marked(sp, s, c.k, e);
     }
 
     /** Nhar aprende com quem derruba (NharNova). */
@@ -629,7 +640,7 @@ public final class Manifest {
     public static void died(net.neoforged.neoforge.event.entity.living.LivingDeathEvent event) {
         if (states.isEmpty() || !(event.getSource().getEntity() instanceof ServerPlayer sp)) return;
         State s = of(sp);
-        if (s != null && s.power == Power.NHAR) NharNova.learn(sp, s, event.getEntity());
+        if (s != null && s.power == Power.NHAR) { NharNova.learn(sp, s, event.getEntity()); if (!(event.getEntity() instanceof ServerPlayer)) Passive.fell(sp, s); }
     }
 
     /** {@link Strikes#feedback}: a defesa já decidida. */
@@ -644,6 +655,7 @@ public final class Manifest {
         if (right) s.rightAt = n;
         if (r == Strikes.Result.PARRIED) s.parryAt = n;
         if (r == Strikes.Result.PARRIED || r == Strikes.Result.PERFECT_DODGE) gain(sp, s, PERFECT);
+        Passive.defended(sp, s, r, foe);
     }
 
     @SubscribeEvent(priority = EventPriority.LOW)
@@ -658,6 +670,7 @@ public final class Manifest {
         if (s != null) {
             s.foughtAt = now(sp);
             for (Kit k : kits(s.power)) part = Math.min(part, k.guard(sp, s, foe, common));
+            part = Math.min(part, Passive.guard(sp, s, common));
             if (part >= 1) for (Kit k : kits(s.power)) part = Math.max(part, k.exposed(sp, s, foe)); // o lado aberto só cobra se nada protegeu
         }
         if (part != 1) event.setNewDamage(event.getNewDamage() * part);
@@ -690,6 +703,7 @@ public final class Manifest {
         if (s.power == Power.NENHUMA) return;
         if (s.any(n) && (!sp.isAlive() || sp.level().dimension() != s.dim || !Support.active(sp) && Arms.of(sp.getMainHandItem()) != s.arm)) { drop(sp); return; }
         for (Kit k : kits(s.power)) k.tick(sp, s, n);
+        Passive.tick(sp, s, n);
         if (s.braceAt == n && sp.hurtMarked) { Vec3 v = sp.getDeltaMovement(); sp.setDeltaMovement(v.x * (1 - s.brace), v.y * (1 - s.brace * 0.6), v.z * (1 - s.brace)); s.braceAt = -1000; }
         for (int k : Powers.list(s.power)) if (s.until[k] == n - 1) { close(sp, s, k); sync(sp); }
         int look = Bow.bendable(sp) ? 1 : Bow.turning(sp) ? 2 : 0;
@@ -723,6 +737,7 @@ public final class Manifest {
         for (int k : Powers.list(s.power)) if (k < Powers.SIDE || s.until[k] >= 0) close(sp, s, k);
         s.quit = false;
         Bond.end(sp, s);
+        Passive.clear(sp, s);
         s.paused.clear();
         s.still = s.latest = null;
         s.sealAt = -1;

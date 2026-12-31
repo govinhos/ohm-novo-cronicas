@@ -265,6 +265,81 @@ def cacada(p):
         for t in (-1, 1): p.line([(32+s*29, 32+t*18), (32+s*29, 32+t*28), (32+s*19, 32+t*28)], 4, BONE, 1.2)
 
 
+# ---------------------------------------------------------------- passivas da árvore (0.10.54): código 100 a 105. Entram num losango, então o
+# desenho cabe num círculo de raio 26 e tem no máximo dois sinais: o que você faz (marfim) e o que acontece (cor).
+def parry(p, x=20, y=24, r=12): p.shield(x, y, r, YOU)
+def dodge(p, x=22, y=34, h=34): # corpo que se inclina e o rastro dele
+    p.man(x+9, y, h, (92, 88, 84), .5); p.man(x, y, h, YOU, -.5, ((-.9, .2), (.7, 0)), ((-.8, .9), (.6, 1)))
+@icon("aethr_100")
+def p_mare(p):
+    parry(p, 32, 16, 12); p.hole(32, 46, 24, 3.4, V, 1, 9); p.dot(32, 46, 8, INK, 1.2, 4)
+    p.arrow([(5, 34), (15, 42)], 5, VL, 7); p.arrow([(59, 34), (49, 42)], 5, VL, 7)
+@icon("aethr_101")
+def p_instante(p):
+    dodge(p, 16, 34, 36); p.dot(44, 34, 16, VD, 1.5); p.hole(44, 34, 16, 4, V); p.line([(44, 24), (44, 34), (51, 38)], 4.2, VL, 1)
+@icon("aethr_102")
+def p_corte(p):
+    p.slash(17, 52, 34, -100, 10, 11, YOU); p.slash(27, 62, 40, -100, -5, 11, V)
+@icon("aethr_103")
+def p_dobro(p):
+    p.man(32, 48, 30, FOE, .2, ((-1, .4), (1, .4)), ((-1, .5), (1, .5)))
+    p.rock(20, 14, 9, V, VD); p.rock(42, 12, 11, VL, V); p.arrow([(32, 20), (32, 28)], 5, VL, 7)
+@icon("aethr_104")
+def p_devolvida(p):
+    parry(p, 32, 33, 12); p.arrow(arc(32, 33, 23, 40, -250, 40), 6, V, 9)
+@icon("aethr_105")
+def p_fio(p):
+    p.line([(12, 54), (50, 10)], 6, YOU, 1.5); p.line([(12, 42), (24, 54)], 5, YOU, 1.5)
+    p.line([(8+i, 32+9*math.sin(i/7.5)) for i in range(0, 50, 2)], 4, V, 1.2); p.dot(48, 46, 5, VL, 1.2); p.dot(58, 40, 4, VL, 1.2)
+@icon("orun_100")
+def p_brasa(p):
+    dodge(p, 28, 28, 36); flame(p, 14, 58, 24); flame(p, 34, 60, 18); flame(p, 50, 58, 24)
+@icon("orun_101")
+def p_vapor(p):
+    flame(p, 16, 58, 32); p.poly([(48, 24)] + arc(48, 46, 11, -30, 210, 20), WAT, 1.5); p.dot(44, 48, 3, WATL)
+    for x, y, r in ((22, 18, 9), (34, 12, 11), (45, 17, 8)): p.dot(x, y, r, (220, 228, 228), 1.3)
+    p.line([(22, 18), (45, 17)], 10, (220, 228, 228))
+@icon("orun_102")
+def p_chao(p):
+    parry(p, 32, 16, 12)
+    for x, h in ((14, 20), (32, 28), (50, 20)): p.poly([(x-8, 60), (x-2, 60-h), (x+8, 60)], EAR, 1.5); p.poly([(x+1, 60), (x-2, 60-h), (x+8, 60)], EARD)
+@icon("orun_103")
+def p_troca(p):
+    for a, c in ((-90, FIRE), (0, WAT), (90, EAR), (180, AIR)): p.dot(32+20*math.cos(math.radians(a)), 33+20*math.sin(math.radians(a)), 9, c, 1.5)
+    p.arrow(arc(32, 33, 9, -140, 130, 24), 4.5, YOU, 6.5)
+@icon("orun_104")
+def p_areia(p):
+    p.man(32, 38, 32, FOE)
+    for y, r in ((14, 24), (30, 27), (46, 20)): p.line(arc(32, y, r, 20, 170, 20, 8), 6, EAR if y != 30 else AIR, 1.4)
+@icon("orun_105")
+def p_terreno(p):
+    p.dot(32, 48, 27, EARD, 1.5, 11); p.hole(32, 48, 27, 3.4, AIR, 0, 11); p.man(32, 32, 38, YOU)
+    for x in (9, 55): p.arrow([(x, 40), (x, 20)], 5, AIR, 7)
+@icon("nhar_100")
+def p_maos(p):
+    p.man(32, 26, 38, FOE); p.floor(60, NVD)
+    for s in (-1, 1):
+        p.line([(32+s*20, 60), (32+s*17, 44)], 6, BONE, 1.4)
+        for t in (-.5, .3, 1.1): p.line([(32+s*17, 44), (32+s*(17-7*t-2), 34+abs(t)*2)], 3.2, BONE, 1)
+@icon("nhar_101")
+def p_couro(p):
+    p.man(26, 34, 44); p.poly([(34, 16), (56, 20), (54, 40), (43, 54), (34, 42)], BONE, 1.8); p.line([(44, 20), (43, 50)], 2.4, BOND); p.line([(36, 30), (54, 31)], 2.4, BOND)
+@icon("nhar_102")
+def p_folego(p):
+    dodge(p, 22, 34, 40); p.arrow([(52, 54), (52, 22)], 8, (128, 206, 140), 11)
+@icon("nhar_103")
+def p_serve(p):
+    p.line([(8, 54), (26, 50)], 7, FOE, 1.4); p.dot(34, 48, 5, FOE, 1.4); p.floor(60, NVD); p.skull(32, 20, 12); p.arrow([(52, 46), (52, 22)], 5, NV, 8)
+@icon("nhar_104")
+def p_fome(p):
+    h = arc(26, 24, 9, 150, 330, 14) + arc(41, 24, 9, 210, 390, 14) + [(33.5, 50)]
+    p.poly(h, (206, 74, 84), 1.8)
+    for x in (18, 27, 40, 49): p.poly([(x-4.5, 4), (x+4.5, 4), (x, 19)], BONE, 1.2); p.poly([(x-4.5, 61), (x+4.5, 61), (x, 46)], BONE, 1.2)
+@icon("nhar_105")
+def p_tres(p):
+    for i in range(3): p.claw(12+i*13, 10+i*3, 44, 42, (BONE, YOU, BONE)[i], 10)
+
+
 OUT.mkdir(parents=True, exist_ok=True)
 made = {}
 for n, f in ICONS.items():

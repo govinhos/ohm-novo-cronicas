@@ -4,6 +4,8 @@
 
 **Prioridade atual · OHM 0.10.53, que junta as duas versões abaixo** · [Estado da versão](08-REVISOES/ESTADO-0.10.53.md)
 
+**[072 — OHM 0.10.54 · Passivas da árvore](09-DECISOES-APROVADAS/072/README.md)** · [Estado da árvore](08-REVISOES/ESTADO-0.10.54-ARVORE.md)
+
 **[070 — OHM 0.10.52 · Ezran: matéria antes do golpe, corpo nos projéteis, queda](09-DECISOES-APROVADAS/070/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.52.md)
 
 **[069 — OHM 0.10.51 · Brechas no combate](09-DECISOES-APROVADAS/069/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.51.md) · [Estudo](09-DECISOES-APROVADAS/069/Estudo.md)

@@ -253,3 +253,8 @@ Toda mecânica importante tem apresentação visual, explicação objetiva, demo
 ## Regra 0.10.54: o lugar responde ao golpe
 - Perigo de cenário nasce de um golpe que se viu (dobre, bote, batida), nunca de relógio: `if (calm(p)) answer(golpe, lugar, raio, prazo)` em `Colosso`. Um por vez, com passagem, e desenho em `marked`/`dropped`.
 - Matéria em volta do corpo só em preparo longo que não se apara. No azul o corpo fica limpo. No Iven, nada.
+## Passivas da árvore (0.10.54)
+- Passiva responde a algo que a pessoa fez bem (aparo, esquiva no último instante, postura aberta, troca de elemento) e mostra o efeito. Nada de porcentagem.
+- O que ela faz fica em `combat/Passive`; o lugar e o nome, em `progress/Caminho`. O golpe dela usa `Bond.burst` ou `Bond.open`, que já têm desenho e som.
+- Quem percorre a árvore usa `Caminho.PLACES`, `tier` e `branch`, nunca os de `Powers`: código de passiva não é habilidade e quebra as tabelas de custo.
+- Ainda não vista em jogo.
