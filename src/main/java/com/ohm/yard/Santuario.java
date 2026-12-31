@@ -29,11 +29,10 @@ public final class Santuario {
     private static final Arena.Terrain T = Arena.Terrain.SANTUARIO;
     private static final int G = Layout.GROUND - 1;
     /** Colunas: distância do meio, meia largura, altura inteira e a menor a que chegam. */
-    private static final int OUT = 13, HALF = 1, TALL = 7, STUMP = 2;
+    private static final int OUT = 13, HALF = 1, TALL = com.ohm.registry.OhmBlocks.Monolito.ALTO, STUMP = 3, THICK = 6;
     /** Lado de cada coluna, na ordem dos elementos: fogo, gelo, terra, raio. Igual aos quadrantes de {@code Ezran}. */
     private static final int[][] SIDE = {{-1, 1}, {-1, -1}, {1, -1}, {1, 1}};
-    private static final Block[] SHAFT = {Blocks.RED_NETHER_BRICKS, Blocks.PACKED_ICE, Blocks.MUD_BRICKS, Blocks.WAXED_WEATHERED_CUT_COPPER};
-    private static final Block[] CORE = {Blocks.SHROOMLIGHT, Blocks.SEA_LANTERN, Blocks.OCHRE_FROGLIGHT, Blocks.PEARLESCENT_FROGLIGHT};
+    private static final Block[] SHAFT = {Blocks.BASALT, Blocks.PACKED_ICE, Blocks.MUD_BRICKS, Blocks.DEEPSLATE_TILES};
     /** Cratera de cada elemento: meio bloco abaixo do piso, então se atravessa andando. */
     private static final Block[] PIT = {Blocks.POLISHED_BLACKSTONE_SLAB, Blocks.DIORITE_SLAB, Blocks.COBBLED_DEEPSLATE_SLAB, Blocks.CUT_COPPER_SLAB};
     private static final int PITS = 420;
@@ -45,7 +44,8 @@ public final class Santuario {
     /** O que some sozinho: lugar e tick em que se desfaz. */
     private final Map<BlockPos, Integer> brief = new HashMap<>();
     private final List<BlockPos> stones = new ArrayList<>();
-    private int clock, pits;
+    private final boolean[] lit = new boolean[4];
+    private int clock, pits, woken, since;
 
     Santuario(ServerLevel lvl, Vec3 c, SalaViva live) {
         this.lvl = lvl;
@@ -56,19 +56,14 @@ public final class Santuario {
     // ------------------------------------------------------------------ montagem e recomeço
     void build() { for (int q = 0; q < 4; q++) for (int k = 1; k <= TALL; k++) row(q, k, true); }
 
-    /** Refaz piso, vão e parede: o que não é da sala sai. */
+    /** Refaz piso e vão: o que não é da sala sai, o capim volta. Parede, céu e o que há em volta são de {@link SalaViva#reset}. */
     void reset() {
-        for (int dx = -T.hx - 1; dx <= T.hx + 1; dx++) for (int dz = -T.hz - 1; dz <= T.hz + 1; dz++) {
-            if (Math.abs(dx) > T.hx || Math.abs(dz) > T.hz) {
-                boolean door = dx == -T.hx - 1 && Math.abs(dz) <= 2;
-                for (int k = door ? 5 : 1; k < T.tall; k++) put(at(dx, k, dz), Arena.wall(T, dx, dz, k).defaultBlockState());
-                continue;
-            }
+        for (int dx = -T.hx; dx <= T.hx; dx++) for (int dz = -T.hz; dz <= T.hz; dz++) {
             put(at(dx, 0, dz), live.floor(dx, dz));
-            if (dx == -T.hx && Math.abs(dz) <= 2) continue; // as lanternas da saída
+            if (dx == -T.hx && Math.abs(dz) <= 2 || column(dx, dz) >= 0) continue; // as lanternas da saída
             for (int k = 1; k <= TALL + 1; k++) {
-                BlockState b = lvl.getBlockState(at(dx, k, dz));
-                if (!b.isAir() && !b.is(Blocks.LIGHT) && column(dx, dz) < 0) put(at(dx, k, dz), Blocks.AIR.defaultBlockState());
+                BlockState b = lvl.getBlockState(at(dx, k, dz)), want = k == 1 ? Reinos.tuft(dx, dz) : null;
+                if (!b.is(Blocks.LIGHT)) put(at(dx, k, dz), want == null ? Blocks.AIR.defaultBlockState() : want);
             }
         }
         build();
@@ -80,13 +75,72 @@ public final class Santuario {
         return -1;
     }
 
+    /** Uma fileira: o modelo de três por três no meio e, até onde alguém alcança, barreiras em volta. */
     private void row(int q, int k, boolean stone) {
         for (int x = -HALF; x <= HALF; x++) for (int z = -HALF; z <= HALF; z++) {
-            boolean edge = Math.abs(x) + Math.abs(z) == 2;
-            Block b = k == 1 || k == TALL ? Blocks.CHISELED_POLISHED_BLACKSTONE : edge ? Blocks.POLISHED_BLACKSTONE_BRICKS : k % 2 == 1 ? CORE[q] : SHAFT[q];
-            put(at(SIDE[q][0] * OUT + x, k, SIDE[q][1] * OUT + z), (stone ? b : Blocks.AIR).defaultBlockState());
+            BlockState b = !stone || (x != 0 || z != 0) && k > THICK ? Blocks.AIR.defaultBlockState() : x != 0 || z != 0 ? Blocks.BARRIER.defaultBlockState()
+                    : com.ohm.registry.OhmBlocks.MONOLITO.get().defaultBlockState().setValue(com.ohm.registry.OhmBlocks.Monolito.ELEMENTO, q).setValue(com.ohm.registry.OhmBlocks.Monolito.FILA, k)
+                    .setValue(com.ohm.registry.OhmBlocks.Monolito.ACESO, lit[q]).setValue(com.ohm.registry.OhmBlocks.Monolito.QUEBRADO, k == height[q] && k < TALL);
+            put(at(SIDE[q][0] * OUT + x, k, SIDE[q][1] * OUT + z), b);
         }
     }
+
+    private void light(int q, boolean on) {
+        if (lit[q] == on) return;
+        lit[q] = on;
+        for (int k = 1; k <= height[q]; k++) row(q, k, true);
+    }
+
+    /** Só os monólitos dos elementos que mandam agora ficam acesos: de longe se lê de quem é a arena. */
+    public void glow(int robe) { for (int q = 0; q < 4; q++) light(q, com.ohm.entity.Ezran.holds(robe, q)); }
+
+    /** 0.10.52: um monólito recebe de volta o que é dele. */
+    public void kindle(int q) { light(q, true); }
+    /** 0.10.52: ninguém mais veste a arena: o campo volta em anel a partir de {@code from}, com o capim, e os quatro dormem. */
+    public void rest(Vec3 from) {
+        glow(-1);
+        live.wear(Reinos.FIELD, from);
+        pits = 0;
+        for (BlockPos p : List.copyOf(brief.keySet())) undo(p);
+    }
+
+    // ------------------------------------------------------------------ o despertar (0.10.50)
+    /** Distância do meio em que cada monólito acorda, a de onde ele se forma, e o menor tempo entre um sinal e outro. */
+    private static final double FIRST = 15.5, APART = 2, HEART = 7.5;
+    private static final int BREATH = 13, HUSH = 24, AURA = 30;
+
+    /**
+     * Antes de Ezran existir: quem chega perto do meio acorda os monólitos, um a um, do mais próximo ao mais distante. Verdadeiro quando os quatro ardem e
+     * a pessoa alcançou o centro: dali em diante a cena é dele.
+     */
+    boolean approach(List<Vec3> near) {
+        since++;
+        clock++;
+        Vec3 who = c;
+        double d = 99;
+        for (Vec3 p : near) if (Math.hypot(p.x - c.x, p.z - c.z) < d) { d = Math.hypot(p.x - c.x, p.z - c.z); who = p; }
+        if (woken < 4 && since >= BREATH && d < FIRST - APART * woken) {
+            int q = -1;
+            for (int i = 0; i < 4; i++) if (!lit[i] && (q < 0 || pillar(i).distanceToSqr(who) < pillar(q).distanceToSqr(who))) q = i;
+            wake(q);
+        }
+        if (clock % AURA == 0) for (int q = 0; q < 4; q++) if (lit[q]) com.ohm.combat.WeaponFx.boss(lvl, com.ohm.entity.BossScene.AURA, pillar(q), new Vec3(0, q, 0), woken);
+        return woken == 4 && since >= HUSH && d < HEART;
+    }
+
+    private void wake(int q) {
+        light(q, true);
+        woken++;
+        since = 0;
+        String e = new String[] {"fogo", "gelo", "terra", "raio"}[q];
+        com.ohm.combat.WeaponFx.boss(lvl, com.ohm.entity.BossScene.WAKE, pillar(q), new Vec3(0, q, 0), woken);
+        lvl.playSound(null, BlockPos.containing(pillar(q).add(0, 3, 0)), OhmSounds.extra("ezran_" + e + "_arma"), SoundSource.BLOCKS, 3f, 0.55f + 0.06f * woken);
+        lvl.playSound(null, BlockPos.containing(pillar(q).add(0, 3, 0)), OhmSounds.extra("ezran_uniao"), SoundSource.BLOCKS, 1.6f, 0.6f + 0.1f * woken);
+        dust(SHAFT[q].defaultBlockState(), pillar(q).add(0, 1.2, 0), 40, 1.6);
+    }
+
+    /** Quem já os viu acordar nesta sala encontra os quatro acesos. */
+    void awake() { for (int q = 0; q < 4; q++) light(q, true); woken = 4; }
 
     // ------------------------------------------------------------------ leitura
     /** Meio da sala, na altura em que se pisa. */
@@ -200,6 +254,7 @@ public final class Santuario {
             int to = Math.max(STUMP, height[q] - 2);
             for (int k = height[q]; k > to; k--) row(q, k, false);
             height[q] = to;
+            row(q, to, true);
             dust(SHAFT[q].defaultBlockState(), p.add(0, to + 1, 0), 90, 1);
             lvl.playSound(null, BlockPos.containing(p), OhmSounds.extra("ezran_terra"), SoundSource.BLOCKS, 2.2f, 0.8f);
         }
@@ -225,6 +280,7 @@ public final class Santuario {
 
     /** 0.10.45: a arena toda toma a matéria deste manto, em anel, a partir de quem o veste. O que os golpes deixaram no chão some quando o anel passa. */
     public void wear(int robe, Vec3 from) {
+        glow(robe);
         live.wear(robe, from);
         pits = 0; // o anel fecha as crateras
     }

@@ -1,13 +1,11 @@
 {
-  "_leia": "k = alcance. Nasce na mão, na cor de quem chama. Um anel de pressão sai à frente e a descarga vai no meio.",
-  "luz": {"cor": "$gume", "forca": 9, "alcance": 9, "vida": 6, "x": [0, 0.6]},
+  "_leia": "k = alcance. Nasce na mão, na cor de quem chama. A descarga se abre em garfo para a frente e um anel de pressão a acompanha.",
+  "luz": {"cor": "$gume", "forca": 6, "alcance": 9, "vida": 6, "x": [0, 0.6]},
   "camadas": [
-    {"folha": "argola", "mat": "arco", "cor": "$gume", "vida": 9, "some": 0.35, "comp": [0, 1.2], "raio": [0.6, 0.45], "larg": 0.7, "abre": 6, "malha": [30, 1]},
-    {"folha": "argola", "mat": "raio", "cor": "$corpo", "vida": 12, "some": 0.4, "comp": [0, 0.8], "raio": [0.4, 0.4], "larg": 0.9, "abre": 6, "malha": [30, 1], "repete": 4},
-    {"folha": "jorro", "mat": "bafo", "cor": "$corpo", "vida": 11, "some": 0.35, "comp": [0.3, 1.5], "r0": 0.3, "r1": 1.3, "abre": 5, "torce": 2, "malha": [18, 6]},
-    {"folha": "jorro", "mat": "raio", "cor": "$gume", "vida": 7, "some": 0.45, "comp": [0.3, 1.3], "r0": 0.15, "r1": 0.55, "abre": 3, "torce": -3, "malha": [12, 6], "repete": 3},
-    {"folha": "jorro", "mat": "onda", "vida": 9, "some": 0.4, "comp": [0.5, 1.6], "r0": 0.5, "r1": 2.1, "abre": 5, "malha": [18, 4]},
-    {"jato": "faisca", "cor": ["$gume", "$corpo"], "n": 30, "x": 0.4, "y": 0, "sai": "frente", "angulo": 34, "raio": 0.3, "vel": [9, 22], "vida": [5, 12], "cai": 0.4},
-    {"jato": "brilho", "cor": ["$gume", "$corpo"], "n": 12, "x": [0, 0.7], "y": 0, "sai": "bola", "raio": 0.5, "vel": [1, 4], "vida": [10, 22]}
+    {"folha": "garfo", "mat": "raio", "cor": "$corpo", "vida": 9, "some": 0.5, "copias": 4, "comp": [0, 1.5], "ang": 0.42, "larg": 0.6, "treme": 0.55, "troca": 2, "abre": 2, "malha": [18, 1]},
+    {"folha": "garfo", "mat": "raio", "cor": "#7C5FD8", "vida": 13, "some": 0.45, "copias": 6, "comp": [0, 1.8], "ang": 0.8, "larg": 0.5, "treme": 0.8, "troca": 3, "abre": 3, "malha": [18, 1]},
+    {"folha": "argola", "mat": "raio", "cor": "$corpo", "vida": 12, "some": 0.4, "comp": [0, 1.0], "raio": [0.4, 0.4], "larg": 0.45, "abre": 6, "malha": [30, 1], "repete": 4},
+    {"jato": "faisca", "cor": ["$gume", "$corpo"], "n": 18, "x": 0.4, "y": 0, "sai": "frente", "angulo": 34, "raio": 0.3, "vel": [9, 22], "vida": [5, 12], "cai": 0.4},
+    {"jato": "brilho", "cor": ["$gume", "$corpo"], "n": 8, "x": [0, 0.7], "y": 0, "sai": "bola", "raio": 0.9, "vel": [1, 4], "vida": [10, 22]}
   ]
 }

@@ -67,3 +67,12 @@ Consulte GPT/03-DIRECAO-ARTISTICA/IDENTIDADE.md e a prancha necessária em GPT/1
 ## Lição 0.10.48: função que o criador não encontra
 - Sintoma: ele não achou a árvore de habilidades. Causa: um botão pequeno entre seis iguais, com nome poético ("Caminhos"), que sumia sem Manifestação escolhida. Regra: função importante tem nome comum, lugar fixo que nunca some, tecla própria e a tecla escrita no botão.
 - Tela com muitas funções: as mesmas abas em todas as páginas (`Plate.tab`), uma só ação em dourado cheio por assunto (`Plate.main`) e ajustes técnicos em página separada.
+
+## Regra 0.10.50: retocar modelo gerado
+- Peça nova entra no fim da função que monta o modelo: a semente das texturas segue a ordem, e inserir no meio muda o pano inteiro que o criador já viu. Depois rode `tools/vfx/previa/ezran.py` para a prévia usar o mesmo corpo.
+- Texto novo entra em um arquivo `tools/textos_*.py` chamado por `gen_lang.py`. Arquivo que escreve direto no idioma é apagado na próxima geração.
+
+## Lição 0.10.52: golpes que parecem o mesmo efeito
+- Sintoma: vários golpes de perto eram um clarão com anel. Causa: todas as camadas nasciam no mesmo ponto, quase brancas, e a soma apagava a forma.
+- Regra: o centro usa a cor do corpo, só uma camada usa a do gume, e cada golpe tem uma silhueta que se reconhece sem cor. Compare os golpes lado a lado numa grade antes de ajustar um só.
+- Projétil e criatura de matéria usam `client/vfx/Solid` com as malhas dos efeitos, não blocos girados.

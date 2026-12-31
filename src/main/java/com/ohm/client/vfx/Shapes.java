@@ -138,11 +138,38 @@ final class Shapes {
                 double h = l.val("alto", 1), r0 = l.num("r0", 1), r1 = l.num("r1", 1), turns = l.num("voltas", 1), spin = l.num("rola", 0);
                 return (i, u, v, age, o) -> { double g = Geo.ease((age + 1) / opens), q = u * g, a = (q * turns + i / (double) n) * TURN + age * spin, r = r0 + (r1 - r0) * q; o[0] = Math.cos(a) * r; o[1] = y + h * q + (v - 0.5) * wide * Math.sin(Math.PI * u); o[2] = Math.sin(a) * r; };
             }
+            case "fio": { // 0.10.50: energia que corre de um lugar a outro em espiral; depois de "solta" a cauda larga a origem. Mesmo caminho das peças que "seguem"
+                double[] w0 = path(l);
+                double free = l.num("solta", 0), turns = l.num("voltas", 1), r = l.num("trilha", 0.5), spin = l.num("rola", 0);
+                return (i, u, v, age, o) -> {
+                    double g = Geo.ease((age + 1) / opens), back = free > 0 ? Geo.smooth((age - free) / opens) : 0, q = Math.min(back, g) + (g - Math.min(back, g)) * u, w = (v - 0.5) * wide * (0.25 + 0.75 * Math.sin(Math.PI * u));
+                    along(w0, q, (i >> 1) / Math.max(1.0, n / 2.0) * TURN + q * turns * TURN + age * spin, r, o);
+                    o[(i & 1) == 0 ? 1 : 2] += w;
+                };
+            }
+            case "roda": { // 0.10.50: paredes presas ao meio, giradas pelo relógio da cena; a primeira nasce na frente
+                double c = l.val("comp", 1), h = l.num("alto", 2), spin = l.num("rola", 0), free = l.num("solta", 0), f = Geo.rnd(seed, 3) * TURN;
+                return (i, u, v, age, o) -> {
+                    double a = i * TURN / n + spin * age, r = 1 + (c - 1) * u * Geo.ease((age + 1) / opens), sway = wide * v * v * Math.sin(u * 7 - age * 0.45 + f), k = free > 0 ? 1 - Geo.smooth((age - free) / 6) : 1;
+                    o[0] = Math.cos(a) * r - Math.sin(a) * sway; o[1] = y + v * h * k * (0.7 + 0.3 * Math.sin(u * 11 + age * 0.5 + f)); o[2] = Math.sin(a) * r + Math.cos(a) * sway;
+                };
+            }
             case "muro": { // frente que cruza a sala: a base anda na velocidade do servidor, a crista se debruça
                 double x0 = l.val("de", 0), c = l.val("comp", 1), over = l.num("tempo", 20), half = l.val("meia", 4), h = l.num("alto", 3), f = Geo.rnd(seed, 3) * TURN;
                 return (i, u, v, age, o) -> {
                     double z = (u * 2 - 1) * half, w = 0.72 + 0.28 * Math.sin(z * 0.9 + f + age * 0.35) * Math.cos(z * 0.37 - age * 0.2);
                     o[0] = x0 + c * age / over + 1.5 * v * v - 0.4 * Math.sin(z * 0.6 + f); o[1] = y + v * h * w * Math.min(1, (age + 2) / 5); o[2] = z;
+                };
+            }
+            case "garfo": { // 0.10.52: descarga que se abre para a frente, em traços quebrados que nascem na mão
+                double c = l.val("comp", 1), shake = l.num("treme", 0.5), swap = Math.max(1, l.num("troca", 2));
+                return (i, u, v, age, o) -> {
+                    double a = (i + Geo.rnd(seed, i) * 0.8) / n * TURN, th = ang * Math.sqrt(0.15 + 0.85 * Geo.rnd(seed, i + 50)), far = c * (0.6 + 0.4 * Geo.rnd(seed, i + 90)) * u * Geo.ease((age + 1) / Math.max(1, opens));
+                    int j = seed + i * 31 + (int) (age / swap) * 7, m = Math.min(8, (int) (u * 9));
+                    double q = u * 9 - m, w = (v - 0.5) * wide * (1 - 0.6 * u);
+                    o[0] = Math.cos(th) * far;
+                    o[1] = y + Math.sin(th) * Math.cos(a) * far + (kink(j, m, 0) + (kink(j, m + 1, 0) - kink(j, m, 0)) * q) * shake + (i % 2 == 0 ? w : 0);
+                    o[2] = Math.sin(th) * Math.sin(a) * far + (kink(j, m, 1) + (kink(j, m + 1, 1) - kink(j, m, 1)) * q) * shake + (i % 2 == 0 ? 0 : w);
                 };
             }
             case "lingua": {
@@ -190,6 +217,14 @@ final class Shapes {
         }
     }
 
+    /** Caminho de quem corre de um lugar a outro: alcance, altura de saída, de chegada e quanto sobe no meio. */
+    static double[] path(Recipe.Layer l) { return new double[] {l.val("comp", 1), l.num("y", 0), l.num("ate", 0), l.num("arco", 0)}; }
+    /** Ponto {@code q} do caminho, afastado {@code r} do eixo no ângulo {@code a}; nas pontas tudo se junta. */
+    static void along(double[] p, double q, double a, double r, double[] o) {
+        double s = Math.sin(Math.PI * Geo.clamp(q));
+        o[0] = p[0] * q; o[1] = p[1] + (p[2] - p[1]) * q + p[3] * s + Math.cos(a) * r * s; o[2] = Math.sin(a) * r * s;
+    }
+
     private static double kink(int seed, int e, int c) { return e == 0 ? 0 : Geo.rnd(seed, e * 2 + c) - 0.5; }
     private static double edge(double x, double a) { return Geo.smooth(Math.min(x, 1 - x) / a); }
 
@@ -199,11 +234,13 @@ final class Shapes {
             case "tubo" -> (u, v) -> (1 - v) * (1 - v * 0.4);
             case "onda_arco" -> (u, v) -> (1 - v) * edge(u, 0.1);
             case "jorro" -> (u, v) -> (1 - v) * Geo.smooth(v / 0.1);
+            case "fio" -> (u, v) -> edge(u, 0.12);
+            case "roda" -> (u, v) -> Math.pow(1 - v, 0.45) * Geo.smooth((1 - u) / 0.12);
             case "helice" -> (u, v) -> edge(u, 0.25);
             case "muro" -> (u, v) -> Math.pow(1 - v, 0.45) * edge(u, 0.04);
             case "cauda" -> (u, v) -> 1 - u;
             case "setor" -> (u, v) -> edge(u, 0.08) * Geo.smooth((1 - v) / 0.08) * Geo.smooth(v / 0.1);
-            case "risco" -> (u, v) -> 1 - 0.8 * u * u;
+            case "risco", "garfo" -> (u, v) -> 1 - 0.8 * u * u;
             default -> (u, v) -> 1;
         };
     }

@@ -104,6 +104,7 @@ public final class ClientGuild {
             case "arma" -> com.ohm.client.render.WeaponMarks.receive(tag);
             case "poder" -> AethrKeys.receive(tag);
             case "controle" -> com.ohm.client.hud.Plates.control(tag.getInt("id"), tag.getInt("tipo"));
+            case "hora" -> { var slowed = mc.level == null ? null : mc.level.getEntity(tag.getInt("id")); if (slowed != null) com.ohm.combat.Lei.heard(slowed, tag.getFloat("ritmo")); }
             case "esquiva" -> com.ohm.combat.Vigor.told = tag.getFloat("preco");
             case "ar_preso" -> Airborne.bar(tag.getBoolean("preso"), tag.getBoolean("espera"));
             case "caminho_abrir" -> pathPending = true;

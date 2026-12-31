@@ -24,12 +24,12 @@ final class Recipe {
     private static final Map<String, JsonObject> files = new HashMap<>();
     private static final Map<String, float[][]> meshes = new HashMap<>();
     /** Uma receita quebrada cala só a si mesma. */
-    private static final Set<String> broken = new java.util.HashSet<>();
+    private static final Set<String> broken = new java.util.HashSet<>(), chipped = new java.util.HashSet<>();
 
     private Recipe() {}
 
     /** Os recursos foram relidos (F3+T): receitas, malhas e matérias valem de novo. */
-    static void forget() { files.clear(); meshes.clear(); broken.clear(); Mats.forget(); }
+    static void forget() { files.clear(); meshes.clear(); broken.clear(); chipped.clear(); Mats.forget(); }
     static void broke(String name, Throwable t) { if (broken.add(name)) OhmMod.LOGGER.warn("[OHM] a receita vfx/cenas/{}.json falhou e fica desligada até recarregar os recursos", name, t); }
 
     static JsonObject file(String path) {
@@ -39,7 +39,7 @@ final class Recipe {
         });
     }
 
-    private static float[][] mesh(String family) {
+    static float[][] mesh(String family) {
         return meshes.computeIfAbsent(family, f -> {
             JsonArray a = file("malhas").getAsJsonArray(f);
             float[][] m = new float[a.size()][];
@@ -49,13 +49,15 @@ final class Recipe {
     }
 
     /** Frente e lado da cena no mundo, já girados, e o deslocamento da camada. */
-    record Frame(double fx, double fz, double sx, double sz, double x, double z) {
+    /** @param tilt 0.10.52: quanto sobe por bloco à frente, para o rastro de quem voa inclinado */
+    record Frame(double fx, double fz, double sx, double sz, double x, double z, double tilt) {
         static Frame of(Vec3 front, double turn, double x, double z) {
             Vec3 f = Geo.flat(front), s = Geo.side(f), g = f.scale(Math.cos(turn)).add(s.scale(Math.sin(turn))), h = Geo.side(g);
-            return new Frame(g.x, g.z, h.x, h.z, x, z);
+            return new Frame(g.x, g.z, h.x, h.z, x, z, 0);
         }
-        Vec3 at(double a, double y, double b) { a += x; b += z; return new Vec3(fx * a + sx * b, y, fz * a + sz * b); }
-        void point(double[] p, float[] o, int k) { double a = p[0] + x, b = p[2] + z; o[k] = (float) (fx * a + sx * b); o[k + 1] = (float) p[1]; o[k + 2] = (float) (fz * a + sz * b); }
+        Frame tilted(Vec3 way) { return new Frame(fx, fz, sx, sz, x, z, Math.clamp(way.y / Math.max(0.2, way.horizontalDistance()), -2, 2)); }
+        Vec3 at(double a, double y, double b) { a += x; b += z; return new Vec3(fx * a + sx * b, y + a * tilt, fz * a + sz * b); }
+        void point(double[] p, float[] o, int k) { double a = p[0] + x, b = p[2] + z; o[k] = (float) (fx * a + sx * b); o[k + 1] = (float) (p[1] + a * tilt); o[k + 2] = (float) (fz * a + sz * b); }
         void way(Vector3f v, float[] o, int k) { o[k] = (float) (fx * v.x + sx * v.z); o[k + 1] = v.y; o[k + 2] = (float) (fz * v.x + sz * v.z); }
     }
 
@@ -66,7 +68,7 @@ final class Recipe {
         Layer(JsonObject o, double k, double t) { this.o = o; this.k = k; this.t = t; }
         boolean has(String n) { return o.has(n); }
         String str(String n, String or) { return o.has(n) ? o.get(n).getAsString() : or; }
-        double num(String n, double or) { return o.has(n) ? o.get(n).getAsDouble() : or; }
+        double num(String n, double or) { return val(n, or); }
         double val(String n, double or) {
             JsonElement e = o.get(n);
             if (e == null) return or;
@@ -75,7 +77,7 @@ final class Recipe {
             return a.get(0).getAsDouble() + (a.size() > 1 ? a.get(1).getAsDouble() * k : 0) + (a.size() > 2 ? a.get(2).getAsDouble() * t : 0);
         }
         /** Faixa sorteada por peça: sempre dois números. */
-        double[] pair(String n) { JsonElement e = o.get(n); if (e == null) return new double[2]; JsonArray a = e.getAsJsonArray(); return new double[] {a.get(0).getAsDouble(), a.get(1).getAsDouble()}; }
+        double[] pair(String n) { JsonElement e = o.get(n); if (e == null) return new double[2]; if (!e.isJsonArray()) return new double[] {e.getAsDouble(), e.getAsDouble()}; JsonArray a = e.getAsJsonArray(); return new double[] {a.get(0).getAsDouble(), a.get(1).getAsDouble()}; }
     }
 
     /**
@@ -83,12 +85,13 @@ final class Recipe {
      * @return falso se a cena não coube, ou se a receita está quebrada
      */
     static boolean play(String name, Vec3 at, Vec3 front, double k, double t, int id, int body, int edge) { return play(name, at, front, k, t, id, body, edge, null); }
-    /** @param who 0.10.46: a cena anda com este corpo; nulo fica onde nasceu */
-    static boolean play(String name, Vec3 at, Vec3 front, double k, double t, int id, int body, int edge, net.minecraft.world.entity.Entity who) {
+    static boolean play(String name, Vec3 at, Vec3 front, double k, double t, int id, int body, int edge, net.minecraft.world.entity.Entity who) { return play(name, at, front, k, t, id, body, edge, who, 0); }
+    /** @param who 0.10.46: a cena anda com este corpo; nulo fica onde nasceu @param lift altura da cena sobre os pés dele */
+    static boolean play(String name, Vec3 at, Vec3 front, double k, double t, int id, int body, int edge, net.minecraft.world.entity.Entity who, double lift) {
         if (broken.contains(name)) return false;
         try {
             Stage c = build(name, at, front, k, t, id, body, edge);
-            return (who == null ? c : c.follow(who, Vec3.ZERO)).play();
+            return (who == null ? c : c.follow(who, new Vec3(0, lift, 0))).play();
         }
         catch (RuntimeException e) { broke(name, e); return false; }
     }
@@ -101,28 +104,11 @@ final class Recipe {
         double many = c.share();
         int order = 0;
         for (JsonElement e : recipe.getAsJsonArray("camadas")) {
-            Layer l = new Layer(e.getAsJsonObject(), k, t);
-            int seed = id + (int) l.num("semente", order) * 97, rgb = colour(l.o, "cor", body, edge);
-            float life = (float) l.val("vida", 20), late = (float) l.num("atraso", 0);
-            Frame f = Frame.of(front, l.num("gira", 0), l.val("x", 0), l.val("z", 0));
-            if (l.has("corpo")) {
-                float[][] all = mesh(l.str("corpo", ""));
-                float[][] parts = new float[(int) Math.max(1, Math.round(l.val("n", 1) * many))][];
-                for (int i = 0; i < parts.length; i++) parts[i] = all[(int) (Shapes.rnd(seed, i, 15) * all.length)];
-                Body solid = new Body(c, parts, l, seed, life, f, now);
-                c.mesh(Mats.matter(l.str("mat", "rocha")), rgb, life, (float) l.num("some", 0.8), 0, order * 2, solid);
-                if (l.has("brilho")) { // a mesma malha outra vez, só com o que arde
-                    Layer g = new Layer(l.o.getAsJsonObject("brilho"), k, t);
-                    c.mesh(Mats.matter(g.str("mat", "brasa")), colour(g.o, "cor", body, edge), (float) g.val("vida", 20), (float) g.num("some", 0.4), 0, order * 2 + 1, solid);
-                }
-            } else if (l.has("folha")) {
-                String kind = l.str("folha", ""), mat = l.str("mat", "halo");
-                if (Mats.warps(mat)) { order++; continue; } // 0.10.46: película branca, como em Stage.sheet
-                JsonArray g = l.o.getAsJsonArray("malha");
-                int copies = (int) Math.max(1, Math.round(l.val("copias", 1) * (kind.equals("lingua") ? many : 1)));
-                Shapes.Form form = Shapes.form(kind, l, seed, life, copies);
-                c.mesh(Mats.matter(mat), rgb, life, (float) l.num("some", 0.5), late, order * 2, new Fold(c, form, Shapes.light(kind), kind.equals("raio") ? copies * 2 : copies, g.get(0).getAsInt(), g.get(1).getAsInt(), (int) Math.max(1, Math.round(l.val("repete", 1))), l.num("ladrilho", 0), f, now + late));
-            } else if (l.has("jato")) jets(c, l, f, at, late, body, edge);
+            if (e.getAsJsonObject().has("previa")) { order++; continue; } // corpo que no jogo é a própria criatura ou projétil
+            try { layer(c, new Layer(e.getAsJsonObject(), k, t), at, front, id, body, edge, order, now, many); }
+            catch (RuntimeException x) { // uma camada errada não apaga as outras
+                if (chipped.add(name + order)) OhmMod.LOGGER.warn("[OHM] a camada {} de vfx/cenas/{}.json falhou; o resto da cena continua", order, name, x);
+            }
             order++;
         }
         if (recipe.has("luz")) {
@@ -130,6 +116,30 @@ final class Recipe {
             c.light(colour(l.o, "cor", body, edge), (float) l.num("forca", 8), (float) l.num("alcance", 10), (int) l.num("vida", 8), Frame.of(front, 0, 0, 0).at(l.val("x", 0), 0, 0));
         }
         return c;
+    }
+
+    private static void layer(Stage c, Layer l, Vec3 at, Vec3 front, int id, int body, int edge, int order, float now, double many) {
+        int seed = id + (int) l.num("semente", order) * 97, rgb = colour(l.o, "cor", body, edge);
+        float life = (float) l.val("vida", 20), late = (float) l.num("atraso", 0);
+        Frame flat = Frame.of(front, l.num("gira", 0), l.val("x", 0), l.val("z", 0)), f = l.has("inclina") ? flat.tilted(front) : flat;
+        if (l.has("corpo")) {
+            float[][] all = mesh(l.str("corpo", ""));
+            float[][] parts = new float[(int) Math.max(1, Math.round(l.val("n", 1) * many))][];
+            for (int i = 0; i < parts.length; i++) parts[i] = all[(int) (Shapes.rnd(seed, i, 15) * all.length)];
+            Body solid = new Body(c, parts, l, seed, life, f, now);
+            c.mesh(Mats.matter(l.str("mat", "rocha")), rgb, life, (float) l.num("some", 0.8), 0, order * 2, solid);
+            if (l.has("brilho")) { // a mesma malha outra vez, só com o que arde
+                Layer g = new Layer(l.o.getAsJsonObject("brilho"), l.k, l.t);
+                c.mesh(Mats.matter(g.str("mat", "brasa")), colour(g.o, "cor", body, edge), (float) g.val("vida", 20), (float) g.num("some", 0.4), 0, order * 2 + 1, solid);
+            }
+        } else if (l.has("folha")) {
+            String kind = l.str("folha", ""), mat = l.str("mat", "halo");
+            if (Mats.warps(mat)) return; // 0.10.46: película branca, como em Stage.sheet
+            JsonArray g = l.o.getAsJsonArray("malha");
+            int copies = (int) Math.max(1, Math.round(l.val("copias", 1) * (kind.equals("lingua") ? many : 1)));
+            Shapes.Form form = Shapes.form(kind, l, seed, life, copies);
+            c.mesh(Mats.matter(mat), rgb, life, (float) l.num("some", 0.5), late, order * 2, new Fold(c, form, Shapes.light(kind), kind.equals("raio") ? copies * 2 : copies, g.get(0).getAsInt(), g.get(1).getAsInt(), (int) Math.max(1, Math.round(l.val("repete", 1))), l.num("ladrilho", 0), f, now + late));
+        } else if (l.has("jato")) jets(c, l, f, at, late, body, edge);
     }
 
     private static void jets(Stage c, Layer l, Frame f, Vec3 at, float late, int body, int edge) {
@@ -159,6 +169,10 @@ final class Recipe {
         }
     }
 
-    private static int colour(JsonObject o, String n, int body, int edge) { return o.has(n) ? colour(o.get(n).getAsString(), body, edge) : 0xFFFFFF; }
+    /** Jato traz duas cores em lista: aqui vale a primeira. Até a 0.10.48 a lista derrubava a receita inteira, e quase todas têm jato. */
+    private static int colour(JsonObject o, String n, int body, int edge) {
+        JsonElement e = o.get(n);
+        return e == null ? 0xFFFFFF : colour((e.isJsonArray() ? e.getAsJsonArray().get(0) : e).getAsString(), body, edge);
+    }
     private static int colour(String s, int body, int edge) { return s.equals("$corpo") ? body : s.equals("$gume") ? edge : Integer.parseInt(s.substring(1), 16); }
 }

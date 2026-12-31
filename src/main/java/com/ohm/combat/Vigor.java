@@ -54,7 +54,7 @@ public final class Vigor {
     private static final class State {
         Object anim;
         int spam, combo, lastAttackEnd = -100, guardStart = -100, touchAt = -100, dodgeStart = -100, pivoted = -100, vulnerableUntil = -100;
-        boolean guarding, dodging, fed;
+        boolean guarding, dodging, fed, held;
         /** Gesto dirigido em curso: a animação que o veste já apareceu; o golpe atual é um corte do próprio jogador. */
         boolean dressed, own;
         float last = -1, dodgeBefore = -1, price, sent = -1, swung;
@@ -220,9 +220,19 @@ public final class Vigor {
         return s.dodging ? now(sp) - s.dodgeStart : -1;
     }
 
+    /**
+     * A guarda está valendo? 0.10.50 (pedido do criador): defender enquanto esquiva. O Epic Fight baixa a guarda durante o rolamento e leva alguns ticks para
+     * erguê-la de novo; enquanto a tecla estiver presa, esse vão também conta como defesa.
+     */
     public static boolean guarding(ServerPlayer sp) {
-        return st(sp).guarding;
+        State s = st(sp);
+        return s.guarding || rolling(sp, s);
     }
+    private static boolean rolling(ServerPlayer sp, State s) { return s.held && applies(sp) && (s.dodging || Aerial.dodging(sp) >= 0 || now(sp) - s.dodgeStart < ROLL_GUARD); }
+    /** Ticks, desde o começo da esquiva, em que a tecla presa vale como guarda mesmo que a do Epic Fight ainda não tenha voltado. */
+    private static final int ROLL_GUARD = 22;
+    /** A tecla de guarda está presa no cliente. */
+    public static void held(ServerPlayer sp, boolean on) { st(sp).held = on; }
 
     @SubscribeEvent
     public static void tick(PlayerTickEvent.Post event) {

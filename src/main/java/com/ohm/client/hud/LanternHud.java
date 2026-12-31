@@ -127,6 +127,7 @@ final class LanternHud {
         g.drawString(font, Component.translatable(t.contains("caminho") ? "ohm.caminho." + t.getString("caminho") : spec == null ? "ohm.patio.modo." + m.id() : "ohm.arena.criatura." + spec.setup().creature().id()), x, y, col(GOLD, 1), false);
         Component line;
         if (t.getBoolean("livre")) line = Component.translatable("ohm.hud.patio.livre");
+        else if (t.getBoolean("dorme")) line = Component.translatable("ohm.hud.patio.monolitos");
         else if (clock < 0) line = Component.translatable("ohm.hud.patio.prepare", (-clock + 19) / 20);
         else if (t.contains("espada")) line = Component.translatable(t.getBoolean("proprias") ? "ohm.hud.patio.golpes.proprias" : "ohm.hud.patio.golpes", t.getInt("espada"), t.getInt("lanca"));
         else if (m == Yard.Mode.POSTURE) line = Component.translatable("ohm.hud.patio.posturas", t.getInt("posturas"), Math.max(0, 60 - clock / 20));

@@ -149,7 +149,7 @@ final class LessonHud {
         Rastejante r = pupil(p);
         if (r == null) return;
         int state = r.state();
-        Cue cue = r.cue(pt);
+        Cue cue = r.cue(com.ohm.combat.Lei.part(r, pt));
         boolean lit;
         float close = -1; // 0 a 1: quanto falta para o contato, nos colchetes que se fecham
         String key;

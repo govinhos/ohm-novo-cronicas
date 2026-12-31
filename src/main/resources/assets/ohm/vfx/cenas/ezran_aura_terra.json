@@ -1,0 +1,8 @@
+{
+  "_leia": "O que o monólito aceso solta enquanto espera; volta a cada 30 ticks.",
+  "camadas": [
+    {"corpo": "pedaco", "mat": "rocha", "cor": "#94744A", "n": 7, "onde": "coroa", "raio": 2.7, "move": "orbita", "sobe": 10, "sobeAte": [1, 6], "volta": 0.035, "alto": [0.3, 0.8], "largo": [0.3, 0.8], "vida": 40, "some": 0.7, "brilho": {"mat": "brasa", "cor": "$gume", "vida": 38, "some": 0.6}},
+    {"jato": "brilho", "cor": ["$gume", "$corpo"], "n": 14, "durante": 28, "sai": "anel", "raio": 2.2, "vel": [0.6, 2], "vida": [20, 38], "cai": -0.2},
+    {"corpo": "glifo_terra", "mat": "glifo", "cor": "$corpo", "n": 3, "onde": "coroa", "raio": 2.4, "onda": 12, "move": "orbita", "sobe": 26, "sobeAte": [2, 8.5], "volta": 0.05, "alto": [0.5, 0.8], "largo": [0.5, 0.8], "vida": 40, "some": 0.7}
+  ]
+}

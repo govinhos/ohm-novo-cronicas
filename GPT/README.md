@@ -1,6 +1,18 @@
 # OHM — Direção narrativa e artística
 
-**Prioridade atual · [067 — OHM 0.10.48 · Menu da Arena e acesso à árvore](09-DECISOES-APROVADAS/067/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.48.md)
+**Prioridade atual · OHM 0.10.53, que junta as duas versões abaixo** · [Estado da versão](08-REVISOES/ESTADO-0.10.53.md)
+
+**[070 — OHM 0.10.52 · Ezran: matéria antes do golpe, corpo nos projéteis, queda](09-DECISOES-APROVADAS/070/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.52.md)
+
+**[069 — OHM 0.10.51 · Brechas no combate](09-DECISOES-APROVADAS/069/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.51.md) · [Estudo](09-DECISOES-APROVADAS/069/Estudo.md)
+
+**[068 — OHM 0.10.50 · Ezran nasce dos monólitos](09-DECISOES-APROVADAS/068/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.50.md)
+
+**OHM 0.10.49, que junta as três versões abaixo** · [Estado da versão](08-REVISOES/ESTADO-0.10.49.md)
+
+**[067 — OHM 0.10.48 · Menu da Arena e acesso à árvore](09-DECISOES-APROVADAS/067/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.48.md)
+
+**[066 — OHM 0.10.47 · Aethr que os chefes sentem](09-DECISOES-APROVADAS/066/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.47.md)
 
 **[065 — OHM 0.10.46 · Chefes ao ar livre, câmera livre e a Forma que se caça](09-DECISOES-APROVADAS/065/README.md)** · [Estado da versão](08-REVISOES/ESTADO-0.10.46.md)
 

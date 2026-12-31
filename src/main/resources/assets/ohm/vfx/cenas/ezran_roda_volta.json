@@ -1,0 +1,10 @@
+{
+  "_leia": "Paredes que giram com ele: 1,7 grau por tick, a conta de Ezran.wheel. k = alcance. A primeira parede nasce na frente da cena.",
+  "regra": true,
+  "camadas": [
+    {"folha": "roda", "mat": "corrente", "cor": "$corpo", "vida": 90, "some": 0.96, "copias": 3, "rola": -0.02967, "comp": [0, 1], "solta": 83, "abre": 7, "alto": 3.0, "larg": 0.45, "malha": [20, 4], "repete": 4},
+    {"folha": "roda", "mat": "bafo", "cor": "$corpo", "vida": 90, "some": 0.96, "copias": 3, "rola": -0.02967, "comp": [0, 1], "solta": 83, "abre": 7, "alto": 3.0, "larg": 0.3, "malha": [14, 2], "repete": 2},
+    {"folha": "roda", "mat": "bafo", "cor": "$gume", "vida": 90, "some": 0.96, "copias": 3, "rola": -0.02967, "comp": [0, 1], "solta": 83, "abre": 7, "alto": 0.7, "larg": 0.1, "malha": [14, 2], "repete": 2},
+    {"folha": "helice", "mat": "corrente", "cor": "$corpo", "vida": 88, "some": 0.95, "copias": 3, "r0": 1.6, "r1": 0.5, "alto": 4.2, "voltas": 0.8, "rola": -0.0593, "larg": 0.5, "abre": 8, "malha": [20, 2], "repete": 3}
+  ]
+}

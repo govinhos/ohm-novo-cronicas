@@ -21,6 +21,9 @@ import org.joml.Vector3f;
  * <p>0.10.30 (orientação 049), regra de todo golpe: <b>comum</b> aceita guarda e aparo; <b>azul</b> pede o aparo; <b>vermelho</b> atravessa os dois e só a
  * esquiva ou a saída resolve. Onda, pisão, queda e pancada no chão são aparáveis no instante em que alcançam a pessoa ({@link #swell}); guarda segurada não
  * as apara, mas desde a 0.10.45 tira parte do dano ({@link #brace}). O aparo é um toque novo até {@link #PARRY} ticks antes do contato, com a mesma janela para tudo.</p>
+ *
+ * <p>0.10.50, defender enquanto esquiva: um toque novo de guarda dado durante o rolamento apara, e o aparo vale mais que a esquiva; a tecla presa protege o
+ * resto do rolamento, depois dos quadros livres ({@link Vigor#guarding}). O vermelho continua a pedir só a esquiva.</p>
  */
 @net.neoforged.fml.common.EventBusSubscriber(modid = OhmMod.MOD_ID)
 public final class Strikes {
@@ -108,9 +111,9 @@ public final class Strikes {
     public static Result swell(ServerPlayer p, LivingEntity attacker, Vec3 from) {
         contacts.remove(p.getUUID());
         Spells.resolved(p, false);
-        int dodge = Vigor.sinceDodge(p);
+        int dodge = Vigor.sinceDodge(p), press = tap(p, from, PARRY);
+        if (press >= 0 && press <= dodge) return met(p, attacker, press, SWELL_BACK); // aparou no meio da esquiva
         if (dodge >= 0 && dodge <= IFRAMES) return dodge <= 5 ? Result.PERFECT_DODGE : Result.DODGED;
-        int press = tap(p, from, PARRY);
         if (press >= 0) return met(p, attacker, press, SWELL_BACK);
         brace(p, attacker, from, HALF);
         if (shut(p, from) && p.server.getTickCount() - hinted.getOrDefault(p.getUUID(), -1000) > 400) { // quem segura a guarda descobre por quê não adiantou
@@ -128,9 +131,9 @@ public final class Strikes {
     public static Result gale(ServerPlayer p, LivingEntity attacker, Vec3 from) {
         contacts.remove(p.getUUID());
         Spells.resolved(p, true);
-        int dodge = Vigor.sinceDodge(p);
+        int dodge = Vigor.sinceDodge(p), press = tap(p, from, PARRY);
+        if (press >= 0 && press <= dodge) return met(p, attacker, press, COMMON_BACK); // aparou no meio da esquiva
         if (dodge >= 0 && dodge <= IFRAMES) return dodge <= 5 ? Result.PERFECT_DODGE : Result.DODGED;
-        int press = tap(p, from, PARRY);
         if (press >= 0) return met(p, attacker, press, COMMON_BACK);
         if (!shut(p, from)) return Result.HIT;
         if (Vigor.spend(p, com.ohm.equip.Suits.guardCost(p) * 0.6f)) return Result.BLOCKED;
@@ -150,7 +153,10 @@ public final class Strikes {
         return (com.ohm.compat.Compat.epicFight() ? Vigor.guarding(p) : p.isBlocking()) && !Vigor.vulnerable(p) && !Javelin.open(p) && (from == null || meets(p.position(), p.getLookAngle(), from));
     }
 
-    private static void note(ServerPlayer p, LivingEntity attacker, float part) { braced.put(p.getUUID(), new int[] {attacker.getId(), p.server.getTickCount(), Math.round(part * 1000)}); }
+    private static void note(ServerPlayer p, LivingEntity attacker, float part) {
+        braced.put(p.getUUID(), new int[] {attacker.getId(), p.server.getTickCount(), Math.round(part * 1000)});
+        Regain.guarded(p); // 0.10.51: o que passar daqui ainda se retoma
+    }
 
     /** Guarda errada para este golpe, mas erguida: custa vigor e o golpe chega menor. */
     private static void brace(ServerPlayer p, LivingEntity attacker, Vec3 from, float part) {
@@ -179,15 +185,16 @@ public final class Strikes {
         // os primeiros ticks dão o bônus de precisão. Fora da janela o contato real é resolvido (guarda ou acerto).
         int dodge = Vigor.sinceDodge(p);
         if (red) {
-            if (dodge >= RED_FROM && dodge <= RED_TO) return Result.PERFECT_DODGE;
+            if (dodge >= RED_FROM && dodge <= RED_TO) { Breach.slipped(p, attacker); return Result.PERFECT_DODGE; }
             // 0.8.0: o erro é deste golpe. Um rolamento de antes do aviso (outro inimigo, outro encontro) não conta.
             int warned = attacker instanceof Lesson.Attacker a ? Math.min(MISTIME, a.sinceWindup()) : MISTIME;
             boolean tried = dodge >= 0 && dodge <= warned || Vigor.sinceDodgeStart(p) <= warned || Vigor.guarding(p) || p.isBlocking();
             if (shut(p, attacker.position())) brace(p, attacker, attacker.position(), THROUGH / MISSED);
             return tried ? Result.MISTIMED : Result.HIT;
         }
-        if (dodge >= 0 && dodge <= IFRAMES) return dodge <= perfectDodge ? Result.PERFECT_DODGE : Result.DODGED;
         int press = tap(p, attacker.position(), PARRY + Math.max(0, window - 4));
+        if (press >= 0 && press <= dodge) return met(p, attacker, press, blue ? PARRY_BACK : COMMON_BACK); // 0.10.50: o toque dado durante a esquiva apara
+        if (dodge >= 0 && dodge <= IFRAMES) return dodge <= perfectDodge ? Result.PERFECT_DODGE : Result.DODGED;
         if (press >= 0) return met(p, attacker, press, blue ? PARRY_BACK : COMMON_BACK);
         boolean guard = (com.ohm.compat.Compat.epicFight() ? Vigor.guarding(p) : p.isBlocking()) && facing(p, attacker) && !Vigor.vulnerable(p) && !Javelin.open(p);
         if (!guard) return Result.HIT;
@@ -203,6 +210,7 @@ public final class Strikes {
      * inteiro e tira pouco vigor, em vez de zerá-lo. Vermelho com a esquiva errada fere 10% mais; 0.10.45: com a guarda erguida, 30% menos ({@link #THROUGH}).
      */
     public static float penalty(ServerPlayer p, Result r, boolean blue) {
+        if (r == Result.HELD || r == Result.BROKEN) Regain.guarded(p);
         return switch (r) {
             case HELD -> { if (!Vigor.spend(p, com.ohm.equip.Suits.guardCost(p) * 1.5f)) Vigor.breakGuard(p); yield HALF; }
             case BROKEN -> braced.containsKey(p.getUUID()) ? 1 : 0.6f; // a rajada já deixou a parte dela anotada

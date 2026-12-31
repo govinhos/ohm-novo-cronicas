@@ -1385,6 +1385,10 @@ Dois espaços de arma (`equip/Loadout`), F por arma e defesa (`combat/Backup`), 
 
 `YardScreen` tem as mesmas abas em todas as páginas; `home` é o Início e `settings` são os Ajustes. `Plate.tab()` e `Plate.main()` são o jeito comum de aba e de ação principal. `ClientGuild.TREE` é a tecla da árvore. Skill usada: ohm-arte. Situação: `GPT/08-REVISOES/ESTADO-0.10.48.md`.
 
+## 0.10.47-claude — orientação 066 (Aethr)
+
+`combat/Lei` guarda o tempo e o peso que o Aethr impõe, chefe incluído; `combat/AethrFour` tem as quatro habilidades; `client/render/Lente` é a distorção de tela; `mixin/PassoMixin` suaviza o desenho de quem está lento. Skills usadas: ohm-golpes, ohm-combate. Situação: `GPT/08-REVISOES/ESTADO-0.10.47.md`.
+
 ## 0.10.44-claude — orientação 063 (ícones e leitura dos Caminhos)
 
 `tools/gen_poderes.py` pinta os ícones; `PowerMark.icon` é o único lugar que os desenha (HUD, Atlas, árvore e teclas). `Caminho.route` dá o trajeto e o preço até um lugar fechado. Skill usada: ohm-arte. Situação: `GPT/08-REVISOES/ESTADO-0.10.44.md`.

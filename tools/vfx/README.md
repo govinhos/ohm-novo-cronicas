@@ -27,3 +27,19 @@ No Java: `Recipe.play(nome, lugar, frente, k, t, id, cor do corpo, cor do gume)`
 
 ## Prévia fora do jogo
 `PREVIA_NODE=<pasta com three e esbuild> node tools/vfx/previa/monta.mjs saida.html`. Para outro golpe, acrescente um roteiro em `previa/pagina.js`. `motor.js` é o espelho de `Shapes`, `Body` e `Recipe`: quem mudar um muda o outro. `arena.js` espelha `yard/Reinos`. A prévia não é o Photon: serve para forma, tempo e cor, não para aprovar o visual no jogo.
+
+## A lente do Aethr
+Não é receita do Photon: é um sombreador de tela (`shaders/core/lente`, chamado por `client/render/Lente`). Prévia com o mesmo sombreador: `cd tools/vfx/lente && node ver.js <pasta> singularidade@20,60`. Os números de `roteiro.js` e de `Lente.put` são os mesmos.
+
+## 0.10.50
+- `folha: fio`: faixas que correm por uma curva da origem até o alvo da cena. `folha: roda`: paredes em pé, presas ao meio, que giram (`rola` em radianos por tick, `comp`, `solta` é o tick em que baixam).
+- `move: segue`: corpos (como as runas de `glifos.py`) que correm pela mesma curva do `fio`.
+- Matérias `glifo` (runas) e `corrente` (energia sem cara de chama; use em gelo, terra e raio).
+- `python3 tools/vfx/confere.py` confere todas as receitas contra o leitor Java. Rode antes de compilar.
+- `python3 tools/vfx/previa/ezran.py` refaz o corpo do Ezran da prévia a partir da malha do jogo.
+
+## 0.10.52
+- `garfo`: raio em leque para a frente (`comp`, `ang`, `larg`, `treme`, `troca`, `abre`, `copias`). Com `comp` negativo, `ang` pequeno e pouco `treme`, serve de rastro.
+- `dura` em peças que `irrompe`m: cada uma volta ao chão esses ticks depois de subir. Com `onda`, faz uma crista que anda.
+- `"inclina": 1`: a camada sobe ou desce com a direção de quem voa.
+- `"previa": 1`: camada só da prévia; no jogo aquele corpo é a própria criatura ou projétil, desenhado por `client/vfx/Solid`.

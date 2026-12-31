@@ -1,0 +1,9 @@
+{
+  "_leia": "O nó em que os quatro fios se fecham; tocada uma vez por elemento, cada uma num quarto da volta.",
+  "regra": true,
+  "camadas": [
+    {"folha": "helice", "mat": "corrente", "cor": "$corpo", "vida": 58, "some": 0.8, "copias": 1, "r0": 2.6, "r1": 0.5, "y": -2.2, "alto": 4.4, "voltas": 1.5, "rola": 0.22, "larg": 0.7, "abre": 26, "malha": [34, 2], "repete": 5},
+    {"corpo": "glifo_gelo", "mat": "glifo", "cor": "$corpo", "n": 5, "onde": "coroa", "raio": 2.0, "onda": 20, "move": "orbita", "sobe": 10, "sobeAte": [-1.5, 1.5], "volta": 0.2, "alto": [0.4, 0.75], "largo": [0.4, 0.75], "vida": 58, "some": 0.8},
+    {"jato": "brilho", "cor": ["$gume", "$corpo"], "n": 16, "durante": 44, "sai": "bola", "raio": 1.6, "vel": [0.3, 1.2], "vida": [12, 24]}
+  ]
+}

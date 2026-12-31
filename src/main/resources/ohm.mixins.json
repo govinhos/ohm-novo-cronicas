@@ -1,0 +1,12 @@
+{
+ "required": false,
+ "minVersion": "0.8",
+ "package": "com.ohm.mixin",
+ "compatibilityLevel": "JAVA_21",
+ "client": [
+  "PassoMixin"
+ ],
+ "injectors": {
+  "defaultRequire": 0
+ }
+}

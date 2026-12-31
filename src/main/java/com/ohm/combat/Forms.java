@@ -207,7 +207,10 @@ public final class Forms {
         crowning = false;
         if (c.owes) { c.owes = false; Manifest.paid(sp, c); }
         if (b.act() == Act.HOOK) hook(sp, c, e, big);
-        if (big) return true;
+        if (big) { // 0.10.47: quem não se empurra ainda sente a hora: o golpe de Aethr que quebra ou prende atrasa o relógio dele
+            if (c.power == Power.AETHR && (b.act() == Act.BREAK || b.act() == Act.PIN)) Lei.slow(e, 0.5, 14, Lei.INSTANT);
+            return true;
+        }
         switch (b.act()) {
             case PULL -> pull(e, at, 0.42);
             case PIN -> { if (e instanceof Poised p) p.interrupt(); Spells.bind(e, 1, b.shape() == Powers.Shape.ZONE ? PULSE + 2 : 26); }

@@ -209,6 +209,14 @@ public final class OhmHud {
         g.fill(x, y + 5, x + on, y + 6, com.ohm.client.Airborne.left() < 30 ? 0xFFE58A5A : 0xFFB9A98A);
     }
 
+    /** Vida que ainda se retoma (combat/Regain) e o tick deste cliente em que ela começou a contar. */
+    private static float regain, regainAt;
+    public static void regain(float pool, int age) {
+        var p = net.minecraft.client.Minecraft.getInstance().player;
+        regain = p == null ? 0 : pool;
+        regainAt = p == null ? 0 : p.tickCount - age;
+    }
+
     private static void longBar(GuiGraphics g, int x, int y, int w, int h, float k, float ghost, int rgb) {
         g.fill(x - 1, y - 1, x + w + 1, y + h + 1, 0xFF05070E);
         g.renderOutline(x - 2, y - 2, w + 4, h + 4, BRASS);
@@ -298,6 +306,14 @@ public final class OhmHud {
         int bx = mx + 20;
         heart(g, bx, my - 15);
         longBar(g, bx + 11, my - 14, barW, 5, hp, shownHp, heal > flash ? 0xE8C878 : RUBY);
+        float back = com.ohm.combat.Regain.left(regain, time - regainAt) / p.getMaxHealth();
+        if (time < regainAt) regain = 0; // corpo novo, relógio novo
+        else if (back > 0.004f) { // 0.10.51: listrada, para não se confundir com a perda que escorre
+            int from = bx + 11 + Math.round(barW * hp), to = bx + 11 + Math.round(barW * Math.min(1, hp + back));
+            g.fill(from, my - 14, to, my - 9, 0xFF7A3A38);
+            for (int x = from; x < to; x += 3) g.fill(x, my - 14, x + 1, my - 9, 0xFFF0A890);
+            g.fill(to - 1, my - 15, to, my - 8, 0xFFF5ECD8);
+        }
         float stamina = com.ohm.compat.EpicFightBridge.stamina();
         if (stamina >= 0) {
             boolean denied = p.tickCount - com.ohm.client.CombatIntent.deniedAt < 10; // golpe negado por falta de vigor

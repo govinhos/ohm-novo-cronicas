@@ -1,0 +1,9 @@
+{
+  "_leia": "A matéria se junta em volta dele enquanto arma o golpe; as runas dizem o elemento. Anda com o corpo. t = ticks do preparo.",
+  "camadas": [
+    {"corpo": "glifo_terra", "mat": "glifo", "cor": "$corpo", "n": 4, "onde": "coroa", "raio": 1.35, "onda": 4, "move": "orbita", "sobe": 8, "sobeAte": [1.0, 2.6], "volta": 0.13, "alto": [0.32, 0.5], "largo": [0.32, 0.5], "vida": [0, 0, 1], "some": 0.9},
+    {"corpo": "pedaco", "mat": "rocha", "cor": "#F2D3A0", "n": 9, "onde": "coroa", "raio": 1.35, "onda": 8, "move": "suspende", "sobe": 12, "sobeAte": [0.4, 2.1], "solta": [-3, 0, 1], "alto": [0.22, 0.6], "largo": [0.22, 0.6], "vida": [0, 0, 1], "some": 0.92},
+    {"folha": "risco", "mat": "fenda", "vida": [0, 0, 1], "some": 0.85, "copias": 6, "raio": 1.9, "larg": 0.6, "treme": 0.7, "troca": 99, "y": 0.05, "malha": [8, 1]},
+    {"jato": "fumaca", "cor": ["#A68E68", "#6E5C42"], "n": 6, "durante": 14, "sai": "anel", "raio": 1.2, "vel": [0.4, 1.2], "vida": [14, 26], "tam": [0.3, 0.6]}
+  ]
+}

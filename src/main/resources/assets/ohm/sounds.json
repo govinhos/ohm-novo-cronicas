@@ -5572,5 +5572,69 @@
    }
   ],
   "subtitle": "ohm.som.ezran_ferido"
+ },
+ "aethr47_instante": {
+  "sounds": [
+   {
+    "name": "ohm:aethr47_instante"
+   }
+  ],
+  "subtitle": "ohm.som.aethr47_instante"
+ },
+ "aethr47_engole": {
+  "sounds": [
+   {
+    "name": "ohm:aethr47_engole"
+   }
+  ],
+  "subtitle": "ohm.som.aethr47_engole"
+ },
+ "aethr47_desaba": {
+  "sounds": [
+   {
+    "name": "ohm:aethr47_desaba"
+   }
+  ],
+  "subtitle": "ohm.som.aethr47_desaba"
+ },
+ "aethr47_solta": {
+  "sounds": [
+   {
+    "name": "ohm:aethr47_solta"
+   }
+  ],
+  "subtitle": "ohm.som.aethr47_solta"
+ },
+ "ruptura51": {
+  "sounds": [
+   {
+    "name": "ohm:ruptura51"
+   }
+  ],
+  "subtitle": "ohm.som.ruptura51"
+ },
+ "embate51": {
+  "sounds": [
+   {
+    "name": "ohm:embate51"
+   }
+  ],
+  "subtitle": "ohm.som.embate51"
+ },
+ "flanco51": {
+  "sounds": [
+   {
+    "name": "ohm:flanco51"
+   }
+  ],
+  "subtitle": "ohm.som.flanco51"
+ },
+ "retoma51": {
+  "sounds": [
+   {
+    "name": "ohm:retoma51"
+   }
+  ],
+  "subtitle": "ohm.som.retoma51"
  }
 }

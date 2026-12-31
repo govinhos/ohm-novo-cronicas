@@ -14,6 +14,10 @@ final class Body extends Living {
     private final int seed;
     private final double t, life, hold, up, down, lifts, drag, from, lean, turn;
     private final String move;
+    private final double[] way;
+    /** 0.10.52: cada peça que irrompe afunda sozinha tantos ticks depois de subir; 0 espera o fim da cena. É o que faz uma crista de pedra andar. */
+    private final double stays;
+    private final double coil, trail;
     /** 0.10.46: a peça mostra a curva dela para fora (1) ou para dentro (−1), em vez de girar ao acaso no próprio eixo. */
     private final double fixed;
     private final double[] tall, fat, tilt, out, high, rise;
@@ -35,11 +39,13 @@ final class Body extends Living {
         up = l.val("sobe", 4);
         down = l.val("desce", 10);
         lifts = l.val("solta", 20);
+        stays = l.num("dura", 0);
         drag = l.num("freio", 0);
         from = l.num("de", 17);
         lean = l.num("desvio", 0);
         turn = l.num("volta", 0);
         tall = l.pair("alto"); fat = l.pair("largo"); tilt = l.pair("inclina"); out = l.pair("fora"); high = l.pair("cima"); rise = l.pair("sobeAte");
+        way = Shapes.path(l); coil = l.num("voltas", 1); trail = l.num("trilha", 0.5);
         at = new double[parts.length][];
         for (int i = 0; i < at.length; i++) at[i] = Shapes.place(l, i, at.length, seed);
         pose();
@@ -68,7 +74,7 @@ final class Body extends Living {
                     double g = Geo.clamp(late / up) - 1;
                     g = 1 + 2.4 * g * g * g + 1.4 * g * g;
                     bend = Shapes.pick(tilt, rnd(i, 3)) * (0.35 + 0.65 * g);
-                    y = -h * 1.05 * (1 - g) - h * 0.8 * Geo.smooth((age - (life - down)) / down);
+                    y = -h * 1.05 * (1 - g) - (stays > 0 ? h * 1.15 * Geo.smooth((late - stays) / down) : h * 0.8 * Geo.smooth((age - (life - down)) / down));
                 }
                 case "estilhaca" -> { // parábola com freio, até encostar no chão
                     double G = 0.06, u = Shapes.pick(high, rnd(i, 3)), f = Shapes.pick(out, rnd(i, 4)), land = 2 * u / G, e = Math.min(late, land), run = drag > 0 ? (1 - Math.exp(-drag * e)) / drag : e;
@@ -92,6 +98,13 @@ final class Body extends Living {
                     y = H * Geo.ease(late / up) + 0.2 * Math.sin(late * 0.12 + spin);
                     tumble = 0.05 * late;
                     size *= Geo.smooth(late / 5) * (1 - end);
+                }
+                case "segue" -> { // 0.10.50: corre pelo mesmo caminho da folha "fio", uma atrás da outra, e some ao chegar
+                    double g = Geo.clamp(late / up);
+                    Shapes.along(way, g, rnd(i, 3) * Math.PI * 2 + g * coil * Math.PI * 2, trail * (0.6 + 0.8 * rnd(i, 4)), p);
+                    x = p[0]; y = p[1]; z = p[2];
+                    tumble = 0.12 * late * (rnd(i, 5) + 0.4);
+                    size *= Geo.smooth(late / 4) * (1 - Geo.smooth((g - 0.86) / 0.14));
                 }
                 case "cai" -> { // a ponta (origem da malha) encosta no centro exatamente no pavio
                     double A = Geo.rnd(seed, 1) * Math.PI * 2, g = 1 - Math.pow(Geo.clamp(age / t), 1.7);

@@ -181,7 +181,10 @@ public final class Creatures {
                 Blow.of("rochedos", Blow.Sign.COMMON, 22, 12, 200, 28, 44, 34),
                 Blow.of("elementais", Blow.Sign.COMMON, 6, 0, 420, 26, 6, 20),
                 Blow.of("conjuncao", Blow.Sign.SPOT, 17, 16, 0, 40, 170, 20),
-                Blow.of("dominio", Blow.Sign.SPOT, 2.1, 10, 0, 40, 170, 20)))); // 0.10.45: troca a arena de elemento; mesmos ticks da conjunção, porque usa o movimento dela
+                Blow.of("dominio", Blow.Sign.SPOT, 2.1, 10, 0, 40, 170, 20),
+                Blow.of("compasso", Blow.Sign.SPOT, 15, 11, 260, 30, 54, 18),
+                Blow.of("tabuleiro", Blow.Sign.SPOT, 3, 10, 280, 20, 48, 14),
+                Blow.of("roda", Blow.Sign.SPOT, 15, 10, 300, 28, 84, 20)))); // 0.10.45: troca a arena de elemento; mesmos ticks da conjunção, porque usa o movimento dela
         // O que ele chama: fora do bestiário e do painel, porque não existe sem ele.
         put(m, new Species(ELEMENTAL, EZRAN, 34, 30, 0.27, 40, List.of(), Species.Access.SEEN, List.of(), List.of(Blow.of("bote", Blow.Sign.COMMON, 2.2, 5, 40, 16, 4, 20))));
         return Map.copyOf(m);

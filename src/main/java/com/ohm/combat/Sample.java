@@ -210,6 +210,8 @@ public final class Sample {
                     s.wantAt = -1;
                     if (hold(sp, s, n, READY)) Clash.decided(sp);
                 }
+            } else if (free && s.down && !off && !Vigor.guarding(sp) && Breach.gaping(sp) != null) { // 0.10.51: postura quebrada diante de quem segura o ataque: a carga da ruptura já nasce pela metade
+                if (n - s.wantAt >= HEAVY) { s.wantAt = -1; hold(sp, s, n, READY); }
             } else if (free) { s.askedAt = s.wantAt; s.wantAt = -1; if (!Vigor.guarding(sp) || n - s.parryAt <= PARRY + HEAVY) { String step = pick(sp, s, n); if (step != null) strike(sp, s, n, step, 1); } }
             if (s.wantAt < 0) s.rising = false;
         } else if (s.down && free && !sp.onGround() && n - s.strikeAt <= 40 && Aerial.holds(sp)) strike(sp, s, n, Aerial.fall(sp), 1); // mantido durante o golpe no ar: cai com a arma
@@ -272,7 +274,7 @@ public final class Sample {
         if (after != null) { s.combo = 1; return after.isEmpty() ? null : after; }
         if (n - s.fullAt <= FINALE && style(sp).finale()) { s.fullAt = -1000; s.combo = 0; return "arremate"; } // rara para cima: a carga cheia pede mais um
         if (s.askedAt - s.parryAt <= PARRY) { s.combo = 1; return "aparo"; } // conta do toque, não do instante em que o corpo ficou livre
-        if (n - dodge <= DODGE && dodge != s.dodged) { s.dodged = dodge; s.combo = 1; return "esquiva"; } // uma por esquiva
+        if (n - dodge <= (Breach.flank(sp) != null ? Breach.SIDE : DODGE) && dodge != s.dodged) { s.dodged = dodge; s.combo = 1; return "esquiva"; } // uma por esquiva
         if (sp.isSprinting() && fresh) { s.combo = 1; return "corrida"; }
         s.combo = fresh ? 1 : s.combo % style(sp).steps + 1;
         return String.valueOf(s.combo);
@@ -282,6 +284,8 @@ public final class Sample {
         if (!EpicFightServer.playAnimation(sp, bridge(s, n, step), "ohm:biped/combat/" + style(sp).clip + MARK + step)) return;
         s.strikeAt = n;
         s.chain = -1000;
+        if (step.equals("esquiva")) Breach.side(sp);
+        else if (step.equals("carregado") && s.power >= 0.99f) Breach.leap(sp);
         if (step.equals("aparo")) { Clash.lunge(sp, Arms.of(sp.getMainHandItem())); Clash.decided(sp); } // só depois que o golpe saiu mesmo
         if (style(sp).clip.equals("horizonte_partido") && !step.equals("final") && !step.equals("mergulho") && !step.equals("pouso")) Manifest.sound(sp, step.equals("5") || step.equals("ar4") ? "corte22_espera" : "corte22_linha", 0.7f, 1);
         if (!step.equals("final") && !step.equals("mergulho") && !step.equals("pouso")) switch (style(sp).clip) { // 0.10.24: a passagem própria da Lança e dos Punhos
@@ -381,7 +385,9 @@ public final class Sample {
         State s = states.get(sp.getUUID());
         if (s == null || !owns(sp)) return;
         String anim = String.valueOf(EpicFightServer.animation(sp));
-        if (position(anim) >= 0 && !anim.contains(SLAM)) event.setAmount(event.getAmount() * s.worth * Aerial.worth(sp, event.getEntity(), step(sp)));
+        if (position(anim) < 0 || anim.contains(SLAM)) return;
+        String step = step(sp);
+        event.setAmount(Breach.weigh(sp, event.getEntity(), step, s.power >= 0.99f, event.getAmount() * s.worth * Aerial.worth(sp, event.getEntity(), step)));
     }
 
     // ------------------------------------------------------------------ técnicas de corpo inteiro

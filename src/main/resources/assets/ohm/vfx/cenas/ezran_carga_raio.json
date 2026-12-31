@@ -1,0 +1,9 @@
+{
+  "_leia": "A matéria se junta em volta dele enquanto arma o golpe; as runas dizem o elemento. Anda com o corpo. t = ticks do preparo.",
+  "camadas": [
+    {"corpo": "glifo_raio", "mat": "glifo", "cor": "$corpo", "n": 4, "onde": "coroa", "raio": 1.35, "onda": 4, "move": "orbita", "sobe": 8, "sobeAte": [1.0, 2.6], "volta": 0.13, "alto": [0.32, 0.5], "largo": [0.32, 0.5], "vida": [0, 0, 1], "some": 0.9},
+    {"folha": "raio", "mat": "raio", "cor": "$corpo", "vida": [0, 0, 1], "some": 0.9, "copias": 3, "onde": "coroa", "raio": 1.0, "alto": 2.9, "larg": 0.5, "treme": 0.9, "troca": 2, "malha": [8, 1]},
+    {"folha": "risco", "mat": "raio", "cor": "$corpo", "vida": [0, 0, 1], "some": 0.85, "copias": 5, "raio": 1.8, "larg": 0.55, "treme": 0.9, "troca": 3, "y": 0.1, "malha": [9, 1]},
+    {"jato": "faisca", "cor": ["$gume", "$corpo"], "n": 12, "durante": 16, "y": 1.4, "sai": "bola", "raio": 0.8, "vel": [2, 6], "vida": [3, 8], "cai": 0.2}
+  ]
+}

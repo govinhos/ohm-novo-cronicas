@@ -1493,6 +1493,28 @@ NOVAS = {
 NEW.update(NOVAS)
 
 
+# 0.10.47 (orientação 066): Aethr. A Singularidade e a Inversão não trazem mais o fim dentro do som de abertura, porque agora quem fecha é o jogador.
+NOVAS = {
+    "poder_aethr_21": lambda: G.reverb(junta((sobe(210, 36, 1.0, 0.2, 0.5) * 0.9, 0), (modos(4.8, ((41, 0.6, 2.4), (61.5, 0.36, 2.0), (82.6, 0.16, 1.7)), 0.013), 0.1), *[(volta(sopro(120, 1500, 0.5, 0.10, 0.32)) * (0.4 + 0.07 * i), 0.35 + 0.7 * i) for i in range(6)], (graos(4.2, 150, 160, 1900, 3.6, 4701) * 0.45, 0.2), (sobe(38, 74, 4.4, 3.4, 0.5) * 0.5, 0.3)), 0.4, 0.2),
+    "poder_aethr_23": lambda: G.reverb(junta((sobe(46, 210, 0.9, 0.3, 0.3) * 0.7, 0), (graos(1.0, 80, 150, 1700, 0.9, 203)[::-1].copy() * 0.8, 0), (sopro(90, 900, 1.1, 0.6, 0.3) * 0.7, 0.05), (modos(2.2, ((330, 0.10, 1.2), (495, 0.07, 1.0), (165, 0.12, 1.4)), 0.006), 0.5)), 0.45, 0.25),
+    "aethr47_instante": lambda: G.reverb(junta((crack(0.05, 1800, 9800) * 1.0, 0), (thump(38, 1.1, 0.4, 0.25) * 1.5, 0.01), (sobe(980, 92, 0.9, 0.01, 0.6) * 0.42, 0.02), (vidro(1960, 1.2, 0.7) * 0.22, 0.03), (thump(34, 0.6, 0.4, 0.2) * 0.8, 0.55)), 0.6, 0.34),
+    "aethr47_engole": lambda: junta((volta(sopro(300, 5200, 0.22, 0.03, 0.18)) * 0.9, 0), (thump(58, 0.3, 0.4, 0.2) * 1.0, 0.2)),
+    "aethr47_desaba": lambda: G.reverb(junta((volta(crack(0.16, 300, 5200)) * 0.8, 0), (crack(0.14, 200, 7200) * 1.3, 0.15), (thump(29, 1.6, 0.4, 0.35) * 2.0, 0.15), (thump(58, 0.5, 0.5, 0.5) * 1.0, 0.16), (graos(1.2, 90, 120, 1700, 0.9, 4702) * 0.9, 0.22), (sobe(420, 44, 0.7, 0.01, 0.5) * 0.5, 0.15)), 0.45, 0.26),
+    "aethr47_solta": lambda: junta((sobe(620, 48, 0.24, 0.02, 0.05) * 0.8, 0), (sopro(200, 3200, 0.22, 0.16, 0.04) * 0.8, 0)),
+}
+NEW.update(NOVAS)
+
+
+# 0.10.51 (orientação 069): brechas. A ruptura abre e só depois desaba; no embate as duas forças param uma na outra; o flanco é um talho rente; retomar vida é quase um fôlego.
+NOVAS = {
+    "ruptura51": lambda: G.reverb(junta((volta(sopro(300, 5200, 0.14, 0.02, 0.10)) * 0.6, 0), (crack(0.06, 700, 10400) * 1.3, 0.10), (thump(46, 0.5, 0.45, 0.4) * 1.5, 0.10), (crack(0.10, 220, 5200) * 1.1, 0.34), (thump(30, 1.2, 0.4, 0.35) * 1.8, 0.34), (graos(0.9, 60, 160, 2400, 0.7, 511) * 0.8, 0.37), (fio(1.1, 740) * 0.35, 0.36)), 0.3, 0.18),
+    "embate51": lambda: G.reverb(junta((crack(0.035, 1600, 11200) * 1.3, 0), (thump(62, 0.45, 0.45, 0.35) * 1.5, 0.001), (fio(1.2, 880) * 0.7, 0.006), (fio(1.0, 1174) * 0.4, 0.012), (volta(sopro(200, 3600, 0.30, 0.04, 0.22)) * 0.5, 0.14)), 0.32, 0.18),
+    "flanco51": lambda: junta((sopro(1200, 8200, 0.16, 0.05, 0.08) * 0.8, 0), (crack(0.020, 1700, 9800) * 1.0, 0.04), (thump(92, 0.16, 0.45, 0.3) * 0.9, 0.041), (fio(0.35, 1560) * 0.4, 0.05)),
+    "retoma51": lambda: junta((sobe(330, 494, 0.22, 0.08, 0.10) * 0.35, 0), (sopro(500, 2600, 0.24, 0.08, 0.14) * 0.35, 0)),
+}
+NEW.update(NOVAS)
+
+
 if __name__ == "__main__":
     path = G.OUT.parent / "sounds.json"
     js = json.loads(path.read_text(encoding="utf-8"))

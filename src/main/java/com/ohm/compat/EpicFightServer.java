@@ -467,12 +467,19 @@ public final class EpicFightServer {
             Class<?> type = event.getClass();
             if (Boolean.TRUE.equals(type.getMethod("isStateExecutable").invoke(event))) return;
             Object skill = Calls.call(type.getMethod("getSkillContainer").invoke(event), "getSkill");
-            if (skill == null || !skill.getClass().getName().startsWith("yesman.epicfight.skill.dodge.")) return;
+            if (skill == null) return;
+            boolean guard = skill.getClass().getName().startsWith("yesman.epicfight.skill.guard.");
+            if (!guard && !skill.getClass().getName().startsWith("yesman.epicfight.skill.dodge.")) return;
             Object patch = type.getMethod("getPlayerPatch").invoke(event);
             if (!(patch.getClass().getMethod("getOriginal").invoke(patch) instanceof net.minecraft.world.entity.player.Player p) || !p.onGround() || p.isPassenger()) return;
             if (!(p instanceof ServerPlayer sp ? com.ohm.yard.Lab.sample(sp) : fresh.getAsBoolean())) return;
             Object animator = Calls.call(patch, "getAnimator"), player = Calls.find(animator.getClass(), "getPlayerFor", c -> c.getParameterCount() == 1).invoke(animator, (Object) null);
-            String name = String.valueOf(Calls.call(Calls.call(player, "getRealAnimation"), "get"));
+            Object real = Calls.call(Calls.call(player, "getRealAnimation"), "get");
+            if (guard) { // 0.10.50: a guarda sobe durante a esquiva; só a postura entra por cima, o rolamento segue até o fim
+                if (Class.forName("yesman.epicfight.api.animation.types.DodgeAnimation").isInstance(real)) type.getMethod("setStateExecutable", boolean.class).invoke(event, true);
+                return;
+            }
+            String name = String.valueOf(real);
             boolean magic = name.contains("biped/skill/cajado_vidro_") || name.contains("biped/skill/grimorio_margens_") || name.contains("biped/skill/foco_lanterna_") || name.contains("biped/skill/arco_mata_novo_leque") || name.contains("biped/skill/arco_mata_novo_rente");
             if (!magic && !(name.contains("ohm:biped/combat/") && ((Number) Calls.call(Calls.call(patch, "getEntityState"), "getLevel")).intValue() == 3)) return;
             type.getMethod("setStateExecutable", boolean.class).invoke(event, true);

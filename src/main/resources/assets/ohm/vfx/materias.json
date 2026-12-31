@@ -18,6 +18,8 @@
   "selo": {"tex": "selo", "soma": true, "ganho": 1.0, "prende": true},
   "halo": {"tex": "halo", "soma": true, "ganho": 1.0, "prende": true},
   "ponto": {"tex": "ponto", "soma": true, "ganho": 1.0, "prende": true},
+  "glifo": {"tex": "halo", "soma": true, "ganho": 0.95},
+  "corrente": {"tex": "vento", "soma": true, "ganho": 1.15, "corre": [1.1, 0.3], "torce": [3, 0.06, 0.8]},
   "agua": {"tex": "agua", "alfa": 0.92, "corre": [0.10, 0.55], "torce": [3, 0.05, 0.8], "borda": [2.4, 0.8, "#DFF6EE", 0.7]},
   "espuma": {"tex": "espuma", "soma": true, "ganho": 0.8, "corre": [0.16, 0.7], "torce": [4, 0.06, 1.0]},
   "vento": {"tex": "vento", "soma": true, "ganho": 0.6, "corre": [1.6, 0], "torce": [3, 0.04, 0.4]},
