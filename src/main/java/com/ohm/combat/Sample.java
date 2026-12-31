@@ -225,7 +225,7 @@ public final class Sample {
     private static boolean hold(ServerPlayer sp, State s, int n, int ready) {
         if (!EpicFightServer.playAnimation(sp, 0f, "ohm:biped/skill/" + style(sp).clip + HOLD)) return false;
         s.holdAt = n;
-        s.chargeAt = n - ready;
+        s.chargeAt = n - Math.max(ready, Breach.poise(sp));
         s.bell = false;
         Manifest.sound(sp, "madeira_tensa", 0.4f, 1.3f);
         return true;
@@ -255,9 +255,10 @@ public final class Sample {
         if (held < MOST && (s.down || held < LEAST)) return;
         s.chargeAt = -1;
         float full = Math.min(1, held / (float) FULL);
+        s.power = full;
+        if (held >= FULL && sp.onGround() && Breach.claim(sp)) { strike(sp, s, n, "ruptura", 1.9f); return; } // 0.10.54: antes do golpe que sobe, porque quem corre até a quebra vem com Frente apertado
         boolean rise = s.front && sp.onGround() && Aerial.has(style(sp)); // Frente ao soltar: o golpe sobe e leva o alvo
         if (s.rear && !s.front && Javelin.throwing(sp, full)) { rest(s); return; } // Trás ao soltar, com uma lança: ela sai da mão (0.10.24)
-        s.power = full;
         strike(sp, s, n, rise ? "lanca" : "carregado", rise ? 1 + 0.25f * full : 1.4f + 0.5f * full);
         if (rise) return;
         if (held < FULL || s.strikeAt != n) return;
@@ -285,23 +286,24 @@ public final class Sample {
         s.strikeAt = n;
         s.chain = -1000;
         if (step.equals("esquiva")) Breach.side(sp);
-        else if (step.equals("carregado") && s.power >= 0.99f) Breach.leap(sp);
+        else if (step.equals("ruptura") || step.equals("carregado") && s.power >= 0.99f) Breach.leap(sp);
         if (step.equals("aparo")) { Clash.lunge(sp, Arms.of(sp.getMainHandItem())); Clash.decided(sp); } // só depois que o golpe saiu mesmo
         if (style(sp).clip.equals("horizonte_partido") && !step.equals("final") && !step.equals("mergulho") && !step.equals("pouso")) Manifest.sound(sp, step.equals("5") || step.equals("ar4") ? "corte22_espera" : "corte22_linha", 0.7f, 1);
         if (!step.equals("final") && !step.equals("mergulho") && !step.equals("pouso")) switch (style(sp).clip) { // 0.10.24: a passagem própria da Lança e dos Punhos
-            case "lanca_patrulha" -> Manifest.sound(sp, "haste24_ar", 0.55f, step.equals("carregado") ? 0.86f : 1);
-            case "dentes_vau" -> Manifest.sound(sp, "dente33_ar", 0.5f, step.equals("carregado") || step.equals("4") ? 0.9f : 1);
-            case "espada_viagem" -> Manifest.sound(sp, "via37_ar", 0.5f, step.equals("carregado") || step.equals("4") ? 0.88f : 1);
-            case "fio_vigilia" -> Manifest.sound(sp, "vela37_ar", 0.6f, step.equals("carregado") || step.equals("arremate") ? 0.86f : 1);
-            case "sabre_veu" -> Manifest.sound(sp, "veu38_ar", 0.55f, step.equals("carregado") || step.equals("4") ? 0.88f : 1);
-            case "farol_submerso" -> Manifest.sound(sp, "farol37_ar", 0.55f, step.equals("carregado") || step.equals("4") ? 0.86f : 1);
-            case "punhos_fundidor" -> Manifest.sound(sp, "punho24_ar", 0.6f, step.equals("carregado") || step.equals("arremate") ? 0.84f : 1);
+            case "lanca_patrulha" -> Manifest.sound(sp, "haste24_ar", 0.55f, step.equals("ruptura") || step.equals("carregado") ? 0.86f : 1);
+            case "dentes_vau" -> Manifest.sound(sp, "dente33_ar", 0.5f, step.equals("ruptura") || step.equals("carregado") || step.equals("4") ? 0.9f : 1);
+            case "espada_viagem" -> Manifest.sound(sp, "via37_ar", 0.5f, step.equals("ruptura") || step.equals("carregado") || step.equals("4") ? 0.88f : 1);
+            case "fio_vigilia" -> Manifest.sound(sp, "vela37_ar", 0.6f, step.equals("ruptura") || step.equals("carregado") || step.equals("arremate") ? 0.86f : 1);
+            case "sabre_veu" -> Manifest.sound(sp, "veu38_ar", 0.55f, step.equals("ruptura") || step.equals("carregado") || step.equals("4") ? 0.88f : 1);
+            case "farol_submerso" -> Manifest.sound(sp, "farol37_ar", 0.55f, step.equals("ruptura") || step.equals("carregado") || step.equals("4") ? 0.86f : 1);
+            case "punhos_fundidor" -> Manifest.sound(sp, "punho24_ar", 0.6f, step.equals("ruptura") || step.equals("carregado") || step.equals("arremate") ? 0.84f : 1);
             default -> { }
         }
         if (style(sp).arm == Arms.SABRE) Veil.struck(sp, step);
         Aerial.began(sp, step);
-        s.struck = !step.equals("carregado") && !step.equals("arremate") && !flies(step);
-        if (step.equals("carregado") || step.equals("lanca")) s.combo = 1;
+        s.struck = !step.equals("ruptura") && !step.equals("carregado") && !step.equals("arremate") && !flies(step);
+        if (step.equals("carregado") || step.equals("lanca") || step.equals("ruptura")) s.combo = 1;
+        if (step.equals("ruptura") && style(sp).clip.equals("espada_viagem")) { s.combo = 3; s.chain = n + 60; } // a frase continua: o próximo toque já é o quarto golpe
         s.worth = switch (step) { case "4" -> style(sp).arm == Arms.COSTELA_COLOSSAL ? 0.8f : 1.25f; case "5" -> style(sp).arm == Arms.SABRE ? 0.55f : 1.35f; // o Sabre fere três vezes no quinto
             case "aparo" -> style(sp).clip.equals("punhos_fundidor") ? 0.95f : 1.4f; case "arremate" -> two(sp) ? 0.9f : 1.6f; case "corrida" -> 1.1f; case "ar" -> 0.75f; // 0.10.22: o Epic Fight já soma metade ao golpe de salto; a Espada Grande fere duas vezes no quarto
            
@@ -314,7 +316,7 @@ public final class Sample {
      * esquivava ou já voltava à guarda ganha um tick para dobrar o corpo em vez de saltar para o preparo. O contato anda junto: é o mesmo clipe.
      */
     private static float bridge(State s, int n, String step) {
-        if (flies(step) || step.equals("carregado") || step.equals("arremate") || step.equals("aparo")) return 0;
+        if (flies(step) || step.equals("carregado") || step.equals("ruptura") || step.equals("arremate") || step.equals("aparo")) return 0;
         int since = n - s.strikeAt;
         return step.equals("esquiva") ? 0.04f : since > GAP ? s.pace > 0.08 ? 0.06f : 0.03f : since > 18 ? 0.03f : 0;
     }
@@ -360,6 +362,7 @@ public final class Sample {
         String at = s == null ? "" : step(sp);
         if (at.isEmpty()) return null;
         if (at.equals("pouso")) return ""; // o chão já fala por este golpe
+        if (at.equals("ruptura") && Breach.closing(sp)) at = "arremate";
         String end = switch (at) { case "5", "arremate", "carregado", "final" -> "_fim"; case "4" -> s.clip.startsWith("lua") || s.clip.startsWith("punhos") ? "_fim" : ""; default -> ""; };
         return switch (s.clip) { case "decima_batida_colossal" -> "toque8_peso" + end; case "lua_cobre_colossal" -> "toque8_foice" + end; case "costela_acude_colossal" -> "toque21_folha" + (at.equals("4") ? "_fim" : end); case "horizonte_partido" -> "toque22_corte" + end; case "lanca_patrulha" -> "toque24_haste" + end; case "farol_submerso" -> "toque37_farol" + end; case "sabre_veu" -> "toque38_veu" + end; case "espada_viagem" -> "toque37_via" + end; case "fio_vigilia" -> "toque37_vela" + (at.equals("ar3") ? "_fim" : end); case "punhos_fundidor" -> "toque24_punho" + end; case "dentes_vau" -> "toque33_dente" + (at.equals("4") || at.equals("ar5") ? "_fim" : end); default -> "toque5_lamina"; };
     }
@@ -375,7 +378,7 @@ public final class Sample {
         int i = anim.indexOf(MARK);
         if (i < 0) return -1;
         String step = anim.substring(i + MARK.length());
-        return step.startsWith("2") || step.matches("ar[1-5].*") ? 1 : step.startsWith("lanca") || step.startsWith("mergulho") || step.startsWith("final") ? 2 : step.startsWith("3") || step.startsWith("4") || step.startsWith("5") || step.startsWith("arremate") || step.startsWith("carregado") || step.startsWith("queda") ? 2 : 0;
+        return step.startsWith("2") || step.matches("ar[1-5].*") ? 1 : step.startsWith("lanca") || step.startsWith("mergulho") || step.startsWith("final") ? 2 : step.startsWith("3") || step.startsWith("4") || step.startsWith("5") || step.startsWith("arremate") || step.startsWith("carregado") || step.startsWith("ruptura") || step.startsWith("queda") ? 2 : 0;
     }
     static boolean paid(String anim) { return anim.contains(SLAM) || anim.contains(MARK + "pouso"); } // o pouso é o fim da queda, já paga
 

@@ -66,11 +66,12 @@ public final class BreachMark {
             if (phase == Breach.RUPTURE) { torn.put(foe.getId(), foe); open.remove(foe); }
             Vec3 way = new Vec3(v[5], 0, v[7]);
             int mass = com.ohm.creature.Rank.of(foe).mass();
-            float hard = phase == Breach.FLANK ? 1.4f : 2.6f;
+            boolean small = phase >= Breach.FLANK;
+            float hard = phase == Breach.AFTER ? 1.0f : small ? 1.4f : 2.6f;
             Flinch.hit(foe.getId(), way, hard, mass);
-            for (int i = 0; i < (phase == Breach.FLANK ? 1 : 3); i++) Joints.hit(foe.getId(), way, hard, mass, i == 1 ? 0 : 1, 0.6f);
+            for (int i = 0; i < (small ? 1 : 3); i++) Joints.hit(foe.getId(), way, hard, mass, i == 1 ? 0 : 1, 0.6f);
         }
-        if (mc.player == null || mc.player.getId() != (int) v[0] || phase == Breach.FLANK) return;
+        if (mc.player == null || mc.player.getId() != (int) v[0] || phase >= Breach.FLANK) return;
         Vec3 at = new Vec3(v[2], v[3], v[4]);
         lens = HOLD;
         if (phase == Breach.MEET) Impact.clash(2, at, new Vec3(-v[5], 0, -v[7]), 1); // as duas forças param uma na outra, como no aparo que fecha

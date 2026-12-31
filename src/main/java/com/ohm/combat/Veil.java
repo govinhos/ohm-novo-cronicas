@@ -21,7 +21,7 @@ final class Veil {
 
     /** Um golpe do estilo acabou de começar. O tick é o do contato do último corte de cada clipe (tools/blender/gestos_veu.py), ligação incluída. */
     static void struck(ServerPlayer sp, String step) {
-        int hit = switch (step) { case "5" -> 14; case "arremate" -> 12; case "carregado" -> 6; default -> -1; };
+        int hit = switch (step) { case "5" -> 14; case "arremate" -> 12; case "carregado" -> 6; case "ruptura" -> 13; default -> -1; };
         if (hit < 0) return;
         Sample.later(sp, hit, () -> {
             if (!Sample.step(sp).equals(step)) return; // o corpo foi interrompido antes de cortar

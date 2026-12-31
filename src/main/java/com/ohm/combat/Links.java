@@ -23,6 +23,7 @@ final class Links {
             Map.entry("costela_acude_colossal_novo_lanca", 18),
             Map.entry("costela_acude_colossal_novo_mergulho", 34),
             Map.entry("costela_acude_colossal_novo_pouso", 21),
+            Map.entry("costela_acude_colossal_novo_ruptura", 31),
             Map.entry("decima_batida_colossal_novo_1", 24),
             Map.entry("decima_batida_colossal_novo_2", 25),
             Map.entry("decima_batida_colossal_novo_3", 25),
@@ -41,6 +42,7 @@ final class Links {
             Map.entry("decima_batida_colossal_novo_lanca", 24),
             Map.entry("decima_batida_colossal_novo_mergulho", 34),
             Map.entry("decima_batida_colossal_novo_pouso", 28),
+            Map.entry("decima_batida_colossal_novo_ruptura", 34),
             Map.entry("dentes_vau_novo_1", 14),
             Map.entry("dentes_vau_novo_2", 13),
             Map.entry("dentes_vau_novo_3", 15),
@@ -60,6 +62,7 @@ final class Links {
             Map.entry("dentes_vau_novo_lanca", 15),
             Map.entry("dentes_vau_novo_mergulho", 32),
             Map.entry("dentes_vau_novo_pouso", 16),
+            Map.entry("dentes_vau_novo_ruptura", 25),
             Map.entry("espada_viagem_novo_1", 15),
             Map.entry("espada_viagem_novo_2", 15),
             Map.entry("espada_viagem_novo_3", 17),
@@ -79,6 +82,7 @@ final class Links {
             Map.entry("espada_viagem_novo_mergulho", 34),
             Map.entry("espada_viagem_novo_pouso", 18),
             Map.entry("espada_viagem_novo_queda", 20),
+            Map.entry("espada_viagem_novo_ruptura", 28),
             Map.entry("farol_submerso_novo_1", 17),
             Map.entry("farol_submerso_novo_2", 17),
             Map.entry("farol_submerso_novo_3", 18),
@@ -99,6 +103,7 @@ final class Links {
             Map.entry("farol_submerso_novo_lanca", 19),
             Map.entry("farol_submerso_novo_mergulho", 34),
             Map.entry("farol_submerso_novo_pouso", 21),
+            Map.entry("farol_submerso_novo_ruptura", 33),
             Map.entry("fio_vigilia_novo_1", 15),
             Map.entry("fio_vigilia_novo_2", 16),
             Map.entry("fio_vigilia_novo_3", 15),
@@ -117,6 +122,7 @@ final class Links {
             Map.entry("fio_vigilia_novo_lanca", 17),
             Map.entry("fio_vigilia_novo_mergulho", 34),
             Map.entry("fio_vigilia_novo_pouso", 19),
+            Map.entry("fio_vigilia_novo_ruptura", 20),
             Map.entry("horizonte_partido_novo_1", 17),
             Map.entry("horizonte_partido_novo_2", 17),
             Map.entry("horizonte_partido_novo_3", 18),
@@ -137,6 +143,7 @@ final class Links {
             Map.entry("horizonte_partido_novo_lanca", 18),
             Map.entry("horizonte_partido_novo_mergulho", 34),
             Map.entry("horizonte_partido_novo_pouso", 20),
+            Map.entry("horizonte_partido_novo_ruptura", 24),
             Map.entry("lanca_patrulha_novo_1", 14),
             Map.entry("lanca_patrulha_novo_2", 15),
             Map.entry("lanca_patrulha_novo_3", 17),
@@ -154,6 +161,7 @@ final class Links {
             Map.entry("lanca_patrulha_novo_lanca", 16),
             Map.entry("lanca_patrulha_novo_mergulho", 34),
             Map.entry("lanca_patrulha_novo_pouso", 18),
+            Map.entry("lanca_patrulha_novo_ruptura", 27),
             Map.entry("lua_cobre_colossal_novo_1", 15),
             Map.entry("lua_cobre_colossal_novo_2", 15),
             Map.entry("lua_cobre_colossal_novo_3", 16),
@@ -174,6 +182,7 @@ final class Links {
             Map.entry("lua_cobre_colossal_novo_lanca", 17),
             Map.entry("lua_cobre_colossal_novo_mergulho", 33),
             Map.entry("lua_cobre_colossal_novo_pouso", 18),
+            Map.entry("lua_cobre_colossal_novo_ruptura", 27),
             Map.entry("punhos_fundidor_novo_1", 12),
             Map.entry("punhos_fundidor_novo_2", 13),
             Map.entry("punhos_fundidor_novo_3", 14),
@@ -193,6 +202,7 @@ final class Links {
             Map.entry("punhos_fundidor_novo_lanca", 15),
             Map.entry("punhos_fundidor_novo_mergulho", 33),
             Map.entry("punhos_fundidor_novo_pouso", 17),
+            Map.entry("punhos_fundidor_novo_ruptura", 28),
             Map.entry("sabre_veu_novo_1", 14),
             Map.entry("sabre_veu_novo_2", 13),
             Map.entry("sabre_veu_novo_3", 15),
@@ -212,7 +222,8 @@ final class Links {
             Map.entry("sabre_veu_novo_final", 32),
             Map.entry("sabre_veu_novo_lanca", 15),
             Map.entry("sabre_veu_novo_mergulho", 32),
-            Map.entry("sabre_veu_novo_pouso", 17));
+            Map.entry("sabre_veu_novo_pouso", 17),
+            Map.entry("sabre_veu_novo_ruptura", 25));
     private static final Map<String, Integer> CHAIN = Map.ofEntries(
             Map.entry("costela_acude_colossal", 54),
             Map.entry("decima_batida_colossal", 72),
@@ -225,9 +236,24 @@ final class Links {
             Map.entry("lua_cobre_colossal", 37),
             Map.entry("punhos_fundidor", 33),
             Map.entry("sabre_veu", 51));
+    private static final Map<String, Integer> LAST = Map.ofEntries(
+            Map.entry("costela_acude_colossal_novo_ruptura", 11),
+            Map.entry("decima_batida_colossal_novo_ruptura", 12),
+            Map.entry("dentes_vau_novo_ruptura", 9),
+            Map.entry("espada_viagem_novo_ruptura", 10),
+            Map.entry("farol_submerso_novo_ruptura", 9),
+            Map.entry("fio_vigilia_novo_ruptura", 1),
+            Map.entry("horizonte_partido_novo_ruptura", 1),
+            Map.entry("lanca_patrulha_novo_ruptura", 8),
+            Map.entry("lua_cobre_colossal_novo_ruptura", 10),
+            Map.entry("punhos_fundidor_novo_ruptura", 9),
+            Map.entry("sabre_veu_novo_ruptura", 9));
 
     private Links() {}
 
     static int hold(String clip) { return HOLD.getOrDefault(clip, 14); }
+    /** Existe esta ruptura? */
+    static boolean tears(String arm) { return LAST.containsKey(arm + "_novo_ruptura"); }
+    static int last(String arm) { return LAST.getOrDefault(arm + "_novo_ruptura", 0); }
     static int chain(String arm) { return CHAIN.getOrDefault(arm, 60); }
 }

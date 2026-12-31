@@ -29,13 +29,17 @@ import java.util.WeakHashMap;
  * <p><b>Embate.</b> A carga cheia que acerta no fim de um preparo (menos o vermelho) encontra o golpe no ar: ele se perde e quem o fazia fica aberto.</p>
  * <p><b>Flanco.</b> Atravessar o vermelho no tempo certo deixa o próximo ataque entrar pelo lado: mais dano, e postura como a de um aparo comum.</p>
  *
- * <p>Nada aqui escolhe nem toca golpe: {@link Sample} continua mandando no corpo, e {@link #weigh} só diz quanto o contato vale. Arma nova não precisa de
- * linha; criatura nova entra se for {@link Poised} e {@link Rank.Bearer}.</p>
+ * <p>0.10.54 (orientação 071): a ruptura é um golpe próprio de cada arma ({@code <arma>_novo_ruptura}, tools/blender/gestos_ruptura.py). Os primeiros contatos
+ * abrem, o último rompe, e cada arma deixa uma coisa diferente depois dele ({@link Trail}). A flecha cheia e o quarto golpe dos catalisadores rompem de longe
+ * ({@link #afar}). Arma nova: o clipe, uma linha em {@link #trail}, uma em {@link #voice} e a cena em client/vfx/BreachScenes.</p>
+ *
+ * <p>Nada aqui escolhe nem toca golpe: {@link Sample} continua mandando no corpo, e {@link #weigh} só diz quanto o contato vale. Criatura
+ * nova entra se for {@link Poised} e {@link Rank.Bearer}.</p>
  */
 @EventBusSubscriber(modid = OhmMod.MOD_ID)
 public final class Breach {
     /** Fases do aviso {@link WeaponFx#BREACH}. */
-    public static final int RUPTURE = 0, MEET = 1, FLANK = 2;
+    public static final int RUPTURE = 0, MEET = 1, FLANK = 2, BITE = 3, AFTER = 4;
     /** Até onde a ruptura busca o alvo, contado da pele dele. */
     private static final double NEAR = 5;
     /** Últimos ticks do preparo em que a carga encontra o golpe, e o descanso do mesmo inimigo entre dois embates. */
@@ -45,7 +49,42 @@ public final class Breach {
     /** Quanto o chefe fica aberto depois do embate: menos que uma quebra (78), mais que um aparo (46). */
     private static final int REEL = 56;
 
+    /**
+     * O que a ruptura deixa. CRACK: o inimigo se levanta com parte da postura já cheia. BLEED: a ferida cobra aos poucos. MARK: os próximos golpes acham o
+     * ponto. ECHO: uma segunda força sai depois. FLOW: a sequência segue do golpe que a fecha. POISE: a próxima carga já nasce quase cheia. VEIL: a linha que
+     * se fecha é a de {@link Veil}.
+     */
+    private enum Trail { CRACK, BLEED, MARK, ECHO, FLOW, POISE, VEIL }
+    private static Trail trail(String clip) {
+        return switch (clip) {
+            case "decima_batida_colossal", "costela_acude_colossal" -> Trail.CRACK;
+            case "lua_cobre_colossal", "dentes_vau" -> Trail.BLEED;
+            case "horizonte_partido", "punhos_fundidor" -> Trail.ECHO;
+            case "espada_viagem" -> Trail.FLOW;
+            case "fio_vigilia" -> Trail.POISE;
+            case "sabre_veu" -> Trail.VEIL;
+            default -> Trail.MARK; // Lança, Farol, arco e catalisadores
+        };
+    }
+    /** O som próprio, pela arma. */
+    private static String voice(String clip) {
+        return "ruptura54_" + switch (clip) {
+            case "decima_batida_colossal" -> "marreta"; case "lua_cobre_colossal" -> "foice"; case "costela_acude_colossal" -> "folha"; case "horizonte_partido" -> "linha";
+            case "lanca_patrulha" -> "haste"; case "punhos_fundidor" -> "punho"; case "dentes_vau" -> "dente"; case "fio_vigilia" -> "vela";
+            case "farol_submerso" -> "farol"; case "sabre_veu" -> "veu"; case "arco_mata" -> "arco"; case "espada_viagem" -> "via"; default -> "magia";
+        };
+    }
+    /** Quanto o ponto marcado soma a cada golpe e por quanto tempo; quanto tempo a Vigília guarda a carga; parte da postura que fica trincada. */
+    private static final float LIT = 1.15f, SCAR = 0.3f;
+    private static final int LIT_FOR = 160, POISE_FOR = 200;
+
     private record Slip(int at, int foe) {}
+    /** Algo que a ruptura ainda deve a este inimigo. {@code hurt} 0: a trinca, que espera ele se levantar. */
+    private record After(UUID who, LivingEntity foe, int at, float hurt) {}
+    private static final java.util.List<After> after = new java.util.ArrayList<>();
+    private static final Map<UUID, Slip> claims = new HashMap<>();
+    private static final Map<UUID, Integer> poised = new HashMap<>();
+    private static final Map<LivingEntity, Integer> lit = new WeakHashMap<>();
     private static final Map<UUID, Slip> slips = new HashMap<>();
     private static final Map<LivingEntity, Integer> torn = new WeakHashMap<>(), met = new WeakHashMap<>();
     private static final java.util.Set<String> told = new java.util.HashSet<>();
@@ -76,13 +115,35 @@ public final class Breach {
         return best;
     }
 
+    /** A carga cheia encontra uma quebra, e esta arma tem golpe para ela? A quebra fica prometida a quem soltou: se ela acabar no meio do gesto, o golpe ainda vale. */
+    static boolean claim(ServerPlayer sp) {
+        LivingEntity e = Links.tears(Sample.style(sp).clip()) ? gaping(sp) : null;
+        if (e == null) return false;
+        claims.put(sp.getUUID(), new Slip(now(sp), e.getId()));
+        return true;
+    }
+    private static boolean claimed(ServerPlayer sp, LivingEntity e) {
+        Slip s = claims.get(sp.getUUID());
+        return s != null && s.foe == e.getId() && now(sp) - s.at <= 40 && e.isAlive() && torn.getOrDefault(e, -1) < s.at;
+    }
+
+    /** O último contato da ruptura em curso já pode ferir? */
+    static boolean closing(ServerPlayer sp) { Sample.Style s = Sample.style(sp); return s != null && now(sp) - Sample.struckAt(sp) >= Links.last(s.clip()); }
+
+    /** Ticks de carga que a Vigília guardou da última ruptura; usa uma vez. */
+    static int poise(ServerPlayer sp) {
+        Integer until = poised.remove(sp.getUUID());
+        return until != null && now(sp) <= until && Sample.style(sp) != null && trail(Sample.style(sp).clip()) == Trail.POISE ? Sample.FULL - 4 : 0;
+    }
+
     /** A carga cheia sai: se há alguém quebrado à frente, o corpo entra até ele. */
     static void leap(ServerPlayer sp) { LivingEntity e = gaping(sp); if (e != null) Clash.lunge(sp, Arms.of(sp.getMainHandItem()), e); }
 
     /** Uma postura acaba de quebrar: quem está perto ouve e fica sabendo o que fazer. */
     public static void opened(LivingEntity e) {
         torn.remove(e);
-        if (e.level() instanceof ServerLevel sl) for (ServerPlayer sp : sl.players()) if (sp.distanceToSqr(e) < 24 * 24 && Sample.owns(sp)) hint(sp, "ruptura");
+        if (e.level() instanceof ServerLevel sl) for (ServerPlayer sp : sl.players()) if (sp.distanceToSqr(e) < 24 * 24)
+            if (Sample.owns(sp)) hint(sp, "ruptura"); else if (Lab.sample(sp) && far(Arms.of(sp.getMainHandItem()))) hint(sp, "longe");
     }
 
     // ------------------------------------------------------------------ flanco
@@ -125,12 +186,24 @@ public final class Breach {
     /** Quanto este contato vale a mais. {@code full}: é a carga cheia. */
     static float weigh(ServerPlayer sp, LivingEntity e, String step, boolean full, float amount) {
         if (e instanceof Player || Rank.of(e) == Rank.NONE) return amount;
+        amount = found(e, amount);
+        if (step.equals("ruptura")) {
+            boolean due = gapes(e) || claimed(sp, e);
+            if (!closing(sp)) { // estes só abrem
+                if (due) show(sp, e, BITE, "fere54", 1);
+                return amount * 0.25f;
+            }
+            if (!due) return amount;
+            String clip = Sample.style(sp).clip();
+            claims.remove(sp.getUUID());
+            tear(sp, e, voice(clip));
+            float full = amount * 1.6f + e.getMaxHealth() * 0.03f;
+            leave(sp, e, trail(clip), clip, full);
+            return full;
+        }
         if (full && step.equals("carregado")) {
             if (gapes(e)) {
-                torn.put(e, now(e));
-                show(sp, e, RUPTURE, "ruptura51", 1.6f);
-                Lei.slow(e, 0.1, 9, Lei.INSTANT); // os dois param no golpe: ele, no mundo; quem bate, no próprio desenho
-                Regain.whole(sp);
+                tear(sp, e, "ruptura51");
                 return amount * 1.7f + e.getMaxHealth() * 0.03f;
             }
             if (meet(sp, e)) {
@@ -149,6 +222,67 @@ public final class Breach {
         return amount;
     }
 
+    /** A postura quebrada recebeu o golpe dela. */
+    private static void tear(ServerPlayer sp, LivingEntity e, String sound) {
+        torn.put(e, now(e));
+        show(sp, e, RUPTURE, sound, 1.6f);
+        Lei.slow(e, 0.1, 9, Lei.INSTANT); // os dois param no golpe: ele, no mundo; quem bate, no próprio desenho
+        Regain.whole(sp);
+    }
+
+    private static float found(LivingEntity e, float amount) { return now(e) <= lit.getOrDefault(e, -1) ? amount * LIT : amount; }
+
+    private static void leave(ServerPlayer sp, LivingEntity e, Trail t, String clip, float full) {
+        int n = now(e);
+        switch (t) {
+            case CRACK -> {
+                if (e instanceof Poised) after.add(new After(sp.getUUID(), e, n + 1, 0));
+                if (clip.startsWith("decima")) for (LivingEntity o : sp.level().getEntitiesOfClass(LivingEntity.class, e.getBoundingBox().inflate(4.5, 1.5, 4.5), o -> o != e && o != sp && Gestures.foe(o))) // o chão leva a pancada aos outros
+                    if (o instanceof Poised p && !p.broken()) p.addPosture(18);
+            }
+            case BLEED -> { int all = clip.startsWith("dentes") ? 6 : 4; for (int i = 1; i <= all; i++) after.add(new After(sp.getUUID(), e, n + 8 + 14 * i, full * 0.30f / all)); }
+            case ECHO -> after.add(new After(sp.getUUID(), e, n + (clip.startsWith("punhos") ? 9 : 16), full * 0.30f));
+            case MARK -> lit.put(e, n + LIT_FOR);
+            case POISE -> poised.put(sp.getUUID(), n + POISE_FOR);
+            default -> { } // FLOW é de Sample, que manda na sequência; VEIL é de Veil
+        }
+    }
+
+    // ------------------------------------------------------------------ de longe
+    private static boolean far(Arms.Profile arm) { return arm != null && switch (arm.art()) { case FENDA, PRISMA, ENTRELINHAS, ABRIGO -> true; default -> false; }; }
+
+    /** Dano de uma flecha cheia, ou do quarto golpe de um catalisador, que está para entrar neste corpo. */
+    static float afar(ServerPlayer sp, LivingEntity e, float amount) {
+        if (!Lab.sample(sp) || Manifest.waits(sp) || e instanceof Player || Rank.of(e) == Rank.NONE) return amount;
+        amount = found(e, amount);
+        Arms.Profile arm = Arms.of(sp.getMainHandItem());
+        if (!far(arm) || !gapes(e)) return amount;
+        tear(sp, e, voice(arm.id()));
+        lit.put(e, now(e) + LIT_FOR);
+        if (arm.art() != Arms.Art.FENDA) Energy.gain(sp, 12);
+        return amount * 2.2f + e.getMaxHealth() * 0.03f;
+    }
+
+    /** O que as rupturas ainda devem. Some com a morte de um dos dois, com a distância e com a saída da Arena. */
+    @SubscribeEvent
+    public static void owed(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) {
+        if (after.isEmpty()) return;
+        java.util.List<After> due = new java.util.ArrayList<>();
+        int n = event.getServer().getTickCount();
+        after.removeIf(a -> {
+            if (!a.foe.isAlive() || a.foe.isRemoved() || n - a.at > 200) return true;
+            if (n < a.at || a.hurt == 0 && ((Poised) a.foe).broken()) return false;
+            return due.add(a);
+        });
+        for (After a : due) {
+            ServerPlayer sp = event.getServer().getPlayerList().getPlayer(a.who);
+            if (sp == null || !sp.isAlive() || sp.level() != a.foe.level() || !Field.allowed(sp) || !Lab.sample(sp) || !a.foe.isAlive()) continue;
+            if (a.hurt == 0) { ((Poised) a.foe).addPosture(((Poised) a.foe).maxPosture() * SCAR); continue; }
+            Contacts.fresh(a.foe);
+            if (Technique.echo(sp, a.foe, a.hurt)) show(sp, a.foe, AFTER, "eco54", 0.7f);
+        }
+    }
+
     private static void show(ServerPlayer sp, LivingEntity e, int phase, String sound, float loud) {
         Vec3 way = e.position().subtract(sp.position()).multiply(1, 0, 1);
         way = way.lengthSqr() < 1e-4 ? Vec3.directionFromRotation(0, sp.getYRot()) : way.normalize();
@@ -162,9 +296,11 @@ public final class Breach {
     @SubscribeEvent
     public static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
         slips.remove(event.getEntity().getUUID());
+        claims.remove(event.getEntity().getUUID());
+        poised.remove(event.getEntity().getUUID());
         told.removeIf(k -> k.startsWith(event.getEntity().getUUID().toString()));
     }
 
     @SubscribeEvent
-    public static void stopped(ServerStoppedEvent event) { slips.clear(); torn.clear(); met.clear(); told.clear(); }
+    public static void stopped(ServerStoppedEvent event) { slips.clear(); claims.clear(); poised.clear(); lit.clear(); after.clear(); torn.clear(); met.clear(); told.clear(); }
 }

@@ -18,6 +18,8 @@ for f in sorted(CLIPES.glob("*_novo_*.json")):
     ps = [[float(x) for x in re.findall(r"([\d.]+)#F", p)] for p in re.findall(r"\(((?:[\d.]+#F,){6})", c)]
     fases[f.stem] = float(re.match(r"\(([\d.]+)#F", c).group(1)), ps
 linhas, cadeias = [], []
+# 0.10.54: o tick, contado do começo do golpe, a partir do qual só o último contato da ruptura pode ferir (o meio entre ele e o anterior)
+ultimos = [f'            Map.entry("{n}", {math.floor(20 * (l + ((ps[-2][3] + ps[-1][2]) / 2 if len(ps) > 1 else 0)))})' for n, (l, ps) in sorted(fases.items()) if n.endswith("_novo_ruptura")]
 for arma in sorted({n.split("_novo_")[0] for n in fases}):
     passos = [s for s in "12345" if f"{arma}_novo_{s}" in fases]
     seguinte = max(fases[f"{arma}_novo_{s}"][0] + fases[f"{arma}_novo_{s}"][1][0][2] for s in passos)
@@ -43,10 +45,15 @@ final class Links {
 ''' + ",\n".join(linhas) + ''');
     private static final Map<String, Integer> CHAIN = Map.ofEntries(
 ''' + ",\n".join(cadeias) + ''');
+    private static final Map<String, Integer> LAST = Map.ofEntries(
+''' + ",\n".join(ultimos) + ''');
 
     private Links() {}
 
     static int hold(String clip) { return HOLD.getOrDefault(clip, 14); }
+    /** Existe esta ruptura? */
+    static boolean tears(String arm) { return LAST.containsKey(arm + "_novo_ruptura"); }
+    static int last(String arm) { return LAST.getOrDefault(arm + "_novo_ruptura", 0); }
     static int chain(String arm) { return CHAIN.getOrDefault(arm, 60); }
 }
 ''', encoding="utf-8")

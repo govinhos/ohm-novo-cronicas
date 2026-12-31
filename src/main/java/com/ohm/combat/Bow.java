@@ -485,7 +485,7 @@ public final class Bow {
         if (!a.aid && Manifest.caught(sp, e, (float) a.damage, bar, way, 0)) return; // 0.10.8: Aethr a parou antes de ferir
         boolean in, opened = e instanceof Devorador || e instanceof Poised q && (q.exposed() || q.winding());
         Contacts.fresh(e); // duas flechas curtas seguidas valem as duas; a proteção da própria criatura (carapaça, aparição, troca de fase) fica
-        in = lands(sp, e, (float) a.damage);
+        in = lands(sp, e, a.tension >= 1 && !a.aid ? Breach.afar(sp, e, (float) a.damage) : (float) a.damage); // 0.10.54: a flecha cheia rompe quem está quebrado
         if (in) WeaponFx.send(lvl, on, WeaponFx.HIT, Arms.ARCO, a.way, on, way, a.tension >= 1 ? 1 : 0, sp.getId(), e.getId(), sp.tickCount, com.ohm.creature.Matter.of(e).ordinal());
         sound(lvl, on, OhmSounds.impact(Arms.ARCO.preset()), 0.9f, (float) (1.1 - 0.2 * a.tension));
         if (e instanceof Poised p) {

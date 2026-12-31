@@ -39,7 +39,7 @@ final class Coda {
         Sample.Style s = Sample.style(sp);
         if (s == null || !ARMS.containsKey(s.clip())) return;
         boolean air = switch (step) { case "final", "pouso", "mergulho" -> true; default -> false; };
-        boolean closes = switch (step) { case "4", "5", "arremate", "carregado" -> true; default -> false; };
+        boolean closes = switch (step) { case "4", "5", "arremate", "carregado", "ruptura" -> true; default -> false; };
         if (air || closes && Rank.of(e).mass() > 0) due.put(sp, new Due(sp.server.getTickCount() + (air ? 70 : 40), sp.position()));
     }
 

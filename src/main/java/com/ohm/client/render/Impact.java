@@ -72,6 +72,7 @@ public final class Impact {
 
     // ------------------------------------------------------------------ números de cada golpe
     private static Feel feel(String clip, String step) {
+        if (step.equals("ruptura")) step = "carregado"; // 0.10.54: cada contato dela pesa como a carga cheia
         if (clip.contains("_nova_")) { // 0.10.33: a técnica pesa como um golpe firme; o segundo tempo, como o que fecha. As duas primeiras marteladas dos Punhos são leves
             boolean fists = clip.startsWith("punhos");
             step = switch (step) { case "g" -> "3"; case "g2", "g3" -> fists ? "1" : "4"; case "g4" -> "arremate"; default -> step; };

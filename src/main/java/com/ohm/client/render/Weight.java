@@ -44,7 +44,7 @@ public final class Weight {
                 if (f.kind == WeaponFx.HIT && Impact.felt(f)) return; // quem tem linha em Impact: parada, lente e quadro próprios
                 if (f.kind == WeaponFx.SLAM && Impact.tail(g.clip(), step) > 0 && switch (step) { case "pouso", "mergulho", "final" -> true; default -> false; }) return; // o pouso já aproxima a lente
                 hitAt = now();
-                force = switch (step) { case "4", "5", "carregado", "arremate", "queda", "lanca", "mergulho", "final", "pouso", "g", "esq", "resposta" -> 1; case "3", "aparo", "ar4", "ar5" -> 0.5f; default -> 0.2f; };
+                force = switch (step) { case "4", "5", "carregado", "ruptura", "arremate", "queda", "lanca", "mergulho", "final", "pouso", "g", "esq", "resposta" -> 1; case "3", "aparo", "ar4", "ar5" -> 0.5f; default -> 0.2f; };
                 return;
             }
             if (arm == null || !arm.great() || !f.look.great() || f.at(0).distanceToSqr(me.position()) > 36 || now() - hitAt < 5) return;
@@ -71,7 +71,7 @@ public final class Weight {
         if (mc.player == null || mc.isPaused()) return;
         charged = charge;
         com.ohm.compat.EpicFightPose.Playing g = com.ohm.client.SampleInput.on() ? com.ohm.compat.EpicFightPose.playing(mc.player) : null;
-        if (charge > 0.9f && g != null && g.clip().endsWith("_carregado")) loosed = now(); // a carga cheia saiu: a lente abre com o corte
+        if (charge > 0.9f && g != null && (g.clip().endsWith("_carregado") || g.clip().endsWith("_ruptura"))) loosed = now(); // a carga cheia saiu: a lente abre com o corte
         charge = g != null && g.clip().endsWith(com.ohm.combat.Sample.HOLD) ? Math.min(1, charge + 0.055f) : Math.max(0, charge - 0.34f); // fecha com a carga, abre de uma vez no golpe
     }
 

@@ -270,7 +270,7 @@ public final class Aerial {
                 a.shoves.add(new Shove(e, n + 1, new Vec3(own.x, 0, own.z).scale((arm.startsWith("lanca") ? 0.20 : 0.12) * (1 - firm)), false));
             }
         }
-        if (s.equals("4") || s.equals("5") || s.equals("arremate") || s.equals("carregado")) hard = 1;
+        if (s.equals("4") || s.equals("5") || s.equals("arremate") || s.equals("carregado") || s.equals("ruptura") && Breach.closing(sp)) hard = 1;
         blow = blow.normalize();
         hard *= 0.88f + Math.min(0.30f, event.getNewDamage() / Math.max(1, e.getMaxHealth()) * 1.5f); // a mesma pancada pesa mais em quem perde mais vida com ela (0.10.20)
         WeaponFx.send(sp.serverLevel(), e.position(), WeaponFx.REACT, Arms.of(sp.getMainHandItem()), 0, e.getId(), blow, hard, kind, manner(arm, step), sp.getId());
@@ -280,7 +280,7 @@ public final class Aerial {
     /** Lança: todo golpe fura para a frente; muda a altura de onde a ponta vem. O quarto é a varrida da haste, que derruba de lado. Null: vale a direção comum. */
     private static Vec3 pierced(String s, Vec3 d, Vec3 r) {
         return switch (s) {
-            case "1", "2", "3", "corrida", "esquiva", "aparo", "carregado", "ar1" -> d;
+            case "1", "2", "3", "corrida", "esquiva", "aparo", "carregado", "ruptura", "ar1" -> d;
             case "4" -> r.scale(-0.8).add(d.scale(0.5));
             case "baixo" -> d.add(0, -0.25, 0);
             case "ar2" -> d.scale(0.5).add(0, 1, 0);
@@ -292,7 +292,7 @@ public final class Aerial {
     /** Punhos: direto, cruzado, gancho e o golpe de baixo para cima movem a cabeça e o tronco para lados diferentes. */
     private static Vec3 punched(String s, Vec3 d, Vec3 r) {
         return switch (s) {
-            case "1", "esquiva", "corrida", "carregado", "aparo", "ar1" -> d;
+            case "1", "esquiva", "corrida", "carregado", "ruptura", "aparo", "ar1" -> d;
             case "2" -> d.scale(0.8).add(r.scale(-0.4));
             case "3" -> r.add(d.scale(0.3));
             case "4", "arremate" -> d.scale(0.8).add(0, -0.7, 0);

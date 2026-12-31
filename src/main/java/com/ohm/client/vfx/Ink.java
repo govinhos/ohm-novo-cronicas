@@ -27,7 +27,7 @@ final class Ink {
     private static boolean in(String step, String... of) { for (String s : of) if (s.equals(step)) return true; return false; }
 
     static void cut(Stage s, Blades.Path p, Vfx.Cut c, float life, boolean art) {
-        String step = c.step();
+        String step = c.step().equals("ruptura") ? "carregado" : c.step(); // 0.10.54: a fita é a da carga cheia; o que é só da ruptura está em BreachScenes
         int rank = Sample.rank(c.clip()), n = c.great() ? 44 : 32;
         boolean last = art || in(step, "5", "arremate", "mergulho", "final"), big = last || in(step, "4", "carregado", "queda", "lanca", "ar2", "ar4", "ar5");
         boolean stab = c.style().equals("HASTE") || c.style().equals("VIDRO") ? !step.equals("4") : step.equals("aparo") && !c.style().equals("HORIZONTE");
@@ -290,7 +290,8 @@ final class Ink {
         var level = Minecraft.getInstance().level;
         if (level == null || !(level.getEntity(m.n(7)) instanceof net.minecraft.world.entity.player.Player p)) return "";
         var g = com.ohm.compat.EpicFightPose.playing(p);
-        return g == null ? "" : g.clip().substring(g.clip().lastIndexOf('_') + 1);
+        String step = g == null ? "" : g.clip().substring(g.clip().lastIndexOf('_') + 1);
+        return step.equals("ruptura") ? "carregado" : step;
     }
 
     /** Para onde este golpe vai: a frente do corpo, inclinada {@code up} para cima ou para baixo. */

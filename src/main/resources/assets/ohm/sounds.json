@@ -5636,5 +5636,137 @@
    }
   ],
   "subtitle": "ohm.som.retoma51"
+ },
+ "ruptura54_marreta": {
+  "sounds": [
+   {
+    "name": "ohm:ruptura54_marreta"
+   }
+  ],
+  "subtitle": "ohm.som.ruptura54_marreta"
+ },
+ "ruptura54_foice": {
+  "sounds": [
+   {
+    "name": "ohm:ruptura54_foice"
+   }
+  ],
+  "subtitle": "ohm.som.ruptura54_foice"
+ },
+ "ruptura54_folha": {
+  "sounds": [
+   {
+    "name": "ohm:ruptura54_folha"
+   }
+  ],
+  "subtitle": "ohm.som.ruptura54_folha"
+ },
+ "ruptura54_linha": {
+  "sounds": [
+   {
+    "name": "ohm:ruptura54_linha"
+   }
+  ],
+  "subtitle": "ohm.som.ruptura54_linha"
+ },
+ "ruptura54_haste": {
+  "sounds": [
+   {
+    "name": "ohm:ruptura54_haste"
+   }
+  ],
+  "subtitle": "ohm.som.ruptura54_haste"
+ },
+ "ruptura54_punho": {
+  "sounds": [
+   {
+    "name": "ohm:ruptura54_punho"
+   }
+  ],
+  "subtitle": "ohm.som.ruptura54_punho"
+ },
+ "ruptura54_dente": {
+  "sounds": [
+   {
+    "name": "ohm:ruptura54_dente"
+   }
+  ],
+  "subtitle": "ohm.som.ruptura54_dente"
+ },
+ "ruptura54_via": {
+  "sounds": [
+   {
+    "name": "ohm:ruptura54_via"
+   }
+  ],
+  "subtitle": "ohm.som.ruptura54_via"
+ },
+ "ruptura54_vela": {
+  "sounds": [
+   {
+    "name": "ohm:ruptura54_vela"
+   }
+  ],
+  "subtitle": "ohm.som.ruptura54_vela"
+ },
+ "ruptura54_farol": {
+  "sounds": [
+   {
+    "name": "ohm:ruptura54_farol"
+   }
+  ],
+  "subtitle": "ohm.som.ruptura54_farol"
+ },
+ "ruptura54_veu": {
+  "sounds": [
+   {
+    "name": "ohm:ruptura54_veu"
+   }
+  ],
+  "subtitle": "ohm.som.ruptura54_veu"
+ },
+ "ruptura54_arco": {
+  "sounds": [
+   {
+    "name": "ohm:ruptura54_arco"
+   }
+  ],
+  "subtitle": "ohm.som.ruptura54_arco"
+ },
+ "ruptura54_magia": {
+  "sounds": [
+   {
+    "name": "ohm:ruptura54_magia"
+   }
+  ],
+  "subtitle": "ohm.som.ruptura54_magia"
+ },
+ "fere54": {
+  "sounds": [
+   {
+    "name": "ohm:fere54"
+   },
+   {
+    "name": "ohm:fere54_2"
+   },
+   {
+    "name": "ohm:fere54_3"
+   }
+  ],
+  "subtitle": "ohm.som.fere54"
+ },
+ "eco54": {
+  "sounds": [
+   {
+    "name": "ohm:eco54"
+   },
+   {
+    "name": "ohm:eco54_2"
+   },
+   {
+    "name": "ohm:eco54_3"
+   }
+  ],
+  "subtitle": "ohm.som.eco54"
  }
 }

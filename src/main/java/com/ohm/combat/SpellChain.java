@@ -191,7 +191,7 @@ final class SpellChain {
         for (LivingEntity e : Spells.along(sp, eye, end, 0.55)) { // cada corpo tira um pouco da luz
             float worth = Math.max(0.55f, 1 - 0.12f * hit.size());
             int held = t.k == 4 ? take(sp, e) : 0;
-            strike(sp, e, eye, end, damage * worth + held * SHATTER, (posture + 2 * held) * worth, d, push, 1, false);
+            strike(sp, e, eye, end, t.k == 4 ? Breach.afar(sp, e, damage * worth + held * SHATTER) : damage * worth, (posture + 2 * held) * worth, d, push, 1, false);
             if (held > 0) {
                 Vec3 mid = e.getBoundingBox().getCenter();
                 draw(sp, t.arm, BREAK, mid, d, 0.9 + 0.22 * held + e.getBbWidth() * 0.4, held, mid);
@@ -317,7 +317,7 @@ final class SpellChain {
                         SpellFx.send(level, on, SpellFx.CUT, SpellFx.next(), on, through ? 1.0 : 0.75);
                         sound(own, on, OhmSounds.spell("folha_corte"), 1, 0.9f + t.k * 0.05f);
                     }
-                    boolean in = Spells.wound(own, e, Spells.PAGE * worth, t.arm.posture() * worth, d, 0.12);
+                    boolean in = Spells.wound(own, e, t.k == 4 ? Breach.afar(own, e, Spells.PAGE * worth) : Spells.PAGE * worth, t.arm.posture() * worth, d, 0.12);
                     if (cut.size() == 1 && t.step.equals("4") && end != null) Energy.gain(own, CLOSE);
                     if (cut.size() == 1) { Manifest.touch(own, on, e); if (in) Bond.hit(own, e, bond); }
                     if (!through) { SpellFx.send(level, on, SpellFx.END, id); return false; }
@@ -367,7 +367,7 @@ final class SpellChain {
             Vec3 to = new Vec3(e.getX() - at.x, 0, e.getZ() - at.z);
             double gap = to.length() - e.getBbWidth() / 2;
             if (gap > reach || Math.abs(e.getY() - at.y) > (t.step.equals("ar") ? 4 : 2.5) || cone > -1 && gap > 0.5 && to.normalize().dot(h) < cone || !sp.hasLineOfSight(e) || !rang.add(e.getId())) continue;
-            boolean in = Spells.wound(sp, e, Spells.BELL * worth, t.arm.posture() * worth, cone <= -1 && to.lengthSqr() > 1e-4 ? to.normalize() : h, push);
+            boolean in = Spells.wound(sp, e, t.k == 4 ? Breach.afar(sp, e, Spells.BELL * worth) : Spells.BELL * worth, t.arm.posture() * worth, cone <= -1 && to.lengthSqr() > 1e-4 ? to.normalize() : h, push);
             if (rang.size() == 1 && t.step.equals("4")) Energy.gain(sp, CLOSE);
             if (rang.size() == 1) { Manifest.touch(sp, e.getBoundingBox().getCenter(), e); if (in) Bond.hit(sp, e, bond); }
         }

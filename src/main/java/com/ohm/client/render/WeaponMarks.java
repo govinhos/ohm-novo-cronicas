@@ -304,7 +304,7 @@ public final class WeaponMarks {
         else if (on && now - since == com.ohm.combat.Sample.FULL) Vfx.charge(1, p, pair, c, rank, 1, l.root(), l.tip(), held);
         else if (!on) {
             holding.remove(id);
-            if (clip.endsWith("_carregado")) Vfx.charge(2, p, pair, c, rank, Math.min(1, (now - since) / (float) com.ohm.combat.Sample.FULL), l.root(), l.tip(), () -> true);
+            if (clip.endsWith("_carregado") || clip.endsWith("_novo_ruptura")) Vfx.charge(2, p, pair, c, rank, Math.min(1, (now - since) / (float) com.ohm.combat.Sample.FULL), l.root(), l.tip(), () -> true);
         }
     }
 
