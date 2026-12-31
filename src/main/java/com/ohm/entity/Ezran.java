@@ -935,8 +935,7 @@ public class Ezran extends Colosso implements Arremesso.Alvo {
 
     // ------------------------------------------------------------------ o que o cliente desenha em volta dele
     /** 0.10.52: ticks do golpe que ele está armando, ou 0; e o elemento dele. Troca de arena, conjunção e vapor têm cena própria. */
-    public int arming() { int a = attack(); return state() == PREP && a != NONE && !flies(a) && a != STEAM && a != SUMMON ? beat(a).prep() : 0; }
-    public int armingId() { return cueId(); }
+    @Override public int arming() { int a = attack(); return state() == PREP && a != NONE && !flies(a) && a != STEAM && a != SUMMON ? beat(a).prep() : 0; }
     public int armed() { return root(attack()); }
 
     // ------------------------------------------------------------------ rede

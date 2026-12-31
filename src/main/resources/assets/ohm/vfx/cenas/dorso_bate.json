@@ -1,0 +1,13 @@
+{
+  "_leia": "A rocha racha e o cobre de dentro salta. k = raio.",
+  "luz": {"cor": "#FFB070", "forca": 5, "alcance": 8, "vida": 5},
+  "camadas": [
+    {"folha": "risco", "mat": "fenda", "vida": 60, "some": 0.75, "copias": 7, "raio": [0, 1.5], "larg": 0.9, "treme": 0.9, "troca": 99, "y": 0.05, "malha": [10, 1]},
+    {"folha": "onda_arco", "mat": "poeira", "cor": "#A89888", "vida": 15, "some": 0.35, "raio": [0, 1.5], "de": 0.25, "ang": 3.1416, "alto": 1.8, "abre": 9, "malha": [36, 3], "repete": 7},
+    {"corpo": "pedaco", "mat": "pedra", "cor": "#C8B0A0", "n": 7, "onde": "coroa", "move": "irrompe", "alto": [0.8, 1.8], "largo": [1, 1.9], "vida": 44, "some": 0.9, "raio": [0, 0.7], "onda": 2, "sobe": 2.5, "desce": 12, "inclina": [0.4, 0.95]},
+    {"corpo": "caco", "mat": "metal", "cor": "#E89A62", "n": 8, "onde": "coroa", "move": "estilhaca", "alto": [0.3, 0.8], "largo": [0.4, 1], "vida": 40, "some": 0.8, "raio": [0, 0.5], "fora": [0.08, 0.26], "cima": [0.3, 0.75]},
+    {"jato": "faisca", "cor": ["#FFF4D8", "#F0904A"], "n": 18, "sai": "bola", "raio": 0.4, "vel": [5, 14], "vida": [6, 15], "cai": 0.7},
+    {"jato": "fumaca", "cor": ["#A89888", "#54483E"], "n": 12, "sai": "anel", "raio": [0, 0.6], "vel": [2, 6], "vida": [20, 38], "tam": [0.6, 1.3]},
+    {"jato": "bloco", "n": 12, "sai": "cone", "angulo": 52, "raio": 0.8, "vel": [4, 10]}
+  ]
+}

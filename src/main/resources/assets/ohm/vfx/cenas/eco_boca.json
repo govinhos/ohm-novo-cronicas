@@ -1,0 +1,12 @@
+{
+  "_leia": "A terra morde: um círculo de dentes de osso sobe curvado para dentro, fecha e cospe. k = raio.",
+  "camadas": [
+    {"folha": "risco", "mat": "fenda", "vida": 60, "some": 0.75, "copias": 9, "raio": [0, 1.4], "larg": 1, "treme": 0.9, "troca": 99, "y": 0.05, "malha": [10, 1]},
+    {"corpo": "presa", "mat": "osso", "cor": "#FFF6E6", "n": 13, "onde": "coroa", "move": "irrompe", "alto": [2.2, 3.8], "largo": [1.6, 2.6], "vida": 30, "some": 0.8, "raio": [0, 0.9], "onda": 2, "sobe": 3, "desce": 8, "inclina": [0.15, 0.35], "fixa": -1},
+    {"corpo": "laje", "mat": "pedra", "cor": "#A89E92", "n": 9, "onde": "coroa", "move": "irrompe", "alto": [0.7, 1.7], "largo": [1.1, 2.1], "vida": 40, "some": 0.9, "raio": [0, 1.15], "onda": 2, "sobe": 2.5, "desce": 12, "inclina": [0.4, 0.95]},
+    {"folha": "tubo", "mat": "sombra", "cor": "#FFFFFF", "vida": 20, "some": 0.5, "r0": [0, 0.7], "r1": [0, 0.4], "alto": 2.6, "abre": 6, "torce": 2, "malha": [20, 5], "repete": 2},
+    {"corpo": "pedaco", "mat": "pedra", "cor": "#A89E92", "n": 12, "onde": "coroa", "move": "estilhaca", "alto": [0.25, 0.7], "largo": [0.25, 0.7], "vida": 40, "some": 0.8, "raio": [0, 0.5], "fora": [0.08, 0.26], "cima": [0.3, 0.75]},
+    {"jato": "fumaca", "cor": ["#6E6256", "#2E2822"], "n": 16, "sai": "anel", "raio": [0, 0.8], "vel": [2, 6], "vida": [20, 38], "tam": [0.6, 1.3]},
+    {"jato": "bloco", "n": 14, "sai": "cone", "angulo": 34, "raio": 0.8, "vel": [4, 10]}
+  ]
+}

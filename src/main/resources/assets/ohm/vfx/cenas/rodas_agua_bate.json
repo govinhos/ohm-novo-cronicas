@@ -1,0 +1,13 @@
+{
+  "_leia": "A água do açude rompe o chão em coluna e desaba. k = raio.",
+  "luz": {"cor": "#CFE6E8", "forca": 3, "alcance": 7, "vida": 6},
+  "camadas": [
+    {"folha": "tubo", "mat": "agua", "cor": "#CFE6E8", "vida": 24, "some": 0.55, "r0": [0, 0.55], "r1": [0, 0.95], "alto": [2.2, 1.6], "abre": 5, "torce": 2, "malha": [20, 8], "repete": 3},
+    {"folha": "tubo", "mat": "espuma", "cor": "#FFFFFF", "vida": 20, "some": 0.5, "r0": [0, 0.35], "r1": [0, 0.7], "alto": [2.8, 1.8], "abre": 5, "torce": -3, "malha": [16, 8], "repete": 2},
+    {"folha": "onda_arco", "mat": "espuma", "cor": "#CFE6E8", "vida": 14, "some": 0.35, "raio": [0, 1.5], "de": 0.25, "ang": 3.1416, "alto": 1.1, "abre": 8, "malha": [36, 3], "repete": 7},
+    {"corpo": "laje", "mat": "pedra", "cor": "#8A948E", "n": 6, "onde": "coroa", "move": "irrompe", "alto": [0.7, 1.6], "largo": [1, 1.8], "vida": 44, "some": 0.9, "raio": [0, 0.75], "onda": 2, "sobe": 2.5, "desce": 12, "inclina": [0.4, 0.95]},
+    {"corpo": "caco", "mat": "madeira", "cor": "#B08A60", "n": 5, "onde": "coroa", "move": "estilhaca", "alto": [0.5, 1.1], "largo": [0.3, 0.6], "vida": 40, "some": 0.8, "raio": [0, 0.5], "fora": [0.08, 0.26], "cima": [0.3, 0.75]},
+    {"jato": "brilho", "cor": ["#EAF6F4", "#8FB4BC"], "n": 30, "sai": "cone", "angulo": 32, "raio": 0.6, "vel": [7, 14], "vida": [14, 28], "cai": 1},
+    {"jato": "fumaca", "cor": ["#EAF6F4", "#8FB4BC"], "n": 10, "sai": "anel", "raio": [0, 0.8], "vel": [1.5, 4], "vida": [14, 26], "tam": [0.4, 0.9]}
+  ]
+}

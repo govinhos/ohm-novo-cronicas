@@ -344,6 +344,7 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
     public boolean fighting() { return state() >= CHASE; }
     public boolean phase2() { return entityData.get(PHASE2); }
     public int stage() { return entityData.get(STAGE); }
+    @Override public int arming() { if (state() != WINDUP || !wild()) return 0; int t = prepOf(attack(), stage() > 0); return t >= 22 ? t : 0; }
     public boolean drag() { return entityData.get(DRAG); }
     /** Comprimento de cada raio do leque na batida: a repetição usa exatamente o mesmo traçado. */
     private double[] echoRays = new double[0];
@@ -1256,6 +1257,7 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
             default -> p.position().add(random.nextDouble() * 7 - 3.5, 0, random.nextDouble() * 7 - 3.5);
         };
         hail.mark(new Vec3(at.x, getY(), at.z), species().reach(SPIT), Saraiva.FUSE);
+        if (level() instanceof ServerLevel sl) com.ohm.combat.WeaponFx.boss(sl, BossScene.OMEN, new Vec3(at.x, getY(), at.z), new Vec3(Saraiva.FUSE, BossScene.FLINTS, 0), species().reach(SPIT)); // 0.10.54: o sílex se vê no ar
         sound(OhmSounds.extra("devora27_cuspe"), 2.6f, 0.9f + random.nextFloat() * 0.2f);
     }
 
@@ -1274,7 +1276,7 @@ public class Devorador extends PathfinderMob implements com.ohm.combat.Lesson.At
     private void hailing(ServerLevel sl) {
         for (Saraiva.Drop d : hail.tick()) {
             sl.playSound(null, d.at().x, d.at().y, d.at().z, hailOf == CHOIR ? OhmSounds.extra("devora26_boca") : OhmSounds.extra("chefe27_queda"), SoundSource.HOSTILE, 2.2f, 1f + random.nextFloat() * 0.2f);
-            com.ohm.combat.WeaponFx.boss(sl, hailOf == CHOIR ? BossScene.GROUND_MOUTH : BossScene.FALL, d.at(), com.ohm.combat.Cue.dir(getYRot()), d.r());
+            com.ohm.combat.WeaponFx.boss(sl, hailOf == CHOIR ? BossScene.GROUND_MOUTH : BossScene.HIT, d.at(), hailOf == CHOIR ? com.ohm.combat.Cue.dir(getYRot()) : new Vec3(0, BossScene.FLINTS, 0), d.r());
             crush(sl, d.at(), hailOf);
         }
         CompoundTag t = hail.news();

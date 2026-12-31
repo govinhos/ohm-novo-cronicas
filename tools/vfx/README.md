@@ -41,5 +41,12 @@ Não é receita do Photon: é um sombreador de tela (`shaders/core/lente`, chama
 ## 0.10.52
 - `garfo`: raio em leque para a frente (`comp`, `ang`, `larg`, `treme`, `troca`, `abre`, `copias`). Com `comp` negativo, `ang` pequeno e pouco `treme`, serve de rastro.
 - `dura` em peças que `irrompe`m: cada uma volta ao chão esses ticks depois de subir. Com `onda`, faz uma crista que anda.
-- `"inclina": 1`: a camada sobe ou desce com a direção de quem voa.
+- `"acompanha": 1`: a camada sobe ou desce com a direção de quem voa.
 - `"previa": 1`: camada só da prévia; no jogo aquele corpo é a própria criatura ou projétil, desenhado por `client/vfx/Solid`.
+
+## 0.10.54
+- `"aderna": 1`: a camada inclina para o lado conforme a altura da direção; é o corte em diagonal (`iven_corte`).
+- Matérias novas: `metal`, `madeira` e `pedra` (mais clara que `rocha`).
+- `BossScenes.recipe` liga cada cena de chefe a uma receita. `OMEN` (prazo e matéria na direção) é o que vem a caminho da marca; `HIT` é a pancada. Matéria nova: uma linha em `OMENS` e `HITS`.
+- Carga de chefe: `Palco.arming()` devolve os ticks do preparo e `BossScenes.charge` escolhe a receita.
+- `confere.py` também confere os nomes pedidos pelo `BossScenes`.

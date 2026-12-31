@@ -223,9 +223,28 @@ def corpos():
     grava("garra", rampa(k, [(0, "#5a1a16"), (.45, "#d8674e"), (.8, "#ffd9b0"), (1, "#ffffff")]), suave(.02, .55, k) * suave(-1, -.93, v))
 
 
+def oficio():
+    """0.10.54: o que os chefes têm de feito por gente: metal batido, com zinabre nas juntas, e tábua molhada."""
+    n = 512
+    d = (nuvem(n, n, 2), nuvem(n, n, 2))
+    f1, f2, q = celas(n, n, 90, d, .05)                          # marcas de martelo
+    fundo, grao, zin = suave(0, .05, f2 - f1), nuvem(n, n, .9, 6), suave(.52, .74, nuvem(n, n, 2, 2))
+    c = np.clip(.44 + .16 * rng.random(90)[q] + .20 * fundo + .24 * (grao - .5), 0, 1)
+    metal = rampa(c, [(0, "#2a2622"), (.4, "#8a8178"), (.72, "#cfc6b8"), (1, "#fff8e8")])
+    verde = rampa(c, [(0, "#16211d"), (.5, "#5f7f72"), (1, "#b9d6c4")])
+    k = (zin * (.35 + .65 * (1 - fundo)))[..., None]
+    grava("metal", metal * (1 - k) + verde * k)
+    v = np.arange(n)[:, None] / n * np.ones((1, n)); torto = nuvem(n, n, 2, 1, (.4, 2))
+    tabua = np.floor(v * 4) / 4; beira = np.abs((v * 4) % 1 - .5) * 2
+    anel = .5 + .5 * np.sin((v * 9 + torto * 1.6 + tabua * 7) * 2 * np.pi * 3)
+    fibra = nuvem(n, n, 1.1, 5, (.3, 6))
+    c = np.clip((.34 + .22 * anel + .42 * (fibra - .3)) * (1 - .8 * suave(.93, .99, beira)), 0, 1)
+    grava("madeira", rampa(c, [(0, "#17100c"), (.35, "#5a4230"), (.7, "#a58560"), (1, "#e0c49a")]))
+
+
 if __name__ == "__main__":
     import sys
-    todas = (pedra, fissura, gelo, fogo, raio, geada, marcas, claroes, reflexos, corpos)
+    todas = (pedra, fissura, gelo, fogo, raio, geada, marcas, claroes, reflexos, corpos, oficio)
     for f in todas if len(sys.argv) < 2 else [f for f in todas if f.__name__ in sys.argv[1:]]: f()                  # com nomes: só essas
     from pathlib import Path
     print({p.name: p.stat().st_size // 1024 for p in Path(FORA).glob("vfx_*.png")})

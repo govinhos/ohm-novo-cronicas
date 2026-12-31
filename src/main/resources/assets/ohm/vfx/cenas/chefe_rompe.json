@@ -1,0 +1,12 @@
+{
+  "_leia": "A terra cede de dentro para fora: placas do chão em pé, viradas para longe do centro. k = raio.",
+  "camadas": [
+    {"folha": "risco", "mat": "fenda", "vida": 70, "some": 0.75, "copias": 10, "raio": [0, 1.3], "larg": 1.1, "treme": 0.9, "troca": 99, "y": 0.05, "malha": [10, 1]},
+    {"corpo": "laje", "mat": "pedra", "cor": "#B8AFA4", "n": 9, "onde": "coroa", "move": "irrompe", "alto": [1.6, 3.6], "largo": [1.6, 3], "vida": 54, "some": 0.9, "raio": [0, 0.45], "onda": 2, "sobe": 2.5, "desce": 12, "inclina": [0.25, 0.6]},
+    {"corpo": "laje", "mat": "pedra", "cor": "#CFC6BA", "n": 13, "onde": "coroa", "move": "irrompe", "alto": [0.8, 2], "largo": [1.2, 2.3], "vida": 54, "some": 0.9, "raio": [0, 0.85], "onda": 5, "sobe": 2.5, "desce": 12, "inclina": [0.6, 1.1]},
+    {"folha": "onda_arco", "mat": "poeira", "cor": "$corpo", "vida": 18, "some": 0.35, "raio": [0, 1.3], "de": 0.25, "ang": 3.1416, "alto": 2.2, "abre": 10, "malha": [36, 3], "repete": 7},
+    {"corpo": "pedaco", "mat": "pedra", "cor": "#CFC6BA", "n": [10, 1.4], "onde": "coroa", "move": "estilhaca", "alto": [0.3, 1], "largo": [0.3, 1], "vida": 50, "some": 0.8, "raio": [0, 0.5], "fora": [0.08, 0.26], "cima": [0.4, 0.95]},
+    {"jato": "fumaca", "cor": ["$corpo", "#4E463E"], "n": 24, "sai": "anel", "raio": [0, 0.7], "vel": [3, 8], "vida": [20, 38], "tam": [0.6, 1.3]},
+    {"jato": "bloco", "n": 24, "sai": "cone", "angulo": 46, "raio": 1.2, "vel": [6, 13]}
+  ]
+}

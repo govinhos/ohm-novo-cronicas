@@ -30,7 +30,11 @@ public final class BossScene {
             /** 0.10.50: uma batida do compasso (direção: manto na altura, x = 1 perto ou 2 longe; tamanho: raio) e as paredes que giram (altura da direção: manto, mais 10 se giram ao contrário, mais 20 se são quatro; tamanho: alcance). */
             BEAT = 61, WHEEL = 62,
             /** 0.10.52: Ezran cai e a energia volta ao monólito (direção: rumo dele, com o elemento na altura; tamanho: distância). */
-            RETURN = 63;
+            RETURN = 63,
+            /** 0.10.54: o que vem do lugar ou do alto, já a caminho da marca, e a pancada dele (direção: prazo em x e matéria em y, ver {@code BossScenes}; tamanho: raio). */
+            OMEN = 64, HIT = 65;
+    /** Matérias de {@link #OMEN} e {@link #HIT}. */
+    public static final int TOWER = 0, POOL = 1, QUARRY = 2, FLINTS = 3, GRIT = 4;
 
     private BossScene() {}
 }

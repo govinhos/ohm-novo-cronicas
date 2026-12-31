@@ -28,5 +28,8 @@
   "sombra": {"tex": "sombra", "alfa": 0.95, "corre": [0.06, 0.8], "torce": [3, 0.10, 0.9]},
   "garra": {"tex": "garra", "soma": true, "ganho": 1.35, "prende": true},
   "rasgo": {"tex": "garra", "alfa": 0.95, "prende": true},
+  "metal": {"tex": "metal", "normal": "pedra_n", "relevo": 0.4, "fundo": 0.42, "reflexo": ["reflexo_gelo", 0.28], "borda": [3.0, 0.5, "#FFD9A0", 0.5], "escreve": true},
+  "pedra": {"tex": "pedra", "normal": "pedra_n", "relevo": 1.0, "fundo": 0.48, "ganho": 1.75, "mundo": true, "escreve": true},
+  "madeira": {"tex": "madeira", "ganho": 1.6, "normal": "pedra_n", "relevo": 0.35, "fundo": 0.4, "mundo": true, "escreve": true},
   "onda": {"torcao": 0.035}
 }

@@ -1,0 +1,8 @@
+{
+  "_leia": "O fio do sabre: um corte só, fino e claro, com o ar escuro atrás. k = alcance; a inclinação vem de quem chama.",
+  "camadas": [
+    {"aderna": 1, "folha": "talho", "mat": "rasgo", "cor": "#2E2A5C", "vida": 9, "some": 0.4, "raio": [0, 0.98], "larg": 0.62, "copias": 1, "abre": 3, "malha": [26, 2]},
+    {"aderna": 1, "folha": "talho", "mat": "garra", "cor": "#DCE8F4", "vida": 6, "some": 0.35, "raio": [0, 1], "larg": 0.26, "copias": 1, "abre": 2.4, "malha": [26, 1]},
+    {"jato": "faisca", "cor": ["#FFFFFF", "#9FB4D8"], "n": 6, "sai": "frente", "raio": 0.4, "vel": [4, 10], "vida": [4, 8], "cai": 0.7, "angulo": 40, "x": [0, 0.7]}
+  ]
+}

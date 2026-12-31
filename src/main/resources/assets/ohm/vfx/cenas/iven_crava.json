@@ -1,0 +1,10 @@
+{
+  "_leia": "A ponta entra na pedra e fica. k = tamanho.",
+  "luz": {"cor": "#FFE6B0", "forca": 5, "alcance": 6, "vida": 5},
+  "camadas": [
+    {"folha": "risco", "mat": "fenda", "vida": 56, "some": 0.75, "copias": 6, "raio": 1.5, "larg": 0.5, "treme": 0.9, "troca": 99, "y": 0.05, "malha": [10, 1]},
+    {"corpo": "pedaco", "mat": "pedra", "cor": "#B8B4B0", "n": 6, "onde": "coroa", "move": "estilhaca", "alto": [0.15, 0.4], "largo": [0.15, 0.4], "vida": 26, "some": 0.8, "raio": 0.2, "fora": [0.08, 0.26], "cima": [0.3, 0.75]},
+    {"jato": "faisca", "cor": ["#FFF0D0", "#D6A24E"], "n": 20, "sai": "bola", "raio": 0.1, "vel": [5, 13], "vida": [6, 15], "cai": 0.7},
+    {"folha": "argola", "mat": "arco", "cor": "#E8D8B0", "vida": 7, "some": 0.3, "comp": 0, "raio": 0.9, "larg": 0.2, "abre": 4, "y": 0.5, "malha": [24, 1]}
+  ]
+}

@@ -46,6 +46,9 @@ public interface Palco {
     /** Golpe em curso: a sala não tira abrigo de ninguém agora. */
     boolean busy();
 
+    /** 0.10.54: ticks do golpe pesado que ele está armando, ou 0: a matéria dele se junta em volta ({@code client/vfx/BossScenes}). */
+    default int arming() { return 0; }
+
     /** Ticks da queda inteira, e o tick em que o corpo encontra o chão. */
     int fallTicks();
     int floored();

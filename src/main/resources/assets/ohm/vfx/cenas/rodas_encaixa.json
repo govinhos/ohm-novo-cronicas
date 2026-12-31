@@ -1,0 +1,11 @@
+{
+  "_leia": "A roda encaixa torta no braço: madeira que estoura e água. k = tamanho.",
+  "luz": {"cor": "#FFF0D0", "forca": 5, "alcance": 8, "vida": 5},
+  "camadas": [
+    {"corpo": "laje", "mat": "madeira", "cor": "#B08A60", "n": 16, "onde": "coroa", "move": "estilhaca", "alto": [0.6, 1.6], "largo": [0.3, 0.8], "vida": 44, "some": 0.8, "raio": [0, 0.5], "fora": [0.1, 0.3], "cima": [0.4, 0.85]},
+    {"folha": "argola", "mat": "espuma", "cor": "#EAF6F4", "vida": 12, "some": 0.4, "y": 2.4, "comp": 0.4, "raio": [0, 2.4], "larg": 0.8, "abre": 6, "malha": [36, 1]},
+    {"jato": "brilho", "cor": ["#EAF6F4", "#8FB4BC"], "n": 28, "y": 2, "sai": "bola", "raio": 0.8, "vel": [5, 12], "vida": [12, 24], "cai": 1},
+    {"folha": "onda_arco", "mat": "poeira", "cor": "#B8C4BE", "vida": 15, "some": 0.35, "raio": [0, 2], "de": 0.25, "ang": 3.1416, "alto": 1.4, "abre": 9, "malha": [36, 3], "repete": 7},
+    {"jato": "fumaca", "cor": ["#7E9A98", "#3E5458"], "n": 12, "sai": "anel", "raio": [0, 0.8], "vel": [2, 6], "vida": [20, 38], "tam": [0.6, 1.3]}
+  ]
+}

@@ -2,7 +2,7 @@
   "_leia": "Rastro do rochedo carregado; anda com ele.",
   "camadas": [
     {"previa": 1, "corpo": "pedaco", "mat": "rocha", "cor": "#F2E6D8", "n": 1, "move": "voa", "alto": [2, 2], "largo": [2, 2], "vida": 70, "some": 0.98, "brilho": {"mat": "veia", "cor": "#CDBBFF", "vida": 70, "some": 0.98}},
-    {"folha": "garfo", "mat": "corrente", "cor": "#8D74D0", "vida": 70, "some": 0.95, "inclina": 1, "copias": 5, "comp": -4.4, "ang": 0.12, "larg": 1.5, "treme": 0.15, "troca": 4, "abre": 7, "malha": [12, 2]},
+    {"folha": "garfo", "mat": "corrente", "cor": "#8D74D0", "vida": 70, "some": 0.95, "acompanha": 1, "copias": 5, "comp": -4.4, "ang": 0.12, "larg": 1.5, "treme": 0.15, "troca": 4, "abre": 7, "malha": [12, 2]},
     {"folha": "garfo", "mat": "raio", "cor": "#CDBBFF", "vida": 70, "some": 0.95, "copias": 5, "comp": -3.4, "ang": 0.5, "larg": 0.7, "treme": 0.7, "troca": 2, "abre": 3, "malha": [12, 1], "inclina": 1}
   ]
 }

@@ -1,0 +1,10 @@
+{
+  "_leia": "Enquanto arma: a água poça em volta e gotas sobem; tábuas soltas tremem. k = largura, t = preparo.",
+  "camadas": [
+    {"corpo": "laje", "mat": "madeira", "cor": "#B08A60", "n": 5, "onde": "coroa", "move": "orbita", "alto": [0.25, 0.7], "largo": [0.25, 0.7], "vida": [0, 0, 1], "some": 0.93, "raio": [0, 0.75], "onda": 8, "sobe": 12, "sobeAte": [0.4, 1.9], "volta": 0.05},
+    {"folha": "risco", "mat": "fenda", "vida": [0, 0, 1], "some": 0.95, "copias": 6, "raio": [0, 0.8], "larg": 0.5, "treme": 0.8, "troca": 99, "y": 0.05, "abre": 16, "malha": [8, 1]},
+    {"jato": "fumaca", "cor": ["#7E9A98", "#3E5458"], "n": 10, "sai": "anel", "raio": [0, 0.8], "vel": [0.3, 1.2], "vida": [14, 26], "tam": [0.3, 0.7], "durante": 18, "cai": -0.05},
+    {"folha": "arco", "mat": "agua", "cor": "#7FA8AE", "vida": [0, 0, 1], "some": 0.9, "raio": [0, 0.62], "larg": [0, 0.3], "ang": 3.1416, "abre": 1, "y": 0.06, "malha": [32, 2], "repete": 3},
+    {"jato": "brilho", "cor": ["#EAF6F4", "#8FB4BC"], "n": 18, "durante": 20, "sai": "anel", "raio": [0, 0.8], "vel": [0.8, 2.4], "vida": [12, 22], "cai": -0.12}
+  ]
+}

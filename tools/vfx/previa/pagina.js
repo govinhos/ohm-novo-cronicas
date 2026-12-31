@@ -171,7 +171,7 @@ function sinal(tipo, { x = 0, z = 0, ang = 0, k, meia = 1.3, cor, de, ate, some 
 // ------------------------------------------------------------------ as habilidades, no tempo do servidor
 let leve = false, vivos = [], agora = 0, corre = true, passo = 1, qual = 'entrada', dur = 100;
 const VERM = '#E03038', AMB = '#E8A640', Q = i => Math.atan2(LADO[i][1], LADO[i][0]), round = Math.round, VOLTAS = [1, 3, 0];
-const poe = (nome, t0, k, x = {}) => vivos.push(new Cena('ezran_' + nome, { t0, at: [0, 0, 0], k, id: 11 + vivos.length * 17, ...x }));
+const poe = (nome, t0, k, x = {}) => vivos.push(new Cena(D.cenas['ezran_' + nome] ? 'ezran_' + nome : nome, { t0, at: [0, 0, 0], k, id: 11 + vivos.length * 17, ...x }));
 /** Pancada marcada: sinal no chão, o que vem e o que bate. */
 const cai = (t, at, k, vem, bate, x = {}, pavio = 26) => { vivos.push(sinal('mancha', { x: at[0], z: at[2], k, cor: AMB, de: t, ate: t + pavio })); poe(vem, t, k, { at, t: pavio, ...x }); poe(bate, t + pavio, k, { at, ...x }); };
 /** 0.10.52: a matéria que se junta enquanto ele arma; no jogo nasce no cliente, para todo golpe com preparo. */
@@ -230,7 +230,32 @@ const ROTEIRO = {
     monta() { for (let i = 0; i < 4; i++) poe('arena_' + NOMES[i], 40, 1, { ang: i * 1.7, tint: CORES[i] }); VOLTAS.forEach((k, r) => { const t = 40 + r * 54; poe('conjuncao_abrigo', t + 1, 17, { ang: Q(k), tint: CORES[k] }); poe('conjuncao_coluna', t + 1, 7, { at: [LADO[k][0] * 13, 0, LADO[k][1] * 13], ang: Q(k), tint: CORES[k] });
       for (let q = 0; q < 4; q++) if (q !== k) { vivos.push(sinal('leque', { ang: Q(q), k: 17, cor: AMB, de: t, ate: t + 46, some: t + 47 })); poe('conjuncao_' + NOMES[q], t + 46, 17, { ang: Q(q), tint: CORES[q] }); } }); } }
 };
-$('golpe').innerHTML = Object.entries(ROTEIRO).map(([k, r]) => `<option value="${k}">${r.nome}</option>`).join('');
+// 0.10.54: os outros chefes. O corpo é só um vulto do tamanho certo: o que se avalia aqui é a matéria do golpe.
+const CHEFE = { badalo: ['Último Badalo', 5.4, 13], rodas: ['Quebra-Rodas', 6, 7], dorso: ['Dorso de Cobre', 3.4, 3], eco: ['Devorador', 4.6, 7.5], iven: ['Iven', 0.8, 2] }, TERRA = { $corpo: '#6E5C42', $gume: '#CFC4B4' };
+const vulto = new T.Group(); { const m = new T.MeshBasicMaterial({ color: 0x14161c }), c = new T.Mesh(new T.BoxGeometry(0.62, 0.62, 0.42), m), h = new T.Mesh(new T.BoxGeometry(0.3, 0.2, 0.3), m); c.position.y = 0.55; h.position.y = 0.94; vulto.add(c, h); for (const z of [-0.2, 0.2]) { const q = new T.Mesh(new T.BoxGeometry(0.22, 0.3, 0.18), m); q.position.set(0, 0.15, z); vulto.add(q); } scene.add(vulto); }
+const chefe = (b, golpe, dur, cam, texto, monta) => ROTEIRO[b + '_' + golpe] = { nome: golpe, grupo: CHEFE[b][0], vulto: b, clipe: 'palma', dur, fim: dur + 20, cam, manto: () => 0, arena: 9, antes: 9, texto, monta };
+const F = (n, t, k, x = {}) => poe(n, t, k, { tint: TERRA, ...x });
+const LONGE = [-0.15, 0.3, 30, 4, 4], MED = [-0.7, 0.36, 19, 4, 1.6], RENTE = [-0.6, 0.3, 11, 3, 1.4];
+const pedras = (b, t0, lista, pavio, passo = 0) => lista.forEach(([x, z, k], i) => { const t = t0 + i * passo; vivos.push(sinal('mancha', { x, z, k, cor: AMB, de: t, ate: t + pavio })); F(b[0], t, k, { at: [x, 0, z], t: pavio }); F(b[1], t + pavio, k, { at: [x, 0, z] }); });
+chefe('badalo', 'O dobre e a torre', 100, LONGE, 'O dobre corre pelo chão e, na segunda fase, sacode a torre partida: três pedras caem onde a sombra fecha.', () => { F('badalo_carga', 0, 5.4, { t: 34 }); F('badalo_dobre', 34, 1); pedras(['badalo_cai', 'badalo_bate'], 44, [[13, 0, 2.2], [11, 6, 2.2], [12, -6, 2.2]], 36); });
+chefe('badalo', 'Pêndulo', 80, LONGE, 'O sino cruza rente ao chão e assenta no fim da faixa.', () => { F('badalo_carga', 0, 5.4, { t: 26 }); F('badalo_pendulo', 26, 14); F('badalo_pousa', 34, 1.4, { at: [14, 0, 0] }); });
+chefe('badalo', 'Boca de bronze', 50, LONGE, 'As presas de bronze fecham em volta de quem não aparou.', () => { F('badalo_carga', 0, 5.4, { t: 26 }); F('badalo_boca', 26, 1.4, { at: [4, 2, 0] }); });
+chefe('badalo', 'O sino solto', 90, LONGE, 'A virada: o sino cai do suporte entre as pernas.', () => F('badalo_solta', 10, 1));
+chefe('rodas', 'A roda no sulco', 80, MED, 'A roda abre a terra na ida; a água salta para os lados.', () => { F('rodas_carga', 0, 6, { t: 24 }); F('rodas_sulco', 24, 14, { t: 10 }); });
+chefe('rodas', 'O açude responde', 96, MED, 'Onde ele cai, a água do açude rompe em volta. Ela borbulha antes de subir.', () => { F('chefe_queda', 14, 4); pedras(['rodas_agua_cai', 'rodas_agua_bate'], 20, [[8, 0, 2], [5, 6, 2], [5, -6, 2], [11, 4, 2]], 34, 4); });
+chefe('rodas', 'Estocada do eixo', 50, MED, 'Um furo reto no ar, lasca e água na ponta.', () => { F('rodas_carga', 0, 6, { t: 24 }); F('rodas_eixo', 24, 1.3, { at: [4, 1.6, 0] }); });
+chefe('rodas', 'O eixo parte', 80, MED, 'A virada: a roda deixa o braço.', () => F('rodas_parte', 8, 1));
+chefe('dorso', 'Pedra que rola', 96, MED, 'Ele bate no paredão e a pedreira responde: a pedra corre em linha até a pessoa.', () => { F('chefe_queda', 6, 2.4); pedras(['dorso_cai', 'dorso_bate'], 12, [[4, 0, 1.8], [8, 0.6, 1.8], [12, 0, 1.8], [16, -0.6, 1.8]], 30, 7); });
+chefe('dorso', 'Descarga', 60, MED, 'A corrente liga as duas placas e queima a rocha embaixo.', () => { F('dorso_carga', 0, 3.4, { t: 26 }); F('dorso_arco', 26, 11, { at: [3, 0, 5.5], ang: -PI / 2 }); });
+chefe('dorso', 'A muda', 80, MED, 'Placas de cobre e zinabre saltam do corpo.', () => { F('dorso_muda', 6, 1); F('dorso_placa', 6, 1.2, { at: [0, 0, 5] }); F('dorso_placa', 6, 1.2, { at: [0, 0, -5] }); });
+chefe('dorso', 'Freada e testada', 60, RENTE, 'As garras seguram o corpo; a testa estala no ar.', () => { F('dorso_freio', 6, 1.2); F('dorso_testa', 28, 1.1, { at: [2.3, 1.2, 0] }); });
+chefe('eco', 'A terra morde', 84, MED, 'Os dentes sobem curvados para dentro e fecham.', () => { F('eco_carga', 0, 4.6, { t: 28 }); vivos.push(sinal('mancha', { x: 9, z: 0, k: 3, cor: AMB, de: 0, ate: 28 })); F('eco_boca', 28, 3, { at: [9, 0, 0] }); });
+chefe('eco', 'Sílex', 80, MED, 'O que ele cospe agora se vê no ar antes de cair.', () => pedras(['eco_cai', 'eco_bate'], 6, [[8, 2, 1.9], [11, -3, 1.9], [6, -4, 1.9]], 26, 8));
+chefe('eco', 'Costura', 50, MED, 'A garra fecha o corredor das fendas.', () => { F('eco_carga', 0, 4.6, { t: 20 }); F('eco_costura', 20, 1.4, { at: [5, 0, 0] }); });
+chefe('eco', 'Segunda boca', 90, LONGE, 'O rugido entra no chão e as lajes sobem em ondas.', () => F('eco_segunda', 10, 2.4));
+chefe('iven', 'Corte', 40, RENTE, 'Um fio só. Nada maior que o golpe.', () => { F('iven_corte', 10, 3, { at: [0, 1.15, 0] }); F('iven_corte', 22, 3, { at: [0, 1.15, 0] }); });
+chefe('iven', 'Pano e ponta cravada', 60, RENTE, 'O pano abre sem brilho; a ponta entra na pedra.', () => { F('iven_pano', 6, 1); F('iven_crava', 28, 1, { at: [2.4, 0, 0] }); });
+$('golpe').innerHTML = [...new Set(Object.values(ROTEIRO).map(r => r.grupo || 'Ezran'))].map(g => `<optgroup label="${g}">${Object.entries(ROTEIRO).filter(([, r]) => (r.grupo || 'Ezran') === g).map(([k, r]) => `<option value="${k}">${r.nome}</option>`).join('')}</optgroup>`).join('');
 /** A lente da entrada: as mesmas contas de client/cinema/BossStage, com a pessoa a 15 blocos em +x. */
 function lente(t) {
   const roda = (g, r, y, ol) => [[cos(g * PI / 180) * r, y, -sin(g * PI / 180) * r], [0, ol, 0]], junta = (a, b, q) => a.map((v, i) => v.map((x, j) => x + (b[i][j] - x) * q)), alt = t < MARCO.forma ? null : 7 * (1 - smooth((t - MARCO.forma) / (MARCO.pousa - MARCO.forma)));
@@ -254,7 +279,7 @@ function desenha() {
   const ent = qual === 'entrada';
   if (ent) { const c = t < MARCO.pousa ? 1.95 + 0 * t : t < MARCO.pousa + 20 ? 10.5 + (t - MARCO.pousa) / 20 : 0; ez.pose(t >= MARCO.chama - 28 ? 'repulsa' : 'conjuncao', t >= MARCO.chama - 28 ? min(1.5, (t < MARCO.chama ? (t - MARCO.chama + 28) / 56 : 0.5 + (t - MARCO.chama) / 26)) : c, 0, t / 20); }
   else ez.pose(R.clipe, s, R.manto(t), t / 20);
-  ez.g.position.set(R.anda?.(t) || 0, ent ? 7 * (1 - smooth((t - MARCO.forma) / (MARCO.pousa - MARCO.forma))) : y, 0); ez.g.rotation.y = -PI / 2 + (R.gira?.(t) || 0); ez.g.visible = !(ent && t < MARCO.forma) && !R.some?.(t);
+  ez.g.position.set(R.anda?.(t) || 0, ent ? 7 * (1 - smooth((t - MARCO.forma) / (MARCO.pousa - MARCO.forma))) : y, 0); ez.g.rotation.y = -PI / 2 + (R.gira?.(t) || 0); ez.g.visible = !(ent && t < MARCO.forma) && !R.some?.(t) && !R.vulto; vulto.visible = !!R.vulto; if (R.vulto) { const [, w, h] = CHEFE[R.vulto]; vulto.scale.set(w, h, w); }
   const nev = arena.mostra(R.antes === undefined ? R.arena : R.antes, R.arena, R.vira === undefined ? 999 : max(0, (t - R.vira) * 1.7)); for (const o of sala) o.visible = R.antes === null && t < R.vira + 34; chao.material.uniforms.buraco.value = R.vira === undefined ? 0 : max(0, (t - R.vira) * 1.7);
   if (ent && nev && t < MARCO.pousa + 20) { const w = 1 - 0.8 * smooth(clamp((t - 24) / 80)); for (const m of Object.values(arena.feitas)) if (m.visible) m.material.uniforms.nev.value.multiplyScalar(0).add(new T.Vector3(...nev).multiplyScalar(w)); nev_ = nev.map(c => c * w); } else nev_ = nev;
   scene.background.setRGB(...(nev_ || [0.035, 0.043, 0.07])); $('nome').style.opacity = ent ? min(clamp((t - MARCO.nome) / 7), clamp((MARCO.volta + 6 - t) / 9)) : 0;

@@ -1,0 +1,9 @@
+{
+  "_leia": "A ferragem estala e pula. k = tamanho.",
+  "luz": {"cor": "#FFDCA0", "forca": 7, "alcance": 7, "vida": 5},
+  "camadas": [
+    {"corpo": "caco", "mat": "metal", "cor": "#E0A85C", "n": 8, "onde": "coroa", "move": "estilhaca", "alto": [0.25, 0.7], "largo": [0.4, 0.9], "vida": 30, "some": 0.8, "raio": 0.2, "fora": [0.1, 0.3], "cima": [0.35, 0.7]},
+    {"jato": "faisca", "cor": ["#FFF6DC", "#FFA040"], "n": 26, "sai": "bola", "raio": 0.2, "vel": [6, 17], "vida": [6, 15], "cai": 0.7},
+    {"folha": "argola", "mat": "arco", "cor": "#FFC878", "vida": 8, "some": 0.3, "comp": 0.4, "raio": 1.2, "larg": 0.35, "abre": 4, "malha": [24, 1]}
+  ]
+}

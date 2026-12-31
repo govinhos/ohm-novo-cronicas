@@ -1,0 +1,9 @@
+{
+  "_leia": "A água borbulha onde vai romper. t = pavio, k = raio.",
+  "regra": true,
+  "camadas": [
+    {"folha": "arco", "mat": "agua", "cor": "#8FBCC4", "vida": [2, 0, 1], "some": 0.95, "raio": [0, 0.9], "larg": [0, 0.88], "ang": 3.1416, "abre": 1, "y": 0.06, "malha": [32, 2], "repete": 3},
+    {"jato": "brilho", "cor": ["#EAF6F4", "#8FB4BC"], "n": 20, "durante": 26, "sai": "anel", "raio": [0, 0.6], "vel": [1, 3.4], "vida": [6, 14], "cai": 0.5},
+    {"jato": "fumaca", "cor": ["#EAF6F4", "#8FB4BC"], "n": 6, "sai": "anel", "raio": [0, 0.5], "vel": [0.6, 2], "vida": [10, 18], "tam": [0.2, 0.5], "durante": 24}
+  ]
+}

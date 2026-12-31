@@ -1,0 +1,11 @@
+{
+  "_leia": "O sino cruza rente ao chão: sulco no meio, lajes viradas para os dois lados, faísca de bronze. k = comprimento.",
+  "luz": {"cor": "#FFC878", "forca": 6, "alcance": 10, "vida": 8, "x": [0, 0.5]},
+  "camadas": [
+    {"folha": "faixa", "mat": "fenda", "cor": "#FFFFFF", "vida": 60, "some": 0.7, "comp": [0, 1], "larg": 2.2, "y": 0.05, "abre": 8, "malha": [16, 1], "repete": [0, 0.18]},
+    {"corpo": "laje", "mat": "pedra", "cor": "#CFC4B4", "n": [4, 1], "onde": "fenda", "move": "irrompe", "alto": [0.7, 1.9], "largo": [1.1, 2.2], "vida": 46, "some": 0.88, "comp": [0, 1], "abre": 1.7, "onda": 8, "sobe": 2.5, "desce": 10, "inclina": [0.5, 1.05]},
+    {"corpo": "caco", "mat": "metal", "cor": "#E0A85C", "n": [3, 0.5], "onde": "linha", "move": "estilhaca", "alto": [0.2, 0.6], "largo": [0.4, 0.9], "vida": 30, "some": 0.75, "comp": [0, 1], "abre": 0.8, "onda": 8, "fora": [0.08, 0.24], "cima": [0.25, 0.6]},
+    {"jato": "faisca", "cor": ["#FFE6B0", "#E08A34"], "n": 10, "sai": "bola", "raio": 0.4, "vel": [5, 15], "vida": [6, 15], "cai": 0.7, "passos": 4, "comp": [0, 1], "onda": 8, "y": 0.3},
+    {"jato": "fumaca", "cor": ["#A79E90", "#5E564C"], "n": 6, "sai": "anel", "raio": 0.9, "vel": [1.5, 4], "vida": [18, 32], "tam": [0.5, 1.1], "passos": 4, "comp": [0, 1], "onda": 8}
+  ]
+}

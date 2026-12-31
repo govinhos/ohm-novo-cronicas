@@ -1,0 +1,9 @@
+{
+  "_leia": "Sílex cuspido, já caindo. t = pavio.",
+  "camadas": [
+    {"corpo": "caco", "mat": "pedra", "cor": "#A89E92", "semente": 1, "n": 3, "onde": "ponto", "move": "cai", "de": 22, "desvio": 4, "alto": [1.6, 2.4], "largo": [1.6, 2.4], "vida": [1, 0, 1], "some": 0.98},
+    {"folha": "cauda", "mat": "poeira", "cor": "#4A4038", "semente": 1, "vida": [1, 0, 1], "some": 0.95, "de": 22, "desvio": 4, "base": 1, "alto": 5, "larg": 1.5, "copias": 2, "malha": [8, 1]},
+    {"folha": "arco", "mat": "halo", "cor": "#3A2C22", "vida": [0, 0, 1], "some": 0.95, "raio": [0, 1.4], "fecha": [0, 0.3], "tempo": 26, "ang": 3.1416, "larg": 0.8, "y": 0.07, "malha": [32, 1]},
+    {"jato": "fumaca", "cor": ["#6E6256", "#2E2822"], "n": 8, "sai": "anel", "raio": [0, 0.7], "vel": [0.4, 1.4], "vida": [14, 24], "tam": [0.3, 0.6], "durante": 20}
+  ]
+}
